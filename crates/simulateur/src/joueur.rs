@@ -1333,6 +1333,8 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
             }
         }
     }
+    // D1651 : pendant le chantier d'un étage, il descend avec son mécha.
+    crate::excavation::descendre(etat, |etat, action| j.essai(etat, &action, t, false));
     // D993, D1624 : les lignes se répartissent entre les profondeurs ouvertes (le plafond est partagé par profondeur).
     if plafond && !moteur::recherches::repartition(d, etat, t).is_empty() {
         j.essai(etat, &Action::RepartirProfondeurs, t, true);

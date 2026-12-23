@@ -565,6 +565,13 @@ pub struct EtatBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub recherche: Option<crate::recherches::RechercheEnCours>,
+    /// D1651 : l'étage qui se creuse sous la colonie, et son mécha.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::excavation::EtatExcavation::vide"
+    )]
+    #[ts(as = "Option<crate::excavation::EtatExcavation>", optional)]
+    pub excavation: crate::excavation::EtatExcavation,
     /// D987 : les TX des autres planètes et les Px que tient le colon (ses TX à lui sont dans `tx`).
     #[serde(default)]
     #[ts(type = "Record<string, number>")]
@@ -1213,6 +1220,7 @@ impl EtatBase {
             semaine_ligue: None,
             etoiles_ligue: 0,
             incidents: Default::default(),
+            excavation: Default::default(),
             toxine: Default::default(),
             trouvailles: 0,
             premieres_trouvailles: false,

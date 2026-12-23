@@ -47,6 +47,10 @@ points: number,
  */
 incident?: IncidentOuvert, 
 /**
+ * D1651 : les cubes déjà remontés de l'étage en chantier, par matière.
+ */
+remonte: { [key in string]: number }, 
+/**
  * Où est la base sur la carte (D292).
  */
 base: [number, number], 

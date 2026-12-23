@@ -216,6 +216,15 @@
       <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'lever_delais' }, t.delais_leves)}>{t.lever_delais}</button>
     </div>
 
+    <!-- D1651 : un chantier d'étage à essayer tout de suite, sans payer la recherche ni attendre celles d'avant. -->
+    <h3>{t.etages}</h3>
+    <div class="ligne">
+      <span class="note">{t.etages_aide}</span>
+      {#each jeu.catalogue!.excavation.etage.filter((e) => e.creuse) as e (e.m)}
+        <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'lancer_etage', m: e.m }, remplir(t.etage_lance, { m: e.m }))}>{remplir(t.lancer_etage, { m: e.m })}</button>
+      {/each}
+    </div>
+
     <!-- D1117 : changer de ligue tout de suite, sans délai ni niveau de Commandement. -->
     <h3>{t.ligue}</h3>
     <div class="ligne">

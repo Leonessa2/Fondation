@@ -140,6 +140,8 @@ pub enum DemandeAdmin {
     RendrePlanete,
     /// D924 : lever les délais de réglage de ma base (nappe, part d'eau, source des lignes, charge de la Centrale).
     LeverDelais,
+    /// D1651 : le chantier de cet étage du sous-sol commence tout de suite, sans rien payer.
+    LancerEtage { m: u32 },
     /// D1117 : ma base change de ligue tout de suite (aucune : elle n'en a plus).
     ChangerLigue {
         #[ts(optional)]
@@ -415,6 +417,11 @@ pub async fn commander(
         DemandeAdmin::LeverDelais => {
             let mut base = lire_etat(&texte)?;
             moteur::essai::lever_delais(&mut base);
+            enregistrer(&mut transaction, id, &base).await?;
+        }
+        DemandeAdmin::LancerEtage { m } => {
+            let mut base = lire_etat(&texte)?;
+            moteur::excavation::essayer(ici, &mut base, m, maintenant);
             enregistrer(&mut transaction, id, &base).await?;
         }
         DemandeAdmin::ChangerLigue { ligue } => {

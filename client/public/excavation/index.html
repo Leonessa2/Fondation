@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Excavation · aux commandes du mécha</title>
+<link rel="stylesheet" href="jeu.css">
+</head>
+<body>
+<!-- D1651 : la descente, dans un cadre du jeu (client/src/pages/jeu/Descente.svelte). Mise au point dans l'atelier d'idées. -->
+<div id="scene"><canvas id="mine"></canvas><p id="attente">Mise en route du mécha<i></i></p></div>
+<div id="voile"></div>
+<section id="jeu" hidden>
+  <div id="etat" class="verre"></div>
+  <div id="fond" class="verre"></div>
+  <div id="sas" class="verre" hidden></div>
+  <div id="fleche" class="fleche" hidden><i></i><span></span></div>
+  <div id="fleche-e" class="fleche" hidden><i></i><span></span></div>
+  <div id="cible" hidden><span></span><i></i></div>
+  <div id="gestes">
+    <button class="btn" data-geste="poser">Poser <small class="clavier">[E]</small><i></i></button>
+    <button class="btn" data-geste="tirer">Tirer <small class="clavier">[F]</small><i></i></button>
+    <button class="btn" data-geste="sonar">Sonar <small class="clavier">[Espace]</small><i></i></button>
+    <button class="btn" data-geste="son">Son <small class="clavier">[M]</small></button>
+    <button class="btn" data-geste="rendre">Rendre la main <small class="clavier">[Échap]</small></button>
+  </div>
+  <div id="manche" hidden><i></i></div>
+</section>
+<div id="mots"></div>
+<script type="module" src="jeu.js"></script>
+</body>
+</html>

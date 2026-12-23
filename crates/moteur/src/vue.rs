@@ -4,6 +4,8 @@
 //! avec l'heure courante. Les chiffres à l'écran sont donc ceux des vraies règles, sans requête
 //! au serveur et sans rien réécrire côté JavaScript.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -132,6 +134,8 @@ pub struct VueBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub incident: Option<crate::incidents::IncidentOuvert>,
+    /// D1651 : les cubes déjà remontés de l'étage en chantier, par matière.
+    pub remonte: BTreeMap<String, u32>,
     /// Où est la base sur la carte (D292).
     pub base: crate::donnees::Point,
     /// Les dangers de la carte à cet instant (D615) ; aucun pendant la prise en main. Sans les vers (D820).
@@ -440,6 +444,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     VueBase {
         maintenant,
         incident,
+        remonte: crate::excavation::remonte(&etat),
         etat,
         bilan,
         batiments,

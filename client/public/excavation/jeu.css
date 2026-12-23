@@ -1,0 +1,79 @@
+/* D1651 : aux commandes du mécha. L'image d'abord : ni cadre ni fond, des traits fins et une ombre sous les lettres. */
+@font-face { font-family: Rajdhani; font-weight: 600; src: url(/faconneuse/rajdhani-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: Rajdhani; font-weight: 700; src: url(/faconneuse/rajdhani-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Share Tech Mono'; src: url(/faconneuse/share-tech-mono-latin-400-normal.woff2) format('woff2'); }
+:root { --lisere: rgba(120, 190, 255, .20); --accent: #43d1ff; --texte: #e8f3ff; --clair: #c9dbef; --ok: #5fe0a0; --attention: #ffb547; --danger: #ff5f5f;
+  --titre: Rajdhani, 'Segoe UI', sans-serif; --mono: 'Share Tech Mono', ui-monospace, monospace; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: #020409; color: var(--texte); font: 600 15px/1.4 var(--titre); overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+p { margin: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+#scene { position: fixed; inset: 0; background: #020409; }
+#scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+body.arme #scene { cursor: crosshair; }
+#attente { position: absolute; left: 50%; bottom: 72px; width: 320px; margin-left: -160px; text-align: center; font-size: 17px; color: var(--clair); }
+#attente i { display: block; height: 3px; margin-top: 10px; background: linear-gradient(90deg, var(--accent) var(--part, 0%), rgba(120, 190, 255, .16) 0); }
+#attente.non { bottom: auto; top: 42%; width: min(520px, 90vw); margin-left: max(-260px, -45vw); font-size: 20px; }
+#attente.non i { display: none; }
+#attente small { display: block; margin-top: 8px; font: 400 14px var(--mono); }
+
+#jeu { position: fixed; inset: 0; z-index: 910; pointer-events: none; }
+#jeu button { pointer-events: auto; }
+#jeu .verre { text-shadow: 0 0 3px #000, 0 1px 8px #000, 0 0 18px rgba(0, 0, 0, .7); }
+#etat { position: absolute; left: calc(26px + env(safe-area-inset-left, 0px)); top: calc(20px + env(safe-area-inset-top, 0px)); width: 188px; }
+.jauge2 { display: grid; grid-template-columns: 1fr auto; margin-bottom: 8px; font-size: 14px; line-height: 1.2; color: var(--clair); }
+.jauge2 b { font: 400 13px/1.2 var(--mono); color: var(--texte); }
+.jauge2.vide b { color: var(--danger); }
+.barre { position: relative; grid-column: 1 / 3; height: 3px; margin-top: 4px; background: rgba(150, 190, 230, .20); overflow: hidden; }
+.barre i { position: absolute; left: 0; top: 0; bottom: 0; background: #c7d9ec; }
+.barre.mal i { background: var(--danger); }
+.barre.use i { background: var(--attention); }
+.barre.ok i { background: var(--ok); }
+.rang { display: flex; flex-wrap: wrap; gap: 3px 14px; min-height: 20px; }
+.min { font: 400 14px var(--mono); white-space: nowrap; }
+.pt { display: inline-block; width: 9px; height: 9px; margin-right: 7px; background: var(--c); transform: rotate(45deg); }
+#fond { position: absolute; right: calc(26px + env(safe-area-inset-right, 0px)); top: calc(18px + env(safe-area-inset-top, 0px)); width: 176px; text-align: right; }
+#fond > b { display: block; font: 700 34px/1 var(--titre); }
+#fond > span { display: block; font: 400 13px/1.5 var(--mono); color: var(--clair); }
+#sas { position: absolute; left: 26px; top: 196px; width: 188px; }
+#gestes { position: absolute; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 22px; }
+#gestes .btn { position: relative; overflow: hidden; padding: 8px 4px 9px; font-weight: 700; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #dcebfa; text-shadow: 0 0 3px #000, 0 1px 8px #000; touch-action: none; white-space: nowrap; }
+#gestes .btn:hover { color: var(--accent); }
+#gestes .btn i { position: absolute; left: 0; bottom: 0; width: 100%; height: 2px; background: var(--accent); transform-origin: left; opacity: .8; }
+#gestes small { font: 400 13px var(--mono); color: #8fb0d3; letter-spacing: 0; text-transform: none; }
+#cible { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+#cible > span { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; background: rgba(4, 10, 22, .82); border-bottom: 2px solid rgba(120, 190, 255, .3); padding: 4px 12px; font-size: 17px; }
+#cible > i { position: absolute; left: -60px; top: -2px; width: 120px; height: 4px; background: var(--accent); transform-origin: left; }
+.fleche { position: absolute; width: 0; height: 0; color: var(--accent); font: 400 14px var(--mono); text-shadow: 0 0 6px #000, 0 0 2px #000; }
+.fleche i { position: absolute; left: -9px; top: -9px; border: 9px solid transparent; border-left: 14px solid var(--accent); border-right: 0; }
+.fleche span { position: absolute; white-space: nowrap; transform: translate(-50%, -50%); }
+#fleche-e { color: #ff6b6b; }
+#fleche-e i { border-left-color: var(--danger); }
+#manche { position: absolute; width: 128px; height: 128px; margin: -64px; border: 2px solid rgba(120, 190, 255, .35); border-radius: 50%; }
+#manche i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: rgba(67, 209, 255, .35); }
+#voile { position: fixed; inset: 0; z-index: 905; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 72% 72% at 50% 50%, transparent 70%, rgba(255, 60, 40, .42) 132%); }
+#voile.gaz { background: radial-gradient(ellipse 72% 72% at 50% 50%, transparent 68%, rgba(150, 165, 60, .26) 134%); }
+
+#mots { position: fixed; z-index: 930; left: 24px; right: 24px; top: 26px; padding: 0 220px; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+#mots div { padding: 7px 14px; font-size: 19px; line-height: 1.2; letter-spacing: .02em; text-align: center; text-shadow: 0 0 3px #000, 0 1px 10px #000, 0 0 20px #000; animation: entre .25s ease-out; }
+#mots small { margin-left: 10px; font: 400 14px var(--mono); color: var(--clair); }
+@keyframes entre { from { opacity: 0; transform: translateY(-8px); } }
+
+@media (hover: none), (max-width: 700px) { .clavier { display: none !important; } }
+@media (max-width: 700px) {
+  #etat { left: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); width: 150px; }
+  #fond { right: 12px; top: calc(10px + env(safe-area-inset-top, 0px)); width: auto; }
+  #fond > b { font-size: 26px; }
+  #mots { left: 8px; right: 8px; top: 170px; padding: 0; }
+  #mots div { font-size: 16px; }
+  #gestes { left: auto; right: 10px; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); transform: none; flex-direction: column-reverse; gap: 8px; }
+  #gestes .btn { min-width: 112px; min-height: 46px; padding: 13px 8px; background: rgba(4, 10, 22, .55); border: 1px solid rgba(120, 190, 255, .22); letter-spacing: .02em; }
+  #gestes [data-geste=poser] { order: 1; padding: 24px 8px; background: rgba(12, 60, 84, .75); border-color: var(--accent); }
+  #gestes [data-geste=tirer] { padding: 22px 8px; background: rgba(84, 24, 20, .9); }
+  #sas { left: 12px; top: auto; bottom: 26px; width: 170px; }
+}
+@media (prefers-reduced-motion: reduce) { #mots div { animation: none; } }

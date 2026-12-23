@@ -1,0 +1,312 @@
+# D1651 (Preda, 23/12) : creuser sous la colonie. Un étage contient un nombre fixe de cubes, le même pour tout le monde. Ce que le
+# mécha n'a pas remonté est donné à la fin du chantier : « les cases qui restaient à excaver lui sont données en ressource
+# lors de l'accomplissement du chantier ». Le total est donc le même avec ou sans descente. Règles : `excavation.rs`.
+# PROVISOIRE, comme tous les chiffres d'équilibrage : la roche d'un étage vaut environ douze heures de son plafond.
+
+# Un cube est payé une fois. Le débit de cubes accepté : ce qu'une foreuse de force 1 arrache au mieux par seconde aux
+# commandes, un cinquième de marge en plus ; et quelques cubes d'avance.
+cubes_par_s = 7.2
+cubes_avance = 20.0
+# Une place de soute tient tant de cubes de roche brute dans la benne.
+benne_par_place = 16
+# La roche brute n'entre que jusqu'à cette part de l'Entrepôt : un étage donné d'un coup ne bloque jamais le reste de la base.
+# Au-delà, elle attend au pied du monte-charge ; les minerais, peu lourds, passent d'abord et toujours.
+entrepot_part = 0.8
+# Un cube de minerai pèse, en kg.
+kg_minerai = { teidite = 16.0, cuprite = 16.0, ferrite = 20.0, titane = 16.0 }
+# Une tourelle tire les munitions des tourelles normales (D862), prises à l'Entrepôt : tant de kg par coup.
+munition = "munitions_normale"
+kg_coup = 0.02
+# Les dégâts d'un mécha tout cassé se réparent en tant de secondes réelles, sans rien coûter.
+reparation_s = 18000
+# Le prix d'un niveau d'équipement : base × croissance^(niveau − 1), comme les équipements de véhicule.
+niveau_max = 10
+niveau_base_tx = 120.0
+niveau_croissance = 1.6
+
+# --- Les étages. `cubes` : roche et minerais à creuser ; `minerais` : combien en sont. `creuse` : le mécha peut y descendre
+# (sa mine est dans `mines.json`) ; plus bas, le chantier donne le contenu à la fin, sans descente pour l'instant.
+
+[[etage]]
+m = 100
+recherche = "sous_sol_100m"
+cubes = 860
+kg_cube = 6.0
+minerais = { ferrite = 21, cuprite = 15, teidite = 21, titane = 5 }
+caisses = ["tir1"]
+creuse = true
+
+[[etage]]
+m = 200
+recherche = "sous_sol_200m"
+cubes = 1840
+kg_cube = 6.0
+minerais = { ferrite = 32, cuprite = 25, teidite = 35, titane = 32 }
+caisses = ["plaque2", "tir2", "soudeur"]
+creuse = true
+
+[[etage]]
+m = 350
+recherche = "sous_sol_350m"
+cubes = 2900
+kg_cube = 6.0
+minerais = { ferrite = 45, cuprite = 38, teidite = 52, titane = 58 }
+caisses = ["prop2"]
+
+[[etage]]
+m = 500
+recherche = "sous_sol_500m"
+cubes = 3180
+kg_cube = 8.0
+minerais = { ferrite = 55, cuprite = 50, teidite = 64, titane = 90 }
+caisses = ["gene2"]
+
+[[etage]]
+m = 700
+recherche = "sous_sol_700m"
+cubes = 4150
+kg_cube = 8.5
+minerais = { ferrite = 70, cuprite = 66, teidite = 80, titane = 140 }
+caisses = ["fore2"]
+
+[[etage]]
+m = 1000
+recherche = "sous_sol_1000m"
+cubes = 6300
+kg_cube = 8.0
+minerais = { ferrite = 90, cuprite = 90, teidite = 100, titane = 210 }
+caisses = ["stock2"]
+
+# --- Le mécha. Il fonctionne comme un véhicule : un châssis, quatre équipements obligatoires, des emplacements libres.
+# Il est offert avec le premier chantier de profondeur, sur le châssis Polyvalent.
+
+[[chassis]]
+id = "polyvalent"
+prix_tx = 0
+libres = 3
+vitesse = 5.6
+forage = 1.0
+soute = 8.0
+armure = 0.0
+refuse = []
+
+[[chassis]]
+id = "porteur"
+prix_tx = 1800
+libres = 4
+vitesse = 5.0
+forage = 0.9
+soute = 13.0
+armure = 0.0
+refuse = ["combat"]
+
+[[chassis]]
+id = "eclaireur"
+prix_tx = 1800
+libres = 2
+vitesse = 7.6
+forage = 1.0
+soute = 6.0
+armure = -15.0
+refuse = ["structure"]
+
+[[chassis]]
+id = "foreur"
+prix_tx = 2600
+libres = 2
+vitesse = 4.9
+forage = 1.55
+soute = 8.0
+armure = 25.0
+refuse = []
+
+# Les familles. `fixe` : un emplacement réservé et obligatoire. `par_niveau` : ce que gagne l'effet à chaque niveau.
+
+[[famille]]
+id = "navigation"
+fixe = true
+par_niveau = 0.07
+
+[[famille]]
+id = "generateur"
+fixe = true
+par_niveau = 0.1
+
+[[famille]]
+id = "propulseur"
+fixe = true
+par_niveau = 0.04
+
+[[famille]]
+id = "foreuse"
+fixe = true
+par_niveau = 0.12
+
+[[famille]]
+id = "stockage"
+par_niveau = 0.12
+
+[[famille]]
+id = "combat"
+par_niveau = 0.12
+
+[[famille]]
+id = "structure"
+par_niveau = 0.12
+
+[[famille]]
+id = "atelier"
+par_niveau = 0.07
+
+# Les équipements. `effet` : au niveau 1. `mw` : ce qu'il consomme (le générateur : `effet` est ce qu'il donne). `frein` : ce qu'il
+# coûte en vitesse. `portee`, `cadence`, `vitesse_balle`, `coups` : les armes. `depart` : monté sur le mécha offert.
+
+[[equipement]]
+id = "phare1"
+famille = "navigation"
+generation = 1
+effet = 3.6
+mw = 1.0
+prix_tx = 0
+depart = true
+
+[[equipement]]
+id = "phare2"
+famille = "navigation"
+generation = 2
+effet = 5.4
+mw = 2.0
+prix_tx = 1100
+
+[[equipement]]
+id = "gene1"
+famille = "generateur"
+generation = 1
+effet = 12.0
+mw = 0.0
+prix_tx = 0
+depart = true
+
+[[equipement]]
+id = "gene2"
+famille = "generateur"
+generation = 2
+effet = 18.0
+mw = 0.0
+prix_tx = 1900
+
+[[equipement]]
+id = "prop1"
+famille = "propulseur"
+generation = 1
+effet = 1.0
+mw = 3.0
+prix_tx = 0
+depart = true
+
+[[equipement]]
+id = "prop2"
+famille = "propulseur"
+generation = 2
+effet = 1.28
+mw = 4.0
+prix_tx = 1500
+
+[[equipement]]
+id = "fore1"
+famille = "foreuse"
+generation = 1
+effet = 1.0
+mw = 4.0
+prix_tx = 0
+depart = true
+
+[[equipement]]
+id = "fore2"
+famille = "foreuse"
+generation = 2
+effet = 1.7
+mw = 6.0
+prix_tx = 1900
+
+[[equipement]]
+id = "stock1"
+famille = "stockage"
+generation = 1
+effet = 7.0
+mw = 0.0
+prix_tx = 700
+frein = 0.03
+depart = true
+
+[[equipement]]
+id = "stock2"
+famille = "stockage"
+generation = 2
+effet = 12.0
+mw = 1.0
+prix_tx = 1700
+frein = 0.04
+
+[[equipement]]
+id = "tir1"
+famille = "combat"
+generation = 1
+effet = 24.0
+mw = 3.0
+prix_tx = 0
+frein = 0.02
+portee = 9.0
+cadence = 0.09
+vitesse_balle = 30.0
+coups = 240
+
+[[equipement]]
+id = "tir2"
+famille = "combat"
+generation = 2
+effet = 42.0
+mw = 5.0
+prix_tx = 2200
+frein = 0.02
+portee = 11.0
+cadence = 0.26
+vitesse_balle = 23.0
+coups = 90
+laser = true
+
+[[equipement]]
+id = "plaque1"
+famille = "structure"
+generation = 1
+effet = 35.0
+mw = 0.0
+prix_tx = 600
+frein = 0.06
+depart = true
+
+[[equipement]]
+id = "plaque2"
+famille = "structure"
+generation = 2
+effet = 70.0
+mw = 0.0
+prix_tx = 1400
+frein = 0.1
+
+[[equipement]]
+id = "sonar"
+famille = "atelier"
+generation = 1
+effet = 8.0
+mw = 2.0
+prix_tx = 900
+sonar = true
+
+[[equipement]]
+id = "soudeur"
+famille = "atelier"
+generation = 2
+effet = 0.8
+mw = 3.0
+prix_tx = 1600

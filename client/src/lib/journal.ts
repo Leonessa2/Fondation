@@ -468,6 +468,11 @@ export function lire(vue: VueBase, m: Message): Ligne {
       });
     case 'recherche_finie':
       return ligne(tj.recherche, 'ok', remplir(tj.recherche_finie, { nom: (textes.jeu.recherches.liste as Record<string, { nom: string }>)[q.recherche]?.nom ?? q.recherche }));
+    case 'etage_ouvert':
+      // D1651 : l'étage est ouvert ; ce que le mécha n'avait pas remonté est donné.
+      return ligne(textes.jeu.batiments.foreuse.nom, 'ok', Object.values(q.reste).some((kg) => (kg ?? 0) >= 0.5)
+        ? remplir(tj.etage_ouvert, { m: q.m, lot: Object.entries(q.reste).filter(([, kg]) => (kg ?? 0) >= 0.5).map(([o, kg]) => `${poids(kg ?? 0)} ${nomObjet(o)}`).join(', ') })
+        : remplir(tj.etage_ouvert_vide, { m: q.m }), { chemin: cheminBatiment('foreuse'), libelle: textes.jeu.batiments.foreuse.nom });
     case 'premiere_sortie':
       return ligne(textes.jeu.batiments[/_n(?!1$)\d+$/.test(q.objet) ? 'fusionneur' : 'constructeur'].nom, 'ok', remplir(tj.premiere_sortie, { nom: nomObjet(q.objet) }));
     case 'preparation_finie':
