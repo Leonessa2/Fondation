@@ -1270,7 +1270,7 @@
         <article id="wiki-iris">
           <h4>L’Iris</h4>
           <p><b>Hyperespace</b> : sur la page d’une flotte, ce bouton est à côté de « Voir sur la carte ». Il ouvre les destinations. Grisé, il dit pourquoi quand on le touche : rien à bord ne vole, un Logistique (il passe l’Iris), une station, ou la flotte est en route.</p>
-          <p><b>Saut court</b> (D1563) : les planètes tournent autour d’Hélia, et la vue Espace les montre à leur vraie place. La durée d’un saut est la distance entre les deux planètes au moment du départ. Quand elles se croisent, le saut est court : {duree(fenetreSaut('aliare', 0)?.mini ?? fenetreSaut('teide', 0)?.mini ?? 0)} au plus près, contre 2 à 3 h quand l’étoile les sépare. Teide croise Aliare toutes les 22 h et Celean toutes les 26 h ; Aliare et Celean se croisent toutes les 12 h, d’un peu plus loin. La fenêtre dure 3 à 4 h et se décale chaque jour : c’est le moment de partir piller, ou de se méfier. La vue Espace trace alors un arc vert entre les deux planètes, et le bouton Hyperespace de la flotte passe au vert.</p>
+          <p><b>Saut court</b> (D1563) : les planètes tournent autour d’Hélia, et la vue Espace les montre à leur vraie place. La durée d’un saut est la distance entre les deux planètes au moment du départ. Quand elles se croisent, le saut est court : {duree(fenetreSaut('aliare', 0)?.mini ?? fenetreSaut('teide', 0)?.mini ?? 0)} au plus près, contre 2 à 3 h quand l’étoile les sépare. Teide croise Aliare toutes les 22 h et Celean toutes les 26 h ; Aliare et Celean se croisent toutes les 12 h, d’un peu plus loin. La fenêtre dure 3 à 4 h et se décale chaque jour : c’est le moment de partir piller, ou de se méfier. Le bouton Hyperespace de la flotte passe alors au vert. Dans la vue Espace, rien ne paraît d’avance (D1566) : le bouton « Sauts courts », à côté des systèmes, ouvre la liste des planètes voisines avec leur prochaine fenêtre et trace l’arc vert vers celles qui passent tout près.</p>
           <p>L’<b>Iris</b>, porte de la Capitale (pictogramme doré à lames, visible seulement de tout près, en K42) : une flotte faite <b>seulement de véhicules Logistique</b>, arrêtée devant, passe vers une Métropole d’une autre planète en {duree(c.capitale.iris.duree_s)}, sans voler ni carburant, pour {nombre(c.capitale.iris.peage_tx)} TX. Passage officiel : pas d’alerte, pas d’interception. Le Logistique ne saute pas dans l’hyperespace : c’est sa seule route vers les autres planètes.</p>
           <p>Retour par l’Iris depuis l’escale, péage payé dans la monnaie de cette planète (bureau de change).</p>
         </article>
@@ -1666,7 +1666,7 @@
         </article>
         <article id="wiki-saisons">
           <h4>Saisons et marées<small>D632 · D1013</small></h4>
-          <img class="banniere" src={fondDe('teide', 'ete', true)} alt="" loading="lazy" />
+          <img class="banniere" src={fondDe('teide')} alt="" loading="lazy" />
           <p>Chaque planète a <b>12 cartes de passage</b> : 4 saisons, une par semaine, et 3 temps de marée. La marée tourne sur <b>24 h, en miroir</b> : 9 h de marée haute du <b>côté A</b> de la planète (l’autre côté est bas), 3 h de <b>mi-marée</b>, 9 h de marée haute du <b>côté B</b>, puis 3 h de mi-marée. Un changement de saison tombe toujours avec le début d’une marée A (le lundi à 0 h).</p>
           <p>Les cases sont libres, lentes (×2,5 : montagne, neige, haut-fond, glace, sous-bois) ou infranchissables (mer profonde, haute montagne, marais, fourré du printemps) ; les flottes qui volent ignorent la carte.</p>
         </article>

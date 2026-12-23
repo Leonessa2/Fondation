@@ -6,6 +6,8 @@ import hAvis from '../../images/h_avis.jpg';
 import hPreums from '../../images/h_preums.jpg';
 import sEffort from '../../images/s_effort.jpg';
 import sRegie from '../../images/s_regie.jpg';
+import { SIGNES_ENSEIGNES } from '../../lib/enseignes';
+import type { Dessin } from '../../lib/icones';
 
 export type Section = 'services' | 'consultatif' | 'politique' | 'batiments';
 export type Institution = { id: string; section: Section; image: string | undefined; vers?: string };
@@ -34,6 +36,23 @@ export const INSTITUTIONS: Institution[] = [
   // D864 : les usines qui produisent l'électricité, l'eau, le gaz, les munitions et le carburant du front.
   { id: 'usines', section: 'batiments', image: BANNIERES.centrale, vers: '/capitale/usines' },
 ];
+
+/** D1568 (Preda, 23/12) : le symbole de couleur de chaque institution, à côté de son nom (menu rapide, cartes), comme les
+ *  enseignes de la Métropole. Douze couleurs assez éloignées pour se distinguer d'un coup d'œil. */
+export const SIGNES_INSTITUTIONS: Record<string, Dessin> = {
+  chambre: { trace: SIGNES_ENSEIGNES.chambre, couleur: '#f0b429' },
+  floresance: { trace: 'M12 21v-9 M12 13C7 13 4.5 10.5 4.5 5.5 9.5 5.5 12 8 12 13z M12 15c0-4.5 2.5-7 7.5-7 0 4.5-2.5 7-7.5 7z', couleur: '#5fe0a0' },
+  change: { trace: 'M4 8h15 M15 4l4 4-4 4 M20 16H5 M9 12l-4 4 4 4', couleur: '#43d1ff' },
+  reseaux: { trace: 'M9 3v5 M15 3v5 M6 8h12v3a6 6 0 0 1-12 0z M12 17v4.5', couleur: '#c8f04a' },
+  chantiers: { trace: 'M7 21V3.5 M3.5 21h7 M3 7.5h18 M7 3.5l7 4 M17 7.5V12 M14.5 12h5v4.5h-5z', couleur: '#ff8a3d' },
+  preums: { trace: SIGNES_ENSEIGNES.preums, couleur: '#b48cff' },
+  classements: { trace: 'M3 21v-6h6 M9 21V8h6v13 M15 12h6v9 M2 21h20 M12 2.5v2.5', couleur: '#dfe8f5' },
+  avis: { trace: SIGNES_ENSEIGNES.avis, couleur: '#ff5a5f' },
+  effort: { trace: 'M5 21.5V3.5 M5 4.5c5-2 8 2 14 0v9c-6 2-9-2-14 0', couleur: '#ff7ad0' },
+  parlement: { trace: 'M3 9l9-5.5L21 9z M6 9v9 M10 9v9 M14 9v9 M18 9v9 M3 20.5h18', couleur: '#6f9dff' },
+  decrets: { trace: 'M6 3h9l4 4v14H6z M15 3v4h4 M9.5 11h6 M9.5 14.5h6 M9.5 18h3.5', couleur: '#e9dcb0' },
+  usines: { trace: 'M3 21V11l6 4v-4l6 4V4h3.5l2.5 17z M7 18h.01 M12 18h.01', couleur: '#d99a6c' },
+};
 
 /**
  * D984, D985 : pendant la prise en main, seuls Preum's et Floresance ouvrent (l'IA y envoie le joueur à l'étape des

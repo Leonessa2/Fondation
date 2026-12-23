@@ -7,8 +7,8 @@ import type { Image } from './cinematique';
 /** Une flotte en saut : planètes de départ et d'arrivée, temps du jeu en secondes. */
 export type Route = { de: string; vers: string; depart: number; arrivee: number; decalage: number; label: string };
 
-/** D1563 : une fenêtre de saut court ouverte entre deux planètes, avec ce qu'elle offre. */
-export type Fenetre = { de: string; vers: string; label: string };
+/** D1563 : une fenêtre de saut court ouverte entre deux planètes. */
+export type Fenetre = { de: string; vers: string };
 
 const COULEUR = '67,209,255';
 const VERT = '95,224,160';
@@ -28,8 +28,8 @@ export function dessinerRoutes(toile: HTMLCanvasElement, w: number, h: number, r
   const t = image.now;
   const col = (a: number) => `rgba(${COULEUR},${a})`;
   ctx.globalAlpha = image.ui;
-  // Les fenêtres de saut court (D1563) : un arc vert entre les deux planètes, assez haut pour passer
-  // au-dessus de la fiche, des éclats qui le parcourent, son étiquette au sommet.
+  // Les fenêtres de saut court (D1563), quand le joueur les demande (D1566) : un arc vert entre les deux planètes, assez
+  // haut pour passer au-dessus de la fiche, et des éclats qui le parcourent. Les durées sont dans la liste du bouton.
   for (const f of fenetres) {
     const [A, B] = [image.pos(f.de), image.pos(f.vers)];
     const haut = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) * 0.55;
@@ -57,20 +57,6 @@ export function dessinerRoutes(toile: HTMLCanvasElement, w: number, h: number, r
       ctx.fill();
     }
     ctx.lineCap = 'butt';
-    // Au téléphone, la fiche ouverte couvre l'arc et dit déjà tout : pas d'étiquette.
-    if (w < 600 || h < 480) continue;
-    ctx.font = '700 12px "Share Tech Mono", monospace';
-    const lw = ctx.measureText(f.label).width + 16;
-    const x = Math.max(8, Math.min(w - lw - 8, points[20].x - lw / 2));
-    const y = Math.max(8, Math.min(...points.map((q) => q.y)) - 30);
-    ctx.fillStyle = 'rgba(2,12,14,0.86)';
-    ctx.fillRect(x, y, lw, 22);
-    ctx.strokeStyle = vert(0.7);
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 0.5, y + 0.5, lw - 1, 21);
-    ctx.fillStyle = vert(1);
-    ctx.textAlign = 'left';
-    ctx.fillText(f.label, x + 8, y + 15);
   }
   for (const r of routes) {
     const A = image.pos(r.de);

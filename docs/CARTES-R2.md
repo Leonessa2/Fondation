@@ -49,3 +49,4 @@ Seules les planètes dont le rendu est fini y figurent : celles qui ont un fichi
   - La politique de sécurité (CSP) autorise l'origine de cette adresse pour les images et les requêtes.
   - Elle passe avant `CARTES_DOSSIER`, qui reste le moyen de servir les cartes en local sur le PC.
 - Sans la variable, rien ne change : le serveur sert le dossier local s'il en a un, sinon le jeu garde les images embarquées.
+- D1567 : ces images embarquées sont des aperçus tirés des mêmes cartes. Quand une carte change, les refaire avec `outils/apercus-cartes.mjs`.

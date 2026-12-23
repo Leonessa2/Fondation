@@ -14,7 +14,7 @@
   import type { VueBase } from '../../types/VueBase';
   import { attente, TUTO } from '../../lib/visio.svelte';
   import { regieOuverte } from '../../lib/abonnements';
-  import { INSTITUTIONS, ouverteAuTuto } from './institutions';
+  import { INSTITUTIONS, ouverteAuTuto, SECTIONS, SIGNES_INSTITUTIONS } from './institutions';
 
   let { vue, id, children }: { vue: VueBase; id: string; children: Snippet } = $props();
 
@@ -22,6 +22,9 @@
   const s: Record<string, { nom: string; onglet: string; desc: string }> = t.services;
   const fiche = $derived(INSTITUTIONS.find((i) => i.id === id)!);
   const ouvertes = $derived(INSTITUTIONS.filter((i) => i.vers && (i.id !== 'reseaux' || regieOuverte(vue)) && (vue.etat.tutoriel >= TUTO.LIBRE || ouverteAuTuto(i.id))));
+
+  /** D1568 : rangées par famille, comme les enseignes de la Métropole. */
+  const familles = $derived(SECTIONS.map((section) => ouvertes.filter((i) => i.section === section)).filter((liste) => liste.length > 0));
 
   // D1432 (A4) : le service ouvert vient au milieu de la barre.
   let barre = $state<HTMLElement | null>(null);
@@ -48,11 +51,19 @@
       <Icone trace={SIGNES.gauche} taille={14} />
       <span>{t.retour}</span>
     </Lien>
-    {#each ouvertes as i (i.id)}
-      <!-- D1350 : l’onglet où l'IA envoie le joueur clignote (la Régie, depuis Floresance, ne se trouvait pas). -->
-      <Lien vers={i.vers!} classe={i.id === id ? 'onglet choisi' : attente() === `service:${i.id}` ? 'onglet clignote' : 'onglet'}>
-        <span title={s[i.id].nom}>{s[i.id].onglet}</span>
-      </Lien>
+    {#each familles as liste (liste[0].section)}
+      <span class="famille">
+        {#each liste as i (i.id)}
+          <!-- D1350 : l’onglet où l'IA envoie le joueur clignote (la Régie, depuis Floresance, ne se trouvait pas). -->
+          <!-- D1568 (Preda, 23/12) : son symbole de couleur à côté du nom, comme les enseignes de la Métropole. -->
+          <span class="racc" class:actif={i.id === id} style:--signe={SIGNES_INSTITUTIONS[i.id].couleur}>
+            <Lien vers={i.vers!} classe={i.id === id ? 'onglet choisi' : attente() === `service:${i.id}` ? 'onglet clignote' : 'onglet'}>
+              <Icone trace={SIGNES_INSTITUTIONS[i.id].trace} couleur={SIGNES_INSTITUTIONS[i.id].couleur} taille={16} />
+              <span title={s[i.id].nom}>{s[i.id].onglet}</span>
+            </Lien>
+          </span>
+        {/each}
+      </span>
     {/each}
   </nav>
 
@@ -137,9 +148,7 @@
     flex: none;
     align-items: center;
     gap: 6px;
-    margin-right: 4px;
     padding: 0 14px 0 4px;
-    border-right: 1px solid rgba(255, 255, 255, 0.12);
     font: 600 13px/1 var(--titre);
     letter-spacing: 0.12em;
     color: #b9c6d8;
@@ -150,12 +159,24 @@
   .barre :global(.retour:hover) {
     color: #fff;
   }
+  .famille {
+    display: flex;
+    flex: none;
+    align-items: stretch;
+    padding: 0 3px;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .racc {
+    display: flex;
+    flex: none;
+  }
   .barre :global(.onglet) {
     display: flex;
     flex: none;
     align-items: center;
-    /* Neuf institutions (l'Office en plus des huit de la maquette) tiennent sur une ligne en 1366. */
-    padding: 0 8px;
+    gap: 6px;
+    /* Les douze institutions, leur symbole compris, tiennent sur une ligne en 1366. */
+    padding: 0 7px;
     border-bottom: 2px solid transparent;
     font: 700 12px var(--titre);
     letter-spacing: 0.04em;
@@ -169,7 +190,7 @@
   }
   .barre :global(.onglet.choisi) {
     color: #fff;
-    border-bottom-color: #43d1ff;
+    border-bottom-color: var(--signe, #43d1ff);
   }
 
   /* --- En-tête : le titre comme les bâtiments, le solde à droite (D743, D748) --------------- */

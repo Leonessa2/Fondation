@@ -39,7 +39,7 @@
   import Classements from './Classements.svelte';
   import CapitaleComposants from './CapitaleComposants.svelte';
   import { CHEMIN_COMPOSANTS } from '../../lib/ecrans';
-  import { echeance, INSTITUTIONS, ouverteAuTuto, SECTIONS } from './institutions';
+  import { echeance, INSTITUTIONS, ouverteAuTuto, SECTIONS, SIGNES_INSTITUTIONS } from './institutions';
 
   let { vue, service, composant = null }: { vue: VueBase; service: string | null; composant?: string | null } = $props();
   const tc = textes.jeu.composants_capitale;
@@ -231,7 +231,8 @@
             <span class="image">{#if i.image}<img src={i.image} alt="" />{/if}</span>
             {#if !ok}<span class="pastille">{libre || i.vers === undefined ? t.bientot : t.restreint}</span>{/if}
             <span class="bas">
-              <span class="nom">{s[i.id].nom}</span>
+              <!-- D1568 : le même symbole que dans le menu rapide. -->
+              <span class="nom"><Icone trace={SIGNES_INSTITUTIONS[i.id].trace} couleur={SIGNES_INSTITUTIONS[i.id].couleur} taille={18} />{s[i.id].nom}</span>
               {#if ok}<span class="entrer" aria-hidden="true"><Icone trace={SIGNES.droite} taille={18} /></span>{/if}
               <span class="desc">{s[i.id].carte}</span>
             </span>
@@ -504,6 +505,9 @@
     border-top: 2px solid rgba(67, 209, 255, 0.55);
   }
   .nom {
+    display: flex;
+    align-items: center;
+    gap: 9px;
     font: 700 17px/1.1 var(--titre);
     letter-spacing: 0.03em;
     color: #eef3fb;

@@ -59,7 +59,7 @@
   import { JEU_PAR_REEL, de, duree, dureeJeu, dureeJeuReel, nombre, poids, rebours, remplir, tauxFixe } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
-  import { fondDe, tuilesDe } from '../../lib/images-carte';
+  import { fondDe } from '../../lib/images-carte';
   import {
     adresseFond,
     adresseTuile,
@@ -1297,8 +1297,8 @@
     if (fondUtile) {
       if (fond !== null) poserMorceau(fond, e, x, y, tw, th);
       else {
-        // Le temps que le fond arrive : l'image embarquée d'avant.
-        const avant = fondDe(planete, vue.saison, false);
+        // Le temps que le fond arrive : l'aperçu embarqué, tiré de la même carte (D1567).
+        const avant = fondDe(planete, vue.saison);
         const im = avant ? image(avant) : null;
         if (im) poser(im, x, y, tw, th);
       }
@@ -1597,13 +1597,9 @@
     const th = carte.hauteur * echelle;
     const x0 = largeur / 2 - centre[0] * echelle;
     const y0 = hauteur / 2 - centre[1] * echelle;
-    // Teide change de visage chaque semaine (D632) et à chaque marée (D633) ; une planète visitée reste
-    // en été, sans marée. Pendant la prise en main, la mer reste basse (la démonstration de l'IA à part).
-    const saison = visite ? 'ete' : vue.saison;
-    const haute = !visite && !guide && vue.maree;
-    const adresse = fondDe(planete, saison, haute);
+    // D1567 : le temps que la liste des cartes arrive (ou si le serveur n'en a pas), l'aperçu embarqué de la même carte.
+    const adresse = enCalques ? undefined : fondDe(planete, vue.saison);
     const fond = adresse ? image(adresse) : null;
-    const tuiles = tuilesDe(planete, saison, haute);
     // D1118 : les calques rendus au K421 ; une planète visitée montre elle aussi sa saison et sa marée.
     const calques = enCalques ? etatsCalques() : null;
     // Les bords sont reliés : la planète se répète autant de fois qu'il faut pour remplir l'écran.
@@ -1616,26 +1612,6 @@
           continue;
         }
         if (fond) poser(fond, x, y, tw, th);
-        if (!visite && presente === 'maree') {
-          const adresseMontee = fondDe(planete, 'ete', true);
-          const montee = adresseMontee ? image(adresseMontee) : null;
-          if (montee) poser(montee, x, y, tw, th, maree);
-          continue;
-        }
-        // De près, les tuiles fines, seulement celles qu'on voit.
-        if (echelle * finesseRepos <= 0.85) continue;
-        const cw = tw / 8;
-        const ch = th / 4;
-        for (let r = 0; r < 4; r++) {
-          for (let c = 0; c < 8; c++) {
-            const tx = x + c * cw;
-            const ty = y + r * ch;
-            if (tx > largeur || ty > hauteur || tx + cw < 0 || ty + ch < 0) continue;
-            if (tuiles[r][c] === undefined) continue;
-            const tuile = image(tuiles[r][c]);
-            if (tuile) poser(tuile, tx, ty, cw, ch);
-          }
-        }
       }
     }
     const poses = posesCourantes;

@@ -319,3 +319,19 @@ PROVISOIRE : tous les chiffres de D1536 et D1537.
 
 **D1565 · 23/12/2026 · Au téléphone, envoyer une flotte ne change plus le zoom.** Retour du même joueur : « sur mobile aussi possible de désactiver le dézoom de la map quand tu veux envoyer quelqu'un ( ça commence à être soulant ) ».
 - La carte reculait pour montrer la flotte et sa destination ensemble. Elle garde maintenant le zoom du joueur et glisse juste ce qu'il faut pour sortir la destination de dessous la fiche ; si on la voit déjà, elle ne bouge pas. L'ordinateur n'a jamais reculé.
+
+**D1566 · 23/12/2026 · Vue Espace : rien que la scène, les sauts courts sur demande.**
+- Preda : « enleve aussi le "NON COLONISÉE" sur Celean et colonisée sur aliara. et le saut court doit etre une option visible que quand j'en ai besoin, sinon sa gache la beauté de la scene ».
+- Les planètes habitées ne portent plus que leur nom ; « MA PLANÈTE » reste sur celle du joueur. La fiche de Celean ne la dit plus verrouillée : ses Métropoles et sa température.
+- L'arc vert, son étiquette et les lignes « Saut court vers … » des fiches ne paraissent plus d'office. Un bouton « Sauts courts », à droite des onglets des systèmes, ouvre la liste (durée du saut, temps qui reste, prochaine fenêtre) et trace l'arc. Il se referme à chaque visite. Au téléphone, le bouton n'a que son symbole.
+- L'écran du saut et la page de la flotte gardent leurs indications : c'est là qu'on en a besoin.
+
+**D1567 · 23/12/2026 · L'ancienne carte de Teide ne s'affiche plus avant la nouvelle.**
+- Preda : « je vois une ancienne version de la carte de teide (qui contient de la lave) sur la version local puis ce charge instantanément apres la nouvelle ».
+- Cause : le site embarquait encore les images des anciennes cartes (v3), montrées le temps que les cartes en calques arrivent. Le défaut touchait toutes les planètes, en ligne aussi, ainsi que l'écran d'arrivée d'un colon et le choix d'un site.
+- 48 aperçus (12 planètes, 4 saisons, 1 600 × 1 000) tirés des cartes actuelles les remplacent : `client/src/images/carte/apercu`, fabriqués par `outils/apercus-cartes.mjs`, à relancer quand une carte change.
+- Les anciennes images (207 Mo : `client/src/images/carte/*.webp` et `k42/`) ne servent plus et ne partent plus dans le site. Elles sont encore dans le dépôt : à supprimer si Preda est d'accord.
+
+**D1568 · 23/12/2026 · Un symbole de couleur pour chaque institution de la Capitale.**
+- Preda : « travaille le menue rapide de la capital, les nom meritrai un symbole de couleur a coté pour bien differencier (comme la metropole) ».
+- Douze symboles, douze couleurs, dans le menu rapide et sur les cartes de la page Capitale ; le trait de l'institution ouverte prend sa couleur. Le menu est rangé par familles (Services, Service consultatif, Politique, Bâtiments), séparées d'un trait comme à la Métropole. « Chambre de Commerce » y devient « Chambre » pour que tout tienne sur une ligne en 1366.

@@ -16,6 +16,7 @@
   import { dessinerRoutes, type Fenetre, type Route } from '../../lib/espace/routes';
   import { dureeSaut, escale, fenetreSaut, flottesFormees, nomFlotte, planetesASauter } from '../../lib/flottes';
   import { duree, remplir } from '../../lib/format';
+  import Icone from '../../lib/Icone.svelte';
   import { nomVille } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -61,14 +62,27 @@
     });
   });
   // Lues à chaque image par le moteur, hors de la réactivité.
-  // D1563 : les planètes toutes proches en ce moment, avec la durée du saut et le temps qu'il reste pour en profiter.
-  const fenetres = $derived.by((): Fenetre[] =>
-    planetesASauter().flatMap((p) => {
+  // D1566 (Preda, 23/12 : « une option visible que quand j'en ai besoin, sinon ça gâche la beauté de la scène ») : rien
+  // n'en paraît tant que le bouton « Sauts courts » n'est pas ouvert ; il se referme à chaque visite.
+  let sautsVus = $state(false);
+  let boutonSauts = $state<HTMLElement | null>(null);
+  /** À droite des onglets des systèmes, à la même hauteur. */
+  let placeSauts = $state<{ gauche: number; haut: number; hauteur: number } | null>(null);
+  const nomsPlanetes = textes.jeu.planetes as Record<string, string>;
+  const sauts = $derived(
+    planetesASauter().map((p) => {
       const f = fenetreSaut(p, vue.maintenant);
-      if (!f?.ouverte) return [];
-      return [{ de: jeu.planete, vers: p, label: remplir(t.fenetre, { temps: duree(dureeSaut(p, vue.maintenant) ?? 0), reste: duree(f.ferme) }) }];
+      return {
+        planete: p,
+        nom: nomsPlanetes[p] ?? p,
+        ouverte: f?.ouverte ?? false,
+        quand: f?.ouverte
+          ? remplir(t.court_ouvert, { temps: duree(dureeSaut(p, vue.maintenant) ?? 0), reste: duree(f.ferme) })
+          : remplir(t.court_dans, { temps: duree(Math.ceil((f?.dans ?? 0) / 60) * 60) }),
+      };
     }),
   );
+  const fenetres = $derived(sautsVus ? sauts.filter((x) => x.ouverte).map((x): Fenetre => ({ de: jeu.planete, vers: x.planete })) : []);
   let enCours: { routes: Route[]; fenetres: Fenetre[]; ici: string } = { routes: [], fenetres: [], ici: '' };
   $effect(() => {
     enCours = { routes, fenetres, ici };
@@ -86,6 +100,7 @@
     const { w, h } = taille!;
     const chez = jeu.planete;
     const m = new MoteurEspace({});
+    const habitees = new Map(jeu.catalogue!.metropole.planete.map((p) => [p.id, p.villes.length]));
     // La planète du colon est « la sienne » (D684) ; les fiches et les étiquettes des planches la donnent à Teide.
     for (const id of PLANETES) {
       const f = m.FI[id];
@@ -96,8 +111,18 @@
       f.href = id === chez ? cheminVue('planete', sujet) : cheminSurface(id);
       const statut = racine.querySelector(`#es-lb-${id} span`);
       if (statut && id === chez) statut.textContent = t.ma_planete;
-      else if (statut && statut.textContent === t.ma_planete) statut.textContent = t.colonisee;
+      // D1566 (Preda, 23/12) : ni « colonisée » ni « non colonisée » sous le nom des planètes habitées.
+      else if (statut && habitees.has(id)) statut.remove();
     }
+    // Celean a ses colons et ses Métropoles (D684) : la fiche des planches la disait encore verrouillée.
+    const celean = m.FI.celean;
+    if (celean && habitees.has('celean')) {
+      if (chez !== 'celean') celean.tag = t.rivale;
+      celean.info = celean.info.replace(' Ouverture prévue avec une future mise à jour.', '');
+      celean.rows = [[t.metropoles, String(habitees.get('celean'))], ...(celean.rows ?? []).filter(([nom]) => nom !== 'Statut')];
+    }
+    const onglets = racine.querySelector<HTMLElement>('#es-tabs');
+    placeSauts = onglets === null ? null : { gauche: onglets.offsetLeft + onglets.offsetWidth + 8, haut: onglets.offsetTop, hauteur: onglets.offsetHeight };
     racine.querySelector('#es-c-ici')!.textContent = enCours.ici;
     racine.querySelector('#es-gal')?.setAttribute('href', cheminVue('galaxie', sujet));
     racine.querySelector('#es-c-go')?.setAttribute('href', '#');
@@ -111,19 +136,15 @@
       if (p) Object.assign(p, { a: o.rayon_u, N: 24 / o.periode_h, L0: o.phase });
     }
     m.heure = () => maintenantJeu() / 3600;
-    // D1432, D1563 : quand le saut est court (la règle du jeu, pas l'horloge des planches).
-    const nomsPlanetes = textes.jeu.planetes as Record<string, string>;
-    const voisines = planetesASauter();
-    m.face = (id) =>
-      (id === chez ? voisines : voisines.filter((p) => p === id)).map((p) => {
-        const f = fenetreSaut(p, maintenantJeu());
-        return [
-          id === chez ? remplir(t.court_vers, { planete: nomsPlanetes[p] ?? p }) : t.court,
-          f?.ouverte ? remplir(t.court_ouvert, { reste: duree(f.ferme) }) : remplir(t.court_dans, { temps: duree(Math.ceil((f?.dans ?? 0) / 60) * 60) }),
-          f?.ouverte ? '#5fe0a0' : '#ffd696',
-        ];
-      });
-    m.parImage = (image) => dessinerRoutes(toile, w, h, enCours.routes, image, enCours.fenetres);
+    // D1566 : les sauts courts ne sont plus dans les fiches ; leur bouton paraît avec les autres outils de la scène.
+    m.face = () => [];
+    m.parImage = (image) => {
+      if (boutonSauts) {
+        boutonSauts.style.opacity = String(image.ui);
+        boutonSauts.style.visibility = image.ui < 0.02 ? 'hidden' : 'visible';
+      }
+      dessinerRoutes(toile, w, h, enCours.routes, image, enCours.fenetres);
+    };
     racine.addEventListener('click', suivreLien);
     const arreter = lancer(m, racine);
     jouee = true;
@@ -145,6 +166,22 @@
         {@html domA(DOM_ESPACE, taille)}
       </div>
     {/key}
+    {#if placeSauts && sauts.length > 0}
+      <div class="sauts" bind:this={boutonSauts} style:left="{placeSauts.gauche}px" style:top="{placeSauts.haut}px">
+        <button aria-expanded={sautsVus} aria-label={t.sauts} title={t.sauts_aide} class:choisi={sautsVus} style:height="{placeSauts.hauteur}px" onclick={() => (sautsVus = !sautsVus)}>
+          <Icone trace="M3 18C6 6 18 6 21 18 M1.5 19.5a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0 M18.9 19.5a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0" taille={16} />
+          {#if !taille.mob}<span>{t.sauts}</span>{/if}
+        </button>
+        {#if sautsVus}
+          <!-- Au téléphone, la liste prend la largeur des onglets, au-dessus de la fiche. -->
+          <ul style:min-width={taille.mob ? `${placeSauts.gauche + placeSauts.hauteur - 10}px` : null}>
+            {#each sauts as x (x.planete)}
+              <li class:ouverte={x.ouverte}><b>{x.nom}</b><span>{x.quand}</span></li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
+    {/if}
   {/if}
 </div>
 
@@ -176,6 +213,67 @@
     height: 100%;
     z-index: 2;
     pointer-events: none;
+  }
+  /* D1566 : le bouton des sauts courts, dans le style des onglets de la scène ; sa liste s'ouvre dessous. */
+  .sauts {
+    position: absolute;
+    z-index: 6;
+    visibility: hidden;
+  }
+  .sauts button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    background: rgba(4, 10, 22, 0.62);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(120, 190, 255, 0.12);
+    color: #9fb6d2;
+    font: 700 11px/1 var(--titre);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .sauts button:hover {
+    color: #e8f3ff;
+  }
+  .sauts button.choisi {
+    color: #5fe0a0;
+    border-color: rgba(95, 224, 160, 0.5);
+  }
+  .sauts ul {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 12px 14px;
+    list-style: none;
+    background: rgba(4, 10, 22, 0.97);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .sauts li {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    color: #ffd696;
+  }
+  .sauts li b {
+    font-weight: 600;
+    color: #e8f3ff;
+  }
+  .sauts li.ouverte {
+    color: #5fe0a0;
+  }
+  .espace.mob .sauts ul {
+    right: 0;
+    left: auto;
   }
   /* Le décor passe sous la colonne des vues (Rail) et l'en-tête : les outils commencent après elle, comme sur la planche
      (164 px = la colonne de la maquette ; 72 px = sous l'en-tête). */
