@@ -125,7 +125,7 @@ fn preparer(
     if !sol && !regles::frappe_au_sol(d, &melange) {
         return None;
     }
-    let unites = appeau::horde(d, base, ruche, &melange, instant);
+    let unites = appeau::horde(d, base, ruche, &melange, instant, dispo);
     if unites.is_empty() || regles::total(&unites) > dispo {
         return None;
     }

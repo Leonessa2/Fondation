@@ -78,6 +78,7 @@
   import Montee from './jeu/Montee.svelte';
   import { deplierBarres, tasser } from '../lib/tasser.svelte';
   import Alerte from './jeu/Alerte.svelte';
+  import { preparerCarte } from '../lib/images-carte';
 
   let { moi, lieu: demande }: { moi: Moi; lieu: Lieu } = $props();
 
@@ -324,6 +325,14 @@
     untrack(() => signalerTchat(ids));
   });
   $effect(() => () => afficherSignal(0));
+  // D1573 : l'aperçu de la carte, une fois la page affichée ; pas quand le joueur a demandé d'économiser ses données.
+  const saisonCarte = $derived(jeu.vue?.saison ?? null);
+  $effect(() => {
+    if (saisonCarte === null || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const [planete, saison] = [jeu.planete, saisonCarte];
+    const attente = setTimeout(() => preparerCarte(planete, saison), 1500);
+    return () => clearTimeout(attente);
+  });
 
   // Le Canal Radio n'existe pas à l'écran tant que l'IA ne l'a pas présenté (D531).
   const radioOuverte = $derived.by(() => {
@@ -357,6 +366,16 @@
       ui.lieuCarte = null;
       // D1432 : au téléphone, l'objet en main ne tient plus qu'une ligne sur la page suivante.
       enMainPlie = true;
+    });
+  });
+  // D1577 : pendant la prise en main, la fiche de l’objet se ferme avec le geste fait : elle poussait la consigne suivante hors
+  // de l’écran, et un second clic sur le même objet la fermait au lieu de l’ouvrir.
+  // L’étape seule : la vue de la base, elle, change à chaque seconde.
+  const etapeTuto = $derived(jeu.vue?.etat.tutoriel ?? TUTO.LIBRE);
+  $effect(() => {
+    if (etapeTuto >= TUTO.LIBRE) return;
+    untrack(() => {
+      if (ui.selection?.genre === 'objet') selectionner(null);
     });
   });
   // La page d'un bâtiment (D558, D560) : le décor prend toute la largeur, le visiophone est posé dessus (D561).
@@ -745,9 +764,12 @@
     background: linear-gradient(180deg, rgba(2, 6, 14, 0.74), rgba(2, 6, 14, 0.84) 50%, rgba(2, 6, 14, 0.95));
   }
 
+  /* D1571 : au milieu de l'écran partout ; téléphone couché, la grille le tassait en trois lignes dans le coin. */
   .attente {
-    position: relative;
-    margin: auto;
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
     font-size: 12px;
     color: #43d1ff;
     animation: pouls 1.4s ease-in-out infinite;
@@ -831,6 +853,9 @@
   }
   .couche > :global(header) {
     grid-area: 1 / 1 / 2 / -1;
+  }
+  .couche > .panne {
+    grid-area: 1 / 1 / -1 / -1;
   }
   .couche > :global(.rangee) {
     grid-area: 2 / 1 / 4 / 2;

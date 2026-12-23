@@ -245,17 +245,24 @@
       bottom: 84px;
     }
     /* D1464 : au téléphone, le chapitre fini tient en trois lignes : il cache le moins possible de la page. */
-    .fete.chapitre {
-      padding: 8px 14px;
+    /* D1580 : il se pose sur le nom de la base, en haut, et non plus sur le titre de la page et ses boutons. */
+    .fete.chapitre,
+    .fete.chapitre.bas {
+      top: 4px;
+      bottom: auto;
+      padding: 6px 14px;
     }
     .fete.chapitre h2 {
-      margin: 2px 0;
-      font-size: 19px;
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.2;
       letter-spacing: 0.08em;
     }
-    .fete.chapitre .acquis {
+    .fete.chapitre .numero {
       margin: 0;
-      font-size: 13px;
+    }
+    .fete.chapitre .acquis {
+      display: none;
     }
     .fete.chapitre .suite {
       display: none;

@@ -19,7 +19,6 @@
 
   const t = textes.jeu.hangar;
   const vaisseaux = $derived(vue.etat.hangar);
-  const libres = $derived(Math.max(0, vue.places.vaisseaux - vaisseaux.length));
   const pas = jeu.catalogue!.production.spatioport.places_tous_les;
   /** Les vaisseaux de chaque hangar, avec leur rang dans le Spatioport (pour la fiche). */
   const groupes = $derived(
@@ -39,7 +38,8 @@
   droite={remplir(t.flottes, { n: vue.places.flottes })}
 >
   <div class="hangars">
-    {#each groupes as g (g.domaine)}
+    <!-- D1574 (règle D1551) : les hangars ne montrent que ce qu'ils abritent ; le compte du titre dit la place qui reste. -->
+    {#each groupes.filter((g) => g.liste.length > 0) as g (g.domaine)}
       <section class="hangar">
         <h4>{g.domaine === 'air' ? t.air : t.sol} <span>{g.liste.length}</span></h4>
         <ul>
@@ -63,23 +63,12 @@
               </button>
             </li>
           {/each}
-          {#if libres > 0}
-            <li>
-              <!-- D1151 : la place libre ne se clique pas ; un véhicule s'active depuis l'inventaire. -->
-              <span class="place libre">
-                <span>{t.libre}</span>
-                <small>{g.domaine === 'air' ? t.libre_air : t.libre_sol}</small>
-                <!-- B-SPA (D1432) : ce que change un véhicule rangé ici, dit dans la case et non plus en bas de page. -->
-                <small>{t.libre_actif}</small>
-              </span>
-            </li>
-          {/if}
         </ul>
       </section>
     {/each}
   </div>
   <p class="partage">
-    {remplir(t.partage, { n: libres })}
+    {vaisseaux.length === 0 ? t.vide : t.partage}
     {#if prochain <= jeu.catalogue!.batiments.regles.niveau_max}
       <span class="ferme"><Icone trace={SIGNES.cadenas} taille={14} />{remplir(t.prochain_plus, { n: prochain })}</span>
     {/if}
@@ -125,6 +114,7 @@
     gap: 6px 18px;
     font-size: 14px;
     color: #c9dbef;
+    text-shadow: 0 1px 4px rgba(2, 6, 14, 0.95);
   }
   .place {
     position: relative;
@@ -171,19 +161,6 @@
     color: #e8f3ff;
     text-transform: uppercase;
   }
-  .libre {
-    height: auto;
-    min-height: var(--item-hauteur);
-    gap: 5px;
-    border: 1px dashed rgba(120, 190, 255, 0.35);
-    background: rgba(4, 10, 22, 0.4);
-    color: #c9dbef;
-    font-size: 13px;
-  }
-  .libre small {
-    font-size: 12px;
-    color: #6f88ad;
-  }
   button:hover,
   .choisie {
     border-color: #43d1ff;
@@ -193,6 +170,5 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: #8fb0d3;
   }
 </style>

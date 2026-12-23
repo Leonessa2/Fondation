@@ -808,3 +808,10 @@ export function contenuCargo(articles: { objet: string; quantite: number }[], li
 export function quantiteCourte(objet: string, quantite: number): string {
   return fiche(objet)?.vrac ? poids(quantite) : nombre(unites(objet, quantite));
 }
+
+/** Une chose et sa quantité, dans une liste : « Ferraille 60 kg », « Lingot de fer ×3 », « Pompe Gen I ». */
+export function objetCompte(objet: string, quantite: number): string {
+  if (fiche(objet)?.vrac) return `${nomObjet(objet)} ${poids(quantite)}`;
+  const n = unites(objet, quantite);
+  return n === 1 ? nomObjet(objet) : `${nomObjet(objet)} ×${nombre(n)}`;
+}

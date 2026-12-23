@@ -95,7 +95,11 @@
       if (n > 0) liste.push({ id: 'vote', quoi: n === 1 ? t.faire.vote_une : remplir(t.faire.vote, { n }), detail: vote.dd, vers: '/capitale/parlement' });
     }
     const livrees = vue.etat.commandes_livrees ?? {};
-    if (commande && commandesJour.every((c) => (livrees[c.id] ?? 0) <= 1e-6)) {
+    // D1576 : la commande du jour est taillée pour douze bases : elle n’est « à faire » que si ce qui manque sort de l’Excavation
+    // en un jour. Elle reste ouverte à tous sur sa page.
+    const manque = commandesJour.reduce((s, c) => s + Math.max(0, c.quantite_kg - (vue.etat.entrepot[c.objet] ?? 0)), 0);
+    const portee = manque <= 24 * (vue.bilan.machines.foreuse?.capacite_h ?? 0) + 1e-6;
+    if (commande && portee && commandesJour.every((c) => (livrees[c.id] ?? 0) <= 1e-6)) {
       const valeur = Math.floor(commandesJour.reduce((s, c) => s + c.quantite_kg * c.prix_tx_kg, 0) + 1e-9);
       liste.push({
         id: 'commande',

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Ce qu'une flotte arrêtée peut faire là où elle est : charger, livrer, décharger (D544), prospecter
   // un gisement (D555). Les mêmes boutons sur la carte et sur la page de la flotte.
-  import { chargerEtLivrer } from '../../lib/arrivees';
+  import { arrivees, chargerEtLivrer } from '../../lib/arrivees';
   import { agir, attaquerAbandonnee, fiche, jeu, nomObjet, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
   import { aPorteeDuFeu, cuves, estA, nomFlotte, vole } from '../../lib/flottes';
   import { nombre, remplir } from '../../lib/format';
@@ -24,7 +24,7 @@
 
   /** D1410 : le bouton dit le geste et son prix ; `note`, au-dessus, dit de quoi il s’agit (objet, stock, lieu).
    *  `faire` : un ordre qui ne passe pas par une action de la base (un point d'un autre colon, D631). */
-  type Ordre = { action?: Action; faire?: () => Promise<boolean>; libelle: string; note?: string; succes?: string; etape: number; court?: boolean };
+  type Ordre = { action?: Action; faire?: () => Promise<boolean>; libelle: string; note?: string; succes?: string; etape: number; court?: boolean; second?: boolean };
   const ordres = $derived.by((): Ordre[] => {
     const flotte = vue.etat.flottes[numero];
     if (!flotte) return [];
@@ -32,6 +32,11 @@
     const marquee = missions.find((m) => m.id === vue.etat.mission);
     const portee = missions.find((m) => m.id === flotte.mission);
     const caisses = (id: string) => id === jeu.catalogue!.missions.tutoriel;
+    // D1572 : le geste et sa suite en un clic (« Récupérer et rentrer », « Livrer et rentrer »), comme sur la base ; prendre
+    // ou livrer sans repartir reste possible, dessous.
+    const suite = arrivees(vue).find((a) => a.numero === numero);
+    const enchaine = suite && (suite.libelle === textes.jeu.arrivees.recuperer || suite.libelle === textes.jeu.arrivees.livrer);
+    if (suite && enchaine) liste.push({ faire: suite.faire, libelle: suite.libelle, etape: TUTO.LIBRE, court: true });
     if (marquee && !portee && estA(flotte, marquee.retrait)) {
       liste.push({
         // D1535 : hors de la prise en main, elle part livrer aussitôt : après « Charger », plus rien ne se passait.
@@ -48,6 +53,7 @@
         succes: remplir(t.accomplie, { nom: annonces[portee.id].titre }),
         etape: TUTO.LIVRER,
         court: true,
+        second: enchaine,
       });
     }
     // Les survivants (D636) restent à bord à la base : on les dépose dans une Métropole.
@@ -84,6 +90,7 @@
         succes: remplir(t.recupere_interet, { nom }),
         etape: TUTO.LIBRE,
         court: true,
+        second: enchaine,
       });
     }
     // Le point d'un autre colon, devenu public (D631) : le premier arrivé le prend.
@@ -251,7 +258,7 @@
 </script>
 
 {#if barre}
-  {#each ordres.filter((o) => o.court) as ordre, i (`${i}:${ordre.libelle}`)}
+  {#each ordres.filter((o) => o.court && !o.second) as ordre, i (`${i}:${ordre.libelle}`)}
     <button
       class="btn sm plein"
       disabled={jeu.occupe}
@@ -266,7 +273,9 @@
   <div class="geste">
     {#if ordre.note}<span class="note">{ordre.note}</span>{/if}
     <button
-      class="btn plein bloc"
+      class="btn bloc"
+      class:plein={!ordre.second}
+      class:ghost={ordre.second}
       class:clignote={ordre.etape === etape && pret()}
       disabled={jeu.occupe}
       onclick={() => void (ordre.faire ? ordre.faire() : ordre.action && agir(ordre.action, ordre.succes))}

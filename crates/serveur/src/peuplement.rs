@@ -52,6 +52,8 @@ pub struct Entourage {
     pub ville_km: u32,
     /// Le Superviseur le plus proche.
     pub superviseur_km: u32,
+    /// Le minerai propre à la planète (D1578) : ce que ses colons vendent aux autres.
+    pub exotique: String,
 }
 
 fn arrivee(planete: &str, lieu: u32) -> Option<Entourage> {
@@ -78,6 +80,13 @@ fn arrivee(planete: &str, lieu: u32) -> Option<Entourage> {
         ville: ville.clone(),
         ville_km: entier(ville_km),
         superviseur_km: entier(superviseur_km),
+        exotique: d
+            .metropole
+            .planetes
+            .iter()
+            .find(|p| p.id == planete)?
+            .exotique
+            .clone(),
     })
 }
 

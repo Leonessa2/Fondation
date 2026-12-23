@@ -12,3 +12,15 @@ const apercus = import.meta.glob<string>('../images/carte/apercu/*.webp', { eage
 export function fondDe(planete: string, saison: Saison = 'ete'): string | undefined {
   return apercus[`../images/carte/apercu/${planete}_${saison}.webp`];
 }
+
+let gardee: HTMLImageElement | null = null;
+/** D1573 : l'aperçu de ma planète se charge pendant que je suis ailleurs : la carte ne s'ouvre plus sur une grille noire
+ *  (une à deux secondes à la première visite, ou sur une connexion lente). Une seule image, gardée en mémoire. */
+export function preparerCarte(planete: string, saison: Saison): void {
+  const adresse = fondDe(planete, saison);
+  if (!adresse || gardee?.dataset.adresse === adresse) return;
+  gardee = new Image();
+  gardee.dataset.adresse = adresse;
+  gardee.decoding = 'async';
+  gardee.src = adresse;
+}

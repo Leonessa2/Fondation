@@ -270,12 +270,16 @@ fn limiter(capacite: f64, disponible: Option<f64>) -> f64 {
     }
 }
 
+/// D1569 : à partir de quelle part de son rendement une machine se dit « ralentie par l’état de la base ». Au-dessus, la
+/// perte reste comptée, mais la page ne la signale plus : à 98 % d’état, tous les bâtiments demandaient d’aller au Chantier.
+const RALENTIE_SOUS: f64 = 0.9;
+
 fn frein_machine(capacite: f64, nominal: f64, debit: f64, alimentation: f64) -> Option<Frein> {
     if debit < capacite - 1e-9 {
         Some(Frein::EntreeManquante)
     } else if alimentation < 1.0 - 1e-9 {
         Some(Frein::SansEnergie)
-    } else if capacite < nominal - 1e-9 {
+    } else if capacite < nominal * RALENTIE_SOUS {
         Some(Frein::EtatDegrade)
     } else {
         None
@@ -378,7 +382,7 @@ fn flux(
         Some(Frein::EntrepotPlein)
     } else if alimentation < 1.0 - 1e-9 {
         Some(Frein::SansEnergie)
-    } else if rendement < 1.0 - 1e-9 {
+    } else if rendement < RALENTIE_SOUS {
         Some(Frein::EtatDegrade)
     } else if plafonne {
         Some(Frein::Plafond)

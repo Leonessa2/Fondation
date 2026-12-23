@@ -25,8 +25,8 @@ pub struct ReglesAppeau {
     pub tourelles_min: usize,
     /// Le temps à laisser passer après la dernière horde sur la base (heures réelles).
     pub repos_h: f64,
-    /// La horde, en part de la plus grande que la défense tient (une horde ordinaire : `hordes.ratio_defense`).
-    pub ratio_defense: f64,
+    /// D1570 : la horde est la plus grande que la base repousse encore au moins ce nombre de fois sur cent.
+    pub chances_visees_pct: f64,
     /// Le temps pendant lequel le nid réveillé ne frappe plus le bastion, depuis le départ de sa horde (heures réelles).
     pub repit_h: f64,
     /// Le plus long trajet de la horde (heures réelles) : au sol, sinon par les airs, sinon ce nid ne se propose pas.
@@ -75,6 +75,9 @@ pub enum EmpecheAppeau {
     /// La dernière est trop récente (`repos_h`).
     Repos,
 }
+
+/// D1570 : les unités ajoutées une par une à une horde, au plus (chacune se rejoue `TIRAGES` fois).
+const RENFORTS_MAX: usize = 30;
 
 fn regles(d: &Donnees) -> &ReglesAppeau {
     &d.front.appeau
@@ -135,15 +138,41 @@ pub fn prime(d: &Donnees, etat: &EtatBase) -> i64 {
     (r.prime_tx as f64 * (1.0 + r.par_niveau * f64::from(etat.niveau_base()))).round() as i64
 }
 
-/// La horde d'un nid réveillé : comme une horde ordinaire contre cette base, plus près de ce que sa défense tient.
+/// La horde d'un nid réveillé (D1570) : la plus grande que cette base repousse encore `chances_visees_pct` fois sur cent, telle
+/// qu'elle est à cet instant. Le colon l'appelle lui-même : elle n'est pas réduite pour un nouveau joueur (D1368). Avant, ses
+/// chances étaient de 100 % : la mission n'était plus un choix. `dispo` : les unités prêtes du nid.
 pub fn horde(
     d: &Donnees,
     etat: &EtatBase,
     ruche: usize,
     unites: &[(String, usize)],
     instant: i64,
+    dispo: usize,
 ) -> Vec<(String, usize)> {
-    crate::hordes::a_la_part(d, etat, ruche, unites, instant, regles(d).ratio_defense)
+    let visees = regles(d).chances_visees_pct;
+    let tenue = |h: &[(String, usize)]| chances(d, etat, ruche, h, instant).repoussee_pct >= visees;
+    let k = crate::hordes::la_plus_grande(unites, tenue);
+    let mut horde = crate::hordes::a_l_echelle(d, unites, k);
+    // Les gros monstres d'un vieux nid entrent d'un bloc : entre deux échelles, la horde passait de « sans danger » à
+    // « perdu ». Elle se complète avec les plus faibles du nid, une par une.
+    let Some(g) = crate::hordes::plus_faible_frappeur(d, unites) else {
+        return horde;
+    };
+    for _ in 0..RENFORTS_MAX {
+        if crate::hordes::total(&horde) >= dispo {
+            break;
+        }
+        let mut plus = horde.clone();
+        match plus.iter_mut().find(|(u, _)| u == g) {
+            Some((_, n)) => *n += 1,
+            None => plus.push((g.clone(), 1)),
+        }
+        if !tenue(&plus) {
+            break;
+        }
+        horde = plus;
+    }
+    horde
 }
 
 /// Les chances de la base contre cette horde, comme pour une vague annoncée (D1437).
@@ -274,15 +303,20 @@ mod tests {
     }
 
     /// La horde d'un nid réveillé contre des défenses de plusieurs tailles, à la part `ratio` : repoussées et dégâts.
-    fn mesurer(d: &Donnees, n: usize, niveau: usize, essais: i64) -> (f64, f64, f64) {
+    fn mesurer(
+        d: &Donnees,
+        n: usize,
+        (niveau, air): (usize, bool),
+        essais: i64,
+    ) -> (f64, f64, f64) {
         let mut e = base(n);
-        // Hors de la montée des nouveaux joueurs (D1368).
-        e.premiere_horde_le = Some(0);
-        let nid = crate::hordes::unites(d, niveau, false);
+        // En pleine montée des nouveaux joueurs (D1368) : elle ne réduit pas ces hordes (D1570).
+        e.premiere_horde_le = Some(100 * 86_400 - 3_600);
+        let nid = crate::hordes::unites(d, niveau, air);
         let (mut tenues, mut degats, mut force) = (0.0, 0.0, 0.0);
         for k in 0..essais {
             let t = 100 * 86_400 + k * 7_919;
-            let h = horde(d, &e, 0, &nid, t);
+            let h = horde(d, &e, 0, &nid, t, 200);
             let c = chances(d, &e, 0, &h, t + 9_000);
             tenues += c.repoussee_pct;
             degats += c.degats_pct;
@@ -298,7 +332,7 @@ mod tests {
     fn la_horde_reveillee_reste_gerable() {
         let d = donnees();
         for (tourelles, niveau) in [(d.front.appeau.tourelles_min, 1), (6, 3)] {
-            let (tenues, degats, _) = mesurer(d, tourelles, niveau, 6);
+            let (tenues, degats, _) = mesurer(d, tourelles, (niveau, false), 6);
             assert!(tenues >= 50.0, "{tourelles} tourelles : {tenues} %");
             assert!(degats <= d.front.hordes.degats_geres_pct);
         }
@@ -307,12 +341,22 @@ mod tests {
     #[test]
     #[ignore = "banc de mesure"]
     fn banc_de_l_appeau() {
-        for ratio in [0.8, 0.9, 1.0, 1.1] {
+        for ratio in [65.0, 75.0, 85.0] {
             let mut d = donnees().clone();
-            d.front.appeau.ratio_defense = ratio;
-            for (n, niveau) in [(1, 1), (3, 1), (6, 3), (10, 5)] {
-                let (t, g, f) = mesurer(&d, n, niveau, 12);
-                println!("part {ratio} · {n} tourelles, nid {niveau} : {t:.0} % repoussées, {g:.2} points, force {f:.1}");
+            d.front.appeau.chances_visees_pct = ratio;
+            for (n, niveau) in [
+                (3, 1),
+                (3, 10),
+                (3, 20),
+                (4, 20),
+                (6, 20),
+                (10, 20),
+                (16, 25),
+            ] {
+                for air in [false, true] {
+                    let (t, g, f) = mesurer(&d, n, (niveau, air), 6);
+                    println!("visées {ratio} · {n} tourelles, nid {niveau}, air {air} : {t:.0} % repoussées, {g:.2} points, force {f:.1}");
+                }
             }
         }
     }

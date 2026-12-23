@@ -11,4 +11,8 @@ ville: string, ville_km: number,
 /**
  * Le Superviseur le plus proche.
  */
-superviseur_km: number, };
+superviseur_km: number, 
+/**
+ * Le minerai propre à la planète (D1578) : ce que ses colons vendent aux autres.
+ */
+exotique: string, };

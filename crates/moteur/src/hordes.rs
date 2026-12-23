@@ -461,30 +461,30 @@ pub fn a_sa_mesure(
     unites: &[(String, usize)],
     instant: i64,
 ) -> Vec<(String, usize)> {
-    a_la_part(d, etat, ruche, unites, instant, regles(d).ratio_defense)
-}
-
-/// La même, à la part `ratio` de la plus grande horde que la défense tient (D1545 : un nid réveillé par l'Appeau).
-pub(crate) fn a_la_part(
-    d: &Donnees,
-    etat: &crate::etat::EtatBase,
-    ruche: usize,
-    unites: &[(String, usize)],
-    instant: i64,
-    ratio: f64,
-) -> Vec<(String, usize)> {
     let r = regles(d);
-    if unites.is_empty() {
-        return Vec::new();
-    }
-    let repousse = |k: f64| {
-        let horde = echelle(unites, k);
-        horde.is_empty()
-            || crate::combat::jouer_horde(d, etat, ruche, &horde, instant)
+    let mut k = r.ratio_defense
+        * la_plus_grande(unites, |horde| {
+            crate::combat::jouer_horde(d, etat, ruche, horde, instant)
                 .defense
                 .is_some_and(|x| x.repoussee && x.degats_pct <= r.degats_geres_pct)
+        });
+    let f = force(d, unites);
+    if f > 0.0 {
+        k = k.max(r.force_min / f);
+    }
+    // D1368 : plus petite contre un nouveau joueur, dans les deux semaines qui suivent sa première horde (plancher compris).
+    a_l_echelle(d, unites, k * crate::carnet::part_horde(d, etat, instant))
+}
+
+/// La plus grande échelle de ces unités (de 1/64 à 64) que `tenue` accepte encore, cherchée en doublant puis par moitiés.
+pub(crate) fn la_plus_grande(
+    unites: &[(String, usize)],
+    tenue: impl Fn(&[(String, usize)]) -> bool,
+) -> f64 {
+    let repousse = |k: f64| {
+        let horde = echelle(unites, k);
+        horde.is_empty() || tenue(&horde)
     };
-    // La plus grande échelle tenue, cherchée en doublant puis par moitiés (sur une échelle de 1/64 à 64).
     let (mut bas, mut haut) = (0.0_f64, 1.0 / 64.0);
     while haut < 64.0 && repousse(haut) {
         bas = haut;
@@ -498,13 +498,14 @@ pub(crate) fn a_la_part(
             haut = milieu;
         }
     }
-    let mut k = bas * ratio;
-    let f = force(d, unites);
-    if f > 0.0 {
-        k = k.max(r.force_min / f);
+    bas
+}
+
+/// La horde à cette échelle : au moins une unité, et de quoi frapper sa cible.
+pub(crate) fn a_l_echelle(d: &Donnees, unites: &[(String, usize)], k: f64) -> Vec<(String, usize)> {
+    if unites.is_empty() {
+        return Vec::new();
     }
-    // D1368 : plus petite contre un nouveau joueur, dans les deux semaines qui suivent sa première horde (plancher compris).
-    k *= crate::carnet::part_horde(d, etat, instant);
     let mut mises = echelle(unites, k);
     if mises.is_empty() {
         mises.push((unites[0].0.clone(), 1));
@@ -513,21 +514,26 @@ pub(crate) fn a_la_part(
     // passent au-dessus de la base (D842) : aucun tir, un replay vide, et la prime d'une mission pour rien. L'une d'elles
     // laisse sa place à la plus faible des unités du nid qui touche le sol.
     if !frappe_au_sol(d, &mises) {
-        let frappeur = unites
-            .iter()
-            .map(|(g, _)| g)
-            .filter(|g| frappe_au_sol(d, &[((*g).clone(), 1)]))
-            .min_by(|a, b| {
-                let f = |g: &String| force(d, &[(g.clone(), 1)]);
-                f(a).total_cmp(&f(b))
-            });
-        if let Some(g) = frappeur {
+        if let Some(g) = plus_faible_frappeur(d, unites) {
             mises[0].1 -= 1;
             mises.retain(|(_, n)| *n > 0);
             mises.push((g.clone(), 1));
         }
     }
     mises
+}
+
+/// La plus faible des unités de ce mélange qui peut frapper une base (D842 : les nuées passent au-dessus).
+pub(crate) fn plus_faible_frappeur<'a>(
+    d: &Donnees,
+    unites: &'a [(String, usize)],
+) -> Option<&'a String> {
+    let f = |g: &String| force(d, &[(g.clone(), 1)]);
+    unites
+        .iter()
+        .map(|(g, _)| g)
+        .filter(|g| frappe_au_sol(d, &[((*g).clone(), 1)]))
+        .min_by(|a, b| f(a).total_cmp(&f(b)))
 }
 
 /// Le chemin d'une horde de `de` à `vers`, partie à `depart`, et son arrivée. Par les airs : tout droit. Au sol : par

@@ -4,7 +4,7 @@
   // niveaux de zoom, les coordonnées, les filtres et la légende. Les bords de la carte sont reliés.
   import { untrack } from 'svelte';
   import { arrivees as flottesArrivees } from '../../lib/arrivees';
-  import { agir, apercuTrajet, bilanCarburant, casesAtteignables, casesCrue, demander, heure, jeu, nomObjet, publics, quantiteCourte } from '../../lib/base.svelte';
+  import { agir, apercuTrajet, bilanCarburant, casesAtteignables, casesCrue, demander, heure, jeu, nomObjet, objetCompte, publics } from '../../lib/base.svelte';
   import {
     coordonnees,
     lireCoordonnees,
@@ -88,6 +88,7 @@
   import type { Danger } from '../../types/Danger';
   import type { PointInteret } from '../../types/PointInteret';
   import type { Maree } from '../../types/Maree';
+  import type { Saison } from '../../types/Saison';
   import type { Horde } from '../../types/Horde';
   import { cibleEnMots, fait as faitHorde, nombreUnites, ouEst, rayonHorde, texteHorde } from '../../lib/hordes';
   import '../../lib/dangers-dessins.css';
@@ -534,12 +535,20 @@
   const texteDanger = (sorte: string): TexteDanger => textesDangers[sorte] ?? { nom: sorte, famille: '', effet: '' };
   const sorteDanger = (sorte: string) => jeu.catalogue!.dangers.sorte.find((s) => s.id === sorte);
   const sortesInteret: Record<string, string> = t.interets;
-  // D299 : les trois temps de la marée.
-  const marees: Record<Maree, { nom: string; aide: string }> = {
-    a: { nom: t.maree_a, aide: t.maree_a_aide },
-    mi: { nom: t.maree_mi, aide: t.maree_mi_aide },
-    b: { nom: t.maree_b, aide: t.maree_b_aide },
+  // D299 : les trois temps de la marée. D1575 : la marée haute se dit par son côté sur la carte (« à l’est »), pas « côté A » ;
+  // il tourne avec la saison, le même sur toutes les planètes (mesuré sur les grilles des cartes).
+  const COTES_MAREE: Record<Saison, Record<'a' | 'b', keyof typeof t.maree_cotes>> = {
+    printemps: { a: 'ouest', b: 'est' },
+    ete: { a: 'nord_ouest', b: 'sud_est' },
+    automne: { a: 'est', b: 'ouest' },
+    hiver: { a: 'nord_est', b: 'sud_ouest' },
   };
+  const mareeEnMots = (saison: Saison, m: Maree): { nom: string; aide: string } => {
+    if (m === 'mi') return { nom: t.maree_mi, aide: t.maree_mi_aide };
+    const cote = t.maree_cotes[COTES_MAREE[saison][m]];
+    return { nom: remplir(t.maree_pleine, { cote }), aide: remplir(t.maree_pleine_aide, { cote }) };
+  };
+  const mer = $derived(mareeEnMots(vue.saison, vue.temps_maree));
   const nomInteret = (sorte: string) => sortesInteret[sorte] ?? sorte;
   const textesButins: Record<string, string> = t.butins;
   /** Le camp de marché noir (D638) : ce qu'il vend, la prime, l'amende. */
@@ -555,12 +564,12 @@
       }),
   );
   const textesButinsDetails: Record<string, string> = t.butins_details;
-  /** Ce qu'on récupère sur un point d'intérêt (D611, D631) : « Ferraille 60 kg, Plaque 10 ». */
+  /** Ce qu'on récupère sur un point d'intérêt (D611, D631) : « Ferraille 60 kg, Plaque ×10 ». */
   function contenuInteret(p: PointInteret): string {
     const fiche = jeu.catalogue!.flottes.point_interet.find((s) => s.id === p.sorte);
     const contenu = Object.keys(p.contenu ?? {}).length > 0 ? p.contenu : (fiche?.contenu ?? {});
     return Object.entries(contenu)
-      .map(([objet, q]) => `${nomObjet(objet)} ${quantiteCourte(objet, q ?? 0)}`)
+      .map(([objet, q]) => objetCompte(objet, q ?? 0))
       .join(', ');
   }
   const mission = $derived(visite ? null : (vue.missions.find((m) => m.id === vue.etat.mission) ?? null));
@@ -569,7 +578,8 @@
   const flottes = $derived(visite ? [] : flottesFormees(vue).filter((f) => !f.flotte.saut));
   /** Celle à qui l'on donne des ordres. D1462 (Preda, 21/12 : « j'aimerais être libre, sans avoir de flotte sélectionnée ») :
    *  aucune tant qu'on n'en a pas choisi une, sauf pendant la prise en main. */
-  const menee = $derived(flottes.find((f) => f.numero === ui.flotte) ?? (guide ? flottes[0] : null) ?? null);
+  // D1572 : une seule flotte et un lieu ouvert : c'est elle, sans avoir à la choisir ; la carte s'ouvre toujours libre.
+  const menee = $derived(flottes.find((f) => f.numero === ui.flotte) ?? (guide || (flottes.length === 1 && ui.lieuCarte !== null) ? flottes[0] : null) ?? null);
   untrack(() => {
     if (!ordre.garde) ui.flotte = -1;
     ordre.garde = false;
@@ -2176,6 +2186,19 @@
     if (demande === null) return null;
     return untrack(() => apercuTrajet(menee!.numero, fiche!.point));
   });
+  /** D1572 : plusieurs flottes : le temps de route de chacune, écrit sur son bouton (nul : pas de route). */
+  const durees = $derived.by((): Map<number, number | null> => {
+    const sortie = new Map<number, number | null>();
+    if (fiche === null || fiche.menace || menee !== null || visite || !libreCarte) return sortie;
+    const point = fiche.point;
+    for (const f of flottes) {
+      void f.flotte.position;
+      if (estA(f.flotte, point)) continue;
+      const a = untrack(() => apercuTrajet(f.numero, point));
+      sortie.set(f.numero, a ? a.arrivee - a.depart : null);
+    }
+    return sortie;
+  });
   // D1462 : son carburant : l'aller, puis de quoi rentrer ou faire le plein ; dit aussi quand elle n'a pas de quoi partir.
   const cleBilan = $derived(demande === null || visite ? null : `${demande} ${Math.round(liquides(menee!.flotte))}`);
   const bilanFiche = $derived.by(() => {
@@ -2766,7 +2789,7 @@
     {#snippet temps_mer()}
       {#if !visite && !guide}
         <!-- La saison (D632) et la marée en 3 temps (D299), sans compte à rebours (D821) ; les barrages endommagés (D893). -->
-        <span class="saison" class:haute={vue.maree} title={marees[vue.temps_maree].aide}>{marees[vue.temps_maree].nom}</span>
+        <span class="saison" class:haute={vue.maree} title={mer.aide}>{mer.nom}</span>
         {#each vue.ruptures as r (r.barrage)}
           <!-- D1458 : un clic montre le barrage et sa fiche. -->
           <button class="saison haute rompu" title={t.barrage_rompu_aide} onclick={() => (ui.ouvrirLieu = `barrage_${r.barrage}`)}>{remplir(t.barrage_rompu, { n: r.barrage })}</button>
@@ -2836,7 +2859,9 @@
                 ? textes.jeu.etal.sorte
                 : fiche.infra === 'barrage'
                   ? textes.jeu.infra.sortes.barrage
-                  : couches[fiche.couche]}
+                  : fiche.couche === 'interet'
+                    ? t.un_interet
+                    : couches[fiche.couche]}
         </span>
         <button aria-label={t.fermer} onclick={() => (ui.lieuCarte = null)}><Icone trace={SIGNES.croix} taille={14} /></button>
       </header>
@@ -2951,7 +2976,7 @@
           {@const b = fiche.butin}
           <div>
             <dt>{t.contenu_estime}</dt>
-            <dd>{Object.entries(b.contenu).map(([o, q]) => `${nomObjet(o)} ${quantiteCourte(o, q ?? 0)}`).join(', ')}</dd>
+            <dd>{Object.entries(b.contenu).map(([o, q]) => objetCompte(o, q ?? 0)).join(', ')}</dd>
           </div>
           <div>
             <dt>{t.visibilite}</dt>
@@ -3017,7 +3042,8 @@
             </div>
           {/each}
         {/if}
-        {#if bilanFiche}
+        <!-- D1572 : pas de route, pas de carburant à compter ; à sec, le bilan reste (D1462). -->
+        {#if bilanFiche && (apercu || refusMenee !== null)}
           <div class="trajet">
             <dt>{tf.carburant_trajet}</dt>
             <dd><BilanCarburantTrajet bilan={bilanFiche} /></dd>
@@ -3240,7 +3266,8 @@
           <span class="quelle">{t.flotte_a_choisir}</span>
           <div class="envois">
             {#each flottes as f (f.numero)}
-              <button class="btn" onclick={() => choisirFlotte(f.numero)}>{nomFlotte(vue, f.numero)}</button>
+              {@const s = durees.get(f.numero)}
+              <button class="btn envoi" onclick={() => choisirFlotte(f.numero)}>{nomFlotte(vue, f.numero)}{#if s !== undefined}<small>{s === null ? t.sans_route : temps(s)}</small>{/if}</button>
             {/each}
           </div>
         </div>
@@ -3444,7 +3471,17 @@
         {/each}
       </div>
       {#if menee === null}
-        <p class="ordre">{t.choisir_flotte}</p>
+        <!-- D1572 : une flotte arrivée attend son geste : il est là, en un clic, comme dans « À faire » sur la base. -->
+        {@const attendent = guide || visite ? [] : flottesArrivees(vue)}
+        {#each attendent as a (a.numero)}
+          <div class="ordre">
+            <span class="quoi">{a.texte}</span>
+            <button class="btn sm plein" disabled={jeu.occupe} onclick={() => void a.faire()}>{a.libelle}</button>
+          </div>
+        {:else}
+          <!-- En jeu libre, un clic sur un lieu suffit (D1572) : la consigne cachait la carte pour rien. -->
+          {#if guide}<p class="ordre">{t.choisir_flotte}</p>{/if}
+        {/each}
       {:else}
       {@const but = destination(menee.flotte)}
       <div class="ordre">
@@ -3578,6 +3615,19 @@
   .envois .btn {
     flex: 1;
     min-height: 44px;
+  }
+  .envoi {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .envoi small {
+    font: 400 12px var(--mono, monospace);
+    letter-spacing: 0;
+    text-transform: none;
+    color: #b9cbe0;
   }
   /* D1191 : le calque des repères ; il laisse passer les clics vers la carte, sauf sur ce qui se clique. */
   .calque-reperes {

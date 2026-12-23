@@ -17,9 +17,9 @@ tourelles_min: number,
  */
 repos_h: number, 
 /**
- * La horde, en part de la plus grande que la défense tient (une horde ordinaire : `hordes.ratio_defense`).
+ * D1570 : la horde est la plus grande que la base repousse encore au moins ce nombre de fois sur cent.
  */
-ratio_defense: number, 
+chances_visees_pct: number, 
 /**
  * Le temps pendant lequel le nid réveillé ne frappe plus le bastion, depuis le départ de sa horde (heures réelles).
  */

@@ -335,3 +335,55 @@ PROVISOIRE : tous les chiffres de D1536 et D1537.
 **D1568 · 23/12/2026 · Un symbole de couleur pour chaque institution de la Capitale.**
 - Preda : « travaille le menue rapide de la capital, les nom meritrai un symbole de couleur a coté pour bien differencier (comme la metropole) ».
 - Douze symboles, douze couleurs, dans le menu rapide et sur les cartes de la page Capitale ; le trait de l'institution ouverte prend sa couleur. Le menu est rangé par familles (Services, Service consultatif, Politique, Bâtiments), séparées d'un trait comme à la Métropole. « Chambre de Commerce » y devient « Chambre » pour que tout tienne sur une ligne en 1366.
+
+## Deuxième critique du 23/12/2026 (D1569 à D1582)
+
+Preda a demandé une nouvelle phase de critique et d'amélioration, en autonomie. La critique notée est dans `AUDIT-DEUXIEME-PHASE.md`. Chiffres et mots choisis par Claude ; quatre choix de jeu attendent Preda (Q-K343 à Q-K346).
+
+**D1569 · 23/12/2026 · Une alerte seulement quand la base est vraiment ralentie.**
+- La base écrivait « Ralentie par son état » dès 99 % d'état. L'alerte ne paraît plus qu'en dessous de 90 % du débit normal. Le ralentissement lui-même n'a pas changé (`RALENTIE_SOUS`, `crates/moteur/src/bilan.rs`).
+
+**D1570 · 23/12/2026 · Les missions du front ont un vrai risque.** Précise D1545.
+- Avant : 100 % de chances affichées, 250 TX, toutes les trois heures. La réduction des hordes accordée aux nouveaux joueurs (D1368) s'appliquait aussi à une horde que le joueur appelle lui-même, et l'ancienne règle (90 % de ce que la défense tient) laissait trop de marge.
+- Maintenant : la horde réveillée est la plus grande que la base, telle qu'elle est à cet instant, repousse encore 75 fois sur 100 (`chances_visees_pct`, `donnees/front.toml`), sans cette réduction. Les gros monstres entrent d'un bloc : la horde se complète avec les plus faibles du nid, une par une, jusqu'à ce risque.
+- Mesuré, de 3 à 16 tourelles : 73 à 99 % de chances selon la base et le nid ; environ 1 point de dégâts quand la horde passe. Les chances restent écrites avant d'accepter, la prime ne change pas.
+- Ce n'est pas l'Appeau à paliers refusé par Preda : toujours une horde, un nid, un bastion.
+
+**D1571 · 23/12/2026 · Trois écrans de la prise en main et du chargement.**
+- L'Excavation montrait « 0 kg / 200 kg, vide » jusqu'à la fin de la prise en main, alors que son minerai partait déjà à l'Entrepôt. Le stockage ne se montre que pendant les gestes qui s'en servent, puis une ligne dit où part le minerai.
+- Le Périmètre s'écrasait dans une colonne de 50 pixels : ses lignes prennent toute la largeur.
+- « Ouverture de la base… » et « Base injoignable » sont au centre de l'écran sur tous les appareils (coin haut gauche, avant, téléphone couché).
+
+**D1572 · 23/12/2026 · La carte en moins de clics.** Prolonge D568 et D1462 : la carte s'ouvre toujours sans flotte choisie.
+- Une seule flotte : ouvrir un lieu la prend d'office ; il reste un clic, « Envoyer ».
+- Plusieurs flottes : la fiche du lieu les propose toutes, avec le temps de trajet de chacune, ou « Pas de route ».
+- Une flotte arrivée propose son geste en bas de la carte, en un clic. « Récupérer et rentrer » et « Livrer et rentrer » passent devant les ordres simples.
+- Un lieu inaccessible par la terre n'affiche plus de bilan de carburant.
+- En jeu libre, la phrase « Aucune flotte choisie… » disparaît du bas de la carte : elle cachait des lieux.
+- Une fiche écrit « Lingot de fer ×3, Pompe Gen I » au lieu de « Lingot de fer 3, Pompe Gen I 1 ».
+
+**D1573 · 23/12/2026 · La carte ne s'ouvre plus sur une grille noire.** L'aperçu de la planète (D1567) se charge en silence une seconde et demie après l'ouverture de la base, sauf si l'appareil demande d'économiser ses données.
+
+**D1574 · 23/12/2026 · Spatioport : plus d'emplacement libre dessiné.** Application de D1551, oubliée là : le compte du titre suffit.
+
+**D1575 · 23/12/2026 · La marée se dit par son côté.** « Marée côté A / B » devient « Marée haute au nord-ouest ».
+- Mesuré sur les grilles de cinq planètes : le côté noyé tourne avec la saison, le même partout (l'été de Celean tire un peu plus vers l'ouest). Première marée : ouest au printemps, nord-ouest en été, est en automne, nord-est en hiver ; la deuxième est à l'opposé.
+
+**D1576 · 23/12/2026 · La commande du jour n'est « à faire » que si elle est à portée.** Taillée pour douze bases, elle s'affichait aussi pour une base qui aurait mis des jours à la réunir. Elle ne paraît dans « À faire ici » que si ce qui manque sort de l'Excavation en un jour. Elle reste ouverte à tous sur sa page.
+
+**D1577 · 23/12/2026 · Prise en main : la fiche de l'objet se ferme avec le geste fait.** Restée ouverte, elle poussait la consigne suivante hors de l'écran.
+
+**D1578 · 23/12/2026 · Le choix de la planète dit son minerai exotique**, à côté des distances de D1478. Le fond (chaque planète a-t-elle un vrai avantage ?) est Q-K346.
+
+**D1579 · 23/12/2026 · Infrastructures : le même en-tête que les Superviseurs et les Bastions.**
+
+**D1580 · 23/12/2026 · Téléphone : « Chapitre terminé » se pose sur le nom de la base**, en haut, au lieu de cacher le titre de la page et ses boutons.
+
+**D1581 · 23/12/2026 · Textes clairs et ombrés sur les photos** (Spatioport, têtes de panneaux).
+
+**D1582 · 23/12/2026 · Un seul mot par chose, et une histoire qui se tient.**
+- « Horde » partout (plus de « vague »), « bastion » partout (plus de « fort » pour ceux du Front).
+- Port-Sélène est annoncée au largage : l'Aide de camp dit maintenant qu'elle n'a pas encore ouvert ses portes, puis qu'elle les ouvre. Avant, elle affirmait ne connaître que Val-Nadir.
+- La première mission n'est plus « à deux pas » (elle est à 90 km) : elle promet surtout 500 kg de charbon, et une prime maigre.
+
+**Rejoué après les changements** : deux comptes neufs, prise en main entière, ordinateur et téléphone, sans blocage ni erreur. Ce rejeu a attrapé un défaut de D1577 (la fiche se refermait toutes les secondes) et un sens de marée à l'envers dans D1575, corrigés avant l'enregistrement.

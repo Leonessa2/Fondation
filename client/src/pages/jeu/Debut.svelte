@@ -113,7 +113,11 @@
     {#if etape > TUTO.RELANCER_FOREUSE}
       <!-- Les emplacements de la Foreuse : on y voit les places libres et les robots en place (D533). -->
       <Cases {vue} {batiment} />
-      {#if etape >= TUTO.POSER_ROBOTS}
+      <!-- D1571 : ce stockage-là ne sert qu'à apprendre à le vider ; après, le minerai va droit à l'Entrepôt et un « 0 kg / 200 kg »
+           figé laissait croire la mine en panne. -->
+      {#if etape > TUTO.VIDER_FOREUSE}
+        <p class="note">{t.foreuse.droit_entrepot}</p>
+      {:else if etape >= TUTO.POSER_ROBOTS}
         <section class="zone">
           <h3>{t.foreuse.stockage}</h3>
           <div class="charge">
@@ -152,6 +156,7 @@
     max-width: 100%;
   }
   .debut > :global(section),
+  .debut > :global(.lignes),
   .debut > :global(.stockage),
   .zone {
     align-self: stretch;

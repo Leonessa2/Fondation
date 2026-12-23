@@ -678,10 +678,10 @@ export function lire(vue: VueBase, m: Message): Ligne {
         { chemin: '/capitale/commandes', libelle: tj.commandes_voir },
       );
     case 'maree': {
-      // La marée change (D299 : côté A, mi-marée, côté B ; avant les 12 états, haute ou basse).
+      // La marée change (D299 : pleine d’un côté, mi-marée, pleine de l’autre ; avant les 12 états, haute ou basse).
       const p = textes.jeu.planete;
       const texte = q.maree
-        ? { a: p.radio_maree_a, mi: p.radio_maree_mi, b: p.radio_maree_b }[q.maree]
+        ? (q.maree === 'mi' ? p.radio_maree_mi : p.radio_maree_pleine)
         : q.haute
           ? p.radio_maree_haute
           : p.radio_maree_basse;

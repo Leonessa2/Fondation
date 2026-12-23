@@ -32,6 +32,7 @@
 
   const t = textes.jeu.prologue;
   const noms = textes.jeu.planetes as Record<string, string>;
+  const objets = textes.jeu.objets as Record<string, string>;
   const descriptions = textes.inscription.planetes as Record<string, string>;
   const CARTES: Record<string, string> = { teide, aliare, celean };
   const PLANETES = ['teide', 'aliare', 'celean'];
@@ -230,7 +231,7 @@
                 {pleine ? t.pleine : remplir(infos.colons === 1 ? t.colon : t.colons, { n: infos.colons })}
               </p>
               {#if infos.arrivee}
-                <!-- D1478 : le choix est définitif : ce qui entourera la base, planète par planète. -->
+                <!-- D1478 : le choix est définitif : ce qui entourera la base, planète par planète. D1578 : et le minerai qu’elle seule possède. -->
                 <dl class="autour">
                   <div>
                     <dt>{remplir(t.arrivee_ville, { nom: nomVille(infos.arrivee.ville) })}</dt>
@@ -239,6 +240,10 @@
                   <div>
                     <dt>{t.arrivee_superviseur}</dt>
                     <dd>{remplir(t.arrivee_km, { km: infos.arrivee.superviseur_km })}</dd>
+                  </div>
+                  <div>
+                    <dt>{t.exotique}</dt>
+                    <dd>{objets[infos.arrivee.exotique] ?? infos.arrivee.exotique}</dd>
                   </div>
                 </dl>
               {/if}

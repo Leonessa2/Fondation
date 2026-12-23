@@ -7554,6 +7554,7 @@ async fn une_planete_pleine_n_accueille_plus(base: PgPool) {
     assert_eq!(teide["id"], "teide");
     assert!(teide["arrivee"]["ville_km"].as_u64().unwrap() > 0);
     assert!(teide["arrivee"]["superviseur_km"].as_u64().unwrap() > 0);
+    assert_eq!(teide["arrivee"]["exotique"], "teidite");
     assert_eq!(aliare["colons"], max);
     let refus = banc
         .poster(

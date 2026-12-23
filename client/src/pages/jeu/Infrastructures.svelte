@@ -44,7 +44,15 @@
 </script>
 
 <section class="infras">
-  <p class="aide">{t.aide}</p>
+  <!-- D1579 : le même en-tête que les Superviseurs et les Bastions. -->
+  <header class="hero">
+    <img class="fond" src={IMAGES_INFRA.raffinerie} alt="" />
+    <div class="voile"></div>
+    <div class="contenu">
+      <h1>{t.titre}</h1>
+      <p class="role">{t.aide}</p>
+    </div>
+  </header>
   {#if erreur && liste === null}
     <p class="note" role="alert">{t.erreur}</p>
     <button class="btn relire" onclick={() => (essai += 1)}>{textes.jeu.reessayer}</button>
@@ -86,14 +94,48 @@
     gap: 16px;
     padding: 0 14px 18px 18px;
   }
-  .aide,
+  .hero {
+    position: relative;
+    min-height: 220px;
+    overflow: hidden;
+    border: 1px solid rgba(120, 190, 255, 0.18);
+  }
+  .fond {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .voile {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(3, 8, 18, 0.94) 0%, rgba(3, 8, 18, 0.72) 45%, rgba(3, 8, 18, 0.1) 100%);
+  }
+  .contenu {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 620px;
+    padding: 18px 22px 20px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 48px;
+    line-height: 1;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+  }
+  .role,
   .note {
-    max-width: 820px;
     margin: 0;
     font-size: 14px;
+    line-height: 1.45;
     color: #c9dbef;
   }
   .note {
+    max-width: 820px;
     color: #8fb0d3;
   }
   .relire {
@@ -173,5 +215,14 @@
     margin: 0;
     font-size: 13px;
     color: #ffb547;
+  }
+  @media (max-width: 900px) {
+    .hero {
+      min-height: 0;
+    }
+    h1 {
+      font-size: clamp(28px, 9.4vw, 40px);
+      letter-spacing: 2px;
+    }
   }
 </style>

@@ -82,9 +82,11 @@
   .ligue {
     margin-left: auto;
   }
+  /* D1581 : posé sur la photo du bâtiment : clair, avec son ombre. */
   .droite {
     font-size: 14px;
-    color: #8fb0d3;
+    color: #c9dbef;
+    text-shadow: 0 1px 4px rgba(2, 6, 14, 0.95);
   }
   .ligue {
     padding: 3px 9px;
