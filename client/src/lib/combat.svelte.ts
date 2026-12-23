@@ -240,6 +240,23 @@ function baseEtBouclier(combat: Combat, garde_pct: number, arrete_pct: number, p
   };
 }
 
+/** Les tirs d'un combat tels que le replay les reçoit. D1716 : un missile le dit, et nomme l'unité dont une contre-mesure est
+ *  partie à sa rencontre ; il est arrêté si `touche` est faux, il passe malgré elle sinon. */
+type TirReplay = { de: number; vers: number; touche: boolean; degats: number; missile?: true; contre?: number };
+const salvesReplay = (combat: Combat): TirReplay[][] =>
+  combat.salves.map((s) =>
+    s.map((x) => ({
+      de: x.de,
+      vers: x.vers,
+      touche: x.touche,
+      degats: Math.round(x.degats * 1000) / 1000,
+      ...(x.missile ? { missile: true as const, ...(x.contremesure === undefined ? {} : { contre: x.contremesure }) } : {}),
+    })),
+  );
+
+/** D1716 : ta colonie a son Lance-missiles : le replay le montre. Celui d'un autre ne se voit que s'il a tiré. */
+const aLanceMissiles = (vue: VueBase) => (vue.etat.batiments.lance_missiles?.niveau ?? 0) > 0;
+
 /** D1454 : dans le calcul, la base tire d'une seule voix. Le replay lui rend ses tourelles : elles s'ajoutent au bout des
  *  unités et se partagent ses tirs, un chacune (la base elle-même ne tire que ses missiles). */
 function avecTourelles<T extends { unites: { camp: string; type: string }[]; sante: number[][]; salves: { de: number }[][] }>(donnees: T, combat: Combat): T {
@@ -316,9 +333,7 @@ export function donneesRuche(vue: VueBase, combat: Combat) {
     position: combat.lieu ?? lieuRuche(combat.ruche, vue),
     unites: unitesReplay(vue, combat),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
-    salves: combat.salves.map((s) =>
-      s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),
-    ),
+    salves: salvesReplay(combat),
     issue,
   };
   return donnees;
@@ -368,9 +383,7 @@ function donneesStructure(vue: VueBase, combat: Combat, s: AttaqueStructure) {
     position: null,
     unites: unitesReplay(vue, combat),
     sante: combat.sante.map((x) => x.map((h) => Math.round(h * 1000) / 1000)),
-    salves: combat.salves.map((x) =>
-      x.map((y) => ({ de: y.de, vers: y.vers, touche: y.touche, degats: Math.round(y.degats * 1000) / 1000 })),
-    ),
+    salves: salvesReplay(combat),
     issue,
   };
 }
@@ -412,6 +425,7 @@ export function donneesRaid(vue: VueBase, combat: Combat, raid: IssueRaid) {
   const donnees = {
     base: true,
     ligue: ligueDeLaBase(vue, assaillant ? raid.cible : undefined),
+    lance: !assaillant && aLanceMissiles(vue),
     ...baseEtBouclier(combat, raid.base_avant_pct - raid.base_apres_pct, raid.bouclier_pct ?? 0, raid.bouclier),
     titre: t.titre_replay,
     lieu: decor(raid.planete),
@@ -420,9 +434,7 @@ export function donneesRaid(vue: VueBase, combat: Combat, raid: IssueRaid) {
     position: assaillant ? null : vue.base,
     unites: unitesReplay(vue, combat),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
-    salves: combat.salves.map((s) =>
-      s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),
-    ),
+    salves: salvesReplay(combat),
     issue,
   };
   return avecTourelles(donnees, combat);
@@ -447,9 +459,7 @@ function donneesInterception(vue: VueBase, combat: Combat, i: IssueInterception)
     position: combat.lieu ?? null,
     unites: unitesReplay(vue, combat),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
-    salves: combat.salves.map((s) =>
-      s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),
-    ),
+    salves: salvesReplay(combat),
     issue,
   };
 }
@@ -476,9 +486,7 @@ function donneesTrain(vue: VueBase, combat: Combat, i: IssueTrain) {
       return genre === 'train' ? { ...u, type: 'train' } : genre === 'tourelle' ? { ...u, type: 'tour' } : u;
     }),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
-    salves: combat.salves.map((s) =>
-      s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),
-    ),
+    salves: salvesReplay(combat),
     issue,
   };
 }
@@ -486,7 +494,7 @@ function donneesTrain(vue: VueBase, combat: Combat, i: IssueTrain) {
 /** Ce que la scène reçoit d'une défense de la base. */
 export type DonneesReplay = {
   unites: { camp: string; type: string; modele?: string }[];
-  salves: { de: number; vers: number; touche: boolean; degats: number }[][];
+  salves: TirReplay[][];
   sante: number[][];
   sante_base: number[];
   bouclier?: number[];
@@ -495,6 +503,8 @@ export type DonneesReplay = {
   lieu?: string;
   /** D1710 : la ligue de la base montrée, « aucune » ou « inconnue ». */
   ligue?: string;
+  /** D1716 : la base montrée a son Lance-missiles. */
+  lance?: boolean;
   issue: { k: string; h: string; txt: string };
 };
 
@@ -519,6 +529,7 @@ export function donneesDefense(vue: VueBase, combat: Combat, defense: Defense): 
   const donnees = {
     base: true,
     ligue: ligueDeLaBase(vue),
+    lance: aLanceMissiles(vue),
     ...baseEtBouclier(combat, defense.degats_pct, defense.bouclier_pct ?? 0, defense.bouclier),
     titre: t.titre_replay,
     lieu: decor(jeu.planete),
@@ -527,9 +538,7 @@ export function donneesDefense(vue: VueBase, combat: Combat, defense: Defense): 
     position: vue.base,
     unites: unitesReplay(vue, combat),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
-    salves: combat.salves.map((s) =>
-      s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),
-    ),
+    salves: salvesReplay(combat),
     issue,
   };
   return avecTourelles(donnees, combat);

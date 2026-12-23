@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1716.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1717.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -279,5 +279,31 @@ Ancien et nouveau moteur côte à côte, même vue, temps de la seule carte grap
 **Contrôles** : 30 programmes sur 30 ; décor gardé en mémoire : 4,3 % de pixels différents au pire en qualité 4 (la lueur de la Couvée, qui bat) ; blindés, déferlante, métropole, usine, barrage et Couvée vus en qualité 4.
 
 **Reste** : les très petits détails (numéro sur le flanc d'un char) restent illisibles en qualité basse, l'image étant peinte à la moitié de sa taille. À essayer sur un vrai petit PC et un vrai téléphone.
+
+**État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
+
+## D1716 — Replay 3D : les missiles des Raiders et leurs contre-mesures (23/12/2026)
+
+**Demande de Preda** : « il faudra aussi prendre en compte les missiles d'attaque des raider, et les missile contre mesur (destiner a arreter les missiles) que peuvent lancer les raider avec le batiment lancemissile de leur colonnie », puis « parfois il peut y avoir qu'une vague de missile contre la colonnie, parfois les contre mesur peuvent louper l'interception d'un missile ».
+
+**Règles du jeu** : inchangées (D982, D1339). Le replay montre ce que le moteur a déjà décidé, missile par missile : arrêté par une contre-mesure, passé malgré elle, ou passé sans que rien ne s'y oppose.
+
+**Ce qu'on voit** :
+- Un acte des missiles avant l'assaut, puisque le jeu les fait partir tous ensemble avant le premier échange de tirs. Les troupes tiennent leurs postes en attendant.
+- Quatre plans fixes : ceux qui tirent, la colonie qui riposte, la rencontre en plein ciel, puis les impacts. Un plan sans objet est sauté.
+- Interception réussie : le missile explose en l'air, ses morceaux retombent en fumant. Interception ratée : la contre-mesure le frôle et se détruit plus loin, il continue et frappe.
+- Impact sur le bouclier (qui peut céder), sur un toit, ou sur l'unité visée.
+- Les véhicules qui tirent portent une rampe ; les appareils ont leurs missiles sous la voilure.
+- **Le Lance-missiles de la colonie** : deux rampes à trois missiles, un coffre de neuf contre-mesures, un radar de tir et un magasin blindé, dans la cour, du côté de l'assaillant. Il prend la place de l'entrepôt, qui passe à celle de la fonderie. On le voit sur ta colonie si tu l'as construit ; sur celle d'un autre, seulement s'il a tiré.
+- **Vague de missiles seule** : film à part d'une dizaine de secondes. Les missiles nous dépassent en plein ciel et plongent vers la colonie ; puis la riposte, la rencontre et les impacts. Le bilan compte les missiles tirés, arrêtés et passés.
+- Deux scènes d'essai : « Missiles et contre-mesures » et « Vague de missiles ». « Au hasard » tire aussi des missiles, environ une fois sur trois.
+
+**Choix de Claude** : 24 missiles à l'écran au plus (14 en qualité basse) ; au-delà, chacun en vaut plusieurs. Les rampes ne montrent que les missiles qui vont partir.
+
+**À savoir** : dans les règles actuelles, le Lance-missiles de la colonie ne se charge que contre une horde (`combat.rs`), pas pendant le raid d'un autre joueur (`raids.rs`). Une horde ne tirant pas de missiles, les contre-mesures de la colonie ne servent donc jamais en combat ; seules celles des véhicules servent. La vague seule n'existe pas encore dans cette version : c'est la frappe de la branche Raider (D1804). Le replay est prêt pour les deux cas.
+
+**Contrôles** : combats sans missile identiques au point près ; 39 combats joués en entier sans erreur, dont 13 de missiles écrits exprès ; personne dans les murs ; décor gardé en mémoire : 1,6 % de pixels différents au pire ; un plan de missiles ne coûte pas plus qu'un autre (qualité basse, 1366 × 768) ; vu en 1366 × 768, 1024 × 768 et téléphone 390 × 844 ; « Passer » marche ; données au format du jeu essayées pour un raid et pour une vague ; svelte-check sans erreur, construction du client passée.
+
+**Reste** : essai sur un vrai petit PC et un vrai téléphone.
 
 **État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
