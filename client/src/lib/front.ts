@@ -23,7 +23,7 @@ export const COULEURS_FRONT: Record<StatutBastion, string> = {
   sec: '#ff6b78',
   infecte: '#c06bff',
   ruine: '#6f7d92',
-  reserve: '#8fb0d3',
+  reserve: '#b7bcc4',
 };
 
 /** Les règles du front de la planète du joueur, ses bâtiments de bastion au niveau des chantiers (D891) ; D937 :

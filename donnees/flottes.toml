@@ -84,7 +84,7 @@ avis_recherche_s = 172800
 # et Celean, plus loin l'une de l'autre, se croisent toutes les 12 h environ.
 # heures_par_u : la durée du saut pour une unité de distance (29 min au plus près de Teide, 2 à 3 h au plus loin ;
 # avant : 1 à 3 h vers Aliare une fois par semaine, 1 h 30 à 4 h 30 vers Celean). Le saut est « court » tant qu'il dure
-# moins de court_facteur fois le plus court : une fenêtre de 3 à 4 h. PROVISOIRE (Q-K333).
+# moins de court_facteur fois le plus court : une fenêtre de 3 à 4 h. PROVISOIRE (Q-K342).
 heures_par_u = 0.005
 court_facteur = 1.5
 

@@ -261,3 +261,53 @@ PROVISOIRE : tous les chiffres de D1536 et D1537.
 - Gardé des deux côtés, sans rien retirer : l'atelier de montage sert à la ligne du joueur, à l'épreuve de ligue, à la commande spéciale et au programme des bras.
 - Pour un Worker, deux casse-têtes par semaine sur la Façonneuse : l'épreuve de ligue (EDG, étoiles pour la planète) et la commande spéciale (page du bâtiment, TX d'une compagnie). Les pièces et les contraintes diffèrent. À regarder par Preda : garder les deux, ou n'en garder qu'un.
 - Les armoires de modules de ligne prennent aussi les moteurs électriques au plan de montage du Constructeur.
+
+**D1554 à D1563 · 23/12/2026 · Les quinze points de Preda, après l'essai du site de test.** Codés dans la branche `premium`, pas envoyés.
+
+**D1554 · Une horde n'attaque jamais un bastion qui n'existe plus.**
+- Preda : « il y a deux hordes sur la version en ligne qui pars attaquer un bastion qui n'existe pas ».
+- Cause trouvée dans le code : une horde gardait son cap quand son bastion tombait ou quittait le service pendant qu'elle était en route. Elle se tourne maintenant vers un autre bastion ou rentre au nid. Les deux hordes du site de test n'ont pas pu être regardées : à revoir en ligne après l'envoi.
+
+**D1555 · Des noms en moins.**
+- Preda : « pas besoin de mettre sous les bouton le nom espace planete composant » : les trois boutons de vue n'ont plus que leur symbole sur ordinateur (le nom reste au survol). Au téléphone, la barre du bas garde ses noms (choix provisoire).
+- Preda : « pas besoin d'afficher dans la vue espace les noms des planete en avance » : les noms arrivent avec la scène, une seule fois.
+
+**D1556 · Les symboles de l'État en noir et blanc, le barrage en hexagone.**
+- Preda : « le barrage doit avoir une forme hexagonal. les infrastructure d'etat doivent avoir leur symbole en noir et blanc ».
+- Fond noir, liseré et dessin blancs pour l'Iris, les mines, fermes, raffineries, usines, habitations, barrages, Superviseurs, bastions, Capitale et Métropoles. Chaque sorte d'infrastructure a son dessin. Le liseré ne prend une couleur que si la structure va mal ; un bastion en réserve est gris.
+
+**D1557 · Excavation : une place de ROBX par tranche de 10 niveaux.** Avant : 1 + n/3 lignes de 6 ROBX.
+- Preda : « excavation devrai donner 1 place de robx par tranche de 10 niveau, et au niveau 1 ne donner qu'une place ». Niveaux 1 à 9 : une place ; 10 à 19 : deux ; et ainsi de suite.
+- Un ROBX fait donc le travail d'une ancienne ligne (Gen I : 120 kg/h et 12 MW, au lieu de 25 et 3) et chaque niveau le pousse de 4 %. Chiffres provisoires, revus pour que la progression reste la même : simulateur, 14 jours, huit profils, niveaux de base égaux ou un peu plus hauts qu'avant.
+- Preda : « dans excavation pas de bouton charger dans la raffinerie » : retiré. « Profondeur et recherches » est passé dans l'onglet Niveau.
+
+**D1558 · Chantier : la ligne 1 a une tâche.**
+- Preda : « la ligne 1 doit pouvoir etre attribuer a une tache, de base a la maintenance et pouvoir mettre des robx pour réparer ».
+- Tâche Maintenance au départ : ses ROBX réparent la base. Tâche Fabrication : la ligne fabrique comme les autres. Pareil pendant la prise en main.
+
+**D1559 · Une jauge en % sur chaque stockage.**
+- Preda : « il me faudrai une jauge dans Stockage Entrée et sortie pour représenté a combien de % mon stockage es plein. pareil pour les autre stockage ».
+- Un seul composant (`circuit/JaugeStockage.svelte`) pour l'Entrée et la Sortie de la Raffinerie, l'Excavation, l'Entrepôt, le Quai, le Chantier et les autres bâtiments. 100 % ne s'affiche que quand c'est vraiment plein.
+
+**D1560 · Ni place libre au Commandement, ni bouton vers les boutiques.** Suite de D1551.
+- Preda : « pas besoin de signifier "Place libre" dans le commandement, le joueur le vois » et « je ne veut pas de bouton qui incite a aller aux boutique de la metropole ou capital "Recruter chez Latter Electronics" ».
+- Retirés de toute la base, pas seulement du Commandement. Gardés : les liens à l'intérieur des villes, « Vendre la sélection » à l'Entrepôt, les buts du carnet.
+
+**D1561 · Quai et en-tête.**
+- Preda : « À la base je veut voir Entrepôt et en dessous Cuve » : dans le panneau « À la base » du Quai, l'Entrepôt puis la Cuve.
+- Preda : « il faut que ce soit marquer TX dans le header quand je suis un joueur de teide, mais AX quand je suis un joueur de aliare » : l'étiquette suit la planète de la base (TX, AX, CX sur Celean).
+
+**D1562 · Une bannière par projet de recherche.**
+- Preda : « les recherche doivent etre plus jolie et comporter une petite baniere pour chaque projet de recherche ».
+- Neuf cartes avec leur image (toutes déjà dans le jeu, rien de téléchargé), la profondeur en grand, une teinte par profondeur, l'état (faite, en cours avec sa barre, verrouillée).
+
+**D1563 · De vraies orbites, et des fenêtres de saut court.** Remplace la durée des sauts d'avant (vers Aliare, au plus court une fois par semaine ; vers Celean, une fois tous les dix jours).
+- Preda : « il faut que le deplacement des planetes soit logique es coordonnée, afin d'offrir une ou deux fois par jours des opportunité de saut hyperespace court vers une autre planete pour favoriser le pillage ».
+- Chaque planète a une orbite dans `donnees/flottes.toml`. La durée d'un saut est la distance entre les deux planètes à l'instant du départ ; la vue Espace dessine ces mêmes positions.
+- Teide croise Aliare toutes les 22 h et Celean toutes les 26 h : une fenêtre par jour vers chacune, de 3 à 4 h, qui glisse d'un jour à l'autre. Aliare et Celean se croisent toutes les 12 h environ.
+- Depuis Teide, le saut dure environ 30 minutes au plus près, 2 à 3 h au plus loin.
+- Dans la vue Espace, un arc vert dit la durée du saut et le temps qui reste ; la fiche de la planète, l'écran du saut et la page de la flotte disent quand la prochaine fenêtre s'ouvre. Essai : `les_planetes_se_croisent_une_ou_deux_fois_par_jour`. Chiffres provisoires : Q-K342.
+
+**Trouvé en vérifiant D1554 à D1563.**
+- Prise en main sur Celean : la légende de la carte restait ouverte et couvrait la Métropole à cliquer, le joueur restait bloqué à l'étape 31. Elle se referme maintenant toute seule. Prise en main rejouée en entier avec deux comptes neufs, sur ordinateur et au téléphone.
+- Pas touché : Celean est écrite « NON COLONISÉE » dans la vue Espace alors que des colons peuvent s'y installer. À décider par Preda.

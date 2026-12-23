@@ -948,12 +948,23 @@
 
   // L'IA présente un élément : la carte s'arrange pour qu'on le voie.
   const presente = $derived(visio.file[0]?.montre?.startsWith('carte:') ? visio.file[0].montre.slice(6) : null);
+  // Ce qu'elle a ouvert, elle le referme : sur Celean, la légende restée là couvrait la Métropole à cliquer.
+  let ouvertParElle = false;
   $effect(() => {
-    if (presente === null) return;
+    if (presente === null) {
+      untrack(() => {
+        if (!ouvertParElle) return;
+        ouvertParElle = false;
+        legende = false;
+        filtres = false;
+      });
+      return;
+    }
     untrack(() => {
       if (presente === 'coordonnees') return;
       if (presente === 'maree') return voyager(vue.base, 1.8);
       if (presente === 'horde') return viser();
+      ouvertParElle = true;
       filtres = true;
       // La légende se replie pour ne pas recouvrir la mission à cliquer.
       legende = presente !== 'mission';
