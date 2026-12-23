@@ -6,7 +6,7 @@
   import { agir, jeu } from '../../lib/base.svelte';
   import { CHEMIN_INFRASTRUCTURES } from '../../lib/ecrans';
   import { dureeJeuReel, nombre, poids, remplir } from '../../lib/format';
-  import { IMAGES_INFRA, nomAtelier, nomInfra, nomSorteInfra } from '../../lib/infrastructures';
+  import { imageInfra, nomAtelier, nomInfra, nomSorteInfra } from '../../lib/infrastructures';
   import { nomObjet } from '../../lib/base.svelte';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
@@ -76,7 +76,7 @@
   {:else}
     {@const f = fiche}
     <div class="tete">
-      <img src={IMAGES_INFRA[f.sorte]} alt="" />
+      <img src={imageInfra(f.id, f.sorte)} alt="" />
       <div>
         <h2>{nomInfra(f.id)}</h2>
         <p class="sorte">{nomSorteInfra(f.sorte)}</p>

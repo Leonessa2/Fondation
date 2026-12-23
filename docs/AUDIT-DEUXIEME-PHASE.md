@@ -96,12 +96,11 @@ Le passage du gris à la couleur quand le courant revient ; le ton de l'Aide de 
 | Question | En une phrase |
 |---|---|
 | Q-K343 | Première horde : garder les trois préparatifs payés, ou n'en laisser choisir que deux sur trois ? |
-| Q-K344 | L'heure de l'en-tête : la garder, ou n'écrire que la saison et le jour ? |
-| Q-K345 | Le Worker a deux casse-têtes par semaine (épreuve de ligue et commande spéciale) : garder les deux, ou un seul ? |
-| Q-K346 | Les planètes : donner à chacune un vrai avantage de jeu, pour que le choix compte ? |
 
-Les corrections sont détaillées dans `DECISIONS-D1500-D1599_premium.md`, D1569 à D1582.
+Répondu par Preda le 23/12 : l'heure de l'en-tête s'en va, il reste la saison et le jour (Q-K344, D1584) ; la Façonneuse ne garde que l'épreuve de ligue (Q-K345, D1585) ; pas d'avantage de jeu par planète (Q-K346, « non »).
+
+Les corrections sont détaillées dans `DECISIONS-D1500-D1599_premium.md`, D1569 à D1587.
 
 ## Où ça en est
 
-Tout est enregistré en local, sur la branche `premium`. **Rien n'est envoyé en ligne** : il faut un nouvel accord de Preda. Après les corrections, la prise en main a été rejouée en entier avec deux comptes neufs, sur ordinateur et au téléphone, sans blocage. Pas vérifié : un vrai téléphone, plusieurs joueurs à la fois.
+Corrigé après la lecture de Preda (23/12) : l'aide au téléphone (D1583, point 24), les niveaux de bâtiment qu'on ne sentait pas passer (D1586), les photos des infrastructures (D1587). Envoyé sur le site de test avec son accord. Après les corrections, la prise en main a été rejouée en entier avec deux comptes neufs, sur ordinateur et au téléphone, sans blocage. Pas vérifié : un vrai téléphone, plusieurs joueurs à la fois.

@@ -268,7 +268,12 @@ pub fn repartition(d: &Donnees, etat: &EtatBase, maintenant: i64) -> Vec<(usize,
                 .iter()
                 .skip(l * par_ligne)
                 .take(par_ligne);
-            let kg: f64 = kg.filter_map(|g| regles.robx(*g)).map(|x| x.kg_h).sum();
+            // D1586 : au débit du niveau (D1557) ; au débit de base, plusieurs lignes se gênaient à la même profondeur.
+            let kg: f64 = kg
+                .filter_map(|g| regles.robx(*g))
+                .map(|x| x.kg_h)
+                .sum::<f64>()
+                * regles.facteur_niveau(niveau);
             let changements = &etat.foreuse.changements;
             (l, kg, changements.get(l).is_some_and(|f| maintenant < *f))
         })
@@ -395,6 +400,37 @@ mod tests {
         assert_eq!(m_ligne(d, &etat, 0), 50);
     }
 
+    /// D1586 : la répartition compte le débit que le niveau donne aux robots. Avec assez d'étages ouverts, rien ne se perd, et
+    /// chaque niveau de l'Excavation rapporte.
+    #[test]
+    fn repartir_compte_le_niveau_de_l_excavation() {
+        let d = donnees();
+        let debit = |niveau: u32| {
+            let mut etat = colon();
+            etat.batiments.get_mut(&IdBatiment::Foreuse).unwrap().niveau = niveau;
+            let places = d.production.foreuse.places_robots(niveau);
+            etat.foreuse.robots = vec![1; places];
+            etat.commandement.baies = vec![2; 4];
+            let ligne = etat.centrale.lignes[0].clone();
+            etat.centrale.lignes = vec![ligne; 4];
+            for r in ["sous_sol_100m", "sous_sol_200m"] {
+                etat.recherches.insert(r.into());
+            }
+            let _ = jouer_avec(d, &mut etat, &Action::RepartirProfondeurs, T);
+            let m = calculer_avec(d, &etat).machines[&IdBatiment::Foreuse].clone();
+            (m.debit_h, m.capacite_h, m.frein)
+        };
+        for niveau in 1..=20 {
+            let (kg, plein, frein) = debit(niveau);
+            // Au plus un reste d'étage perdu ; jamais une ligne entière.
+            assert!(
+                kg >= plein * 0.9,
+                "niveau {niveau} : {kg} sur {plein} ({frein:?})"
+            );
+            assert!(debit(niveau + 1).0 > kg + 1.0, "niveau {}", niveau + 1);
+        }
+    }
+
     /// D1624 : plus bas, le sous-sol donne plus (1 m³/h par mètre) ; la recherche prend ses composants à l'Entrepôt, et un
     /// seul geste répartit les lignes entre les profondeurs ouvertes.
     #[test]
@@ -427,7 +463,7 @@ mod tests {
         assert_eq!(etat.stock(&cle_dans(IdBatiment::Labo, "pompe_1")), 0.0);
         etat.recherche = None;
         etat.recherches.insert("sous_sol_200m".into());
-        // Deux lignes d'un robot : 326 kg/h pour les 125 du premier plafond.
+        // Deux lignes d'un robot : 413 kg/h pour les 200 du premier plafond.
         etat.batiments.get_mut(&IdBatiment::Foreuse).unwrap().niveau = 10;
         etat.foreuse.robots = vec![1; 2];
         etat.commandement.baies = vec![2; 5];

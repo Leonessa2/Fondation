@@ -67,16 +67,13 @@
   const nNouveaux = $derived(vue.etat.tutoriel >= TUTO.LIBRE ? totalNouveaux() : jeu.non_lus);
 
   const saisons: Record<string, string> = textes.jeu.planete.saisons;
-  const deux = (n: number) => String(n).padStart(2, '0');
   /** La date du jeu (D831 : 7 jours réels = 90 jours de jeu) ; « ×10 » à côté quand le temps de la base est
    *  accéléré (D556). */
-  const heureJeu = $derived(`${deux(vue.date.heure)}:${deux(vue.date.minute)}`);
   const horloge = $derived(
     // D1345 : pendant la prise en main, sans le jour de la saison (« J85 » faisait croire à une partie déjà commencée).
     remplir(vue.etat.tutoriel < TUTO.LIBRE ? t.date_arrivee : t.date_jeu, {
       saison: saisons[vue.date.saison] ?? vue.date.saison,
       jour: vue.date.jour,
-      heure: heureJeu,
     }) +
       (jeu.vitesse > 1 ? ` · ${remplir(t.vitesse_courte, { n: jeu.vitesse })}` : ''),
   );
@@ -548,7 +545,8 @@
       </svg>
       <div>
         <p class="nom">{textes.commun.nom}</p>
-        <!-- D743 : sous le nom du jeu, la date et l'heure seulement (plus la planète) ; D749 : « J31 ». -->
+        <!-- D743 : sous le nom du jeu, la date seule (plus la planète) ; D749 : « J31 ». D1584 : plus d'heure, elle courait treize
+             fois plus vite que les durées écrites. -->
         <p class="heure">{horloge}</p>
       </div>
     </div>
@@ -644,7 +642,7 @@
           {#if musique.lecture}<span class="point" aria-hidden="true"></span>{/if}
         </button>
         {#if telOuvert}
-          <Smartphone jour={vue.date.jour} heure={heureJeu} fermer={() => (telOuvert = false)} />
+          <Smartphone jour={vue.date.jour} fermer={() => (telOuvert = false)} />
         {/if}
       </div>
     {/if}

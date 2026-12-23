@@ -15,9 +15,9 @@ reste ici que des choix de jeu. Rien ne bloque : chaque point a sa proposition. 
 8. ~~Q-K339 · Le mini-jeu du Constructeur~~ : répondu le 22/12, le plan de montage (D1628).
 9. **Q-K340 · Qui vend les minerais rares (D1630).** Les flottes en ramènent ; Coop Minière en vend aussi, cher. Proposition : garder.
 10. **Q-K343 · Première horde (23/12).** Trois préparatifs payés, toujours tous pris. Proposition : deux sur trois au choix.
-11. **Q-K344 · L'heure de l'en-tête (23/12).** Treize fois plus rapide que les durées écrites. Proposition : la saison et le jour seulement.
-12. **Q-K345 · Deux casse-têtes par semaine pour le Worker (23/12).** Tous deux à la Façonneuse. Proposition : l'épreuve de ligue la garde, les commandes spéciales restent à l'Assembleuse et au Constructeur.
-13. **Q-K346 · Un avantage par planète (23/12).** Proposition : oui, un seul, léger, écrit au largage.
+11. ~~Q-K344 · L'heure de l'en-tête~~ : répondu le 23/12, « ok » (D1584).
+12. ~~Q-K345 · Deux casse-têtes par semaine pour le Worker~~ : répondu le 23/12, « ok » (D1585).
+13. ~~Q-K346 · Un avantage par planète~~ : répondu le 23/12, « non ».
 
 Répondu le 21/12 : Marines (D1417), drones (D1418), abonnements (D1419), hordes et essaimage (D1420), Guerre des drapeaux (D1422), réinstallation (D1423), stockage (D1424), munitions et carburant (D1425), biomasse et débris (D1426), Radar gardé ; Aide de camp : rien d'autre pour l'instant ; fret vers le front : non ; noms Item-Terran : gardés.
 

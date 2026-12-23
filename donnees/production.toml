@@ -60,7 +60,8 @@ robots_par_case = 1
 places_niveau_0 = 1
 # D1557 : un ROBX tire ce que six tiraient ou presque, et chaque niveau du bâtiment le pousse un peu plus : sans cela, neuf
 # niveaux sur dix n'apporteraient rien. Au niveau 0 (la mine pas encore retapée), il tourne à cette part. PROVISOIRE.
-robot_par_niveau = 0.04
+# D1586 (Preda, 23/12 : « je veux une progression lente mais pas non plus escargot ») : 8 % par niveau au lieu de 4.
+robot_par_niveau = 0.08
 part_niveau_0 = 0.5
 objet = "minerai_brut"
 # D838 : une ligne qui change de source attend 2 h réelles (≈ 1 j 2 h de jeu) avant de pouvoir en
@@ -107,10 +108,13 @@ mw = 30.0
 # déchets) ; on peut faire des recherches pour descendre plus bas (−100 m, une ou deux autres roches brutes) ; les
 # gisements aussi : surface 50 m³/h, −50 m 100 m³/h ») : chaque source de l'Excavation travaille à sa plus grande
 # profondeur ouverte, plafonnée en m³/h (le sous-sol pour toutes ses lignes ensemble, chaque gisement à part). Un ROBX
-# Gen I tirait 10 m³/h à 25 kg/h ; depuis D1557 (un seul robot par ligne, 120 kg/h), 48 m³/h : kg_par_m3 kg par m³. Pendant la prise en main, pas de plafond.
+# Gen I tirait 10 m³/h à 25 kg/h ; depuis D1557 un seul robot (120 kg/h) fait le travail d'une ligne de trois.
+# D1586 : 4 kg par m³ (2,5 avant), soit les 30 m³/h de ces trois robots. À 2,5, le sous-sol à −50 m plafonnait à 125 kg/h : un ROBX
+# du niveau 2 le remplissait déjà, et les niveaux 2 à 10 n'apportaient rien. À 4 (200 kg/h), il se remplit au niveau 10,
+# quand vient la deuxième ligne et que −100 m prend le relais. Pendant la prise en main, pas de plafond.
 # PROVISOIRE (Q-K186) : plafonds, roches de −100 m.
 [foreuse.profondeur]
-kg_par_m3 = 2.5
+kg_par_m3 = 4.0
 
 [[foreuse.profondeur.sous_sol]]
 m = 50
@@ -405,9 +409,9 @@ dechets = 0.5
 [faconneuse]
 # Assemblages : base_par_h × (1 + par_niveau × (n−1)). D1124 : les pièces se font sur les lignes que le colon monte
 # (donnees/faconneuse.toml). D1149 : ses anciens assemblages (munitions, modules, Gen II) passent à l'Assembleuse.
-# D1626 : par_niveau, la vitesse de ses lignes. PROVISOIRE.
+# D1626 : par_niveau, la vitesse de ses lignes (D1586 : 8 %, comme l'Excavation ; 5 avant). PROVISOIRE.
 base_par_h = 20.0
-par_niveau = 0.05
+par_niveau = 0.08
 
 [assembleuse]
 # D1149 (Preda, 17/12 : « mets déjà les recettes de l'Assembleuse pour que je les teste ») : les produits de la maquette de

@@ -4,6 +4,9 @@
 # PROVISOIRE : tous les chiffres.
 [regles]
 jours = 7
+# D1585 (Preda, 23/12, Q-K345) : la Façonneuse a déjà l'épreuve de ligue ; un seul casse-tête par semaine pour chaque atelier. Ses
+# huit commandes restent plus bas, en réserve : ajouter « faconneuse » ici suffit à les rouvrir.
+ateliers = ["assembleuse", "constructeur"]
 # Une, deux, trois étoiles : ce que chacune paie, par kilo de roche que l'Excavation sort en une heure.
 valeur_tx = [3.0, 5.0, 8.0]
 

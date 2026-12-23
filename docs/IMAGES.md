@@ -384,6 +384,17 @@ Licence Unsplash. Originaux dans `maquettes/images_provisoires/sources_d1456/` ;
 | obj_module_vidage | [Unsplash XTyNwgCYWTk](https://unsplash.com/photos/XTyNwgCYWTk) |
 | obj_module_ravitaillement | [Unsplash nipgFe8mWB8](https://unsplash.com/photos/nipgFe8mWB8) |
 | infra_barrage | [Unsplash Mo8l2XPCpAY](https://unsplash.com/photos/Mo8l2XPCpAY) |
+| infra_barrage_2 | [Unsplash -7mHOd3QJpM](https://unsplash.com/photos/-7mHOd3QJpM) |
+| infra_barrage_3 | [Unsplash 6LSvu_g0A_g](https://unsplash.com/photos/6LSvu_g0A_g) |
+| infra_mine_ferrifere | [Unsplash 7Xui24z0B6w](https://unsplash.com/photos/7Xui24z0B6w) |
+| infra_mine_legere | [Unsplash 5Qk7cP2Cpzs](https://unsplash.com/photos/5Qk7cP2Cpzs) |
+| infra_mine_precieuse | [Unsplash TgtKBX2-_do](https://unsplash.com/photos/TgtKBX2-_do) |
+| infra_residence_capitale | [Unsplash 0BEyYd05-HI](https://unsplash.com/photos/0BEyYd05-HI) |
+| infra_residence_faubourgs | [Unsplash w_AZ5YafcAs](https://unsplash.com/photos/w_AZ5YafcAs) |
+| infra_residence_port | [Unsplash ngENYNbD1Bs](https://unsplash.com/photos/ngENYNbD1Bs) |
+| infra_raffinerie | [Unsplash ceWvgTrsUHo](https://unsplash.com/photos/ceWvgTrsUHo) |
+| infra_usine_munitions | [Unsplash z6DJJZ1-1Cg](https://unsplash.com/photos/z6DJJZ1-1Cg) |
+| infra_arsenal | [Unsplash 4bvCWYYEioQ](https://unsplash.com/photos/4bvCWYYEioQ) |
 | obj_charge_breche | [Unsplash NO8y6H5tocA](https://unsplash.com/photos/NO8y6H5tocA) |
 | obj_carburant | [Unsplash vPW4W2weFqo](https://unsplash.com/photos/vPW4W2weFqo) |
 | obj_veh_cuve | [Unsplash cc5WscjfQT8](https://unsplash.com/photos/cc5WscjfQT8) |

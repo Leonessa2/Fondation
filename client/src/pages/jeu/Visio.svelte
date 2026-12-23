@@ -46,6 +46,7 @@
     repliqueSuivante,
     TUTO,
     visio,
+    type Replique,
   } from '../../lib/visio.svelte';
   import { sonner } from '../../lib/son.svelte';
   import textes from '../../textes/fr.json';
@@ -224,6 +225,40 @@
   const autresPaniers = $derived(panier === null ? [] : enseignesAvecPanier().filter((e) => e !== panier.enseigne));
   // D748 : le panier de l'enseigne ne s'ouvre que s'il a des articles ; sinon, la liste de tes paniers.
   const voirPanier = $derived(panier !== null && (comptePan?.lignes.length ?? 0) > 0);
+
+  // D1583 (Preda, 23/12 : « l'aide prend un tiers de l'écran au téléphone ») : la consigne qui attend un geste se replie sur sa
+  // dernière phrase dès que le joueur fait glisser la page ; un appui dessus la rouvre, un nouveau message aussi.
+  let consignePliee = $state(false);
+  /** « Passer… » ouvre ses deux choix : passer les explications, ou toute la prise en main. */
+  let passerOuvert = $state(false);
+  /** Une fiche ou une offre ouverte dessous : le joueur fait le geste, la consigne lui laisse la place. */
+  const auGeste = $derived(children !== undefined || article !== null || lotOuvert || voirPanier || mission !== null);
+  $effect(() => {
+    void replique?.code;
+    consignePliee = auGeste;
+    passerOuvert = false;
+  });
+  const peutPlier = $derived(
+    compact && replique !== null && recul === 0 && choix === null && !aBouton(etape) && attente() !== 'silence' && attente() !== 'combat',
+  );
+  $effect(() => {
+    if (!peutPlier || consignePliee) return;
+    let [x, y] = [0, 0];
+    const debut = (e: TouchEvent) => ([x, y] = [e.touches[0].clientX, e.touches[0].clientY]);
+    const glisse = (e: TouchEvent) => {
+      if (e.target instanceof Element && e.target.closest('.visio')) return;
+      if (Math.hypot(e.touches[0].clientX - x, e.touches[0].clientY - y) > 24) consignePliee = true;
+    };
+    const options = { capture: true, passive: true };
+    document.addEventListener('touchstart', debut, options);
+    document.addEventListener('touchmove', glisse, options);
+    return () => {
+      document.removeEventListener('touchstart', debut, options);
+      document.removeEventListener('touchmove', glisse, options);
+    };
+  });
+  /** La dernière phrase d'une consigne : c'est elle qui dit le geste. */
+  const geste = (texte: string) => texte.split(/(?<=[.!?…])\s+(?=[A-ZÀÉÈÊ])/).at(-1) ?? texte;
   /** Sur la page de la Métropole : tous les paniers, chacun avec son bouton « Commander » (D746, 25). */
   const villePaniers = $derived(ui.paniersVille !== null && etape >= TUTO.LIBRE ? ui.paniersVille : null);
   /** Sur la page d'une enseigne sans panier ici (D748) : la liste de tes paniers ; pas au Comptoir ni chez l'acheteur. */
@@ -408,6 +443,27 @@
   );
 </script>
 
+{#snippet visage(r: Replique)}
+  {#key r.code}
+    {#if r.voix === 'ia'}
+      <div class="visage glitch ia">
+        <span class="coeur"><Icone trace={SIGNES.hexagone} taille={compact ? 18 : 44} /></span>
+      </div>
+    {:else}
+      {@const enseigne = r.voix === 'fixer' ? ANONYME : enseigneDe(r.voix === 'pilote' ? 'cashcaillou' : r.voix)}
+      <div class="visage glitch societe" style:--fond={enseigne.fond} style:--encre={enseigne.encre}>
+        <span class="logo">{enseigne.sigle}</span>
+      </div>
+    {/if}
+  {/key}
+{/snippet}
+
+{#snippet passerTout()}
+  <button class="passer" class:sur={passerSur} disabled={jeu.occupe} onclick={passer}>
+    {passerSur ? t.passer_sur : t.passer}
+  </button>
+{/snippet}
+
 {#if !compact || replique || but || hexatag || article || lotOuvert || voirPanier || mission || children || cargos.length > 0 || lesConseils.length > 0 || neufs.length > 0}
   <section
     class="visio"
@@ -445,23 +501,11 @@
     <!-- D1432 : au téléphone, sans personne à l'écran, il ne prend pas de place. -->
     {#if !compact || replique || but || hexatag || appelant || bandeau || article || mission}
     <div class="rangee">
+      <!-- D1583 : au téléphone, celui qui parle signe sous son texte : la réplique prend toute la largeur. -->
+      {#if !(compact && replique)}
       <div class="ecran" class:compacte={bandeau !== null && etape >= TUTO.LIBRE && replique === null && !hexatag}>
         {#if replique}
-          {#key replique.code}
-          {#if replique.voix === 'ia'}
-            <div class="visage glitch ia">
-              <span class="coeur"><Icone trace={SIGNES.hexagone} taille={compact ? 22 : 44} /></span>
-            </div>
-          {:else}
-            {@const enseigne =
-              replique.voix === 'fixer'
-                ? ANONYME
-                : enseigneDe(replique.voix === 'pilote' ? 'cashcaillou' : replique.voix)}
-            <div class="visage glitch societe" style:--fond={enseigne.fond} style:--encre={enseigne.encre}>
-              <span class="logo">{enseigne.sigle}</span>
-            </div>
-          {/if}
-          {/key}
+          {@render visage(replique)}
           <span class="parasites" aria-hidden="true"></span>
           <p class="qui">
             <strong>{voix[replique.voix].nom}</strong>
@@ -535,8 +579,14 @@
           </p>
         {/if}
       </div>
+      {/if}
 
-      {#if replique}
+      {#if replique && peutPlier && consignePliee}
+        <button class="consigne" aria-expanded="false" title={t.consigne_deplier} onclick={() => (consignePliee = false)}>
+          <span>{geste(replique.texte)}</span>
+          <span class="chevron" aria-hidden="true">▴</span>
+        </button>
+      {:else if replique}
         <div class="parole" aria-live="polite">
           {#key replique.code}<p class="glitch-texte"
             ><!-- D1345 : le numéro de la réplique ne sert qu'aux retouches de Preda (comptes admin). -->{#if session.moi?.admin}<span
@@ -579,16 +629,34 @@
                   {/if}
                 </button>
               {/if}
+              {#if peutPlier}
+                <button class="relire" aria-expanded="true" aria-label={t.consigne_plier} title={t.consigne_plier} onclick={() => (consignePliee = true)}>
+                  <span aria-hidden="true">▾</span>
+                </button>
+              {/if}
           </div>
-          {#if recul === 0 && etape < TUTO.LIBRE}
+          {#if compact}
+            <div class="signe">
+              {@render visage(replique)}
+              <div>
+                <strong>{voix[replique.voix].nom}</strong>
+                {#if recul === 0 && etape < TUTO.LIBRE && !passerOuvert && !passerSur}
+                  {#if explicationsAPasser()}
+                    <button class="passer" aria-expanded="false" onclick={() => (passerOuvert = true)}>{t.passer_court}</button>
+                  {:else}
+                    {@render passerTout()}
+                  {/if}
+                {/if}
+              </div>
+            </div>
+          {/if}
+          {#if recul === 0 && etape < TUTO.LIBRE && (!compact || passerOuvert || passerSur)}
             <!-- D1345 : on peut toujours sauter les explications, ou toute la prise en main (avec confirmation). -->
             <div class="liens">
               {#if explicationsAPasser()}
                 <button class="passer" onclick={passerExplications}>{t.passer_explications}</button>
               {/if}
-              <button class="passer" class:sur={passerSur} disabled={jeu.occupe} onclick={passer}>
-                {passerSur ? t.passer_sur : t.passer}
-              </button>
+              {@render passerTout()}
             </div>
           {/if}
         </div>
@@ -1613,38 +1681,115 @@
   .compact .passer {
     min-height: 28px;
   }
-  /* D1464 : pendant la prise en main, les liens « Passer » partagent la rangée du bouton : la page récupère cette hauteur. */
-  .compact .parole:has(.liens) {
+  /* D1583 : le texte sur toute la largeur, puis une seule rangée : qui parle, « Passer », et le bouton (D1464). */
+  .compact .parole:has(.signe) {
     flex-flow: row wrap;
     align-items: center;
+    gap: 4px 8px;
+    padding: 7px 12px 8px;
   }
-  .compact .parole:has(.liens) > p {
+  .compact .parole:has(.signe) > p {
     flex: 1 0 100%;
+    line-height: 1.4;
   }
-  .compact .parole:has(.liens) > .suite {
+  .compact .signe {
+    display: flex;
+    flex: 1;
     order: 2;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .compact .signe .visage {
+    flex: none;
+    width: 32px;
+    height: 32px;
+  }
+  .compact .signe .visage.ia {
+    box-shadow: 0 0 14px rgba(67, 209, 255, 0.35);
+  }
+  .compact .signe .logo {
+    font-size: 14px;
+  }
+  .compact .signe > div:last-child {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .compact .signe strong {
+    color: #c9dbef;
+    font: 700 12px var(--titre);
+    letter-spacing: 0.06em;
+  }
+  .compact .signe .passer {
+    min-height: 26px;
+    text-align: left;
+  }
+  .compact .parole:has(.signe) > .suite {
+    order: 3;
     margin-left: auto;
   }
+  /* Téléphone couché : la hauteur manque, tout tient sur une rangée. */
+  @media (max-height: 500px) {
+    .compact .parole:has(.signe):not(:has(.choix, .liens)) {
+      flex-wrap: nowrap;
+      gap: 4px 14px;
+    }
+    .compact .parole:has(.signe):not(:has(.choix, .liens)) > p {
+      flex: 1;
+      order: 1;
+    }
+    .compact .parole:has(.signe):not(:has(.choix, .liens)) > .signe {
+      flex: none;
+      order: 0;
+    }
+  }
+  .consigne {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 0;
+    background: none;
+    color: #e8f3ff;
+    font: 13px/1.35 var(--corps);
+    text-align: left;
+    cursor: pointer;
+  }
+  .consigne > span:first-child {
+    display: -webkit-box;
+    flex: 1;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .consigne .chevron {
+    color: #9fdcff;
+    font-size: 14px;
+  }
   /* L'IA explique déjà l'objet : sa description attend le jeu libre, le geste tient à l'écran. */
-  .compact:has(.liens) :global(.zone.descr) {
+  .compact:has(.signe .passer, .liens) :global(.zone.descr) {
     display: none;
   }
   .compact .parole > .liens {
-    flex: 1;
-    flex-direction: column;
-    gap: 0;
+    flex: 1 0 100%;
+    order: 1;
   }
-  .compact .parole:has(.liens) > .suite:has(.choix) {
+  .compact .parole:has(.signe) > .suite:has(.choix) {
     display: contents;
   }
-  .compact .parole:has(.liens) .choix {
+  /* Deux réponses côte à côte : une rangée au lieu de deux. */
+  .compact .parole .choix {
+    grid-template-columns: 1fr 1fr;
     order: 0;
   }
   .compact .parole:has(.choix) .relire {
-    order: 2;
-  }
-  .compact .parole:has(.choix) > .liens {
-    order: 1;
+    order: 3;
   }
   @media (prefers-reduced-motion: reduce) {
     .coeur,

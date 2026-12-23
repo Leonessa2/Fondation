@@ -7,7 +7,7 @@
   import { ecart, type Point } from '../../lib/carte';
   import { cheminInfrastructure } from '../../lib/ecrans';
   import { nombre, remplir } from '../../lib/format';
-  import { IMAGES_INFRA, nomAtelier, nomInfra, nomSorteInfra } from '../../lib/infrastructures';
+  import { IMAGES_INFRA, imageInfra, nomAtelier, nomInfra, nomSorteInfra } from '../../lib/infrastructures';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { FicheInfrastructure } from '../../types/FicheInfrastructure';
@@ -63,7 +63,7 @@
       {#each triees as f (f.id)}
         {@const k = km(f.point as Point)}
         <Lien vers={cheminInfrastructure(f.id)} classe={`carte${f.etat_pct < 100 ? ' abimee' : ''}`}>
-          <div class="image"><img src={IMAGES_INFRA[f.sorte]} alt="" /></div>
+          <div class="image"><img src={imageInfra(f.id, f.sorte)} alt="" /></div>
           <div class="corps">
             <h3>{nomInfra(f.id)}</h3>
             <p class="sorte">{nomSorteInfra(f.sorte)} · {remplir(t.km, { km: nombre(k, k < 10 ? 1 : 0) })}</p>

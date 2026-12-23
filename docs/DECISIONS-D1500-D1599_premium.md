@@ -387,3 +387,26 @@ Preda a demandé une nouvelle phase de critique et d'amélioration, en autonomie
 - La première mission n'est plus « à deux pas » (elle est à 90 km) : elle promet surtout 500 kg de charbon, et une prime maigre.
 
 **Rejoué après les changements** : deux comptes neufs, prise en main entière, ordinateur et téléphone, sans blocage ni erreur. Ce rejeu a attrapé un défaut de D1577 (la fiche se refermait toutes les secondes) et un sens de marée à l'envers dans D1575, corrigés avant l'enregistrement.
+
+## Les réponses de Preda à la deuxième critique (23/12)
+
+Preda : « 2/ ok, 3/ ok, 4/ non. Tu as mon autorisation pour en télécharger d'autres. Corrige le problème "L'aide prend un tiers de l'écran au téléphone". "Un niveau de bâtiment n'apporte qu'environ 4 %" : je veux une progression lente mais pas non plus escargot. Tu peux envoyer. » (le premier choix, Q-K343, reste sans réponse : rien n'est changé.)
+
+**D1583 · 23/12/2026 · Téléphone : l'aide de la prise en main tient en peu de place.**
+- Le texte prend toute la largeur ; le portrait devient une pastille sur la ligne du nom, avec « Passer la prise en main ». Environ 100 pixels de haut sur 844, contre 150 à 190 avant.
+- Elle se replie en une ligne (la seule consigne à faire) : par son bouton, dès qu'on fait défiler la page, et quand une fiche s'ouvre. Un toucher la rouvre.
+- Deux réponses au choix se mettent côte à côte. Téléphone couché : une seule rangée.
+
+**D1584 · 23/12/2026 · L'en-tête dit la saison et le jour, plus l'heure** (Q-K344, « ok »). Elle courait treize fois plus vite que les durées écrites partout. Le smartphone montre l'heure du joueur, la vraie.
+
+**D1585 · 23/12/2026 · La Façonneuse n'a plus de commande spéciale** (Q-K345, « ok ») : elle garde l'épreuve de ligue. Les commandes spéciales vont à l'Assembleuse et au Constructeur. Une commande déjà ouverte à la Façonneuse finit sa semaine. Ses huit fiches restent en réserve (`speciales.toml`, `ateliers`).
+
+**D1586 · 23/12/2026 · Les niveaux de l'Excavation se sentent.** La mesure a montré pire que 4 % : du niveau 2 au niveau 10, un niveau n'apportait **rien**. Deux causes, corrigées :
+- Le sous-sol à −50 m plafonnait à 125 kg/h, et un robot du niveau 1 en creuse déjà 120. Le plafond passe à 200 kg/h (`kg_par_m3` 2,5 → 4 ; les 50 m³/h de Preda ne changent pas). Il se remplit au niveau 10, quand vient la deuxième ligne et que −100 m prend le relais.
+- « Répartir les lignes » comptait le débit de base des robots, sans leur niveau : plusieurs lignes se gênaient à la même profondeur, et des étages ouverts ne servaient à rien. Un essai le vérifie du niveau 1 au niveau 21.
+- Chaque niveau de l'Excavation donne maintenant +8 % (4 avant), chaque niveau de la Façonneuse aussi (5 avant). Les autres bâtiments donnaient déjà 10 à 20 % : inchangés.
+- Somme des niveaux de la base au bout de 28 jours, joueurs simulés, avant → après : acharné 128 → 136 ; régulier 118 → 127 ; régulier qui paie son confort 115 → 126 ; pillard 116 → 129 ; du soir 68 → 75 ; du week-end 70 → 86 ; régulier sans Buggy 65 → 89 ; occasionnel (dix visites) 37 → 37. Les coûts, les attentes et les places de robots ne changent pas. PROVISOIRE.
+
+**D1587 · 23/12/2026 · Chaque infrastructure a sa photo** : trois résidences, trois mines, trois barrages, la raffinerie, l'usine de munitions et l'Arsenal. Onze photos libres (Unsplash), sources dans `IMAGES.md`.
+
+**Q-K346 est close : « non ».** Aucun avantage de jeu par planète.

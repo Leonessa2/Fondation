@@ -1,5 +1,5 @@
 //! D1636 (Preda, 22/12 : « ok mais dédié à la ligue Worker ») : les commandes spéciales. Chaque semaine, une compagnie prête son
-//! matériel à chaque atelier d'un Worker et demande un prototype, avec une contrainte : un seul bras, une zone occupée, une
+//! matériel à l'Assembleuse et au Constructeur d'un Worker (D1585) et demande un prototype, avec une contrainte : un seul bras, une zone occupée, une
 //! machine en panne, un métal imposé. Il faut repenser son montage.
 //!
 //! - Le prototype suffit : rien à fabriquer, rien à payer, et le montage sauvegardé de l'atelier ne bouge pas.
@@ -36,6 +36,8 @@ pub struct ReglesSpeciales {
     /// Le temps qu'on a, en jours.
     #[ts(type = "number")]
     pub jours: i64,
+    /// Les ateliers qui en reçoivent (D1585 : plus la Façonneuse, qui a l'épreuve de ligue).
+    pub ateliers: Vec<IdBatiment>,
     /// Ce que paie chaque étoile, par kilo de roche que l'Excavation sort en une heure.
     pub valeur_tx: [f64; 3],
 }
@@ -132,13 +134,6 @@ pub enum Prototype {
     Plan { plan: PlanMontage },
 }
 
-/// Les ateliers qui en reçoivent.
-pub const ATELIERS: [IdBatiment; 3] = [
-    IdBatiment::Faconneuse,
-    IdBatiment::Assembleuse,
-    IdBatiment::Constructeur,
-];
-
 pub fn fiche<'a>(d: &'a Donnees, id: &str) -> Option<&'a FicheSpeciale> {
     d.speciales.speciales.iter().find(|c| c.id == id)
 }
@@ -169,7 +164,7 @@ pub fn publier(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             liste: Vec::new(),
         };
     }
-    for b in ATELIERS {
+    for &b in &d.speciales.regles.ateliers {
         let Some(f) = de_la_semaine(d, b, semaine) else {
             continue;
         };
@@ -330,9 +325,11 @@ mod tests {
         let d = donnees();
         let mut ids = std::collections::BTreeSet::new();
         let mut erreurs = Vec::new();
+        for b in &d.speciales.regles.ateliers {
+            assert!(de_la_semaine(d, *b, 0).is_some(), "{b:?} sans commande");
+        }
         for f in &d.speciales.speciales {
             assert!(ids.insert(&f.id), "{} en double", f.id);
-            assert!(ATELIERS.contains(&f.batiment), "{}", f.id);
             assert!(f.paliers[0] > f.paliers[1] && f.paliers[1] > f.paliers[2]);
             match mesurer(d, f, &preuve(d, f)) {
                 Ok(m) if etoiles(f, m) == 3 => {}
@@ -392,6 +389,10 @@ mod tests {
         temps::avancer(&mut etat, JOUR);
         let liste = etat.speciales.liste.clone();
         assert!(!liste.is_empty());
+        // D1585 : la Façonneuse a l'épreuve de ligue, pas de commande spéciale.
+        assert!(liste
+            .iter()
+            .all(|c| fiche(d, &c.id).unwrap().batiment != IdBatiment::Faconneuse));
         let c = liste
             .iter()
             .find(|c| fiche(d, &c.id).unwrap().batiment == IdBatiment::Assembleuse)

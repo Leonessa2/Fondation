@@ -12,7 +12,15 @@
   import textes from '../../textes/fr.json';
   import Reglages from './Reglages.svelte';
 
-  let { jour, heure, fermer }: { jour: number; heure: string; fermer: () => void } = $props();
+  let { jour, fermer }: { jour: number; fermer: () => void } = $props();
+
+  // D1584 : l'heure du joueur, la vraie : celle du jeu courait treize fois plus vite que toutes les durées écrites.
+  let maintenant = $state(new Date());
+  $effect(() => {
+    const minuteur = setInterval(() => (maintenant = new Date()), 5000);
+    return () => clearInterval(minuteur);
+  });
+  const heure = $derived(maintenant.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
 
   const t = textes.jeu.smartphone;
   type Appli = 'bloc_note' | 'messages' | 'journal' | 'calculs' | 'playlist' | 'ag' | 'tiki_bar' | 'reglages';
