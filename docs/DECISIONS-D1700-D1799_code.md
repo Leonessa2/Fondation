@@ -326,6 +326,12 @@ Ancien et nouveau moteur côte à côte, même vue, temps de la seule carte grap
 
 **Contrôles** : combat sans missile identique octet pour octet ; 19 combats joués en entier, dont 7 de missiles écrits exprès, sans erreur (2 vues vides et 3 plans sans leur sujet, défauts déjà connus) ; personne dans les murs ; décor gardé en mémoire : 0,91 % de pixels différents au pire ; coût des batteries de l'ordre d'une milliseconde par image au plus, à la même caméra ; vu en 1366 × 768, 1024 × 768 et téléphone 390 × 844 ; svelte-check sans erreur.
 
+**Véhicules** (réponse de Preda, 23/12 : « oui les vehicules raiders n'auront plus de contre mesures ») : plus aucune contre-mesure sur les véhicules. C'était déjà le cas en jeu : ils n'ont plus de Lance-missiles du tout depuis D1327 (20/12) ; seul le code restait. L'« À savoir » de D1716 (« seules celles des véhicules servent ») était donc faux.
+
+**Qui tire des missiles aujourd'hui** (lu dans `code-raider`) : le Lance-missiles d'une colonie, contre une horde qui l'attaque, contre une couvée, ou contre la colonie d'un autre (D1804). Les véhicules n'en tirent pas : dans le replay, l'assaut dont les véhicules tirent des missiles (scène « Missiles et contre-mesures ») ne vient d'aucune règle actuelle.
+
+**Bâtiments de l'État** (question de Preda, 23/12) : aucune contre-mesure dans les règles, et aucun missile ne peut les viser. Le replay sait les faire riposter, mais depuis leur toit, sans batterie visible. À trancher par Preda.
+
 **Reste** : brancher `contremesures` quand les règles seront réunies ; essai sur un vrai petit PC et un vrai téléphone.
 
 **État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
