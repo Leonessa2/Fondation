@@ -29,6 +29,22 @@ export function rampe() {
   m.dans({ p: [0, .20, 0], i: INC }, () => { m.boite([-.02, 0, 0], [.30, .030, .045], FER, { b: .008 }); T.forEach((s) => { m.boite([-.02, .032, s * .115], [.36, .014, .016], ACI, { b: .004 }); [-.24, .02, .24].forEach((x) => m.boite([x, .010, s * .080], [.022, .016, .060], FER, { b: 0 })); m.boite([-.375, .070, s * .115], [.012, .050, .034], FER, { b: 0 }); }); m.boite([.27, 0, 0], [.010, .034, .050], DANGER, { b: 0 }); });
   verin(m, [.09, .07, 0], [.13, .30, 0], .016); m.dans({ p: [-.24, .14, 0], i: -.35 }, () => { m.boite([0, 0, 0], [.014, .15, .20], FER, { b: .006 }); m.boite([-.012, .13, 0], [.006, .018, .19], DANGER, { b: 0 }); }); return { ...m.fini(), h: .5 };
 }
+/** D1717 : la batterie de contre-mesures du Périmètre, debout sur le chemin de ronde. Mêmes mesures que la colonie ; 0 : le sol du chemin. */
+export function batterie() {
+  const m = new Atelier(); m.boite([0, .004, 0], [.044, .004, .050], FER, { b: .001 }); m.dalle(ngone(8, .038, .3927), .006, .058, ACI, { k: .92, b: .003 }); T.forEach((s) => { m.profil([[-.036, .006], [.034, .006], [.046, .056], [-.052, .056]], s * .034 - .004, s * .034 + .004, FER, { b: .002 }); verin(m, [-.040, .010, s * .020], [-.054, .056, s * .020], .0040, { n: 6 }); });
+  m.dalle(ngone(8, .062, .3927), .056, .068, ACI, { k: .97, b: .003 }); m.dalle(ngone(8, .0575, .3927), .068, .0695, DANGER, { b: 0 }); m.dalle(ngone(8, .053, .3927), .0692, .072, FER, { b: 0 }); m.boite([.0605, .062, 0], [.0016, .0030, .016], FEU, { b: 0 }); m.boite([-.0605, .062, 0], [.0016, .0030, .016], FEU, { b: 0 }); m.boite([-.044, .030, 0], [.007, .016, .012], CLA, { b: .002 }); return { ...m.fini(), h: .08 };
+}
+/** Ce qui tourne : la fourche et son plateau, d'aplomb. */
+export function fourche() { const m = new Atelier(); m.cyl([0, .070, 0], [0, .079, 0], .044, .042, 20, FER); T.forEach((s) => { m.profil([[-.034, .076], [.034, .076], [.017, .134], [-.017, .134]], s * .0475 - .0045, s * .0475 + .0045, ACI, { b: .003 }); m.cyl([0, PIV, s * .0400], [0, PIV, s * .0560], .0125, .0125, 12, CLA); verin(m, [-.026, .080, s * .030], [-.020, .112, s * .030], .0040, { n: 6 }); }); return { ...m.fini(), h: .14 }; }
+/** Son coffre : neuf tubes, tirant vers x, autour de son axe ; le petit radar de veille sur le dos. */
+export function coffre() {
+  const m = new Atelier(); m.boite([0, 0, 0], [.050, .036, .038], CLA, { b: .004 }); T.forEach((s) => { m.boite([-.004, 0, s * .0385], [.034, .024, .0014], CAMP, { b: 0 }); m.boite([-.012, s * .0368, 0], [.028, .0016, .028], FER, { b: 0 }); }); m.boite([.0500, 0, 0], [.0014, .0335, .0355], FER, { b: 0 }); m.boite([-.052, 0, 0], [.004, .028, .030], FER, { b: .001 }); T.forEach((s) => m.boite([.052, s * .0345, 0], [.0010, .0014, .034], DANGER, { b: 0 }));
+  TUBES.forEach(([a, b]) => { m.cyl([.048, a, b], [.0555, a, b], .0098, .0098, 10, ACI, { bi: 0 }); m.cyl([.055, a, b], [.0560, a, b], .0074, .0074, 10, 6, { bi: 0 }); });
+  m.boite([-.020, .042, 0], [.012, .005, .012], ACI, { b: .001 }); m.boite([-.012, .058, 0], [.0030, .013, .022], FER, { b: .001 }); m.boite([-.0085, .058, 0], [.0006, .0105, .0190], CLA, { b: 0 }); m.boite([-.020, .073, 0], [.0022, .0022, .0022], FEU, { b: 0 }); return { ...m.fini(), h: .1 };
+}
+const PIV = .124, TUBES = [[0, 0], [1, -1], [-1, 1], [1, 1], [-1, -1], [0, 1], [0, -1], [1, 0], [-1, 0]].map(([a, b]) => [a * .0215, b * .0230]);
+/** Où elles se dressent sur le mur, en degrés depuis la porte : entre les pylônes du bouclier et les tourelles ; les deux premières font face à l'assaut. */
+const PANS = [-27, 27, -81, 81, -126, 126], MUR = 1.318, RONDE = .1565, ORDRE = [0, 1, 0];
 /** Où la rampe se pose, dans le repère de chaque véhicule : [x, y, z, échelle] ; en l'air, les missiles pendent sous la voilure. */
 const POSES = { char: [-.80, .60, 0, 1], fox: [-.62, .70, 0, .92], ravageur: [-1.02, .90, 0, 1.05] }, SOUS = { faucon: [-.10, -.13, .50, .62], frelon: [.05, -.27, .30, .62], valkyrie: [.55, -.40, .34, .55] };
 
@@ -44,8 +60,22 @@ const pente = (P, s) => { const u = 1 - s; return norme([0, 1, 2].map((i) => u *
 const elan = (q, o) => q ** (o.ciel ? 1 : 1.55), RENC = (o) => (o.ciel ? .78 : .70), MONTE = 1.95; // il part lentement et arrive vite (venu de loin, il est déjà lancé) ; à quel moment du vol on se croise ; ce que met la contre-mesure
 /** Les tirs de missiles d'un combat, s'il y en a : le moteur du jeu leur donne toute la première salve. */
 export const missiles = (R) => { const S = R.salves[0] || []; return S.length && S.every((x) => x.missile) ? S : null; };
+const colonie_ = (R, f) => { if (!R.base || R.structure) return false; const i = R.unites.findIndex((u) => u.type === 'bat'); return (missiles(R) || []).some((x) => f(x) === i); };
 /** La colonie a-t-elle son Lance-missiles ? Le jeu le dit, ou ses missiles le prouvent. */
-export const arme = (R) => { if (!R.base || R.structure) return false; const i = R.unites.findIndex((u) => u.type === 'bat'); return R.lance === true || (missiles(R) || []).some((x) => x.de === i || x.contre === i); };
+export const arme = (R) => (R.lance === true && R.base && !R.structure) || colonie_(R, (x) => x.de);
+/** D1717 : son Périmètre a-t-il ses contre-mesures ? De même. */
+export const pare = (R) => (R.contremesures === true && R.base && !R.structure) || colonie_(R, (x) => x.contre);
+
+/** D1717 : les batteries du Périmètre : repliées en temps calme, elles se dressent et se tournent vers les missiles à l'alerte. */
+export class Parades {
+  constructor(B) { const s = B.s, k = s.k; this.B = B; this.L = PANS.map((d) => { const a = Math.PI + (d * Math.PI) / 180, p = B.coin(Math.cos(a) * MUR * k, RONDE * k, Math.sin(a) * MUR * k); return { p, dehors: Math.atan2(p[2] - s.z, p[0] - s.x), vers: null, t0: 1e9 }; }); }
+  /** L'alerte : la batterie i se tournera vers le point c, et sera prête à l'instant t. */
+  alerte(i, c, t) { const b = this.L[i]; if (t < b.t0) { b.t0 = t; const a = Math.atan2(c[2] - b.p[2], c[0] - b.p[0]) - b.dehors; b.vers = Math.atan2(Math.sin(a), Math.cos(a)); } }
+  pose(i) { const b = this.L[i], u = b.vers === null ? 0 : lisse(b.t0 - 1.7, b.t0 - .35, this.B.t), a = b.dehors + (b.vers || 0) * u, e = .10 + .92 * u, k = this.B.s.k, h = [Math.cos(a), 0, Math.sin(a)]; return { h, d: [h[0] * Math.cos(e), Math.sin(e), h[2] * Math.cos(e)], axe: [b.p[0], b.p[1] + PIV * k, b.p[2]] }; }
+  /** Le tube j de la batterie i : où, vers où. */
+  tube(i, j) { const { d, axe } = this.pose(i), M = vise(axe, d, this.B.s.k), [a, b] = TUBES[j % TUBES.length]; return { p: pt(M, [.012, a, b]), d }; }
+  montre(m, u) { const s = this.B.s, k = s.k; if (s.tombe && this.B.t - s.tombe > 1.2) return; this.L.forEach((b, i) => { const { h, d, axe } = this.pose(i); m.ajoute('batterie', 'pa', vise(b.p, [Math.cos(b.dehors), 0, Math.sin(b.dehors)], k), [0, 0, 0, 0], [0, 0, 0, 0]).u = u; m.ajoute('fourche', 'pf', vise(b.p, h, k), [0, 0, 0, 0], [0, 0, 0, 0]).u = u; m.ajoute('coffre', 'pc', vise(axe, d, k), [0, 0, 0, 0], [0, 0, 0, 0]).u = u; }); }
+}
 
 export class Salve {
   /** L'horaire d'abord : il ne dépend que des données du combat. */
@@ -60,12 +90,13 @@ export class Salve {
   part(t) { return this.touches.length ? lisse(this.a, this.b, t) : t >= this.fin ? 1 : 0; }
   /** Qui tire quoi, une fois les troupes en place. */
   place() {
-    const { B } = this, s = B.s, mo = s && B.m.modeles[s.m], n = new Map(), donne = (o, de) => { const u = de >= 0 ? B.unites[de] : null, c = `${de}|${o.tete}`, j = n.get(c) || 0; n.set(c, j + 1); if (u) { const L = u.membres; o.e = L[j % L.length]; o.j = Math.floor(j / L.length); o.pret = o.j < 2; o.k = o.e.k * (o.tete === 'contre' ? .74 : .92) * (o.e.air ? SOUS[u.g.m]?.[3] || .6 : 1); (this.porteurs ||= new Set()).add(o.e); } else if (s && de === s.i && mo?.rampes) { const P = mo.rampes[o.tete]; o.q = P[j % P.length]; o.pret = j < P.length; o.k = (o.tete === 'contre' ? .074 : .118) * s.k; } else if (s && (de === s.i || o.tete === 'contre')) { const a = 2.6 + (j % 5) * .28, x = s.x + Math.cos(a) * s.r * .42, z = s.z + Math.sin(a) * s.r * .42; let y = B.toit ? B.toit(x, z) : -99; if (y < s.y) y = s.y + s.h * .5; o.sur = [x, y + .25, z]; o.k = o.tete === 'contre' ? .42 : .60; } /* un ouvrage sans Lance-missiles : du toit */ else if (o.tete === 'contre') { o.sur = [this.seule ? 0 : 3, B.h(3, 0) + .3, 0]; o.k = .42; } else { o.ciel = 1; o.k = .62; } };
+    const { B } = this, s = B.s, mo = s && B.m.modeles[s.m], n = new Map(), donne = (o, de) => { const u = de >= 0 ? B.unites[de] : null, c = `${de}|${o.tete}`, j = n.get(c) || 0; n.set(c, j + 1); if (u) { const L = u.membres; o.e = L[j % L.length]; o.j = Math.floor(j / L.length); o.pret = o.j < 2; o.k = o.e.k * (o.tete === 'contre' ? .74 : .92) * (o.e.air ? SOUS[u.g.m]?.[3] || .6 : 1); (this.porteurs ||= new Set()).add(o.e); } else if (s && de === s.i && o.tete === 'contre' && B.parades) { const plein = (b) => (n.get('b' + b) || 0) >= TUBES.length; o.b = ORDRE[j % 3]; if (plein(o.b)) o.b = [0, 1, 2, 3, 4, 5].find((b) => !plein(b)) ?? 0; /* la batterie vide passe la main */ const q = n.get('b' + o.b) || 0; n.set('b' + o.b, q + 1); o.j = q; o.pret = q < TUBES.length; o.k = .074 * s.k; } else if (s && de === s.i && o.tete === 'missile' && mo?.rampes) { const P = mo.rampes.missile; o.q = P[j % P.length]; o.pret = j < P.length; o.k = .118 * s.k; } else if (s && (de === s.i || o.tete === 'contre')) { const a = 2.6 + (j % 5) * .28, x = s.x + Math.cos(a) * s.r * .42, z = s.z + Math.sin(a) * s.r * .42; let y = B.toit ? B.toit(x, z) : -99; if (y < s.y) y = s.y + s.h * .5; o.sur = [x, y + .25, z]; o.k = o.tete === 'contre' ? .42 : .60; } /* un ouvrage sans Lance-missiles : du toit */ else if (o.tete === 'contre') { o.sur = [this.seule ? 0 : 3, B.h(3, 0) + .3, 0]; o.k = .42; } else { o.ciel = 1; o.k = .62; } };
     for (const o of this.L) { donne(o, o.x.de); if (o.cm) donne(o.cm, o.x.contre); }
+    for (const o of this.L) if (o.cm?.b !== undefined) B.parades.alerte(o.cm.b, o.e ? [o.e.x, 0, o.e.z] : [s.x - 40, 0, s.z], o.cm.tl);
   }
   /** Le missile sur sa rampe : sa matrice. */
   attache(o) {
-    const { B } = this, s = B.s; if (o.sur) return vise(o.sur, norme([-.35, .94, 0]), o.k); if (o.q) { const c = Math.cos(s.a), i = Math.sin(s.a), [p, d] = o.q, w = B.coin(p[0] * s.k, p[1] * s.k, p[2] * s.k); return vise(w, norme([d[0] * c + d[2] * i, d[1], d[2] * c - d[0] * i]), o.k); }
+    const { B } = this, s = B.s; if (o.sur) return vise(o.sur, norme([-.35, .94, 0]), o.k); if (o.b !== undefined) { const { p, d } = B.parades.tube(o.b, o.j); return vise(p, d, o.k); } if (o.q) { const c = Math.cos(s.a), i = Math.sin(s.a), [p, d] = o.q, w = B.coin(p[0] * s.k, p[1] * s.k, p[2] * s.k); return vise(w, norme([d[0] * c + d[2] * i, d[1], d[2] * c - d[0] * i]), o.k); }
     const e = o.e, g = e.u.g.m, M = e.M || B.corps(e), z = o.j % 2 ? -1 : 1; if (e.air) { const [x, y, w, k] = SOUS[g] || SOUS.faucon, l = o.tete === 'contre' ? 1.35 : 1; return fois(M, [k, 0, 0, x, 0, k, 0, y, 0, 0, k, w * z * l]); }
     const [x, y, , k] = POSES[g] || POSES.char, c = Math.cos(INC), i = Math.sin(INC), q = o.tete === 'contre' ? .74 : .92, h = o.tete === 'contre' ? .085 : .105, w = (o.tete === 'contre' ? .23 : .115) * z; return fois(M, [q * c, -q * i, 0, x + (-h * i + .04 * c) * k, q * i, q * c, 0, y + (.20 + h * c + .04 * i) * k, 0, 0, q, w * k]);
   }
@@ -116,7 +147,7 @@ export class Salve {
   /** Ce que la caméra vient voir : le milieu c et l'étendue r des points donnés. */
   milieu(L) { if (!L.length) return null; const c = L.reduce((a, p) => plus(a, p, 1 / L.length), [0, 0, 0]); return { c, r: Math.max(0, ...L.map((p) => long(moins(p, c)))) }; }
   /** D'où part la salve (tête « missile ») ou la riposte (« contre ») : les engins qui tirent, ou le Lance-missiles et le côté où il tire. */
-  depart(tete) { const L = this.L.map((o) => (tete === 'contre' ? o.cm : o)).filter((o) => o && !o.ciel), A = L.filter((o) => o.camp === 'A').length, camp = tete === 'missile' && A ? 'A' : tete === 'contre' && A < L.length ? 'D' : L[0]?.camp, Q = L.filter((o) => o.camp === camp), bat = Q.filter((o) => o.q || o.sur); if (bat.length * 2 >= Q.length && bat.length) { const M = [...bat, ...(tete === 'contre' ? this.L.filter((o) => o.q) : [])].map((o) => this.attache(o)), m = this.milieu(M.map((w) => pt(w, [0, 0, 0]))); return { ...m, bat: 1, sur: bat.some((o) => o.sur), camp, d: norme([M[0][0], 0, M[0][8]]) }; }
+  depart(tete) { const L = this.L.map((o) => (tete === 'contre' ? o.cm : o)).filter((o) => o && !o.ciel), A = L.filter((o) => o.camp === 'A').length, camp = tete === 'missile' && A ? 'A' : tete === 'contre' && A < L.length ? 'D' : L[0]?.camp, Q = L.filter((o) => o.camp === camp), bat = Q.filter((o) => o.q || o.sur || o.b === 0); if (bat.length && Q.filter((o) => o.q || o.sur || o.b !== undefined).length * 2 >= Q.length) { const M = [...bat, ...(tete === 'contre' ? this.L.filter((o) => o.q) : [])].map((o) => this.attache(o)), m = this.milieu(M.map((w) => pt(w, [0, 0, 0]))); return { ...m, bat: 1, mur: bat.some((o) => o.b === 0), sur: bat.some((o) => o.sur), camp, d: norme([M[0][0], 0, M[0][8]]) }; }
     let E = [...new Set(Q.filter((o) => o.e && !o.e.mort).map((o) => o.e))]; if (!E.length) return null; { const S = E.filter((e) => !e.air); if (S.length) E = S; let b = E; const pres = (a) => E.filter((e) => Math.hypot(e.x - a.x, e.z - a.z) < 2.6); b = pres(E[0]); for (const e of E) { const L = pres(e); if (L.length > b.length) b = L; } E = b; } /* le groupe le plus serré, au sol d'abord */ const m = this.milieu(E.map((e) => this.but(e))); return { ...m, camp, k: Math.max(...E.map((e) => e.k)), air: E.every((e) => e.air) }; }
   /** Où l'on se croise en l'air, et d'où ils viennent. */
   rencontre() { const L = this.L.filter((o) => o.cm && o.P?.[3]); if (!L.length) return null; const m = this.milieu(L.map((o) => courbe(o.P, elan(RENC(o), o)))), h = L.reduce((a, o) => plus(a, norme(moins(o.P[3], o.P0))), [0, 0, 0]); return { ...m, h: norme([h[0], 0, h[2]]) }; }
@@ -129,7 +160,7 @@ export class Salve {
     const a = Math.max(t + 1.5, c0 - .30), b = Math.max(a + 1.4, Math.min(...C) - .55), c = X.length ? Math.max(b + 1.2, Math.min(Math.max(...C) + .40, Math.min(...X) + .05)) : F; met(un, t, a); met('parade', a, b); met('rencontre', b, c); if (X.length) met('impact', c, F); return P;
   }
   montre(m, couleurs) {
-    const { B } = this, t = B.t, tombe = B.s?.tombe; for (const o of this.L) for (const q of [o, o.cm]) { if (!q || q.etat > 1 || q.ciel && q.etat < 1) continue; let M; if (q.etat < 1) { if (!q.pret || q.e?.mort || (q.q && tombe)) continue; M = this.attache(q); } else { if (!q.p) continue; M = vise(q.p, q.d, q.k, q.rl + (t - q.tl) * (q.tete === 'contre' ? 5 : 1.6)); } const l = m.ajoute(q.tete, 'ms' + q.camp + q.tete, M, [0, 0, 0, 0], [0, 0, 0, 0]); l.u = couleurs(q.camp); }
+    const { B } = this, t = B.t, tombe = B.s?.tombe; for (const o of this.L) for (const q of [o, o.cm]) { if (!q || q.etat > 1 || q.ciel && q.etat < 1) continue; let M; if (q.etat < 1) { if (!q.pret || q.e?.mort || ((q.q || q.b !== undefined) && tombe)) continue; M = this.attache(q); } else { if (!q.p) continue; M = vise(q.p, q.d, q.k, q.rl + (t - q.tl) * (q.tete === 'contre' ? 5 : 1.6)); } const l = m.ajoute(q.tete, 'ms' + q.camp + q.tete, M, [0, 0, 0, 0], [0, 0, 0, 0]); l.u = couleurs(q.camp); }
     for (const e of this.porteurs || []) { const P = POSES[e.u.g.m]; if (!P || e.mort || e.cache || !e.M) continue; const [x, y, z, k] = P; m.ajoute('rampe', 'rampe' + e.u.camp, fois(e.M, [k, 0, 0, x, 0, k, 0, y, 0, 0, k, z]), [0, 0, 0, 0], [0, 0, 0, 0]).u = couleurs(e.u.camp); }
   }
 }

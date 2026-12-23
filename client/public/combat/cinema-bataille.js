@@ -4,7 +4,7 @@ import { hasard } from './cinema-atelier.js';
 import { norme } from './cinema-moteur.js';
 import { Mucus } from './cinema-mucus.js';
 import { Crateres } from './cinema-terrain.js';
-import { Salve, arme, missiles } from './cinema-missiles.js';
+import { Parades, Salve, arme, missiles, pare } from './cinema-missiles.js';
 import { COUPS, bord, contour, normale, passe, point, situe } from './cinema-bouclier.js';
 
 /** Un exemplaire à l'écran vaut une partie de l'unité (n par unité). k : taille ; v : vitesse (créatures et gardes : cycles de
@@ -228,7 +228,7 @@ export class Bataille {
   prepare() {
     const { R, r } = this; this.plan = [];
     R.salves.forEach((S, k) => { const n = S.length; let d = R.bouclier ? R.bouclier[k] : 0; const d1 = R.bouclier ? R.bouclier[k + 1] : 0; S.forEach((x, i) => { const u = R.unites[x.de], t = this.INTRO + (k - this.dec + .05 + .78 * ((i + r() * .7) / n)) * this.SAL; if (k >= this.dec) this.plan.push({ t, de: x.de, vers: x.vers, ok: x.touche, k, dome: d > 0 && (i / n) < (d1 > 0 ? 1 : .8), u }); }); });
-    this.ms?.place(); this.plan = this.plan.filter((p) => p.k < this.n + this.dec); this.plan.sort((a, b) => a.t - b.t); this.ip = 0;
+    this.parades = pare(R) && this.s?.genre === 'colonie' ? new Parades(this) : null; this.ms?.place(); this.plan = this.plan.filter((p) => p.k < this.n + this.dec); this.plan.sort((a, b) => a.t - b.t); this.ip = 0;
   }
   salve() { return this.dec + Math.max(0, Math.min(this.n - 1, Math.floor((this.t - this.INTRO) / this.SAL))); }
   /** La santé d'une suite de valeurs par salve, à l'instant présent. */
@@ -519,6 +519,7 @@ export class Bataille {
     for (const e of this.tous) if (!e.cache) this.poseMembre(e, ess && !e.u.g.vif ? CA : e.u.camp === 'A' ? CA : CD);
     if (this.ms && t < this.INTRO + 1) this.ms.montre(m, (c) => (c === 'A' ? { ...CA, uPeint: [.15, .17, .15] } : { ...CD, uPeint: [.15, .16, .14], ...(s?.genre === 'colonie' ? { uCamp: (LIGUES[this.R.ligue] || LIGUES.inconnue).camp } : {}) }));
     else if (this.ms) this.ms.montre(m, (c) => (c === 'A' ? { ...CA, uPeint: ARMURE.A } : { ...CD, uPeint: ARMURE.D }));
+    this.parades?.montre(m, { ...CD, uPeint: [.185, .205, .23] });
     for (const e of this.libres) { if (s.tombe && t - s.tombe > 1.2) continue; e.M = mat(e.x, e.y, e.z, e.a, e.k); m.ajoute(e.m || 'tourelle', 'libres' + (e.m || ''), e.M, [0, 0, 0, s.tombe ? .8 : 0], [e.t, e.pi, 0, e.rec]).u = { ...(this.R.camps?.D ? CD : CA), uPeint: [.185, .205, .23] }; }
     if (this.tr) { const X = this.oeil?.[0] ?? 0, L = rochers, tri = (v) => { let a = 0, b = L.length; while (a < b) { const c = (a + b) >> 1; L[c].M[3] < v ? (a = c + 1) : (b = c); } return a; }; rochers = [...L.slice(tri(X - 62), tri(X + 62)), ...L.filter((q) => q.net)]; }
     for (const L of [rochers, this.restes]) for (const r of L) { if (r.mort) continue; if (r.u && (r.M[3] - (this.oeil?.[0] ?? 99)) ** 2 + (r.M[7] - (this.oeil?.[1] ?? 0)) ** 2 + (r.M[11] - (this.oeil?.[2] ?? 0)) ** 2 < 1.1) continue; const l = m.ajoute(r.n, r.brule ? r.n + 'b' : r.n, r.M, (r.D ||= [r.net || r.noir ? 0 : r.M[3], 0, 0, r.noir || 0]), NUL); if (r.u) l.u = r.brule ? BRULEE : r.u; else if (r.noir) l.u = SANS; l.fixe = !(r.u && this.pres); }

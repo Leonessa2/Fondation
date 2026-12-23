@@ -505,6 +505,8 @@ export type DonneesReplay = {
   ligue?: string;
   /** D1716 : la base montrée a son Lance-missiles. */
   lance?: boolean;
+  /** D1717 : son Périmètre a-t-il ses contre-mesures ? Le jeu ne le dit pas encore : elles se montrent alors dès que l'une d'elles part. */
+  contremesures?: boolean;
   issue: { k: string; h: string; txt: string };
 };
 

@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1717.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1718.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -305,5 +305,27 @@ Ancien et nouveau moteur côte à côte, même vue, temps de la seule carte grap
 **Contrôles** : combats sans missile identiques au point près ; 39 combats joués en entier sans erreur, dont 13 de missiles écrits exprès ; personne dans les murs ; décor gardé en mémoire : 1,6 % de pixels différents au pire ; un plan de missiles ne coûte pas plus qu'un autre (qualité basse, 1366 × 768) ; vu en 1366 × 768, 1024 × 768 et téléphone 390 × 844 ; « Passer » marche ; données au format du jeu essayées pour un raid et pour une vague ; svelte-check sans erreur, construction du client passée.
 
 **Reste** : essai sur un vrai petit PC et un vrai téléphone.
+
+**État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
+
+## D1717 — Replay 3D : les contre-mesures partent du Périmètre (23/12/2026)
+
+**Demande de Preda** : « les raider auront des missiles de differente generation (on va ce contenté de gen.1 et gen.2 pour l'instant) pas besoin de leur faire un look different pour le replay. et les missile contre mesur vont disparaitre du lance missile. on va ajouté un systeme contre mesur dans les perimetre qui sera semblable au bouclier (en terme de presentation dans l'interface), et qui doit etre ravitailler avec des missile contre mesur pour fonctionner. ils ce declencheront quand des missiles de raider attaqueront. »
+
+**Partage** : les règles et l'écran du Périmètre se codent dans une autre conversation (D1816 à D1818, `code-raider`). Ici, seulement ce que montre le replay.
+
+**Ce qui change dans le replay** (remplace, dans D1716, le coffre de contre-mesures du Lance-missiles) :
+- **Lance-missiles de la colonie** : trois rampes de trois missiles d'assaut, le radar de tir et le magasin blindé. Plus de coffre de contre-mesures.
+- **Batteries de contre-mesures** : six, sur le chemin de ronde, entre les pylônes du bouclier et les tourelles. Au repos, elles sont couchées vers l'extérieur ; à l'alerte, elles se redressent et se tournent vers les missiles, puis tirent. Les deux qui encadrent la porte tirent d'abord ; une batterie vide passe la main à la suivante.
+- Elles existent sur toute colonie équipée, quelle que soit sa ligue, avec ou sans Lance-missiles.
+- Le plan de la riposte est filmé depuis le mur, au niveau de la batterie qui tire.
+- **Générations** : même missile à l'écran pour les Gen I et II, comme demandé.
+- « Au hasard » ne donne plus de contre-mesures qu'aux colonies.
+
+**Pour brancher les règles** : `contremesures: true` dans les données du replay montre les batteries même si rien n'est tiré (l'équivalent de `contremesures::pret`). Sans ce champ, elles se montrent dès qu'une contre-mesure part de la base (`contremesure` d'un tir = l'unité `bat`). Un combat d'avant, où un véhicule lançait encore sa contre-mesure, se rejoue toujours.
+
+**Contrôles** : combat sans missile identique octet pour octet ; 19 combats joués en entier, dont 7 de missiles écrits exprès, sans erreur (2 vues vides et 3 plans sans leur sujet, défauts déjà connus) ; personne dans les murs ; décor gardé en mémoire : 0,91 % de pixels différents au pire ; coût des batteries de l'ordre d'une milliseconde par image au plus, à la même caméra ; vu en 1366 × 768, 1024 × 768 et téléphone 390 × 844 ; svelte-check sans erreur.
+
+**Reste** : brancher `contremesures` quand les règles seront réunies ; essai sur un vrai petit PC et un vrai téléphone.
 
 **État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
