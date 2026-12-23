@@ -436,3 +436,5 @@ Mines, raffineries, usines, résidences : aucune, tout passe. L'Arsenal et le Re
 - Restent sans type : les véhicules d'en face, dont le modèle n'est pas connu, et les tourelles des structures de l'État.
 
 **Contre-mesures** : la colonie et les structures les montrent dès que l'une d'elles part, par une salve ou une flotte qui porte des missiles (D1819, D1820).
+
+**Un coup se voit dans la seconde** : le serveur arrondissait l'heure d'arrivée au plus proche ; un missile arrivé dans la seconde moitié d'une seconde ne changeait l'état de la structure qu'à la seconde suivante, donc pas dans la fiche relue juste après le tir. Il garde maintenant la seconde entamée (`infrastructures::coups`, `crues`, `superviseurs::coups`, `resoudre_dus`). Trouvé par l'essai de bout en bout du D1821, qui échouait une fois sur cinq.

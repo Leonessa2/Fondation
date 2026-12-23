@@ -10600,6 +10600,16 @@ async fn des_contre_mesures_gardent_une_structure_de_l_etat(base: PgPool) {
     );
     let ote = r.corps["issue"]["structure_pct"].as_f64().unwrap();
     assert!((ote - 1.2 * tires as f64).abs() < 1e-6, "{ote}");
+    // D1720 : le coup se voit aussitôt, même arrivé dans la seconde moitié de la seconde.
+    sqlx::query(
+        "update sabotages set arrivee_le = date_trunc('second', now()) + interval '900 ms' \
+         where infrastructure is not null",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    let vues = appel(Method::GET, "/api/cibles/teide", None, &ilsa).await;
+    assert!(vues.corps[&mine]["etat_pct"].as_f64().unwrap() < 99.0);
     recharger().await;
     let r = tirer("bastion:0").await;
     assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);

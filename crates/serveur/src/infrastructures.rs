@@ -19,7 +19,8 @@ use crate::etat::Etat;
 
 /// D1166 : les coups reçus par chaque infrastructure de la planète jusqu'à `t` (secondes) : les attaques des flottes
 /// (sabotages), les hordes de l'Essaim arrivées, les dangers de la planète, et leurs soins (plaques de la Capitale, dons
-/// des colons).
+/// des colons). D1720 : la seconde entamée (`floor`), comme `t` : arrondie au plus proche, un missile arrivé à l'instant
+/// ne se voyait pas avant la seconde suivante.
 pub(crate) async fn coups(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
@@ -28,7 +29,7 @@ pub(crate) async fn coups(
     let ici = donnees_de(planete);
     noter_hordes(&mut *connexion, planete, t).await?;
     let mut lignes: Vec<(String, i64, f64)> = sqlx::query_as(
-        "select infrastructure, extract(epoch from arrivee_le)::bigint, degats from sabotages \
+        "select infrastructure, floor(extract(epoch from arrivee_le))::bigint, degats from sabotages \
          where planete = $1 and infrastructure is not null and arrivee_le > now() - interval '90 days'",
     )
     .bind(planete)
@@ -151,7 +152,7 @@ pub(crate) async fn crues(
     t: i64,
 ) -> Resultat<Vec<moteur::marees::Rupture>> {
     let lignes: Vec<(String, i64, f64)> = sqlx::query_as(
-        "select infrastructure, extract(epoch from arrivee_le)::bigint, degats from sabotages \
+        "select infrastructure, floor(extract(epoch from arrivee_le))::bigint, degats from sabotages \
          where planete = $1 and infrastructure like 'barrage%' and arrivee_le > now() - interval '14 days' \
          and arrivee_le <= now() \
          union all select infrastructure, instant, degats_pct from coups_infrastructures \
