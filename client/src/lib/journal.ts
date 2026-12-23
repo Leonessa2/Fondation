@@ -8,12 +8,14 @@ import type { VueBase } from '../types/VueBase';
 import { aide, nomBut } from './carnet.svelte';
 import { contenuCargo, jeu, nomObjet, quantiteCourte } from './base.svelte';
 import { CHEMIN_DOSSIER, cheminBastion, cheminBatiment, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
+import { direBesoins } from './depannages.svelte';
 import { nomBastion } from './front';
 import { coordonnees, type Point } from './carte';
 import { nomFlotte } from './flottes';
 import { nomMonnaie } from './monnaie.svelte';
+import { gen } from './missiles';
 import { de, duree, dureeJeuReel, nombre, poids, remplir } from './format';
-import { nomStructure, nomVille } from './villes';
+import { nomStructure, titreStructure, nomVille } from './villes';
 
 const t = textes.jeu.radio;
 const tj = textes.jeu.journal;
@@ -148,8 +150,16 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(textes.jeu.incidents.titre, 'ok', o ? remplir(tj.incident, { titre: i.titre, option: o.nom, issue: o.issues[q.issue] ?? '' }) : q.id);
     }
     case 'nid_reveille':
-      // D1545 : le nid réveillé pour soulager un bastion : la Capitale a payé.
-      return ligne(tj.nid, q.repoussee ? 'ok' : 'alerte', remplir(q.repoussee ? tj.nid_repousse : tj.nid_passe, { bastion: nomStructure(`bastion:${q.bastion}`), tx: nombre(q.tx) }), rapport);
+      // D1588 : la horde d'un nid réveillé par la toxine, et le bastion qui souffle.
+      return ligne(
+        tj.nid,
+        q.repoussee ? 'ok' : 'alerte',
+        remplir(q.repoussee ? tj.nid_repousse : tj.nid_passe, {
+          etape: (textes.jeu.missions as Record<string, { titre: string }>)[q.mission ?? 'toxine_rappel'].titre,
+          bastion: q.bastion === undefined ? '' : remplir(tj.nid_souffle, { bastion: titreStructure(`bastion:${q.bastion}`) }),
+        }),
+        rapport,
+      );
     case 'vague_arretee':
       return ligne(tj.perimetre, 'ok', tj.vague_arretee);
     case 'interception':
@@ -183,7 +193,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
     }
     case 'aide_developpement':
       // Un but du carnet de colonie (D1362).
-      return ligne(textes.jeu.carnet.titre, 'ok', remplir(textes.jeu.carnet.radio, { but: nomBut(q.but), aide: aide(q) }));
+      return ligne(textes.jeu.carnet.titre, 'ok', aide(q) === '' ? nomBut(q.but) : remplir(textes.jeu.carnet.radio, { but: nomBut(q.but), aide: aide(q) }));
     case 'ravitaillement': {
       // Une livraison à un bastion du front (D861).
       const tf = textes.jeu.front;
@@ -283,6 +293,9 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'rations_garnison':
       // D1460 : des rations laissées à une garnison de l'État.
       return ligne(tj.saison, 'ok', remplir(textes.jeu.vivres.radio, { n: nombre(q.rations), lieu: nomStructure(q.structure), tx: nombre(q.tx) }));
+    case 'contremesures_posees':
+      // D1820 : des missiles contre-mesure posés sur une structure de l'État.
+      return ligne(tj.saison, 'ok', remplir(q.tx > 0 ? textes.jeu.contremesures_etat.radio : textes.jeu.contremesures_etat.radio_sans, { n: q.nombre, lieu: nomStructure(q.structure), tx: nombre(q.tx) }));
     case 'saison': {
       // La saison change sur Teide (D632).
       const tp = textes.jeu.planete;
@@ -494,7 +507,8 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(
         tj.source_interception,
         q.flotte_detruite ? 'alerte' : 'ok',
-        avecRepris(q.prime_tx > 0 ? remplir(tj.raid_prime, { texte, tx: nombre(q.prime_tx) }) : texte, q.repris),
+        // D1810 : la prime de la ligue Support s'ajoute à celle sur la tête du pillard.
+        avecRepris(q.prime_tx + q.prime_ligue_tx > 0 ? remplir(tj.raid_prime, { texte, tx: nombre(q.prime_tx + q.prime_ligue_tx) }) : texte, q.repris),
         rapport,
       );
     }
@@ -516,6 +530,35 @@ export function lire(vue: VueBase, m: Message): Ligne {
         return ligne(tj.raid, 'ok', remplir(tj.sabotage_structure, { nom: nomFlotte(vue, q.flotte), cible: nomStructure(q.cible), pct: q.etat_pct, riposte: q.riposte_pct }), lien);
       return ligne(tj.raid, 'ok', remplir(q.riposte_pct > 0 ? tj.sabotage_riposte : tj.sabotage, { nom: nomFlotte(vue, q.flotte), n: q.superviseur + 1, pct: q.etat_pct, riposte: q.riposte_pct }), lien);
     }
+    case 'frappe_menee':
+      // D1804 : la salve de son Lance-missiles sur une colonie d'une autre planète.
+      return ligne(tj.missiles, 'ok', remplir(q.sur === 'bouclier' ? tj.frappe_bouclier : tj.frappe_renforts, { cible: q.base, n: q.issue.tires, gen: q.issue.generation > 0 ? ` ${gen(q.issue.generation)}` : '', i: q.issue.interceptes, pv: nombre(q.issue.bouclier_pv), pct: nombre(q.issue.renforts_pct) }));
+    case 'structure_frappee':
+      // D1821 : la même sur une structure de l'État d'une autre planète.
+      return ligne(tj.missiles, 'ok', remplir(tj.frappe_structure, { cible: nomStructure(q.structure), n: q.issue.tires, gen: ` ${gen(q.issue.generation)}`, i: q.issue.interceptes, pct: nombre(q.issue.structure_pct, 1), etat: nombre(q.issue.etat_pct) }));
+    case 'frappe_subie':
+      // D1804 : un Raider a tiré sur la base, ou sur la flotte qu'on a en renfort chez un autre colon.
+      return ligne(tj.missiles, 'alerte', remplir(q.renfort ? (q.sur === 'bouclier' ? tj.frappe_chez_allie : tj.frappe_flotte) : q.sur === 'bouclier' ? tj.frappe_subie_bouclier : tj.frappe_subie_renforts, { attaquant: q.attaquant, base: q.base, n: q.issue.tires, gen: q.issue.generation > 0 ? ` ${gen(q.issue.generation)}` : '', i: q.issue.interceptes, pv: nombre(q.issue.bouclier_pv), pct: nombre(q.issue.renforts_pct) }) + (q.a_sec ? ` ${tj.contremesures_a_sec}` : ''), q.renfort ? undefined : { chemin: cheminBatiment('perimetre'), libelle: textes.jeu.batiments.perimetre.nom });
+    case 'prime_defense':
+      // D1810 : la ligue Support paie ce que la flotte en renfort a ôté au pillard.
+      return ligne(tj.source_interception, 'ok', remplir(tj.prime_defense, { base: q.base, pillard: q.pillard, pct: nombre(q.points), tx: nombre(q.tx) }), rapport);
+    case 'prime_bastion':
+      // D1813 : la Capitale paie le soutien d'un bastion attaqué, et ses réparations.
+      return ligne(tj.source_soutien, 'ok', remplir(q.soin > 0 ? tj.prime_bastion_soin : tj.prime_bastion, { bastion: q.bastion, tx: nombre(q.tx), soin: nombre(q.soin) }));
+    case 'depannage_mene':
+      // D1814 : cette flotte du Logistic a dépanné celle d'un voisin.
+      return ligne(tj.source_depannage, 'ok', remplir(tj.depannage_mene, { nom: nomFlotte(vue, q.flotte), base: q.base, quoi: direBesoins(q.fait), tx: nombre(q.fait.tx) }));
+    case 'depannage_recu':
+      return ligne(tj.source_depannage, 'ok', remplir(tj.depannage_recu, { nom: nomFlotte(vue, q.flotte), logistic: q.logistic, quoi: direBesoins(q.fait), tx: nombre(q.fait.tx) }), {
+        chemin: cheminFlotte(q.flotte),
+        libelle: tj.flotte,
+      });
+    case 'mine_pillee':
+      // D1805 : la flotte d'un Raider repart d'une mine ennemie avec son exotique.
+      return ligne(tj.raid, 'ok', remplir(tj.mine_pillee, { nom: nomFlotte(vue, q.flotte), kg: poids(q.kg), objet: nomObjet(q.objet) }), {
+        chemin: cheminFlotte(q.flotte),
+        libelle: tj.flotte,
+      });
     case 'demi_tour':
       // Le pillard fait demi-tour sur la route de son raid (D693).
       return ligne(tj.raid, 'info', remplir(tj.demi_tour, { nom: nomFlotte(vue, q.flotte), cible: q.cible, temps: duree(Math.max(0, q.retour - m.instant)) }), {

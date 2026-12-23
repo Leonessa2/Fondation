@@ -45,7 +45,7 @@ function mesures(vue: VueBase): Record<MesureCarnet, [fait: number, vers?: strin
     vagues_repoussees: [e.combats.filter((c) => c.defense?.repoussee && !c.defense.tutoriel).length, cheminBatiment('perimetre')],
     tourelles: [e.tourelles.length, cheminBatiment('perimetre')],
     couvees_detruites: [e.combats.filter((c) => c.ruche_detruite).length, CHEMIN_PLANETE],
-    nids_reveilles: [e.nids_reveilles ?? 0, `${CHEMIN_CAPITALE}/preums`],
+    toxine: [jeu.catalogue!.missions.mission.filter((m) => m.toxine && e.missions_faites.includes(m.id)).length, `${CHEMIN_CAPITALE}/preums`],
     pieces_fabriquees: [e.pieces_fabriquees, cheminBatiment('chantier')],
     niveau_commandement: [niveau('commandement'), cheminBatiment('commandement')],
     ligue: [oui(e.ligue != null), `${CHEMIN_CAPITALE}/chambre`],
@@ -56,10 +56,10 @@ function mesures(vue: VueBase): Record<MesureCarnet, [fait: number, vers?: strin
 /** D1552 : le but de la ligue dit le niveau que la Chambre demande. */
 export const nomBut = (id: string): string => remplir(noms[id] ?? id, { n: jeu.catalogue?.ligues.niveau_commandement ?? 0 });
 
-/** L'aide d'un but, en clair : « 500 TX · 4 × Lingot de fer ». */
+/** L'aide d'un but, en clair : « 500 TX · 4 × Lingot de fer » ; vide pour la quête de la toxine (D1588 : rien n'est payé). */
 export function aide(b: { tx: number; objets: Partial<Record<string, number>> }): string {
   const objets = Object.entries(b.objets).map(([objet, quantite]) => ({ objet, quantite: quantite ?? 0 }));
-  return [`${nombre(b.tx)} ${monnaie.sigle}`, ...(objets.length > 0 ? [contenuCargo(objets, true)] : [])].join(' · ');
+  return [...(b.tx > 0 ? [`${nombre(b.tx)} ${monnaie.sigle}`] : []), ...(objets.length > 0 ? [contenuCargo(objets, true)] : [])].join(' · ');
 }
 
 /** D1364 : la trouvaille la plus proche de la base, à ouvrir sur la carte. */

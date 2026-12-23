@@ -6,17 +6,7 @@
 # la vague. PROVISOIRE (Q-PEM9) : tous les buts et toutes les aides.
 
 
-# D1366 : la première horde du jeu libre, et la demi-heure pour s'y préparer. Mesuré sur 200 combats : avec les trois
-# tourelles de départ seules, elle passe (6 à 7 % de dégâts) ; une tourelle de plus, ou une patrouille, et elle est
-# repoussée. D1454 : 6 unités de chaque sorte (8 et 2 avant), la base et ses tourelles ne faisant plus qu'un : elle passe
-# 4 fois sur 5 sans préparatif (5 % au plus). Chaque préparatif prêt à son arrivée vaut une prime si elle est repoussée. PROVISOIRE (Q-PEM13).
-[premiere_horde]
-delai_s = 1800
-par_sorte = 6
-tourelles = 4
-prime_tx = 250
-
-# D1368 : contre un nouveau joueur, les hordes qui suivent la première partent de part_debut fois la règle normale
+# D1368 : contre un nouveau joueur, les hordes partent de part_debut fois la règle normale
 # ([hordes] de front.toml) et y montent en duree_s. PROVISOIRE (Q-PEM14).
 [montee]
 part_debut = 0.75
@@ -167,18 +157,24 @@ cible = 1.0
 tx = 2500
 objets = { gen_bouclier_1 = 1.0 }
 
-# D1545 : les missions de l'Appeau (réveiller un nid pour soulager un bastion) : la première, puis dix.
+# D1588 : la quête de la toxine, ses trois étapes. Aucune aide : le colon se défend avec ce qu'il a.
 [[but]]
-id = "appeau"
+id = "toxine_petite"
 voie = "defendre"
-mesure = "nids_reveilles"
+mesure = "toxine"
 cible = 1.0
-tx = 800
-objets = { munitions_magique = 200.0 }
+tx = 0
 
 [[but]]
-id = "appeau_dix"
+id = "toxine_front"
 voie = "defendre"
-mesure = "nids_reveilles"
-cible = 10.0
-tx = 3000
+mesure = "toxine"
+cible = 2.0
+tx = 0
+
+[[but]]
+id = "toxine_mere"
+voie = "defendre"
+mesure = "toxine"
+cible = 3.0
+tx = 0

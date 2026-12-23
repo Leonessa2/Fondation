@@ -35,7 +35,7 @@ id = "worker"
 debit_pct = 10.0
 cadeaux = [{ objet = "robx_2", quantite = 2.0 }]
 
-# Le chef d'orchestre : un Ravitailleur offert (BIBLE §10 : « un pilote + un vaisseau ») et le radar de bord (D692,
+# Le défenseur (D1815) ; ses cadeaux sont en bas du fichier. Il avait d’abord un Ravitailleur et le radar de bord (D692,
 # maquette « Ligues » : « Radar · Module »). PROVISOIRE (D593) : pas encore de pilote ; réparation et ravitaillement
 # viendront avec les flottes en vol.
 # D944 (Preda, 11/12 : « la ligue Logistic peut faire fabriquer un genre de train et emprunter les lignes des
@@ -47,7 +47,8 @@ cadeaux = [{ objet = "robx_2", quantite = 2.0 }]
 # D951 (Preda, 12/12 : « le cadeau d'adhésion est un plan ») : le plan du châssis train. PROVISOIRE (Q-K163).
 [[ligue]]
 id = "logistic"
-cadeaux = [{ objet = "plan_chassis_train", quantite = 1.0 }]
+# D1815 : et de quoi dépanner les flottes : un Ravitailleur.
+cadeaux = [{ objet = "plan_chassis_train", quantite = 1.0 }, { objet = "ravitailleur", quantite = 1.0 }]
 
 # D945 : le train de la ligue Logistic. Les Superviseurs (et les Métropoles, la Capitale) sont ses gares ; il va plus
 # vite que tout véhicule (91,7 km/h de jeu pour le plus rapide). Les envois de la bourse de fret qu'aucun train n'a pris
@@ -161,7 +162,9 @@ livraison_h = 3.0
 
 [[ligue]]
 id = "support"
-cadeaux = [{ objet = "ravitailleur", quantite = 1.0 }, { objet = "veh_atelier", quantite = 1.0 }, { objet = "radar_perimetre_1", quantite = 1.0 }]
+# D1815 (Preda, 23/12 : « le Support est au contraire un défenseur », « le Logistic va transporter, ravitailler, réparer ») : au Support,
+# un Chasseur, l’atelier du radar de bord et deux Radars (ses premières plateformes) ; le Ravitailleur passe au Logistic.
+cadeaux = [{ objet = "chasseur", quantite = 1.0 }, { objet = "veh_atelier", quantite = 1.0 }, { objet = "radar_perimetre_1", quantite = 2.0 }]
 
 # D983 (Preda, 14/12, N4) : la Bourse des Traders. Chaque compagnie a une action sur chaque planète ; son cours suit
 # une marche au hasard déterministe à partir d'epoque (1er décembre 2026) : chaque jour réel, au plus volatilite_pct %

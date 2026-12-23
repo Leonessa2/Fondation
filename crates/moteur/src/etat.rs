@@ -245,9 +245,9 @@ pub struct EtatBase {
     /// D1537 : ses imprévus.
     #[serde(default)]
     pub incidents: crate::incidents::EtatIncidents,
-    /// D1545 : les nids réveillés par l'Appeau, leur horde passée (les missions du front).
+    /// D1588 : la quête de la toxine : le nid visé, la dose versée.
     #[serde(default)]
-    pub nids_reveilles: u32,
+    pub toxine: crate::toxine::EtatToxine,
     /// D1320 (lot L1) : les hordes jouées contre la base, pas encore rendues à leur couvée par le serveur : (couvée, heure
     /// du combat, unités parties, unités encore debout).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -420,6 +420,15 @@ pub struct EtatBase {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(skip)]
     pub dons_rations: Vec<crate::vivres::DonRations>,
+    /// D1820 : les contre-mesures des structures d'État de sa planète, par structure (`bastion:3`, `superviseur:1`,
+    /// `metropole:x`, `capitale`, `infra:barrage_1`) ; le serveur les écrit. Absente : elle ne peut pas en avoir, ou elle
+    /// est tombée.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub contremesures_etat: BTreeMap<String, crate::contremesures_etat::MagasinEtat>,
+    /// D1820 : celles que le colon vient d'y poser, que le serveur y porte après l'action.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(skip)]
+    pub dons_contremesures: Vec<crate::contremesures_etat::DonContremesures>,
     /// D1427 : les plaques données ou posées sur les structures d'État et leur civisme, que le serveur doit inscrire.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(skip)]
@@ -492,6 +501,20 @@ pub struct EtatBase {
     pub radar_perimetre: Option<String>,
     #[serde(default)]
     pub bouclier_pv: f64,
+    /// D1817 : les missiles contre-mesure chargés dans le système du Périmètre (objet → nombre), et s'il est désarmé.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
+    pub contremesures: BTreeMap<String, f64>,
+    #[serde(default)]
+    pub contremesures_coupees: bool,
+    /// D1804 : la dernière salve de son Lance-missiles sur une colonie d'une autre planète.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub frappe_le: Option<i64>,
+    /// D1812 : les plateformes de surveillance du Support.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<crate::metiers::Plateforme>>", optional)]
+    pub plateformes: Vec<crate::metiers::Plateforme>,
     /// Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
     #[serde(default = "tuto_fini")]
     pub tutoriel: u8,
@@ -594,10 +617,10 @@ pub struct EtatBase {
     /// D1365 : les choix du joueur pendant la prise en main (choix → option).
     #[serde(default)]
     pub choix: BTreeMap<String, String>,
-    /// D1362 : la première horde du jeu libre a été lancée.
+    /// D1362, D1588 : l'Essaim connaît la base : ses hordes peuvent venir (la prise en main finie).
     #[serde(default)]
     pub premiere_horde: bool,
-    /// D1368 : l'arrivée de cette première horde : les suivantes partent plus petites et montent.
+    /// D1368, D1588 : depuis quand : les hordes partent plus petites et montent.
     #[serde(default)]
     #[ts(type = "number | null")]
     pub premiere_horde_le: Option<i64>,
@@ -1111,6 +1134,8 @@ impl EtatBase {
             dons_infra: Vec::new(),
             vivres: BTreeMap::new(),
             dons_rations: Vec::new(),
+            contremesures_etat: BTreeMap::new(),
+            dons_contremesures: Vec::new(),
             plaques_civisme: Vec::new(),
             chantiers_pct: BTreeMap::new(),
             engagements_chantier: Vec::new(),
@@ -1148,6 +1173,10 @@ impl EtatBase {
             dome: d.depart.arrivee.dome.clone(),
             radar_perimetre: None,
             bouclier_pv: 0.0,
+            contremesures: BTreeMap::new(),
+            contremesures_coupees: false,
+            frappe_le: None,
+            plateformes: Vec::new(),
             tutoriel: TUTO_FINI,
             // Une base d'avant le scénario n'est pas dans le programme d'aide (D876).
             sortie_aide: Some(0),
@@ -1184,7 +1213,7 @@ impl EtatBase {
             semaine_ligue: None,
             etoiles_ligue: 0,
             incidents: Default::default(),
-            nids_reveilles: 0,
+            toxine: Default::default(),
             trouvailles: 0,
             premieres_trouvailles: false,
             degats_pct: 0.0,
@@ -1337,6 +1366,8 @@ impl EtatBase {
             self.un_robot_par_ligne();
         }
         crate::actions::pieces_chargees(donnees(), self);
+        // D1818 : les contre-mesures quittent le Lance-missiles pour le Périmètre.
+        crate::contremesures::quitter_le_lance_missiles(self.donnees(), self);
         crate::faits::reprendre(self);
         self.version = VERSION_ETAT;
     }

@@ -90,8 +90,6 @@ pub struct ReglesFront {
     pub essaims: crate::essaims::ReglesEssaims,
     /// D896 : les hordes de l'Essaim en marche, leurs cibles.
     pub hordes: crate::hordes::ReglesHordes,
-    /// D1545 : les missions de l'Appeau (un nid réveillé pour soulager un bastion).
-    pub appeau: crate::appeau::ReglesAppeau,
     /// D902 : les bâtiments d'une couvée (Couveuse et ses reines, Essaimoir, Frontière).
     pub couvee: crate::couvees::ReglesCouvee,
     /// D937 : les règles de chaque bastion, par rang, ses bâtiments au niveau de sa région (`batiments_etat`) ;
@@ -1159,6 +1157,7 @@ pub fn cible_infra(
         blesses: None,
         nourries: false,
         soutiens: Vec::new(),
+        contremesures: Vec::new(),
         niveau: crate::batiments_etat::niveau_structure(
             ici,
             niveaux,

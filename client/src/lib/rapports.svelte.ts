@@ -73,12 +73,6 @@ export interface Gain {
   perte: boolean;
 }
 
-/** D1543 : la prime de la Capitale pour les préparatifs de la première horde, versée quand elle est repoussée. */
-export function primeDefense(vue: VueBase, combat: Combat): number {
-  const m = (vue.etat.journal ?? []).find((j) => j.instant === combat.instant && j.quoi.type === 'aide_developpement' && j.quoi.but === 'preparatifs');
-  return m?.quoi.type === 'aide_developpement' ? m.quoi.tx : 0;
-}
-
 /** Ce que le joueur a gagné au combat, puis ce qu'on lui a pris. */
 export function gains(vue: VueBase, combat: Combat): Gain[] {
   const liste: Gain[] = [];
@@ -88,13 +82,10 @@ export function gains(vue: VueBase, combat: Combat): Gain[] {
       liste.push({ objet, nom: nomObjet(objet), valeur: `${perte ? '−' : '+'}${poids(kg ?? 0)}`, perte });
     }
   };
-  const prime = (tx: number) => {
-    if (tx > 0) liste.push({ objet: null, nom: t.prime_touchee, valeur: `+${nombre(tx)} ${monnaie.sigle}`, perte: false });
+  const prime = (tx: number, nom = t.prime_touchee) => {
+    if (tx > 0) liste.push({ objet: null, nom, valeur: `+${nombre(tx)} ${monnaie.sigle}`, perte: false });
   };
   const assaillant = campDuJoueur(combat) === 'assaillant';
-  prime(primeDefense(vue, combat));
-  // D1545 : un nid réveillé pour soulager un bastion.
-  prime(combat.defense?.prime_tx ?? 0);
   objets({ biomasse: combat.defense?.biomasse_kg ?? combat.horde?.biomasse_kg ?? 0 });
   if (combat.raid) {
     if (assaillant) {
@@ -113,6 +104,8 @@ export function gains(vue: VueBase, combat: Combat): Gain[] {
   if (combat.interception && assaillant) {
     objets(combat.interception.repris);
     prime(combat.interception.prime_tx);
+    // D1810 : la prime de la ligue Support.
+    prime(combat.interception.prime_ligue_tx ?? 0, t.prime_ligue);
   }
   // D1479 : ce que le pilleur a pris au train (des pièces ou du vrac).
   if (combat.train && assaillant) {

@@ -3,10 +3,12 @@
 // jeter, attaquer) restent dans la barre de la flotte (Ordres.svelte).
 import textes from '../textes/fr.json';
 import type { VueBase } from '../types/VueBase';
-import { agir, fiche, nomObjet } from './base.svelte';
-import type { Point } from './carte';
+import { agir, fiche, jeu, nomObjet } from './base.svelte';
+import { distanceCarte, type Point } from './carte';
+import { appels, depanner, direBesoins, peutAider } from './depannages.svelte';
 import { estA, nomFlotte } from './flottes';
 import { remplir } from './format';
+import { avisToxine } from './toxine.svelte';
 import { TUTO } from './visio.svelte';
 
 export type Arrivee = { numero: number; texte: string; libelle: string; faire: () => Promise<boolean> };
@@ -24,7 +26,21 @@ export async function chargerEtLivrer(vue: VueBase, numero: number, livraison: P
   const flotte = vue.etat.flottes[numero];
   if (!flotte || !(await agir({ type: 'recuperer', flotte: numero }))) return false;
   const [x, y] = livraison;
-  return estA(flotte, livraison) || agir({ type: 'deplacer', flotte: numero, x, y }, remplir(t.charge, { nom: nomFlotte(vue, numero) }));
+  const toxine = vue.missions.some((m) => m.toxine && m.id === vue.etat.mission);
+  return estA(flotte, livraison) || agir({ type: 'deplacer', flotte: numero, x, y }, remplir(toxine ? textes.jeu.toxine.chargee : t.charge, { nom: nomFlotte(vue, numero) }));
+}
+
+/** D1812 : le rayon (u) d'une plateforme de surveillance : celui de son Radar. */
+export function rayonPlateforme(p: { radar: string }): number {
+  return jeu.catalogue!.production.perimetre.radar.find((r) => r.id === p.radar)?.rayon_u ?? 0;
+}
+/** D1812 : la flotte peut laisser ici une plateforme de surveillance : un Support, un Radar en soute, et moins que le nombre permis. */
+function poseUnePlateforme(vue: VueBase, ici: Point, soute: Partial<Record<string, number>>): boolean {
+  if (vue.etat.ligue !== 'support') return false;
+  const debout = (vue.etat.plateformes ?? []).filter((p) => p.fin > vue.maintenant);
+  // Pas à moins d'un demi-rayon d'une autre : elle n'y verrait presque rien de plus.
+  if (debout.some((p) => distanceCarte(p.point, ici) < Math.max(1, rayonPlateforme(p) / 2))) return false;
+  return debout.length < jeu.catalogue!.metiers.support.plateforme.nombre_max && jeu.catalogue!.production.perimetre.radar.some((r) => (soute[r.id] ?? 0) >= 1);
 }
 
 export function arrivees(vue: VueBase): Arrivee[] {
@@ -40,9 +56,10 @@ export function arrivees(vue: VueBase): Arrivee[] {
     if (portee && estA(flotte, portee.livraison)) {
       liste.push({
         numero,
-        texte: remplir(t.a_livrer, { nom, lieu: annonces[portee.id].titre }),
-        libelle: t.livrer,
-        faire: async () => (await agir({ type: 'livrer', flotte: numero })) && partir(vue.base, remplir(t.livre, { nom })),
+        texte: portee.toxine ? remplir(textes.jeu.toxine.au_nid, { nom, avis: avisToxine() }).trim() : remplir(t.a_livrer, { nom, lieu: annonces[portee.id].titre }),
+        // D1588 : la toxine se verse dans le nid, qui se réveille ; la flotte file.
+        libelle: portee.toxine ? textes.jeu.toxine.verser_rentrer : t.livrer,
+        faire: async () => (await agir({ type: 'livrer', flotte: numero })) && partir(vue.base, portee.toxine ? textes.jeu.toxine.versee : remplir(t.livre, { nom })),
       });
       continue;
     }
@@ -50,7 +67,7 @@ export function arrivees(vue: VueBase): Arrivee[] {
       liste.push({
         numero,
         texte: remplir(t.sur_place, { nom, lieu: annonces[marquee.id].titre }),
-        libelle: t.charger,
+        libelle: marquee.toxine ? textes.jeu.toxine.charger_partir : t.charger,
         faire: () => chargerEtLivrer(vue, numero, marquee.livraison),
       });
       continue;
@@ -67,7 +84,28 @@ export function arrivees(vue: VueBase): Arrivee[] {
       continue;
     }
     const ici = vue.etat.points_interet.filter((p) => estA(flotte, p.point));
-    if (ici.length === 0) continue;
+    if (ici.length === 0) {
+      // D1814 : à côté d'une flotte qui appelle un Logistic, avec de quoi l'aider en soute.
+      const appel = appels.liste.find((a) => estA(flotte, a.point) && peutAider(flotte.soute, a.besoins));
+      if (appel) {
+        liste.push({
+          numero,
+          texte: remplir(textes.jeu.depannage.a_cote, { nom, base: appel.base, quoi: direBesoins(appel.besoins) }),
+          libelle: textes.jeu.depannage.depanner,
+          faire: () => depanner(numero, appel),
+        });
+        continue;
+      }
+      // D1812 : un Radar en soute, arrêtée hors de la base : la plateforme de surveillance.
+      if (poseUnePlateforme(vue, flotte.position, flotte.soute))
+        liste.push({
+          numero,
+          texte: remplir(t.radar_a_bord, { nom }),
+          libelle: t.poser_plateforme,
+          faire: () => agir({ type: 'poser_plateforme', flotte: numero }, t.plateforme_posee),
+        });
+      continue;
+    }
     const lieu = [...new Set(ici.map((p) => interets[p.sorte] ?? p.sorte))].join(', ');
     liste.push({
       numero,

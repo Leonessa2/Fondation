@@ -34,7 +34,6 @@
   import { ui } from '../../lib/interface.svelte';
   import { totalNouveaux } from '../../lib/radio.svelte';
   import { vagueReperee } from '../../lib/combat.svelte';
-  import { ouvrirResume } from '../../lib/onglets.svelte';
   import { barres } from '../../lib/tasser.svelte';
   import { vibrer } from '../../lib/vibration';
   import { favoris, garderFavoris } from '../../lib/favoris.svelte';
@@ -62,8 +61,6 @@
   let sortirSur = $state(false);
   /** D1432 : l'attaque annoncée reste écrite tant que la vague est en route. */
   const vague = $derived(vue.etat.tutoriel >= TUTO.LIBRE ? vagueReperee(vue) : null);
-  /** D1510 : au Résumé, le panneau de la première horde porte déjà le décompte. */
-  const dite = $derived(vague?.premiere === true && lieu.vue === 'composant' && lieu.batiment === null);
   const nNouveaux = $derived(vue.etat.tutoriel >= TUTO.LIBRE ? totalNouveaux() : jeu.non_lus);
 
   const saisons: Record<string, string> = textes.jeu.planete.saisons;
@@ -495,12 +492,8 @@
 {#snippet attaque()}
   {@const temps = rebours(Math.max(0, vague!.arrivee - vue.maintenant))}
   {@const dit = remplir(t.vague, { temps })}
-  <!-- D1459 : la première horde se prépare au Résumé (D1366), les suivantes au Périmètre. -->
-  {#if vague!.premiere}
-    <button class="attaque" aria-label={dit} onclick={ouvrirResume}>{#if ui.etroit}<small>{t.vague_court}</small>{temps}{:else}{dit}{/if}</button>
-  {:else}
-    <Lien vers={cheminBatiment('perimetre')} classe="attaque">{#if ui.etroit}<small>{t.vague_court}</small>{temps}{:else}{dit}{/if}</Lien>
-  {/if}
+  <!-- D1459 : une horde annoncée se prépare au Périmètre. -->
+  <Lien vers={cheminBatiment('perimetre')} classe="attaque">{#if ui.etroit}<small>{t.vague_court}</small>{temps}{:else}{dit}{/if}</Lien>
 {/snippet}
 
 {#if ui.etroit}
@@ -517,7 +510,7 @@
         <p>{horloge}</p>
       </div>
       <!-- D1542 : l'attaque tient dans la première rangée ; avant, elle prenait une barre de plus et poussait la page. -->
-      {#if vague && !dite}{@render attaque()}{/if}
+      {#if vague}{@render attaque()}{/if}
       {@render compte()}
     </div>
     <ul class="bande" class:rangee-haut={barres.rangees || surCarte} inert={barres.rangees || surCarte} bind:this={bande} aria-label={t.ressources_titre}>
@@ -551,7 +544,7 @@
       </div>
     </div>
     <span class="hachures" aria-hidden="true"></span>
-    {#if vague && !dite}{@render attaque()}{/if}
+    {#if vague}{@render attaque()}{/if}
 
     <div class="centre">
     <ul class="ressources" class:cache={navigateur && adresse} aria-hidden={navigateur && adresse} aria-label={t.ressources_titre}>

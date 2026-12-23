@@ -1,100 +1,121 @@
 # Les joueurs du simulateur d'équilibrage. Heures en heure de Paris (l'hiver : UTC + 1).
 #
+# D1592 (Preda, 23/12 : « il faut bien différencier le joueur normal du joueur ligue Worker, ce n'est pas le même développement ;
+# les joueurs ne vont pas augmenter tous leurs bâtiments, ils vont se focaliser ; un joueur Raider ne va pas développer sa base
+# comme un joueur Worker ») : un type par façon de jouer. Le Normal n'a pas de ligue et vit de son minerai ; ses quatre rythmes
+# se comparent entre eux. Les ligues ont toutes le même rythme (matin, midi et soir), pour se comparer entre elles. Le Worker vit
+# de ses ateliers, que ce joueur-ci ne sait pas faire tourner : il a son propre banc (simuler --worker).
+#
+# - type         : « Normal », ou le nom de la ligue : les résultats se lisent par type.
 # - heures       : heures de connexion de chaque jour (décimales : 12.5 = 12 h 30).
 # - tous_les     : se connecte un jour sur N (1 = tous les jours).
 # - week_end     : heures de connexion le samedi et le dimanche (sinon les mêmes que la semaine).
 # - ecart_min    : les connexions tombent au hasard dans ± cet écart (en minutes), le même tirage à chaque essai.
 # - confort      : prend les options qui coûtent de la marge pour moins de clics (plein automatique, contrats…).
-# - priorite     : bâtiments à monter d'abord, dans l'ordre (sinon : les plus utiles du moment, puis les autres).
+# - priorite     : les bâtiments dont il s'occupe, montés ensemble (le plus bas d'abord).
+# - neglige      : ceux qu'il laisse : montés seulement quand ils bloquent la base, et jamais au-delà de la moitié des autres.
+# - ligue        : la ligue qu'il rejoint dès que la Chambre de Commerce l'accepte.
 # - explore      : sort le Buggy avec Savanah à chaque connexion où il est reposé (points d'intérêt : plaques…).
-# - defense      : après une vague perdue, achète une tourelle T-Magique (ex-UV) de génération I (800 TX) à la place d'une vieille.
+# - defense      : porte la toxine quand sa base a de bonnes chances (D1588) ; après une vague perdue, achète une tourelle
+#                  T-Magique (ex-UV) de génération I (800 TX) à la place d'une vieille.
 # - exploration_min : durée d'une sortie, en minutes réelles (le joueur reste connecté).
 # - planete     : sa planète (sinon celle de --planete).
 # - pillard     : Major, il raide les colons des autres planètes (D1319).
 
 [[joueur]]
-nom = "Acharné"
-ligue = "worker"
-exploration_min = 30
-description = "toutes les 2 h de 8 h à minuit, tous les jours"
+nom = "Normal · acharné"
+type = "Normal"
+description = "sans ligue, toutes les 2 h de 8 h à minuit, tous les jours"
 heures = [8, 10, 12, 14, 16, 18, 20, 22, 23.75]
-ecart_min = 20
-confort = false
-explore = true
-defense = true
-
-[[joueur]]
-nom = "Régulier"
-ligue = "trader"
-description = "matin, midi et soir"
-heures = [7.5, 12.5, 20]
+exploration_min = 30
+priorite = ["Foreuse", "Raffinerie", "Centrale", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
 ecart_min = 30
-confort = false
 explore = true
 defense = true
 
 [[joueur]]
-nom = "Régulier confort"
-ligue = "logistic"
-description = "matin, midi et soir, avec les options de confort"
+nom = "Normal · régulier"
+type = "Normal"
+description = "sans ligue, matin, midi et soir"
 heures = [7.5, 12.5, 20]
+priorite = ["Foreuse", "Raffinerie", "Centrale", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
 ecart_min = 30
-confort = true
 explore = true
 defense = true
 
 [[joueur]]
-nom = "Du soir"
-ligue = "trader"
-description = "une fois par jour, le soir"
+nom = "Normal · du soir"
+type = "Normal"
+description = "sans ligue, une fois par jour, le soir"
 heures = [21]
-ecart_min = 45
-confort = false
+priorite = ["Foreuse", "Raffinerie", "Centrale", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+ecart_min = 30
 explore = true
 defense = true
 
 [[joueur]]
-nom = "Week-end"
-ligue = "support"
-description = "un soir en semaine sur deux, et 4 fois par jour le week-end"
-heures = [21]
-tous_les = 2
-week_end = [10, 14, 18, 22]
-ecart_min = 45
-confort = true
-explore = true
-defense = true
-
-[[joueur]]
-nom = "Occasionnel"
-ligue = "trader"
-description = "un soir tous les 3 jours"
+nom = "Normal · occasionnel"
+type = "Normal"
+description = "sans ligue, un soir tous les 3 jours, avec les options de confort"
 heures = [20]
 tous_les = 3
-ecart_min = 60
 confort = true
+priorite = ["Foreuse", "Raffinerie", "Centrale", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+ecart_min = 30
 explore = true
 defense = true
 
 [[joueur]]
-nom = "Régulier sans Buggy"
-ligue = "worker"
-description = "matin, midi et soir, sans jamais sortir le Buggy"
+nom = "Trader"
+type = "Trader"
+description = "il achète et il vend : ses quais, son Entrepôt, sa Bourse"
 heures = [7.5, 12.5, 20]
+ligue = "trader"
+priorite = ["Foreuse", "Raffinerie", "Entrepot", "Quai", "Bourse", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Recycleur", "Fusionneur", "Chantier", "Perimetre"]
 ecart_min = 30
-confort = false
-explore = false
+explore = true
 defense = true
 
-# D1319 : un pillard d'une autre planète, qui raide les colons de Teide une fois Major (src/raids.rs).
 [[joueur]]
-nom = "Pillard (Aliare)"
-ligue = "raider"
-description = "matin, midi et soir, sur Aliare ; Major, il raide la base la plus riche d'une autre planète"
+nom = "Logistic"
+type = "Logistic"
+description = "il transporte : sa Gare, son Entrepôt, son Spatioport"
+heures = [7.5, 12.5, 20]
+ligue = "logistic"
+confort = true
+priorite = ["Foreuse", "Raffinerie", "Entrepot", "Gare", "Spatioport", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+ecart_min = 30
+explore = true
+defense = true
+
+[[joueur]]
+nom = "Support"
+type = "Support"
+description = "il soutient le front : son Périmètre, sa Caserne, sa Cuisine, son Spatioport"
+heures = [7.5, 12.5, 20]
+ligue = "support"
+priorite = ["Foreuse", "Perimetre", "Caserne", "Cuisine", "Spatioport", "Commandement"]
+neglige = ["LanceMissiles", "Gare", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+ecart_min = 30
+explore = true
+defense = true
+
+[[joueur]]
+nom = "Raider (Aliare)"
+type = "Raider"
+description = "il attaque : son Spatioport, son Périmètre, son Radar ; Major, il raide la base la plus riche d'une autre planète"
 planete = "aliare"
 heures = [7.5, 12.5, 20]
+ligue = "raider"
+pillard = true
+priorite = ["Foreuse", "Spatioport", "Perimetre", "Radar", "Commandement"]
+neglige = ["Caserne", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier", "Quai"]
 ecart_min = 30
-confort = false
 explore = true
 defense = true
-pillard = true

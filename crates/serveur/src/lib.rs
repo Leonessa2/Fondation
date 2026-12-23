@@ -6,7 +6,6 @@
 pub mod abandon;
 pub mod admin;
 pub mod alertes;
-pub mod appeau;
 pub mod bases;
 pub mod cartes;
 pub mod chantiers_etat;
@@ -15,8 +14,10 @@ pub mod colis;
 pub mod colons;
 pub mod comptes;
 pub mod config;
+pub mod contremesures;
 pub mod courrier;
 pub mod courses;
+pub mod depannages;
 pub mod effort;
 pub mod epreuves;
 pub mod erreurs;
@@ -31,6 +32,7 @@ pub mod infrastructures;
 pub mod lignes;
 pub mod limite;
 pub mod loterie;
+pub mod metiers;
 pub mod ordres;
 pub mod peuplement;
 pub mod pillages;
@@ -45,6 +47,7 @@ pub mod securite;
 pub mod soutiens;
 pub mod superviseurs;
 pub mod tchat;
+pub mod toxine;
 pub mod trains_etat;
 pub mod vers;
 
@@ -141,6 +144,12 @@ pub fn application(etat: Etat) -> Router {
         .route("/base/recommencer", post(bases::recommencer))
         .route("/base/vitesse", post(bases::vitesse))
         .route("/raid", post(raids::raider))
+        .route("/raid/routes", post(metiers::routes_raid))
+        .route("/frapper", post(metiers::frapper))
+        .route("/frapper-structure", post(contremesures::frapper))
+        .route("/cibles/{planete}", get(contremesures::cibles))
+        .route("/depannages", get(depannages::appels))
+        .route("/depanner", post(depannages::depanner))
         .route("/piller-train", post(pillages::piller))
         .route("/intercepter-pilleur", post(pillages::intercepter))
         .route("/lignes/abonner", post(lignes::abonner))
@@ -233,7 +242,7 @@ pub fn application(etat: Etat) -> Router {
         // D1529 : les records des épreuves de l’Ordre.
         .route("/epreuves/records", get(epreuves::lire))
         .route("/epreuves/ligue", get(etoiles::lire))
-        .route("/appeau", get(appeau::lire).post(appeau::reveiller))
+        .route("/toxine", get(toxine::lire))
         .route("/chantiers", get(bases::chantiers))
         .route("/front", get(front::front_planete))
         .route("/capitale/usines", get(front::usines))

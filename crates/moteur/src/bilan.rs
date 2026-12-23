@@ -9,9 +9,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::donnees::{
-    debit_au_niveau, Donnees, Ingredient, PartSortie, RecetteFaconneuse, RoleBatiment, SOUS_SOL,
-};
+use crate::donnees::{Donnees, Ingredient, PartSortie, RecetteFaconneuse, RoleBatiment, SOUS_SOL};
 use crate::energie::{self, CalculCentrale};
 use crate::etat::{cle_commande, cle_dans, objet_dans, EtatBase, EtatRecette, EPSILON};
 use crate::stockage;
@@ -225,7 +223,7 @@ fn robots(d: &Donnees, etat: &EtatBase) -> Robots {
     let niveau = d
         .production
         .foreuse
-        .facteur_niveau(etat.niveau(IdBatiment::Foreuse));
+        .facteur_niveau(&d.production.niveaux, etat.niveau(IdBatiment::Foreuse));
     for &generation in &etat.foreuse.robots {
         let Some(fiche) = d.production.foreuse.robx(generation) else {
             continue;
@@ -404,7 +402,10 @@ fn flux(
     let rb = IdBatiment::Raffinerie;
     let niveau = etat.niveau(rb);
     let nominal =
-        debit_au_niveau(p.raffinerie.base_kg_h, p.raffinerie.par_niveau, niveau) * atelier;
+        d.production
+            .niveaux
+            .debit(p.raffinerie.base_kg_h, p.raffinerie.par_niveau, niveau)
+            * atelier;
     let capacite = nominal * facteur * branche(rb);
     let mut chargees: Vec<(String, &[PartSortie])> = Vec::new();
     if etat.stock(&p.raffinerie.charge) > EPSILON {
@@ -483,9 +484,12 @@ fn flux(
     // son stockage, jusqu'au nombre commandé.
     let fb = IdBatiment::Fonderie;
     // D1153 : 1 + n/10 lignes de fonte, chacune au débit du niveau.
-    let nominal = debit_au_niveau(p.fonderie.base_kg_h, p.fonderie.par_niveau, etat.niveau(fb))
-        * atelier
-        * p.fonderie.lignes(etat.niveau(fb)) as f64;
+    let nominal =
+        d.production
+            .niveaux
+            .debit(p.fonderie.base_kg_h, p.fonderie.par_niveau, etat.niveau(fb))
+            * atelier
+            * p.fonderie.lignes(etat.niveau(fb)) as f64;
     let recette = etat
         .fonderie
         .recette
@@ -553,7 +557,7 @@ fn flux(
         .and_then(|id| crate::faconneuse::ligne(etat, id));
     let nominal = match ligne {
         Some(l) => 3600.0 / crate::faconneuse::temps_coulee_s(d, etat, l),
-        None => debit_au_niveau(
+        None => d.production.niveaux.debit(
             p.faconneuse.base_par_h,
             p.faconneuse.par_niveau,
             etat.niveau(IdBatiment::Faconneuse),
@@ -630,7 +634,7 @@ fn flux(
     // D1149 : l'Assembleuse, comme un atelier : ses recettes (maquette de l'atelier), jusqu'au nombre commandé.
     let ab = IdBatiment::Assembleuse;
     // D1157 : une ligne de plus tous les 10 niveaux, dès le début.
-    let nominal = debit_au_niveau(
+    let nominal = d.production.niveaux.debit(
         p.assembleuse.base_par_h,
         p.assembleuse.par_niveau,
         etat.niveau(ab),
@@ -667,7 +671,7 @@ fn flux(
     // D1176 : le Constructeur fait les moules de la Fonderie, comme un atelier, en attendant son mini-jeu.
     let kb = IdBatiment::Constructeur;
     if etat.installe(kb) {
-        let nominal = debit_au_niveau(
+        let nominal = d.production.niveaux.debit(
             p.constructeur.base_par_h,
             p.constructeur.par_niveau,
             etat.niveau(kb),
@@ -699,7 +703,7 @@ fn flux(
 
     // Chantier (D572) : avec la presse, il fabrique des pièces de la Centrale, comme la Façonneuse.
     let cb = IdBatiment::Chantier;
-    let nominal = debit_au_niveau(
+    let nominal = d.production.niveaux.debit(
         p.chantier.base_par_h,
         p.chantier.par_niveau,
         etat.niveau(cb),
@@ -734,7 +738,10 @@ fn flux(
     // en poussière. Stockage plein : il ne se sert plus dans l'Entrepôt.
     let r = &p.recycleur;
     let yb = IdBatiment::Recycleur;
-    let nominal = debit_au_niveau(r.base_kg_h, r.par_niveau, etat.niveau(yb));
+    let nominal = d
+        .production
+        .niveaux
+        .debit(r.base_kg_h, r.par_niveau, etat.niveau(yb));
     let capacite = nominal * facteur * branche(yb);
     let mut sources = vec![r.charge.clone()];
     sources.extend(r.broyables.iter().map(|o| cle_dans(yb, o)));
@@ -840,6 +847,8 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
                 // D974 : la consommation de ses générateurs, allumé. D1189 : et celle de son radar.
                 mw += crate::dome::mw(d, etat);
                 mw += crate::dome::radar(d, etat).map_or(0.0, |r| r.mw);
+                // D1817 : son système contre-mesure, armé et chargé.
+                mw += crate::contremesures::mw(d, etat);
             }
             IdBatiment::Commandement => {
                 mw += etat.commandement.baies.len() as f64 * d.production.commandement.baie_mw

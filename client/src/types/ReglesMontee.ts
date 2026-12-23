@@ -5,7 +5,7 @@
  */
 export type ReglesMontee = { 
 /**
- * La taille des hordes juste après la première, en part de la règle normale.
+ * La taille des hordes à la sortie de la prise en main, en part de la règle normale.
  */
 part_debut: number, 
 /**

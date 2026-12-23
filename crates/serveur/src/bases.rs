@@ -14,6 +14,7 @@ use axum::Json;
 use moteur::actions::{self, Action};
 use moteur::etat::EtatBase;
 use serde::{Deserialize, Serialize};
+use sqlx::Connection as _;
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -688,6 +689,8 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
     // D1460 : les rations des garnisons.
     base.vivres =
         crate::front::vivres(&mut connexion, &planete, maintenant_ms().div_euclid(1000)).await?;
+    // D1820 : les contre-mesures des structures de l'État.
+    base.contremesures_etat = crate::contremesures::magasins(&mut connexion, &planete).await?;
     // D893 : les barrages endommagés de la planète, pour tracer les trajets comme le serveur.
     let anciennes = std::mem::take(&mut base.ruptures);
     base.ruptures = crate::superviseurs::ruptures(&mut connexion, &planete).await?;
@@ -696,14 +699,18 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
         let d = moteur::donnees::donnees_de(&planete);
         moteur::flottes::barrages_en_route(d, &mut base, &anciennes);
     }
+    // D1589 : dans une transaction, comme une action : les couvées verrouillées le restent jusqu'au bout. Sans elle, trois
+    // lectures arrivées ensemble faisaient partir trois fois la même horde.
+    let mut transaction = connexion.begin().await?;
     couvees(
-        &mut connexion,
+        &mut transaction,
         &planete,
         connecte.compte_id,
         &mut base,
         maintenant,
     )
     .await?;
+    transaction.commit().await?;
     Ok(Json(ReponseBase {
         nom,
         planete,
@@ -836,9 +843,17 @@ pub async fn agir(
     base.besoins_capitale = crate::trains_etat::besoins(&mut transaction, &planete).await?;
     // D1460 : les rations des garnisons.
     base.vivres = crate::front::vivres(&mut transaction, &planete, instant).await?;
+    // D1820 : les contre-mesures des structures de l'État.
+    base.contremesures_etat = if matches!(action, Action::InstallerContremesures { .. }) {
+        crate::contremesures::a_garnir(&mut transaction, &planete).await?
+    } else {
+        crate::contremesures::magasins(&mut transaction, &planete).await?
+    };
     if matches!(
         action,
-        Action::LivrerBesoin { .. } | Action::LivrerRations { .. }
+        Action::LivrerBesoin { .. }
+            | Action::LivrerRations { .. }
+            | Action::InstallerContremesures { .. }
     ) {
         base.caisse = caisse_planete(&mut transaction, &planete, true).await?;
     }
@@ -856,7 +871,7 @@ pub async fn agir(
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
     // D1362 : les buts du carnet atteints, par cette action ou pendant son absence : la Capitale verse son aide.
     moteur::carnet::aider(base.donnees(), &mut base, instant);
-    moteur::carnet::premiere_horde(base.donnees(), &mut base, instant);
+    moteur::carnet::ouvrir_les_attaques(&mut base, instant);
     moteur::carnet::premieres_trouvailles(base.donnees(), &mut base, instant);
     base.chantiers_pct.clear();
     // D1346 : la mesure de la prise en main (l'heure réelle de chaque étape atteinte).
@@ -900,6 +915,10 @@ pub async fn agir(
     // D1460 : ses rations, portées tout de suite aux garnisons.
     for don in std::mem::take(&mut base.dons_rations) {
         crate::front::nourrir(&mut transaction, &planete, id, &don, instant).await?;
+    }
+    // D1820 : ses contre-mesures, posées tout de suite sur les structures de l'État.
+    for don in std::mem::take(&mut base.dons_contremesures) {
+        crate::contremesures::poser(&mut transaction, &planete, id, &don, instant).await?;
     }
     // D1136 : la première fois sur la planète, Prem's.
     for quoi in std::mem::take(&mut base.premieres) {
@@ -968,6 +987,15 @@ pub async fn agir(
     crate::effort::deposer(&mut transaction, id, &mut base, instant).await?;
     // D1549 : ses étoiles de la semaine à l'épreuve de sa ligue.
     crate::etoiles::relever(&mut transaction, id, &planete, &base, instant).await?;
+    // D1588 : la toxine versée dans un nid : sa horde part.
+    crate::toxine::lancer(
+        &mut transaction,
+        &planete,
+        connecte.compte_id,
+        &mut base,
+        instant,
+    )
+    .await?;
     couvees(
         &mut transaction,
         &planete,

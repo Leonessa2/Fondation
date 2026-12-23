@@ -86,17 +86,10 @@ pub struct Defense {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub tutoriel: bool,
-    /// D1362 : la première horde du jeu libre : elle compte dans le carnet ; petite, elle n'est pas au niveau de sa ruche.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[ts(optional, as = "Option<bool>")]
-    pub premiere: bool,
-    /// D1545 : le nid réveillé pour soulager ce bastion (une mission de la Capitale), et la prime touchée.
+    /// D1588 : la horde d'un nid que le colon a réveillé (la quête de la toxine).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub appeau: Option<usize>,
-    #[serde(default)]
-    #[ts(type = "number")]
-    pub prime_tx: i64,
+    pub toxine: Option<crate::toxine::VagueToxine>,
 }
 
 /// Une vague de l'Essaim en route vers la base (D607). D896 : c'est une horde lancée par le serveur, à la mesure de la
@@ -116,14 +109,10 @@ pub struct Vague {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub tutoriel: bool,
-    /// D1362 : la première horde du jeu libre, lancée elle aussi par le moteur (`tutoriel` est vrai).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[ts(optional, as = "Option<bool>")]
-    pub premiere: bool,
-    /// D1545 : le bastion que le colon soulage en encaissant cette horde (il a réveillé son nid).
+    /// D1588 : le colon a versé la toxine dans son nid.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub appeau: Option<usize>,
+    pub toxine: Option<crate::toxine::VagueToxine>,
 }
 
 /// Une couvée de l'Essaim telle que toute la planète la voit (D654, D682), tenue par le serveur :
@@ -1385,7 +1374,9 @@ pub(crate) fn infrastructure_pertes(
         genre: "bat".into(),
         vaisseau: None,
     });
-    profils.push(Profil::structure(d, &cible.sorte, cible.niveau));
+    let mut batiment = Profil::structure(d, &cible.sorte, cible.niveau);
+    batiment.contremesures.clone_from(&cible.contremesures);
+    profils.push(batiment);
     sante.push(1.0);
     let gardes = [
         "tour".to_string(),
@@ -2061,8 +2052,9 @@ pub fn jouer_horde(
     if !tourelles.is_empty() {
         colonie.pv /= crate::perimetre::recu(d, etat);
     }
-    // D1339 : les missiles et contre-mesures de son Lance-missiles partent au début du combat.
-    (colonie.missiles, colonie.contremesures) = crate::missiles::colonie::arsenal(d, etat);
+    // D1339 : les missiles de son Lance-missiles partent au début du combat. Une horde n'en tire pas : le système
+    // contre-mesure du Périmètre (D1817) n'a rien à y faire.
+    colonie.missiles = crate::missiles::colonie::arsenal(d, etat);
     profils.push(colonie);
     let gardes = ["garde".to_string()];
     let regle = Cible {
@@ -2112,9 +2104,7 @@ pub fn jouer_horde(
             tourelles: nombre,
             biomasse_kg: 0.0,
             tutoriel: false,
-            premiere: false,
-            appeau: None,
-            prime_tx: 0,
+            toxine: None,
         }),
         raid: None,
         interception: None,
@@ -2225,12 +2215,6 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
         return;
     };
     if !repousse(d, etat, vague.ruche, vague.arrivee) {
-        // D1366 : ce que le joueur avait préparé, avant que le combat n'use le bouclier.
-        let prets = if vague.premiere {
-            crate::carnet::preparatifs(d, etat, vague.arrivee)
-        } else {
-            0
-        };
         let mut combat = if vague.unites.is_empty() {
             jouer_vague(d, etat, vague.ruche, vague.arrivee)
         } else {
@@ -2263,8 +2247,8 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
             0.0
         };
         if let Some(defense) = combat.defense.as_mut() {
-            defense.tutoriel = vague.tutoriel && !vague.premiere;
-            defense.premiere = vague.premiere;
+            defense.tutoriel = vague.tutoriel;
+            defense.toxine = vague.toxine.clone();
             defense.biomasse_kg = biomasse;
             etat.degats_pct = (etat.degats_pct + defense.degats_pct).min(100.0);
             etat.bouclier_pv = (etat.bouclier_pv - defense.bouclier_pct).max(0.0);
@@ -2281,16 +2265,9 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
             };
             let repoussee = defense.repoussee;
             crate::journal::noter(etat, vague.arrivee, issue);
-            if repoussee {
-                crate::carnet::primer(d, etat, prets, vague.arrivee);
-            }
-            // D1545 : un nid réveillé pour soulager un bastion : la Capitale paie.
-            if let Some(bastion) = vague.appeau {
-                let tx = crate::appeau::recompenser(d, etat, bastion, repoussee, vague.arrivee);
-                if let Some(x) = combat.defense.as_mut() {
-                    x.appeau = Some(bastion);
-                    x.prime_tx = tx;
-                }
+            // D1588 : la horde d'un nid réveillé par la toxine : l'étape est faite si elle est repoussée.
+            if let Some(toxine) = &vague.toxine {
+                crate::toxine::conclure(d, etat, toxine, repoussee, vague.arrivee);
             }
         }
         garder(d, etat, combat, Camp::Defenseur);
@@ -2612,8 +2589,7 @@ mod tests {
             unites: crate::hordes::unites(d, 2, false),
             aerienne: false,
             tutoriel: false,
-            premiere: false,
-            appeau: None,
+            toxine: None,
         });
         let avant = etat.clone();
         let nue = estimer_vague(d, &etat).unwrap();
@@ -2650,8 +2626,7 @@ mod tests {
             unites: horde.clone(),
             aerienne: false,
             tutoriel: false,
-            premiere: false,
-            appeau: None,
+            toxine: None,
         });
         // D1127 : la colonie est déjà presque à 0 %, la vague l'y fait tomber.
         crate::temps::avancer_avec(d, &mut etat, 4_990);
@@ -2695,8 +2670,7 @@ mod tests {
             unites: horde,
             aerienne: false,
             tutoriel: false,
-            premiere: false,
-            appeau: None,
+            toxine: None,
         });
         etat.ruches_detruites.insert(0, 8_990);
         let avant = etat.combats.len();
@@ -2862,8 +2836,7 @@ mod tests {
             unites: crate::hordes::unites(d, 2, false),
             aerienne: false,
             tutoriel: false,
-            premiere: false,
-            appeau: None,
+            toxine: None,
         });
         crate::temps::avancer_avec(d, &mut etat, 5_060);
         let c = etat.combats.last().expect("la vague a frappé");
@@ -3439,6 +3412,7 @@ mod tests {
             nourries: false,
             graine: 2,
             soutiens: Vec::new(),
+            contremesures: Vec::new(),
         };
         let sup = cible(crate::structures::SUPERVISEUR, 30);
         let chasseurs = flotte("bombardier", 8);
@@ -3508,6 +3482,7 @@ mod tests {
                     nourries: false,
                     graine: 2,
                     soutiens: Vec::new(),
+                    contremesures: Vec::new(),
                 };
                 let mut ligne = format!("{:<12} niv {:>4} :", s.id, niveau);
                 for (nom, f) in &flottes {

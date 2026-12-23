@@ -26,10 +26,11 @@
     'combat', 'rencontre_horde', 'vague', 'nid_reveille', 'vague_arretee', 'interception', 'raid_subi', 'raid_mene', 'raid_annule', 'raid_repousse',
     'train_pille', 'train_attaque', 'abandonnee_attaquee', 'interception_menee', 'interceptee', 'raid_intercepte', 'sabotage', 'demi_tour',
     'pillard_echappe', 'poursuivie', 'alerte_superviseur', 'couverture_combat', 'unites_mortes', 'nettoyage', 'desinfection',
+    'frappe_menee', 'structure_frappee', 'frappe_subie', 'mine_pillee', 'prime_defense', 'prime_bastion',
     'bandits', 'drapeau_pris', 'drapeau_vole', 'drapeaux_perdus', 'ver_attaque',
   ]);
   const LIVRAISONS = new Set<Type>([
-    'cargo', 'ravitaillement', 'prime_front', 'plein_automatique', 'vente_comptoir', 'colis_depose', 'colis_perdu', 'commande_remplie',
+    'cargo', 'ravitaillement', 'prime_front', 'plein_automatique', 'vente_comptoir', 'colis_depose', 'colis_perdu', 'commande_remplie', 'depannage_mene', 'depannage_recu',
   ]);
   type Filtre = 'tout' | 'alertes' | 'combats' | 'livraisons' | 'flottes';
   const FILTRES: Filtre[] = ['tout', 'alertes', 'combats', 'livraisons', 'flottes'];

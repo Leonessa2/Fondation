@@ -1064,7 +1064,7 @@ mod tests {
                 }
             }
             let ete = Terrain::mi(r, Saison::Ete);
-            for m in &crate::missions::toutes(d, &crate::etat::EtatBase::neuve_avec(d, 0)) {
+            for m in &crate::missions::toutes(d, &crate::etat::EtatBase::neuve_avec(d, 0), 0) {
                 for p in [m.retrait, m.livraison] {
                     let ok = d.carte.ruches.contains(&p)
                         || chercher(d.carte.base, p, &[], 0.0, ete).is_some();

@@ -33,6 +33,7 @@
   import { BANNIERES, IMAGES } from '../../lib/images';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
+  import { magasinEtat } from '../../lib/missiles';
   import { nomRegion, regionSuperviseur } from '../../lib/regions';
   import textes from '../../textes/fr.json';
   import type { FrontBastion } from '../../types/FrontBastion';
@@ -49,6 +50,7 @@
   const tv = textes.jeu.vehicule;
   const point = $derived((jeu.catalogue!.carte.superviseurs as Point[])[numero] ?? null);
   const id = $derived(`superviseur:${numero}`);
+  const contre = $derived(magasinEtat(vue, id));
   const nom = $derived(remplir(textes.jeu.raid.nom_superviseur, { n: numero + 1 }));
   // D936 : la région du Superviseur (celle de la ville la plus proche), qui donne le niveau de son Radar.
   const regionRadar = $derived(regionSuperviseur(numero) ?? 'capitale');
@@ -236,6 +238,10 @@
           <p class="note rouge">{t.panne}</p>
         {:else if hs}
           <p class="note rouge">{t.hs_texte}</p>
+        {/if}
+        {#if contre && !hs}
+          <!-- D1820 : son système contre-mesure, contre les missiles des Raiders. -->
+          {@render jauge(textes.jeu.contremesures_etat.titre, remplir(textes.jeu.contremesures_etat.valeur, contre), (100 * contre.n) / Math.max(1, contre.max), contre.n > 0 ? '#5fe0a0' : '#ff6b78')}
         {/if}
         <h3>{t.transit}</h3>
         {@render jauge(t.lots, `${lots.length} / ${capacite}`, (lots.length / Math.max(1, capacite)) * 100, lots.length >= capacite ? '#ff6b78' : '#43d1ff')}

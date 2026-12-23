@@ -44,6 +44,7 @@ const DANGERS_TOML: &str = include_str!("../../../donnees/dangers.toml");
 const EVENEMENTS_TOML: &str = include_str!("../../../donnees/evenements.toml");
 const BUTINS_TOML: &str = include_str!("../../../donnees/butins.toml");
 const MARCHE_NOIR_TOML: &str = include_str!("../../../donnees/marche_noir.toml");
+const METIERS_TOML: &str = include_str!("../../../donnees/metiers.toml");
 const CAPITALE_TOML: &str = include_str!("../../../donnees/capitale.toml");
 const TIKI_TOML: &str = include_str!("../../../donnees/tiki_bar.toml");
 const RECYCLAGE_TOML: &str = include_str!("../../../donnees/recyclage.toml");
@@ -353,6 +354,8 @@ impl FichierCentrale {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct FichierProduction {
+    /// D1590 : ce que chaque niveau ajoute au débit d'une machine de la base.
+    pub niveaux: ReglesNiveaux,
     pub entrepot: ReglesEntrepot,
     pub commandement: ReglesCommandement,
     pub spatioport: ReglesSpatioport,
@@ -581,11 +584,11 @@ impl ReglesForeuse {
     }
 
     /// D1557 : ce que le niveau du bâtiment fait au débit d'un ROBX (1 au niveau 1).
-    pub fn facteur_niveau(&self, niveau: u32) -> f64 {
+    pub fn facteur_niveau(&self, regles: &ReglesNiveaux, niveau: u32) -> f64 {
         if niveau == 0 {
             self.part_niveau_0
         } else {
-            debit_au_niveau(1.0, self.robot_par_niveau, niveau)
+            regles.debit(1.0, self.robot_par_niveau, niveau)
         }
     }
 
@@ -633,6 +636,8 @@ pub struct ReglesPerimetre {
     pub recharge_eteint: f64,
     /// D1548 : le CPU qu'occupe un module de tir posé sur une ligne.
     pub module_cpu: u32,
+    /// D1817 : le système contre-mesure, contre les missiles des Raiders.
+    pub contremesures: crate::contremesures::ReglesContremesures,
     /// D1300 : sans radar qui porte plus loin, la colonie voit les pillards à moins de `vue_u`, chacun avec
     /// `vue_chance_pct` de chance.
     #[serde(default)]
@@ -1020,7 +1025,25 @@ impl ReglesFusionneur {
     }
 }
 
-/// Débit d'une machine au niveau `n` : base × (1 + par_niveau × (n−1)).
+/// D1590 (Preda, 23/12) : le gain d'un niveau, plein puis réduit.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesNiveaux {
+    pub plein_jusqu_au: u32,
+    pub part_ensuite: f64,
+}
+
+impl ReglesNiveaux {
+    /// Débit d'une machine de la base au niveau `n` : base × (1 + par_niveau × niveaux pleins + la part des suivants).
+    pub fn debit(&self, base: f64, par_niveau: f64, niveau: u32) -> f64 {
+        let pleins = f64::from(niveau.min(self.plein_jusqu_au)) - 1.0;
+        let suivants = f64::from(niveau.saturating_sub(self.plein_jusqu_au));
+        (base * (1.0 + par_niveau * (pleins + self.part_ensuite * suivants))).max(0.0)
+    }
+}
+
+/// Débit d'une machine d'État au niveau `n` : base × (1 + par_niveau × (n−1)).
 pub fn debit_au_niveau(base: f64, par_niveau: f64, niveau: u32) -> f64 {
     (base * (1.0 + par_niveau * (niveau as f64 - 1.0))).max(0.0)
 }
@@ -1339,6 +1362,8 @@ pub struct FichierMissions {
     pub tutoriel: String,
     /// D1347 : jusqu'à ce niveau de difficulté, les missions sont jouables ; les autres attendent leurs combats.
     pub niveau_jouable: u32,
+    /// D1588 : la quête de la toxine.
+    pub toxine: crate::toxine::ReglesToxine,
     #[serde(rename = "mission")]
     pub missions: Vec<Mission>,
 }
@@ -1368,6 +1393,10 @@ pub struct Mission {
     pub retrait: Point,
     #[serde(default)]
     pub livraison: Point,
+    /// D1588 : une dose de la quête de la toxine : elle se verse dans un nid, choisi pour chaque base.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub toxine: Option<crate::toxine::DoseToxine>,
 }
 
 /// Contenu de `donnees/flottes.toml` (D544).
@@ -1996,6 +2025,8 @@ pub struct Donnees {
     pub programmes: crate::programmes::CatalogueProgrammes,
     /// D1636 : les commandes spéciales de la ligue Worker (`donnees/speciales.toml`).
     pub speciales: crate::speciales::CatalogueSpeciales,
+    /// D1800 : les métiers du Raider, du Support et du Logistic (`donnees/metiers.toml`).
+    pub metiers: crate::metiers::FichierMetiers,
 }
 
 /// Les ligues (D24, D584, `donnees/ligues.toml`).
@@ -2211,6 +2242,14 @@ impl Donnees {
         libres.first().map(|e| e.lieu)
     }
 
+    /// La planète de ces chiffres, au marché du secteur.
+    pub fn ici(&self) -> Option<&PlaneteMarche> {
+        self.metropole
+            .planetes
+            .iter()
+            .find(|p| p.id == self.planete)
+    }
+
     /// La planète d'une Métropole, de n'importe où dans le secteur (D585).
     pub fn planete_de_ville(&self, ville: &str) -> Option<&PlaneteMarche> {
         self.metropole
@@ -2340,6 +2379,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         montages: toml::from_str(MONTAGES_TOML)?,
         programmes: toml::from_str(PROGRAMMES_TOML)?,
         speciales: toml::from_str(SPECIALES_TOML)?,
+        metiers: toml::from_str(METIERS_TOML)?,
     };
     #[cfg(not(target_arch = "wasm32"))]
     {

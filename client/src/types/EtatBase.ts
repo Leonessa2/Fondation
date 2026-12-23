@@ -23,6 +23,7 @@ import type { EtatIncidents } from "./EtatIncidents";
 import type { EtatRaffinerie } from "./EtatRaffinerie";
 import type { EtatRecette } from "./EtatRecette";
 import type { EtatRecycleur } from "./EtatRecycleur";
+import type { EtatToxine } from "./EtatToxine";
 import type { FaitsArmes } from "./FaitsArmes";
 import type { Flotte } from "./Flotte";
 import type { Gardes } from "./Gardes";
@@ -36,10 +37,12 @@ import type { Ligue } from "./Ligue";
 import type { LivraisonBastion } from "./LivraisonBastion";
 import type { Location } from "./Location";
 import type { Lois } from "./Lois";
+import type { MagasinEtat } from "./MagasinEtat";
 import type { ManqueMine } from "./ManqueMine";
 import type { Message } from "./Message";
 import type { PlanMontage } from "./PlanMontage";
 import type { PlanetePerdue } from "./PlanetePerdue";
+import type { Plateforme } from "./Plateforme";
 import type { PointInteret } from "./PointInteret";
 import type { Position } from "./Position";
 import type { Preparation } from "./Preparation";
@@ -197,9 +200,9 @@ etoiles_ligue: number,
  */
 incidents: EtatIncidents, 
 /**
- * D1545 : les nids réveillés par l'Appeau, leur horde passée (les missions du front).
+ * D1588 : la quête de la toxine : le nid visé, la dose versée.
  */
-nids_reveilles: number, 
+toxine: EtatToxine, 
 /**
  * D1320 (lot L1) : les hordes jouées contre la base, pas encore rendues à leur couvée par le serveur : (couvée, heure
  * du combat, unités parties, unités encore debout).
@@ -378,6 +381,12 @@ dons_infra?: Array<DonInfra>,
  */
 vivres?: { [key in string]: Vivres }, 
 /**
+ * D1820 : les contre-mesures des structures d'État de sa planète, par structure (`bastion:3`, `superviseur:1`,
+ * `metropole:x`, `capitale`, `infra:barrage_1`) ; le serveur les écrit. Absente : elle ne peut pas en avoir, ou elle
+ * est tombée.
+ */
+contremesures_etat?: { [key in string]: MagasinEtat }, 
+/**
  * D1170 : l'état (en %) des structures d'État de sa planète (`bastion:3`, `superviseur:2`, `infra:<id>`…) ; le
  * serveur l'écrit avant une action de réparation.
  */
@@ -438,6 +447,18 @@ dome: Array<string>,
  * D1189 : le radar posé dans le Périmètre.
  */
 radar_perimetre?: string, bouclier_pv: number, 
+/**
+ * D1817 : les missiles contre-mesure chargés dans le système du Périmètre (objet → nombre), et s'il est désarmé.
+ */
+contremesures?: { [key in string]: number }, contremesures_coupees: boolean, 
+/**
+ * D1804 : la dernière salve de son Lance-missiles sur une colonie d'une autre planète.
+ */
+frappe_le?: number, 
+/**
+ * D1812 : les plateformes de surveillance du Support.
+ */
+plateformes?: Array<Plateforme>, 
 /**
  * Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
  */
@@ -556,11 +577,11 @@ carnet: Array<string>,
  */
 choix: { [key in string]: string }, 
 /**
- * D1362 : la première horde du jeu libre a été lancée.
+ * D1362, D1588 : l'Essaim connaît la base : ses hordes peuvent venir (la prise en main finie).
  */
 premiere_horde: boolean, 
 /**
- * D1368 : l'arrivée de cette première horde : les suivantes partent plus petites et montent.
+ * D1368, D1588 : depuis quand : les hordes partent plus petites et montent.
  */
 premiere_horde_le: number | null, 
 /**

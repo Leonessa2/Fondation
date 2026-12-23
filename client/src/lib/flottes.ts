@@ -11,7 +11,7 @@ import type { Vaisseau } from '../types/Vaisseau';
 import type { VueBase } from '../types/VueBase';
 import { fiche, jeu, nomObjet } from './base.svelte';
 import { TUTO } from './visio.svelte';
-import { ecart, nomPoint, type Point } from './carte';
+import { distanceCarte, ecart, nomPoint, type Point } from './carte';
 import { remplir } from './format';
 
 export type FlotteFormee = { numero: number; flotte: Flotte };
@@ -261,6 +261,25 @@ export function partRaid(r: Route, instant: number): number {
   const duree = Math.max(1, r.arrivee - r.depart);
   const part = r.demi_tour != null ? (finRaid(r) - instant) / duree : (instant - r.depart) / duree;
   return Math.min(1, Math.max(0, part));
+}
+
+/**
+ * D1803 : où est le raid à cet instant, de son escale (`depuis`) à la colonie : tout droit, ou par les points de sa route
+ * discrète. Miroir de `RaidEnRoute::position`.
+ */
+export function placeRaid(depuis: Point, r: Route & { point: Point; detour?: Point[] }, instant: number): Point {
+  const points = [depuis, ...(r.detour ?? []), r.point];
+  const longueurs = points.slice(1).map((p, i) => distanceCarte(points[i], p));
+  let reste = partRaid(r, instant) * longueurs.reduce((n, l) => n + l, 0);
+  for (let i = 0; i < longueurs.length; i++) {
+    if (reste <= longueurs[i] || i === longueurs.length - 1) {
+      const part = longueurs[i] > 0 ? Math.min(1, reste / longueurs[i]) : 1;
+      const [dx, dy] = ecart(points[i], points[i + 1]);
+      return [points[i][0] + dx * part, points[i][1] + dy * part];
+    }
+    reste -= longueurs[i];
+  }
+  return depuis;
 }
 
 /**
@@ -631,7 +650,8 @@ export function nomLieu(vue: VueBase, point: Point): string {
   const missions: Record<string, { titre: string }> = textes.jeu.missions;
   const mission = // D1364 : le lieu choisi pour cette base.
     vue.missions.find((m) => m.id === vue.etat.mission);
-  if (mission && surPlace(point, mission.retrait)) return missions[mission.id].titre;
+  // D1588 : la dose de toxine porte le nom de son nid, pas du laboratoire où elle se charge.
+  if (mission && surPlace(point, mission.toxine ? mission.livraison : mission.retrait)) return missions[mission.id].titre;
   const ville = Object.values(jeu.catalogue!.carte.villes).find((p) => surPlace(point, p!));
   return nomPoint(ville ?? point);
 }

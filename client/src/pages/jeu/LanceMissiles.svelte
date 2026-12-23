@@ -1,7 +1,8 @@
 <script lang="ts">
   // D1339 (Preda, 20/12 : « le lance-missiles peut frapper une couvée et même une horde ») : ses missiles chargés, sa
   // portée, et les couvées à portée, à frapper une par une. Contre une horde qui attaque la colonie, ses missiles partent
-  // d'eux-mêmes au début du combat.
+  // d'eux-mêmes au début du combat. D1816 : Gen I ou Gen II, au choix ; ils se chargent ici depuis l'Entrepôt. D1818 : plus
+  // de contre-mesures ici, elles sont au Périmètre.
   import { agir, jeu } from '../../lib/base.svelte';
   import { ecart } from '../../lib/carte';
   import { niveauCouvee, santeRuche, toutesRuches } from '../../lib/combat.svelte';
@@ -9,18 +10,22 @@
   import { aller } from '../../lib/etat.svelte';
   import { ui } from '../../lib/interface.svelte';
   import { nombre, remplir } from '../../lib/format';
+  import { aChargerSilo, arret, aTirer, chargerSilo, gen, silo, total } from '../../lib/missiles';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import ChoixMissile from './ChoixMissile.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.lance_missiles;
   const c = jeu.catalogue!;
-  const m = c.flottes.combat.missiles;
   const kmParU = c.flottes.regles.km_par_u;
-  const stock = (objet: string) => Math.floor(vue.etat.entrepot[`lance_missiles:${objet}`] ?? 0);
-  const assaut = $derived(m.assaut.reduce((n, o) => n + stock(o), 0));
-  const contre = $derived(m.contremesures.reduce((n, o) => n + stock(o), 0));
+  const charges = $derived(silo(c, vue));
+  const assaut = $derived(total(charges));
+  const recharge = $derived(aChargerSilo(c, vue));
+  let voulue = $state<number | null>(null);
+  const generation = $derived(aTirer(charges, voulue)?.generation ?? 0);
+  const arrets = $derived(c.flottes.combat.missiles.contremesures.map((_, i) => remplir(t.arret, { pct: nombre(arret(c, i + 1, generation)), gen: gen(i + 1) })).join(', '));
   const niveau = $derived(vue.etat.batiments.lance_missiles?.niveau ?? 0);
   const portee = $derived(c.batiments.regles.lance_missiles_portee_u + c.batiments.regles.lance_missiles_portee_par_niveau_u * niveau);
   /** B-MIS (D1432) : vers où, sur la carte (le nord est en haut). */
@@ -43,8 +48,16 @@
 
 <section class="lance">
   <h3>{t.titre}</h3>
-  <p class="note">{remplir(t.charges, { a: assaut, c: contre, km: nombre(portee * kmParU) })}</p>
-  <p class="note">{t.horde}</p>
+  {#if assaut > 0}
+    <ChoixMissile {charges} choisie={generation} onchoix={(g) => (voulue = g)} />
+    <p class="note">{remplir(t.arrets, { liste: arrets })}</p>
+  {:else}
+    <p class="note">{t.vide}</p>
+  {/if}
+  {#if recharge.length > 0}
+    <button class="btn charger" class:plein={assaut === 0} disabled={jeu.occupe} onclick={() => void agir(chargerSilo(recharge), t.charge)}>{remplir(t.charger, { n: total(recharge) })}</button>
+  {/if}
+  <p class="note">{remplir(t.portee, { km: nombre(portee * kmParU) })} {t.horde}</p>
   {#if cibles.length === 0}
     <p class="note">{t.aucune}</p>
   {:else}
@@ -60,7 +73,7 @@
           {#if aPortee && assaut === 0}
             <em class="wa">{t.sans_missile}</em>
           {:else if aPortee}
-            <button class="btn sm" disabled={jeu.occupe} onclick={() => void agir({ type: 'tirer_missile', ruche: r.ruche }, t.tire)}>
+            <button class="btn sm" disabled={jeu.occupe} onclick={() => void agir({ type: 'tirer_missile', ruche: r.ruche, generation }, t.tire)}>
               {t.tirer}
             </button>
           {:else}
@@ -93,6 +106,9 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  .charger {
+    justify-self: start;
   }
   li {
     display: flex;

@@ -88,6 +88,8 @@ pub struct Places {
     pub personnel: u32,
     pub vaisseaux: u32,
     pub flottes: u32,
+    /// D1801 : les véhicules qu'il peut avoir en flotte (un Raider, un peu plus que les places).
+    pub en_flotte: u32,
     pub tourelles: u32,
     /// D1548 : les lignes du Périmètre, leurs tourelles et leur module de tir.
     pub perimetre: Vec<crate::perimetre::LignePerimetre>,
@@ -156,6 +158,8 @@ pub struct VueBase {
     pub ruptures: Vec<crate::marees::Rupture>,
     /// Les flottes prises par la marée (D695) : leur numéro, et l'instant où la mer les libère.
     pub prises_maree: Vec<PriseMaree>,
+    /// D1814 : les flottes arrêtées loin de la base à qui un Logistic servirait, et ce qu'il leur faut.
+    pub depannages: Vec<crate::depannages::BesoinsFlotte>,
     /// Les réseaux de la Capitale (D697) : prix d'une semaine pour cette base, fin de l'abonnement.
     pub reseaux: Vec<VueReseau>,
     /// Un Blackout à la Capitale (D811) : sa fin. Radars aveugles ; les abonnés gardent leurs réseaux (Q-K86).
@@ -350,6 +354,13 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
             .production
             .spatioport
             .places(etat.niveau(IdBatiment::Spatioport)) as u32,
+        en_flotte: crate::metiers::vehicules_max(
+            d,
+            &etat,
+            d.production
+                .spatioport
+                .places(etat.niveau(IdBatiment::Spatioport)),
+        ) as u32,
         // D951 : le train en service prend un emplacement.
         flottes: crate::fret::emplacements_flottes(d, &etat) as u32,
         tourelles: d
@@ -414,6 +425,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
                 .map(|liberation| PriseMaree { flotte, liberation })
         })
         .collect();
+    let depannages = crate::depannages::a_depanner(d, &etat);
     // D811 : un Blackout à la Capitale.
     let blackout = (etat.tutoriel >= crate::etat::TUTO_LIBRE)
         .then(|| crate::reseaux::blackout(d, maintenant).map(|(_, fin)| fin))
@@ -421,7 +433,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     // D983 : la Bourse.
     let bourse = crate::bourse::vue(d, &etat, maintenant);
     let floresance = crate::prets::vue(d, &etat, maintenant);
-    let missions = crate::missions::toutes(d, &etat);
+    let missions = crate::missions::toutes(d, &etat, maintenant);
     let change = crate::change::vue(d, &etat, maintenant);
     let infrastructures = crate::infrastructures::vue(d);
     let incident = crate::incidents::ouvert(d, &etat, maintenant);
@@ -449,6 +461,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         temps_maree: crate::marees::maree(maintenant),
         ruptures,
         prises_maree,
+        depannages,
         reseaux,
         blackout,
         bourse,

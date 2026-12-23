@@ -190,6 +190,7 @@
       "vers": "{nom} part en soutien ici.",
       "aide": "Sur place, ta flotte se bat avec cette structure contre les hordes de l’Essaim et les attaques des autres planètes, et elle en garde les dégâts. Un autre ordre met fin au soutien.",
       "aucune_flotte": "Il faut une flotte armée pour soutenir une structure.",
+      "appel": "Support : quand une horde l’attaque, la Capitale paie les réparations de ta flotte, {point} TX par point d’état qu’elle lui épargne et {bete} TX par bête de plus abattue.",
       "desinfecter": "Désinfecter avec {nom}",
       "desinfection": "{nom} attaque la horde de l’Essaim sur {cible}.",
       "aide_infestee": "Tombée à 0 %, cette structure est infestée : une horde de l’Essaim la tient. Envoie une flotte armée en soutien ; sur place, « Désinfecter » lance le combat contre la horde et son cœur. Gagné, la structure se répare (100 % en 7 h 30). Perdu, ta flotte en garde les dégâts.",
@@ -200,6 +201,34 @@
       "radio_desinfection_part": "{flotte} a entamé la horde sur {cible} : {enleve} points d’infection enlevés, il en reste {reste}. Une autre flotte peut finir le travail.",
       "radio_prime_desinfection": "{cible} désinfectée : ta part de la prime du Trésor, {part} % de l’infection enlevée, {tx} TX.",
       "source": "Soutien"
+    },
+    "depannage": {
+      "titre": "Flotte à dépanner · {base}",
+      "texte": "Elle appelle un Logistic. Rejoins-la avec des plaques, du carburant ou des munitions en soute.",
+      "besoins": "Il lui faut",
+      "paie": "Elle paie au plus",
+      "points": "{n} points d’état",
+      "carburant": "{kg} de carburant",
+      "munitions": "{kg} de munitions",
+      "depanner": "Dépanner",
+      "depanner_avec": "Dépanner avec {nom}",
+      "aide": "Une plaque rend {points} points d’état. Ce que tu donnes sort de ta soute.",
+      "a_cote": "{nom} : la flotte de {base}, juste à côté, appelle un Logistic. Il lui faut {quoi}.",
+      "fait": "Flotte de {base} dépannée : elle t’a payé.",
+      "conseil": "Une flotte de {base} appelle un Logistic : {quoi}. Elle paie jusqu’à {tx}.",
+      "appeler": "Appeler un Logistic",
+      "appeler_note": "Il lui faut {quoi}. Un Logistic peut venir l’aider sur place : {tx} au plus, payés quand il a fini.",
+      "appelee": "Appel envoyé aux Logistic de la planète.",
+      "appelle": "Elle attend un Logistic.",
+      "retirer": "Retirer l’appel",
+      "retire": "Appel retiré."
+    },
+    "plateforme": {
+      "nom": "Plateforme de surveillance",
+      "sorte": "À toi",
+      "texte": "Un Radar que tu as laissé là. Tout pillard qui passe dans son rayon est vu par ta planète entière ; lui n’en sait rien.",
+      "rayon": "Rayon",
+      "tient": "Tient encore"
     },
     "couverture": {
       "couvrir": "Couvrir avec {nom}",
@@ -252,6 +281,9 @@
       "sorte": "Pillard · {planete}",
       "texte": "Un colon {de_planete} en route pour raider une base de chez nous. Les radars des Superviseurs le suivent.",
       "texte_vu": "Un colon {de_planete} en route pour raider une base de chez nous. {nom} l’a vu passer : on peut lui couper la route.",
+      "texte_plateforme": "Un colon {de_planete} en route pour raider une base de chez nous. Une plateforme de surveillance l’a vu passer : on peut lui couper la route.",
+      "prime_ligue": "Prime Support",
+      "prime_ligue_valeur": "{tx} TX par point d’état ôté",
       "texte_radar": "Un colon {de_planete} en route pour raider une base de chez nous. Le radar de ta colonie l’a repéré : on peut lui couper la route.",
       "texte_charge": "Un colon {de_planete} rentre d’un raid sur une base de chez nous, la soute pleine de minerai volé.",
       "cible": "Il vise",
@@ -308,6 +340,33 @@
       "cibles_n": "{n} colonies à raider, cerclées de rouge.",
       "raider": "Raider avec {nom}",
       "parti": "{nom} part raider {cible}.",
+      "route_directe": "Tout droit",
+      "route_discrete": "Route discrète",
+      "route_vue": "{temps} · repéré à {pct} %",
+      "route_libre": "{temps} · hors de vue",
+      "defense": "Défense vue par ta flotte",
+      "bouclier": "bouclier {pv} / {max} PV",
+      "renfort": "1 véhicule en renfort",
+      "renforts": "{n} véhicules en renfort",
+      "contremesures": "système contre-mesure armé",
+      "sans_defense": "ni bouclier ni renfort",
+      "frapper_bouclier": "Frapper le bouclier",
+      "frapper_renforts": "Frapper les renforts",
+      "salve_de": "salve de {n} · {gen}",
+      "salve_partie": "Salve tirée sur {cible}.",
+      "recharge": "Lance-missiles en recharge : prêt dans {temps}.",
+      "sans_missile": "Lance-missiles vide : charge des missiles d’assaut à la base.",
+      "derniere_bouclier": "Dernière salve : {n} missiles{gen} tirés, {i} interceptés, bouclier −{pv} PV.",
+      "derniere_renforts": "Dernière salve : {n} missiles{gen} tirés, {i} interceptés, renforts −{pct} % d’état en tout.",
+      "derniere_structure": "Dernière salve : {n} missiles{gen} tirés, {i} interceptés, état −{pct} %.",
+      "structure_nue": "sans protection contre les missiles",
+      "structure_vide": "aucune contre-mesure",
+      "structure_armee": "système contre-mesure armé",
+      "structure_plancher": "Trop abîmée pour tes missiles : il faut y envoyer une flotte.",
+      "frapper_structure": "Tirer une salve",
+      "effet_structure": "−{pct} % par missile",
+      "saboter_bastion": "À 0 %, le bastion tombe : plus rien ne retient la couvée qu’il tenait.",
+      "piller_mine": "Raider : ta flotte repart avec l’exotique de la mine, {kg} kg par point d’état qu’elle lui ôte, selon son stock et ta soute.",
       "en_route": "{nom} en route : arrivée dans {temps}",
       "radar": "Radar",
       "poursuivie": "{intercepteur} te coupe la route · rencontre dans {temps}",
@@ -519,6 +578,7 @@
       "pnn_raid": "Un pillard {de_planete}, {pillard}, a attaqué {cible}.",
       "pnn_predamillion": "PredaMillion : tirage {numeros}. Personne n’a trouvé tous les numéros. La cagnotte continue de grossir : {tx} TX.",
       "pnn_predamillion_gagne": "PredaMillion : tirage {numeros}. {noms} trouve tous les numéros ! La cagnotte continue de grossir : {tx} TX.",
+      "pnn_missiles": "Un Raider {de_planete}, {pillard}, a tiré une salve de missiles : cible, {cible}.",
       "pnn_sabotage_structure": "Un pillard {de_planete}, {pillard}, a saboté {cible} : état {pct} %.",
       "pnn_bastion": "Le bastion {cible} est tombé : à sec trop longtemps, l’Essaim l’a pris. Il faudra des plaques pour le relever.",
       "pnn_structure_prise": "L’Essaim {de_planete} a pris {cible} : hors service tant que son bastion reste infecté.",
@@ -602,7 +662,7 @@
       "cpu_depasse": "CPU dépassé ({n} / {max}) : le Commandement fatigue et toute la colonie ralentit.",
       "vague": "Une horde de l’Essaim arrive sur la base dans {temps}.",
       "corrompu": "Infesté par l’Essaim : {nom} ne fonctionne plus.",
-      "vague_appeau": "La horde du nid que tu as réveillé pour {bastion} arrive dans {temps}.",
+      "vague_toxine": "La horde du nid que tu as réveillé arrive dans {temps}.",
       "se_repare": "La colonie répare seule ; des ROBX sur la ligne 1 du Chantier iraient plus vite.",
       "equipe_y_va": "L’équipe du Chantier y travaille.",
       "reprendre": "Reprendre",
@@ -619,27 +679,10 @@
       "livrer": "Livrer et rentrer",
       "recupere": "En soute : {lieu}. {nom} rentre à la base.",
       "charge": "Marchandise à bord. {nom} part livrer.",
-      "livre": "Marchandise livrée. {nom} rentre à la base."
-    },
-    "premiere_horde": {
-      "titre": "La horde arrive",
-      "avis_passe": "Trois tourelles ne suffiront pas : elle passera. Il nous faut du renfort, tourelle ou gardes.",
-      "chances": "{pct} % de chances de la repousser.",
-      "avis_bouclier": "Le bouclier amortira les coups, mais elle passera quand même. Il nous faut une tourelle ou des gardes.",
-      "avis_moitie": "C’est jouable, pas gagné. Encore un renfort, et elle recule.",
-      "avis_tient": "Avec ça, on devrait tenir. Ce qui reste à préparer nous évitera des dégâts.",
-      "avis_complet": "Tout est prêt. Qu’elle vienne.",
-      "avis_munitions": "Nos tourelles n’ont plus de quoi tirer. C’est la première chose à régler.",
-      "munitions": { "nom": "Des munitions", "effet": "Le Périmètre n’en a pas assez pour un combat", "nulle_part": "Ni au Périmètre, ni à l’Entrepôt", "charger": "Charger" },
-      "tourelle": { "nom": "Une tourelle de plus", "effet": "Louée pour un jour", "pret": "En place", "fait": "Louée pour un jour : {objet}." },
-      "gardes": { "nom": "Une patrouille", "effet": "Deux gardes pour un jour", "pret": "En poste", "fait": "Deux gardes d’Open Security sont en poste au Périmètre." },
-      "bouclier": { "nom": "Le bouclier", "effet": "Chargé à {pct} % ; éteint, il se charge {fois} fois plus vite", "pret": "Allumé, chargé à {pct} %", "fait": "Le bouclier est allumé." },
-      "payer": "{tx} TX",
-      "allumer": "Allumer",
-      "sans_generateur": "Pose un générateur dans le Dôme",
-      "sans_courant": "Pas assez d’énergie : monte la Centrale",
-      "prime_chaque": "Si on la repousse, la Capitale paie {tx} TX par préparatif.",
-      "prime": "Prime de la Capitale si on la repousse : {tx} TX"
+      "livre": "Marchandise livrée. {nom} rentre à la base.",
+      "radar_a_bord": "{nom} : un Radar à bord, à laisser ici en plateforme de surveillance.",
+      "poser_plateforme": "Poser une plateforme",
+      "plateforme_posee": "Plateforme de surveillance posée : elle voit tout pillard qui passe près d’ici."
     },
     "carnet": {
       "titre": "Carnet",
@@ -657,7 +700,7 @@
       "voie_finie": "Voie accomplie.",
       "fini": "Tous les buts sont atteints : cet avant-poste est une citadelle.",
       "atteint": "But atteint",
-      "intro": "La Capitale aide les colonies qui avancent : chaque but atteint est payé.",
+      "intro": "La Capitale aide les colonies qui avancent : son aide est écrite sous chaque but.",
       "aide": "Aide : {aide}",
       "aide_titre": "Aide au développement, versée une fois par la Capitale dès que le but est atteint",
       "verse": "Aide de la Capitale : {aide}",
@@ -682,15 +725,15 @@
         "tourelles": "Pose une 4ᵉ tourelle (Périmètre niveau 4).",
         "vague": "Repousse une vraie horde de l’Essaim.",
         "couvee": "Détruis une couvée de l’Essaim.",
-        "appeau": "Réveille un nid pour soulager un bastion.",
-        "appeau_dix": "Soulage dix fois un bastion.",
+        "toxine_petite": "La toxine : réveille une petite couvée et repousse sa horde.",
+        "toxine_front": "La toxine : réveille une couvée du front et repousse sa horde.",
+        "toxine_mere": "La toxine : réveille la couvée mère et repousse sa horde.",
         "trouvailles": "Ramasse 25 trouvailles sur la carte.",
         "missions_toutes": "Accomplis 7 missions de Preum’s.",
         "convoi": "Aligne 4 véhicules.",
         "pieces": "Fabrique 10 pièces au Chantier.",
         "commandement": "Monte le Commandement au niveau 10.",
-        "ligue": "Rejoins une ligue (Commandement niveau {n}).",
-        "preparatifs": "Première horde repoussée, la base était prête."
+        "ligue": "Rejoins une ligue (Commandement niveau {n})."
       }
     },
     "colonne": {
@@ -789,7 +832,7 @@
       },
       "lance_missiles": {
         "nom": "Lance-missiles",
-        "role": "Réservé aux Raiders : on y charge des missiles d’assaut et des contre-mesures. Il frappe une couvée à portée, et ses missiles partent d’eux-mêmes sur une horde qui attaque la colonie.",
+        "role": "Réservé aux Raiders : on y charge des missiles d’assaut, Gen I ou Gen II. Il frappe une couvée à portée, ou, sur une autre planète où ta flotte est en escale, une colonie ou une structure de l’État ; ses missiles partent d’eux-mêmes sur une horde qui attaque ta colonie.",
         "ordre": "La riposte part avant la question."
       },
       "labo": {
@@ -1711,8 +1754,6 @@
       "refroidisseur": "Divise par deux l’usure en surcadence."
     },
     "refus": {
-      "appeau": "Ton Appeau ne peut pas s’allumer maintenant.",
-      "nid": "Ce nid ne se réveillera plus : regarde les missions du moment.",
       "montage_incomplet": "Ce plan ne va pas au bout : place toutes les étapes, et veille à ce que deux bras ne s’attendent pas l’un l’autre.",
       "commande_fermee": "La commande du jour est déjà remplie, ou close : reviens à la prochaine.",
       "raid_tutoriel": "Cette colonie s’installe encore : on ne la raide pas pendant sa prise en main.",
@@ -1747,6 +1788,12 @@
       "niveau_max": "Niveau maximal atteint.",
       "niveau_min": "Ce bâtiment est déjà au niveau 0.",
       "recharge_en_cours": "Ce bâtiment est encore en recharge.",
+      "deja_surveille": "Une de tes plateformes surveille déjà cet endroit : pose celle-ci plus loin.",
+      "plateformes_max": "Tu as déjà toutes tes plateformes de surveillance : attends qu’une s’éteigne.",
+      "radar_manquant": "Il faut un Radar dans la soute de cette flotte.",
+      "depannage_fini": "Cette flotte n’appelle plus : elle est repartie, ou déjà en état.",
+      "rien_pour_elle": "Ta soute ne porte rien qui lui serve : il faut des plaques, du carburant ou ses munitions.",
+      "voisin_sans_tx": "Son propriétaire n’a plus de TX pour payer.",
       "ligue_trop_tot": "On ne change de ligue qu’une fois tous les 7 jours.",
       "ligue_pas_encore": "Les ligues s’ouvrent plus tard : il faut un Commandement plus haut.",
       "tx_insuffisants": "Pas assez de TX.",
@@ -1850,6 +1897,9 @@
       "a_sec": "Pas assez de carburant pour tout le trajet : la flotte ne part pas. Fais-lui le plein, ou fais-la remorquer.",
       "mission_trop_dure": "Pas encore jouable : cette mission demandera une flotte armée, et ses combats arrivent bientôt.",
       "mission_deja_faite": "Mission déjà accomplie.",
+      "horde_deja_la": "Une horde vient déjà sur ta base : garde la dose à bord et attends qu’elle passe.",
+      "toxine_repos": "Trop tôt après la dernière dose : ce nid dort encore trop bien.",
+      "nid_vide": "Ce nid n’a personne à envoyer pour l’instant. Reviens plus tard.",
       "flotte_mixte": "Une flotte roule ou vole, pas les deux. Un véhicule terrestre ne suit des appareils aériens que dans la soute d’un transporteur.",
       "vehicule_incomplet": "Il manque un équipement à un véhicule : il ne peut pas partir.",
       "deja_monte": "Cet équipement est déjà monté.",
@@ -2946,6 +2996,8 @@
       "generateur_aide": "Le bouclier perd les PV de ce générateur.",
       "generateur_recharge": "Recharge",
       "generateur_pose": "{nom} posé dans le Dôme.",
+      "contremesure_chargees": "Chargées",
+      "contremesure_arret": "Arrête un missile {gen}",
       "titre_radar": "Radar du Périmètre",
       "radar_ranger": "Retirer vers l’Entrepôt",
       "radar_aide": "La colonie ne voit plus les pillards qui approchent.",
@@ -2988,8 +3040,8 @@
         "epluchures": "Restes des machines de la Cuisine. Sellr les rachète.",
         "munitions": "Alimentent les tourelles des bastions du front : tu peux en livrer avec une flotte. Une horde ne s’arrête pas à un bastion à sec.",
         "charge_breche": "À emporter en soute pour saboter un barrage d’une autre planète : une charge par attaque, perdue avec elle. Interdite par le régime : vendue seulement dans les camps de marché noir.",
-        "missile_assaut": "Se charge au Lance-missiles (Raiders). Frappe une couvée à portée, et part de lui-même sur une horde qui attaque la colonie.",
-        "contremesure": "Se charge au Lance-missiles (Raiders). Pare les missiles d’en face.",
+        "missile_assaut": "Se charge au Lance-missiles (Raiders). Frappe une couvée à portée, le bouclier d’une colonie ennemie ou une structure de son État, et part de lui-même sur une horde qui attaque la colonie.",
+        "contremesure": "Se charge dans le système contre-mesure du Périmètre, ou se pose, avec une flotte, sur un bastion, un Superviseur, une Métropole, la Capitale ou un barrage. Part de lui-même sur les missiles des Raiders.",
         "hexatag": "Ta clé personnelle. Elle transfère ton Aide de camp dans le Commandement.",
         "androide": "Se poste au Commandement, où il donne du CPU, ou à la Navigation d’un véhicule, qu’il conduit.",
         "ia_bord": "Se monte à la Navigation d’un véhicule et le conduit.",
@@ -4938,13 +4990,28 @@
               "−20 %"
             ],
             [
-              "Prime de meute",
-              "Quand un allié pille la même cible",
-              "+300 TX"
+              "Grandes flottes",
+              "Véhicules en flotte, au-delà des places du Spatioport",
+              "+25 %"
             ],
             [
-              "Défenses de base",
-              "Catalogue Defense Steel pour le Périmètre",
+              "Exotique d’abord",
+              "En raid, la soute se remplit du minerai le plus cher",
+              "RAIDS"
+            ],
+            [
+              "Route discrète",
+              "Contourner les Superviseurs de la planète visée",
+              "ACCÈS"
+            ],
+            [
+              "Frappe à distance",
+              "Lance-missiles sur le bouclier et les renforts d’une colonie",
+              "ACCÈS"
+            ],
+            [
+              "Pillage de mine",
+              "Repartir d’une mine ennemie avec son exotique",
               "ACCÈS"
             ]
           ]
@@ -5007,28 +5074,33 @@
         },
         "support": {
           "nom": "Support",
-          "devise": "« Le chef d’orchestre : radar, couverture, réparation, ravitaillement. »",
+          "devise": "« Personne ne touche à mes voisins. »",
           "compagnie": "CoyoTech",
           "compagnie_note": "atelier de véhicule",
           "avantages": [
             [
-              "Couverture",
-              "Laisse une flotte en défense chez un colon de Teide",
-              "ACCÈS"
+              "Prime de défense",
+              "Par point d’état ôté au pillard d’une colonie de la planète",
+              "+2,5 TX"
             ],
             [
-              "Réparation sur place",
-              "Remettre une flotte à 0 % en état sans rapatriement",
-              "−20 %"
+              "Marchandise reprise",
+              "Ta part du butin d’un pillard touché, même s’il s’échappe",
+              "BUTIN"
             ],
             [
-              "Ravitaillement en orbite",
-              "Carburant pour les flottes alliées en route",
-              "ACCÈS"
+              "Plateformes de surveillance",
+              "Un Radar laissé sur la carte voit les pillards pour toute la planète",
+              "3"
             ],
             [
-              "Atelier de véhicule",
-              "Catalogue CoyoTech",
+              "Appel de la Capitale",
+              "Payé pour secourir un bastion attaqué, réparations comprises",
+              "PRIME"
+            ],
+            [
+              "Station radar",
+              "Déployée, elle voit loin et répare les flottes près d’elle",
               "ACCÈS"
             ]
           ]
@@ -5057,6 +5129,11 @@
             [
               "Ravitaillement du front",
               "Livrer les bastions depuis les gares",
+              "ACCÈS"
+            ],
+            [
+              "Dépannage",
+              "Réparer et ravitailler sur place les flottes qui t’appellent, contre paiement",
               "ACCÈS"
             ]
           ]
@@ -5348,44 +5425,54 @@
       "echantillon_essaim": {
         "titre": "Échantillon vivant",
         "texte": "Un laboratoire de la Capitale veut un morceau de ruche. Vivant, le morceau. Toi, si possible aussi."
+      },
+      "toxine_petite": {
+        "titre": "La petite couvée",
+        "texte": "Un laboratoire de la Métropole a une toxine qui réveille les nids. Il cherche quelqu’un pour l’essayer. Loin de chez lui."
+      },
+      "toxine_front": {
+        "titre": "La couvée du front",
+        "texte": "Celle-là pilonne un bastion jour et nuit. Occupe-la chez toi : la garnison dort debout, casque compris."
+      },
+      "toxine_mere": {
+        "titre": "La couvée mère",
+        "texte": "Le grand nid. La Capitale fournit une tonne de toxine, et ses vœux de réussite."
+      },
+      "toxine_rappel": {
+        "titre": "Soulager le front",
+        "texte": "Une dose dans le nid d’en face, et un bastion souffle huit heures. La horde, elle, connaît ton adresse."
       }
     },
-    "front_appeau": {
-      "titre": "Soulager le front",
-      "aide": "Un nid occupé par ta base laisse son bastion tranquille {h} h. Allume l’Appeau du Périmètre, et sa horde vient chez toi.",
+    "toxine": {
+      "titre": "La toxine",
+      "aide": "Charge une dose, porte-la au nid, verse-la : il se réveille et marche sur ta base. Personne ne paie. Défends-toi avec ce que tu as, ou n’y va pas.",
       "missions": "Missions",
-      "niveau": "Nid niveau {n}",
-      "etat": "État {pct} %",
-      "textes": [
-        "Ses tourelles n’ont plus le temps de refroidir. Le nid d’en face, lui, est en pleine forme.",
-        "La relève attend une accalmie pour passer. Le nid ne la lui offrira pas tout seul.",
-        "La garnison dort debout, casque compris. Une nuit sans sirène, et elle tient un mois."
-      ],
+      "charger": "À charger",
+      "charger_valeur": "{lieu}, {kg} kg",
+      "a_bord": "À bord",
+      "verser": "À verser",
+      "nid": "{lieu}, nid niveau {n}",
+      "soulage": "Soulage",
+      "soulage_valeur": "{nom}, état {pct} %",
       "horde": "Horde",
-      "trajet": "Arrivée",
-      "sol": "dans {temps}",
-      "airs": "dans {temps}, par les airs",
+      "arrivee": "Arrivée",
+      "sol": "{temps} après la dose",
+      "airs": "{temps} après la dose, par les airs",
       "chances": "Repoussée",
-      "chances_valeur": "{pct} % de chances",
+      "chances_valeur": "{pct} % de chances aujourd’hui",
       "degats": "Dégâts",
       "degats_valeur": "environ {pct}",
       "degats_nuls": "presque aucun",
-      "reputation": "+{n} de réputation",
-      "moitie": "La moitié si elle passe.",
-      "reveiller": "Réveiller le nid",
-      "sur": "Confirmer : elle vient ici",
-      "reveille": "Le nid est réveillé. Sa horde arrive dans {temps}.",
-      "en_cours": "Nid réveillé",
-      "en_cours_texte": "Sa horde arrive sur ta base dans {temps}. Pendant ce temps, personne ne frappe à la porte du bastion.",
-      "calme": "Aucun nid à réveiller en ce moment : les bastions respirent.",
-      "empeche": {
-        "pas_encore": "D’abord ta première horde.",
-        "perimetre": "Ton Périmètre est à l’arrêt : l’Appeau aussi.",
-        "tourelles": "Il faut {n} tourelles au Périmètre.",
-        "munitions": "Il faut {n} tourelles avec des munitions : charge le Périmètre.",
-        "attaque": "Une horde vient déjà sur ta base.",
-        "repos": "L’Appeau refroidit : prêt dans {temps}."
-      }
+      "degats_bouclier": "le bouclier les prend",
+      "en_cours": "Le nid est réveillé. Sa horde arrive sur ta base dans {temps}.",
+      "repos": "Le laboratoire prépare la dose suivante : {temps}.",
+      "verser_ici": "Verser la toxine",
+      "verser_rentrer": "Verser et rentrer",
+      "charger_partir": "Charger la toxine et partir",
+      "chargee": "Toxine à bord. {nom} part vers le nid.",
+      "versee": "Toxine versée. Le nid s’agite : file.",
+      "au_nid": "{nom} est au nid. {avis}",
+      "avis": "{pct} % de chances de tenir contre {horde}, chez toi dans {temps}."
     },
     "annonces": {
       "niveau": "Difficulté {n}",
@@ -5808,7 +5895,6 @@
       "vitesse": "Vitesse",
       "fermer": "Fermer le replay",
       "biomasse": "Biomasse ramassée",
-      "prime": "Prime de la Capitale",
       "tenue": "Défense tenue",
       "percee": "L’Essaim passe",
       "degats": "Dégâts reçus",
@@ -5984,6 +6070,22 @@
       "bouclier_trop": "La Centrale ne fournit que {mw} MW : allumé, le bouclier ferait manquer d’énergie au reste de la base.",
       "bouclier_allume": "Bouclier dôme allumé.",
       "bouclier_eteint": "Bouclier dôme éteint.",
+      "contre": "Système contre-mesure",
+      "contre_pret": "Armé",
+      "contre_vide": "À sec",
+      "contre_coupe": "Désarmé",
+      "contre_armer": "Armer le système",
+      "contre_desarmer": "Désarmer le système",
+      "contre_arme": "Système contre-mesure armé.",
+      "contre_desarme": "Système contre-mesure désarmé : les missiles passeront.",
+      "contre_conso": "consommés une fois armé et chargé",
+      "contre_magasin": "Contre-mesures",
+      "contre_ravitailler": "Ravitailler · {n}",
+      "contre_charge": "Système contre-mesure ravitaillé.",
+      "contre_plein": "Le système contre-mesure est plein.",
+      "contre_effet": "Quand un Raider tire sur ton bouclier ou sur tes renforts, ou que sa flotte arrive avec des missiles, il lance de lui-même une contre-mesure sur chaque missile. À génération égale, elle l’arrête {pct} fois sur 100 : {ecart} de plus ou de moins par génération d’écart. Il en tient {places}.",
+      "contre_sans_stock": "Aucune contre-mesure à l’Entrepôt : l’Assembleuse en fabrique.",
+      "contre_aide": "Chaque missile qui arrive lui coûte une contre-mesure : ravitaille-le après une attaque. La plus haute génération part d’abord.",
       "radar": "Radar",
       "radar_actif": "En veille",
       "radar_absent": "Aucun",
@@ -7618,6 +7720,16 @@
       "livrees": "Rations livrées à la garnison.",
       "radio": "{n} rations livrées : {lieu}. Le Trésor a payé {tx} TX."
     },
+    "contremesures_etat": {
+      "titre": "Contre-mesures",
+      "valeur": "{n} sur {max}",
+      "aucune": "Aucune",
+      "installer": "Poser mes contre-mesures : {nom}",
+      "installer_note": "Son système en a {n} sur {max}. À bord : {bord}. Chacune part d’elle-même contre un missile de Raider. Le Trésor te paie {prix} TX par Gen I, {prix2} TX par Gen II.",
+      "posees": "Contre-mesures posées.",
+      "radio": "{n} contre-mesures posées : {lieu}. Le Trésor a payé {tx} TX.",
+      "radio_sans": "{n} contre-mesures posées : {lieu}. Le Trésor est vide : rien n’a été payé."
+    },
     "etal": {
       "titre": "Étal de la station",
       "aide_ferme": "Donne un prix à ce qu’elle a en soute, dans la monnaie de ton choix. La vente ouvre quand elle est déployée. L’Imperium prend {taxe} % sur chaque vente.",
@@ -7669,7 +7781,7 @@
       "barrage_abime": "Endommagé, il tient encore. Sous 50 %, il cède.",
       "barrage_crue": "Il a cédé. Sa crue finit à la saison prochaine, dans {temps}, ou dès qu’il est réparé à 100 %.",
       "barrage_aide": "Quand il cède, son canal et ses rivières débordent : des routes au sol se ferment, d’autres ralentissent, pour les colons comme pour l’Essaim.",
-      "barrage_attaque": "Seuls des colons d’une autre planète peuvent l’attaquer, avec une Charge de brèche.",
+      "barrage_attaque": "Seuls des colons d’une autre planète peuvent le faire céder, avec une Charge de brèche ; les missiles des Raiders l’abîment sans le rompre.",
       "barrage_reparer": "Il ne se répare pas seul : ce sont les plaques des colons qui le remettent en état. La saison suivante, l’État l’a refait.",
       "sert_rien": "La population de la Capitale (bientôt)",
       "effet": "Effet sur la Capitale",
@@ -8179,8 +8291,18 @@
     },
     "lance_missiles": {
       "titre": "Frappes",
-      "charges": "{a} missiles d’assaut et {c} contre-mesures chargés · portée {km} km",
-      "horde": "Contre une horde qui attaque la colonie, les missiles chargés partent d’eux-mêmes au début du combat ; les contre-mesures parent ceux d’en face.",
+      "generation": "Génération des missiles",
+      "charge_n": "{n} chargé",
+      "charges_n": "{n} chargés",
+      "effet_bouclier": "−{pv} PV de bouclier",
+      "arrets": "Face à un système contre-mesure, ce missile est arrêté {liste}.",
+      "arret": "{pct} fois sur 100 par une {gen}",
+      "vide": "Aucun missile chargé.",
+      "charger": "Charger {n} missiles de l’Entrepôt",
+      "charge": "Missiles chargés dans le Lance-missiles.",
+      "requis": "Se charge dans un Lance-missiles, le bâtiment des Raiders.",
+      "portee": "Portée : {km} km.",
+      "horde": "Contre une horde qui attaque la colonie, les missiles chargés partent d’eux-mêmes au début du combat, toutes générations confondues.",
       "aucune": "Aucune couvée debout sur la planète.",
       "ou": "Couvée à {km} km, {vers}",
       "directions": ["à l’est", "au sud-est", "au sud", "au sud-ouest", "à l’ouest", "au nord-ouest", "au nord", "au nord-est"],
@@ -8331,6 +8453,10 @@
       "pillard": "{nom} arrive sur ta base pour la raider : arrivée dans {temps}. Une flotte armée peut lui couper la route.",
       "pillard_charge": "{nom} repart avec ton minerai : à l’abri dans {temps}. Une flotte armée peut encore lui couper la route.",
       "voir_pillard": "Voir le pillard",
+      "support_pillard": "{nom} file raider {cible} : arrivée dans {temps}. Ta ligue paie chaque point d’état que tu lui ôtes.",
+      "support_charge": "{nom} repart chargé de {cible} : à l’abri dans {temps}. Coupe-lui la route, sa marchandise est à toi.",
+      "appel": "La Capitale t’appelle : une horde atteint le bastion {nom} ({pct} % d’état) dans {temps}.",
+      "voir_bastion": "Voir le bastion",
       "remorquer": "Remorquer · {tx} TX",
       "voir_flotte": "Voir la flotte",
       "enlisee": "{nom} est enlisée ({lieu}) : la mer la libère dans {temps}. Tu peux attendre, ou la faire remorquer jusqu’à la base.",
@@ -8532,7 +8658,7 @@
       "repousse_essaimage": "quand un essaimage l’aura refondée",
       "abimes": "Véhicules abîmés : {points} points de dégâts.",
       "reparer": "Réparer les véhicules · {tx} TX",
-      "reparer_base": "Ils se réparent à la base.",
+      "reparer_base": "Ils se réparent à la base, ou sur place par un Logistic.",
       "repares": "Véhicules réparés.",
       "revoir": "Revoir le dernier combat",
       "titre_replay": "Contre l’Essaim",
@@ -8600,7 +8726,6 @@
         "repoussee_k": "Horde repoussée",
         "repoussee_h": "Défense tenue",
         "repoussee": "Les tourelles du Périmètre ont arrêté la horde. Dégâts généraux de la base : +{pct} %.",
-        "prime": "La Capitale paie tes préparatifs : {tx} TX.",
         "passee_k": "La horde a atteint la base",
         "passee_h": "L’Essaim passe",
         "passee": "Dégâts généraux de la base : +{pct} % (Repair, à la Métropole, ou l’équipe de maintenance les réparent). Plus de tourelles au Périmètre arrêtent mieux les hordes."
@@ -9121,6 +9246,8 @@
       "securisee": "Base sécurisée",
       "securisee_d": "Tombée à 0 % : les forces de sécurité la protègent {duree}.",
       "prime_touchee": "Prime touchée",
+      "prime_ligue": "Prime de la ligue Support",
+      "prime_ligue_d": "Payée au point d’état ôté à {pillard}.",
       "prime_touchee_d": "{cible} était recherché par ta planète.",
       "recherche": "Avis de recherche",
       "recherche_d": "Ta planète met une prime sur la tête de {attaquant}.",
@@ -9159,7 +9286,7 @@
       "ligne_ruche": "{date} · {flotte} contre la ruche en {lieu} · Teide · combat au sol",
       "ligne_horde": "{date} · {flotte} contre une horde en marche en {lieu} · combat en route",
       "ligne_vague": "{date} · une horde de l’Essaim (ruche de niveau {n}) contre {base} · {planete} · combat au sol",
-      "ligne_nid": "{date} · nid réveillé pour {bastion} contre {base} · {planete}",
+      "ligne_nid": "{date} · nid réveillé contre {base} · {planete}",
       "victoire": "Victoire",
       "defaite": "Défaite",
       "repli": "Repli",
@@ -9248,7 +9375,8 @@
         "interception": "pillard arrêté",
         "ravitaillement": "bastion ravitaillé",
         "soutien": "bastion soutenu au combat",
-        "appeau": "bastion soulagé"
+        "appeau": "bastion soulagé",
+        "toxine": "horde réveillée, puis repoussée"
       },
       "commandes_source": "Capitale",
       "commandes_publiees": "La Capitale de {planete} publie la commande du jour, payée 2 à 3 fois le prix de Sellr, jusqu’à demain midi.",
@@ -9263,6 +9391,23 @@
       "reinstallee": "Pendant ton absence, ta colonie abandonnée a été détruite. Te revoilà : elle est réinstallée à la place que tu as choisie, réparée, avec tout ce qu’elle avait, sauf ce qui a été pillé.",
       "raid_subi_pille": "{attaquant} a raidé la base : état {pct} %, {kg} de minerai pillés.",
       "raid_mene": "{nom} a raidé {cible} : rien pillé, la colonie reste au-dessus du seuil.",
+      "missiles": "Lance-missiles",
+      "contremesures_a_sec": "Ton système contre-mesure est à sec : ravitaille-le.",
+      "frappe_bouclier": "Salve sur {cible} : {n} missiles{gen} tirés, {i} interceptés, bouclier −{pv} PV.",
+      "frappe_structure": "Salve sur {cible} : {n} missiles{gen} tirés, {i} interceptés, état −{pct} % (reste {etat} %).",
+      "frappe_renforts": "Salve sur les renforts de {cible} : {n} missiles{gen} tirés, {i} interceptés, −{pct} % d’état en tout.",
+      "frappe_subie_bouclier": "{attaquant} a tiré {n} missiles{gen} sur ta base : {i} interceptés, bouclier −{pv} PV.",
+      "frappe_subie_renforts": "{attaquant} a tiré {n} missiles{gen} sur les flottes qui te couvrent : {i} interceptés, −{pct} % d’état en tout.",
+      "frappe_chez_allie": "{attaquant} a tiré {n} missiles{gen} sur {base}, que ta flotte couvre : {i} interceptés, bouclier −{pv} PV.",
+      "frappe_flotte": "{attaquant} a tiré {n} missiles{gen} sur les flottes qui couvrent {base} : {i} interceptés, −{pct} % d’état en tout.",
+      "prime_defense": "Ta ligue te verse {tx} TX : ta flotte en renfort à {base} a ôté {pct} points d’état à {pillard}.",
+      "source_soutien": "Capitale",
+      "prime_bastion": "La Capitale te verse {tx} TX pour ton soutien : {bastion}.",
+      "prime_bastion_soin": "La Capitale te verse {tx} TX pour ton soutien : {bastion}, dont {soin} TX de réparations.",
+      "source_depannage": "Dépannage",
+      "depannage_mene": "{nom} a dépanné la flotte de {base} : {quoi}. Tu reçois {tx} TX.",
+      "depannage_recu": "{logistic} a dépanné {nom} : {quoi}. Tu paies {tx} TX.",
+      "mine_pillee": "{nom} repart de la mine avec {kg} : {objet}.",
       "train_pille": "{nom} a pillé le train de {logistic} : {kg} dans la soute.",
       "colis_depose": "{nom} a déposé ton colis à {gare}.",
       "colis_perdu": "{nom} est tombée en route : le colis qu’elle portait est perdu.",
@@ -9367,8 +9512,9 @@
       "vague_corrompus": "La base est tombée, l’Essaim a infesté : {noms}. Ordre des Bénédictrices : « Nous viendrons vous rechercher, mes sœurs. »",
       "vague_arretee": "La ruche est tombée : sa horde n’aura pas lieu.",
       "nid": "Capitale",
-      "nid_repousse": "Nid réveillé, horde repoussée : {bastion} respire. +{tx} TX.",
-      "nid_passe": "Nid réveillé, la horde est passée, mais {bastion} respire. +{tx} TX.",
+      "nid_repousse": "{etape} : horde repoussée.{bastion}",
+      "nid_passe": "{etape} : la horde est passée, la dose est à refaire.{bastion}",
+      "nid_souffle": " {bastion} souffle un peu.",
       "interception": "Interceptée à l’approche de {ville} : soute perdue, retour à la base."
     }
   },

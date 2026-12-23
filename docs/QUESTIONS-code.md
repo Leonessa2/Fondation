@@ -48,7 +48,7 @@ Lesquels garder ou changer ?
 
 **Q-K342 · 23/12 · Les fenêtres de saut court (D1563).** Provisoire : une fenêtre de 3 à 4 h par jour vers chaque planète, un saut de 30 minutes environ au plus près, 2 à 3 h au plus loin. Est-ce le bon rythme pour le pillage, ou faut-il des fenêtres plus courtes ou plus nombreuses ?
 
-**Q-K343 · 23/12 · Les préparatifs de la première horde.** Les trois rapportent chacun 250 TX et coûtent moins : on les prend toujours tous, ce n'est pas un choix. Proposition : n'en laisser choisir que **deux sur trois**, avec la même prime. Rien n'est changé en attendant.
+**Q-K343 · RÉPONDU le 23/12 : « il ne faut pas payer le joueur ». Une quête à la place : la toxine portée au nid (D1588).** *Question d'origine : Les préparatifs de la première horde rapportent chacun 250 TX et coûtent moins : on les prend toujours tous, ce n'est pas un choix. Proposition : n'en laisser choisir que deux sur trois, avec la même prime.*
 
 **Q-K344 · RÉPONDU le 23/12 : « ok ». La saison et le jour seulement (D1584).** *Question d'origine : Elle court treize fois plus vite que les « min » et les « /h » du jeu (7 jours réels = 90 jours de jeu, D831) : deux joueurs neufs y ont vu une erreur. Proposition : n'écrire que la saison et le jour (« Printemps, J89 »). Rien n'est changé en attendant.*
 
@@ -57,3 +57,9 @@ Lesquels garder ou changer ?
 **Q-K346 · RÉPONDU le 23/12 : « non ». Aucun avantage de jeu par planète ; ne pas le reproposer.** *Question d'origine : Le choix est définitif, mais Teide, Aliare et Celean ne diffèrent que par leur carte et leur minerai exotique. Leur donner à chacune un petit avantage de jeu, écrit au largage ? Proposition : oui, un seul par planète, léger, trouvé avec Preda.*
 
 **Q-K347 · RÉPONDU le 23/12 : « Enceinte ouverte ».** Le bouclier du Superviseur. *Question d'origine : deux essais montrés à Preda (D1710) : (1) une paroi collée à la silhouette, socle et tour ; (2) une enceinte autour du socle, ouverte en haut, la tour dépasse. Proposition : l'essai 2, déjà en place (la tour reste visible, l'essai 1 garde une allure de cloche).*
+
+**Q-K348 · 23/12 · Ce que rapporte une étape de la toxine (D1588).** Rien n'est payé : chaque étape ne donne que de la réputation (15, 30, 60) et la suite de la quête. Suffit-il de la réputation, ou la couvée mère doit-elle laisser un trophée (un objet, un titre, une médaille), jamais des TX ? Proposition : un seul trophée, à la couvée mère. Rien n'est ajouté en attendant.
+
+**Q-K350 · 23/12 · Les chiffres des métiers (D1801 à D1821).** Tous dans `donnees/metiers.toml`, et pour les missiles et les contre-mesures dans `production.toml` et `flottes.toml`. Ils reviennent à Claude, mesurés au banc `banc_raider` ; à revoir quand de vrais joueurs auront joué ces ligues.
+
+**Q-K351 · 23/12 · Une opération commune et des quêtes de ligue.** Le premier plan proposait une opération de la semaine jouée ensemble par le Raider, le Support et le Logistic, et des quêtes propres à chaque ligue. La réponse de Preda du 23/12 n'en parle pas. Proposition : attendre que les trois métiers aient été joués, puis en reparler. Rien n'est codé.

@@ -12,6 +12,7 @@ import type { ReglesFonderie } from "./ReglesFonderie";
 import type { ReglesForeuse } from "./ReglesForeuse";
 import type { ReglesFusionneur } from "./ReglesFusionneur";
 import type { ReglesModulesLigne } from "./ReglesModulesLigne";
+import type { ReglesNiveaux } from "./ReglesNiveaux";
 import type { ReglesPerimetre } from "./ReglesPerimetre";
 import type { ReglesRaffinerie } from "./ReglesRaffinerie";
 import type { ReglesRecycleur } from "./ReglesRecycleur";
@@ -20,7 +21,11 @@ import type { ReglesSpatioport } from "./ReglesSpatioport";
 /**
  * Contenu de `donnees/production.toml` (BIBLE §5.4.3).
  */
-export type FichierProduction = { entrepot: ReglesEntrepot, commandement: ReglesCommandement, spatioport: ReglesSpatioport, foreuse: ReglesForeuse, perimetre: ReglesPerimetre, raffinerie: ReglesRaffinerie, fonderie: ReglesFonderie, faconneuse: ReglesFaconneuse, 
+export type FichierProduction = { 
+/**
+ * D1590 : ce que chaque niveau ajoute au débit d'une machine de la base.
+ */
+niveaux: ReglesNiveaux, entrepot: ReglesEntrepot, commandement: ReglesCommandement, spatioport: ReglesSpatioport, foreuse: ReglesForeuse, perimetre: ReglesPerimetre, raffinerie: ReglesRaffinerie, fonderie: ReglesFonderie, faconneuse: ReglesFaconneuse, 
 /**
  * D1149 : l'Assembleuse et ses recettes.
  */

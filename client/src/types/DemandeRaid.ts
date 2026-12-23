@@ -7,4 +7,8 @@ export type DemandeRaid = { flotte: number,
 /**
  * Le nom de la base visée.
  */
-base: string, };
+base: string, 
+/**
+ * D1803 : par la route discrète (les Raiders).
+ */
+discrete?: boolean, };

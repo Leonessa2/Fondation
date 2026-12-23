@@ -29,7 +29,7 @@
       {/if}
     </header>
     <ul>
-      {#each liste as c (c.instant)}
+      {#each liste as c, i (`${c.instant}-${i}`)}
         {@const fin = issue(c)}
         {@const recu = gains(vue, c)}
         <li class={fin.ton} class:ici={c.instant === ouvert}>

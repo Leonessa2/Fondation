@@ -15,6 +15,7 @@
   import { nouveaux } from '../lib/rapports.svelte';
   import { suivreReglages } from '../lib/reglages-compte.svelte';
   import { ecouter, messagesNonLus } from '../lib/radio.svelte';
+  import { suivreAppels } from '../lib/depannages.svelte';
   import { suivreMenaces } from '../lib/menaces.svelte';
   import { nombre, remplir } from '../lib/format';
   import { lirePaniers, lot, viderLot } from '../lib/ventes.svelte';
@@ -79,6 +80,7 @@
   import { deplierBarres, tasser } from '../lib/tasser.svelte';
   import Alerte from './jeu/Alerte.svelte';
   import { preparerCarte } from '../lib/images-carte';
+  import { cleToxine, doseAuNid, lireToxine } from '../lib/toxine.svelte';
 
   let { moi, lieu: demande }: { moi: Moi; lieu: Lieu } = $props();
 
@@ -220,6 +222,12 @@
   $effect(() => {
     const sujet = sujetDe(lieu);
     if (sujet !== null) ui.sujet = sujet;
+  });
+
+  // D1588 : une flotte attend au nid, sa toxine à bord : ce qui en sortira se lit partout où le geste est proposé.
+  const auNid = $derived(jeu.vue?.etat.flottes.some((f) => doseAuNid(jeu.vue!, f)) ? cleToxine(jeu.vue) : '');
+  $effect(() => {
+    if (auNid !== '') void lireToxine();
   });
 
   // Ouvrir la page que l'IA vient de montrer fait avancer la prise en main.
@@ -445,6 +453,11 @@
   });
   $effect(() => {
     if (citoyen) return suivreMenaces();
+  });
+  // D1814 : les flottes qui appellent un Logistic.
+  const logistic = $derived(citoyen && jeu.vue?.etat.ligue === 'logistic');
+  $effect(() => {
+    if (logistic) return suivreAppels();
   });
   // D1432 : le bouton touché montre qu'il travaille.
   let touche: Element | null = null;

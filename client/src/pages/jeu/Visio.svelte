@@ -824,10 +824,13 @@
               <dd>{remplir(a.charbon_kg, { n: nombre(mission.charbon_kg) })}</dd>
             </div>
           {/if}
-          <div class="total">
-            <dt>{a.prime}</dt>
-            <dd>{nombre(mission.prime_tx)} {monnaie.sigle}</dd>
-          </div>
+          <!-- D1588 : la quête de la toxine ne paie rien. -->
+          {#if mission.prime_tx > 0}
+            <div class="total">
+              <dt>{a.prime}</dt>
+              <dd>{nombre(mission.prime_tx)} {monnaie.sigle}</dd>
+            </div>
+          {/if}
         </dl>
         {#if !verrou}
           <div class="boutons">
@@ -1043,7 +1046,7 @@
                       onclick={() => {
                         aller(s.vers!);
                         // Changer de page ferme la fiche ouverte (Jeu.svelte) : on l'ouvre juste après.
-                        void tick().then(() => (ui.lieuCarte = s.lieu!));
+                        void tick().then(() => (ui.ouvrirLieu = s.lieu!));
                       }}
                     >
                       {s.libelle}

@@ -35,8 +35,7 @@
 
   const b = $derived(vue.bilan);
   const etat = $derived(b.etat_base_pct);
-  // D1510 : la première horde a son panneau juste au-dessus (Horde.svelte) : elle ne se redit pas ici.
-  const aFaire = $derived(alertes(vue).filter((a) => a.cle !== 'vague' || !vue.etat.vague?.premiere || vue.etat.tutoriel < TUTO.LIBRE));
+  const aFaire = $derived(alertes(vue));
   /** D1543 : la base est à l'arrêt ou presque : ce qui la relance passe avant la victoire et les nouvelles de la nuit. */
   const presse = $derived(vue.etat.tutoriel >= TUTO.LIBRE && (b.alimentation < 0.5 || b.entrepot_bloque));
   // D1429 : « Pendant ton absence », en tête de l'avant-poste ; six lignes, le reste dans l'Historique.

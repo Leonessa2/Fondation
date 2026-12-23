@@ -581,27 +581,14 @@ pub fn tracer(
 }
 
 /// Où en est une horde partie à `depart` sur ce chemin, à `instant`.
-pub fn point_atteint(
-    d: &Donnees,
-    chemin: &Chemin,
-    aerienne: bool,
-    depart: i64,
-    instant: i64,
-) -> Point {
-    let v = vitesse_u_h(d, aerienne);
-    let fait = ((instant - depart).max(0) as f64 / 3600.0 * v).min(trajets::longueur(chemin));
-    trajets::point_a(chemin, fait)
+pub fn point_atteint(chemin: &Chemin, (depart, arrivee): (i64, i64), instant: i64) -> Point {
+    trajets::point_a(chemin, parcouru(chemin, (depart, arrivee), instant))
 }
 
-/// Sa vitesse, au sol ou par les airs (u par heure).
-fn vitesse_u_h(d: &Donnees, aerienne: bool) -> f64 {
-    let r = regles(d);
-    let v = if aerienne {
-        r.vitesse_air_u_h
-    } else {
-        r.vitesse_sol_u_h
-    };
-    v.max(1e-6)
+/// Ce qu'elle a parcouru : elle va d'un pas égal de son départ à son arrivée (D1588 : une horde réveillée par la toxine court).
+fn parcouru(chemin: &Chemin, (depart, arrivee): (i64, i64), instant: i64) -> f64 {
+    let part = (instant - depart) as f64 / (arrivee - depart).max(1) as f64;
+    trajets::longueur(chemin) * part.clamp(0.0, 1.0)
 }
 
 /// D1554 : une horde ne marche plus sur un bastion qui vient de tomber, ou qui a quitté le service (un repli rendu à la
@@ -624,16 +611,16 @@ pub fn retracer(
     ruptures: &[crate::marees::Rupture],
     chemin: &Chemin,
     aerienne: bool,
-    depart: i64,
+    (depart, arrivee): (i64, i64),
     instant: i64,
     vers: Point,
 ) -> Option<(Chemin, i64)> {
-    let v = vitesse_u_h(d, aerienne);
-    let fait = ((instant - depart).max(0) as f64 / 3600.0 * v).min(trajets::longueur(chemin));
-    let ici = point_atteint(d, chemin, aerienne, depart, instant);
+    let fait = parcouru(chemin, (depart, arrivee), instant);
+    let ici = trajets::point_a(chemin, fait);
     let (suite, _) = tracer(d, ruptures, ici, vers, aerienne, instant)?;
     let tout = crate::flottes::raccorder(chemin, fait, suite);
-    let arrivee = depart + (trajets::longueur(&tout) / v * 3600.0).round() as i64;
+    let par_u = (arrivee - depart).max(1) as f64 / trajets::longueur(chemin).max(1e-6);
+    let arrivee = depart + (trajets::longueur(&tout) * par_u).round() as i64;
     Some((tout, arrivee))
 }
 
@@ -1086,7 +1073,8 @@ mod tests {
         let vers = d.carte.bastions[0].point;
         let (chemin, arrivee) = tracer(d, &[], de, vers, false, 10_000).unwrap();
         let instant = 10_000 + (arrivee - 10_000) / 2;
-        let (nouveau, fin) = retracer(d, &[], &chemin, false, 10_000, instant, vers).unwrap();
+        let (nouveau, fin) =
+            retracer(d, &[], &chemin, false, (10_000, arrivee), instant, vers).unwrap();
         let v = regles(d).vitesse_sol_u_h;
         let fait = (instant - 10_000) as f64 / 3600.0 * v;
         let (a, b) = (

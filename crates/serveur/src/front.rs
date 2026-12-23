@@ -988,6 +988,7 @@ pub(crate) async fn synchroniser(
                     )
                     .await?;
                     cible.soutiens = postes.iter().map(|p| p.copie.clone()).collect();
+                    let avant_combat = b.clone();
                     let (degats, blessures, survivantes) = moteur::hordes::combat_bastion(
                         d,
                         r.bastion(rang),
@@ -1011,6 +1012,17 @@ pub(crate) async fn synchroniser(
                     );
                     // D1174 (Q-K209) : chaque flotte en soutien du bastion attaqué gagne de la réputation.
                     crate::soutiens::recompenser(base, &mut autres, &postes, arrivee);
+                    // D1813 : et la Capitale paie les Supports.
+                    crate::metiers::payer_soutiens(
+                        d,
+                        r.bastion(rang),
+                        base,
+                        &mut autres,
+                        &postes,
+                        (&avant_combat, &unites, &cible),
+                        ((degats, survivantes), &blessures),
+                        (&nom, arrivee),
+                    );
                     debout = survivantes as f64;
                     degats
                 }

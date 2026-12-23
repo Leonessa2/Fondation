@@ -11,7 +11,7 @@ import type { VueBase } from '../types/VueBase';
 import { nomObjet, plansMontage, programmesBras } from './base.svelte';
 import { cheminBatiment, CHEMIN_METROPOLE } from './ecrans';
 import { monnaie } from './monnaie.svelte';
-import { enParallele, ligneEnMarche, ligneSauvee, nbLignesFaconneuse, piecesParCoulee, PREFIXE, tempsCoulee } from './faconneuse';
+import { enParallele, facteurNiveau, ligneEnMarche, ligneSauvee, nbLignesFaconneuse, piecesParCoulee, PREFIXE, tempsCoulee } from './faconneuse';
 
 export type Atelier = 'faconneuse' | 'assembleuse' | 'constructeur';
 /** Les bâtiments qui ont une file de commandes et des consignes (D1607, D1610, D1611). */
@@ -179,7 +179,7 @@ export function dureeUsine(c: Donnees, vue: VueBase, recette: string): number {
   const lot = dureeLot(c, vue, 'constructeur', r as Fiche);
   if (lot !== null) return (lot / partMontage(vue, 'constructeur', recette)) * 3600;
   const p = c.production.constructeur;
-  return ((r.duree ?? 1) / (p.base_par_h * (1 + p.par_niveau * ((vue.etat.batiments.constructeur?.niveau ?? 1) - 1)))) * 3600;
+  return ((r.duree ?? 1) / (p.base_par_h * facteurNiveau(c, p.par_niveau, Math.max(1, vue.etat.batiments.constructeur?.niveau ?? 1)))) * 3600;
 }
 
 /** Le meilleur rachat d'un objet en Métropole, en TX (0 : personne n'en veut). */

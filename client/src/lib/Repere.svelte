@@ -50,7 +50,7 @@
     /** D847 : une structure d'État prise par l'Essaim (la planète d'où il vient) : un anneau à ses couleurs. */
     prise?: string | null;
     /** D989 : l'Iris ou une mine industrielle de la Capitale. */
-    infra?: '' | 'iris' | 'mine' | 'ferme' | 'barrage' | 'station';
+    infra?: '' | 'iris' | 'mine' | 'ferme' | 'barrage' | 'plateforme' | 'station';
     /** D1556 : la sorte d'une infrastructure de l'État, pour son symbole (mine, raffinerie, usine de munitions…). */
     sorte?: string;
     /** D1165 : une infrastructure de l'État abîmée (son liseré passe au rouge). */
@@ -128,6 +128,15 @@
     </svg>
     <svg width={taille * 0.62} height={taille * 0.62} viewBox="0 0 24 24" class="dessus" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 21v-9 M12 12C12 7 8.5 4.5 4 4.5 4 9 7 12 12 12z M12 14.5c0-4 3-6.5 8-6.5 0 4-3 6.5-8 6.5z M7 21h10" />
+    </svg>
+  {:else if infra === 'plateforme'}
+    <!-- D1812 : une plateforme de surveillance du joueur : un radar, au liseré cyan de ce qui est à lui. -->
+    <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre fond">
+      <circle cx="12" cy="12" r="10.6" fill="#0b0f16" stroke="#43d1ff" stroke-width="1.8" />
+    </svg>
+    <svg width={taille * 0.66} height={taille * 0.66} viewBox="0 0 24 24" class="dessus" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 13.500v7 M8.500 20.500h7 M8 9.500a5 5 0 0 0 0 6 M16 9.500a5 5 0 0 1 0 6 M5 6.500a9.500 9.500 0 0 0 0 12 M19 6.500a9.500 9.500 0 0 1 0 12" />
+      <circle cx="12" cy="12.500" r="1.600" fill="#fff" />
     </svg>
   {:else if infra === 'barrage'}
     <!-- D1458, D1556 (Preda, 23/12 : « le barrage doit avoir une forme hexagonale ») : hexagone noir à liseré blanc (rouge

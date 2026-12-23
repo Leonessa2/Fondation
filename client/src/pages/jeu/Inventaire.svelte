@@ -62,7 +62,9 @@
     // D1433 : la Cuisine puise ses denrées dans l'Entrepôt.
     if (objet !== undefined && batiment === 'cuisine') return accepte(catalogue, 'cuisine', objet);
     // D1435 : au Périmètre, les tourelles et leurs munitions.
-    if (objet !== undefined && batiment === 'perimetre' && !debut && accepte(catalogue, 'perimetre', objet)) return true;
+    if (objet !== undefined && batiment === 'perimetre' && !debut && (accepte(catalogue, 'perimetre', objet) || objet.startsWith('contremesure_'))) return true;
+    // D1816 : au Lance-missiles, les missiles d'assaut.
+    if (objet !== undefined && batiment === 'lance_missiles') return objet.startsWith('missile_assaut_');
     return batiment !== null && destination(categorie) === batiment;
   }
   // La barre du bas ne propose que ce qui sert dans le bâtiment ouvert (D524) ; sur le résumé de

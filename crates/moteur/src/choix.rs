@@ -156,7 +156,10 @@ mod tests {
         }
         // D1557 : retapée, l'Excavation fait creuser son robot plus vite.
         let foreuse = &d.production.foreuse;
-        assert!(foreuse.facteur_niveau(1) > foreuse.facteur_niveau(0));
+        assert!(
+            foreuse.facteur_niveau(&d.production.niveaux, 1)
+                > foreuse.facteur_niveau(&d.production.niveaux, 0)
+        );
         let (mut etat, t) = sortie(1);
         assert_eq!(etat.quais(d), 2);
         assert!(etat.stock("robx_1") >= 1.0);

@@ -16,6 +16,7 @@
   import { SIGNES } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
+  import { aCharger, chargerMagasin, magasin, placesMagasin, total } from '../../lib/missiles';
   import { effetModuleTir, generationTourelle } from '../../lib/tourelles';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -40,6 +41,17 @@
   const pv = $derived(Math.min(pvMax, vue.etat.bouclier_pv ?? 0));
   /** Allumer le bouclier ferait dépasser ce que la Centrale fournit. */
   const tropMw = $derived(!allume && tropDeCourant(vue, mwDome));
+  // D1817 (Preda, 23/12) : le système contre-mesure, présenté comme le bouclier ; il part de lui-même sur les missiles des Raiders.
+  const contre = $derived(magasin(jeu.catalogue!, vue));
+  const chargees = $derived(total(contre));
+  const placesContre = $derived(placesMagasin(jeu.catalogue!, vue));
+  const recharge = $derived(aCharger(jeu.catalogue!, vue));
+  const arme = $derived(!(vue.etat.contremesures_coupees ?? false));
+  const pctContre = $derived(Math.min(100, (chargees / Math.max(1, placesContre)) * 100));
+  const interception = jeu.catalogue!.flottes.combat.missiles;
+  function basculerContre() {
+    void agir({ type: 'armer_contremesures', actif: !arme }, arme ? t.contre_desarme : t.contre_arme);
+  }
   function basculerBouclier() {
     void agir({ type: 'bouclier', actif: !allume }, allume ? t.bouclier_eteint : t.bouclier_allume);
   }
@@ -122,6 +134,51 @@
         </li>
       {/each}
     </ul>
+    {/if}
+  </Panneau>
+
+  <Panneau
+    titre={t.contre}
+    badge={!arme ? t.contre_coupe : chargees > 0 ? t.contre_pret : t.contre_vide}
+    ton={!arme ? 'neutre' : chargees > 0 ? 'vert' : 'orange'}
+    aide={t.contre_aide}
+  >
+    <div class="bouclier" class:allume={arme && chargees > 0}>
+      <button class="interrupteur-btn" aria-pressed={arme} disabled={jeu.occupe} onclick={basculerContre}>
+        <span class="interrupteur"><span></span></span>
+        <b>{arme ? t.contre_desarmer : t.contre_armer}</b>
+      </button>
+      <div class="conso">
+        <span class="gros">{mw(regles.contremesures.mw)}</span>
+        <span class="k">{t.contre_conso}</span>
+      </div>
+      {#if recharge.length > 0}
+        <button class="btn ravitailler" class:plein={chargees === 0} disabled={jeu.occupe} onclick={() => void agir(chargerMagasin(recharge), t.contre_charge)}>{remplir(t.contre_ravitailler, { n: total(recharge) })}</button>
+      {/if}
+      <div class="charge">
+        <span class="k">{t.contre_magasin}</span>
+        <span class="jauge"><span style:width="{pctContre}%"></span></span>
+        <span class="mono">{nombre(pctContre)} %</span>
+      </div>
+      <p class="effet">{remplir(t.contre_effet, { places: placesContre, pct: nombre(interception.interception_pct), ecart: nombre(interception.ecart_pct) })}</p>
+      {#if chargees === 0 && recharge.length === 0}<p class="wa">{t.contre_sans_stock}</p>{/if}
+    </div>
+    <!-- Les missiles chargés, par génération ; un clic ouvre leur fiche (D575 : retirer depuis la fiche). -->
+    {#if chargees > 0}
+      <ul class="generateurs" aria-label={t.contre_magasin}>
+        {#each contre.filter((x) => x.n > 0) as x (x.objet)}
+          {@const choisie = estSelection({ genre: 'contremesure', objet: x.objet })}
+          <li>
+            <button class="place" class:choisie aria-pressed={choisie} title={nomObjet(x.objet)} onclick={() => basculer({ genre: 'contremesure', objet: x.objet })}>
+              <span class="photo">{#if photoObjet(x.objet)}<img src={photoObjet(x.objet)} alt="" />{:else}<Icone trace={SIGNES.hexagone} taille={26} couleur="#43d1ff" />{/if}</span>
+              <span class="nom">
+                <b>{nomObjet(x.objet)}</b>
+                <span class="v">×{x.n}</span>
+              </span>
+            </button>
+          </li>
+        {/each}
+      </ul>
     {/if}
   </Panneau>
 
@@ -293,6 +350,10 @@
     border: 1px solid rgba(120, 190, 255, 0.22);
     background: rgba(4, 10, 22, 0.7);
   }
+  /* Le texte sous la jauge, sur toute la largeur : dans la première colonne, il poussait la consommation sous le bouton. */
+  .bouclier .effet {
+    grid-column: 1 / -1;
+  }
   .bouclier.allume {
     border-color: rgba(95, 224, 160, 0.5);
     background: radial-gradient(ellipse at 20% 0%, rgba(95, 224, 160, 0.12), rgba(4, 10, 22, 0.8) 70%);
@@ -378,6 +439,9 @@
     .bouclier {
       grid-template-columns: minmax(0, 1fr);
     }
+    .ravitailler {
+      justify-self: stretch;
+    }
     .a-part {
       flex-basis: 100%;
       max-width: none;
@@ -385,6 +449,10 @@
       border-left: 0;
       border-top: 1px solid rgba(255, 181, 71, 0.45);
     }
+  }
+  .ravitailler {
+    justify-self: end;
+    min-height: 44px;
   }
   .charge {
     grid-column: 1 / -1;

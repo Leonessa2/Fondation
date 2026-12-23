@@ -6,7 +6,7 @@
   // les coulées et les déchets y vont.
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { resteCommande } from '../../lib/batiments';
-  import { ligneSauvee, nbPostesFonderie, nomPieces } from '../../lib/faconneuse';
+  import { facteurNiveau, ligneSauvee, nbPostesFonderie, nomPieces } from '../../lib/faconneuse';
   import { duree, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -49,6 +49,11 @@
   const machine = $derived(vue.bilan.machines.fonderie);
   /** Le minerai fondu par heure au niveau du bâtiment. */
   const fonteH = $derived(machine?.capacite_h ?? f.base_kg_h);
+  /** D1590 : ce qu'ajoute le prochain niveau (plein, puis réduit). */
+  const gainNiveau = $derived.by(() => {
+    const n = vue.etat.batiments.fonderie?.niveau ?? 1;
+    return facteurNiveau(catalogue, f.par_niveau, n + 1) - facteurNiveau(catalogue, f.par_niveau, n);
+  });
   const tempsCoulee = $derived(fonteH > 0 ? (f.minerai_par_lingot / fonteH) * 3600 : 0);
   const kgCoulee = $derived(catalogue.faconneuse_lignes.cubes_coulee);
   const reste = $derived(resteCommande(vue, 'fonderie'));
@@ -167,7 +172,7 @@
         <dt>{t.temps}</dt>
         <dd>
           <b>{duree(tempsCoulee)}</b>
-          <small>{remplir(t.fonte, { kg: nombre(fonteH), pct: nombre(f.par_niveau * 100) })}</small>
+          <small>{remplir(t.fonte, { kg: nombre(fonteH), pct: nombre(gainNiveau * 100) })}</small>
         </dd>
       </dl>
     </Panneau>
