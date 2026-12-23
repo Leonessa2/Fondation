@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1718.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1719.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -330,8 +330,51 @@ Ancien et nouveau moteur côte à côte, même vue, temps de la seule carte grap
 
 **Qui tire des missiles aujourd'hui** (lu dans `code-raider`) : le Lance-missiles d'une colonie, contre une horde qui l'attaque, contre une couvée, ou contre la colonie d'un autre (D1804). Les véhicules n'en tirent pas : dans le replay, l'assaut dont les véhicules tirent des missiles (scène « Missiles et contre-mesures ») ne vient d'aucune règle actuelle.
 
-**Bâtiments de l'État** (question de Preda, 23/12) : aucune contre-mesure dans les règles, et aucun missile ne peut les viser. Le replay sait les faire riposter, mais depuis leur toit, sans batterie visible. À trancher par Preda.
+**Bâtiments de l'État** (question de Preda, 23/12) : aucune contre-mesure dans les règles, et aucun missile ne peut les viser. Le replay sait les faire riposter, mais depuis leur toit, sans batterie visible. **Tranché le 23/12 : voir D1718.**
 
 **Reste** : brancher `contremesures` quand les règles seront réunies ; essai sur un vrai petit PC et un vrai téléphone.
+
+**État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
+
+## D1718 — Replay 3D : contre-mesures sur les ouvrages de l'État, tir selon le type d'attaque (23/12/2026)
+
+**Demandes de Preda** (23/12) :
+1. « "en donner aux bastions, aux Superviseurs, à la Métropole et à la Capitale, et laisser les mines, raffineries, usines, résidences et barrages sans protection. Les Raiders auraient ainsi des cibles faciles et des cibles difficiles." ok »
+2. Puis : « le barrage pourra aussi avoir des contre mesur » (corrige la première pour le barrage).
+3. « pas besoin de design different pour des gen differente (meme modele de tourelle pour toute gens, seul type d'attaque qui varie) »
+
+Remplace, dans D1717, le paragraphe « Bâtiments de l'État » (« À trancher par Preda »).
+
+**Qui a des contre-mesures**
+
+| Ouvrage | Batteries | Où |
+|---|---|---|
+| Colonie (D1717) | 6 | sur le mur du Périmètre |
+| Bastion | 3 | sur les courtines, à la place de trois petites tourelles |
+| Superviseur | 6 | derrière le parapet, entre les tourelles |
+| Métropole | 6 | sur les contreforts du rempart |
+| Capitale | 6 | au pied du deuxième gradin, de part et d'autre de la voie d'honneur |
+| Barrage | 2 | aux deux bouts de la crête, loin du pan qui saute |
+
+Mines, raffineries, usines, résidences : aucune, tout passe. L'Arsenal et le Repaire du marché noir n'ont pas été cités : aucune non plus (PROVISOIRE).
+
+**Dans le replay**
+- Même batterie que celle de la colonie, à l'échelle de chaque ouvrage ; un socle la porte là où le sol n'est pas plat (Métropole, Capitale). Même déroulé : elle se redresse à l'alerte, se tourne vers les missiles, tire, et une batterie vide passe la main.
+- Une salve seule, sans assaut, marche aussi contre ces ouvrages. Nouvelle scène d'essai : « Salve sur un bastion ».
+- Sans contre-mesures, l'ouvrage garde toutes ses tourelles et son combat ne change pas.
+
+**Tourelles : un seul modèle, un tir par type d'attaque**
+- Le modèle était déjà le même pour toutes les générations ; il le reste, comme pour les missiles et les batteries. Ce qui manquait : toutes tiraient le même obus.
+- Normale : rafale de mitrailleuse ; Perçante : laser rouge, fin et bref ; Siège : l'obus d'avant ; Magique (UV) : rayon violet, plus long ; Chaos : trois bolides de feu ; Héros : un seul gros trait doré.
+- Une tourelle dont le type est connu ne tire plus à travers sa colonie : une autre, qui voit la cible, tire à sa place.
+
+**Pour brancher les règles** (autre conversation) :
+- `contremesures: true` vaut maintenant aussi avec `structure` = `fort`, `superviseur`, `metropole`, `capitale` ou `barrage`.
+- Chaque tourelle (`{ camp: 'D', type: 'tour' }`) accepte `attaque` : `normale`, `percante`, `siege`, `magique`, `chaos`, `heros`. Sans lui, l'obus. **Le rapport de combat ne garde aujourd'hui que le nombre de tourelles** (`defense.tourelles`, `raid.tourelles`), pas leurs types : tant que les règles ne les donnent pas, le jeu montre l'obus pour toutes.
+- Manquent aussi : qu'une salve puisse viser un ouvrage de l'État (`CibleFrappe` ne connaît que les colonies), et une réserve de contre-mesures pour ces ouvrages, que quelqu'un doit remplir.
+
+**Contrôles** : « Essaim contre ta base » et « Bastion », sans contre-mesures ni type, identiques à avant octet pour octet ; 15 combats joués en entier sans erreur (dont 9 écrits exprès ; 2 vues vides et 3 plans sans leur sujet, défauts déjà connus) ; personne dans les murs (salve sur un bastion, assauts d'un Superviseur et d'une Métropole) ; décor gardé en mémoire : 0,27 % de pixels différents au pire ; pas de ralentissement mesuré sur la Capitale ; vu en 1366 × 768, 1024 × 768 (dont qualité basse) et 390 × 844, par les données telles que le jeu les envoie.
+
+**Reste** : les règles ci-dessus ; essai sur un vrai petit PC et un vrai téléphone ; construction complète du client à refaire avant un envoi.
 
 **État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
