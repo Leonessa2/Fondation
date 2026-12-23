@@ -2364,7 +2364,7 @@
       "ameliore": "{nom} : niveau {n}.",
       "retirer": "Retirer vers l’Entrepôt",
       "retire": "{nom} : en réserve.",
-      "monte": "{nom} : monté.",
+      "monte": "{nom} : en place sur le mécha.",
       "reserve": "En réserve",
       "reserve_vide": "Rien en réserve pour cet emplacement.",
       "descente": "Aux commandes du mécha",
