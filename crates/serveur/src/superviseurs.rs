@@ -82,7 +82,7 @@ pub(crate) async fn coups(
 ) -> Resultat<Vec<Vec<Coup>>> {
     let n = moteur::superviseurs::structures(donnees_de(planete)).len();
     let lignes: Vec<(i32, i64, f64)> = sqlx::query_as(
-        "select superviseur, extract(epoch from arrivee_le)::bigint, degats from sabotages \
+        "select superviseur, floor(extract(epoch from arrivee_le))::bigint, degats from sabotages \
          where planete = $1 and superviseur >= 0 and arrivee_le > now() - interval '90 days'",
     )
     .bind(planete)
@@ -673,7 +673,7 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
     );
     let dus: Vec<Du> = sqlx::query_as(
         "select s.id, s.attaquant, s.flotte, s.planete, s.superviseur, s.arrivee, \
-                extract(epoch from s.arrivee_le)::bigint, s.bastion, s.soutiens::text, s.infrastructure, \
+                floor(extract(epoch from s.arrivee_le))::bigint, s.bastion, s.soutiens::text, s.infrastructure, \
                 s.contremesures::text \
          from sabotages s join bases b on b.id = s.attaquant \
          where b.compte_id = $1 and not s.resolu and s.arrivee_le <= now() \
