@@ -185,6 +185,10 @@ pub struct DemandeFrappe {
     /// Le nom de la base visée.
     pub base: String,
     pub sur: CibleFrappe,
+    /// D1816 : la génération des missiles ; aucune : la plus haute chargée.
+    #[serde(default)]
+    #[ts(optional)]
+    pub generation: Option<u8>,
 }
 
 /// La base du Raider après sa salve, et ce qu'elle a fait.
@@ -282,17 +286,21 @@ pub async fn frapper(
             &mut visee,
             &mut renforts,
             demande.sur,
+            demande.generation,
             instant,
         )
         .map_err(regle)?
     };
     use moteur::journal::{noter, Evenement};
+    // Son magasin de contre-mesures après la salve : lui seul le sait, pas les flottes qui le couvrent.
+    let reste = moteur::contremesures::charges(&visee);
     let subie = |renfort: bool| Evenement::FrappeSubie {
         attaquant: moi.2.clone(),
         base: cible.2.clone(),
         sur: demande.sur,
         issue: issue.clone(),
         renfort,
+        a_sec: !renfort && issue.contremesures > 0 && reste == 0,
     };
     let mut prevenus: Vec<Uuid> = Vec::new();
     for (couvreur, fl, flotte) in postes {

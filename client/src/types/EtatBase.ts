@@ -37,6 +37,7 @@ import type { Ligue } from "./Ligue";
 import type { LivraisonBastion } from "./LivraisonBastion";
 import type { Location } from "./Location";
 import type { Lois } from "./Lois";
+import type { MagasinEtat } from "./MagasinEtat";
 import type { ManqueMine } from "./ManqueMine";
 import type { Message } from "./Message";
 import type { PlanMontage } from "./PlanMontage";
@@ -380,6 +381,12 @@ dons_infra?: Array<DonInfra>,
  */
 vivres?: { [key in string]: Vivres }, 
 /**
+ * D1820 : les contre-mesures des structures d'État de sa planète, par structure (`bastion:3`, `superviseur:1`,
+ * `metropole:x`, `capitale`, `infra:barrage_1`) ; le serveur les écrit. Absente : elle ne peut pas en avoir, ou elle
+ * est tombée.
+ */
+contremesures_etat?: { [key in string]: MagasinEtat }, 
+/**
  * D1170 : l'état (en %) des structures d'État de sa planète (`bastion:3`, `superviseur:2`, `infra:<id>`…) ; le
  * serveur l'écrit avant une action de réparation.
  */
@@ -440,6 +447,10 @@ dome: Array<string>,
  * D1189 : le radar posé dans le Périmètre.
  */
 radar_perimetre?: string, bouclier_pv: number, 
+/**
+ * D1817 : les missiles contre-mesure chargés dans le système du Périmètre (objet → nombre), et s'il est désarmé.
+ */
+contremesures?: { [key in string]: number }, contremesures_coupees: boolean, 
 /**
  * D1804 : la dernière salve de son Lance-missiles sur une colonie d'une autre planète.
  */

@@ -101,10 +101,13 @@
   import type { Trajet } from '../../types/Trajet';
   import type { Voisin } from '../../types/Voisin';
   import type { TrainVu } from '../../types/TrainVu';
+  import type { CibleVue } from '../../types/CibleVue';
   import type { FicheInfrastructure } from '../../types/FicheInfrastructure';
   import type { PilleurVu } from '../../types/PilleurVu';
   import type { VueBase } from '../../types/VueBase';
+  import { magasinEtat } from '../../lib/missiles';
   import MarcheVille from './MarcheVille.svelte';
+  import RaiderStructure from './RaiderStructure.svelte';
   import Ordres from './Ordres.svelte';
   import Attaque from './Attaque.svelte';
   import AttaquerRuche from './AttaquerRuche.svelte';
@@ -233,6 +236,21 @@
       })
       .catch(() => (fichesInfra = {}));
   });
+  // D1821 : les structures de l'État de la planète visitée, comme cibles : leur état, leur système contre-mesure, et ses bastions.
+  let cibles = $state<Record<string, CibleVue>>({});
+  $effect(() => {
+    if (!visite || !libreCarte) return;
+    const visitee = planete;
+    // Relues après une salve, et quand une de mes flottes part ou revient.
+    void vue.etat.frappe_le;
+    void enRaid.length;
+    void api
+      .cibles(visitee)
+      .then((r) => {
+        if (visitee === planete) cibles = r;
+      })
+      .catch(() => (cibles = {}));
+  });
   /** D1458 : l'état d'un barrage, et sa crue s'il a cédé. */
   function texteBarrage(f: FicheInfrastructure): string {
     if (f.crue_fin != null) return remplir(t.barrage_crue, { etat: nombre(f.etat_pct), temps: dureeJeuReel(Math.max(0, f.crue_fin - lent)) });
@@ -337,7 +355,8 @@
   function texteSup(i: number): string {
     if (prises.has(`superviseur:${i}`)) return `${details.superviseur} ${tr.prise_essaim}`;
     const e = etatsSup[i];
-    if (!e || e.pct >= 100) return details.superviseur;
+    // En visite, son état est sur la ligne de sa défense (D1821).
+    if (!e || e.pct >= 100 || (visite && !e.infeste)) return details.superviseur;
     const etat = e.infeste ? tr.superviseur_hs : remplir(tr.etat_superviseur, { pct: Math.round(e.pct) });
     return `${details.superviseur} ${etat}`;
   }
@@ -353,6 +372,13 @@
       () => api.saboter({ flotte: numero, planete, superviseur: 0, cible }),
       remplir(tr.sabote_structure, { nom: nomFlotte(vue, numero), cible: nomStructure(cible) }),
     );
+  }
+  /** D1821 : une de mes flottes est en escale là-bas : elle désigne les cibles à mon Lance-missiles. */
+  const observee = $derived(visite && flottesFormees(vue).some((f) => villesIci.includes(escale(f.flotte, vue.maintenant) ?? '')));
+  /** La structure de l'État que montre la fiche, sur la planète visitée ou la sienne : sa clé. */
+  function cleStructure(f: NonNullable<typeof fiche>): string | null {
+    if (f.infra === 'mine' || f.infra === 'barrage') return `infra:${f.id}`;
+    return soutenable(f)?.cle ?? null;
   }
   /** L'état d'une Métropole ou de la Capitale sabotée (D829), s'il n'est pas à 100 %. */
   function etatStructure(cible: string): string | null {
@@ -622,6 +648,12 @@
           sorte: f.sorte,
           abimee: f.etat_pct < 99.5,
         })),
+        // D1821 : ses bastions, des cibles aussi.
+        ...Object.entries(cibles).flatMap(([cle, c]) =>
+          c.bastion
+            ? [{ id: cle.replace(':', ''), couche: 'front' as const, nom: c.bastion[0], point: c.bastion[1] as Point, texte: details.front, bastion: Number(cle.slice('bastion:'.length)) }]
+            : [],
+        ),
         ...autre.metropoles.map((point, i) => ({
           id: villesAutre[i] ?? `metropole${i}`,
           couche: 'metropole' as const,
@@ -2238,6 +2270,11 @@
     const cle = fiche.bastion !== undefined ? `bastion:${fiche.bastion}` : fiche.id === 'capitale' ? 'capitale' : `metropole:${fiche.id}`;
     return vue.etat.vivres?.[cle] ?? null;
   });
+  /** Les contre-mesures de la structure de l'État ouverte, sur sa planète (D1820). */
+  const contreFiche = $derived.by(() => {
+    if (fiche === null || visite || !libreCarte) return null;
+    return magasinEtat(vue, cleStructure(fiche) ?? '');
+  });
   // Sur téléphone, la fiche couvre le bas de la carte (couché, la droite) : la destination se montre à côté d'elle, au zoom
   // du joueur (D1565).
   $effect(() => {
@@ -3131,6 +3168,12 @@
             <dd class:alerte={vivresFiche.rations <= 0}>{vivresFiche.rations <= 0 ? textes.jeu.vivres.aucune : remplir(textes.jeu.vivres.valeur, { n: nombre(vivresFiche.rations), max: nombre(vivresFiche.max) })}</dd>
           </div>
         {/if}
+        {#if contreFiche}
+          <div>
+            <dt>{textes.jeu.contremesures_etat.titre}</dt>
+            <dd class:alerte={contreFiche.n === 0}>{contreFiche.n === 0 ? textes.jeu.contremesures_etat.aucune : remplir(textes.jeu.contremesures_etat.valeur, contreFiche)}</dd>
+          </div>
+        {/if}
       </dl>
       {#if fiche.couche === 'mission' && mission && !fiche.libre && !mission.toxine && mission.niveau > jeu.catalogue!.missions.niveau_jouable}
         <!-- D1347 : une mission marquée avant qu'elles ne soient fermées : on prévient avant le voyage. -->
@@ -3372,7 +3415,7 @@
             <span class="flotte">{remplir(tr.pas_major, { points: nombre(rr.points_major) })}</span>
           {:else}
             <!-- D1802 à D1804 : tout droit, par la route discrète du Raider, et la salve de son Lance-missiles. -->
-            <RaiderColonie {vue} colonie={c} flottes={raideuses.map((f) => f.numero)} {instant} dureeDroite={(n) => dureeRaid(vue.etat.flottes[n], c)} />
+            <RaiderColonie {vue} colonie={c} flottes={raideuses.map((f) => f.numero)} dureeDroite={(n) => dureeRaid(vue.etat.flottes[n], c)} />
             <!-- D1452 : pas quand ma flotte est justement en route vers elle. -->
             {#if raideuses.length === 0 && !enRaid.some((f) => f.flotte.saut?.raid?.nom === c.nom)}
               <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
@@ -3416,6 +3459,26 @@
           {/if}
           <Lien vers={cheminCouvee(ruche)} classe="btn">{textes.jeu.couvee.ouvrir}</Lien>
         {/if}
+        <!-- D1821 : son état, son système contre-mesure, et la salve d'un Raider. -->
+        {#if libreCarte && cibles[cleStructure(fiche) ?? '']}
+          {@const cle = cleStructure(fiche)!}
+          <RaiderStructure {vue} {planete} structure={cle} cible={cibles[cle]} {observee} />
+        {/if}
+        <!-- D862, D1821 : un bastion du front ennemi s'attaque depuis une escale. -->
+        {#if fiche.bastion !== undefined && libreCarte}
+          {#if vue.grade !== 'major'}
+            <span class="flotte">{remplir(tr.pas_major, { points: nombre(jeu.catalogue!.flottes.combat.raid.points_major) })}</span>
+          {:else}
+            {#each raideuses as f (f.numero)}
+              <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void saboterStructure(f.numero, `bastion:${fiche.bastion}`)}>
+                {remplir(tr.saboter, { nom: nomFlotte(vue, f.numero) })}
+              </button>
+            {:else}
+              <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
+            {/each}
+          {/if}
+          <p class="aide">{tr.saboter_bastion}</p>
+        {/if}
         <!-- D817 : un Superviseur se sabote depuis une escale, comme un raid. -->
         {#if fiche.couche === 'superviseur' && !fiche.plateforme && libreCarte}
           {@const rang = Number(fiche.id.slice('superviseur'.length))}
@@ -3454,7 +3517,7 @@
         <!-- D829 : les Métropoles et la Capitale se sabotent aussi, plus solides. -->
         {#if (fiche.couche === 'metropole' || (fiche.couche === 'capitale' && !fiche.infra)) && libreCarte && structuresSup.length > 0}
           {@const cible = fiche.couche === 'capitale' ? 'capitale' : `metropole:${fiche.id}`}
-          {@const etatCible = etatStructure(cible)}
+          {@const etatCible = (cibles[cible]?.etat_pct ?? 0) > 0 ? null : etatStructure(cible)}
           {#if etatCible}<span class="flotte">{etatCible}</span>{/if}
           {#if structuresSup.includes(cible)}
             {#if vue.grade !== 'major'}

@@ -311,6 +311,10 @@ pub enum Action {
     /// D1339 : le Lance-missiles de la colonie tire un missile d'assaut sur une couvée à portée.
     TirerMissile {
         ruche: usize,
+        /// D1816 : la génération du missile ; aucune : la plus haute chargée.
+        #[serde(default)]
+        #[ts(optional)]
+        generation: Option<u8>,
     },
     /// D988 : lancer une recherche (profondeur de l'Excavation, nappe de la Centrale).
     Rechercher {
@@ -382,6 +386,12 @@ pub enum Action {
     LivrerRations {
         flotte: usize,
         /// `bastion:3`, `metropole:x`, `capitale`.
+        structure: String,
+    },
+    /// D1820 : poser sur une structure de l'État les missiles contre-mesure d'une flotte arrêtée devant.
+    InstallerContremesures {
+        flotte: usize,
+        /// `bastion:3`, `superviseur:1`, `metropole:x`, `capitale`, `infra:barrage_1`.
         structure: String,
     },
     /// D1461 : mettre en vente un objet de la soute de ma station marchande, à ce prix par unité ; sans prix, le retirer.
@@ -573,6 +583,18 @@ pub enum Action {
     /// Allumer ou éteindre le bouclier dôme du Périmètre (D627).
     Bouclier {
         actif: bool,
+    },
+    /// D1817 : armer ou désarmer le système contre-mesure du Périmètre, le ravitailler depuis l'Entrepôt, ou l'y vider.
+    ArmerContremesures {
+        actif: bool,
+    },
+    ChargerContremesures {
+        objet: String,
+        quantite: usize,
+    },
+    RetirerContremesures {
+        objet: String,
+        quantite: usize,
     },
     /// D1525 : présenter un montage à une épreuve de l'Ordre des Bénédictrices.
     PresenterEpreuve {
@@ -1582,7 +1604,7 @@ pub fn accepte(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
             .iter()
             .any(|r| r.entrees.iter().any(|i| i.objet == objet)),
         IdBatiment::Recycleur => p.recycleur.broyables.iter().any(|b| b == objet),
-        // D1339 : le Lance-missiles prend ses missiles d'assaut et ses contre-mesures.
+        // D1339 : le Lance-missiles prend ses missiles d'assaut (D1818 : plus de contre-mesures).
         IdBatiment::LanceMissiles => crate::missiles::colonie::accepte(d, objet),
         // D1435 : le Périmètre garde les munitions que tirent ses tourelles.
         IdBatiment::Perimetre => crate::armes::est_munition(&d.flottes.tourelles, objet),
@@ -4215,8 +4237,8 @@ fn appliquer(
             objet,
             quantite,
         } => crate::infrastructures::acheter(d, etat, *flotte, mine, objet, *quantite, maintenant),
-        Action::TirerMissile { ruche } => {
-            crate::missiles::colonie::tirer(d, etat, *ruche, maintenant).map(|_| ())
+        Action::TirerMissile { ruche, generation } => {
+            crate::missiles::colonie::tirer(d, etat, *ruche, *generation, maintenant).map(|_| ())
         }
         Action::Rechercher { recherche, louer } => {
             crate::recherches::lancer(d, etat, recherche, *louer, maintenant)
@@ -4266,6 +4288,9 @@ fn appliquer(
         }
         Action::LivrerRations { flotte, structure } => {
             crate::vivres::livrer(d, etat, *flotte, structure, maintenant)
+        }
+        Action::InstallerContremesures { flotte, structure } => {
+            crate::contremesures_etat::installer(d, etat, *flotte, structure, maintenant)
         }
         Action::FixerPrix {
             flotte,
@@ -4461,6 +4486,19 @@ fn appliquer(
             }
             etat.bouclier = *actif;
             Ok(())
+        }
+        Action::ArmerContremesures { actif } => {
+            if etat.tutoriel < TUTO_LIBRE || !etat.connecte(IdBatiment::Perimetre) {
+                return Err(Refus::DemandeInvalide);
+            }
+            etat.contremesures_coupees = !*actif;
+            Ok(())
+        }
+        Action::ChargerContremesures { objet, quantite } => {
+            crate::contremesures::charger(d, etat, objet, *quantite)
+        }
+        Action::RetirerContremesures { objet, quantite } => {
+            crate::contremesures::retirer(etat, objet, *quantite)
         }
         Action::PresenterEpreuve { piece, montage } => {
             crate::epreuves::presenter(d, etat, piece, montage, maintenant)

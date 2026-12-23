@@ -191,6 +191,8 @@
           ? n.cible ?? ''
           : n.genre === 'sabotage' && n.cible
           ? remplir(t.pnn_sabotage_structure, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: nomStructure(n.cible), pct: n.etat_pct ?? 0 })
+          : n.genre === 'missiles'
+          ? remplir(t.pnn_missiles, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: nomStructure(n.cible ?? '') })
           : n.genre === 'bastion_tombe'
           ? remplir(t.pnn_bastion, { cible: n.cible ?? '' })
           : n.genre === 'structure_prise'

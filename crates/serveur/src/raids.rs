@@ -70,6 +70,8 @@ pub struct DefenseVue {
     pub bouclier: Option<(f64, f64)>,
     /// Les véhicules venus d'autres colons en renfort.
     pub renforts: usize,
+    /// D1817 : son système contre-mesure est armé et chargé (sans dire combien il en tient).
+    pub contremesures: bool,
 }
 
 #[derive(Serialize, TS)]
@@ -238,6 +240,7 @@ pub async fn colonies(
             Some(DefenseVue {
                 bouclier: moteur::dome::au_combat(ici, &base),
                 renforts: crate::metiers::vehicules_en_renfort(&mut connexion, id, instant).await?,
+                contremesures: moteur::contremesures::pret(&base),
             })
         } else {
             None

@@ -636,6 +636,8 @@ pub struct ReglesPerimetre {
     pub recharge_eteint: f64,
     /// D1548 : le CPU qu'occupe un module de tir posé sur une ligne.
     pub module_cpu: u32,
+    /// D1817 : le système contre-mesure, contre les missiles des Raiders.
+    pub contremesures: crate::contremesures::ReglesContremesures,
     /// D1300 : sans radar qui porte plus loin, la colonie voit les pillards à moins de `vue_u`, chacun avec
     /// `vue_chance_pct` de chance.
     #[serde(default)]

@@ -15,7 +15,9 @@ import type { DemandeConnexion } from '../types/DemandeConnexion';
 import type { DemandeEmail } from '../types/DemandeEmail';
 import type { DemandeInscription } from '../types/DemandeInscription';
 import type { DemandeInteret } from '../types/DemandeInteret';
+import type { CibleVue } from '../types/CibleVue';
 import type { DemandeFrappe } from '../types/DemandeFrappe';
+import type { DemandeFrappeStructure } from '../types/DemandeFrappeStructure';
 import type { ReponseFrappe } from '../types/ReponseFrappe';
 import type { RoutesRaid } from '../types/RoutesRaid';
 import type { DemandeAbandonnee } from '../types/DemandeAbandonnee';
@@ -297,6 +299,9 @@ export const api = {
   routesRaid: (demande: DemandeRaid) => appel<RoutesRaid>('POST', '/raid/routes', demande),
   /** D1804 : une salve du Lance-missiles sur une colonie d'une autre planète (les Raiders). */
   frapper: (demande: DemandeFrappe) => appel<ReponseFrappe>('POST', '/frapper', demande),
+  /** D1821 : la même sur une structure de l'État d'une autre planète, et ce qu'on voit de ses structures. */
+  frapperStructure: (demande: DemandeFrappeStructure) => appel<ReponseFrappe>('POST', '/frapper-structure', demande),
+  cibles: (planete: string) => appel<Record<string, CibleVue>>('GET', `/cibles/${planete}`),
   /** D953 : les lignes des Superviseurs de ma planète, et mon abonnement. */
   lignes: () => appel<Lignes>('GET', '/lignes'),
   abonnerLignes: () => appel<ReponseBase>('POST', '/lignes/abonner'),

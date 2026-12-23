@@ -2,6 +2,7 @@
 import type { GenerateurBouclier } from "./GenerateurBouclier";
 import type { ModuleTir } from "./ModuleTir";
 import type { RadarPerimetre } from "./RadarPerimetre";
+import type { ReglesContremesures } from "./ReglesContremesures";
 
 /**
  * Les tourelles du Périmètre (BIBLE §5.4.3) : places base + n / tous_les.
@@ -35,6 +36,10 @@ recharge_eteint: number,
  * D1548 : le CPU qu'occupe un module de tir posé sur une ligne.
  */
 module_cpu: number, 
+/**
+ * D1817 : le système contre-mesure, contre les missiles des Raiders.
+ */
+contremesures: ReglesContremesures, 
 /**
  * D1300 : sans radar qui porte plus loin, la colonie voit les pillards à moins de `vue_u`, chacun avec
  * `vue_chance_pct` de chance.

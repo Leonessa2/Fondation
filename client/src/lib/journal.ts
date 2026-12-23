@@ -13,6 +13,7 @@ import { nomBastion } from './front';
 import { coordonnees, type Point } from './carte';
 import { nomFlotte } from './flottes';
 import { nomMonnaie } from './monnaie.svelte';
+import { gen } from './missiles';
 import { de, duree, dureeJeuReel, nombre, poids, remplir } from './format';
 import { nomStructure, titreStructure, nomVille } from './villes';
 
@@ -292,6 +293,9 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'rations_garnison':
       // D1460 : des rations laissées à une garnison de l'État.
       return ligne(tj.saison, 'ok', remplir(textes.jeu.vivres.radio, { n: nombre(q.rations), lieu: nomStructure(q.structure), tx: nombre(q.tx) }));
+    case 'contremesures_posees':
+      // D1820 : des missiles contre-mesure posés sur une structure de l'État.
+      return ligne(tj.saison, 'ok', remplir(q.tx > 0 ? textes.jeu.contremesures_etat.radio : textes.jeu.contremesures_etat.radio_sans, { n: q.nombre, lieu: nomStructure(q.structure), tx: nombre(q.tx) }));
     case 'saison': {
       // La saison change sur Teide (D632).
       const tp = textes.jeu.planete;
@@ -528,10 +532,13 @@ export function lire(vue: VueBase, m: Message): Ligne {
     }
     case 'frappe_menee':
       // D1804 : la salve de son Lance-missiles sur une colonie d'une autre planète.
-      return ligne(tj.missiles, 'ok', remplir(q.sur === 'bouclier' ? tj.frappe_bouclier : tj.frappe_renforts, { cible: q.base, n: q.issue.tires, i: q.issue.interceptes, pv: nombre(q.issue.bouclier_pv), pct: nombre(q.issue.renforts_pct) }));
+      return ligne(tj.missiles, 'ok', remplir(q.sur === 'bouclier' ? tj.frappe_bouclier : tj.frappe_renforts, { cible: q.base, n: q.issue.tires, gen: q.issue.generation > 0 ? ` ${gen(q.issue.generation)}` : '', i: q.issue.interceptes, pv: nombre(q.issue.bouclier_pv), pct: nombre(q.issue.renforts_pct) }));
+    case 'structure_frappee':
+      // D1821 : la même sur une structure de l'État d'une autre planète.
+      return ligne(tj.missiles, 'ok', remplir(tj.frappe_structure, { cible: nomStructure(q.structure), n: q.issue.tires, gen: ` ${gen(q.issue.generation)}`, i: q.issue.interceptes, pct: nombre(q.issue.structure_pct, 1), etat: nombre(q.issue.etat_pct) }));
     case 'frappe_subie':
       // D1804 : un Raider a tiré sur la base, ou sur la flotte qu'on a en renfort chez un autre colon.
-      return ligne(tj.missiles, 'alerte', remplir(q.renfort ? (q.sur === 'bouclier' ? tj.frappe_chez_allie : tj.frappe_flotte) : q.sur === 'bouclier' ? tj.frappe_subie_bouclier : tj.frappe_subie_renforts, { attaquant: q.attaquant, base: q.base, n: q.issue.tires, i: q.issue.interceptes, pv: nombre(q.issue.bouclier_pv), pct: nombre(q.issue.renforts_pct) }));
+      return ligne(tj.missiles, 'alerte', remplir(q.renfort ? (q.sur === 'bouclier' ? tj.frappe_chez_allie : tj.frappe_flotte) : q.sur === 'bouclier' ? tj.frappe_subie_bouclier : tj.frappe_subie_renforts, { attaquant: q.attaquant, base: q.base, n: q.issue.tires, gen: q.issue.generation > 0 ? ` ${gen(q.issue.generation)}` : '', i: q.issue.interceptes, pv: nombre(q.issue.bouclier_pv), pct: nombre(q.issue.renforts_pct) }) + (q.a_sec ? ` ${tj.contremesures_a_sec}` : ''), q.renfort ? undefined : { chemin: cheminBatiment('perimetre'), libelle: textes.jeu.batiments.perimetre.nom });
     case 'prime_defense':
       // D1810 : la ligue Support paie ce que la flotte en renfort a ôté au pillard.
       return ligne(tj.source_interception, 'ok', remplir(tj.prime_defense, { base: q.base, pillard: q.pillard, pct: nombre(q.points), tx: nombre(q.tx) }), rapport);

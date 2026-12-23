@@ -49,6 +49,8 @@ export type Selection =
   | { genre: 'generateur'; position: number }
   /** D1189 : le radar posé dans le Périmètre. */
   | { genre: 'radar' }
+  /** D1817 : les missiles contre-mesure d'une génération, chargés dans le système du Périmètre. */
+  | { genre: 'contremesure'; objet: string }
   /** D943 : le module d'une ligne de l'Excavation (vidage) ou de la Centrale (ravitaillement). */
   | { genre: 'module_ligne'; batiment: 'foreuse' | 'centrale'; ligne: number }
   /** Un module posé dans un bâtiment (D572, D575). */

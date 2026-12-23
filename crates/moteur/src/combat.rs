@@ -1374,7 +1374,9 @@ pub(crate) fn infrastructure_pertes(
         genre: "bat".into(),
         vaisseau: None,
     });
-    profils.push(Profil::structure(d, &cible.sorte, cible.niveau));
+    let mut batiment = Profil::structure(d, &cible.sorte, cible.niveau);
+    batiment.contremesures.clone_from(&cible.contremesures);
+    profils.push(batiment);
     sante.push(1.0);
     let gardes = [
         "tour".to_string(),
@@ -2050,8 +2052,9 @@ pub fn jouer_horde(
     if !tourelles.is_empty() {
         colonie.pv /= crate::perimetre::recu(d, etat);
     }
-    // D1339 : les missiles et contre-mesures de son Lance-missiles partent au début du combat.
-    (colonie.missiles, colonie.contremesures) = crate::missiles::colonie::arsenal(d, etat);
+    // D1339 : les missiles de son Lance-missiles partent au début du combat. Une horde n'en tire pas : le système
+    // contre-mesure du Périmètre (D1817) n'a rien à y faire.
+    colonie.missiles = crate::missiles::colonie::arsenal(d, etat);
     profils.push(colonie);
     let gardes = ["garde".to_string()];
     let regle = Cible {
@@ -3409,6 +3412,7 @@ mod tests {
             nourries: false,
             graine: 2,
             soutiens: Vec::new(),
+            contremesures: Vec::new(),
         };
         let sup = cible(crate::structures::SUPERVISEUR, 30);
         let chasseurs = flotte("bombardier", 8);
@@ -3478,6 +3482,7 @@ mod tests {
                     nourries: false,
                     graine: 2,
                     soutiens: Vec::new(),
+                    contremesures: Vec::new(),
                 };
                 let mut ligne = format!("{:<12} niv {:>4} :", s.id, niveau);
                 for (nom, f) in &flottes {

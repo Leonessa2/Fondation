@@ -353,6 +353,52 @@ puissance = [60.0, 100.0]
 attaque = "chaos"
 interception_pct = 60.0
 ecart_pct = 25.0
+# D1820 : le Trésor paie au colon qui pose des contre-mesures sur une structure de l'État la moitié de ce que valent leurs
+# pièces, comme une livraison au front (prime_valeur_pct).
+prime_tx = [100, 200]
+
+# D1820 (Preda, 23/12 : « des contre-mesures aux bastions, aux Superviseurs, à la Métropole, à la Capitale et aux barrages, et
+# laisser les mines, raffineries, usines, résidences sans protection ; les Raiders auraient ainsi des cibles faciles et des
+# cibles difficiles ») : ce qu'un missile ôte à une structure de la planète ennemie (pct, en points d'état, Gen I et Gen II), le
+# plancher sous lequel il ne peut plus rien (il faut y envoyer une flotte ; un barrage ne cède jamais aux missiles), et les
+# places de son magasin de contre-mesures (0 : sans protection possible). Mesuré : 8 Bombardiers ôtent 6 points à une mine,
+# 8 Cuirassés 11 ; une salve de 5 missiles Gen II, 10. Un Superviseur, une Métropole, la Capitale reprennent 4 points par
+# heure : armés de contre-mesures Gen II, ils tiennent tête à un Raider seul. PROVISOIRE : tous les chiffres.
+[[combat.missiles.cibles]]
+sorte = "infrastructure"
+pct = [1.2, 2.0]
+plancher_pct = 25.0
+places = 0
+
+[[combat.missiles.cibles]]
+sorte = "superviseur"
+pct = [0.9, 1.5]
+plancher_pct = 25.0
+places = 6
+
+[[combat.missiles.cibles]]
+sorte = "barrage"
+pct = [0.6, 1.0]
+plancher_pct = 50.0
+places = 8
+
+[[combat.missiles.cibles]]
+sorte = "bastion"
+pct = [0.6, 1.0]
+plancher_pct = 25.0
+places = 10
+
+[[combat.missiles.cibles]]
+sorte = "metropole"
+pct = [0.5, 0.8]
+plancher_pct = 25.0
+places = 12
+
+[[combat.missiles.cibles]]
+sorte = "capitale"
+pct = [0.4, 0.6]
+plancher_pct = 25.0
+places = 18
 
 [combat.defense]
 periode_s = 259200

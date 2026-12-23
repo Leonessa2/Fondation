@@ -1,26 +1,27 @@
 <script lang="ts">
   // D1802 à D1804 : raider une colonie d'une autre planète, dans sa fiche. Tout colon y envoie une flotte tout droit ; un
   // Raider choisit aussi la route discrète, qui contourne les Superviseurs, et tire une salve de son Lance-missiles sur le
-  // bouclier ou sur les flottes en renfort que sa flotte voit de là-bas.
+  // bouclier ou sur les flottes en renfort que sa flotte voit de là-bas ; D1816 : de la génération qu'il choisit.
   import { untrack } from 'svelte';
   import { api } from '../../lib/api';
   import { demander, jeu } from '../../lib/base.svelte';
   import { nomFlotte } from '../../lib/flottes';
   import { nombre, rebours, remplir } from '../../lib/format';
+  import { gen } from '../../lib/missiles';
   import textes from '../../textes/fr.json';
   import type { CibleFrappe } from '../../types/CibleFrappe';
   import type { Colonie } from '../../types/Colonie';
   import type { RouteRaid } from '../../types/RouteRaid';
   import type { RoutesRaid } from '../../types/RoutesRaid';
   import type { VueBase } from '../../types/VueBase';
+  import Salve from './Salve.svelte';
 
   let {
     vue,
     colonie,
     flottes,
-    instant,
     dureeDroite,
-  }: { vue: VueBase; colonie: Colonie; flottes: number[]; instant: number; dureeDroite: (numero: number) => string } = $props();
+  }: { vue: VueBase; colonie: Colonie; flottes: number[]; dureeDroite: (numero: number) => string } = $props();
 
   const t = textes.jeu.raid;
   const raider = $derived(vue.etat.ligue === 'raider');
@@ -47,21 +48,17 @@
   const detail = (r: RouteRaid, s: number) => remplir(r.superviseurs > 0 ? t.route_vue : t.route_libre, { temps: rebours(s), pct: nombre(r.chance_pct) });
 
   // La salve (D1804).
-  const regles = jeu.catalogue!.metiers.raider.frappe;
-  const lance = $derived(raider && vue.etat.installes.includes('lance_missiles'));
-  const niveau = $derived(vue.etat.batiments.lance_missiles?.niveau ?? 0);
-  const enStock = $derived(
-    jeu.catalogue!.flottes.combat.missiles.assaut.reduce((n, o) => n + Math.floor(vue.etat.entrepot[`lance_missiles:${o}`] ?? 0), 0),
-  );
-  const salve = $derived(Math.min(enStock, regles.salve + Math.floor(niveau / Math.max(1, regles.salve_tous_les))));
-  const attente = $derived(vue.etat.frappe_le == null ? 0 : vue.etat.frappe_le + regles.recharge_s - instant);
   const d = $derived(colonie.defense);
   const derniere = $derived.by(() => {
     const m = vue.etat.journal.filter((x) => x.quoi.type === 'frappe_menee' && x.quoi.base === colonie.nom).at(-1);
     return m && m.quoi.type === 'frappe_menee' && m.instant === vue.etat.frappe_le ? m.quoi : null;
   });
-  const frapper = (sur: CibleFrappe) =>
-    void demander(async () => (await api.frapper({ base: colonie.nom, sur })).base, remplir(t.salve_partie, { cible: colonie.nom }));
+  const frapper = (sur: CibleFrappe) => (generation: number) =>
+    void demander(async () => (await api.frapper({ base: colonie.nom, sur, generation })).base, remplir(t.salve_partie, { cible: colonie.nom }));
+  const cibles = $derived([
+    ...(d?.bouclier && d.bouclier[0] > 0 ? [{ libelle: t.frapper_bouclier, tirer: frapper('bouclier') }] : []),
+    ...(d && d.renforts > 0 ? [{ libelle: t.frapper_renforts, tirer: frapper('renforts') }] : []),
+  ]);
 </script>
 
 {#if d}
@@ -69,28 +66,15 @@
     <b>{t.defense}</b>
     {#if d.bouclier}<span>{remplir(t.bouclier, { pv: nombre(d.bouclier[0]), max: nombre(d.bouclier[1]) })}</span>{/if}
     {#if d.renforts > 0}<span>{remplir(d.renforts === 1 ? t.renfort : t.renforts, { n: d.renforts })}</span>{/if}
+    {#if d.contremesures}<span>{t.contremesures}</span>{/if}
     {#if !d.bouclier && d.renforts === 0}<span>{t.sans_defense}</span>{/if}
   </p>
-  {#if lance && (d.bouclier || d.renforts > 0)}
-    {#if attente > 0}
-      <p class="note">{remplir(t.recharge, { temps: rebours(attente) })}</p>
-    {:else if salve === 0}
-      <p class="note">{t.sans_missile}</p>
-    {:else}
-      <div class="choix">
-        {#if d.bouclier && d.bouclier[0] > 0}
-          <button class="btn" disabled={jeu.occupe} onclick={() => frapper('bouclier')}>{t.frapper_bouclier}<small>{remplir(t.salve_de, { n: salve })}</small></button>
-        {/if}
-        {#if d.renforts > 0}
-          <button class="btn" disabled={jeu.occupe} onclick={() => frapper('renforts')}>{t.frapper_renforts}<small>{remplir(t.salve_de, { n: salve })}</small></button>
-        {/if}
-      </div>
-    {/if}
-  {/if}
+  <Salve {vue} {cibles} />
   {#if derniere}
     <p class="note">
       {remplir(derniere.sur === 'bouclier' ? t.derniere_bouclier : t.derniere_renforts, {
         n: derniere.issue.tires,
+        gen: derniere.issue.generation > 0 ? ` ${gen(derniere.issue.generation)}` : '',
         i: derniere.issue.interceptes,
         pv: nombre(derniere.issue.bouclier_pv),
         pct: nombre(derniere.issue.renforts_pct),

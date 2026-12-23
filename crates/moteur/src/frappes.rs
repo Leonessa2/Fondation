@@ -1,7 +1,11 @@
 //! D1804 (Preda, 23/12 : le Raider « dispose d'un bâtiment lance-missiles pour affaiblir le bouclier des colonies ou les
 //! flottes en support ») : une salve du Lance-missiles sur une colonie d'une autre planète. Une flotte du Raider en escale
 //! là-bas désigne la cible ; les missiles entament le bouclier dôme allumé, ou les flottes venues en renfort, jamais la
-//! colonie elle-même : pour la piller, il faut y aller. Les contre-mesures des véhicules sur place peuvent les arrêter.
+//! colonie elle-même : pour la piller, il faut y aller. D1816 : le Raider choisit la génération de sa salve. D1817 : le
+//! système contre-mesure du Périmètre visé tire sur chaque missile qui arrive, tant qu'il est armé et chargé. D1821 : la salve
+//! peut viser aussi une structure de l'État ennemi, avec ou sans contre-mesures (`contremesures_etat.rs`).
+
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -28,11 +32,22 @@ pub enum CibleFrappe {
 #[ts(export)]
 pub struct IssueFrappe {
     pub tires: usize,
+    /// D1816 : la génération des missiles tirés (0 : une salve d'avant).
+    #[serde(default)]
+    pub generation: u8,
+    /// D1817 : les contre-mesures parties à leur rencontre, et les missiles qu'elles ont arrêtés.
+    #[serde(default)]
+    pub contremesures: usize,
     pub interceptes: usize,
     /// Les PV ôtés au bouclier.
     pub bouclier_pv: f64,
     /// Les points de dégâts faits aux véhicules en renfort, tous ensemble.
     pub renforts_pct: f64,
+    /// D1821 : les points d'état ôtés à une structure de l'État, et l'état où la salve la laisse.
+    #[serde(default)]
+    pub structure_pct: f64,
+    #[serde(default)]
+    pub etat_pct: f64,
 }
 
 /// Un véhicule en renfort n'est jamais mis hors de combat par des missiles tirés de loin : il garde ces points d'état.
@@ -60,17 +75,15 @@ pub fn observe(d: &Donnees, etat: &EtatBase, planete: &str, instant: i64) -> boo
     })
 }
 
-/// Tire une salve sur la colonie `cible` (de la planète de `ici`). `renforts` : les flottes d'autres colons qui la couvrent,
-/// sur place. Change les deux bases et les renforts.
-pub fn tirer(
+/// Ce qu'il faut pour tirer sur la planète de `ici` ; rend les missiles chargés de la génération choisie (aucune : la plus
+/// haute).
+fn chargee(
     d: &Donnees,
     ici: &Donnees,
-    etat: &mut EtatBase,
-    cible: &mut EtatBase,
-    renforts: &mut [&mut Flotte],
-    sur: CibleFrappe,
+    etat: &EtatBase,
+    generation: Option<u8>,
     instant: i64,
-) -> Result<IssueFrappe, Refus> {
+) -> Result<Vec<u8>, Refus> {
     if etat.tutoriel < TUTO_LIBRE {
         return Err(Refus::DemandeInvalide);
     }
@@ -86,10 +99,74 @@ pub fn tirer(
     if recharge(d, etat, instant).is_some() {
         return Err(Refus::RechargeEnCours);
     }
-    let (assaut, _) = missiles::colonie::arsenal(d, etat);
+    let assaut = missiles::colonie::de_generation(d, etat, generation);
     if assaut.is_empty() {
         return Err(Refus::MissileManquant);
     }
+    Ok(assaut)
+}
+
+/// D1821 : tire une salve sur une structure de l'État de la planète de `ici`, à `etat_pct` % : `fiche` dit ce qu'un missile
+/// lui ôte et jusqu'où, `magasin` ses contre-mesures, qui partent une par missile.
+#[allow(clippy::too_many_arguments)]
+pub fn tirer_structure(
+    d: &Donnees,
+    ici: &Donnees,
+    etat: &mut EtatBase,
+    fiche: &crate::contremesures_etat::CibleMissile,
+    magasin: &mut BTreeMap<String, f64>,
+    etat_pct: f64,
+    generation: Option<u8>,
+    instant: i64,
+) -> Result<IssueFrappe, Refus> {
+    let assaut = chargee(d, ici, etat, generation, instant)?;
+    let g = assaut[0];
+    let par_missile = fiche.pct.get(usize::from(g) - 1).copied().unwrap_or(0.0);
+    let mut hasard = Hasard::nouveau(instant, 0xf1a9, assaut.len());
+    let mut issue = IssueFrappe {
+        generation: g,
+        etat_pct,
+        ..Default::default()
+    };
+    for _ in 0..assaut.len().min(missiles_par_salve(d, etat)) {
+        // Au plancher, les missiles suivants restent dans le silo.
+        if issue.etat_pct <= fiche.plancher_pct + 1e-9 {
+            break;
+        }
+        issue.tires += 1;
+        if let Some(gc) = crate::contremesures::sortir(&ici.flottes.combat.missiles, magasin) {
+            issue.contremesures += 1;
+            if hasard.suivant() < crate::contremesures::chance(d, gc, g) {
+                issue.interceptes += 1;
+                continue;
+            }
+        }
+        issue.etat_pct = (issue.etat_pct - par_missile).max(fiche.plancher_pct);
+    }
+    if issue.tires == 0 {
+        return Err(Refus::DemandeInvalide);
+    }
+    issue.structure_pct = etat_pct - issue.etat_pct;
+    missiles::colonie::retirer_tires(d, etat, &vec![g; issue.tires]);
+    etat.frappe_le = Some(instant);
+    Ok(issue)
+}
+
+/// Tire une salve de la génération choisie (aucune : la plus haute chargée) sur la colonie `cible` (de la planète de `ici`).
+/// `renforts` : les flottes d'autres colons qui la couvrent, sur place. Change les deux bases et les renforts.
+#[allow(clippy::too_many_arguments)]
+pub fn tirer(
+    d: &Donnees,
+    ici: &Donnees,
+    etat: &mut EtatBase,
+    cible: &mut EtatBase,
+    renforts: &mut [&mut Flotte],
+    sur: CibleFrappe,
+    generation: Option<u8>,
+    instant: i64,
+) -> Result<IssueFrappe, Refus> {
+    let assaut = chargee(d, ici, etat, generation, instant)?;
+    let g = assaut[0];
     if match sur {
         CibleFrappe::Bouclier => crate::dome::devant(cible) <= 0.0,
         CibleFrappe::Renforts => renforts.iter().all(|f| f.vaisseaux.is_empty()),
@@ -99,40 +176,17 @@ pub fn tirer(
     let r = &d.flottes.combat;
     let m = &r.missiles;
     let regles = &d.metiers.raider.frappe;
-    let puissance = |g: u8| {
-        m.puissance
-            .get(usize::from(g).saturating_sub(1))
-            .copied()
-            .unwrap_or(0.0)
-    };
-    // Les contre-mesures sur place : celles des renforts, puis des flottes que le colon a chez lui.
-    let chez_lui = cible.position(ici);
-    let gardiens: Vec<(bool, usize, usize, u8)> = renforts
-        .iter()
-        .enumerate()
-        .map(|(f, flotte)| (true, f, &**flotte))
-        .chain(
-            cible
-                .flottes
-                .iter()
-                .enumerate()
-                .filter(|(_, f)| f.est_a(ici, chez_lui))
-                .map(|(f, flotte)| (false, f, flotte)),
-        )
-        .flat_map(|(renfort, f, flotte)| {
-            flotte.vaisseaux.iter().enumerate().flat_map(move |(i, v)| {
-                missiles::arsenal(d, v)
-                    .1
-                    .into_iter()
-                    .map(move |g| (renfort, f, i, g))
-            })
-        })
-        .collect();
-    let mut gardiens = gardiens.into_iter();
+    let puissance = m
+        .puissance
+        .get(usize::from(g).saturating_sub(1))
+        .copied()
+        .unwrap_or(0.0);
     let mut hasard = Hasard::nouveau(instant, 0xf1a9, assaut.len());
-    let mut issue = IssueFrappe::default();
-    let mut partis = Vec::new();
-    for g in assaut.into_iter().take(missiles_par_salve(d, etat)) {
+    let mut issue = IssueFrappe {
+        generation: g,
+        ..Default::default()
+    };
+    for _ in 0..assaut.len().min(missiles_par_salve(d, etat)) {
         // Plus rien à entamer : les missiles suivants restent dans le silo.
         let vise = match sur {
             CibleFrappe::Bouclier => (cible.bouclier_pv > 1e-9).then_some((0, 0)),
@@ -140,32 +194,24 @@ pub fn tirer(
         };
         let Some((f, i)) = vise else { break };
         issue.tires += 1;
-        partis.push(g);
-        if let Some((renfort, gf, gi, gc)) = gardiens.next() {
-            let v = if renfort {
-                &mut renforts[gf].vaisseaux[gi]
-            } else {
-                &mut cible.flottes[gf].vaisseaux[gi]
-            };
-            missiles::retirer_contremesure(d, v, gc);
-            let chance = (m.interception_pct + (f64::from(gc) - f64::from(g)) * m.ecart_pct)
-                .clamp(0.0, 100.0)
-                / 100.0;
-            if hasard.suivant() < chance {
+        // D1817 : le système contre-mesure de la colonie part à sa rencontre, qu'il vise le bouclier ou les renforts.
+        if let Some(gc) = crate::contremesures::riposter(ici, cible) {
+            issue.contremesures += 1;
+            if hasard.suivant() < crate::contremesures::chance(d, gc, g) {
                 issue.interceptes += 1;
                 continue;
             }
         }
         match sur {
             CibleFrappe::Bouclier => {
-                let ote = (puissance(g) * regles.bouclier_par_puissance).min(cible.bouclier_pv);
+                let ote = (puissance * regles.bouclier_par_puissance).min(cible.bouclier_pv);
                 cible.bouclier_pv -= ote;
                 issue.bouclier_pv += ote;
             }
             CibleFrappe::Renforts => {
                 let v = &mut renforts[f].vaisseaux[i];
                 let p = profil(d, v);
-                let degats = puissance(g)
+                let degats = puissance
                     * r.part(m.attaque, p.armure)
                     * (1.0 - p.blindage)
                     * r.facteur_degats
@@ -178,7 +224,7 @@ pub fn tirer(
             }
         }
     }
-    missiles::colonie::retirer_tires(d, etat, &partis);
+    missiles::colonie::retirer_tires(d, etat, &vec![g; issue.tires]);
     etat.frappe_le = Some(instant);
     Ok(issue)
 }
@@ -258,12 +304,12 @@ mod tests {
         let mut cible = colonie(60.0);
         let n = missiles_par_salve(d, &etat);
         let tir = |etat: &mut EtatBase, cible: &mut EtatBase, t: i64| {
-            tirer(d, ici, etat, cible, &mut [], CibleFrappe::Bouclier, t)
+            tirer(d, ici, etat, cible, &mut [], CibleFrappe::Bouclier, None, t)
         };
         let issue = tir(&mut etat, &mut cible, 100).unwrap();
         assert_eq!((issue.tires, issue.interceptes), (n, 0));
         assert!((cible.bouclier_pv - (60.0 - 12.0 * n as f64)).abs() < 1e-9);
-        assert_eq!(missiles::colonie::arsenal(d, &etat).0.len(), 10 - n);
+        assert_eq!(missiles::colonie::arsenal(d, &etat).len(), 10 - n);
         assert_eq!(cible.degats_pct, 0.0);
         assert_eq!(tir(&mut etat, &mut cible, 200), Err(Refus::RechargeEnCours));
         // Un bouclier presque vide : un seul missile part.
@@ -290,6 +336,7 @@ mod tests {
                 &mut colonie(60.0),
                 &mut [],
                 CibleFrappe::Bouclier,
+                None,
                 100,
             )
         };
@@ -302,11 +349,10 @@ mod tests {
         assert_eq!(essai(&mut raider(0.0)), Err(Refus::MissileManquant));
     }
 
-    /// Les renforts sont blessés, jamais mis hors de combat ; leurs contre-mesures partent à la rencontre des missiles.
+    /// Les renforts sont blessés, jamais mis hors de combat.
     #[test]
-    fn les_renforts_encaissent_et_se_defendent() {
+    fn les_renforts_encaissent() {
         let (d, ici) = (donnees(), donnees_de("aliare"));
-        let m = &d.flottes.combat.missiles;
         let mut renfort = Flotte::vide([0.0, 0.0]);
         renfort.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
         let mut etat = raider(10.0);
@@ -317,6 +363,7 @@ mod tests {
             &mut colonie(0.0),
             &mut [&mut renfort],
             CibleFrappe::Renforts,
+            None,
             100,
         )
         .unwrap();
@@ -325,27 +372,128 @@ mod tests {
             issue.renforts_pct > 0.0 && v.degats_pct <= 95.0,
             "{issue:?}"
         );
-        let mut garde = Flotte::vide([0.0, 0.0]);
-        let mut v = Vaisseau::d_usine(d, "cuirasse");
-        v.equipements.push(m.lanceur.clone());
-        v.contenus.insert(
-            m.lanceur.clone(),
-            [(m.contremesures[1].clone(), 20.0)].into(),
+    }
+
+    /// D1816 : la salve part tout entière dans la génération choisie ; une Gen II entame davantage le bouclier.
+    #[test]
+    fn le_raider_choisit_sa_generation() {
+        let (d, ici) = (donnees(), donnees_de("aliare"));
+        let m = &d.flottes.combat.missiles;
+        let essai = |generation: Option<u8>| {
+            let mut etat = raider(10.0);
+            etat.ajouter(&format!("lance_missiles:{}", m.assaut[1]), 2.0);
+            let sur = CibleFrappe::Bouclier;
+            let issue = tirer(
+                d,
+                ici,
+                &mut etat,
+                &mut colonie(500.0),
+                &mut [],
+                sur,
+                generation,
+                100,
+            );
+            (issue, missiles::colonie::arsenal(d, &etat))
+        };
+        let n = missiles_par_salve(d, &raider(0.0));
+        let (un, reste) = essai(Some(1));
+        let un = un.unwrap();
+        assert_eq!((un.generation, un.tires), (1, n));
+        assert_eq!(reste.iter().filter(|g| **g == 2).count(), 2);
+        // Sans choix : la plus haute chargée, et elle seule (deux missiles ici).
+        let (deux, reste) = essai(None);
+        let deux = deux.unwrap();
+        assert_eq!((deux.generation, deux.tires, reste.len()), (2, 2, 10));
+        assert!(deux.bouclier_pv / 2.0 > un.bouclier_pv / n as f64);
+        assert_eq!(essai(Some(3)).0, Err(Refus::MissileManquant));
+    }
+
+    /// D1817 : le système contre-mesure de la colonie part à la rencontre de chaque missile, qu'il vise le bouclier ou les
+    /// renforts ; vide ou désarmé, tout passe.
+    #[test]
+    fn le_systeme_contre_mesure_defend_la_colonie() {
+        let (d, ici) = (donnees(), donnees_de("aliare"));
+        let m = &d.flottes.combat.missiles;
+        let salve = |cible: &mut EtatBase, sur: CibleFrappe, t: i64| {
+            let mut renfort = Flotte::vide([0.0, 0.0]);
+            renfort.vaisseaux.push(Vaisseau::d_usine(d, "cuirasse"));
+            let mut etat = raider(10.0);
+            tirer(d, ici, &mut etat, cible, &mut [&mut renfort], sur, None, t).unwrap()
+        };
+        let armee = |n: f64| {
+            let mut c = colonie(500.0);
+            c.contremesures = [(m.contremesures[1].clone(), n)].into();
+            c
+        };
+        for sur in [CibleFrappe::Bouclier, CibleFrappe::Renforts] {
+            let mut arretes = 0;
+            for t in 0..50 {
+                let mut cible = armee(20.0);
+                let issue = salve(&mut cible, sur, 100 + t);
+                assert_eq!(issue.contremesures, issue.tires);
+                assert_eq!(
+                    crate::contremesures::charges(&cible),
+                    20 - issue.contremesures
+                );
+                arretes += issue.interceptes;
+            }
+            // Gen II contre Gen I : 85 % à peu près.
+            assert!(arretes > 150 && arretes < 190, "{arretes}");
+        }
+        // Un magasin presque vide ne couvre que le début de la salve.
+        let mut cible = armee(1.0);
+        let issue = salve(&mut cible, CibleFrappe::Bouclier, 100);
+        assert_eq!((issue.contremesures, issue.tires), (1, 4));
+        assert!(cible.contremesures.is_empty());
+        let mut cible = armee(20.0);
+        cible.contremesures_coupees = true;
+        let issue = salve(&mut cible, CibleFrappe::Bouclier, 100);
+        assert_eq!((issue.contremesures, issue.interceptes), (0, 0));
+        assert_eq!(crate::contremesures::charges(&cible), 20);
+    }
+
+    /// D1821 : une mine sans protection encaisse toute la salve ; la Capitale armée en arrête la plupart. Un missile n'achève
+    /// jamais une structure, et ne fait jamais céder un barrage.
+    #[test]
+    fn des_cibles_faciles_et_des_cibles_difficiles() {
+        use crate::contremesures_etat::fiche;
+        let (d, ici) = (donnees(), donnees_de("aliare"));
+        let contre = &d.flottes.combat.missiles.contremesures[1];
+        let salve = |cible: &str, armes: f64, etat_pct: f64, t: i64| {
+            let mut magasin: BTreeMap<String, f64> = [(contre.clone(), armes)].into();
+            let mut etat = raider(10.0);
+            let f = fiche(ici, cible).unwrap();
+            tirer_structure(d, ici, &mut etat, f, &mut magasin, etat_pct, None, t).map(|i| {
+                (
+                    i,
+                    crate::contremesures::total(&d.flottes.combat.missiles, &magasin),
+                )
+            })
+        };
+        let mine = crate::infrastructures::cible(
+            &crate::infrastructures::attaquables(ici).next().unwrap().id,
         );
-        garde.vaisseaux.push(v);
-        let mut etat = raider(10.0);
-        let issue = tirer(
-            d,
-            ici,
-            &mut etat,
-            &mut colonie(60.0),
-            &mut [&mut garde],
-            CibleFrappe::Bouclier,
-            100,
-        )
-        .unwrap();
-        assert!(issue.interceptes > 0, "{issue:?}");
-        let reste = garde.vaisseaux[0].contenus[&m.lanceur][&m.contremesures[1]];
-        assert_eq!(reste, 20.0 - issue.tires as f64);
+        let n = missiles_par_salve(d, &raider(0.0));
+        let (facile, _) = salve(&mine, 0.0, 100.0, 100).unwrap();
+        assert_eq!((facile.tires, facile.contremesures), (n, 0));
+        assert!((facile.structure_pct - 1.2 * n as f64).abs() < 1e-9);
+        assert!((facile.etat_pct + facile.structure_pct - 100.0).abs() < 1e-9);
+        let mut ote = 0.0;
+        for t in 0..50 {
+            let (issue, reste) = salve("capitale", 18.0, 100.0, 100 + t).unwrap();
+            assert_eq!((issue.contremesures, reste), (n, 18 - n));
+            ote += issue.structure_pct;
+        }
+        assert!(ote / 50.0 < facile.structure_pct / 10.0, "{ote}");
+        // Le plancher : le dernier missile s'y arrête, les suivants ne partent plus.
+        let (bas, _) = salve("superviseur:0", 0.0, 25.5, 100).unwrap();
+        assert_eq!((bas.tires, bas.etat_pct), (1, 25.0));
+        assert_eq!(
+            salve("superviseur:0", 0.0, 25.0, 100),
+            Err(Refus::DemandeInvalide)
+        );
+        let barrage = crate::infrastructures::cible(&crate::barrages::id(1));
+        let (b, _) = salve(&barrage, 0.0, 50.3, 100).unwrap();
+        assert!(b.etat_pct >= crate::barrages::RUPTURE_PCT);
     }
 }

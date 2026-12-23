@@ -3,7 +3,15 @@
 /**
  * Ce qu'a fait la salve.
  */
-export type IssueFrappe = { tires: number, interceptes: number, 
+export type IssueFrappe = { tires: number, 
+/**
+ * D1816 : la génération des missiles tirés (0 : une salve d'avant).
+ */
+generation: number, 
+/**
+ * D1817 : les contre-mesures parties à leur rencontre, et les missiles qu'elles ont arrêtés.
+ */
+contremesures: number, interceptes: number, 
 /**
  * Les PV ôtés au bouclier.
  */
@@ -11,4 +19,8 @@ bouclier_pv: number,
 /**
  * Les points de dégâts faits aux véhicules en renfort, tous ensemble.
  */
-renforts_pct: number, };
+renforts_pct: number, 
+/**
+ * D1821 : les points d'état ôtés à une structure de l'État, et l'état où la salve la laisse.
+ */
+structure_pct: number, etat_pct: number, };

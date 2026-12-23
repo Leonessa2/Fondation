@@ -40,3 +40,30 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Une plaque vendue rapporte plus que la prime du Support pour les points qu'elle rend : Support et Logistic d'accord ne fabriquent pas de TX. Essai `un_depannage_ne_cree_pas_de_tx`.
 
 **D1815 · 23/12/2026 · Les cadeaux d'adhésion suivent les rôles.** Support : un Chasseur, l'atelier du radar de bord, deux Radars. Logistic : le plan du train et le Ravitailleur, qui était au Support. Rien n'est repris à ceux qui sont déjà servis.
+
+**D1816 · 23/12/2026 · Raider : des missiles Gen I et Gen II** (Preda, 23/12 : « les raider auront des missiles de differente generation (on va ce contenté de gen.1 et gen.2 pour l'instant) pas besoin de leur faire un look different pour le replay »).
+- Le Lance-missiles se charge depuis sa page, l'inventaire ou la fiche du missile. Une salve part tout entière dans la génération choisie (sans choix : la plus haute chargée).
+- Puissance 60 (Gen I) et 100 (Gen II) : 12 et 20 PV de bouclier par missile. Même apparence au replay. PROVISOIRE.
+
+**D1817 · 23/12/2026 · Le système contre-mesure du Périmètre** (Preda : « on va ajouté un systeme contre mesur dans les perimetre qui sera semblable au bouclier […] qui doit etre ravitailler avec des missile contre mesur pour fonctionner. ils ce declencheront quand des missiles de raider attaqueront »).
+- Une catégorie du Périmètre sans ligne, présentée comme le bouclier : armer ou désarmer, courant, magasin, ravitailler. 6 places, une de plus tous les 5 niveaux, 3 MW une fois armé et chargé.
+- Il part seul : une contre-mesure par missile qui arrive, la plus haute génération d'abord. À génération égale, 60 % d'arrêts ; 85 % pour une Gen II contre un missile Gen I, 35 % pour une Gen I contre un missile Gen II.
+- Le Raider voit d'avance s'il est armé, pas ce qu'il contient. Le journal du défenseur prévient quand il est à sec. PROVISOIRE.
+
+**D1818 · 23/12/2026 · Plus de contre-mesures au Lance-missiles** (Preda : « les missile contre mesur vont disparaitre du lance missile »). Celles qui y étaient passent au magasin du Périmètre, le surplus à l'Entrepôt : rien n'est perdu. Les véhicules équipés gardent les leurs, pour les combats entre flottes.
+
+**D1819 · 23/12/2026 · Le système répond aussi aux missiles d'une flotte.** Une flotte qui raide avec des missiles à bord déclenche le système de la colonie, comme une salve ; ce qu'il tire quitte son magasin. Avant, il ne servait que contre les salves tirées de loin. Le replay les montre (`Tir.contremesure` = l'unité « bat » de la colonie).
+
+**D1820 · 23/12/2026 · Des contre-mesures sur les structures de l'État** (Preda, 23/12 : « donner la possibiltié d'installer des contre mesure aux bastions, aux Superviseurs, à la Métropole, à la Capitale et barrages, et laisser les mines, raffineries, usines, résidences sans protection »).
+- Une flotte arrêtée devant la structure y pose ses contre-mesures, tout ce qui tient, la plus haute génération d'abord. Le Trésor de la planète paie 100 TX par Gen I et 200 TX par Gen II, dans la limite de sa caisse. Elles sont à l'État : personne ne les reprend.
+- Places : Superviseur 6, barrage 8, bastion 10, Métropole 12, Capitale 18. Mines, raffineries, usines, habitations : aucune. PROVISOIRE.
+- Gardées par le serveur pour toute la planète (table `contremesures_etat`, migration 0090), chaque dépôt inscrit au registre de l'État. Une structure tombée, infestée ou prise ne tire pas.
+
+**D1821 · 23/12/2026 · Raider : des cibles faciles et des cibles difficiles** (Preda : « Les Raiders auraient ainsi des cibles faciles et des cibles difficiles »).
+- La salve du Lance-missiles (D1804, même recharge d'une heure) peut viser une structure de l'État d'une planète où une flotte du Raider est en escale. Avant, elle ne visait que les couvées et les colonies.
+- Points d'état ôtés par missile, Gen I et Gen II : mine, raffinerie, usine, habitations 1,2 et 2 ; Superviseur 0,9 et 1,5 ; barrage et bastion 0,6 et 1 ; Métropole 0,5 et 0,8 ; Capitale 0,4 et 0,6. PROVISOIRE.
+- Les missiles n'achèvent rien : ils s'arrêtent à 25 % d'état, et à 50 % pour un barrage, qui ne cède donc jamais aux missiles seuls (D1000 : il faut une flotte et une charge de brèche).
+- Repères : 8 Cuirassés ôtent 11 points à une mine, une salve de 5 missiles Gen II en ôte 10. Un Superviseur reprend 4 points par heure : armé, il tient tête à un Raider seul ; sans rien, il s'use.
+- Les bastions de la planète visitée sont maintenant sur la carte, avec leur attaque par une flotte, que le serveur acceptait déjà (D862).
+- Une flotte qui attaque une structure avec des missiles à bord déclenche aussi son système ; la réserve du départ est gardée avec l'attaque, pour que le retour rejoue le même combat.
+- PNN annonce chaque salve à la planète visée. Les Raiders voient l'état de la cible et si elle est armée, pas combien elle en a.

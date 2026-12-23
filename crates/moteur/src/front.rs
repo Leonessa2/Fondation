@@ -1157,6 +1157,7 @@ pub fn cible_infra(
         blesses: None,
         nourries: false,
         soutiens: Vec::new(),
+        contremesures: Vec::new(),
         niveau: crate::batiments_etat::niveau_structure(
             ici,
             niveaux,

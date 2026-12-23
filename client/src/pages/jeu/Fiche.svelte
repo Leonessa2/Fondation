@@ -35,6 +35,7 @@
   import { cheminBatiment, cheminFlotte } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { debit, duree, mw, nombre, poids, rebours, remplir } from '../../lib/format';
+  import { arret, chargerMagasin, chargerSilo, gen, magasin, placeMagasin, placeSilo } from '../../lib/missiles';
   import Icone from '../../lib/Icone.svelte';
   import {
     BATIMENTS,
@@ -205,6 +206,18 @@
   async function retirerGenerateur(position: number, objet: string) {
     const fait = await agir({ type: 'retirer_generateur', position }, remplir(t.range, { nom: nomObjet(objet) }));
     if (fait) fermer();
+  }
+  /** D1816, D1817 : des missiles d'assaut vont au Lance-missiles, des contre-mesures dans le système du Périmètre. */
+  async function chargerMissiles(objet: string, n: number, contre: boolean) {
+    const charge = [{ objet, generation: 0, n }];
+    const vers = contre ? textes.jeu.defense.contre : noms.lance_missiles.nom;
+    if (await agir(contre ? chargerMagasin(charge) : chargerSilo(charge), remplir(t.charge_dans_fait, { nom: fois(nomObjet(objet), n), batiment: vers }))) {
+      if (enStock(objet) < 1 - 1e-9) fermer();
+    }
+  }
+  async function retirerContremesures(objet: string, quantite: number) {
+    await agir({ type: 'retirer_contremesures', objet, quantite }, remplir(t.range, { nom: fois(nomObjet(objet), quantite) }));
+    if (!(vue.etat.contremesures?.[objet] ?? 0)) fermer();
   }
   /** D1548 : un module de tir va sur une ligne du Périmètre. */
   const cpuLibres = $derived(Math.max(0, vue.bilan.cpu_total - vue.bilan.cpu_utilise + vue.bilan.robots_actifs));
@@ -603,6 +616,8 @@
                   ? t.titre_generateur
                 : s.genre === 'radar'
                   ? t.titre_radar
+                : s.genre === 'contremesure'
+                  ? textes.jeu.defense.contre
                 : s.genre === 'soute'
                   ? textes.jeu.vehicule.soute
                 : s.genre === 'installer'
@@ -694,6 +709,8 @@
         const objet = vue.etat.radar_perimetre ?? 'radar_perimetre_1';
         return a(dessinObjet(objet, 'defense'), nomObjet(objet), t.titre_radar, undefined, photoObjet(objet));
       }
+      case 'contremesure':
+        return a(dessinObjet(s.objet, 'munition'), nomObjet(s.objet), textes.jeu.defense.contre, undefined, photoObjet(s.objet));
       case 'generateur': {
         const objet = (vue.etat.dome ?? [])[s.position] ?? 'gen_bouclier_1';
         return a(dessinObjet(objet, 'defense'), nomObjet(objet), remplir(t.emplacement_n, { n: s.position + 1 }), undefined, photoObjet(objet));
@@ -926,6 +943,24 @@
           </button>
           {#if ancien}<p class="note">{remplir(t.radar_remplace, { nom: nomObjet(ancien) })}</p>{/if}
           <p class="note">{t.radar_vehicule}</p>
+        {:else if !debut && s.objet.startsWith('contremesure_')}
+          {@const place = placeMagasin(catalogue, vue)}
+          <Lot
+            max={Math.min(place, Math.floor(stock))}
+            libelle={remplir(t.mettre_dans, { nom: textes.jeu.defense.contre })}
+            onvalide={(n) => void chargerMissiles(s.objet, n, true)}
+          />
+          {#if place <= 0}<p class="note wa">{textes.jeu.defense.contre_plein}</p>{/if}
+        {:else if !debut && s.objet.startsWith('missile_assaut_')}
+          {#if vue.etat.installes.includes('lance_missiles')}
+            {@const place = placeSilo(catalogue, vue, s.objet)}
+            <Lot
+              max={Math.min(place, Math.floor(stock))}
+              libelle={remplir(t.mettre_dans, { nom: noms.lance_missiles.nom })}
+              onvalide={(n) => void chargerMissiles(s.objet, n, false)}
+            />
+            {#if place <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
+          {:else}<p class="note">{textes.jeu.lance_missiles.requis}</p>{/if}
         {:else if s.objet.startsWith('gen_bouclier_')}
           {@const libres = placesDome(catalogue, vue) - (vue.etat.dome ?? []).length}
           <Lot
@@ -1402,6 +1437,26 @@
           <div class="zone actions" data-titre={t.zone_actions}>
             <button class="btn bloc" disabled={jeu.occupe} onclick={() => void retirerRadar(posee)}>{t.radar_ranger}</button>
             <p class="note">{t.radar_aide}</p>
+          </div>
+        {/if}
+      {:else if s.genre === 'contremesure'}
+        {@const objet = s.objet}
+        {@const chargee = magasin(catalogue, vue).find((x) => x.objet === objet)}
+        {#if !chargee || chargee.n === 0}
+          <p class="note">{blocages.emplacement_vide}</p>
+        {:else}
+          <div class="zone" data-titre={t.zone_information}>
+            <dl class="kvl">
+              <dt>{t.contremesure_chargees}</dt>
+              <dd>{chargee.n}</dd>
+              {#each catalogue.flottes.combat.missiles.assaut as missile, i (missile)}
+                <dt>{remplir(t.contremesure_arret, { gen: gen(i + 1) })}</dt>
+                <dd>{nombre(arret(catalogue, chargee.generation, i + 1))} %</dd>
+              {/each}
+            </dl>
+          </div>
+          <div class="zone actions" data-titre={t.zone_actions}>
+            <Lot classe="" max={chargee.n} libelle={t.generateur_ranger} onvalide={(n) => void retirerContremesures(objet, n)} />
           </div>
         {/if}
       {:else if s.genre === 'generateur'}

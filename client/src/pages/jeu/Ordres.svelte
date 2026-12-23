@@ -174,6 +174,24 @@
         });
       }
     }
+    // D1820 : ses missiles contre-mesure, à la structure de l'État devant laquelle elle est arrêtée.
+    const contre = jeu.catalogue!.flottes.combat.missiles;
+    const portees = contre.contremesures.reduce((s, o) => s + Math.floor(flotte.soute[o] ?? 0), 0);
+    if (portees >= 1) {
+      for (const [structure, m] of Object.entries(vue.etat.contremesures_etat ?? {})) {
+        if (!m || !estA(flotte, m.point) || (vue.etat.structures_prises ?? []).includes(structure)) continue;
+        const la = contre.contremesures.reduce((s, o) => s + Math.floor(m.charges[o] ?? 0), 0);
+        if (la >= m.places) continue;
+        liste.push({
+          action: { type: 'installer_contremesures', flotte: numero, structure },
+          libelle: remplir(textes.jeu.contremesures_etat.installer, { nom: nomStructure(structure) }),
+          note: remplir(textes.jeu.contremesures_etat.installer_note, { n: la, max: m.places, bord: portees, prix: nombre(contre.prime_tx[0]), prix2: nombre(contre.prime_tx[1]) }),
+          succes: textes.jeu.contremesures_etat.posees,
+          court: true,
+          etape: TUTO.LIBRE,
+        });
+      }
+    }
     // Les déchets se jettent dans la nature, loin de la base et des villes (D640).
     const dechets = jeu.catalogue!.recyclage.enleve; // D750 : pas la ferraille
     const carte = jeu.catalogue!.carte;

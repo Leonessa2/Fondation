@@ -9,6 +9,7 @@
   import { imageInfra, nomAtelier, nomInfra, nomSorteInfra } from '../../lib/infrastructures';
   import { nomObjet } from '../../lib/base.svelte';
   import Lien from '../../lib/Lien.svelte';
+  import { magasinEtat } from '../../lib/missiles';
   import textes from '../../textes/fr.json';
   import type { FicheInfrastructure } from '../../types/FicheInfrastructure';
   import type { VueBase } from '../../types/VueBase';
@@ -37,6 +38,8 @@
       .catch(() => (erreur = true));
   });
   const fiche = $derived(liste?.find((f) => f.id === id) ?? null);
+
+  const contre = $derived(magasinEtat(vue, `infra:${id}`));
 
   // D1166 (D1164) : sa réparation ; un colon peut donner des plaques de son Entrepôt (autant qu'il en manque).
   const rr = $derived(jeu.catalogue!.capitale.ateliers_capitale.reparation);
@@ -96,6 +99,10 @@
           {/if}
           <p class="note">{t.barrage_aide}</p>
           <p class="note">{t.barrage_attaque}</p>
+          {#if contre}
+            <!-- D1820 : son système contre-mesure, contre les missiles des Raiders. -->
+            <p class="ligne"><span>{textes.jeu.contremesures_etat.titre}</span><b>{remplir(textes.jeu.contremesures_etat.valeur, contre)}</b></p>
+          {/if}
         {:else}
         <p class="ligne">
           <span>{t.sert}</span>

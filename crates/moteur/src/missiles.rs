@@ -33,6 +33,11 @@ pub struct ReglesMissiles {
     pub interception_pct: f64,
     /// En plus (ou en moins) par génération d'écart entre la contre-mesure et le missile (%).
     pub ecart_pct: f64,
+    /// D1820 : ce que le Trésor paie au colon par contre-mesure posée sur une structure de l'État, Gen I d'abord.
+    #[ts(type = "Array<number>")]
+    pub prime_tx: Vec<i64>,
+    /// D1820 : ce que les missiles font à chaque sorte de structure de l'État.
+    pub cibles: Vec<crate::contremesures_etat::CibleMissile>,
 }
 
 /// Les générations (1, 2…) des missiles d'assaut et des contre-mesures que porte le Lance-missiles d'un véhicule, la
@@ -93,10 +98,7 @@ pub(crate) fn salve(
             let mut touche = true;
             if let Some(t) = gardien {
                 let gc = reserve[t].remove(0);
-                let chance = (m.interception_pct + (f64::from(gc) - f64::from(g)) * m.ecart_pct)
-                    .clamp(0.0, 100.0)
-                    / 100.0;
-                touche = hasard.suivant() >= chance;
+                touche = hasard.suivant() >= crate::contremesures::chance(d, gc, g);
             }
             let puissance = m
                 .puissance
@@ -147,25 +149,6 @@ pub(crate) fn depenser(d: &Donnees, v: &mut Vaisseau, combat: &Combat, unite: us
             let pris = (q.floor().max(0.0) as usize).min(n);
             *q -= pris as f64;
             n -= pris;
-            if *q <= 1e-9 {
-                contenu.remove(objet);
-            }
-        }
-    }
-}
-
-/// D1804 : une contre-mesure de cette génération quitte le Lance-missiles du véhicule.
-pub(crate) fn retirer_contremesure(d: &Donnees, v: &mut Vaisseau, generation: u8) {
-    let m = &d.flottes.combat.missiles;
-    let Some(objet) = m
-        .contremesures
-        .get(usize::from(generation).saturating_sub(1))
-    else {
-        return;
-    };
-    if let Some(contenu) = v.contenus.get_mut(&m.lanceur) {
-        if let Some(q) = contenu.get_mut(objet) {
-            *q -= 1.0;
             if *q <= 1e-9 {
                 contenu.remove(objet);
             }
@@ -276,8 +259,9 @@ mod tests {
 }
 
 /// D1339 (Preda, 20/12 : « le lance-missiles peut frapper une couvée et même une horde ») : le Lance-missiles de la
-/// colonie (en kit, aux Raiders). Ses missiles d'assaut et ses contre-mesures se chargent dans son stockage
-/// (`lance_missiles:<objet>`) ; installé et connecté, il tire.
+/// colonie (en kit, aux Raiders). Ses missiles d'assaut, Gen I et Gen II, se chargent dans son stockage
+/// (`lance_missiles:<objet>`) ; installé et connecté, il tire. D1818 : plus de contre-mesures ici, elles sont au Périmètre
+/// (`contremesures.rs`).
 pub mod colonie {
     use crate::actions::Refus;
     use crate::combat::{Camp, Combat, Coup, Profil};
@@ -289,28 +273,30 @@ pub mod colonie {
         format!("{}:{objet}", IdBatiment::LanceMissiles.cle())
     }
 
-    /// Les générations de ses missiles d'assaut et de ses contre-mesures chargés, la plus haute d'abord ; rien s'il
-    /// n'est pas installé et connecté.
-    pub fn arsenal(d: &Donnees, etat: &EtatBase) -> (Vec<u8>, Vec<u8>) {
+    /// Les générations de ses missiles d'assaut chargés, la plus haute d'abord ; rien s'il n'est pas installé et connecté.
+    pub fn arsenal(d: &Donnees, etat: &EtatBase) -> Vec<u8> {
         if !etat.connecte(IdBatiment::LanceMissiles) {
-            return (Vec::new(), Vec::new());
+            return Vec::new();
         }
-        let m = &d.flottes.combat.missiles;
-        let lire = |objets: &[String]| -> Vec<u8> {
-            let mut gens = Vec::new();
-            for (i, objet) in objets.iter().enumerate().rev() {
-                let n = etat.stock(&cle(objet)).floor().max(0.0) as usize;
-                gens.extend(std::iter::repeat_n(i as u8 + 1, n));
-            }
-            gens
-        };
-        (lire(&m.assaut), lire(&m.contremesures))
+        let mut gens = Vec::new();
+        for (i, objet) in d.flottes.combat.missiles.assaut.iter().enumerate().rev() {
+            let n = etat.stock(&cle(objet)).floor().max(0.0) as usize;
+            gens.extend(std::iter::repeat_n(i as u8 + 1, n));
+        }
+        gens
     }
 
-    /// Vrai si le Lance-missiles accepte cet objet (un missile d'assaut ou une contre-mesure).
+    /// D1816 : ceux de la génération choisie ; sans choix, ceux de la plus haute chargée.
+    pub fn de_generation(d: &Donnees, etat: &EtatBase, choix: Option<u8>) -> Vec<u8> {
+        let mut gens = arsenal(d, etat);
+        let voulue = choix.or(gens.first().copied());
+        gens.retain(|g| Some(*g) == voulue);
+        gens
+    }
+
+    /// Vrai si le Lance-missiles accepte cet objet (un missile d'assaut).
     pub fn accepte(d: &Donnees, objet: &str) -> bool {
-        let m = &d.flottes.combat.missiles;
-        m.assaut.iter().chain(&m.contremesures).any(|o| o == objet)
+        d.flottes.combat.missiles.assaut.iter().any(|o| o == objet)
     }
 
     /// Retire `n` objets de la liste, la plus haute génération d'abord.
@@ -334,7 +320,7 @@ pub mod colonie {
         }
     }
 
-    /// Après une vague (unité « bat » de la colonie) : les missiles qu'elle a tirés et les contre-mesures dépensées.
+    /// Après une vague (unité « bat » de la colonie) : les missiles qu'elle a tirés.
     pub fn depenser(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
         let Some(bat) = combat
             .unites
@@ -344,11 +330,8 @@ pub mod colonie {
             return;
         };
         let tirs = combat.salves.iter().flatten();
-        let tires = tirs.clone().filter(|t| t.missile && t.de == bat).count();
-        let parees = tirs.filter(|t| t.contremesure == Some(bat)).count();
-        let m = d.flottes.combat.missiles.clone();
-        retirer(etat, &m.assaut, tires);
-        retirer(etat, &m.contremesures, parees);
+        let tires = tirs.filter(|t| t.missile && t.de == bat).count();
+        retirer(etat, &d.flottes.combat.missiles.assaut, tires);
     }
 
     /// Sa portée (unités), à son niveau.
@@ -381,19 +364,20 @@ pub mod colonie {
             / p.pv.max(1e-9)
     }
 
-    /// Tire un missile d'assaut (le plus fort chargé) sur une couvée à portée : elle perd de la santé, sans tomber (il
-    /// faut des troupes pour la raser). Le coup est noté pour le serveur, qui l'applique à la couvée de toute la planète.
+    /// Tire un missile d'assaut sur une couvée à portée (D1816 : de la génération choisie ; sans choix, le plus fort
+    /// chargé) : elle perd de la santé, sans tomber (il faut des troupes pour la raser). Le coup est noté pour le serveur,
+    /// qui l'applique à la couvée de toute la planète.
     pub fn tirer(
         d: &Donnees,
         etat: &mut EtatBase,
         ruche: usize,
+        generation: Option<u8>,
         instant: i64,
     ) -> Result<f64, Refus> {
         if !etat.connecte(IdBatiment::LanceMissiles) {
             return Err(Refus::LanceMissilesRequis);
         }
-        let (assaut, _) = arsenal(d, etat);
-        let Some(&g) = assaut.first() else {
+        let Some(&g) = de_generation(d, etat, generation).first() else {
             return Err(Refus::MissileManquant);
         };
         let lieu = crate::combat::lieu_ruche(d, etat, ruche).ok_or(Refus::DemandeInvalide)?;
@@ -466,7 +450,19 @@ pub mod colonie {
                 .get_mut(&IdBatiment::LanceMissiles)
                 .unwrap()
                 .niveau = niveau;
-            let tir = Action::TirerMissile { ruche: proche };
+            let tir = Action::TirerMissile {
+                ruche: proche,
+                generation: None,
+            };
+            // D1816 : la génération demandée n'est pas chargée.
+            let gen_2 = Action::TirerMissile {
+                ruche: proche,
+                generation: Some(2),
+            };
+            assert_eq!(
+                jouer_avec(d, &mut etat, &gen_2, 10),
+                Err(Refus::MissileManquant)
+            );
             jouer_avec(d, &mut etat, &tir, 10).unwrap();
             let coup = etat.coups_couvees.last().expect("un coup noté");
             assert!(coup.degats > 0.0 && !coup.detruite);
@@ -494,7 +490,7 @@ pub mod colonie {
             let tires = combat.salves.iter().flatten().filter(|t| t.missile).count();
             assert_eq!(tires, 3);
             depenser(d, &mut etat, &combat);
-            assert_eq!(arsenal(d, &etat).0.len(), 0);
+            assert_eq!(arsenal(d, &etat).len(), 0);
         }
     }
 }

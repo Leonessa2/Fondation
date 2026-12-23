@@ -689,6 +689,8 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
     // D1460 : les rations des garnisons.
     base.vivres =
         crate::front::vivres(&mut connexion, &planete, maintenant_ms().div_euclid(1000)).await?;
+    // D1820 : les contre-mesures des structures de l'État.
+    base.contremesures_etat = crate::contremesures::magasins(&mut connexion, &planete).await?;
     // D893 : les barrages endommagés de la planète, pour tracer les trajets comme le serveur.
     let anciennes = std::mem::take(&mut base.ruptures);
     base.ruptures = crate::superviseurs::ruptures(&mut connexion, &planete).await?;
@@ -841,9 +843,17 @@ pub async fn agir(
     base.besoins_capitale = crate::trains_etat::besoins(&mut transaction, &planete).await?;
     // D1460 : les rations des garnisons.
     base.vivres = crate::front::vivres(&mut transaction, &planete, instant).await?;
+    // D1820 : les contre-mesures des structures de l'État.
+    base.contremesures_etat = if matches!(action, Action::InstallerContremesures { .. }) {
+        crate::contremesures::a_garnir(&mut transaction, &planete).await?
+    } else {
+        crate::contremesures::magasins(&mut transaction, &planete).await?
+    };
     if matches!(
         action,
-        Action::LivrerBesoin { .. } | Action::LivrerRations { .. }
+        Action::LivrerBesoin { .. }
+            | Action::LivrerRations { .. }
+            | Action::InstallerContremesures { .. }
     ) {
         base.caisse = caisse_planete(&mut transaction, &planete, true).await?;
     }
@@ -905,6 +915,10 @@ pub async fn agir(
     // D1460 : ses rations, portées tout de suite aux garnisons.
     for don in std::mem::take(&mut base.dons_rations) {
         crate::front::nourrir(&mut transaction, &planete, id, &don, instant).await?;
+    }
+    // D1820 : ses contre-mesures, posées tout de suite sur les structures de l'État.
+    for don in std::mem::take(&mut base.dons_contremesures) {
+        crate::contremesures::poser(&mut transaction, &planete, id, &don, instant).await?;
     }
     // D1136 : la première fois sur la planète, Prem's.
     for quoi in std::mem::take(&mut base.premieres) {

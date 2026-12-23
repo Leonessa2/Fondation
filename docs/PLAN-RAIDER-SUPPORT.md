@@ -33,7 +33,8 @@
 ## 3. Comment les trois se répondent
 
 - Le Raider choisit une route qui évite les Superviseurs ; le Support pose ses plateformes sur ces passages, et le Raider ne sait pas où elles sont.
-- Le Raider use le bouclier au missile ; le Support en renfort encaisse et touche sa prime.
+- Le Raider use le bouclier au missile ; le Support en renfort encaisse et touche sa prime. Un Périmètre armé de contre-mesures en arrête une bonne part (D1817).
+- Les structures de l'État ennemi sont des cibles faciles (mines, raffineries, usines, habitations) ou difficiles (bastions, Superviseurs, Métropoles, Capitale, barrages, quand les colons de la planète les ont armés) ; les Workers fabriquent les missiles des deux camps (D1820, D1821).
 - Le Raider rentre chargé, donc plus lent ; le Support l'attend au retour et reprend le minerai.
 - Le Logistic remet les deux en état ; le Worker leur vend véhicules, munitions et missiles.
 
@@ -52,7 +53,7 @@
 
 ## 6. Les lots
 
-1. Raider. 2. Support. 3. Logistic. À chaque lot : essais, images aux trois tailles, Wiki.
+1. Raider. 2. Support. 3. Logistic. 4. Missiles Gen I et II, contre-mesures du Périmètre (D1816 à D1819). 5. Contre-mesures et salves sur les structures de l'État (D1820, D1821). À chaque lot : essais, images aux trois tailles, Wiki.
 
 Laissé de côté tant que Preda n'en a pas parlé : l'opération de la semaine commune, les quêtes propres à chaque ligue.
 

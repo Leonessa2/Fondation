@@ -847,6 +847,8 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
                 // D974 : la consommation de ses générateurs, allumé. D1189 : et celle de son radar.
                 mw += crate::dome::mw(d, etat);
                 mw += crate::dome::radar(d, etat).map_or(0.0, |r| r.mw);
+                // D1817 : son système contre-mesure, armé et chargé.
+                mw += crate::contremesures::mw(d, etat);
             }
             IdBatiment::Commandement => {
                 mw += etat.commandement.baies.len() as f64 * d.production.commandement.baie_mw

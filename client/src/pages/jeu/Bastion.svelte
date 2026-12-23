@@ -39,6 +39,7 @@
   import { BANNIERES, IMAGES, photoObjet } from '../../lib/images';
   import { generationTourelle } from '../../lib/tourelles';
   import { CASERNE, COMMANDEMENT, DEPOT, effetEtat, emplacements as emplacementsEnceinte, ENCEINTE, GENERATEUR, niveauEtat, niveauMaxEtat, niveauStructure, PREDACIENS_PAR_ESCOUADE, regionBastion } from '../../lib/batimentsEtat';
+  import { magasinEtat } from '../../lib/missiles';
   import { nomRegion } from '../../lib/regions';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
@@ -55,6 +56,7 @@
   import { numeroCouvee } from '../../lib/couvees';
 
   let { vue, numero, admin = false }: { vue: VueBase; numero: number; admin?: boolean } = $props();
+  const contre = $derived(magasinEtat(vue, `bastion:${numero}`));
 
   const t = textes.jeu.front;
   const tv = textes.jeu.vehicule;
@@ -337,6 +339,10 @@
                 {/each}
               </div>
               <ZoneStockage contenu={contenuMunitions} charge={b.munitions_kg} capacite={r.munitions_kg} aide={t.munitions} />
+              {#if contre && b.tombe_le == null}
+                <!-- D1820 : son système contre-mesure, contre les missiles des Raiders. -->
+                {@render jauge(textes.jeu.contremesures_etat.titre, remplir(textes.jeu.contremesures_etat.valeur, contre), (100 * contre.n) / Math.max(1, contre.max), contre.n > 0 ? '#5fe0a0' : '#ff6b78')}
+              {/if}
             {:else if b.tombe_le != null && (c.id === 'commandement' || c.id === 'caserne')}
               <!-- D1432 (audit, D4) : tombé, il n'a plus ni opérateurs ni garnison à montrer. -->
             {:else if c.id === 'commandement' || c.id === 'caserne'}

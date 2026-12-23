@@ -503,6 +503,11 @@ pub fn jouer_avec(
     let mut colonie = Profil::structure(d, crate::structures::COLONIE, cible.niveau_base());
     colonie.souder(d, tours, defense);
     colonie.pv /= crate::perimetre::recu(d, cible);
+    // D1821 : son système contre-mesure part à la rencontre des missiles que porte la flotte.
+    if crate::contremesures::pret(cible) {
+        colonie.contremesures =
+            crate::contremesures::generations(&r.missiles, &cible.contremesures);
+    }
     profils.push(colonie);
     // D1454 : le bouclier dôme allumé est touché le premier.
     let devant = crate::dome::devant(cible);
@@ -644,6 +649,7 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
     etat.bouclier_pv = (etat.bouclier_pv - issue.bouclier_pct).max(0.0);
     combat::consommer_tourelles(d, etat);
     crate::perimetre::user(d, etat);
+    crate::contremesures::depenser(d, etat, combat);
     for (objet, quantite) in &issue.pille {
         let pris = quantite.min(etat.stock(objet));
         etat.ajouter(objet, -pris);
@@ -859,6 +865,44 @@ mod tests {
         etat.ajouter("perimetre:munitions_magique", 1_000.0);
         etat.ajouter("scories", 300.0);
         etat
+    }
+
+    /// D1819 : les missiles que porte la flotte rencontrent le système contre-mesure du Périmètre ; ceux qu'il a tirés
+    /// quittent son magasin. Vide ou désarmé, tout passe.
+    #[test]
+    fn le_systeme_contre_mesure_arrete_les_missiles_du_raid() {
+        let d = donnees_de("aliare");
+        let m = &d.flottes.combat.missiles;
+        let mut f = raiders(4, 1);
+        for v in &mut f.vaisseaux {
+            v.equipements.push(m.lanceur.clone());
+            v.contenus
+                .insert(m.lanceur.clone(), [(m.assaut[0].clone(), 2.0)].into());
+        }
+        let raid = |coupees: bool| {
+            let mut base = cible();
+            base.contremesures = [(m.contremesures[1].clone(), 5.0)].into();
+            base.contremesures_coupees = coupees;
+            let combat = jouer(d, &f, 0, &base, 1e9, 1_000, &[], 0.0);
+            let missiles: Vec<_> = combat
+                .salves
+                .iter()
+                .flatten()
+                .filter(|t| t.missile)
+                .cloned()
+                .collect();
+            subir(d, &mut base, &combat);
+            (missiles, crate::contremesures::charges(&base))
+        };
+        let (tirs, reste) = raid(false);
+        assert_eq!(tirs.len(), 8);
+        let contre = tirs.iter().filter(|t| t.contremesure.is_some()).count();
+        assert!(contre > 0, "{tirs:?}");
+        assert_eq!(reste, 5 - contre);
+        assert!(tirs.iter().any(|t| !t.touche));
+        let (tirs, reste) = raid(true);
+        assert!(tirs.iter().all(|t| t.touche && t.contremesure.is_none()));
+        assert_eq!(reste, 5);
     }
 
     /// D1426 : l'assaillant blessé laisse des débris métalliques à l'Entrepôt de la base attaquée.

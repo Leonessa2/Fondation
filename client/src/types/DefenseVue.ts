@@ -11,4 +11,8 @@ bouclier: [number, number] | null,
 /**
  * Les véhicules venus d'autres colons en renfort.
  */
-renforts: number, };
+renforts: number, 
+/**
+ * D1817 : son système contre-mesure est armé et chargé (sans dire combien il en tient).
+ */
+contremesures: boolean, };

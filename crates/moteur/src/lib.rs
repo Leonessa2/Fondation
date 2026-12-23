@@ -37,6 +37,8 @@ pub mod combat;
 pub mod commandes_jour;
 pub mod commandes_metropoles;
 pub mod comptoir;
+pub mod contremesures;
+pub mod contremesures_etat;
 pub mod couvees;
 pub mod couvertures;
 pub mod cuisine;

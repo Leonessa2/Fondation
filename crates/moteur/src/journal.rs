@@ -192,6 +192,19 @@ pub enum Evenement {
         #[ts(type = "number")]
         tx: i64,
     },
+    /// D1821 : sa salve sur une structure de l'État d'une autre planète (`superviseur:1`, `infra:x`…).
+    StructureFrappee {
+        planete: String,
+        structure: String,
+        issue: crate::frappes::IssueFrappe,
+    },
+    /// D1820 : des missiles contre-mesure posés sur une structure de l'État, et ce que le Trésor en a payé.
+    ContremesuresPosees {
+        structure: String,
+        nombre: usize,
+        #[ts(type = "number")]
+        tx: i64,
+    },
     /// D1461 : un colon a acheté à ma station marchande : ce qu'il me reste, taxe payée, dans la monnaie de mon prix.
     VenteStation {
         objet: String,
@@ -430,6 +443,9 @@ pub enum Evenement {
         issue: crate::frappes::IssueFrappe,
         #[serde(default)]
         renfort: bool,
+        /// D1817 : son système contre-mesure y a tiré ses derniers missiles.
+        #[serde(default)]
+        a_sec: bool,
     },
     /// D1810 : la ligue Support paie les points ôtés à un pillard par une flotte en renfort.
     PrimeDefense {

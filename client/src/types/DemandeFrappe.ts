@@ -8,4 +8,8 @@ export type DemandeFrappe = {
 /**
  * Le nom de la base visée.
  */
-base: string, sur: CibleFrappe, };
+base: string, sur: CibleFrappe, 
+/**
+ * D1816 : la génération des missiles ; aucune : la plus haute chargée.
+ */
+generation?: number, };
