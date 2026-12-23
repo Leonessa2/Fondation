@@ -4300,8 +4300,9 @@ async fn l_essaim_vit_de_ses_stocks(base: PgPool) {
     .fetch_one(&base)
     .await
     .unwrap();
+    // Entre les deux lectures, les bassins pondent (0,0025 unité par seconde) : sur une machine chargée, quelques secondes passent.
     assert!(
-        (avant - apres - debarquees).abs() < 1e-3,
+        (avant - apres - debarquees).abs() < 0.1,
         "{avant} {apres} {debarquees}"
     );
 }
