@@ -38,6 +38,10 @@ embuscade: boolean,
  */
 repris?: { [key in string]: number }, 
 /**
- * D1810 : la prime de la ligue Support, par point ôté au pillard (TX).
+ * D1810 : la prime de la ligue Support, par point ôté au pillard (TX), réparations comprises (D1822).
  */
-prime_ligue_tx: number, };
+prime_ligue_tx: number, 
+/**
+ * D1822 : dont les réparations de ses véhicules (TX).
+ */
+soin_ligue_tx: number, };

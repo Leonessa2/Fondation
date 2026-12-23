@@ -115,6 +115,12 @@ pub fn defendre(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat
     let Some(flotte) = etat.flottes.get_mut(numero) else {
         return;
     };
+    // D1822 : ce qu'il lui faudra réparer.
+    let perdus = crate::metiers::points_a_reparer(
+        d,
+        flotte,
+        renfort.vaisseaux.iter().copied().zip(sante.iter().copied()),
+    );
     for (&i, h) in renfort.vaisseaux.iter().zip(&sante) {
         if let Some(v) = flotte.vaisseaux.get_mut(i) {
             v.degats_pct = ((1.0 - h) * 100.0).clamp(0.0, 100.0);
@@ -140,7 +146,7 @@ pub fn defendre(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat
             d,
             etat,
             combat,
-            premiere..premiere + renfort.vaisseaux.len(),
+            (premiere..premiere + renfort.vaisseaux.len(), perdus),
             (&issue.cible, &issue.attaquant),
         );
     }

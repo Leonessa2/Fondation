@@ -76,10 +76,14 @@ pub struct IssueInterception {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
     pub repris: BTreeMap<String, f64>,
-    /// D1810 : la prime de la ligue Support, par point ôté au pillard (TX).
+    /// D1810 : la prime de la ligue Support, par point ôté au pillard (TX), réparations comprises (D1822).
     #[serde(default)]
     #[ts(type = "number")]
     pub prime_ligue_tx: i64,
+    /// D1822 : dont les réparations de ses véhicules (TX).
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub soin_ligue_tx: i64,
 }
 
 /// D1173 : ce que le pillard abattu lâche : le minerai volé qu'il rapporte encore (au plus ce qui est dans sa soute).
@@ -387,6 +391,7 @@ pub fn jouer(
             prime_tx: 0,
             embuscade: flotte.poursuite.as_ref().is_some_and(|p| p.embuscade),
             prime_ligue_tx: 0,
+            soin_ligue_tx: 0,
             repris: if pillard_detruit && !flotte_detruite {
                 butin_lache(pillard)
             } else {
@@ -457,6 +462,7 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
         flotte_detruite: combat.flotte_detruite,
         prime_tx: issue.prime_tx,
         prime_ligue_tx: issue.prime_ligue_tx,
+        soin_ligue_tx: issue.soin_ligue_tx,
         repris,
     };
     crate::journal::noter(etat, combat.instant, raconte);
@@ -887,8 +893,10 @@ mod tests {
             "{points} / {debut}"
         );
         let issue = combat.interception.clone().unwrap();
+        // D1822 : avec les réparations de ses véhicules, au prix de la base.
+        assert!(issue.soin_ligue_tx > 0);
         assert_eq!(
-            issue.prime_ligue_tx,
+            issue.prime_ligue_tx - issue.soin_ligue_tx,
             (points * d.metiers.support.prime_par_point_tx).floor() as i64
         );
         assert!(!issue.pillard_detruit);

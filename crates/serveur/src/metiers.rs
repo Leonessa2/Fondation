@@ -409,17 +409,11 @@ pub(crate) fn payer_soutiens(
         .collect();
     let (degats, _, debout) =
         moteur::hordes::combat_bastion(d, r, &mut bastion.clone(), unites, &sans, instant);
-    let valeur = moteur::metiers::valeur_soutien(d, issue, (degats, debout));
+    let (points, betes) = moteur::metiers::apport_soutien(issue, (degats, debout));
     // Les points d'état que chacune y a perdus : la Capitale paie leurs réparations.
     let perdus = |rang: usize, p: &crate::soutiens::Poste| -> f64 {
         blessures.get(rang).map_or(0.0, |santes| {
-            santes
-                .iter()
-                .filter_map(|&(i, h)| {
-                    let avant = p.copie.vaisseaux.get(i)?.degats_pct;
-                    Some(((1.0 - h) * 100.0 - avant).max(0.0))
-                })
-                .sum()
+            moteur::metiers::points_a_reparer(d, &p.copie, santes.iter().copied())
         })
     };
     for (rang, (p, _)) in postes
@@ -428,14 +422,15 @@ pub(crate) fn payer_soutiens(
         .enumerate()
         .filter(|(_, (_, s))| **s)
     {
-        let part = valeur * p.copie.vaisseaux.len() as f64 / vehicules as f64;
+        let part = p.copie.vaisseaux.len() as f64 / vehicules as f64;
+        let apport = (points * part, betes * part);
         let base = match p.base.as_deref().map(Uuid::parse_str) {
             None => Some(&mut *moi),
             Some(Ok(id)) => autres.get_mut(&id),
             Some(Err(_)) => None,
         };
         if let Some(base) = base {
-            moteur::metiers::payer_soutien(d, base, nom, (part, perdus(rang, p)), instant);
+            moteur::metiers::payer_soutien(d, base, nom, (apport, perdus(rang, p)), instant);
         }
     }
 }

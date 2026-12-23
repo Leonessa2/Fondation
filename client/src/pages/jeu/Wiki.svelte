@@ -13,6 +13,7 @@
   import { AUTONOMIE_COURTE_H } from '../../lib/batiments';
   import { effetModuleTir } from '../../lib/tourelles';
   import { arret } from '../../lib/missiles';
+  import { butinMine, primeBetes } from '../../lib/gainsMetiers';
   import { aide, voies } from '../../lib/carnet.svelte';
   import { session } from '../../lib/etat.svelte';
   import { fenetreSaut } from '../../lib/flottes';
@@ -1374,18 +1375,18 @@
           <p>La cinquième ligue. « Trader finance, Worker crée, Logistique amène, Support protège, Raider attaque. » Les Superviseurs sont des gares ; le Logistic y fait rouler un train (une locomotive et des wagons, fabriqués par les Workers au Chantier) plus vite que tout véhicule.</p>
         </article>
         <article id="wiki-raider">
-          <h4>Raider : attaquer et piller<small>D1800 à D1805 · D1816 · D1821</small></h4>
+          <h4>Raider : attaquer et piller<small>D1800 à D1805 · D1816 · D1821 · D1822</small></h4>
           <p>L’attaquant. Ses flottes portent <b>{nombre(c.metiers.raider.vehicules_pct)} % de véhicules de plus</b> que les places du Spatioport (arrondi au-dessus). Il vit du minerai exotique des autres planètes : en raid, il le charge d’abord, avant les autres minerais.</p>
           <p><b>Route discrète</b> : au départ d’un raid, il compare la ligne droite et la route discrète, avec la durée et la chance d’être repéré de chacune. La route discrète contourne les Superviseurs (au plus {nombre(c.metiers.raider.route.detour_max, 1)} fois la route directe) et la flotte y roule en silence : chaque Superviseur garde {nombre(c.metiers.raider.route.reperage_pct)} % de sa chance de la repérer, et elle avance à {nombre(c.metiers.raider.route.allure_pct)} % de son allure. Les plateformes du Support n’y sont jamais annoncées.</p>
           <p><b>Salve du Lance-missiles</b> : une flotte à lui, en escale sur la planète, désigne une colonie ; la salve part sur son bouclier ou sur les flottes en renfort, dans la génération choisie. {c.metiers.raider.frappe.salve} missiles, un de plus tous les {c.metiers.raider.frappe.salve_tous_les} niveaux, recharge {duree(c.metiers.raider.frappe.recharge_s)}. Un missile ôte {nombre(c.metiers.raider.frappe.bouclier_par_puissance, 1)} PV de bouclier par point de puissance ({c.flottes.combat.missiles.puissance.map((p, i) => `Gen ${['I', 'II', 'III', 'IV', 'V'][i]} : ${nombre(p * c.metiers.raider.frappe.bouclier_par_puissance)} PV`).join(', ')}) ; le système contre-mesure de la colonie en arrête. La même salve peut viser une structure de l’État ennemi (article « Contre-mesures de l’État »).</p>
-          <p><b>Mine ennemie</b> : {nombre(c.metiers.raider.mine.kg_par_point)} kg d’exotique par point d’état ôté, dans la limite de la soute et de ce que la mine a en stock.</p>
+          <p><b>Mine ennemie</b> : {nombre(c.metiers.raider.mine.kg)} kg d’exotique pour le premier point d’état ôté de la journée, puis un peu moins à chaque point : {[1, 5, 10, 30].map((p) => `${nombre(butinMine(c, p))} kg pour ${p}`).join(', ')}. Une petite flotte y gagne sa vie, une grosse ne creuse pas l’écart. Le compte est celui du joueur sur sa journée (heure de Paris) : attaquer avec une flotte ou avec cinq rapporte pareil. Dans la limite de la soute et de ce que la mine a en stock.</p>
         </article>
         <article id="wiki-support">
-          <h4>Support : intercepter et défendre<small>D1810 à D1813</small></h4>
-          <p>Le défenseur. Sa ligue lui paie <b>{nombre(c.metiers.support.prime_par_point_tx, 1)} TX par point d’état</b> ôté aux véhicules d’un pillard (100 points par véhicule), en interception ou en renfort chez un voisin ; rien quand il défend sa propre base. C’est moins que ce que la réparation coûte au pillard ({nombre(c.flottes.combat.reparation_tx_par_point)} TX) : deux joueurs d’accord y perdent.</p>
+          <h4>Support : intercepter et défendre<small>D1810 à D1813 · D1822</small></h4>
+          <p>Le défenseur. Sa ligue lui paie <b>{nombre(c.metiers.support.prime_par_point_tx, 1)} TX par point d’état</b> ôté aux véhicules d’un pillard (100 points par véhicule), en interception ou en renfort chez un voisin ; rien quand il défend sa propre base. C’est moins que ce que la réparation coûte au pillard ({nombre(c.flottes.combat.reparation_tx_par_point)} TX) : deux joueurs d’accord y perdent. Elle paie aussi <b>ses réparations</b>, au prix de la base, sous la même condition. Une unité guérit seule : blessée, elle ne compte pas ; morte, si.</p>
           <p><b>Marchandise reprise</b> : si le pillard rentre chargé et s’échappe, il en laisse la même part que l’état perdu. Détruit, il laisse tout, comme avec les autres ligues.</p>
           <p><b>Plateforme de surveillance</b> : arrêtée hors de la base, une flotte laisse un Radar de sa soute. Il voit les pillards dans son rayon pour toute la planète. {c.metiers.support.plateforme.nombre_max} à la fois, {duree(c.metiers.support.plateforme.duree_s)} chacune, jamais à moins d’un demi-rayon l’une de l’autre ; le Radar est perdu à la fin.</p>
-          <p><b>Appel de la Capitale</b> : sa flotte en soutien d’un bastion attaqué par une horde touche ses réparations, {nombre(c.metiers.support.bastion.tx_par_point)} TX par point d’état épargné au bastion et {nombre(c.metiers.support.bastion.tx_par_bete)} TX par bête de plus abattue. Le serveur rejoue le combat sans elle pour savoir ce qu’elle a changé.</p>
+          <p><b>Appel de la Capitale</b> : sa flotte en soutien d’un bastion attaqué par une horde touche ses réparations, {nombre(c.metiers.support.bastion.tx_par_point)} TX par point d’état épargné au bastion, et une prime pour les bêtes de plus abattues dans sa journée : {[1, 10, 50, 200].map((n) => `${nombre(primeBetes(c, n))} TX pour ${n}`).join(', ')}. À plusieurs Supports, chacun touche pour les siennes. Le serveur rejoue le combat sans elle pour savoir ce qu’elle a changé.</p>
         </article>
         <article id="wiki-depannage">
           <h4>Logistic : dépanner les flottes<small>D1814</small></h4>

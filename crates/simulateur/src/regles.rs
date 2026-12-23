@@ -34,6 +34,7 @@ pub fn appliquer(d: &mut Donnees, regle: &str) -> Result<(), String> {
         "roches" => roches, "ligues" => ligues, "dangers" => dangers, "evenements" => evenements,
         "marche_noir" => marche_noir, "capitale" => capitale, "tiki" => tiki, "recyclage" => recyclage,
         "securite" => securite, "parlement" => parlement, "chantiers" => chantiers, "front" => front,
+        "metiers" => metiers,
     }
     Ok(())
 }

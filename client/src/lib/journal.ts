@@ -508,7 +508,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
         tj.source_interception,
         q.flotte_detruite ? 'alerte' : 'ok',
         // D1810 : la prime de la ligue Support s'ajoute à celle sur la tête du pillard.
-        avecRepris(q.prime_tx + q.prime_ligue_tx > 0 ? remplir(tj.raid_prime, { texte, tx: nombre(q.prime_tx + q.prime_ligue_tx) }) : texte, q.repris),
+        avecRepris(q.prime_tx + q.prime_ligue_tx > 0 ? remplir(q.soin_ligue_tx > 0 ? tj.raid_prime_soin : tj.raid_prime, { texte, tx: nombre(q.prime_tx + q.prime_ligue_tx), soin: nombre(q.soin_ligue_tx) }) : texte, q.repris),
         rapport,
       );
     }
@@ -541,7 +541,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(tj.missiles, 'alerte', remplir(q.renfort ? (q.sur === 'bouclier' ? tj.frappe_chez_allie : tj.frappe_flotte) : q.sur === 'bouclier' ? tj.frappe_subie_bouclier : tj.frappe_subie_renforts, { attaquant: q.attaquant, base: q.base, n: q.issue.tires, gen: q.issue.generation > 0 ? ` ${gen(q.issue.generation)}` : '', i: q.issue.interceptes, pv: nombre(q.issue.bouclier_pv), pct: nombre(q.issue.renforts_pct) }) + (q.a_sec ? ` ${tj.contremesures_a_sec}` : ''), q.renfort ? undefined : { chemin: cheminBatiment('perimetre'), libelle: textes.jeu.batiments.perimetre.nom });
     case 'prime_defense':
       // D1810 : la ligue Support paie ce que la flotte en renfort a ôté au pillard.
-      return ligne(tj.source_interception, 'ok', remplir(tj.prime_defense, { base: q.base, pillard: q.pillard, pct: nombre(q.points), tx: nombre(q.tx) }), rapport);
+      return ligne(tj.source_interception, 'ok', remplir(q.soin > 0 ? tj.prime_defense_soin : tj.prime_defense, { base: q.base, pillard: q.pillard, pct: nombre(q.points), tx: nombre(q.tx), soin: nombre(q.soin) }), rapport);
     case 'prime_bastion':
       // D1813 : la Capitale paie le soutien d'un bastion attaqué, et ses réparations.
       return ligne(tj.source_soutien, 'ok', remplir(q.soin > 0 ? tj.prime_bastion_soin : tj.prime_bastion, { bastion: q.bastion, tx: nombre(q.tx), soin: nombre(q.soin) }));
