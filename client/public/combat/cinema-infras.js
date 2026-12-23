@@ -5,7 +5,7 @@
 import { Atelier, T, cycle, hasard, ngone, sur } from './cinema-atelier.js';
 import { ACI, BET, CAMP, CLA, DANGER, FER, FEU, GRILLE, LUM, OR, antenne, echappement, insigne, lys, module, plaque, tourne, ventilo, verin } from './cinema-blindage.js';
 import { BAR, BIT, VIT, barres, camion, cellule, conduit, echelle, filtre, halle, mat, nappe, porte, portique, rambarde, reservoir, transfo } from './cinema-industrie.js';
-import { tuyau, boule, treillis, galerie, cuve, enceinte, portail, voute, bloc, conteneurs, gare, parvis } from './cinema-pieces.js';
+import { affut, tuyau, boule, treillis, galerie, cuve, enceinte, portail, voute, bloc, conteneurs, gare, parvis } from './cinema-pieces.js';
 
 /* ------------------------------------------------------------------ la mine */
 /** Mine : le chevalement au-dessus du puits, sa machine d'extraction, le concasseur, les trémies de chargement et le terril. */
@@ -50,7 +50,7 @@ export function mine() {
   // le poste de garde, les engins, les conteneurs de forage
   bloc(m, -.95, .40, .11, .13, .16, 14, { mat: 13 }); bloc(m, -.98, -.42, .10, .17, .13, 15); conteneurs(m, .78, -.98 + .06, .6, 3, 2, 17); conteneurs(m, -1.04, .70, .8, 2, 3, 18);
   gare(m, -.90, .06, .1); gare(m, -.72, -.08, .1); gare(m, .74, .52, 2.2); gare(m, -.60, .98, 2.5); treillis(m, [.98, 0, .62], [.98, .66, .62], .030, .016, 7, .004); m.boite([.98, .69, .62], [.050, .022, .012], 7, { b: 0, a: .6 });
-  return { ...m.fini(), h: 1.8, canons: [[-1.16, .0, .70, .17], [-1.16, .0, -.72, .17], [.10, .0, -1.26, .16], [.98, .235, .0, .15], [1.18, .0, -.50, .16], [.92, .0, .92, .16]] };
+  return { h: 1.8, canons: [[149, .20], [211, .20], [115, .32], [245, .32], [88, .44], [272, .44]].map((q) => affut(m, q[0], 1.37, q[1])), ...m.fini() };
 }
 
 /* ------------------------------------------------------------------ la raffinerie */
@@ -81,7 +81,7 @@ export function raffinerie() {
   // la salle de contrôle, aveugle côté colonnes, et le poste de chargement des citernes
   bloc(m, -1.02, .62, .13, .15, .16, 21, { mat: 13, a: -.5 }); bloc(m, -1.04, -.46, .12, .12, .14, 22, { a: .4 });
   m.part(.3, () => { m.boite([.30, .215, -.62 + .02], [.20, .012, .075], 13, { b: .004 }); m.boite([.30, .200, -.60], [.17, .003, .05], 7, { b: 0 }); [-.17, .17].forEach((u) => T.forEach((s) => m.cyl([.30 + u, 0, -.60 + s * .06], [.30 + u, .21, -.60 + s * .06], .008, .008, 6, 6))); }); gare(m, .30, -.60, 0); gare(m, -.96, .10, .1); gare(m, -.98, -.10, .1);
-  return { ...m.fini(), h: 1.6, flamme: [-.62, 1.62, -.86], fumees: [[-.72, .95, .02, .10], [-.72, .87, .34, .10], [.02, 1.56, -.10, .05]], canons: [[-1.16, .0, .30, .16], [-1.16, .0, -.72, .17], [-.72, .0, 1.05, .16], [1.20, .0, -.56, .16], [.90, .0, .84, .15], [-.30, .0, -1.20, .15]] };
+  return { h: 1.6, flamme: [-.62, 1.62, -.86], fumees: [[-.72, .95, .02, .10], [-.72, .87, .34, .10], [.02, 1.56, -.10, .05]], canons: [[152, .20], [208, .20], [117, .32], [243, .32], [90, .44], [268, .44]].map((q) => affut(m, q[0], 1.37, q[1])), ...m.fini() };
 }
 
 /* ------------------------------------------------------------------ l'usine de munitions */
@@ -129,7 +129,7 @@ export function usine() {
   // la tour de tir, à l'angle de la rue et du mur : un fût de béton, sa plate-forme
   m.part(.27, () => { const P = (r) => ngone(8, r, .3927).map(([x, z]) => [x + .335, z - .195]); m.dalle(P(.070), 0, .215, BET, { k: .80, b: .004, c: [.335, -.195] }); m.dalle(P(.086), .215, .240, ACI, { k: 1.06, b: .003, c: [.335, -.195] }); m.dalle(P(.082), .206, .214, DANGER, { b: 0 }); m.dans({ p: [.335, 0, -.195] }, () => { sur(m, [-.063, 0, 0], [-1, .06, 0], () => { porte(m, 0); m.dans({ p: [0, .045, -.001] }, () => echelle(m, .165)); }); [.09, .15].forEach((y) => [1, 2, 3].forEach((k) => m.dans({ a: k * PI / 2 }, () => m.boite([.0615 - y * .04, y, 0], [.003, .004, .014], VIT, { b: 0 })))); }); });
   [[-.80, .135, .16], [-.30, .135, .16], [.22, .135, .16], [-.82, -.13, .16], [.60, -.115, .15], [-.56, .72, .15], [.12, .74, .15], [-.44, -.70, .15], [.22, -.74, .15]].forEach(([x, z, h], i) => mat(m, x, z, h, z > 0 ? PI / 2 : -PI / 2));
-  return { ...m.fini(), h: .5, fumees: [[-.03, .41, .795, .085], [-.20, .075, .985, .05], [-.08, .075, .985, .05], [.04, .075, .985, .05]], canons: [[-1.12, .0, .56, .17], [-1.12, .0, -.62, .17], [.335, .240, -.195, .15], [.38, .0, -1.10, .16], [.56, .0, 1.05, .16], [-.30, .0, 1.16, .15]] };
+  return { h: .5, fumees: [[-.03, .41, .795, .085], [-.20, .075, .985, .05], [-.08, .075, .985, .05], [.04, .075, .985, .05]], canons: [...[[152, .18], [209, .18], [118, .29], [243, .29], [90, .38]].map((q) => affut(m, q[0], 1.37, q[1])), [.335, .240, -.195, .15]], ...m.fini() };
 }
 
 /* ------------------------------------------------------------------ les résidences */
@@ -153,7 +153,7 @@ export function residences() {
   const pas = (a, b, d, y) => m.part(y, () => { const p = [Math.cos(a) * d, y, Math.sin(a) * d], q = [Math.cos(b) * d, y, Math.sin(b) * d]; galerie(m, p, q, .030, { appuis: 0 }); }, 1); pas(-.80, -.15, .96, .62); pas(.15, .80, .96, .52); pas(1.10, 1.60, .97, .40); pas(-1.60, -1.10, .97, .44);
   // le rez-de-chaussée : l'allée d'entrée, ses balises, la navette, quelques véhicules
   m.boite([-.86, .003, 0], [.42, .004, .11], 6, { b: 0 }); T.forEach((s) => { m.boite([-.86, .008, s * .118], [.42, .003, .004], 7, { b: 0 }); for (let i = 0; i < 5; i++) { m.cyl([-1.20 + i * .17, 0, s * .17], [-1.20 + i * .17, .075, s * .17], .006, .005, 8, 6); m.boite([-1.20 + i * .17, .080, s * .17], [.010, .005, .010], 7, { b: 0 }); } }); gare(m, -.80, .05, 0); gare(m, -1.02, -.05, Math.PI); for (let i = 0; i < 9; i++) { const a = 2.75 + i * .098 - .39; if (Math.abs(a - Math.PI) > .20) gare(m, Math.cos(a) * 1.12, Math.sin(a) * 1.12, -a + Math.PI / 2); } bloc(m, -.62, .60, .10, .09, .09, 61, { mat: 13 }); bloc(m, -.62, -.60, .10, .09, .09, 62, { mat: 13 });
-  return { ...m.fini(), h: 1.4, canons: [[-1.12, .0, .52, .16], [-1.12, .0, -.52, .16], [-.62, .0, 1.10, .16], [-.62, .0, -1.10, .16], [1.24, .0, .42, .15], [1.24, .0, -.42, .15]] };
+  return { h: 1.4, canons: [[153, .18], [207, .18], [120, .30], [240, .30], [92, .44], [268, .44]].map((q) => affut(m, q[0], 1.37, q[1])), ...m.fini() };
 }
 
 /* ------------------------------------------------------------------ l'arsenal */
@@ -173,7 +173,7 @@ export function arsenal() {
   m.part(1.0, () => m.dans({ p: [-.58, 0, -.86], a: .9 }, () => { m.dalle(ngone(6, .13), 0, .10, 11, { k: .92, b: .008 }); m.dalle(ngone(6, .062), .10, .72, FER, { k: .82, b: .006 }); cycle(3, (i, a) => { m.dans({ a: -a }, () => { m.profil([[.030, .08], [.128, .08], [.120, .12], [.086, .34], [.072, .70], [.030, .72]], -.020, .020, i % 2 ? CLA : ACI, { b: .006 }); m.boite([.118, .098, 0], [.013, .022, .022], DANGER, { b: .002 }); }); sur(m, [Math.cos(a + 1.047) * .052, .42, Math.sin(a + 1.047) * .052], [Math.cos(a + 1.047), .02, Math.sin(a + 1.047)], () => m.boite([0, 0, 0], [.008, .24, .004], 8, { b: 0 })); }); m.dalle(ngone(6, .075), .70, .765, 6, { k: 1.62, b: .005 }); m.dalle(ngone(6, .122), .765, .845, 8, { k: 1.12, b: .003 }); cycle(6, (i, a) => m.cyl([Math.cos(a) * .121, .765, Math.sin(a) * .121], [Math.cos(a) * .136, .845, Math.sin(a) * .136], .005, .005, 6, 13)); m.dalle(ngone(6, .158), .845, .878, ACI, { k: .88, b: .008, mh: 11 }); m.dalle(ngone(6, .138), .757, .766, DANGER, { b: 0 }); ventilo(m, -.045, .877, -.02, .036, { n: 12 }); antenne(m, .05, .87, -.05, .17, { bras: 2 }); m.dans({ p: [.03, .88, .04], a: .5 }, () => m.boite([0, .035, 0], [.006, .022, .050], 6, { b: .003 })); }));
   m.part(.35, () => m.dans({ p: [-.58, 0, .86], a: -.9 }, () => { m.boite([0, .05, 0], [.17, .05, .11], 5, { b: .010, mh: 11 }); for (let i = 0; i < 5; i++) { const x = -.13 + i * .065; m.cyl([x, .11, -.075], [x, .20, .085], .021, .021, 14, 13); m.cyl([x, .190, .067], [x, .195, .076], .0225, .0225, 14, 14, { bi: 0 }); m.cyl([x, .20, .085], [x, .235, .145], .021, .004, 14, 5, { bi: 0 }); T.forEach((q) => m.boite([x, .118 + q * .018, -.062], [.002, .012, .016], 6, { b: 0 })); m.boite([x, .145, -.01], [.006, .045, .06], 6, { b: .002 }); } m.boite([0, .105, .112], [.15, .005, .003], 7, { b: 0 }); }));
   bloc(m, -.98, .42, .10, .13, .12, 81, { mat: 13 }); bloc(m, -.98, -.44, .10, .15, .12, 82); conteneurs(m, -.10, .98, .1, 3, 2, 83); conteneurs(m, -.16, -1.10, -.1, 3, 2, 84);
-  return { ...m.fini(), h: 1.0, fumees: [[1.12, .58, .20, .07], [1.12, .58, -.20, .07]], canons: [[-1.14, .0, .66, .18], [-1.14, .0, -.68, .18], [1.08, .405, .0, .18], [.42, .33, .66, .15], [.42, .33, -.68, .15], [.30, .0, -1.20, .16]] };
+  return { h: 1.0, fumees: [[1.12, .58, .20, .07], [1.12, .58, -.20, .07]], canons: [...[[150, .18], [211, .18], [116, .32], [244, .32]].map((q) => affut(m, q[0], 1.37, q[1])), [.42, .33, .66, .15], [.42, .33, -.68, .15]], ...m.fini() };
 }
 
 /* ------------------------------------------------------------------ le bastion (« fort » dans les données) */
