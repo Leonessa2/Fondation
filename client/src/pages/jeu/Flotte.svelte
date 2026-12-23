@@ -17,6 +17,9 @@
     destination,
     escale,
     estA,
+    dureeSaut,
+    fenetreSaut,
+    planetesASauter,
     frein,
     pleinPossible,
     prixReparationFlotte,
@@ -54,7 +57,7 @@
     vitessesRoute,
   } from '../../lib/flottes';
   import { aller } from '../../lib/etat.svelte';
-  import { mw, nombre, poids, rebours, remplir } from '../../lib/format';
+  import { duree, mw, nombre, poids, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import { IMAGES, photoObjet } from '../../lib/images';
@@ -193,6 +196,15 @@
     if (flotte.trajet) return ts.en_route;
     return null;
   });
+  /** D1563 : une planète voisine toute proche en ce moment : le bouton le dit, c'est l'heure du raid. */
+  const sautCourt = $derived(
+    sansSaut === null && flotte && !flotte.saut
+      ? (planetesASauter()
+          .map((p) => ({ p, d: dureeSaut(p, vue.maintenant) ?? 0, f: fenetreSaut(p, vue.maintenant) }))
+          .filter((x) => x.f?.ouverte)
+          .sort((a, b) => a.d - b.d)[0] ?? null)
+      : null,
+  );
   $effect(() => {
     if (sansSaut !== null || flotte?.saut) sautOuvert = false;
   });
@@ -496,12 +508,13 @@
             class="btn sm hyper"
             class:eteint={sansSaut !== null}
             class:plein={sautOuvert}
+            class:court={sautCourt !== null}
             aria-disabled={sansSaut !== null}
             aria-expanded={sautOuvert}
             title={sansSaut ?? ts.titre_aide}
             onclick={() => (sansSaut !== null ? afficher({ genre: 'erreur', texte: sansSaut }) : (sautOuvert = !sautOuvert))}
           >
-            {ts.titre}
+            {ts.titre}{#if sautCourt}{' · '}{remplir(ts.court_vers, { planete: (textes.jeu.planetes as Record<string, string>)[sautCourt.p] ?? sautCourt.p, temps: duree(sautCourt.d) })}{/if}
           </button>
         {/if}
         {#if flotte.trajet && (libre || etape === TUTO.ARRETER)}
@@ -1189,6 +1202,11 @@
 
   /* --- Le trajet --- */
   /* Grisé, il se touche encore : il dit pourquoi. */
+  /* D1563 : une planète est toute proche : le bouton passe au vert, comme son trait dans la vue Espace. */
+  .hyper.court:not(.plein) {
+    border-color: rgba(95, 224, 160, 0.65);
+    color: #5fe0a0;
+  }
   .hyper.eteint {
     border-color: rgba(140, 160, 185, 0.35);
     color: #7f93ab;

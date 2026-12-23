@@ -571,6 +571,7 @@
       "raffinerie_marche": "Raffine les roches brutes",
       "recycleur_marche": "Broie les {nom}",
       "sans_recette": "Aucune recette",
+      "degats": "Dégâts de la base",
       "extraction": "Extraction",
       "utilisation": "Utilisation",
       "en_marche": "En marche",
@@ -596,15 +597,13 @@
       "entrepot_surcharge": "Entrepôt en surcharge : son état baisse tant qu’il déborde.",
       "etat_bas": "État de la base à {pct} % : sous 50 %, les remises en état sont bloquées.",
       "degats": "La colonie a reçu {pct} % de dégâts.",
-      "vendre": "Vendre",
       "ranger": "Entrepôt",
       "cpu_depasse": "CPU dépassé ({n} / {max}) : le Commandement fatigue et toute la colonie ralentit.",
       "vague": "Une vague de l’Essaim arrive sur la base dans {temps}.",
       "corrompu": "Infesté par l’Essaim : {nom} ne fonctionne plus.",
       "vague_appeau": "La horde du nid que tu as réveillé pour {bastion} arrive dans {temps}.",
-      "envoyer_equipe": "Envoyer l’équipe",
-      "se_repare": "La colonie répare seule ; une équipe de maintenance irait plus vite.",
-      "equipe_y_va": "L’équipe de maintenance y travaille.",
+      "se_repare": "La colonie répare seule ; des ROBX sur la ligne 1 du Chantier iraient plus vite.",
+      "equipe_y_va": "L’équipe du Chantier y travaille.",
       "reprendre": "Reprendre",
       "carte": "Carte",
       "raffinerie_attend": "La Raffinerie est à l’arrêt : {kg} de roche l’attendent.",
@@ -1944,11 +1943,7 @@
       "cliquer": "Clique un véhicule : sa fiche, dans le visiophone, le met dans une flotte."
     },
     "cases": {
-      "libre_une": "1 place libre",
-      "libre_par_inventaire": "Clique un objet de l’inventaire pour le poser ici.",
-      "libres": "{n} places libres",
-      "place_libre": "Place libre",
-      "humain_androide": "opérateur ou baie de calcul"
+      "libre_par_inventaire": "Clique un objet de l’inventaire pour le poser ici."
     },
     "materiaux": {
       "sur": "{a} / {n}",
@@ -2361,6 +2356,7 @@
       "labo_chantier_requis": "Se choisit au Labo et se réalise au Chantier : monte-les au niveau 1 d’abord.",
       "labo_requis": "Se choisit au Labo : monte-le au niveau 1 d’abord.",
       "sous_sol": "Sous-sol",
+      "nappe": "Nappe d’eau",
       "gisements": "Gisements",
       "a_m": "à −{m} m",
       "surface": "en surface",
@@ -2369,9 +2365,11 @@
       "choix_ligne": "Chaque ligne choisit sa source puis sa profondeur dans ses Réglages. Le plafond d’une profondeur est partagé par les lignes qui y creusent la même source.",
       "lignes": "{n} ligne(s)",
       "fermee": "fermée",
-      "faite": "faite",
-      "en_cours": "en cours · fin dans {temps}",
-      "apres": "après « {nom} »",
+      "faite": "Faite",
+      "se_fait": "En cours",
+      "verrouillee": "Verrouillée",
+      "en_cours": "Fin dans {temps}",
+      "apres": "Après « {nom} »",
       "lancer": "Lancer · {tx} TX · {temps}",
       "lancer_siens": "Avec mes robots · {tx} TX",
       "lancer_loues": "Louer les ouvriers (Agency) · {tx} TX",
@@ -2928,7 +2926,11 @@
       "consomme": "Consomme",
       "contenu_de": "Dans : {equipement} · {vehicule}",
       "affecter_maintenance": "Affecter à la maintenance",
-      "affecte": "{nom} : à la maintenance.",
+      "affecte": "{nom} : à la maintenance.",
+      "passer_maintenance": "Passer la ligne 1 en maintenance et affecter",
+      "passer_fabrication": "Passer la ligne 1 en fabrication et l’installer",
+      "equipe_rentre": "Son équipe de ROBX rentre à l’Entrepôt.",
+      "equipe_pleine": "L’équipe est au complet.",
       "robot_foreuse": "À l’Excavation",
       "robot_foreuse_valeur": "{kg} kg/h · {mw}",
       "robot_maintenance": "À la maintenance",
@@ -3653,16 +3655,16 @@
           {
             "code": "E10M1",
             "voix": "ia",
-            "texte": "L’Excavation répond, mais personne n’y travaille. L’indexation de l’Entrepôt avance, et j’y vois trois ROBX Gen I qu’on pourrait remettre en service à la mine. Va voir dans l’Entrepôt."
+            "texte": "L’Excavation répond, mais personne n’y travaille. L’indexation de l’Entrepôt avance, et j’y vois trois ROBX Gen I qu’on pourrait remettre en service. Un pour la mine, déjà. Va voir dans l’Entrepôt."
           }
         ],
         "13": [
           {
             "code": "E11M1",
             "voix": "ia",
-            "texte": "L’Excavation répond, mais personne n’y travaille. L’Entrepôt cache trois robots miniers, des ROBX Gen I : clique dessus dans la barre rapide, en bas, puis sur « Mettre dans : Excavation ».",
+            "texte": "L’Excavation répond, mais personne n’y travaille. L’Entrepôt cache trois robots, des ROBX Gen I. La mine n’a de place que pour un : clique dessus dans la barre rapide, en bas, puis sur « Mettre dans : Excavation ».",
             "montre": "robots",
-            "tel": "L’Excavation répond, mais personne n’y travaille. L’Entrepôt cache trois robots miniers, des ROBX Gen I : touche-les dans la barre rapide, puis « Mettre dans : Excavation »."
+            "tel": "L’Excavation répond, mais personne n’y travaille. L’Entrepôt cache trois robots, des ROBX Gen I. La mine n’a de place que pour un : touche-les dans la barre rapide, puis « Mettre dans : Excavation »."
           }
         ],
         "14": [
@@ -3689,8 +3691,8 @@
           {
             "code": "E13M4",
             "voix": "ia",
-            "texte": "J’ai rebranché le Chantier, où travaille l’équipe de maintenance. Vas-y, clique sur les robots dans la barre rapide, en bas, puis sur « Affecter à la maintenance ».",
-            "tel": "J’ai rebranché le Chantier, où travaille l’équipe de maintenance. Vas-y, touche les robots dans la barre rapide, puis « Affecter à la maintenance »."
+            "texte": "Nos robots savent réparer : c’est même leur vrai métier. J’ai rebranché le Chantier : sa première ligne sert à la maintenance. Vas-y, clique sur les robots qui restent dans la barre rapide, en bas, puis sur « Affecter à la maintenance ».",
+            "tel": "Nos robots savent réparer : c’est même leur vrai métier. J’ai rebranché le Chantier : sa première ligne sert à la maintenance. Vas-y, touche les robots qui restent dans la barre rapide, puis « Affecter à la maintenance »."
           }
         ],
         "17": [
@@ -4142,7 +4144,7 @@
             "code": "E31R2",
             "voix": "fixer",
             "si": "paiement:robot",
-            "texte": "Et ton robot : il t’attend à l’Entrepôt. Pose-le à l’Excavation dès qu’elle a une place libre."
+            "texte": "Et ton robot : il t’attend à l’Entrepôt. Pose-le à l’Excavation si sa ligne est libre, ou au Chantier : il réparera la base."
           },
           {
             "code": "E31R3",
@@ -4187,7 +4189,7 @@
           {
             "code": "E33M5",
             "voix": "ia",
-            "texte": "Le Fox rentre tout seul. Et bonne nouvelle : les robots ont fini de réparer la base, 0 % de dégâts ! Je les ai renvoyés à l’Excavation."
+            "texte": "Le Fox rentre tout seul. Et bonne nouvelle : les robots ont fini de réparer la base, 0 % de dégâts ! Ils restent au Chantier : au prochain coup dur, ils s’y remettront tout seuls."
           },
           {
             "code": "E33M6",
@@ -4305,7 +4307,11 @@
         "vide": "Aucun robot affecté.",
         "robots": "{n} robots dans l’équipe.",
         "robots_un": "1 robot dans l’équipe.",
-        "aide": "Pour affecter un ROBX, sélectionne-le dans la barre rapide de l’Entrepôt.",
+        "aide": "Clique un ROBX dans la barre rapide, puis « Affecter à la maintenance » : il réparera la base tout seul dès qu’elle est touchée.",
+        "aide_sans": "Des ROBX ici répareraient la base tout seuls dès qu’elle est touchée. Tu n’en as aucun à l’Entrepôt.",
+        "veille": "La base n’a rien. L’équipe se mettra au travail toute seule au premier dégât.",
+        "degats_base": "Dégâts de la base",
+        "vitesse": "−{n} % / h",
         "estime": "Temps estimé des réparations : {temps} ({degats} % de dégâts).",
         "reparer": "Réparer la base",
         "en_cours": "Réparation en cours · reste {temps}",
@@ -4353,7 +4359,7 @@
         "retape": {
           "foreuse": {
             "nom": "L’Excavation",
-            "effet": "Six robots au lieu de trois : plus de minerai"
+            "effet": "Ton robot creuse deux fois plus vite"
           },
           "quai": {
             "nom": "Le Quai",
@@ -4437,7 +4443,8 @@
         "production": "Production",
         "robot_1": "1 robot au travail",
         "robots_n": "{n} robots au travail",
-        "places_libres": "Places libres",
+        "stockage_rempli": "Stockage",
+        "sur": "sur {max}",
         "capacite": "Capacité",
         "utilisation": "utilisation {n} %",
         "ameliorations": "Améliorations",
@@ -4508,6 +4515,7 @@
           "portee_km": { "nom": "Portée des missiles", "unite": "km" },
           "recherches": { "nom": "Les recherches s’ouvrent" },
           "stockage_kg": { "nom": "Stockage", "unite": "kg" },
+          "robot_kg_h": { "nom": "Débit d’un ROBX", "unite": "kg/h" },
           "sante_base": { "nom": "PV de la base" }
         },
         "cpu": "CPU demandé",
@@ -5682,7 +5690,7 @@
       "reservoir_tuto": "Pendant la prise en main, elle roule sans brûler de carburant.",
       "reservoir_niveau": "{nom} : il faut des véhicules de niveau {n} au moins.",
       "cuve": "Cuve",
-      "cuve_detail": "{kg} / {max} · {lignes} / {lignes_max} lignes",
+      "cuve_lignes": "{lignes} / {lignes_max} lignes",
       "cuve_vide": "Vide : l’eau et le carburant de la base viennent ici.",
       "remplir_reservoir": "Faire le plein à l’Entrepôt",
       "vider_reservoir": "Vider à l’Entrepôt",
@@ -6272,10 +6280,10 @@
       "en_production": "En production",
       "a_l_arret": "À l’arrêt",
       "en_attente": "En attente",
-      "resume": "{n} / {total} robots · +{kg} kg/h de {quoi}",
+      "resume": "{n} / {total} ROBX · +{kg} kg/h de {quoi}",
       "robots_titre": "Robots · {n}",
       "arret_cpu": "Arrêté · CPU",
-      "poser": "Poser un ROBX",
+      "sans_robot": "Pas de ROBX sur cette ligne : pose-le depuis l’inventaire, en bas de l’écran.",
       "reserve": "Réserve",
       "kg_de": "kg de {quoi}",
       "autres": "{n} autres",
@@ -6470,14 +6478,15 @@
       "rivale": "PLANÈTE RIVALE",
       "colonisee": "COLONISÉE",
       "siege": " Siège de ton Avant-poste.",
-      "plus_court": "Saut plus court",
-      "plus_court_vers": "Saut plus court vers {planete}",
-      "plus_court_dans": "dans {temps}",
+      "court": "Saut court",
+      "court_vers": "Saut court vers {planete}",
+      "court_ouvert": "maintenant · encore {reste}",
+      "court_dans": "dans {temps}",
+      "fenetre": "SAUT COURT · {temps} · encore {reste}",
       "saut_vers": "{nom} → {ville}",
       "saut_retour": "{nom} → base"
     },
     "operateurs": {
-      "recruter": "Recruter chez {nom}",
       "modules": "Modules",
       "modules_aide": "Branchés sur le Commandement, ils ne prennent pas de place d’opérateur.",
       "modules_vide": "Aucun module branché.",
@@ -6941,7 +6950,7 @@
       "total_pieces": "{n} lignes · {kg} pièces/h",
       "total_pieces_1": "1 ligne · {kg} pièces/h",
       "ligne": "Ligne {n}",
-      "robots": "{n} / {total} robots",
+      "robots": "{n} / {total} ROBX",
       "rien_charge": "Rien de chargé",
       "raffine": "Chargé, raffiné par la ligne",
       "charge_aide": "Charge une matière depuis l’inventaire",
@@ -6954,6 +6963,10 @@
       "ouvrir": "Ouvrir",
       "stockage": "Stockage",
       "voir_stockage": "Voir tout le stockage",
+      "maintenance": "Maintenance de la base",
+      "repare": "Répare",
+      "prete": "Prête",
+      "pct_h": "% réparés/h",
       "verrouillee": "Verrouillée",
       "debloquee": "débloquée au niveau {n} du bâtiment",
       "machines": "Machines possédées",
@@ -6963,6 +6976,15 @@
     },
     "lignes_chantier": {
       "ligne": "Ligne {n}",
+      "tache": "Tâche de la ligne",
+      "maintenance": "Maintenance",
+      "fabrication": "Fabrication",
+      "maintenance_dit": "Des ROBX réparent la base",
+      "fabrication_dit": "Un équipement fabrique",
+      "passee_maintenance": "Ligne 1 : à la maintenance.",
+      "passee_fabrication": "Ligne 1 : à la fabrication.",
+      "repare": "Répare",
+      "prete": "Prête",
       "ligne_de": "Ligne {n} · {nom}",
       "en_production": "En production",
       "a_l_arret": "À l’arrêt",
@@ -8009,7 +8031,6 @@
       "consommation": "Consommation",
       "etoiles": "{nom} : {n} étoiles sur 5",
       "notes": "Étoiles",
-      "enseigne": "Acheter des machines",
       "machines_note": "Une machine possédée se pose sur toutes les lignes, autant de fois que le plan a de places. Elle se fabrique aussi au Constructeur.",
       "machine_detail": "Gen. {g} · pertes {p} par passage · {s} s · {mw} MW",
       "pertes_court": "pertes {p}",
@@ -8313,7 +8334,6 @@
       "voir_flotte": "Voir la flotte",
       "enlisee": "{nom} est enlisée ({lieu}) : la mer la libère dans {temps}. Tu peux attendre, ou la faire remorquer jusqu’à la base.",
       "affames": "{nom} : des Marines sont sans ration. Ils marchent à {n} % de leur vitesse, et leur état baisse en route jusqu’à {min} %.",
-      "acheter_rations": "Acheter des rations",
       "a_sec": "{nom} est à sec ({lieu}) : elle ne peut plus bouger. Envoie-lui un Ravitailleur avec du carburant, ou fais-la remorquer jusqu’à la base.",
       "reglage": "Conseils de l’Aide de camp",
       "reglage_aide": "Le visiophone propose des solutions quand une flotte est à sec ou enlisée, ou qu’un bâtiment a un problème.",
@@ -8442,6 +8462,9 @@
       "ne_vole_pas": "Pour passer en hyperespace vers une autre planète, il faut une flotte qui vole.",
       "sans_hyperespace": "Un véhicule Logistique ne saute pas dans l’hyperespace : pour aller sur une autre planète, une flotte faite de Logistique passe l’Iris, près de la Capitale.",
       "duree": "{temps} de saut",
+      "court": "Saut court · encore {reste}",
+      "court_vers": "{planete} à {temps}",
+      "court_dans": "Saut court ({mini}) dans {temps}",
       "carburant": "{kg} kg de carburant aller-retour · à bord : {bord} kg",
       "rachat": "Rachat : {nom}, {prix} TX/kg",
       "manque": "Pas assez de carburant à bord pour l’aller et le retour.",
@@ -8566,7 +8589,6 @@
         "reserve": "Munitions au Périmètre : {liste}.",
         "charger": "Charger les munitions de l’Entrepôt",
         "charge": "Munitions chargées au Périmètre.",
-        "acheter": "Acheter des munitions",
         "derniere": "Dernière vague : {issue}.",
         "repoussee_court": "repoussée",
         "passee_court": "la horde a atteint la base, +{pct} % de dégâts",

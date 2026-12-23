@@ -17,6 +17,7 @@
   import BoiteStockage from './circuit/BoiteStockage.svelte';
   import ColonneTete from './circuit/ColonneTete.svelte';
   import FlecheFlux from './circuit/FlecheFlux.svelte';
+  import JaugeStockage from './circuit/JaugeStockage.svelte';
 
   // D917 : `seule` : la sous-page d'une ligne n'en montre qu'une.
   let { vue, seule = null }: { vue: VueBase; seule?: number | null } = $props();
@@ -101,11 +102,12 @@
   </header>
 
   <div class="circuit">
-    <ColonneTete titre={t.entree} valeur={entree ? `${poids(entree.poids_kg)} / ${poids(entree.capacite_kg)}` : ''} col={1} />
+    <ColonneTete titre={t.entree} col={1} />
     <!-- D1100 (Preda : « quand je charge plusieurs roches je ne vois pas où elles atterrissent, l'entrée ne m'en
          montre qu'une alors que la liste devrait apparaître ; je devrais pouvoir changer l'ordre ») : toute la file,
          la ligne qui traite chaque matière, et des flèches pour la réordonner. -->
     <div class="cellule" style:--col={1}>
+      {#if entree}<JaugeStockage kg={entree.poids_kg} max={entree.capacite_kg} />{/if}
       {#if chargees.length === 0}
         <div class="libre" class:court={dispo.length > 0}>
           <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
@@ -199,7 +201,7 @@
     </div>
     <FlecheFlux haut={40} col={4} />
 
-    <ColonneTete titre={textes.jeu.stockage.sortie} valeur={stockage?.sortie ? poids(stockage.sortie.poids_kg) : ''} couleur="#b48cff" col={5} />
+    <ColonneTete titre={textes.jeu.stockage.sortie} couleur="#b48cff" col={5} />
     <BoiteStockage {vue} batiment="raffinerie" partie="sortie" col={5} />
   </div>
 

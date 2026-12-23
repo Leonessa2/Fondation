@@ -52,12 +52,16 @@ flottes_base = 2
 flottes_tous_les = 10
 
 [foreuse]
-# Cases de robots : 1 + n/3, chacune reçoit robots_par_case ROBX.
+# D1557 (Preda, 23/12 : « excavation devrait donner 1 place de ROBX par tranche de 10 niveaux, et au niveau 1 ne donner
+# qu'une place ») : une ligne et un seul ROBX au départ, puis une de plus tous les 10 niveaux (avant : 1 + n/3 lignes de 6).
 cases_base = 1
-cases_tous_les = 3
-robots_par_case = 6
-# Au niveau 0, seulement 3 places (D538).
-places_niveau_0 = 3
+cases_tous_les = 10
+robots_par_case = 1
+places_niveau_0 = 1
+# D1557 : un ROBX tire ce que six tiraient ou presque, et chaque niveau du bâtiment le pousse un peu plus : sans cela, neuf
+# niveaux sur dix n'apporteraient rien. Au niveau 0 (la mine pas encore retapée), il tourne à cette part. PROVISOIRE.
+robot_par_niveau = 0.04
+part_niveau_0 = 0.5
 objet = "minerai_brut"
 # D838 : une ligne qui change de source attend 2 h réelles (≈ 1 j 2 h de jeu) avant de pouvoir en
 # changer de nouveau (provisoire, Q-K100).
@@ -72,37 +76,38 @@ delai_source_s = 300
 # ROBX Gen I à V (D904 les avait ramenés à deux, D1630 les rend) : minerai brut par heure, processeurs occupés (« gpu »),
 # consommation. D1630 : un ROBX occupe un seul processeur, quelle que soit sa génération (avant : 1, 2, 3, 5, 8) ; les
 # processeurs freinent les grandes bases, un robot meilleur devait les soulager. PROVISOIRE.
+# D1557 : un seul ROBX fait le travail d'une ancienne ligne ; il occupe toujours 1 CPU. PROVISOIRE.
 [[foreuse.robx]]
-kg_h = 25.0
+kg_h = 120.0
 gpu = 1
-mw = 3.0
+mw = 12.0
 
 [[foreuse.robx]]
-kg_h = 40.0
+kg_h = 170.0
 gpu = 1
-mw = 4.0
+mw = 15.0
 
 [[foreuse.robx]]
-kg_h = 65.0
+kg_h = 235.0
 gpu = 1
-mw = 5.0
+mw = 19.0
 
 [[foreuse.robx]]
-kg_h = 100.0
+kg_h = 330.0
 gpu = 1
-mw = 7.0
+mw = 24.0
 
 [[foreuse.robx]]
-kg_h = 160.0
+kg_h = 460.0
 gpu = 1
-mw = 9.0
+mw = 30.0
 
 # D988 (Preda, 14/12, R12 : « le Sous-sol à −50 m permet d'en extraire jusqu'à 50 m³/h, 3 robots en extraient 10 m³
 # chacun ; il donne la roche brute de Teide (70 % de teidite, 10 % de cuivre, 10 % de fer, 5 % de calcaire, 5 % de
 # déchets) ; on peut faire des recherches pour descendre plus bas (−100 m, une ou deux autres roches brutes) ; les
 # gisements aussi : surface 50 m³/h, −50 m 100 m³/h ») : chaque source de l'Excavation travaille à sa plus grande
 # profondeur ouverte, plafonnée en m³/h (le sous-sol pour toutes ses lignes ensemble, chaque gisement à part). Un ROBX
-# Gen I (25 kg/h) tire 10 m³/h : kg_par_m3 kg de roche par m³. Pendant la prise en main, pas de plafond.
+# Gen I tirait 10 m³/h à 25 kg/h ; depuis D1557 (un seul robot par ligne, 120 kg/h), 48 m³/h : kg_par_m3 kg par m³. Pendant la prise en main, pas de plafond.
 # PROVISOIRE (Q-K186) : plafonds, roches de −100 m.
 [foreuse.profondeur]
 kg_par_m3 = 2.5
@@ -1862,6 +1867,11 @@ part = 0.10
 # pièces). PROVISOIRE.
 places_base = 1
 places_tous_les = 5
+# D1558 (Preda, 23/12 : « dans Chantier, la ligne 1 doit pouvoir être attribuée à une tâche, de base à la maintenance, et
+# pouvoir mettre des ROBX pour réparer ») : en maintenance, la ligne 1 reçoit des ROBX qui réparent la base (3 + n/10) ;
+# en fabrication, un équipement comme les autres lignes. PROVISOIRE (nombre de robots).
+robots_base = 3
+robots_tous_les = 10
 # D978 (Preda, N2) : le Packageur, posé au Chantier, permet d'emballer des objets de l'Entrepôt en colis pour le train.
 packageur = "packageur"
 # Pièces fabriquées par heure avec la presse : base_par_h × (1 + par_niveau × (n−1)).

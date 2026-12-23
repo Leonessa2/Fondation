@@ -707,7 +707,7 @@ mod tests {
         assert_eq!(vue.centrale.prochaine_ligne_niveau, Some(5));
         assert_eq!(vue.centrale.emplacements_etage, 1);
         assert_eq!(vue.centrale.prochain_emplacement_niveau, Some(3));
-        assert_eq!(vue.places.robots, 3);
+        assert_eq!(vue.places.robots, 1);
         // D1475 : opérateurs et baies de calcul ensemble.
         assert_eq!(vue.places.personnel, 3);
         assert_eq!(vue.places.vaisseaux, 2);

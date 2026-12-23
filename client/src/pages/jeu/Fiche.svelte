@@ -24,6 +24,9 @@
     etageDe,
     nomPose,
     placesDome,
+    enMaintenance,
+    kgRobot,
+    placesMaintenance,
     placesModules,
     PRODUCTION,
     RACINE,
@@ -178,6 +181,8 @@
   async function affecterMaintenance(objet: string, combien: number) {
     const generation = Number(objet.slice(-1));
     const actions: Action[] = Array(combien).fill({ type: 'affecter_maintenance', generation });
+    // D1558 : une ligne 1 qui fabrique repasse d'abord en maintenance.
+    if (!enMaintenance(vue)) actions.unshift({ type: 'choisir_tache_chantier', tache: 'maintenance' });
     await agir(lot(actions), remplir(t.affecte, { nom: fois(nomObjet(objet), combien) }));
     if (enStock(objet) < 1 - 1e-9) fermer();
   }
@@ -234,6 +239,14 @@
   /** D572 : poser un module dans son bâtiment. */
   async function poserModule(id: IdBatiment, objet: string) {
     if (await agir({ type: 'poser_module', batiment: id, objet }, remplir(t.pose, { nom: nomObjet(objet) }))) fermer();
+  }
+  /** D1558 : la ligne 1 du Chantier passe en fabrication et reçoit l'équipement ; son équipe rentre à l'Entrepôt. */
+  async function poserLigne1(objet: string) {
+    const actions: Action[] = [
+      { type: 'choisir_tache_chantier', tache: 'fabrication' },
+      { type: 'poser_module', batiment: 'chantier', objet },
+    ];
+    if (await agir(lot(actions), remplir(t.pose, { nom: nomObjet(objet) }))) fermer();
   }
   // --- Ce qui est posé dans un emplacement (D575) -------------------------------------------------
   // Un objet en place ne se retire jamais d'un bouton dans son emplacement : on clique l'emplacement,
@@ -814,7 +827,7 @@
             <dt class="long">{t.robot_foreuse}</dt>
             <dd class="long">
               {remplir(t.robot_foreuse_valeur, {
-                kg: nombre(ficheRobx(s.objet)!.kg_h),
+                kg: nombre(kgRobot(catalogue, vue, Number(s.objet.slice(5)))),
                 mw: mw(ficheRobx(s.objet)!.mw),
               })}
             </dd>
@@ -832,13 +845,15 @@
         {#if stock < 1}
           <p class="note wa">{t.plus_en_stock}</p>
         {:else if s.objet.startsWith('robx_') && batiment === 'chantier'}
+          {@const placesEquipe = placesMaintenance(catalogue, vue) - vue.etat.commandement.maintenance.length}
           <Lot
-            max={Math.floor(stock)}
-            libelle={t.affecter_maintenance}
+            max={Math.min(Math.floor(stock), Math.max(0, placesEquipe))}
+            libelle={enMaintenance(vue) ? t.affecter_maintenance : t.passer_maintenance}
             clignote={etape === TUTO.AFFECTER_MAINTENANCE && pret()}
             disabled={etape < TUTO.AFFECTER_MAINTENANCE}
             onvalide={(n) => void affecterMaintenance(s.objet, n)}
           />
+          {#if placesEquipe <= 0}<p class="note wa">{t.equipe_pleine}</p>{/if}
         {:else if !debut && batiment !== null && (PRODUCTION.includes(batiment) || batiment === 'perimetre') && accepte(catalogue, batiment, s.objet)}
           <!-- D572 : la barre rapide charge le bâtiment ouvert ; ses lignes s'y servent. -->
           {@const vrac = fiche(s.objet)?.vrac ?? false}
@@ -885,7 +900,11 @@
               {remplir(t.mettre_dans, { nom: noms[ou].nom })}
             </button>
           {/each}
-          {#if possibles.length > 0 && libres.length === 0}<p class="note wa">{t.plus_de_place}</p>{/if}
+          {#if possibles.includes('chantier') && !libres.includes('chantier') && enMaintenance(vue)}
+            <!-- D1558 : la ligne 1 répare ; elle peut fabriquer à la place. -->
+            <button class="btn plein bloc" disabled={jeu.occupe} onclick={() => poserLigne1(s.objet)}>{t.passer_fabrication}</button>
+            {#if vue.etat.commandement.maintenance.length > 0}<p class="note">{t.equipe_rentre}</p>{/if}
+          {:else if possibles.length > 0 && libres.length === 0}<p class="note wa">{t.plus_de_place}</p>{/if}
         {:else if !debut && categorie === 'kit' && kitPour(s.objet)}
           {@const pour = kitPour(s.objet)!}
           {@const plein = vue.places.batiments_pris >= vue.places.batiments}

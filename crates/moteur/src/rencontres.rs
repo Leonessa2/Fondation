@@ -413,6 +413,7 @@ mod tests {
             unites: vec![(genre, unites)],
             bastion: Some(0),
             superviseur: None,
+            infra: None,
             essaimage: None,
             base: None,
             vers_moi: false,

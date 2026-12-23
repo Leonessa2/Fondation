@@ -494,9 +494,11 @@ fn reparation_seule(d: &Donnees, etat: &EtatBase) -> f64 {
     }
 }
 
-/// Vrai si des robots de maintenance ont encore quelque chose à réparer.
+/// Vrai si des robots de maintenance ont encore quelque chose à réparer. D1558 : en jeu libre, l'équipe de la ligne 1 du
+/// Chantier s'y met toute seule ; l'ordre ne sert qu'à la prise en main.
 fn maintenance_au_travail(etat: &EtatBase) -> bool {
-    etat.commandement.reparation
+    (etat.commandement.reparation || etat.tutoriel >= crate::etat::TUTO_LIBRE)
+        && etat.chantier_tache == crate::etat::TacheChantier::Maintenance
         && !etat.commandement.maintenance.is_empty()
         && (etat.degats_pct > 0.0 || etat.a_purger().is_some())
 }
@@ -590,7 +592,7 @@ mod tests {
         etat.ajouter("minerai_charge", 50.0);
         avancer(&mut etat, HEURE);
         assert_eq!(etat.calcule_le, HEURE);
-        // 2 ROBX Gen I : 50 kg de roches du sous-sol (D549) ; les 50 kg chargés dans la Raffinerie
+        // Un ROBX Gen I au niveau 0 : 60 kg de roches du sous-sol (D549) ; les 50 kg chargés dans la Raffinerie
         // sont traités ; minerais et scories restent dans son stockage (D572).
         assert!(proche(etat.stock(&raffine("teidite")), 20.0, 1e-6));
         assert!(proche(etat.stock(&raffine("ferrite")), 2.0, 1e-6));
@@ -604,7 +606,7 @@ mod tests {
             .map(|r| etat.stock(&crate::etat::cle_dans(IdBatiment::Foreuse, &r.id)))
             .sum();
         // D887 : dans le stockage de l'Excavation.
-        assert!(proche(roches, 50.0, 1e-6));
+        assert!(proche(roches, 60.0, 1e-6));
         assert!(proche(etat.stock("scories"), 0.0, 1e-6));
         // D911 : la ligne Gen I à pleine charge brûle 160 kg/h.
         assert!(proche(
@@ -686,10 +688,7 @@ mod tests {
             .unwrap()
             .niveau = 1;
         etat.centrale.lignes[0] = Ligne::simple(1, 1, 1);
-        // Six ROBX au travail occupent 6 CPU (D524), la Centrale niveau 1 en demande 1 : il faut
-        // un troisième membre du personnel.
-        etat.commandement.personnel.push(0);
-        etat.foreuse.robots = vec![1, 1, 1, 1, 1, 1];
+        etat.foreuse.robots = vec![1];
         etat.fonderie.recette = Some("lingot_fer".into());
         // D1124 : la Façonneuse produit avec la ligne du tuto.
         let barres = crate::faconneuse::exemple("barres_g1").unwrap();

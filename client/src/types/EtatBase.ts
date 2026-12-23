@@ -51,6 +51,7 @@ import type { Rupture } from "./Rupture";
 import type { SemaineLigue } from "./SemaineLigue";
 import type { Speciales } from "./Speciales";
 import type { StockExotique } from "./StockExotique";
+import type { TacheChantier } from "./TacheChantier";
 import type { Train } from "./Train";
 import type { Vague } from "./Vague";
 import type { Vaisseau } from "./Vaisseau";
@@ -121,6 +122,10 @@ moules_postes?: Array<string>,
  * Ce que fabrique le Chantier avec sa presse (D572).
  */
 chantier: EtatRecette, 
+/**
+ * D1558 : ce que fait la ligne 1 du Chantier.
+ */
+chantier_tache: TacheChantier, 
 /**
  * D1149 : ce qu'assemble l'Assembleuse.
  */

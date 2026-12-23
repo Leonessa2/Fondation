@@ -87,22 +87,65 @@ export function estA(flotte: Flotte, lieu: Point): boolean {
 
 // --- Le saut vers une autre planète (D598) -----------------------------------------------------
 
-/** Durée d'un saut vers cette planète (secondes) pour un départ à cet instant : elle suit les
- *  orbites (même calcul que le moteur). Aucune : la planète n'est pas à portée. */
-export function dureeSaut(planete: string, instant: number): number | null {
-  const p = jeu.catalogue!.flottes.saut.destination.find((x) => x.planete === planete);
-  if (!p) return null;
-  const tour = instant / 3600 / p.periode_h + p.phase;
-  const ecart = (1 - Math.cos(2 * Math.PI * tour)) / 2;
-  return Math.round((p.min_h + (p.max_h - p.min_h) * ecart) * 3600);
+/** D1563 : les deux orbites d'un saut, de la planète du joueur à celle-ci. Aucune : elle n'est pas à portée. */
+function orbites(planete: string) {
+  const s = jeu.catalogue!.flottes.saut;
+  const de = s.orbite.find((o) => o.planete === s.depuis);
+  const vers = s.orbite.find((o) => o.planete === planete);
+  return de && vers && planete !== s.depuis ? { de, vers, s } : null;
 }
 
-/** D1432 : dans combien de secondes le saut vers cette planète sera le plus court (même règle : un tour entier). */
-export function sautPlusCourtDans(planete: string, instant: number): number | null {
-  const p = jeu.catalogue!.flottes.saut.destination.find((x) => x.planete === planete);
-  if (!p) return null;
-  const tour = instant / 3600 / p.periode_h + p.phase;
-  return (Math.ceil(tour) - tour) * p.periode_h * 3600;
+/** Les planètes où l'on peut sauter. */
+export function planetesASauter(): string[] {
+  const s = jeu.catalogue!.flottes.saut;
+  return s.orbite.map((o) => o.planete).filter((p) => p !== s.depuis);
+}
+
+/** Durée d'un saut vers cette planète (secondes) pour un départ à cet instant : la distance entre les
+ *  deux planètes (même calcul que le moteur). Aucune : la planète n'est pas à portée. */
+export function dureeSaut(planete: string, instant: number): number | null {
+  const o = orbites(planete);
+  if (!o) return null;
+  const tour = (x: { periode_h: number; phase: number }) => instant / 3600 / x.periode_h + x.phase;
+  const angle = 2 * Math.PI * (tour(o.vers) - tour(o.de));
+  const [a, b] = [o.de.rayon_u, o.vers.rayon_u];
+  return Math.round(Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(angle)) * o.s.heures_par_u * 3600);
+}
+
+/** D1563 : la fenêtre de saut court vers une planète. Les deux planètes se croisent à intervalle fixe ; autour de ce
+ *  moment, le saut reste court pendant quelques heures. */
+export interface FenetreSaut {
+  /** Le saut est court maintenant. */
+  ouverte: boolean;
+  /** Secondes avant son ouverture (0 si elle est ouverte). */
+  dans: number;
+  /** Secondes avant sa fermeture. */
+  ferme: number;
+  /** Durée du saut le plus court, en secondes. */
+  mini: number;
+}
+
+export function fenetreSaut(planete: string, instant: number): FenetreSaut | null {
+  const o = orbites(planete);
+  if (!o) return null;
+  const [a, b] = [o.de.rayon_u, o.vers.rayon_u];
+  const pres = Math.abs(a - b);
+  // La part de tour, de chaque côté du croisement, où la distance reste sous court_facteur × la plus petite.
+  const limite = pres * o.s.court_facteur;
+  const part = Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - limite * limite) / (2 * a * b)))) / (2 * Math.PI);
+  const croise = Math.abs(1 / o.vers.periode_h - 1 / o.de.periode_h);
+  // Où en est le tour de l'une par rapport à l'autre : un entier quand elles se croisent, toujours vers l'avant.
+  const sens = 1 / o.vers.periode_h > 1 / o.de.periode_h ? 1 : -1;
+  const tour = sens * ((instant / 3600) * (1 / o.vers.periode_h - 1 / o.de.periode_h) + o.vers.phase - o.de.phase);
+  const reste = tour - Math.floor(tour);
+  const ouverte = reste <= part || reste >= 1 - part;
+  const secondes = (tours: number) => (tours / croise) * 3600;
+  return {
+    ouverte,
+    dans: ouverte ? 0 : secondes(1 - part - reste),
+    ferme: secondes(reste <= part ? part - reste : 1 + part - reste),
+    mini: Math.round(pres * o.s.heures_par_u * 3600),
+  };
 }
 
 /** Carburant (kg) que la flotte brûle pendant un saut de cette durée. */

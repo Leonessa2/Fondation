@@ -4,7 +4,7 @@
   // les lignes dans l'ordre ; un clic ouvre leur fiche dans le visiophone. Dessin de la maquette v4
   // (D590) : par ligne, l'entrée → les robots → la réserve de l'Entrepôt.
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
-  import { profondeurLigne } from '../../lib/batiments';
+  import { kgRobot as debitRobot, profondeurLigne } from '../../lib/batiments';
   import { cheminBatiment } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { dureeJeuReel, nombre, poids, remplir } from '../../lib/format';
@@ -19,6 +19,7 @@
   import Circuit from './circuit/Circuit.svelte';
   import ColonneTete from './circuit/ColonneTete.svelte';
   import FlecheFlux from './circuit/FlecheFlux.svelte';
+  import JaugeStockage from './circuit/JaugeStockage.svelte';
   import Panneau from './circuit/Panneau.svelte';
 
   // D917 : `seule` : la sous-page d'une ligne n'en montre qu'une.
@@ -45,7 +46,8 @@
   const parLigne = $derived(niveau === 0 ? r.places_niveau_0 : r.robots_par_case);
   /** Niveau du bâtiment qui ouvre la ligne suivante. */
   const prochainNiveau = $derived((nombreLignes + 1 - r.cases_base) * r.cases_tous_les);
-  const kgRobot = (g: number) => r.robx[g - 1]?.kg_h ?? 0;
+  /** D1557 : ce que tire un robot au niveau de l'Excavation. */
+  const kgRobot = (g: number) => debitRobot(catalogue, vue, g);
   /** Les robots en marche : les premiers, autant que le CPU en laisse. */
   const actifs = $derived(vue.bilan.robots_actifs);
   const nominal = $derived(vue.etat.foreuse.robots.slice(0, actifs).reduce((s, g) => s + kgRobot(g), 0));
@@ -94,7 +96,6 @@
 </script>
 
 {#each lignes.filter((l) => seule === null || l.i === seule) as ligne (ligne.i)}
-  {@const libres = parLigne - ligne.robots.length}
   <Panneau
     titre={remplir(t.ligne, { n: ligne.i + 1 })}
     badge={ligne.kg > 1e-6 ? t.en_production : ligne.robots.length === 0 ? t.en_attente : ligne.arretes === ligne.robots.length ? textes.jeu.resume_lignes.arret_cpu : t.a_l_arret}
@@ -178,17 +179,15 @@
             <span class="nom"><b>{nomObjet(`robx_${g}`)}</b><span class="v">{nombre(kgRobot(g))}<small> kg/h</small></span></span>
           </button>
         {/each}
-        {#each Array(Math.max(0, libres)) as _, k (k)}
-          <!-- D1151 : la place libre ne se clique pas ; le robot se pose depuis l'inventaire. -->
-          <span class="robot libre attend"><span>{t.poser}</span></span>
-        {/each}
+        <!-- D1151, D1551 : on ne montre pas de place libre ; une ligne vide dit d'où vient son robot. -->
+        {#if ligne.robots.length === 0}<p class="sans">{t.sans_robot}</p>{/if}
       </div>
       <FlecheFlux haut={40} col={4} />
 
       <!-- D887 : tout ce que fore l'Excavation reste dans son stockage, que le joueur vide vers l'Entrepôt. -->
       <ColonneTete titre={t.stockage} couleur={ORANGE} col={5} />
       <div class="reserve" class:plein={stock.plein} style:--col={5}>
-        <span class="gros">{nombre(stock.total)}&nbsp;<small>/ {nombre(stock.capacite)} kg</small></span>
+        <JaugeStockage kg={stock.total} max={stock.capacite} />
         <span class="barre" aria-hidden="true">
           {#each stock.premiers as x, k (x.id)}
             <span style:flex-grow={x.kg} style:opacity={1 - k * 0.15}></span>
@@ -318,19 +317,9 @@
     font-size: 11px;
     color: #6f88ad;
   }
-  .robot.libre {
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    border: 1px dashed rgba(120, 190, 255, 0.35);
-    background: rgba(4, 10, 22, 0.4);
-    color: #c9dbef;
-    font-size: 13px;
-    text-align: center;
-  }
-  .robot.libre.attend {
-    cursor: default;
-    opacity: 0.55;
+  .sans {
+    font-size: 14px;
+    color: #8fb0d3;
   }
   .regl {
     align-self: flex-start;
@@ -361,10 +350,6 @@
     padding: 14px 14px 12px;
     border: 1px solid rgba(224, 128, 58, 0.45);
     background: linear-gradient(180deg, rgba(224, 128, 58, 0.1), rgba(4, 10, 22, 0.8) 60%);
-  }
-  .gros {
-    font: 32px/0.95 var(--mono);
-    color: #e8f3ff;
   }
   .barre {
     display: flex;

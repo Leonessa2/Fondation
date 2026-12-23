@@ -4,7 +4,7 @@
   import { hordeEnMots, niveauCouvee, ouvrirReplay, superviseurDe, vagueReperee } from '../../lib/combat.svelte';
   import { cleVague, estimerVague } from '../../lib/estimation';
   import { nouveau } from '../../lib/rapports.svelte';
-  import { cheminCompagnie, cheminRapport } from '../../lib/ecrans';
+  import { cheminRapport } from '../../lib/ecrans';
   import Lien from '../../lib/Lien.svelte';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { duree, nombre, poids, remplir } from '../../lib/format';
@@ -67,7 +67,7 @@
     </div>
     {#if libre && familles.length > 0}
       {#if aCharger.length > 0}<button class="btn sm" class:plein={manques.length > 0} disabled={jeu.occupe} onclick={charger}>{t.charger}</button>
-      {:else}<Lien vers={cheminCompagnie('defense_steel')} classe="btn sm ghost">{t.acheter}</Lien>{/if}
+{/if}
     {/if}
   </div>
   {#if vague}

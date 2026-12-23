@@ -5,6 +5,7 @@
   import { commande, type Atelier } from '../../lib/ateliers';
   import { aller } from '../../lib/etat.svelte';
   import { duree, nombre, remplir } from '../../lib/format';
+  import { monnaie } from '../../lib/monnaie.svelte';
   import { viser } from '../../lib/viser.svelte';
   import textes from '../../textes/fr.json';
   import type { CommandeJour } from '../../types/CommandeJour';
@@ -26,7 +27,7 @@
   }
   function livrer(c: CommandeJour) {
     const lot = c.lot ? ` + ${quantiteCourte(c.lot.objet, c.lot.quantite)} ${nomObjet(c.lot.objet)}` : '';
-    void agir({ type: 'livrer_commande_jour', objet: c.objet }, remplir(t.livree, { nom: nomObjet(c.objet), gain: `${nombre(net(c))} TX${lot}` }));
+    void agir({ type: 'livrer_commande_jour', objet: c.objet }, remplir(t.livree, { nom: nomObjet(c.objet), gain: `${nombre(net(c))} ${monnaie.sigle}${lot}` }));
   }
 </script>
 
@@ -42,7 +43,7 @@
           <span class="texte">
             <small>{compagnies[c.client]?.nom ?? c.client}{#if !c.livree}&nbsp;· <span class="mono">{duree(Math.max(0, c.fin - vue.maintenant))}</span>{/if}</small>
             <b>{nombre(c.quantite)} × {nomObjet(c.objet)}</b>
-            <span class="gain mono">{nombre(net(c))} TX{#if c.lot}<span class="lot">&nbsp;+ {quantiteCourte(c.lot.objet, c.lot.quantite)} {nomObjet(c.lot.objet)}</span>{/if}</span>
+            <span class="gain mono">{nombre(net(c))} {monnaie.sigle}{#if c.lot}<span class="lot">&nbsp;+ {quantiteCourte(c.lot.objet, c.lot.quantite)} {nomObjet(c.lot.objet)}</span>{/if}</span>
           </span>
         </button>
         {#if c.livree}<span class="etat">{t.faite}</span>

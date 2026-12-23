@@ -2,7 +2,7 @@
   // Le contenu d'un bâtiment pendant la prise en main (D529 à D531) : seulement ce que l'IA a
   // déjà remis en route. Le bouton de remise en route, lui, est dans la bannière (ActionDebut).
   import { agir, jeu } from '../../lib/base.svelte';
-  import { mw, nombre, remplir } from '../../lib/format';
+  import { mw, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { basculer, estSelection, ui } from '../../lib/interface.svelte';
@@ -12,6 +12,7 @@
   import type { VueBase } from '../../types/VueBase';
   import Cases from './Cases.svelte';
   import Chargement from './Chargement.svelte';
+  import JaugeStockage from './circuit/JaugeStockage.svelte';
   import Stockage from './Stockage.svelte';
   import Defense from './Defense.svelte';
   import Hangar from './Hangar.svelte';
@@ -116,8 +117,7 @@
         <section class="zone">
           <h3>{t.foreuse.stockage}</h3>
           <div class="charge">
-            <b>{nombre(stockForeuse)}</b>
-            <span class="jauge" class:plein><span style:width="{(stockForeuse / capacite) * 100}%"></span></span>
+            <div class="stock"><JaugeStockage kg={stockForeuse} max={capacite} /></div>
             <button
               class="btn plein"
               class:clignote={plein}
@@ -216,25 +216,8 @@
     gap: 14px;
     margin-bottom: 10px;
   }
-  .jauge {
-    flex: 1 1 140px;
-    height: 10px;
-    border: 1px solid rgba(120, 190, 255, 0.3);
-    background: rgba(2, 6, 14, 0.7);
-  }
-  .jauge span {
-    display: block;
-    height: 100%;
-    background: #43d1ff;
-    transition: width 0.4s linear;
-  }
-  .jauge.plein span {
-    background: #ffb547;
-  }
-  .charge b {
-    min-width: 70px;
-    text-align: center;
-    font: 700 20px var(--mono);
-    color: #e8f3ff;
+  .stock {
+    flex: 1 1 260px;
+    max-width: 420px;
   }
 </style>

@@ -27,6 +27,8 @@
   import { nomFlotte } from '../../lib/flottes';
   import { nomBastion } from '../../lib/front';
   import { nombre, rebours, remplir } from '../../lib/format';
+  // D1561 (Preda, 23/12) : l'en-tête dit la monnaie de la planète du joueur : TX sur Teide, AX sur Aliare…
+  import { monnaie } from '../../lib/monnaie.svelte';
   import Icone from '../../lib/Icone.svelte';
   import { RESSOURCES, SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
@@ -487,7 +489,7 @@
     <span class="lab gagne">+{nombre(tx.gagne)}</span>
     <span class="valeur gagne">{nombre(tx.montre ?? vue.etat.tx)}</span>
   {:else}
-    <span class="lab" style:color={ui.etroit ? RESSOURCES[r.cle].couleur : null}>{t.ressources[r.cle]}</span>
+    <span class="lab" style:color={ui.etroit ? RESSOURCES[r.cle].couleur : null}>{r.cle === 'tx' ? monnaie.sigle.toUpperCase() : t.ressources[r.cle]}</span>
     <span class="valeur">{r.valeur}</span>
     {#if r.barre}<i class="fil" aria-hidden="true"><i style:width="{Math.min(100, Math.max(0, r.barre.pct))}%" style:background={r.barre.couleur}></i></i>{/if}
   {/if}

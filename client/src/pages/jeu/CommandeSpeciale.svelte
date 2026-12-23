@@ -4,6 +4,7 @@
   import { untrack } from 'svelte';
   import { agirPour, annoncer, atelierBras, jeu, nomObjet } from '../../lib/base.svelte';
   import { duree, nombre, remplir } from '../../lib/format';
+  import { monnaie } from '../../lib/monnaie.svelte';
   import { ui } from '../../lib/interface.svelte';
   import { mesure, specialeDe } from '../../lib/speciales';
   import textes from '../../textes/fr.json';
@@ -54,7 +55,7 @@
         <li class:payee={s.ouverte.etoiles > i}>
           <EtoilesMontage n={i + 1} taille={13} />
           <span>{i < 2 ? remplir(t.au_plus, { v: mesure(c, vue, s.fiche, p) }) : mesure(c, vue, s.fiche, p)}</span>
-          <b>{s.ouverte.etoiles > i ? t.payee : `${nombre(s.gains[i])} TX`}</b>
+          <b>{s.ouverte.etoiles > i ? t.payee : `${nombre(s.gains[i])} ${monnaie.sigle}`}</b>
         </li>
       {/each}
     </ol>

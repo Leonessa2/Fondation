@@ -10,6 +10,9 @@
   import { echeance } from './institutions';
   import Materiaux from './Materiaux.svelte';
   import { nombreLignes } from '../../lib/batiments';
+  import Icone from '../../lib/Icone.svelte';
+  import { SIGNES } from '../../lib/icones';
+  import { BANNIERES_RECHERCHES } from '../../lib/images';
 
   // D1332 : au Labo, toutes les recherches ; elles s'y choisissent (Labo au niveau 1 au moins).
   let { vue, batiment }: { vue: VueBase; batiment: 'foreuse' | 'centrale' | 'labo' } = $props();
@@ -59,6 +62,19 @@
   );
   const duree = (d: number) => Math.round(d / (1 + niveauChantier * c.batiments.regles.chantier_vitesse_par_niveau));
   const location = (robots: number) => robots * c.metropole.locations.ouvrier_recherche_tx;
+  /** La profondeur qu'ouvre une recherche, lue dans son nom. */
+  const profondeur = (id: string): number => Number(/_(\d+)m$/.exec(id)?.[1] ?? 0);
+  /** Ce qu'elle creuse : la profondeur, elle, est écrite en grand à côté. */
+  const famille = (id: string): string => (id.startsWith('nappe') ? t.nappe : id.startsWith('gisement') ? t.gisements : t.sous_sol);
+  /** La teinte de sa carte : l'eau est bleue ; la roche passe du froid au brûlant en descendant. */
+  function chaleur(id: string): string {
+    if (id.startsWith('nappe')) return '#5aa9ff';
+    const m = profondeur(id);
+    return m <= 100 ? '#43d1ff' : m <= 200 ? '#5fe0c0' : m <= 350 ? '#ffd36b' : m <= 500 ? '#ffab4a' : m <= 700 ? '#ff7d45' : '#ff5a4a';
+  }
+  /** Où en est la recherche en cours, en pour cent de sa durée. */
+  const avance = (r: (typeof recherches)[number]): number =>
+    enCours ? Math.max(2, Math.min(100, 100 - ((enCours.fin - vue.maintenant) / Math.max(1, duree(r.duree_s))) * 100)) : 0;
 </script>
 
 <section class="recherches">
@@ -84,7 +100,9 @@
       </button>
     {/if}
   {/if}
-  <!-- B-LAB, M14 (D1432) : une carte par recherche : son effet, ce qu'elle coûte, ce qui manque. -->
+  <!-- B-LAB, M14 (D1432) : une carte par recherche : son effet, ce qu'elle coûte, ce qui manque. D1562 (Preda, 23/12 :
+       « plus jolies, avec une petite bannière pour chaque projet ») : sa bannière, sa profondeur en grand, la teinte de la
+       roche qui chauffe en descendant, et l'avancement de celle qui se fait. -->
   <ul>
     {#each recherches as r (r.id)}
       {@const finie = faite(r.id)}
@@ -101,11 +119,22 @@
             : enCours !== null
               ? t.une_a_la_fois
               : ''}
-      <li class:finie class:ici>
-        <b>{noms[r.id]?.nom ?? r.id}</b>
+      {@const bas = profondeur(r.id)}
+      {@const attend = !finie && !ici && !faite(r.avant)}
+      <li class:finie class:ici class:attend style:--teinte={chaleur(r.id)}>
+        <div class="ban">
+          <img src={BANNIERES_RECHERCHES[r.id]} alt="" loading="lazy" />
+          <span class="etat-r">
+            {#if finie}<Icone trace={SIGNES.coche} taille={13} />{t.faite}{:else if ici}{t.se_fait}{:else if attend}<Icone trace={SIGNES.cadenas} taille={13} />{t.verrouillee}{/if}
+          </span>
+          <span class="titre-r"><b>{bas ? famille(r.id) : (noms[r.id]?.nom ?? r.id)}</b></span>
+          {#if bas}<span class="bas">−{bas}<small>m</small></span>{/if}
+          {#if ici && enCours}<span class="avance"><span style:width="{avance(r)}%"></span></span>{/if}
+        </div>
+        <div class="corps">
         <span class="effet">{noms[r.id]?.effet ?? ''}</span>
         {#if finie}
-          <em class="ok">{t.faite}</em>
+          <!-- Faite : l'effet suffit, la bannière le dit. -->
         {:else if ici && enCours}
           <em>{remplir(t.en_cours, { temps: echeance(enCours.fin - vue.maintenant) })}</em>
         {:else if !faite(r.avant)}
@@ -152,6 +181,7 @@
             </div>
           {/if}
         {/if}
+        </div>
       </li>
     {/each}
   </ul>
@@ -205,9 +235,8 @@
   }
   ul {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-    align-items: start;
-    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 14px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -215,39 +244,159 @@
   li {
     display: flex;
     flex-direction: column;
-    gap: 8px;
     min-width: 0;
-    padding: 12px;
-    border: 1px solid rgba(120, 190, 255, 0.16);
-    background: rgba(4, 10, 22, 0.6);
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--teinte) 30%, rgba(120, 190, 255, 0.12));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--teinte) 7%, rgba(4, 10, 22, 0.9)), rgba(4, 10, 22, 0.9) 70%);
     font-size: 13px;
+    transition: border-color 0.2s;
   }
-  li b {
-    font: 600 15px var(--corps);
-    color: #e8f3ff;
+  li:hover {
+    border-color: color-mix(in srgb, var(--teinte) 65%, transparent);
+  }
+  .ban {
+    position: relative;
+    height: 112px;
+    overflow: hidden;
+    border-bottom: 2px solid var(--teinte);
+    background: #02060e;
+  }
+  .ban img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(0.55) contrast(1.1) brightness(0.8);
+    transition: transform 0.6s ease;
+  }
+  li:hover .ban img {
+    transform: scale(1.05);
+  }
+  /* La teinte de la profondeur, et l'ombre qui rend le titre lisible sur toutes les photos. */
+  .ban::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(0deg, rgba(2, 6, 14, 0.94), rgba(2, 6, 14, 0.25) 60%, rgba(2, 6, 14, 0.45)),
+      linear-gradient(100deg, color-mix(in srgb, var(--teinte) 38%, transparent), transparent 75%);
+  }
+  .titre-r,
+  .bas,
+  .etat-r,
+  .avance {
+    position: absolute;
+    z-index: 1;
+  }
+  .titre-r {
+    left: 14px;
+    right: 120px;
+    bottom: 10px;
+  }
+  .titre-r b {
+    font: 700 17px/1.15 var(--titre);
+    letter-spacing: 0.04em;
+    color: #f2f8ff;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  }
+  .bas {
+    right: 12px;
+    bottom: 6px;
+    font: 700 34px/1 var(--titre);
+    color: var(--teinte);
+    text-shadow: 0 0 18px color-mix(in srgb, var(--teinte) 45%, transparent), 0 1px 4px rgba(0, 0, 0, 0.9);
+    font-variant-numeric: tabular-nums;
+  }
+  .bas small {
+    margin-left: 2px;
+    font-size: 15px;
+  }
+  .etat-r {
+    top: 10px;
+    left: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: 700 11px var(--titre);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #cfe0f2;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  }
+  .avance {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background: rgba(2, 6, 14, 0.8);
+  }
+  .avance span {
+    display: block;
+    height: 100%;
+    background: var(--teinte);
+    box-shadow: 0 0 10px var(--teinte);
+  }
+  .corps {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px 14px;
   }
   li .effet {
-    color: #a9bfd8;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #c4d5e8;
+  }
+  li.finie .etat-r {
+    color: #5be49b;
+  }
+  li.finie .ban {
+    border-bottom-color: #5be49b;
   }
   li.ici {
-    border-color: rgba(67, 209, 255, 0.55);
+    border-color: var(--teinte);
+    box-shadow: 0 0 22px color-mix(in srgb, var(--teinte) 22%, transparent);
   }
-  li.finie {
-    border-color: rgba(91, 228, 155, 0.35);
+  li.ici .etat-r {
+    color: var(--teinte);
+  }
+  li.attend .ban img {
+    filter: grayscale(0.9) brightness(0.5);
+  }
+  li.attend .bas {
+    opacity: 0.6;
   }
   li dl {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 3px 12px;
+    grid-template-columns: repeat(3, auto);
+    grid-template-rows: auto auto;
+    grid-auto-flow: column;
+    justify-content: space-between;
+    gap: 2px 12px;
     margin: 0;
+    padding: 8px 0;
+    border-top: 1px solid rgba(120, 190, 255, 0.12);
+    border-bottom: 1px solid rgba(120, 190, 255, 0.12);
   }
   li dt {
+    font-size: 12px;
     color: #8fb0d3;
   }
   li dd {
     margin: 0;
-    font-family: var(--mono);
-    text-align: right;
+    font: 700 15px var(--titre);
+    color: #e8f3ff;
+    white-space: nowrap;
+  }
+  li dd.wa {
+    color: #ffb547;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ban img,
+    li:hover .ban img {
+      transform: none;
+      transition: none;
+    }
   }
   :global(.fd.etroit) .lancer .btn {
     flex: 1 1 100%;
@@ -264,9 +413,6 @@
   }
   em {
     font: normal 12px var(--mono);
-  }
-  .ok {
-    color: #5be49b;
   }
   .wa {
     color: #ffb547;

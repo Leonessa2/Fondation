@@ -269,7 +269,8 @@ impl Joueur {
         // Le Poste de combat (2 MW) et une troisième Cellule d'énergie au Générateur, sans laquelle le Buggy (12 MW pour
         // 12,2 demandés) ne roulerait plus.
         // Puis une tourelle Perçante dans le Poste, et ses munitions en soute (10 kg par combat).
-        for objet in ["veh_combat", "cellule_energie", TOURELLE_BUGGY] {
+        // La Cellule d'abord : un Poste monté sans elle immobilisait le Buggy pour toute la partie.
+        for objet in ["cellule_energie", "veh_combat", TOURELLE_BUGGY] {
             if etat.stock(objet) >= 1.0
                 && j.essai(
                     etat,
@@ -1156,7 +1157,8 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
     }
     while etat.stock("robx_1") >= 1.0 {
         if etat.foreuse.robots.len() >= places || cpu_libre(etat) < 1 {
-            // Plus de place : D1323, le ROBX acheté va à l'équipe de maintenance si elle n'en a pas.
+            // Plus de place : D1323, le ROBX acheté va à l'équipe de maintenance (la ligne 1 du Chantier, D1558) si elle
+            // n'en a pas : elle répare seule.
             if !etat.commandement.maintenance.is_empty()
                 || !j.essai(
                     etat,
@@ -1194,12 +1196,6 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
                 j.essai(etat, &action, t, true);
             }
         }
-    }
-    if !etat.commandement.maintenance.is_empty()
-        && etat.degats_pct > 0.0
-        && !etat.commandement.reparation
-    {
-        j.essai(etat, &Action::ReparerBase, t, false);
     }
     // D988 : l'Excavation bute sur le plafond de sa profondeur : on creuse (le sous-sol, puis les gisements).
     let plafond = bilan::calculer_avec(d, etat)
@@ -1382,11 +1378,11 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
     let marge_mw = b.capacite_mw - b.demande_mw;
     let en_route = |etat: &EtatBase, objet: &str| etat.commandes.iter().any(|c| c.objet == objet);
     let robots_gen1 = etat.foreuse.robots.iter().filter(|g| **g >= 1).count();
-    // 1. Un robot minier (400 TX, 25 kg/h) : tant qu'il y a une place (ou une équipe de maintenance vide, D1323), du
-    //    CPU et de l'énergie.
+    // 1. Un robot minier (D1557 : un par ligne, 120 kg/h, 12 MW) : tant qu'il y a une place (ou une équipe de
+    //    maintenance vide, D1323), du CPU et de l'énergie.
     if (robots_gen1 < places || etat.commandement.maintenance.is_empty())
         && cpu_libre >= 1
-        && marge_mw >= 3.0
+        && marge_mw >= d.production.foreuse.robx[0].mw
         && !en_route(etat, "robx_1")
         && etat.tx >= 400 + RESERVE_TX
     {
@@ -1530,17 +1526,19 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
         && !etat.flottes.is_empty()
         && etat.tx >= 950 + 1000 + RESERVE_TX
     {
-        for objet in ["veh_combat", "cellule_energie"] {
-            j.essai(
-                etat,
-                &Action::Acheter {
-                    objet: objet.into(),
-                    quantite: 1.0,
-                    ville: None,
-                },
-                t,
-                true,
-            );
+        // La Cellule d'abord ; sans quai libre pour elle, le Poste attend aussi.
+        for objet in ["cellule_energie", "veh_combat"] {
+            if etat.stock(objet) >= 1.0 || en_route(etat, objet) {
+                continue;
+            }
+            let achat = Action::Acheter {
+                objet: objet.into(),
+                quantite: 1.0,
+                ville: None,
+            };
+            if !j.essai(etat, &achat, t, true) {
+                break;
+            }
         }
     }
     if epargne && etat.tx >= 4000 + RESERVE_TX {

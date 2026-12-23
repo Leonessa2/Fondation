@@ -8,7 +8,7 @@
   //   Stockage (violet)     : ce qu'il garde, le poids dans le titre ;
   //   Fiche technique (gris): les chiffres de détail, repliés comme un menu.
   import { jeu } from '../../lib/base.svelte';
-  import { A_LIGNES, type Portrait, PRODUCTION, TEINTES } from '../../lib/batiments';
+  import { A_LIGNES, enMaintenance, type Portrait, PRODUCTION, TEINTES } from '../../lib/batiments';
   import { nombre, poids } from '../../lib/format';
   import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -39,7 +39,6 @@
   import LigneFaconneuse from './LigneFaconneuse.svelte';
   import { lignesCuisine } from '../../lib/cuisine';
   import { nbLignesFaconneuse, nbPostesFonderie } from '../../lib/faconneuse';
-  import Maintenance from './Maintenance.svelte';
   import LignesChantier from './LignesChantier.svelte';
   import Operateurs from './Operateurs.svelte';
   import Raffinage from './Raffinage.svelte';
@@ -133,8 +132,8 @@
       {#if onglet === null}<p class="role">{roles[id].role}</p>{/if}
       <div class="sous-parties">
         {#if id === 'chantier'}
-          <!-- D1432 (B-CHA) : l'équipe et les travaux d'abord, les lignes ensuite. -->
-          <Maintenance {vue} />
+          <!-- D1432 (B-CHA), D1558 : la ligne 1 d'abord, avec sa tâche (l'équipe qui répare, de base), les autres ensuite. -->
+          {#if resume && enMaintenance(vue)}<LignesChantier {vue} seule={0} />{/if}
           <!-- D994 : la recherche en cours se réalise au Chantier. -->
           {#if vue.etat.recherche}<p class="recherche-chantier">{remplir(textes.jeu.recherches.en_cours_chantier, { nom: (textes.jeu.recherches.liste as Record<string, { nom: string }>)[vue.etat.recherche.id]?.nom ?? vue.etat.recherche.id, temps: echeance(vue.etat.recherche.fin - vue.maintenant) })}</p>{/if}
         {/if}
@@ -161,8 +160,9 @@
         {#if id === 'fusionneur'}<FusionKits {vue} /><Fusion {vue} />{/if}
         {#if id === 'bourse'}<Bourse {vue} />{/if}
         {#if id === 'lance_missiles'}<LanceMissiles {vue} />{/if}
-        <!-- D988 : la profondeur et les recherches (Excavation, nappes de la Centrale), en jeu libre. -->
-        {#if (id === 'foreuse' || id === 'centrale' || id === 'labo') && vue.etat.tutoriel >= TUTO.LIBRE}<Recherches {vue} batiment={id} />{/if}
+        <!-- D988 : les recherches (nappes de la Centrale, Labo), en jeu libre. D1557 (Preda, 23/12) : celles de
+             l'Excavation sont dans son onglet Niveau. -->
+        {#if (id === 'centrale' || id === 'labo') && vue.etat.tutoriel >= TUTO.LIBRE}<Recherches {vue} batiment={id} />{/if}
         {#if id === 'spatioport'}<Hangar {vue} />{/if}
         {#if id === 'quai'}<Chargement {vue} />{#if vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} />{/if}{/if}
         {#if id === 'caserne' || id === 'radar' || id === 'gare'}<BatimentDeLigue {vue} batiment={id} />{/if}
@@ -210,6 +210,7 @@
   {/if}
 
   {#if voir('niveau')}{@render partie(t.technique, TECHNIQUE, technique, undefined, true)}{/if}
+  {#if id === 'foreuse' && voir('niveau') && vue.etat.tutoriel >= TUTO.LIBRE}<div class="seule sous-parties"><Recherches {vue} batiment="foreuse" /></div>{/if}
   <!-- D1148 (maquette de l'atelier) : à la Façonneuse, les lignes que débloque chaque niveau. -->
   {#if id === 'faconneuse' && onglet === 'niveau'}
     {@const niveau = vue.etat.batiments.faconneuse?.niveau ?? 0}

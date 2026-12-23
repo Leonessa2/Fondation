@@ -8,6 +8,7 @@ import type { VueBase } from '../types/VueBase';
 import textes from '../textes/fr.json';
 import { dureeUsine } from './ateliers';
 import { duree, nombre, remplir } from './format';
+import { monnaie } from './monnaie.svelte';
 
 const t = textes.jeu.speciales;
 const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
@@ -80,7 +81,7 @@ export const pourPlanche = (speciale: Speciale) => ({
     mesure: speciale.fiche.mesure,
     unite: t.unites[speciale.fiche.mesure],
     paliers: [...speciale.fiche.paliers],
-    gains: speciale.gains.map((g) => `${nombre(g)} TX`),
+    gains: speciale.gains.map((g) => `${nombre(g)} ${monnaie.sigle}`),
     etoiles: speciale.ouverte.etoiles,
     perte_max: speciale.fiche.perte_max ?? null,
     bloquees: speciale.fiche.bloquees.map((q) => `${q.x},${q.y}`),

@@ -4742,6 +4742,44 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
         .unwrap();
     assert!(trace.is_some_and(|t| t >= maintenant - 10), "{trace:?}");
 
+    // D1554 : le bastion tombe pendant qu'elle marche sur lui : elle ne va plus vers une ruine. Un autre bastion l'attire,
+    // ou elle rentre à sa couvée ; par les airs aussi.
+    sqlx::query(
+        "update bastions set tombe_le = $1, etat_pct = 0 where planete = 'teide' and bastion = 0",
+    )
+    .bind(maintenant - 5)
+    .execute(&base)
+    .await
+    .unwrap();
+    let air: i64 = sqlx::query_scalar(
+        "insert into hordes (planete, ruche, cible, aerienne, unites, chemin, depart, arrivee, appliquee) \
+         values ('teide', 0, 'bastion:0', true, '[[\"gru\", 3]]', $1::jsonb, $2, $3, false) returning id",
+    )
+    .bind(
+        serde_json::to_string(&moteur::trajets::voler(d.carte.ruches[0], vers, &[])).unwrap(),
+    )
+    .bind(maintenant - 60)
+    .bind(maintenant + 7_200)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    for h in [id, air] {
+        let (cible, arrivee): (String, i64) =
+            sqlx::query_as("select cible, arrivee from hordes where id = $1")
+                .bind(h)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+        assert_ne!(cible, "bastion:0");
+        assert!(
+            cible == "retour:0" || cible.starts_with("bastion:"),
+            "{cible}"
+        );
+        assert!(arrivee > maintenant, "{arrivee}");
+    }
+
     // Une horde vers la base de Tom devient sa vague, avec ses unités. Le barrage rompu plus haut est refermé : sinon
     // il retrace aussi cette horde (partie avant la rupture), et son arrivée dépend du chemin du jour (eau, saison).
     sqlx::query("delete from barrages_rompus where planete = 'teide'")

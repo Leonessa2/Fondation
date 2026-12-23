@@ -7,14 +7,13 @@
   import { CATEGORIES, COULEURS_GENERATION } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection, type Sorte } from '../../lib/interface.svelte';
-  import { remplir } from '../../lib/format';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
 
   // `titre` : sans lui, le panneau qui l'accueille donne déjà le titre (D591).
-  // `cartes` : des cartes côte à côte, une par place libre, comme les opérateurs de la maquette v4 (D619).
+  // `cartes` : des cartes côte à côte, comme les opérateurs de la maquette v4 (D619).
   let {
     vue,
     batiment,
@@ -33,7 +32,6 @@
 </script>
 
 {#each liste as rangee (rangee.sorte)}
-  {@const libres = rangee.total - rangee.occupes}
   <div class="rangee">
     {#if titre}
     <p class="tete">
@@ -69,20 +67,9 @@
           </span>
         </button>
       {/each}
-      {#if libres > 0 && cartes}
-        <!-- D1151 (Preda : « on ne doit jamais pouvoir cliquer sur un emplacement libre ») : une place libre ne se clique
-             pas ; on y pose en cliquant l'objet dans l'inventaire, dont la fiche du visiophone dit « Mettre dans… ». -->
-        {#each { length: libres }, n (n)}
-          <span class="case libre" title={t.libre_par_inventaire}>
-            <span class="nom">{t.place_libre}</span>
-            <span class="role">{rangee.sorte === 'personnel' ? t.humain_androide : rangee.aide}</span>
-          </span>
-        {/each}
-      {:else if libres > 0}
-        <span class="case libre" title={t.libre_par_inventaire}>
-          <span class="sub">{libres === 1 ? t.libre_une : remplir(t.libres, { n: libres })}</span>
-        </span>
-      {/if}
+      <!-- D1551, D1560 (Preda, 23/12 : « pas besoin de signifier "Place libre" dans le Commandement, le joueur le voit ») :
+           aucune place libre ; une rangée toute vide dit seulement d'où l'on pose (D1151). -->
+      {#if rangee.occupes === 0}<p class="vide">{t.libre_par_inventaire}</p>{/if}
     </div>
   </div>
 {/each}
@@ -166,16 +153,8 @@
     font: 12px var(--mono);
     color: #7fe8ff;
   }
-  .case.libre {
-    min-width: 60px;
-    justify-content: center;
-    padding: 0 14px;
-    border-style: dashed;
-    border-color: rgba(120, 190, 255, 0.3);
-    background: transparent;
-    color: #8fb0d3;
-  }
-  .case.libre .sub {
+  .vide {
+    font-size: 14px;
     color: #8fb0d3;
   }
   /* Cartes côte à côte (D619) : la lecture va de gauche à droite. */
@@ -189,14 +168,6 @@
     height: 98px;
     padding: 8px;
     text-align: center;
-  }
-  .role {
-    font: 12px var(--corps);
-    color: #8fb0d3;
-  }
-  .cartes .case.libre .nom {
-    font-size: 13px;
-    color: #c9dbef;
   }
   :global(.fd.etroit) .case:not(.libre) {
     flex: 1 1 100%;

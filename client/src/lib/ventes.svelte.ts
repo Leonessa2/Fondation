@@ -4,9 +4,7 @@
 
 import { attendu, enStock, fiche } from './base.svelte';
 import { baissePortPct, metropoleProche } from './batimentsEtat';
-import { cheminCompagnie } from './ecrans';
 import { venduEnMetropole } from './enseignes';
-import { aller } from './etat.svelte';
 import { TUTO } from './visio.svelte';
 import textes from '../textes/fr.json';
 import type { Article } from '../types/Article';
@@ -490,13 +488,3 @@ export function dureeRepair(vue: VueBase, catalogue: Donnees, points: number): n
   return Math.round(points * catalogue.metropole.repair.s_par_point * facteurRepair(vue, catalogue));
 }
 
-/** D1619 : ouvre l'enseigne qui vend cet objet le moins cher, la quantité déjà au panier. `false` : personne ne le vend. */
-export function allerAcheter(catalogue: Donnees, objet: string, quantite: number): boolean {
-  const vendeurs = catalogue.metropole.article.filter((a) => a.objet === objet && a.achat);
-  const a = vendeurs.sort((x, y) => x.achat! - y.achat!)[0];
-  if (!a) return false;
-  reglerPanier(a.compagnie, objet, Math.max(dansPanier(a.compagnie, objet), Math.ceil(quantite)));
-  cherche.objet = objet;
-  aller(cheminCompagnie(a.compagnie));
-  return true;
-}

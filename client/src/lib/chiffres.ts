@@ -6,7 +6,7 @@ import { ligneCuisine, lignesCuisine } from './cuisine';
 import { ligneSauvee, nbLignesFaconneuse, piecesParLigne } from './faconneuse';
 import { AUTONOMIE_COURTE_H, type Portrait, uniteCadence } from './batiments';
 import { courantPossible } from './courant';
-import { duree, nombre, remplir } from './format';
+import { duree, nombre, poids, remplir } from './format';
 import textes from '../textes/fr.json';
 import type { Donnees } from '../types/Donnees';
 import type { VueBase } from '../types/VueBase';
@@ -22,6 +22,19 @@ function court(n: number): string {
 
 function tonnes(kg: number): string {
   return nombre(kg / 1000, 1);
+}
+
+/** D1559 : ce que garde le bâtiment, en pour cent de ce qu'il peut garder. */
+function stockageRempli(vue: VueBase, id: string): Chiffre {
+  const s = vue.batiments.find((b) => b.id === id)?.stockage;
+  const part = s && s.capacite_kg > 0 ? (s.poids_kg / s.capacite_kg) * 100 : 0;
+  return {
+    libelle: t.stockage_rempli,
+    valeur: part >= 99.5 && part < 100 - 1e-6 ? '99' : nombre(part),
+    unite: '%',
+    sous: s ? remplir(t.sur, { max: poids(s.capacite_kg) }) : '',
+    ton: part >= 100 - 1e-6 ? 'rouge' : part >= 90 ? 'orange' : undefined,
+  };
 }
 
 export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chiffre[] {
@@ -101,7 +114,8 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
         unite: 'kg/h',
         sous: remplir(robots === 1 ? t.robot_1 : t.robots_n, { n: robots }),
       },
-      { libelle: t.places_libres, valeur: String(Math.max(0, vue.places.robots - robots)), unite: `/ ${vue.places.robots}`, sous: '' },
+      // D1551, D1557 : pas de places libres ; ce qui arrête l'Excavation, c'est son stockage plein.
+      stockageRempli(vue, id),
     ];
   }
   // D1148 : les chiffres de la maquette de l'atelier : la fonte et les coulées de la Fonderie ; la production en pièces

@@ -74,7 +74,7 @@
                   <button class="btn sm" onclick={() => voir(b.lieu!)}>{t.y_aller}</button>
                 {:else if b.niveau}
                   <button class="btn sm" onclick={() => ouvrirNiveau(b.niveau!)}>{t.y_aller}</button>
-                {:else}
+                {:else if b.vers}
                   <Lien vers={b.vers} classe="btn sm">{t.y_aller}</Lien>
                 {/if}
               </div>

@@ -16,6 +16,7 @@
   import BoiteStockage from './circuit/BoiteStockage.svelte';
   import ColonneTete from './circuit/ColonneTete.svelte';
   import FlecheFlux from './circuit/FlecheFlux.svelte';
+  import JaugeStockage from './circuit/JaugeStockage.svelte';
 
   // `entete` : sans lui, la ligne qui l'accueille donne déjà le titre (Chantier, D627).
   let {
@@ -140,8 +141,9 @@
 
   <div class="cadre">
     <div class="circuit">
-      <ColonneTete titre={textes.jeu.stockage.entree} valeur={stockage?.entree ? `${poids(stockage.entree.poids_kg)} / ${poids(stockage.entree.capacite_kg)}` : ''} col={1} />
+      <ColonneTete titre={textes.jeu.stockage.entree} col={1} />
       <div class="cellule" style:--col={1}>
+        {#if stockage?.entree}<JaugeStockage kg={stockage.entree.poids_kg} max={stockage.entree.capacite_kg} />{/if}
         {#each matieres as objet (objet)}
           <div class="mini">
             {@render image(objet, 44)}

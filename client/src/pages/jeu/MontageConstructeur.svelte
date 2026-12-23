@@ -6,6 +6,7 @@
   import { agirPour, annoncer, deroulerMontage, jeu, nomObjet, plansMontage, proposerMontage, quantiteCourte } from '../../lib/base.svelte';
   import { dureeUsine } from '../../lib/ateliers';
   import { duree, nombre, remplir } from '../../lib/format';
+  import { monnaie } from '../../lib/monnaie.svelte';
   import type { Hall, PoseBras } from '../../lib/hall/hall.js';
   import { descendre, qualiteHall, REGLAGES } from '../../lib/hall/qualite';
   import { OUTILS, TRACES } from '../../lib/icones-montage';
@@ -406,7 +407,7 @@
     {#if speciale}
       <ol class="paliers">
         {#each speciale.fiche.paliers as p, i (i)}
-          <li class:pris={etoiles > i}><EtoilesMontage n={i + 1} taille={13} /><span>{i < 2 ? remplir(ts.au_plus, { v: temps(p / 100) }) : temps(p / 100)}</span><b>{speciale.ouverte.etoiles > i ? ts.payee : `${nombre(speciale.gains[i])} TX`}</b></li>
+          <li class:pris={etoiles > i}><EtoilesMontage n={i + 1} taille={13} /><span>{i < 2 ? remplir(ts.au_plus, { v: temps(p / 100) }) : temps(p / 100)}</span><b>{speciale.ouverte.etoiles > i ? ts.payee : `${nombre(speciale.gains[i])} ${monnaie.sigle}`}</b></li>
         {/each}
       </ol>
     {:else}

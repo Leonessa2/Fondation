@@ -611,7 +611,9 @@ void main(){vec2 uv=vN*.5+.5;vec3 c;
     mk('geometrie');
 
     // ---------- temps du système (horloge du jeu : orbites simulées, D569) ----------
-    let sim = 6, playing = !LOW;
+    // D1563 : dans le jeu, `sim` est la vraie heure (heures réelles depuis l'instant zéro) : les planètes sont là où la règle
+    // du saut les met. `simV` ne sert qu'à l'œil : la rotation des mondes, les roches de la ceinture.
+    let sim = self.heure ? self.heure() : 6, simV = 6, playing = !LOW;
     const lonT = (p, h) => p.L0 + p.N * h / 24;
     const posAt = (p, h) => { const th = Math.PI * 2 * lonT(p, h), x = p.a * Math.cos(th), z = p.a * Math.sin(th), C = p.sys.c; return [C[0] + x, C[1] + z * Math.sin(p.inc), C[2] + z * Math.cos(p.inc)]; };
     const EVTS = [{ k: 'teide-celean', h: 12 }, { k: 'aliare-celean', h: 36 }, { k: 'teide-aliare', h: 60 }, { k: 'aliare-celean', h: 72 }];
@@ -800,7 +802,9 @@ void main(){vec2 uv=vN*.5+.5;vec3 c;
       if (!PM.img1) mk('img1'); else if (!PM.img2) mk('img2');
       const lastT0 = lastT, dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; const still = RM || LOW; const T = still ? 0 : (now - t0) / 1000;
       if (!checked) { const raw = (now - lastT0) / 1000; if (!document.hidden && raw < 0.25) { nF++; if (nF > 20) dts.push(raw); } if (nF === 110) { checked = true; dts.sort((a, b) => a - b); acc = dts[dts.length >> 1]; if (acc > 0.03 && scale > 0.7) { scale = 0.7; setSize(); mkAll(); } if (acc > 0.05) { LOW = true; } } }
-      if (playing) sim += dt * 0.4;
+      if (playing) simV += dt * 0.4;
+      // À l'arrivée, elles finissent leur course (les deux dernières heures) et s'arrêtent à leur place.
+      if (self.heure) sim = self.heure() - (phase === 'intro' ? 2 * (1 - ease(Math.min(1, (now - tPh) / INTRO_D))) : 0); else sim = simV;
       if (now - lastClock > 500) { lastClock = now; const dd = Math.floor(sim / 24), hh = sim - dd * 24, h = Math.floor(hh), m = Math.floor((hh - h) * 60);
         if (clockEl) clockEl.textContent = ['LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM', 'DIM'][((dd % 7) + 7) % 7] + ' · ' + String(h).padStart(2, '0') + ' h ' + String(m).padStart(2, '0'); if (view.sel) fillCard(); }
       // caméra
@@ -859,7 +863,7 @@ void main(){vec2 uv=vN*.5+.5;vec3 c;
       let nh = null; if (mouse && !down && phase === 'rest') { const s = pickAt(mouse[0], mouse[1]); nh = s ? (s.id || 'sys-' + s.sys) : null; }
       view.hov = nh; root.style.cursor = down && moved ? 'grabbing' : (nh ? 'pointer' : 'grab');
 
-      if (still) { const key = [cs.t.join(','), cs.az, cs.el, cs.dist, fade, uiA, view.sel, view.hov, sim.toFixed(4), cv.width, phase, nPla].join('|'); if (key === lastKey && !dirty) return; lastKey = key; dirty = false; }
+      if (still) { const key = [cs.t.join(','), cs.az, cs.el, cs.dist, fade, uiA, view.sel, view.hov, sim.toFixed(3), cv.width, phase, nPla].join('|'); if (key === lastKey && !dirty) return; lastKey = key; dirty = false; }
 
       if (blur > 0) { const bt = divePla ? posAt(divePla, sim) : goal.t, q = proj(bt); if (q.ok) blurC = [q.x / W, 1 - q.y / HH]; }
       // ---------- rendu ----------
@@ -880,10 +884,10 @@ void main(){vec2 uv=vN*.5+.5;vec3 c;
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       const SC = new Float32Array([].concat(...SYS.map((S) => S.c))), LC = new Float32Array([].concat(...SYS.map((S) => S.light))), RC = new Float32Array([].concat(...SYS.map((S) => S.rock))), SK = new Float32Array(SYS.map((S) => S.kN));
       const ptsU = (mode) => { const u = P_RK.u; gl.useProgram(P_RK.p); gl.uniformMatrix4fv(u.uVP, false, cam.VP); gl.uniform3fv(u.uSC, SC); gl.uniform3fv(u.uLC, LC); gl.uniform3fv(u.uRC, RC); gl.uniform1fv(u.uSK, SK);
-        gl.uniform1f(u.uSim, sim); gl.uniform1f(u.uPx, cam.py * HH * scale / 2); gl.uniform1f(u.uMode, mode); gl.uniform1f(u.uFade, fade); gl.uniform3fv(u.uBR, cam.R); gl.uniform3fv(u.uBU, cam.U); gl.uniform3fv(u.uBB, cam.B); gl.uniform3fv(u.uE, cam.e); gl.uniform1i(u.uOct, 3); };
+        gl.uniform1f(u.uSim, simV); gl.uniform1f(u.uPx, cam.py * HH * scale / 2); gl.uniform1f(u.uMode, mode); gl.uniform1f(u.uFade, fade); gl.uniform3fv(u.uBR, cam.R); gl.uniform3fv(u.uBU, cam.U); gl.uniform3fv(u.uBB, cam.B); gl.uniform3fv(u.uE, cam.e); gl.uniform1i(u.uOct, 3); };
       // rochers proches en relief : ceux qui dépassent quelques pixels (les plus gros d'abord, 700 au plus)
       const uPxv = cam.py * HH * scale / 2, cand = []; let mx = 1e9;
-      if (!LOW) { const M = cam.VP; for (let i = 0; i < nRk; i++) { const o = i * 8, r = rocks[o], si = rocks[o + 4], S = SYS[si], an = rocks[o + 1] + 6.2831853 * S.kN * Math.pow(r, -1.5) * sim / 24;
+      if (!LOW) { const M = cam.VP; for (let i = 0; i < nRk; i++) { const o = i * 8, r = rocks[o], si = rocks[o + 4], S = SYS[si], an = rocks[o + 1] + 6.2831853 * S.kN * Math.pow(r, -1.5) * simV / 24;
           const x = S.c[0] + Math.cos(an) * r, y = S.c[1] + rocks[o + 2], z = S.c[2] + Math.sin(an) * r, w = M[3] * x + M[7] * y + M[11] * z + M[15]; if (w < 0.5) continue;
           const px = rocks[o + 3] * uPxv / w; if (px > 7) cand.push([px, x, y, z, rocks[o + 3], rocks[o + 5], si]); }
         if (cand.length > RMAX) { cand.sort((a, b) => b[0] - a[0]); cand.length = RMAX; mx = cand[RMAX - 1][0]; } else mx = 7; }
@@ -908,7 +912,7 @@ void main(){vec2 uv=vN*.5+.5;vec3 c;
         if (it.kind === 'sun') { if (!visible(it, 1.2) || pxR(it) < 0.4) return; const S = it.S; gl.useProgram(P_SUN.p); imp(P_SUN, it, cover(it, 1, 1.25), 0);
           gl.uniform3fv(P_SUN.u.uK1, S.k1); gl.uniform3fv(P_SUN.u.uK2, S.k2); gl.uniform1f(P_SUN.u.uSd, S.i * 7.3); gl.uniform1f(P_SUN.u.uCor, S.cor); gl.uniform1f(P_SUN.u.uStr, S.str); gl.uniform1i(P_SUN.u.uOct, LOW ? 4 : 5); gl.drawArrays(gl.TRIANGLES, 0, 6); }
         else if (it.kind === 'pla') { if (!P_PLAS[it.p.k].ok || !visible(it, 1.3) || pxR(it) < 0.6) return; const p = it.p, S = p.sys; gl.useProgram(P_PLAS[it.p.k].p); imp(P_PLAS[it.p.k], it, cover(it, 1, 1.25), 0); const u = P_PLAS[it.p.k].u; plaU(u, it);
-          const th = Math.PI * 2 * lonT(p, sim); const spin = p.tidal ? -th : p.spin * sim * 0.8 + p.seed;
+          const th = Math.PI * 2 * lonT(p, sim); const spin = p.tidal ? -th : p.spin * simV * 0.8 + p.seed;
           gl.uniform3fv(u.uL, S.c); gl.uniform3fv(u.uLc, S.light); gl.uniform3fv(u.uAtm, p.atmo); gl.uniform1f(u.uSpin, spin); gl.uniform1f(u.uTilt, p.tidal ? 0 : p.tilt); gl.uniform1f(u.uSd, p.seed); gl.uniform1f(u.uAtk, p.atk);
           gl.uniform1i(u.uOct, LOW ? 4 : (pxR(it) < 30 ? 4 : (pxR(it) > 520 ? 6 : 5)));
           if (p.ring) { const rg = ringOf(p, it.C); gl.uniform3fv(u.uRn, rg.n); gl.uniform2f(u.uRr, 1.36, 2.3); } else { gl.uniform3f(u.uRn, 0, 1, 0); gl.uniform2f(u.uRr, 0, 0); }
@@ -926,7 +930,7 @@ void main(){vec2 uv=vN*.5+.5;vec3 c;
       gl.depthMask(false);
       gl.useProgram(P_SYS.p); gl.bindVertexArray(vQd);
       SYS.forEach((S) => { const u = P_SYS.u; const dS = Math.hypot(...sub(S.c, cam.e)); if (dS > 9000) return;
-        gl.uniformMatrix4fv(u.uVP, false, cam.VP); gl.uniform3fv(u.uC, S.c); gl.uniform1f(u.uT, T + 40); gl.uniform1f(u.uSim, sim); gl.uniform1f(u.uGR, S.gR); gl.uniform1f(u.uFade, fade); gl.uniform1f(u.uK, S.i); gl.uniform3fv(u.uFog, S.fog); gl.uniform3fv(u.uLc, S.light); gl.uniform3fv(u.uE, cam.e);
+        gl.uniformMatrix4fv(u.uVP, false, cam.VP); gl.uniform3fv(u.uC, S.c); gl.uniform1f(u.uT, T + 40); gl.uniform1f(u.uSim, simV); gl.uniform1f(u.uGR, S.gR); gl.uniform1f(u.uFade, fade); gl.uniform1f(u.uK, S.i); gl.uniform3fv(u.uFog, S.fog); gl.uniform3fv(u.uLc, S.light); gl.uniform3fv(u.uE, cam.e);
         gl.blendFunc(gl.ONE, gl.ONE); gl.uniform1f(u.uMode, 0); gl.uniform1f(u.uY, 0); gl.uniform1f(u.uSz, S.gR * 0.98); gl.drawArrays(gl.TRIANGLES, 0, 6);
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(u.uSz, S.gR * 2.6);
         gl.uniform1f(u.uMode, 1); gl.uniform1f(u.uY, -26); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.uniform1f(u.uMode, 2); gl.uniform1f(u.uY, 22); gl.drawArrays(gl.TRIANGLES, 0, 6); });

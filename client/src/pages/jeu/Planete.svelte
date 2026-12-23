@@ -490,6 +490,8 @@
     camp?: CampNoir;
     /** D989 : l'Iris ou une mine industrielle de la Capitale. */
     infra?: 'iris' | 'mine' | 'ferme' | 'barrage' | 'station';
+    /** D1556 : la sorte d'une infrastructure de l'État, pour son symbole. */
+    sorte?: string;
     /** D1461 : la station marchande déployée d'un autre colon. */
     station?: StationVoisine;
     /** Une illustration au lieu d'un pictogramme (le camp, D656). */
@@ -595,6 +597,7 @@
           point: f.point as Point,
           texte: f.sorte === 'barrage' ? `${t.barrage_texte} ${texteBarrage(f)}` : t.infra_texte,
           infra: f.sorte === 'barrage' ? ('barrage' as const) : ('mine' as const),
+          sorte: f.sorte,
           abimee: f.etat_pct < 99.5,
         })),
         ...autre.metropoles.map((point, i) => ({
@@ -655,7 +658,8 @@
           point: b.point as Point,
           texte: details.front,
           bastion: i,
-          front: COULEURS_FRONT[statut],
+          // D1556 : en noir et blanc ; son liseré ne se colore que s'il va mal.
+          front: statut === 'ok' ? undefined : COULEURS_FRONT[statut],
         };
       }),
       ...carte.superviseurs.map((point, i) => ({
@@ -695,6 +699,7 @@
                   ? `${t.infra_texte}${m.article.length ? ` ${m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} ${monnaie.sigle}/kg`).join(', ')}.` : ''}`
                   : remplir(t.mine_texte, { roches: m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} ${monnaie.sigle}/kg`).join(', ') }),
               infra: m.ferme ? ('ferme' as const) : m.sorte === 'barrage' ? ('barrage' as const) : ('mine' as const),
+              sorte: m.sorte,
               abimee: (fichesInfra[m.id]?.etat_pct ?? 100) < 99.5,
             })).map((l) => {
               const f = fichesInfra[l.id];
@@ -2548,7 +2553,7 @@
       title={l.nom}
       onclick={() => choisir(l)}
     >
-      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} infra={l.infra ?? ''} abimee={l.abimee ?? false} />
+      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} infra={l.infra ?? ''} sorte={l.sorte ?? ''} abimee={l.abimee ?? false} />
       <!-- D1191 (Preda, 18/12) : le nom des infrastructures de l'État (mines, usines…), de tout près seulement (K42). -->
       {#if (l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)) && (!l.infra || nomInfra(l))}<span class="nom" class:base={l.couche === 'base'}>{l.nom}</span>{/if}
     </button>
@@ -3364,6 +3369,8 @@
           <Lien vers={cheminBastion(fiche.horde.bastion)} classe="btn">{th.voir_bastion}</Lien>
         {:else if fiche.horde.superviseur != null}
           <Lien vers={cheminSuperviseur(fiche.horde.superviseur)} classe="btn">{th.voir_superviseur}</Lien>
+        {:else if fiche.horde.infra != null}
+          <Lien vers={cheminInfrastructure(fiche.horde.infra)} classe="btn">{tr.fiche_infra}</Lien>
         {/if}
         {#if !fiche.horde.aerienne}<p class="aide">{th.zone}</p>{/if}
         {#if libreCarte && !guide && !visite}

@@ -9,7 +9,7 @@ import type { IdBatiment } from '../types/IdBatiment';
 import type { VueBase } from '../types/VueBase';
 import { accepte, dansBatiment, type Portrait, resteCommande, rochesEnAttente } from './batiments';
 import { agir, enStock, lot, nomObjet } from './base.svelte';
-import { cheminBatiment, CHEMIN_METROPOLE } from './ecrans';
+import { cheminBatiment } from './ecrans';
 import { aller } from './etat.svelte';
 import { ligneEnMarche, ligneSauvee } from './faconneuse';
 import { mw, nombre, poids, remplir } from './format';
@@ -129,7 +129,8 @@ export function remedes(vue: VueBase, catalogue: Donnees, id: IdBatiment, frein:
     case 'stockage_plein':
       return [vider(id)];
     case 'entrepot_plein':
-      return [{ bouton: t.vendre, agir: () => aller(CHEMIN_METROPOLE) }, ...mener(vue, 'entrepot')];
+      // D1560 (Preda, 23/12) : aucun bouton de la base ne pousse vers les boutiques.
+      return mener(vue, 'entrepot');
     case 'sans_energie':
       return mener(vue, 'centrale');
     case 'sans_cpu':

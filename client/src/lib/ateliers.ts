@@ -10,6 +10,7 @@ import type { RecetteFaconneuse } from '../types/RecetteFaconneuse';
 import type { VueBase } from '../types/VueBase';
 import { nomObjet, plansMontage, programmesBras } from './base.svelte';
 import { cheminBatiment, CHEMIN_METROPOLE } from './ecrans';
+import { monnaie } from './monnaie.svelte';
 import { enParallele, ligneEnMarche, ligneSauvee, nbLignesFaconneuse, piecesParCoulee, PREFIXE, tempsCoulee } from './faconneuse';
 
 export type Atelier = 'faconneuse' | 'assembleuse' | 'constructeur';
@@ -209,7 +210,7 @@ export function sources(c: Donnees, atelier: Atelier, objet: string): Source[] {
   const vendu = c.metropole.article.find((a) => a.objet === objet && a.achat);
   if (vendu) {
     const compagnie = (textes.jeu.compagnies as Record<string, { nom: string }>)[vendu.compagnie]?.nom ?? vendu.compagnie;
-    liste.push({ nom: `${compagnie} · ${vendu.achat} TX`, chemin: CHEMIN_METROPOLE });
+    liste.push({ nom: `${compagnie} · ${vendu.achat} ${monnaie.sigle}`, chemin: CHEMIN_METROPOLE });
   }
   return liste;
 }

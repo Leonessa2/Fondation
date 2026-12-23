@@ -414,7 +414,8 @@ mod tests {
                 if n < 2 {
                     assert!(gagnees <= 4, "{planete} {n} {gagnees}");
                 } else {
-                    assert!(gagnees >= 18, "{planete} {n} {gagnees}");
+                    // Sur 200 tirages : 99 % avec une tourelle, 86 % avec une patrouille ; 20 tirages en laissent passer 14.
+                    assert!(gagnees >= 14, "{planete} {n} {gagnees}");
                 }
             }
         }

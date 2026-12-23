@@ -12,6 +12,8 @@
     donneLAlerte,
     facteurReperage,
     dureeSaut,
+    fenetreSaut,
+    planetesASauter,
     escale,
     raidDe,
     exotiqueEtrangerKg,
@@ -59,14 +61,15 @@
     flotte ? Object.keys(flotte.soute).filter((o) => marche.planete.some((p) => p.exotique === o)) : [],
   );
   const destinations = $derived(
-    catalogue.flottes.saut.destination.flatMap((d) => {
-      const p = marche.planete.find((x) => x.id === d.planete);
+    planetesASauter().flatMap((id) => {
+      const p = marche.planete.find((x) => x.id === id);
       if (!p || !flotte) return [];
       const besoin = carburantAllerRetour(flotte, p.id, maintenant);
       return [
         {
           planete: p,
           duree: dureeSaut(p.id, maintenant) ?? 0,
+          fenetre: fenetreSaut(p.id, maintenant),
           besoin,
           assez: aBord + 1e-6 >= besoin,
           exotique: exotiqueEtrangerKg(flotte, p.id) > 1e-6,
@@ -336,7 +339,13 @@
         <article>
           <div class="tete">
             <b>{planetes[d.planete.id]}</b>
-            <span>{remplir(t.duree, { temps: duree(d.duree) })}</span>
+            <span class:vert={d.fenetre?.ouverte}>{remplir(t.duree, { temps: duree(d.duree) })}</span>
+            <!-- D1563 : la fenêtre de saut court, une par jour environ : maintenant, ou dans combien de temps. -->
+            {#if d.fenetre?.ouverte}
+              <span class="court">{remplir(t.court, { reste: duree(d.fenetre.ferme) })}</span>
+            {:else if d.fenetre}
+              <span>{remplir(t.court_dans, { mini: duree(d.fenetre.mini), temps: duree(d.fenetre.dans) })}</span>
+            {/if}
             <span class:manque={!d.assez}>{remplir(t.carburant, { kg: nombre(d.besoin), bord: nombre(aBord) })}</span>
             <span class="vert">
               {remplir(t.rachat, {
@@ -513,6 +522,12 @@
     color: #e8f3ff;
   }
   .vert {
+    color: #5fe0a0;
+  }
+  .court {
+    padding: 2px 8px;
+    border: 1px solid rgba(95, 224, 160, 0.55);
+    background: rgba(95, 224, 160, 0.1);
     color: #5fe0a0;
   }
   .manque {

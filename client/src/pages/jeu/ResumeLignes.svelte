@@ -21,7 +21,7 @@
 
   const n = $derived(nombreLignes(catalogue, vue, batiment));
   const rangees = $derived(rangeesLignes(catalogue, vue, batiment));
-  const total = $derived(rangees.reduce((s, r) => s + r.kg, 0));
+  const total = $derived(rangees.reduce((s, r) => s + (r.a_part ? 0 : r.kg), 0));
   const poidsStocke = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage?.poids_kg ?? 0);
   /** D1475 : l'Entrée à ravitailler et la Sortie à vider, côte à côte. */
   const deux = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage?.entree !== undefined);

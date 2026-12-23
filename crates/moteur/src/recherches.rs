@@ -344,9 +344,13 @@ mod tests {
     fn le_sous_sol_a_50_m_donne_la_roche_brute_jusqu_a_son_plafond() {
         let d = donnees();
         let mut etat = colon();
-        // Six ROBX Gen I (150 kg/h) et la baie qui leur donne du CPU : plus que les 50 m³/h du sous-sol à −50 m.
-        etat.foreuse.robots = vec![1; 6];
+        // Deux ROBX Gen I au niveau 10 (plus de 240 kg/h) et la baie qui leur donne du CPU : plus que les 50 m³/h du
+        // sous-sol à −50 m.
+        etat.batiments.get_mut(&IdBatiment::Foreuse).unwrap().niveau = 10;
+        etat.foreuse.robots = vec![1; 2];
         etat.commandement.baies.push(1);
+        let ligne = etat.centrale.lignes[0].clone();
+        etat.centrale.lignes.push(ligne);
         let bilan = calculer_avec(d, &etat);
         let plafond = plafond_kg_h(d, &niveaux(d, SOUS_SOL)[0]);
         let foreuse = &bilan.machines[&IdBatiment::Foreuse];
@@ -423,9 +427,9 @@ mod tests {
         assert_eq!(etat.stock(&cle_dans(IdBatiment::Labo, "pompe_1")), 0.0);
         etat.recherche = None;
         etat.recherches.insert("sous_sol_200m".into());
-        // Deux lignes de six robots : 300 kg/h pour les 125 du premier plafond.
-        etat.batiments.get_mut(&IdBatiment::Foreuse).unwrap().niveau = 3;
-        etat.foreuse.robots = vec![1; 12];
+        // Deux lignes d'un robot : 326 kg/h pour les 125 du premier plafond.
+        etat.batiments.get_mut(&IdBatiment::Foreuse).unwrap().niveau = 10;
+        etat.foreuse.robots = vec![1; 2];
         etat.commandement.baies = vec![2; 5];
         let debit = |e: &EtatBase| calculer_avec(d, e).machines[&IdBatiment::Foreuse].debit_h;
         let avant = debit(&etat);

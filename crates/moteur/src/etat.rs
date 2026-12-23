@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 27;
+pub const VERSION_ETAT: u32 = 28;
 
 /// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
 pub const ROCHES_RETIREES: [&str; 21] = [
@@ -184,6 +184,9 @@ pub struct EtatBase {
     /// Ce que fabrique le Chantier avec sa presse (D572).
     #[serde(default)]
     pub chantier: EtatRecette,
+    /// D1558 : ce que fait la ligne 1 du Chantier.
+    #[serde(default)]
+    pub chantier_tache: TacheChantier,
     /// D1149 : ce qu'assemble l'Assembleuse.
     #[serde(default)]
     pub assembleuse: EtatRecette,
@@ -855,6 +858,16 @@ pub struct EtatForeuse {
     pub vidages: Vec<usize>,
 }
 
+/// D1558 : la tâche de la ligne 1 du Chantier : une équipe de ROBX qui répare la base, ou un équipement qui fabrique.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum TacheChantier {
+    #[default]
+    Maintenance,
+    Fabrication,
+}
+
 /// Les lignes de la Raffinerie (D549) : la roche que traite chacune (aucune : à l'arrêt). Une ligne
 /// absente : la première traite le minerai brut chargé, les autres sont à l'arrêt.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
@@ -1044,6 +1057,7 @@ impl EtatBase {
             faconneuse_paralleles: Vec::new(),
             moules_postes: Vec::new(),
             chantier: EtatRecette::default(),
+            chantier_tache: TacheChantier::Maintenance,
             assembleuse: EtatRecette::default(),
             constructeur: EtatRecette::default(),
             cuisine: Default::default(),
@@ -1319,9 +1333,79 @@ impl EtatBase {
         if self.version < 27 {
             self.plaques_de_32_kg();
         }
+        if self.version < 28 {
+            self.un_robot_par_ligne();
+        }
         crate::actions::pieces_chargees(donnees(), self);
         crate::faits::reprendre(self);
         self.version = VERSION_ETAT;
+    }
+
+    /// D1557, D1558 : l'Excavation ne reçoit plus qu'un ROBX, et un de plus tous les dix niveaux ; l'équipe de maintenance
+    /// tient dans la ligne 1 du Chantier. D'une base d'avant, les meilleurs robots restent en place, les loués d'abord ;
+    /// les autres, et les modules des lignes fermées, vont à l'Entrepôt. Un Chantier plein d'équipements garde sa ligne 1
+    /// en fabrication.
+    fn un_robot_par_ligne(&mut self) {
+        let d = self.donnees();
+        let places = d
+            .production
+            .foreuse
+            .places_robots(self.niveau(IdBatiment::Foreuse));
+        let mut siens = std::mem::take(&mut self.foreuse.robots);
+        let mut gardes = Vec::new();
+        for l in &mut self.locations {
+            let crate::locations::Loue::Robot { generation } = l.loue else {
+                continue;
+            };
+            let poses = siens.iter().filter(|&&g| g == generation).count();
+            for _ in 0..(l.nombre as usize).min(poses) {
+                if let Some(i) = siens.iter().position(|&g| g == generation) {
+                    siens.remove(i);
+                }
+            }
+            l.nombre = l.nombre.min((places - gardes.len()) as u32);
+            gardes.extend(std::iter::repeat_n(generation, l.nombre as usize));
+        }
+        self.locations.retain(|l| l.nombre > 0);
+        siens.sort_unstable_by(|a, b| b.cmp(a));
+        let libres = places - gardes.len();
+        gardes.extend(siens.iter().take(libres));
+        self.foreuse.robots = gardes;
+        let mut rendus: Vec<String> = siens
+            .iter()
+            .skip(libres)
+            .map(|g| format!("robx_{g}"))
+            .collect();
+
+        let lignes = d
+            .production
+            .foreuse
+            .lignes(self.niveau(IdBatiment::Foreuse));
+        let avant = self.foreuse.vidages.len();
+        self.foreuse.vidages.retain(|&l| l < lignes);
+        for _ in self.foreuse.vidages.len()..avant {
+            rendus.push(d.production.modules_ligne.vidage.clone());
+        }
+        self.foreuse.sources.truncate(lignes);
+        self.foreuse.profondeurs.truncate(lignes);
+        self.foreuse.changements.truncate(lignes);
+
+        let chantier = &d.production.chantier;
+        let niveau = self.niveau(IdBatiment::Chantier);
+        let poses = self.modules.get(&IdBatiment::Chantier).map_or(0, Vec::len);
+        let equipe = if poses >= chantier.places(niveau) {
+            self.chantier_tache = TacheChantier::Fabrication;
+            0
+        } else {
+            chantier.places_robots(niveau)
+        };
+        let maintenance = &mut self.commandement.maintenance;
+        maintenance.sort_unstable_by(|a, b| b.cmp(a));
+        let reste = maintenance.split_off(equipe.min(maintenance.len()));
+        rendus.extend(reste.iter().map(|g| format!("robx_{g}")));
+        for objet in rendus {
+            self.ajouter(&objet, 1.0);
+        }
     }
 
     /// D1439, D1450 : le Quai, puis la Cuve, deviennent indispensables : tous les véhicules d'avant en reçoivent un, monté ; ceux de l'Entrepôt aussi, à
@@ -1859,10 +1943,9 @@ impl EtatBase {
     /// Les étapes qui se valident toutes seules, d'après ce que le joueur a posé ou retiré.
     pub fn avancer_tutoriel(&mut self, d: &Donnees) {
         let robots_en_stock = self.stock("robx_1") >= 1.0 - EPSILON;
-        if self.tutoriel == TUTO_POSER_ROBOTS && !robots_en_stock && !self.foreuse.robots.is_empty()
-        {
-            // Tous les robots sont à la Foreuse : c'est le moment où Repair arrive. Pendant ce
-            // temps les robots ont rempli le stockage de la Foreuse : de quoi faire une deuxième vente.
+        if self.tutoriel == TUTO_POSER_ROBOTS && !self.foreuse.robots.is_empty() {
+            // D1557 : l'Excavation n'a qu'une place ; les autres robots attendent leur tour. C'est le moment où Repair
+            // arrive. Pendant ce temps le robot a rempli le stockage de la Foreuse : de quoi faire une deuxième vente.
             self.livrer_scriptes(d);
             self.foreuse.stock = d.depart.arrivee.revente_minerai;
             self.tutoriel = TUTO_VIDER_FOREUSE;
@@ -1870,7 +1953,10 @@ impl EtatBase {
         if self.tutoriel == TUTO_VIDER_FOREUSE && self.foreuse.stock <= EPSILON {
             self.tutoriel = TUTO_RETIRER_ROBOTS;
         }
-        if self.tutoriel == TUTO_RETIRER_ROBOTS && self.foreuse.robots.is_empty() {
+        // D1557 : les robots restés à l'Entrepôt feront l'équipe de maintenance ; celui de l'Excavation y reste.
+        if self.tutoriel == TUTO_RETIRER_ROBOTS
+            && (robots_en_stock || self.foreuse.robots.is_empty())
+        {
             self.tutoriel = TUTO_AFFECTER_MAINTENANCE;
         }
         if self.tutoriel == TUTO_AFFECTER_MAINTENANCE
@@ -2517,7 +2603,7 @@ mod tests {
         base.entrepot.insert("fusionneur:turbine_3".into(), 3.0);
         base.tourelles = vec!["tourelle_percante_4".into(), "tourelle_magique_0".into()];
         base.centrale.lignes[0].chaudieres = vec![Some(5), Some(1)];
-        base.foreuse.robots = vec![3, 1];
+        base.foreuse.robots = vec![3];
         base.commandement.personnel = vec![0, 5];
         base.mettre_a_jour();
         assert_eq!(base.version, VERSION_ETAT);
@@ -2530,8 +2616,51 @@ mod tests {
             ["tourelle_percante_2", "tourelle_magique_0"]
         );
         assert_eq!(base.centrale.lignes[0].chaudieres, vec![Some(2), Some(1)]);
-        assert_eq!(base.foreuse.robots, vec![2, 1]);
+        assert_eq!(base.foreuse.robots, vec![2]);
         assert_eq!(base.commandement.personnel, vec![0, 2]);
+    }
+
+    /// D1557, D1558 : d'une base d'avant, l'Excavation garde les robots loués puis les meilleurs, le reste va à l'Entrepôt ;
+    /// un Chantier plein garde sa ligne 1 en fabrication.
+    #[test]
+    fn les_robots_en_trop_rentrent_a_l_entrepot() {
+        use crate::locations::{Location, Loue};
+        let avant = || {
+            let mut b = EtatBase::neuve(0);
+            b.tutoriel = TUTO_LIBRE;
+            b.version = 27;
+            b.entrepot.clear();
+            b.batiments.get_mut(&IdBatiment::Foreuse).unwrap().niveau = 12;
+            b.foreuse.robots = vec![1, 1, 1, 2, 1, 4];
+            b.foreuse.vidages = vec![0, 3];
+            b.foreuse.sources = vec!["sous_sol".into(); 5];
+            b.commandement.maintenance = vec![1, 1, 2, 1];
+            b
+        };
+        let mut base = avant();
+        base.mettre_a_jour();
+        assert_eq!(base.foreuse.robots, vec![4, 2]);
+        assert_eq!(base.commandement.maintenance, vec![2, 1, 1]);
+        assert_eq!(base.stock("robx_1"), 5.0);
+        assert_eq!(base.foreuse.vidages, vec![0]);
+        assert_eq!(base.stock("module_vidage"), 1.0);
+        assert_eq!(base.foreuse.sources.len(), 2);
+
+        let mut base = avant();
+        base.locations = vec![Location {
+            loue: Loue::Robot { generation: 1 },
+            nombre: 3,
+            fin: 1_000,
+        }];
+        base.modules
+            .insert(IdBatiment::Chantier, vec!["presse".into()]);
+        base.mettre_a_jour();
+        assert_eq!(base.foreuse.robots, vec![1, 1]);
+        assert_eq!(base.locations[0].nombre, 2);
+        assert_eq!(base.stock("robx_1"), 1.0 + 3.0);
+        assert_eq!((base.stock("robx_4"), base.stock("robx_2")), (1.0, 2.0));
+        assert_eq!(base.chantier_tache, TacheChantier::Fabrication);
+        assert!(base.commandement.maintenance.is_empty());
     }
 
     /// D1430 : une base pas encore remise à jour garde une Tour de drones ; elle ne compte pas aux points, et n'arrête rien.

@@ -15,7 +15,7 @@ import type { VueBatiment } from '../types/VueBatiment';
 import { arrivees } from './arrivees';
 import { enStock, jeu, nomObjet } from './base.svelte';
 import { vagueReperee } from './combat.svelte';
-import { cheminBatiment, cheminCompagnie, cheminFlotte, cheminVue, CHEMIN_METROPOLE } from './ecrans';
+import { cheminBatiment, cheminFlotte, cheminVue } from './ecrans';
 import { effetEquipier, ficheEquipier } from './equipage';
 import { estA, ficheVaisseau, nomFlotte } from './flottes';
 import { duree, mw, nombre, poids, remplir } from './format';
@@ -201,6 +201,22 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
     const frein = machine.frein;
     // V5 (16) : « Commande terminée » n'est plus un état à surveiller.
     const discret = frein === 'sans_recette' || frein === 'sans_robot' || frein === 'commande_finie';
+    // D1558 : la ligne 1 du Chantier répare, et rien ne se fabrique : c'est l'équipe qui compte, pas une recette.
+    if (id === 'chantier' && enMaintenance(vue) && discret && machine.debit_h <= 0) {
+      const n = vue.etat.commandement.maintenance.length;
+      const degats = vue.etat.degats_pct;
+      const v = textes.jeu.page_batiment.verdicts;
+      return {
+        ...commun,
+        statut: n > 0 && degats >= 1 ? 'travail' : 'ok',
+        texte: n === 0 ? v.chantier_sans_equipe : remplir(n === 1 ? v.chantier_equipe_un : v.chantier_equipe, { n }),
+        chiffre: nombre(degats),
+        unite: '%',
+        usage: Math.min(100, degats),
+        libelleUsage: c.degats,
+        pied: c.degats,
+      };
+    }
     return {
       ...commun,
       statut:
@@ -347,11 +363,8 @@ export function alertes(vue: VueBase): Alerte[] {
   const b = vue.bilan;
   const a = t.alertes;
   const liste: Alerte[] = [];
-  // D1524 : rien à charger à l'Entrepôt : le combustible s'achète chez LePlein (sur l'accueil seulement, D914).
-  const auPlein = vue.etat.tutoriel >= TUTO.LIBRE && combustibleEnReserve(vue) === null;
-  const ravitailler = auPlein
-    ? { vers: cheminCompagnie('total'), action: t.compagnies.total.nom }
-    : { vers: cheminBatiment('centrale'), action: t.batiments.centrale.nom };
+  // D1560 (Preda, 23/12) : aucun bouton de la base ne pousse vers les boutiques.
+  const ravitailler = { vers: cheminBatiment('centrale'), action: t.batiments.centrale.nom };
   const centrale = cheminBatiment('centrale');
   const route = combustibleEnRoute(vue);
   const enRoute = route === null ? undefined : remplir(a.combustible_en_route, { temps: duree(route) });
@@ -386,7 +399,7 @@ export function alertes(vue: VueBase): Alerte[] {
     });
   }
   if (b.entrepot_bloque) {
-    liste.push({ texte: a.entrepot_bloque, grave: true, vers: CHEMIN_METROPOLE, action: a.vendre });
+    liste.push({ texte: a.entrepot_bloque, grave: true, vers: cheminBatiment('entrepot'), action: a.ranger });
   } else if (b.entrepot_surcharge_pct > 0) {
     liste.push({ texte: a.entrepot_surcharge, grave: false, vers: cheminBatiment('entrepot'), action: a.ranger });
   }
@@ -409,9 +422,8 @@ export function alertes(vue: VueBase): Alerte[] {
       action: a.reprendre,
     });
   }
-  // D1543 : ce qui répare vraiment : une équipe au travail, ou la colonie toute seule. Une équipe au repos a son bouton (ReglerIci).
-  const reparation =
-    vue.etat.commandement.maintenance.length === 0 ? a.se_repare : vue.etat.commandement.reparation ? a.equipe_y_va : undefined;
+  // D1543, D1558 : ce qui répare vraiment : l'équipe de la ligne 1 du Chantier (toute seule), ou la colonie.
+  const reparation = vue.etat.commandement.maintenance.length === 0 ? a.se_repare : a.equipe_y_va;
   const vague = vagueReperee(vue);
   if (vague) {
     liste.push({
@@ -549,13 +561,21 @@ export function uniteCadence(vue: VueBase, id: IdBatiment): string {
   return ['assembleuse', 'constructeur', 'chantier'].includes(id) ? t.unite_assemblages : 'kg/h';
 }
 
+/** D1557 : ce que tire un ROBX de cette génération au niveau de l'Excavation (comme `facteur_niveau` du moteur). */
+export function kgRobot(catalogue: Donnees, vue: VueBase | null, generation: number): number {
+  const r = catalogue.production.foreuse;
+  const niveau = vue?.etat.batiments.foreuse?.niveau ?? 0;
+  const facteur = niveau === 0 ? r.part_niveau_0 : 1 + r.robot_par_niveau * (niveau - 1);
+  return (r.robx[generation - 1]?.kg_h ?? 0) * facteur;
+}
+
 /** Ce qu'apporte un objet posé : « 25 kg/h · 1 GPU · 3 MW », « +4 CPU »… */
 export function apport(catalogue: Donnees, sorte: Sorte, generation: number): string {
   const regles = catalogue.production;
   const p = t.production;
   if (sorte === 'robots') {
     const robx = regles.foreuse.robx[generation - 1];
-    return robx ? remplir(p.robot_fiche, { kg: nombre(robx.kg_h), mw: nombre(robx.mw) }) : '';
+    return robx ? remplir(p.robot_fiche, { kg: nombre(kgRobot(catalogue, jeu.vue, generation)), mw: nombre(robx.mw) }) : '';
   }
   if (sorte === 'baies') {
     return `${remplir(p.donne_cpu, { n: regles.commandement.baie_cpu[generation - 1] ?? 0 })} · ${mw(regles.commandement.baie_mw)}`;
@@ -848,11 +868,32 @@ export function placesDome(catalogue: Donnees, vue: VueBase): number {
   return p.dome_places + Math.floor((vue.etat.batiments.perimetre?.niveau ?? 0) / Math.max(1, p.dome_places_tous_les));
 }
 
-/** Emplacements de modules d'un bâtiment à son niveau (0 : il n'en prend pas). */
-export function placesModules(catalogue: Donnees, vue: VueBase, batiment: IdBatiment): number {
-  if (batiment !== 'chantier') return batimentsDuModule(catalogue, catalogue.production.recycleur.module_auto).includes(batiment) ? 1 : 0;
+/** D976 : ce que garde la Cuve de l'Entrepôt (les liquides), en kg. */
+export function cuveMax(catalogue: Donnees, vue: VueBase): number {
+  const r = catalogue.production.entrepot;
+  const niveau = vue.etat.batiments.entrepot?.niveau ?? 0;
+  return r.cuve_kg * (niveau === 0 ? 1 / r.croissance : r.croissance ** (niveau - 1));
+}
+
+/** Les lignes du Chantier à son niveau, la première (qui a sa tâche) comprise. */
+export function lignesChantier(catalogue: Donnees, vue: VueBase): number {
   const c = catalogue.production.chantier;
   return c.places_base + Math.floor((vue.etat.batiments.chantier?.niveau ?? 0) / Math.max(1, c.places_tous_les));
+}
+
+/** D1558 : la ligne 1 du Chantier répare la base (de base) ; sinon elle fabrique. */
+export const enMaintenance = (vue: VueBase): boolean => vue.etat.chantier_tache !== 'fabrication';
+
+/** D1558 : les ROBX que prend la ligne 1 en maintenance (comme `ReglesChantier::places_robots` du moteur). */
+export function placesMaintenance(catalogue: Donnees, vue: VueBase): number {
+  const c = catalogue.production.chantier;
+  return c.robots_base + Math.floor((vue.etat.batiments.chantier?.niveau ?? 0) / Math.max(1, c.robots_tous_les));
+}
+
+/** Emplacements de modules d'un bâtiment à son niveau (0 : il n'en prend pas) ; en maintenance, la ligne 1 du Chantier n'en prend pas. */
+export function placesModules(catalogue: Donnees, vue: VueBase, batiment: IdBatiment): number {
+  if (batiment !== 'chantier') return batimentsDuModule(catalogue, catalogue.production.recycleur.module_auto).includes(batiment) ? 1 : 0;
+  return lignesChantier(catalogue, vue) - (enMaintenance(vue) ? 1 : 0);
 }
 
 /** D917 : les bâtiments rangés comme la Centrale, une sous-page Fonctionnement qui résume et une par ligne. */
@@ -875,7 +916,7 @@ export function nombreLignes(catalogue: Donnees, vue: VueBase, batiment: IdBatim
   const p = catalogue.production;
   if (batiment === 'foreuse') return niveau === 0 ? 1 : p.foreuse.cases_base + Math.floor(niveau / p.foreuse.cases_tous_les);
   if (batiment === 'raffinerie') return 1 + Math.floor(niveau / Math.max(1, p.raffinerie.lignes_tous_les));
-  if (batiment === 'chantier') return placesModules(catalogue, vue, 'chantier');
+  if (batiment === 'chantier') return lignesChantier(catalogue, vue);
   // D1124 : une ligne tous les 10 niveaux.
   if (batiment === 'faconneuse') return nbLignesFaconneuse(niveau);
   if (batiment === 'cuisine') return lignesCuisine(niveau);

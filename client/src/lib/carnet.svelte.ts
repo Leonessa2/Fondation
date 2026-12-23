@@ -11,14 +11,14 @@ import type { VoieCarnet } from '../types/VoieCarnet';
 import type { VueBase } from '../types/VueBase';
 import { contenuCargo, jeu } from './base.svelte';
 import { distanceCarte } from './carte';
-import { cheminBatiment, cheminCompagnie, CHEMIN_CAPITALE, CHEMIN_PLANETE } from './ecrans';
+import { cheminBatiment, CHEMIN_CAPITALE, CHEMIN_PLANETE } from './ecrans';
 import { CHEMIN_EPREUVES } from './epreuves-ligue';
 import { nombre, remplir } from './format';
 
 const t = textes.jeu.carnet;
 const noms: Record<string, string> = t.buts;
 
-export type But = ButCarnet & { nom: string; fait: number; vers: string; lieu?: string; niveau?: IdBatiment };
+export type But = ButCarnet & { nom: string; fait: number; vers?: string; lieu?: string; niveau?: IdBatiment };
 export type Voie = { id: VoieCarnet; buts: But[]; faits: number; prochain: But | null };
 
 const VOIES: VoieCarnet[] = ['produire', 'explorer', 'defendre'];
@@ -26,23 +26,24 @@ const VOIES: VoieCarnet[] = ['produire', 'explorer', 'defendre'];
 /** D1459 : ces buts demandent un niveau : leur bouton ouvre l'onglet Niveau du bâtiment. */
 const NIVEAUX: Partial<Record<MesureCarnet, IdBatiment>> = { niveau_excavation: 'foreuse', niveau_perimetre: 'perimetre', niveau_commandement: 'commandement' };
 
-/** Ce que la base a déjà fait (les mêmes mesures que le moteur) et la page où continuer. */
-function mesures(vue: VueBase): Record<MesureCarnet, [fait: number, vers: string]> {
+/** Ce que la base a déjà fait (les mêmes mesures que le moteur) et la page où continuer ; aucune quand ce serait une
+ *  boutique (D1560, Preda, 23/12 : « je ne veux pas de bouton qui incite à aller aux boutiques »). */
+function mesures(vue: VueBase): Record<MesureCarnet, [fait: number, vers?: string]> {
   const e = vue.etat;
   const niveau = (id: 'foreuse' | 'perimetre' | 'commandement'): number => e.batiments[id]?.niveau ?? 0;
   const oui = (vrai: boolean): number => (vrai ? 1 : 0);
   return {
     niveau_excavation: [niveau('foreuse'), cheminBatiment('foreuse')],
-    ventes_tx: [e.ventes_tx, cheminCompagnie('sellr')],
-    recycleur: [oui(e.installes.includes('recycleur')), cheminCompagnie('agency')],
-    fonderie: [oui(e.installes.includes('fonderie')), cheminCompagnie('agency')],
+    ventes_tx: [e.ventes_tx],
+    recycleur: [oui(e.installes.includes('recycleur'))],
+    fonderie: [oui(e.installes.includes('fonderie'))],
     courrier: [oui(e.missions_faites.includes('courrier_urgent')), `${CHEMIN_CAPITALE}/preums`],
     missions: [e.missions_faites.length, `${CHEMIN_CAPITALE}/preums`],
-    vehicules: [e.hangar.length, cheminCompagnie('astrocasse')],
+    vehicules: [e.hangar.length],
     trouvailles: [e.trouvailles, CHEMIN_PLANETE],
     niveau_perimetre: [niveau('perimetre'), cheminBatiment('perimetre')],
     vagues_repoussees: [e.combats.filter((c) => c.defense?.repoussee && !c.defense.tutoriel).length, cheminBatiment('perimetre')],
-    tourelles: [e.tourelles.length, cheminCompagnie('defense_steel')],
+    tourelles: [e.tourelles.length, cheminBatiment('perimetre')],
     couvees_detruites: [e.combats.filter((c) => c.ruche_detruite).length, CHEMIN_PLANETE],
     nids_reveilles: [e.nids_reveilles ?? 0, `${CHEMIN_CAPITALE}/preums`],
     pieces_fabriquees: [e.pieces_fabriquees, cheminBatiment('chantier')],

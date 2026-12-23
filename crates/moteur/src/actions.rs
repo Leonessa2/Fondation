@@ -881,6 +881,10 @@ pub enum Action {
     ReparerBase,
     /// Renvoyer le dernier robot de l'équipe de maintenance dans l'Entrepôt.
     RetirerMaintenance,
+    /// D1558 : ce que fait la ligne 1 du Chantier.
+    ChoisirTacheChantier {
+        tache: TacheChantier,
+    },
     /// Vider le stockage de la Foreuse vers l'Entrepôt (D533).
     ViderForeuse,
     /// Changer la source d'une ligne de l'Excavation (D548), et D993 sa profondeur (en m ; aucune : la moins
@@ -1394,21 +1398,6 @@ pub fn jouer_avec(
     Ok(())
 }
 
-/// D1357 : l'équipe de maintenance retourne à l'Excavation ; ce qui n'y tient pas va à l'Entrepôt.
-pub fn rendre_robots_a_la_foreuse(d: &Donnees, etat: &mut EtatBase) {
-    let places = d
-        .production
-        .foreuse
-        .places_robots(etat.niveau(IdBatiment::Foreuse));
-    for generation in std::mem::take(&mut etat.commandement.maintenance) {
-        if etat.foreuse.robots.len() < places {
-            etat.foreuse.robots.push(generation);
-        } else {
-            etat.ajouter(&format!("robx_{generation}"), 1.0);
-        }
-    }
-}
-
 /// D1354 : secondes entre les tourelles posées et l'arrivée de la horde (le temps que l'IA l'annonce).
 pub const HORDE_TUTO_DELAI_S: i64 = 12;
 /// D1354 : au plus tant d'unités par sorte dans la horde du tutoriel (une démonstration que les tourelles gagnent).
@@ -1646,7 +1635,11 @@ fn charger_munitions(d: &Donnees, etat: &mut EtatBase, maintenant: i64) -> Resul
 /// Emplacements de modules d'un bâtiment à son niveau (D572) ; 0 : il n'en prend pas.
 pub fn places_modules(d: &Donnees, etat: &EtatBase, batiment: IdBatiment) -> usize {
     match batiment {
-        IdBatiment::Chantier => d.production.chantier.places(etat.niveau(batiment)),
+        // D1558 : en maintenance, la ligne 1 ne prend pas d'équipement.
+        IdBatiment::Chantier => {
+            let maintenance = etat.chantier_tache == TacheChantier::Maintenance;
+            d.production.chantier.places(etat.niveau(batiment)) - usize::from(maintenance)
+        }
         IdBatiment::Recycleur => 1,
         // D1607, D1612 : le Bras chargeur.
         IdBatiment::Raffinerie
@@ -1942,7 +1935,7 @@ fn donner_buggy(d: &Donnees, etat: &mut EtatBase) {
 }
 
 /// D1531 : ce qui restait à faire dans la prise en main est réputé fait. Passer laisse la même base que finir : robots à
-/// l'Excavation, base réparée, un bâtiment retapé, Centrale montée, Fox remonté et ravitaillé, tourelles posées, ventes
+/// l'Excavation et au Chantier, base réparée, un bâtiment retapé, Centrale montée, Fox remonté et ravitaillé, tourelles posées, ventes
 /// encaissées et crédit de départ versé. Ce que le joueur a déjà fait reste tel quel ; un geste impossible est laissé.
 fn finir_d_office(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     let gains = &d.depart.arrivee.passee;
@@ -1954,8 +1947,9 @@ fn finir_d_office(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         }
         fait
     };
-    while faire(etat, Action::RetirerMaintenance) {}
-    while faire(etat, Action::PoserRobot { generation: 1 }) {}
+    // D1557, D1558 : un robot à l'Excavation, les autres à la maintenance.
+    faire(etat, Action::PoserRobot { generation: 1 });
+    while faire(etat, Action::AffecterMaintenance { generation: None }) {}
     etat.commandement.reparation = false;
     etat.degats_pct = 0.0;
     if etat.batiments.values().all(|b| b.niveau == 0) {
@@ -2426,6 +2420,16 @@ fn appliquer(
             {
                 return Err(Refus::DemandeInvalide);
             }
+            // D1558 : l'équipe tient dans la ligne 1 du Chantier, quand elle est en maintenance.
+            if etat.chantier_tache != TacheChantier::Maintenance {
+                return Err(Refus::DemandeInvalide);
+            }
+            let regles = &d.production.chantier;
+            if etat.commandement.maintenance.len()
+                >= regles.places_robots(etat.niveau(IdBatiment::Chantier))
+            {
+                return Err(Refus::PlusDePlace);
+            }
             prendre(etat, &format!("robx_{generation}"), 1.0)?;
             etat.commandement.maintenance.push(generation);
             Ok(())
@@ -2438,6 +2442,37 @@ fn appliquer(
                 return Err(Refus::RienAReparer);
             }
             etat.commandement.reparation = true;
+            Ok(())
+        }
+        Action::ChoisirTacheChantier { tache } => {
+            if etat.tutoriel < TUTO_LIBRE || etat.chantier_tache == *tache {
+                return Err(Refus::DemandeInvalide);
+            }
+            etat.chantier_tache = *tache;
+            match tache {
+                // L'équipe rentre à l'Entrepôt.
+                TacheChantier::Fabrication => {
+                    etat.commandement.reparation = false;
+                    for g in std::mem::take(&mut etat.commandement.maintenance) {
+                        etat.ajouter(&format!("robx_{g}"), 1.0);
+                    }
+                }
+                // L'équipement de la ligne 1 laisse sa place, si les autres lignes sont prises.
+                TacheChantier::Maintenance => {
+                    let id = IdBatiment::Chantier;
+                    let poses = etat.modules.get(&id).cloned().unwrap_or_default();
+                    if poses.len() > places_modules(d, etat, id) {
+                        let objet = poses[0].clone();
+                        let batiment = id;
+                        appliquer(
+                            d,
+                            etat,
+                            &Action::RetirerModule { batiment, objet },
+                            maintenant,
+                        )?;
+                    }
+                }
+            }
             Ok(())
         }
         Action::RetirerMaintenance => {
@@ -3400,8 +3435,7 @@ fn appliquer(
                     etat.commandement.reparation = false;
                     // D1357 (Preda, 20/12 : « si tu penses que c'est un point noir de les enlever puis les remettre, on peut
                     // éviter ; c'était pour apprendre au joueur à réparer sa base ») : la réparation reste à faire par le
-                    // joueur (étapes 15 à 17) ; finie, l'IA renvoie l'équipe à l'Excavation, au plus ce qu'elle tient.
-                    rendre_robots_a_la_foreuse(d, etat);
+                    // joueur (étapes 16 et 17) ; l'équipe reste au Chantier (D1558).
                     // D1369 : le temps du retour, le joueur raffine ce que les robots ont sorti.
                     etat.ajouter("minerai_brut", d.depart.arrivee.raffinage_minerai);
                     etat.tutoriel = TUTO_RAFFINER;
@@ -4442,8 +4476,6 @@ fn appliquer(
                 for sortie in &regles.sorties {
                     etat.ajouter(&sortie.objet, quantite * sortie.part);
                 }
-                // Une partie arrêtée à l'ancienne étape 38 avait encore son équipe au Chantier.
-                rendre_robots_a_la_foreuse(d, etat);
                 // D855 : le Recycleur s'achète à la Capitale ; ses étapes ont quitté la prise en main.
                 etat.tutoriel = TUTO_DECHARGER;
             } else {
@@ -4631,7 +4663,7 @@ fn appliquer(
         }
         Action::PoserModule { batiment, objet } => {
             let places = places_modules(d, etat, *batiment);
-            if places == 0 || !module_pour(d, *batiment, objet) {
+            if !module_pour(d, *batiment, objet) {
                 return Err(Refus::ObjetRefuse);
             }
             if etat.module_pose(*batiment, objet) {
@@ -6838,7 +6870,7 @@ mod tests {
     fn un_vaisseau_de_combat_fait_l_aller_retour_du_plus_long_saut() {
         let d = donnees();
         let s = &d.flottes.saut;
-        let plus_long = s.destinations.iter().map(|p| p.max_h).fold(0.0, f64::max);
+        let plus_long = s.plus_long_h();
         // Par véhicule qui vole : l'aller (saut et approche), puis le retour.
         let heures = plus_long * 2.0 + s.approche_s as f64 / 3600.0;
         let besoin = heures * s.carburant_kg_h;
@@ -8154,19 +8186,64 @@ mod tests {
     fn robots_et_places() {
         let mut etat = base();
         etat.ajouter("robx_1", 10.0);
-        // Niveau 0 : 3 places, 2 déjà prises. Un lot qui ne tient pas en entier ne pose rien.
+        // D1557 : une place, déjà prise. Un lot qui ne tient pas en entier ne pose rien.
         let poser = Action::PoserRobot { generation: 1 };
         let deux = Action::Lot {
             actions: vec![poser.clone(); 2],
         };
-        assert_eq!(jouer(&mut etat, &deux, T0), Err(Refus::PlusDePlace));
-        assert_eq!(etat.foreuse.robots.len(), 2);
-        jouer(&mut etat, &poser, T0).unwrap();
+        assert_eq!(jouer(&mut etat, &poser, T0), Err(Refus::PlusDePlace));
         jouer(&mut etat, &Action::RetirerRobot { position: 0 }, T0).unwrap();
-        assert_eq!(etat.foreuse.robots.len(), 2);
+        assert_eq!(jouer(&mut etat, &deux, T0), Err(Refus::PlusDePlace));
+        assert!(etat.foreuse.robots.is_empty());
+        jouer(&mut etat, &poser, T0).unwrap();
+        assert_eq!(etat.foreuse.robots.len(), 1);
         assert_eq!(etat.stock("robx_1"), 10.0);
-        // Dès le niveau 1 : une case de 6.
-        assert_eq!(donnees().production.foreuse.places_robots(1), 6);
+        // Une place de plus tous les dix niveaux.
+        let foreuse = &donnees().production.foreuse;
+        assert_eq!(
+            [0, 1, 9, 10, 25, 100].map(|n| foreuse.places_robots(n)),
+            [1, 1, 1, 2, 3, 11]
+        );
+    }
+
+    /// D1558 : la ligne 1 du Chantier est en maintenance ou en fabrication ; ce qui l'occupait rentre à l'Entrepôt.
+    #[test]
+    fn la_ligne_1_du_chantier_choisit_sa_tache() {
+        let mut etat = base();
+        etat.tutoriel = TUTO_FINI;
+        etat.ajouter("robx_1", 5.0);
+        etat.ajouter("presse", 1.0);
+        let id = IdBatiment::Chantier;
+        let affecter = Action::AffecterMaintenance { generation: None };
+        for _ in 0..3 {
+            jouer(&mut etat, &affecter, T0).unwrap();
+        }
+        assert_eq!(jouer(&mut etat, &affecter, T0), Err(Refus::PlusDePlace));
+        // L'équipe répare d'elle-même, sans ordre : 60 points par heure, et 20 pour la base seule.
+        etat.degats_pct = 80.0;
+        temps::avancer(&mut etat, T0 + 1800);
+        assert!((etat.degats_pct - 40.0).abs() < 1e-6, "{}", etat.degats_pct);
+        let t = T0 + 1800;
+        let presse = Action::PoserModule {
+            batiment: id,
+            objet: "presse".into(),
+        };
+        assert_eq!(jouer(&mut etat, &presse, t), Err(Refus::PlusDePlace));
+        let tache = |tache| Action::ChoisirTacheChantier { tache };
+        jouer(&mut etat, &tache(TacheChantier::Fabrication), t).unwrap();
+        assert!(etat.commandement.maintenance.is_empty());
+        assert_eq!(etat.stock("robx_1"), 5.0);
+        assert_eq!(jouer(&mut etat, &affecter, t), Err(Refus::DemandeInvalide));
+        jouer(&mut etat, &presse, t).unwrap();
+        jouer(&mut etat, &tache(TacheChantier::Maintenance), t).unwrap();
+        assert!(!etat.module_pose(id, "presse"));
+        assert_eq!(etat.stock("presse"), 1.0);
+        // Au niveau 5, une deuxième ligne garde l'équipement.
+        etat.batiments.get_mut(&id).unwrap().niveau = 5;
+        jouer(&mut etat, &presse, t).unwrap();
+        jouer(&mut etat, &tache(TacheChantier::Fabrication), t).unwrap();
+        jouer(&mut etat, &tache(TacheChantier::Maintenance), t).unwrap();
+        assert!(etat.module_pose(id, "presse"));
     }
 
     /// D1475 : à quai, un véhicule se range au Spatioport ou laisse sa place à un autre ; ce qui ne tient plus à bord va à
@@ -8483,11 +8560,8 @@ mod tests {
         jouer(&mut etat, &relancer(IdBatiment::Foreuse), 5003).unwrap();
         // D1350 : les robots se posent tout de suite, sans passer par l'Entrepôt.
         assert_eq!(etat.tutoriel, TUTO_POSER_ROBOTS);
-        jouer(&mut etat, &poser, 5005).unwrap();
-        jouer(&mut etat, &poser, 5006).unwrap();
-        assert_eq!(etat.tutoriel, TUTO_POSER_ROBOTS);
         assert_eq!(etat.degats_pct, 99.0);
-        // Au troisième robot posé, Repair arrive : 99 − 74 = 25 % de dégâts.
+        // D1557 : l'Excavation n'a qu'une place. Le robot posé, Repair arrive : 99 − 74 = 25 % de dégâts.
         jouer(&mut etat, &poser, 5007).unwrap();
         assert_eq!(etat.degats_pct, 25.0);
         assert_eq!(etat.integrite(IdBatiment::Entrepot), 100.0);
@@ -8502,21 +8576,20 @@ mod tests {
             jouer(&mut etat, &Action::ViderForeuse, 5008),
             Err(Refus::DemandeInvalide)
         );
-        assert_eq!(etat.tutoriel, TUTO_RETIRER_ROBOTS);
-
-        // Les trois robots quittent la Foreuse pour l'équipe de maintenance.
-        let retirer = trois(Action::RetirerRobot { position: 0 });
-        jouer(&mut etat, &retirer, 5008).unwrap();
+        // D1557 : les deux robots restés à l'Entrepôt feront l'équipe de maintenance ; celui de la Foreuse y reste.
         assert_eq!(etat.tutoriel, TUTO_AFFECTER_MAINTENANCE);
+        assert_eq!(etat.stock("robx_1"), 2.0);
         // Ils ne peuvent plus retourner à la Foreuse : l'étape suivante serait impossible (D538).
         assert_eq!(jouer(&mut etat, &poser, 5008), Err(Refus::DemandeInvalide));
         jouer(
             &mut etat,
-            &trois(Action::AffecterMaintenance { generation: None }),
+            &Action::Lot {
+                actions: vec![Action::AffecterMaintenance { generation: None }; 2],
+            },
             5009,
         )
         .unwrap();
-        assert_eq!(etat.commandement.maintenance.len(), 3);
+        assert_eq!(etat.commandement.maintenance.len(), 2);
         assert_eq!(etat.tutoriel, TUTO_REPARER_BASE);
         jouer(&mut etat, &Action::ReparerBase, 5010).unwrap();
         assert_eq!(etat.tutoriel, TUTO_REVENDRE);
@@ -8559,8 +8632,8 @@ mod tests {
         jouer(&mut etat, &visiter(LieuVisite::RepereMission), 5017).unwrap();
         assert_eq!(etat.tutoriel, TUTO_ACTIVER_SPATIOPORT);
 
-        // L'équipe de maintenance répare : 3 robots × 20 points par heure (D880), 25 % en 25 min.
-        crate::temps::avancer(&mut etat, 5010 + 600);
+        // L'équipe de maintenance répare : 2 robots × 20 points par heure (D880), 25 % en 38 min.
+        crate::temps::avancer(&mut etat, 5010 + 900);
         assert!((etat.degats_pct - 15.0).abs() < 0.05, "{}", etat.degats_pct);
 
         // D544 : le Buggy, la première flotte, la mission.
@@ -8689,10 +8762,10 @@ mod tests {
         assert_eq!(etat.tx, 141 - 90);
         jouer(&mut etat, &aller(d.carte.base), t).unwrap();
 
-        // Pendant le retour : la base est réparée, et l'IA renvoie les robots à la Foreuse (D1357).
+        // Pendant le retour : la base est réparée ; l'équipe reste au Chantier (D1558).
         assert_eq!(etat.degats_pct, 0.0);
-        assert!(etat.commandement.maintenance.is_empty());
-        assert_eq!(etat.foreuse.robots.len(), 3);
+        assert_eq!(etat.commandement.maintenance.len(), 2);
+        assert_eq!(etat.foreuse.robots.len(), 1);
         // D1369 : le temps du retour, la Raffinerie.
         assert_eq!(etat.tutoriel, TUTO_RAFFINER);
         let charger = Action::ChargerRaffinerie { kg: 150.0 };
@@ -9284,6 +9357,7 @@ mod tests {
             quantite: Some(2),
         };
         assert_eq!(jouer(&mut etat, &commande, T0), Err(Refus::ModuleRequis));
+        etat.chantier_tache = TacheChantier::Fabrication;
         etat.ajouter("presse", 1.0);
         jouer(
             &mut etat,
@@ -9399,7 +9473,7 @@ mod tests {
         assert_eq!(etat.tx, 81);
         assert_eq!(etat.degats_pct, 25.0);
         assert_eq!(etat.niveau(IdBatiment::Foreuse), 1);
-        assert_eq!(etat.commandement.maintenance.len(), 3);
+        assert_eq!(etat.commandement.maintenance.len(), 2);
         assert!(etat.commandement.ia && etat.commandement.reparation);
         assert_eq!(etat.metropole, "port_selene");
         assert_eq!(etat.centrale.charge_pct, 50);

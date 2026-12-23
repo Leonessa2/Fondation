@@ -2,7 +2,8 @@
   // Le chargement au Quai (D545, D619, D626). D1196 (Preda, 18/12 : « je dois d'abord sélectionner le véhicule que je
   // souhaite transférer, puis je charge ou décharge dans son stockage ») : 1. on choisit le véhicule posé à la base ;
   // 2. son stockage s'ouvre : à gauche la base, à droite le véhicule, chacun en deux catégories, l'Entrepôt (les objets
-  // physiques) et la Cuve (les liquides : eau, carburant). Un clic coche ce qu'on charge ; chaque ligne à bord se décharge
+  // physiques) et la Cuve (les liquides : eau, carburant), l'une sous l'autre (D1561, Preda, 23/12 : « à la base, je veux
+  // voir Entrepôt et en dessous Cuve »), avec leur jauge. Un clic coche ce qu'on charge ; chaque ligne à bord se décharge
   // à la quantité voulue (un liquide de la Cuve du véhicule à celle de la base). D1424 (Preda, 21/12 : « chaque véhicule a
   // son stockage ») : on charge et on décharge le stockage de ce véhicule-là.
   // D1197 (Preda, 18/12) : trois niveaux, un dossier par flotte, puis ses véhicules, puis le stockage du véhicule. La
@@ -11,6 +12,7 @@
   import { agir, enStock, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { untrack } from 'svelte';
   import { aCharger } from '../../lib/a-charger.svelte';
+  import { cuveMax } from '../../lib/batiments';
   import { cheminFlotte } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { deborde, destination, estA, flottesFormees, liquides, nomFlotte, nomLieu, nomNumerote, placeDe, porteVehicule, surchargePct, reservoirMax, reservoirVehicule, soute, souteMax, souteVehicule } from '../../lib/flottes';
@@ -25,6 +27,7 @@
   import Circuit from './circuit/Circuit.svelte';
   import ColonneTete from './circuit/ColonneTete.svelte';
   import FlecheFlux from './circuit/FlecheFlux.svelte';
+  import JaugeStockage from './circuit/JaugeStockage.svelte';
   import Panneau from './circuit/Panneau.svelte';
 
   let { vue }: { vue: VueBase } = $props();
@@ -62,8 +65,6 @@
     choix = cle;
   }
   const surcharge = jeu.catalogue!.flottes.regles.surcharge_soute_pct ?? 0;
-  /** D1197 : l'Entrepôt et la Cuve, dissociés en deux onglets. */
-  let onglet = $state<'entrepot' | 'cuve'>('entrepot');
 
   function fiche(id: string) {
     return jeu.catalogue!.objets.objet.find((o) => o.id === id);
@@ -81,6 +82,7 @@
     ),
   );
   const solides = $derived(objets.filter((o) => !o.liquide));
+  const cuveBase = $derived(jeu.catalogue!.objets.objet.reduce((s, o) => s + (o.liquide ? (vue.etat.entrepot[o.id] ?? 0) * o.poids_kg : 0), 0));
   const fluides = $derived(objets.filter((o) => o.liquide));
 
   const placeSoute = $derived(choisi ? souteVehicule(choisi.v) - porteVehicule(choisi.v) : 0);
@@ -122,7 +124,6 @@
     aCharger.objets = [];
     untrack(() => {
       for (const id of recus) if (selection[id] === undefined && objets.some((o) => o.id === id)) cocher(id);
-      if (recus.every(liquide)) onglet = 'cuve';
     });
   });
   // D1356 : pendant la prise en main, le Fox est déjà choisi et ses pièces cochées : un clic les charge toutes.
@@ -267,32 +268,28 @@
     {:else}
       <p class="etape">{#if debut || flottes.length > 1 || vehicules.length > 1}<span>3</span>{/if}{remplir(t.stockage_de, { nom: choisi.nom })}</p>
       {#if deborde(choisi.flotte)}<p class="alerte">{remplir(t.surchargee_texte, { n: nombre(surchargePct(choisi.flotte)) })}</p>{/if}
-      {#if !debut}
-        <div class="onglets" role="group" aria-label={remplir(t.stockage_de, { nom: choisi.nom })}>
-          <button aria-pressed={onglet === 'entrepot'} onclick={() => (onglet = 'entrepot')}>{t.entrepot}</button>
-          <button aria-pressed={onglet === 'cuve'} onclick={() => (onglet = 'cuve')}>{t.cuve}</button>
-        </div>
-      {/if}
       <Circuit colonnes="minmax(0, 1fr) var(--fleche, 88px) minmax(280px, 340px)" serre="minmax(0, 1fr) var(--fleche) minmax(230px, 270px)">
         <ColonneTete titre={t.a_la_base} valeur={String(objets.length)} col={1} />
         <div class="gauche" style:--col={1}>
-          {#if debut || onglet === 'entrepot'}
-            <p class="k">{t.entrepot} · {solides.length}</p>
+          <section class="part">
+            {#if debut}<p class="k">{t.entrepot} · {solides.length}</p>{:else}<JaugeStockage nom={t.entrepot} kg={vue.bilan.entrepot_kg} max={vue.bilan.entrepot_capacite_kg} couleur="#43d1ff" />{/if}
             {@render tuiles(solides, t.rien)}
-          {:else}
-            <p class="k">{t.cuve} · {fluides.length}</p>
-            {@render tuiles(fluides, t.rien_cuve)}
+          </section>
+          {#if !debut}
+            <section class="part">
+              <JaugeStockage nom={t.cuve} kg={cuveBase} max={cuveMax(jeu.catalogue!, vue)} couleur="#43d1ff" />
+              {@render tuiles(fluides, t.rien_cuve)}
+            </section>
           {/if}
         </div>
         <FlecheFlux haut={40} col={2} />
 
         <ColonneTete titre={remplir(t.a_bord, { nom: choisi.nom })} valeur={nomFlotte(vue, choisi.numero)} couleur="#43d1ff" col={3} />
         <div class="soute" style:--col={3}>
-          {#if debut || onglet === 'entrepot'}
-            <p class="k">{t.entrepot} · {nombre(porteVehicule(choisi.v))} / {poids(souteVehicule(choisi.v))}</p>
-            {@render lignesABord(aBordSolides, textes.jeu.vehicule.vide)}
-          {:else}
-            <p class="k">{t.cuve} · {nombre(porteVehicule(choisi.v, true))} / {poids(reservoirVehicule(choisi.v))}</p>
+          <JaugeStockage nom={t.entrepot} kg={porteVehicule(choisi.v)} max={souteVehicule(choisi.v)} couleur="#43d1ff" />
+          {@render lignesABord(aBordSolides, textes.jeu.vehicule.vide)}
+          {#if !debut}
+            <JaugeStockage nom={t.cuve} kg={porteVehicule(choisi.v, true)} max={reservoirVehicule(choisi.v)} couleur="#43d1ff" />
             {@render lignesABord(aBordLiquides, t.rien_cuve)}
           {/if}
 
@@ -455,29 +452,15 @@
     font-size: 12px;
     color: #8fb0d3;
   }
-  /* D1197 : l'Entrepôt et la Cuve, dissociés en deux onglets. */
-  .onglets {
+  .part {
     display: flex;
-    gap: 4px;
+    flex-direction: column;
+    gap: 10px;
   }
-  .onglets button {
-    height: 34px;
-    padding: 0 16px;
-    border: 1px solid rgba(120, 190, 255, 0.16);
-    background: transparent;
-    color: #8fb0d3;
-    font: 700 12px var(--titre);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-  .onglets button[aria-pressed='true'] {
-    border-color: #43d1ff;
-    background: rgba(67, 209, 255, 0.12);
-    color: #e8f3ff;
-  }
-  .onglets {
-    margin-bottom: 10px;
+  .part + .part {
+    margin-top: 12px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(120, 190, 255, 0.16);
   }
   .chemin {
     display: flex;

@@ -530,6 +530,10 @@ pub struct ReglesForeuse {
     pub robots_par_case: u32,
     /// Places de robots au niveau 0, avant de retaper la Foreuse (D538).
     pub places_niveau_0: u32,
+    /// D1557 : ce que chaque niveau au-dessus du premier ajoute au débit d'un ROBX (part).
+    pub robot_par_niveau: f64,
+    /// D1557 : la part de son débit au niveau 0, la mine pas encore retapée.
+    pub part_niveau_0: f64,
     pub objet: String,
     /// D838 : après un changement de source, la ligne attend ce temps (secondes réelles) avant d'en
     /// changer de nouveau.
@@ -574,6 +578,15 @@ impl ReglesForeuse {
             return self.places_niveau_0 as usize;
         }
         ((self.cases_base + niveau / self.cases_tous_les) * self.robots_par_case) as usize
+    }
+
+    /// D1557 : ce que le niveau du bâtiment fait au débit d'un ROBX (1 au niveau 1).
+    pub fn facteur_niveau(&self, niveau: u32) -> f64 {
+        if niveau == 0 {
+            self.part_niveau_0
+        } else {
+            debit_au_niveau(1.0, self.robot_par_niveau, niveau)
+        }
     }
 
     /// La fiche d'un ROBX de cette génération (D1323 : plus de robot d'entretien, la génération 0).
@@ -958,6 +971,9 @@ pub struct ReglesRecycleur {
 pub struct ReglesChantier {
     pub places_base: u32,
     pub places_tous_les: u32,
+    /// D1558 : les ROBX que reçoit la ligne 1 en maintenance : base + niveau / tous_les.
+    pub robots_base: u32,
+    pub robots_tous_les: u32,
     /// D978 (Preda, N2 : « pour le Chantier un Outil Packageur ») : le module qui permet d'emballer des colis.
     pub packageur: String,
     pub base_par_h: f64,
@@ -970,6 +986,11 @@ impl ReglesChantier {
     /// Emplacements de modules au niveau  : 1 + n/5.
     pub fn places(&self, niveau: u32) -> usize {
         (self.places_base + niveau / self.places_tous_les.max(1)) as usize
+    }
+
+    /// D1558 : les ROBX de la ligne 1 en maintenance.
+    pub fn places_robots(&self, niveau: u32) -> usize {
+        (self.robots_base + niveau / self.robots_tous_les.max(1)) as usize
     }
 }
 
@@ -1587,8 +1608,19 @@ pub struct ReglesSaut {
     /// Combien de temps la flotte reste à l'Avis de Recherche.
     #[ts(type = "number")]
     pub avis_recherche_s: i64,
-    #[serde(rename = "destination")]
-    pub destinations: Vec<DestinationSaut>,
+    /// D1563 : la durée du saut (heures) pour une unité de distance entre les deux planètes.
+    pub heures_par_u: f64,
+    /// D1563 : le saut est « court » tant qu'il dure moins que ce facteur fois le plus court possible.
+    pub court_facteur: f64,
+    /// La planète d'où l'on saute : celle de ces chiffres (D684).
+    #[serde(default = "planete_de_depart")]
+    pub depuis: String,
+    #[serde(rename = "orbite")]
+    pub orbites: Vec<Orbite>,
+}
+
+fn planete_de_depart() -> String {
+    "teide".to_string()
 }
 
 /// D851 : le rayon de détection d'un vaisseau dont la fiche n'en dit rien (drones…).
@@ -1596,32 +1628,64 @@ fn detection_defaut() -> f64 {
     15.0
 }
 
-/// Une planète à portée de saut : la durée suit son orbite.
+/// D1563 : la ronde d'une planète autour de son étoile. La vue Espace la dessine avec ces mêmes chiffres.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
-pub struct DestinationSaut {
+pub struct Orbite {
     pub planete: String,
-    pub min_h: f64,
-    pub max_h: f64,
+    pub rayon_u: f64,
+    /// Un tour, en heures réelles.
     pub periode_h: f64,
+    /// Où elle est à l'instant zéro, en part de tour.
     pub phase: f64,
 }
 
+/// Un saut possible : d'une planète à une autre, chacune sur son orbite.
+#[derive(Debug, Clone, Copy)]
+pub struct DestinationSaut<'a> {
+    de: &'a Orbite,
+    vers: &'a Orbite,
+    heures_par_u: f64,
+}
+
 impl ReglesSaut {
-    /// La destination d'une planète, si elle est à portée.
-    pub fn destination(&self, planete: &str) -> Option<&DestinationSaut> {
-        self.destinations.iter().find(|p| p.planete == planete)
+    fn orbite(&self, planete: &str) -> Option<&Orbite> {
+        self.orbites.iter().find(|o| o.planete == planete)
+    }
+
+    /// Le saut vers cette planète, si elle est à portée (une autre planète, sur une orbite connue).
+    pub fn destination(&self, planete: &str) -> Option<DestinationSaut<'_>> {
+        if planete == self.depuis {
+            return None;
+        }
+        Some(DestinationSaut {
+            de: self.orbite(&self.depuis)?,
+            vers: self.orbite(planete)?,
+            heures_par_u: self.heures_par_u,
+        })
+    }
+
+    /// Le saut le plus long de tous, en heures : les deux planètes de part et d'autre de l'étoile.
+    pub fn plus_long_h(&self) -> f64 {
+        self.orbites
+            .iter()
+            .filter_map(|o| self.destination(&o.planete))
+            .map(|s| (s.de.rayon_u + s.vers.rayon_u) * s.heures_par_u)
+            .fold(0.0, f64::max)
     }
 }
 
-impl DestinationSaut {
-    /// Durée du saut (secondes) pour un départ à cet instant : courte quand les planètes sont
-    /// proches, longue quand elles s'éloignent, sans hasard.
+impl DestinationSaut<'_> {
+    /// Durée du saut (secondes) pour un départ à cet instant : la distance entre les deux planètes, courte quand
+    /// elles se croisent, longue quand l'étoile les sépare, sans hasard (D1563).
     pub fn duree_s(&self, instant: i64) -> i64 {
-        let tour = instant as f64 / 3600.0 / self.periode_h + self.phase;
-        let ecart = (1.0 - libm::cos(2.0 * std::f64::consts::PI * tour)) / 2.0;
-        ((self.min_h + (self.max_h - self.min_h) * ecart) * 3600.0).round() as i64
+        let heures = instant as f64 / 3600.0;
+        let tour = |o: &Orbite| heures / o.periode_h + o.phase;
+        let angle = 2.0 * std::f64::consts::PI * (tour(self.vers) - tour(self.de));
+        let (a, b) = (self.de.rayon_u, self.vers.rayon_u);
+        let distance = libm::sqrt(a * a + b * b - 2.0 * a * b * libm::cos(angle));
+        (distance * self.heures_par_u * 3600.0).round() as i64
     }
 }
 
@@ -2421,16 +2485,8 @@ fn localiser(teide: &Donnees, planete: &str, carte: &str) -> Result<Donnees, tom
             s.contenu.insert(ici.exotique.clone(), kg);
         }
     }
-    // Les sauts : vers les deux autres planètes ; depuis Teide, les durées vers chacune.
-    let vers = |p: &str| teide.flottes.saut.destination(p).cloned();
-    let autres = PLANETES_OUVERTES.iter().filter(|&&p| p != planete);
-    d.flottes.saut.destinations = autres
-        .filter_map(|&p| {
-            let mut dest = if p == "teide" { vers(planete) } else { vers(p) }?;
-            dest.planete = p.to_string();
-            Some(dest)
-        })
-        .collect();
+    // Les sauts partent de cette planète (D1563).
+    d.flottes.saut.depuis = planete.to_string();
     Ok(d)
 }
 
@@ -2447,6 +2503,43 @@ fn niveau_batiment_max() -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// D1563 (Preda, 23/12) : une fenêtre de saut court par jour environ vers chaque planète voisine, longue de 3 à 4 h ; et
+    /// la même durée dans les deux sens.
+    #[test]
+    fn les_planetes_se_croisent_une_ou_deux_fois_par_jour() {
+        let (debut, jours, pas) = (1_798_000_000_i64, 60, 300);
+        for (de, vers, par_jour, mini_min) in [
+            ("teide", "aliare", 24.0 / 22.0, 29),
+            ("teide", "celean", 24.0 / 26.0, 29),
+            ("aliare", "celean", 24.0 / 11.9, 58),
+        ] {
+            let saut = &donnees_de(de).flottes.saut;
+            let aller = saut.destination(vers).unwrap();
+            let retour = donnees_de(vers).flottes.saut.destination(de).unwrap();
+            assert_eq!(aller.duree_s(debut), retour.duree_s(debut));
+            let durees: Vec<i64> = (0..jours * 86_400 / pas)
+                .map(|i| aller.duree_s(debut + i * pas))
+                .collect();
+            let mini = *durees.iter().min().unwrap();
+            assert_eq!(mini / 60, mini_min, "{de} → {vers}");
+            let court = |d: i64| (d as f64) < mini as f64 * saut.court_facteur;
+            let ouvertures = durees
+                .windows(2)
+                .filter(|d| !court(d[0]) && court(d[1]))
+                .count() as f64;
+            let frequence = ouvertures / jours as f64;
+            assert!(
+                (frequence - par_jour).abs() < 0.05,
+                "{de} → {vers} : {frequence}"
+            );
+            let courts = durees.iter().filter(|&&d| court(d)).count() as f64;
+            let heures = courts * pas as f64 / 3600.0 / ouvertures;
+            assert!((3.0..=4.3).contains(&heures), "{de} → {vers} : {heures} h");
+            let maxi = *durees.iter().max().unwrap() as f64;
+            assert!(maxi <= saut.plus_long_h() * 3600.0 + 1.0);
+        }
+    }
 
     #[test]
     fn les_fichiers_se_lisent() {
@@ -2782,15 +2875,10 @@ mod tests {
                 .sorties
                 .iter()
                 .any(|s| s.objet == "teidite"));
-            let sauts: Vec<&str> = d
-                .flottes
-                .saut
-                .destinations
+            let saut = &d.flottes.saut;
+            assert!(PLANETES_OUVERTES
                 .iter()
-                .map(|s| s.planete.as_str())
-                .collect();
-            assert_eq!(sauts.len(), 2);
-            assert!(sauts.contains(&"teide") && !sauts.contains(&planete));
+                .all(|&p| saut.destination(p).is_some() == (p != planete)));
             assert_ne!(d.carte.capitale, donnees().carte.capitale);
             let caisses = d.mission("caisses_perdues").unwrap();
             assert_eq!(caisses.livraison, d.carte.villes[villes[0]]);

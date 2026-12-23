@@ -50,6 +50,7 @@
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { IMAGES, PHOTOS_ESSAIM } from '../../lib/images';
+  import { nomInfra } from '../../lib/infrastructures';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
@@ -192,7 +193,7 @@
       { nom: l.retard, valeur: dureeJeuReel(s.retard_s) },
     ];
   });
-  const cibleHorde = (h: { bastion?: number; superviseur?: number; base?: string; retour?: boolean; essaimage?: number }) =>
+  const cibleHorde = (h: { bastion?: number; superviseur?: number; infra?: string; base?: string; retour?: boolean; essaimage?: number }) =>
     h.retour
       ? te.vers_retour
       : h.essaimage !== undefined
@@ -201,6 +202,8 @@
       ? remplir(te.vers_bastion, { nom: nomBastion(h.bastion) })
       : h.superviseur !== undefined
         ? remplir(te.vers_superviseur, { n: h.superviseur + 1 })
+        : h.infra !== undefined
+        ? nomInfra(h.infra)
         : remplir(te.vers_base, { nom: h.base ?? '?' });
 
   function voirCarte() {
