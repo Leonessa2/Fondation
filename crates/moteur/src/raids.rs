@@ -211,6 +211,11 @@ pub struct IssueRaid {
     /// D1454 : les tourelles de la base, soudées à elle (elles tirent d'une seule voix, l'unité « bat ») : pour le replay.
     #[serde(default)]
     pub tourelles: usize,
+    /// D1720 : le type d'attaque de chaque tourelle qui tire, pour le replay (à court de munitions, elle n'y est pas ; vide : un
+    /// combat d'avant).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<crate::armes::Attaque>>")]
+    pub attaques: Vec<crate::armes::Attaque>,
     /// Ce que l'assaillant a pillé.
     pub pille: BTreeMap<String, f64>,
     /// D1426 : les débris de la flotte de l'assaillant (kg) ; chez le défenseur, ce qui est entré à l'Entrepôt.
@@ -442,6 +447,7 @@ pub fn jouer_avec(
             .map(|objet| combat::profil_tourelle_louee(d, objet)),
     );
     let nombre = tours.len();
+    let attaques = combat::attaques(&tours);
     for _ in 0..crate::securite::en_poste(cible, instant) {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
@@ -618,6 +624,7 @@ pub fn jouer_avec(
             bouclier_pct,
             bouclier: crate::dome::au_combat(d, cible),
             tourelles: nombre,
+            attaques,
             pille,
             debris,
             tombee: apres <= 1e-9,
@@ -1096,6 +1103,9 @@ mod tests {
         // D1454 : la base et ses quatre tourelles, d'un seul bloc, à l'état de la base.
         let tours = |c: &Combat| -> f64 {
             assert_eq!(c.raid.as_ref().unwrap().tourelles, 4);
+            // D1720 : elles ont leurs munitions : leur type d'attaque est au rapport.
+            let percante = crate::armes::Attaque::Percante;
+            assert_eq!(c.raid.as_ref().unwrap().attaques, vec![percante; 4]);
             let bat = c.unites.iter().position(|u| u.genre == "bat").unwrap();
             c.sante[0][bat] * 4.0
         };

@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1720.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1721.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -419,3 +419,20 @@ Mines, raffineries, usines, résidences : aucune, tout passe. L'Arsenal et le Re
 **Reste** : essai sur un vrai petit PC et un vrai téléphone ; construction complète du client à refaire avant un envoi.
 
 **État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect du bastion et du bouclier validé par Preda le 23/12 (« Ça me va ») ; le reste (six attaques, barrage, incendies) montré en images le même jour, sans remarque.
+
+## D1720 — Replay 3D réuni avec les Raiders : les salves se rejouent, les tourelles tirent selon leur type (23/12/2026)
+
+**Demande de Preda (23/12)** : « peut on grouper l'envoie avc la converse raider », puis « Réunis et envoie » (accord pour cet envoi sur le site de test : D1713, D1715 à D1720 et D1800 à D1821 ; rien en production).
+
+**Une salve tirée de loin a son replay** (D1804, D1821)
+- Elle se montre dès qu'elle est tirée, comme un combat qui vient d'avoir lieu (D606), et se revoit depuis l'Historique et la fiche de la cible. La cible la revoit aussi, depuis son Historique : sa base et ses renforts.
+- C'est le film « une vague de missiles seule » (D1716) : colonie, avec son bouclier ou ses véhicules en renfort (six au plus à l'image), ou structure de l'État.
+- Le serveur ne garde pas un combat, seulement des comptes. Le nombre de missiles arrêtés, passés malgré une contre-mesure ou venus sans en croiser est donc le vrai ; leur ordre est réparti.
+- `IssueFrappe` garde en plus la planète, le bouclier avant la salve et le nombre de véhicules en renfort. Une salve plus ancienne n'a pas de bouton. Pas de « Rapport détaillé » à la fin de ce film : une salve n'en a pas.
+- Fichiers : `client/src/lib/salves.ts` (phrase et données), `Historique`, `RaiderColonie`, `RaiderStructure`.
+
+**Les tourelles de la base tirent selon leur type d'attaque** (D1718, D1719)
+- `Defense` et `IssueRaid` gardent `attaques` : le type de chaque tourelle qui tire. À court de munitions, elle se tait à l'image aussi. Un combat d'avant garde l'obus pour toutes.
+- Restent sans type : les véhicules d'en face, dont le modèle n'est pas connu, et les tourelles des structures de l'État.
+
+**Contre-mesures** : la colonie et les structures les montrent dès que l'une d'elles part, par une salve ou une flotte qui porte des missiles (D1819, D1820).

@@ -6,6 +6,7 @@
   import { demander, jeu } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
   import { gen } from '../../lib/missiles';
+  import { ouvrirSalve, seRejoue, tirerEtMontrer } from '../../lib/salves';
   import { nomStructure } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { CibleVue } from '../../types/CibleVue';
@@ -35,10 +36,10 @@
   const raider = $derived(vue.etat.ligue === 'raider' && vue.etat.installes.includes('lance_missiles') && observee && vue.grade === 'major');
   const derniere = $derived.by(() => {
     const m = vue.etat.journal.filter((x) => x.quoi.type === 'structure_frappee' && x.quoi.structure === structure && x.quoi.planete === planete).at(-1);
-    return m && m.quoi.type === 'structure_frappee' && m.instant === vue.etat.frappe_le ? m.quoi.issue : null;
+    return m && m.quoi.type === 'structure_frappee' && m.instant === vue.etat.frappe_le ? m.quoi : null;
   });
   const tirer = (generation: number) =>
-    void demander(async () => (await api.frapperStructure({ planete, structure, generation })).base, remplir(t.salve_partie, { cible: nomStructure(structure) }));
+    void tirerEtMontrer(() => demander(async () => (await api.frapperStructure({ planete, structure, generation })).base, remplir(t.salve_partie, { cible: nomStructure(structure) })));
 </script>
 
 {#if debout}
@@ -54,7 +55,10 @@
     {/if}
   {/if}
   {#if derniere}
-    <p class="note">{remplir(t.derniere_structure, { n: derniere.tires, gen: ` ${gen(derniere.generation)}`, i: derniere.interceptes, pct: nombre(derniere.structure_pct, 1) })}</p>
+    <p class="note">
+      {remplir(t.derniere_structure, { n: derniere.issue.tires, gen: ` ${gen(derniere.issue.generation)}`, i: derniere.issue.interceptes, pct: nombre(derniere.issue.structure_pct, 1) })}
+      {#if seRejoue(derniere)}<button class="btn sm ghost" onclick={() => ouvrirSalve(vue, derniere)}>{t.salve.revoir}</button>{/if}
+    </p>
   {/if}
 {/if}
 
@@ -70,6 +74,10 @@
   }
   .armee {
     color: #ffb547;
+  }
+  .note .btn {
+    display: block;
+    margin-top: 8px;
   }
   .note {
     color: #9fb6cf;

@@ -9,6 +9,7 @@
   import { suivreLien } from '../../lib/interface.svelte';
   import { lire, type Ligne } from '../../lib/journal';
   import Lien from '../../lib/Lien.svelte';
+  import { ouvrirSalve, seRejoue } from '../../lib/salves';
   import Rapports from './Rapports.svelte';
   import textes from '../../textes/fr.json';
   import type { Evenement } from '../../types/Evenement';
@@ -95,6 +96,7 @@
           {#if l.lien?.point}
             <button class="aller" onclick={() => l.lien && suivreLien(l.lien)}>{l.lien.libelle} ›</button>
           {:else if l.lien}<Lien vers={l.lien.chemin} classe="aller">{l.lien.libelle} ›</Lien>{/if}
+          {#if l.salve && seRejoue(l.salve)}<button class="aller" onclick={() => l.salve && ouvrirSalve(vue, l.salve)}>{textes.jeu.raid.salve.revoir} ›</button>{/if}
         </span>
       </li>
     {:else}

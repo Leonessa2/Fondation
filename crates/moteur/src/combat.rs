@@ -79,6 +79,11 @@ pub struct Defense {
     /// D1454 : les tourelles de la base, soudées à elle (elles tirent d'une seule voix, l'unité « bat ») : pour le replay.
     #[serde(default)]
     pub tourelles: usize,
+    /// D1720 : le type d'attaque de chaque tourelle qui tire, pour le replay (à court de munitions, elle n'y est pas ; vide : un
+    /// combat d'avant).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<crate::armes::Attaque>>")]
+    pub attaques: Vec<crate::armes::Attaque>,
     /// D1426 : la biomasse des unités tuées, entrée à l'Entrepôt (kg).
     #[serde(default)]
     pub biomasse_kg: f64,
@@ -895,6 +900,14 @@ pub(crate) fn profil_tourelle_couvee(d: &Donnees, objet: &str) -> Profil {
         arme.puissance = puissance;
     }
     profil
+}
+
+/// D1720 : le type d'attaque de chaque tourelle qui tire.
+pub(crate) fn attaques(tours: &[Profil]) -> Vec<crate::armes::Attaque> {
+    tours
+        .iter()
+        .filter_map(|t| t.armes.first().map(|a| a.attaque))
+        .collect()
 }
 
 /// D986 : une tourelle louée à Open Security, qui arrive avec ses munitions.
@@ -2032,6 +2045,7 @@ pub fn jouer_horde(
             .map(|objet| profil_tourelle_louee(d, objet)),
     );
     let nombre = tours.len();
+    let attaques = attaques(&tours);
     // Les gardes d'Open Security en poste (D647).
     for _ in 0..crate::securite::en_poste(etat, instant) {
         unites.push(UniteCombat {
@@ -2102,6 +2116,7 @@ pub fn jouer_horde(
             bouclier_pct,
             bouclier: crate::dome::au_combat(d, etat),
             tourelles: nombre,
+            attaques,
             biomasse_kg: 0.0,
             tutoriel: false,
             toxine: None,
