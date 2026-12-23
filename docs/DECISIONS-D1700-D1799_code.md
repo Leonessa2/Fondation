@@ -110,3 +110,24 @@ La suie noircissait un ouvrage presque d’un bloc et on ne voyait plus son arch
 **Défaut connu, déjà là avant** : quand deux croiseurs attaquent un train, un plan tournant montre parfois un cadre vide.
 
 **État** : en local (branche `rendu-3d`), pas envoyé. Aspect à valider par Preda.
+
+## D1709 — Replay 3D : coupole, bouclier du Superviseur, usine, emblèmes discrets, comparaison de la colonie (23/12/2026)
+
+**Demandes de Preda** : « c'est pas digne d'un jeu triple A, la coupole es aussi a ameliorer. le bouclier du superviseur doit etre different, vue que le batiment es tres haut. l'usine fait tres clicher il faut du realisme et de la coherence » ; « les emblemes sont un peut trop mis en avant il faut que sa reste discret et elegant » ; « il faudra faire un comparatif entre la colonnie avant retouche et la nouvelle ».
+
+- **Bouclier du Superviseur** : une ogive qui enveloppe toute la tour, en trois étages séparés par un cerceau de lumière. Impacts, usure, rupture, tirs et vols suivent cette forme. Les autres ouvrages gardent le dôme.
+- **Emblèmes** : une pastille d'acier par ouvrage, fleur de lys en bronze patiné, à peine en relief ; plus de grandes fleurs ni de panneaux bleus derrière elles.
+- **Usine de munitions** refaite dans l'ordre de la fabrication : barres d'acier sous portique, forge et son filtre, passerelle, usinage et quais, mur pare-souffle, trois cellules de chargement isolées, deux magasins enterrés. Autour : cuves en rétention, transformateur, nappe de tuyaux, réserve d'incendie.
+- **Coupole de la colonie** refaite : verre à facettes sur un réseau de barres, cinq grands arcs blindés jusqu'à une couronne de ventilation, volets d'acier, chemin de ronde. Dessous, un parc éclairé avec allées, étang et logements. Les carreaux se brisent un à un.
+- **Colonie, tous bâtiments** : armure plus claire, plaques droites à joints fins, rythme régulier sur le mur, bien moins de bandes jaunes et noires et de néons. Capitale et Métropole : bandes de danger retirées, sauf à la porte de la Métropole.
+- **Défaut corrigé** : le talus au pied des murs soulevait toute la cour ; le terrain bosselé perçait les dalles et enterrait les véhicules, dans toutes les infrastructures.
+- **Matières ajoutées** : bardage, bitume, hangar ouvert avec profondeur, lampes à diodes.
+- **Petites machines** : en qualité 3 et 4, le verre de la coupole est presque plein.
+
+**Comparaison** : colonie d'avant le 23/12 (d42fb5f8) et nouvelle, mêmes angles, même lumière, sans bouclier. Avis donné à Preda : la nouvelle est meilleure aux distances du combat ; vue d'en haut, l'ancienne montre mieux son parc. Le choix revient à Preda.
+
+**Mesures** : modèles contrôlés sans erreur. 10 scènes, au plus 0,1 % des relevés contre un mur. 75 combats au hasard, 3 047 vues : 13 plans vides et 6 sujets absents (D1708 : 11 et 7). Décor gardé en mémoire : 1,83 % de pixels différents au pire, sur 3 scènes. Temps par image, 1366 × 768, RTX 2080 Super : colonie 9,1 à 9,4 ms contre 9,0 à 9,2 ; usine 6,2 à 7,5 ms contre 5,8 à 7,5, sauf une mesure isolée à 13,1 ms, non reproduite. Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390. Jamais vu sur un petit PC ni sur un vrai téléphone.
+
+**Outil** : `photo.mjs` accepte `SITE=` (une autre version du jeu) et `NU=1` (sans bouclier).
+
+**État** : en local (branche `rendu-3d`), pas envoyé. Aspect à valider par Preda.
