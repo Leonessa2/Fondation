@@ -209,7 +209,7 @@ La suie noircissait un ouvrage presque d’un bloc et on ne voyait plus son arch
 
 **Reste** : un sol très battu devant une colonie garde de larges taches sombres ; en qualité 4, les reliefs se lisent moins (repris dans D1712).
 
-**État** : enregistré sur la branche `rendu-3d`, **pas envoyé sur le site de test**. Aspect à valider par Preda.
+**État** : envoyé sur le site de test le 23/12 avec D1712. Rien en production. Aspect à valider par Preda.
 
 ## D1712 — Replay 3D : retouches du sol de la bataille (23/12/2026)
 
@@ -229,4 +229,4 @@ Rien de mesurable : ancien et nouveau programme du sol peints tour à tour dans 
 
 **Reste** : en qualité 4, l'image garde de gros carrés sur les engins (non choisi par Preda pour l'instant). À la métropole, 3 relevés sur 2 441 montrent un grouillant contre un mur.
 
-**État** : enregistré sur la branche `rendu-3d` avec D1711, **pas envoyé sur le site de test**. Aspect à valider par Preda.
+**État** : envoyé sur le site de test le 23/12 avec D1711 et l'accord de Preda (« Envoie sur le test », pour ces deux décisions seulement). Rien en production. Aspect à valider par Preda.
