@@ -528,6 +528,104 @@ categorie = "vaisseau"
 vrac = false
 poids_kg = 1200.0
 
+# D1652 : le mécha de l'Excavation : ses châssis, puis ses équipements. Le nom après « mecha_ » est celui d'excavation.toml.
+# Le Polyvalent est offert avec le premier chantier. PROVISOIRE (Q-K360) : poids.
+[[objet]]
+id = "mecha_polyvalent"
+categorie = "mecha"
+vrac = false
+poids_kg = 1800.0
+
+[[objet]]
+id = "mecha_porteur"
+categorie = "mecha"
+vrac = false
+poids_kg = 2200.0
+
+[[objet]]
+id = "mecha_eclaireur"
+categorie = "mecha"
+vrac = false
+poids_kg = 1300.0
+
+[[objet]]
+id = "mecha_foreur"
+categorie = "mecha"
+vrac = false
+poids_kg = 2400.0
+
+[[objet]]
+id = "mecha_stock1"
+categorie = "mecha"
+vrac = false
+poids_kg = 140.0
+
+[[objet]]
+id = "mecha_stock2"
+categorie = "mecha"
+vrac = false
+poids_kg = 240.0
+
+[[objet]]
+id = "mecha_tir1"
+categorie = "mecha"
+vrac = false
+poids_kg = 200.0
+
+[[objet]]
+id = "mecha_tir2"
+categorie = "mecha"
+vrac = false
+poids_kg = 260.0
+
+[[objet]]
+id = "mecha_plaque1"
+categorie = "mecha"
+vrac = false
+poids_kg = 250.0
+
+[[objet]]
+id = "mecha_plaque2"
+categorie = "mecha"
+vrac = false
+poids_kg = 450.0
+
+[[objet]]
+id = "mecha_sonar"
+categorie = "mecha"
+vrac = false
+poids_kg = 60.0
+
+[[objet]]
+id = "mecha_soudeur"
+categorie = "mecha"
+vrac = false
+poids_kg = 120.0
+
+[[objet]]
+id = "mecha_phare2"
+categorie = "mecha"
+vrac = false
+poids_kg = 40.0
+
+[[objet]]
+id = "mecha_prop2"
+categorie = "mecha"
+vrac = false
+poids_kg = 160.0
+
+[[objet]]
+id = "mecha_gene2"
+categorie = "mecha"
+vrac = false
+poids_kg = 220.0
+
+[[objet]]
+id = "mecha_fore2"
+categorie = "mecha"
+vrac = false
+poids_kg = 180.0
+
 # Coques des autres classes (D573). PROVISOIRE (Q-NEF1) : poids.
 [[objet]]
 id = "maraudeur"

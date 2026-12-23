@@ -345,6 +345,8 @@ mod tests {
         "hexatag",
         "locomotive", // D951 : remplacée par le châssis et le moteur rail.
         "colis",
+        // Offert avec le premier chantier de profondeur (D1651).
+        "mecha_polyvalent",
         // Un trophée : la charge vient du contrebandier ou du Constructeur.
         "nucleaire",
     ];
@@ -364,6 +366,7 @@ mod tests {
         "kit_vehicule",
         "ligne",
         "piece",
+        "mecha",
     ];
 
     /// D1600 (Preda, 22/12 : « que tout soit possiblement créable, ce qui nécessite des recettes, des composants ») : sur

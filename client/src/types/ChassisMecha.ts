@@ -3,4 +3,4 @@
 /**
  * Un châssis de mécha : comme ceux des véhicules, il décide de ses emplacements libres et de ce qu'il refuse.
  */
-export type ChassisMecha = { id: string, prix_tx: number, libres: number, vitesse: number, forage: number, soute: number, armure: number, refuse: Array<string>, };
+export type ChassisMecha = { id: string, libres: number, vitesse: number, forage: number, soute: number, armure: number, refuse: Array<string>, };

@@ -329,6 +329,21 @@ pub enum Action {
     MonterMecha {
         equipement: u32,
         monte: bool,
+        /// D1652 : l'équipement qui lui laisse sa place.
+        #[serde(default)]
+        #[ts(optional)]
+        remplace: Option<u32>,
+    },
+    /// D1652 : monter un équipement du mécha pris à l'Entrepôt.
+    EquiperMecha {
+        objet: String,
+        #[serde(default)]
+        #[ts(optional)]
+        remplace: Option<u32>,
+    },
+    /// D1652 : passer le mécha sur un autre châssis, pris à l'Entrepôt.
+    ChangerChassis {
+        objet: String,
     },
     /// D1651 : un niveau de plus à un équipement du mécha.
     AmeliorerMecha {
@@ -4225,9 +4240,15 @@ fn appliquer(
         Action::RemonterMecha { remontee } => {
             crate::excavation::remonter(d, etat, remontee, maintenant)
         }
-        Action::MonterMecha { equipement, monte } => {
-            crate::excavation::monter(d, etat, *equipement, *monte)
+        Action::MonterMecha {
+            equipement,
+            monte,
+            remplace,
+        } => crate::excavation::monter(d, etat, *equipement, *monte, *remplace),
+        Action::EquiperMecha { objet, remplace } => {
+            crate::excavation::equiper(d, etat, objet, *remplace)
         }
+        Action::ChangerChassis { objet } => crate::excavation::changer_chassis(d, etat, objet),
         Action::AmeliorerMecha { equipement } => crate::excavation::ameliorer(d, etat, *equipement),
         Action::Changer {
             de,

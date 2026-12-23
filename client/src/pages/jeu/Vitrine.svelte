@@ -8,6 +8,7 @@
   import { agir, contenuCargo, enStock, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { effetObjet, sorteDe } from '../../lib/batiments';
   import { nombre, poids, remplir, taux } from '../../lib/format';
+  import { OBJET as MECHA, ouMonter } from '../../lib/excavation';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { flottesFormees, manquants, nomFlotte, PROPULSION, soute, souteMax, villeDe } from '../../lib/flottes';
@@ -146,6 +147,10 @@
     if (fiche(objet)?.categorie === 'combustible') {
       return ((vue.bilan.centrale.combustibles_kg_h as Record<string, number | undefined>)[objet] ?? 0) > 0;
     }
+    // D1652 : un équipement que le mécha n'a pas encore, et qui y trouve sa place.
+    const mecha = vue.etat.excavation?.mecha;
+    if (fiche(objet)?.categorie === 'mecha')
+      return !!mecha && enStock(objet) < 1 && !mecha.equipements.some((e) => `${MECHA}${e.objet}` === objet) && !!ouMonter(catalogue.excavation, mecha, objet);
     const pose = sorteDe(objet);
     if (pose?.sorte === 'robots') return vue.places.robots > vue.etat.foreuse.robots.length;
     if (pose?.sorte === 'baies' || pose?.sorte === 'personnel')

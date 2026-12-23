@@ -9,6 +9,9 @@ import textes from '../textes/fr.json';
 
 const t = textes.jeu.excavation;
 export const ROCHE = 'roche_brute';
+/** D1652 : ses châssis et ses équipements sont des objets de l'Entrepôt : « mecha_ », puis leur nom d'ici. */
+export const OBJET = 'mecha_';
+const court = (objet: string): string => objet.slice(OBJET.length);
 /** Ce qui se creuse, dans l'ordre du tableau, et sa teinte dans la mine. */
 export const MATIERES: [string, string][] = [
   [ROCHE, '#9aa8b8'],
@@ -52,6 +55,20 @@ export function phrase(c: CatalogueExcavation, objet: string, niveau: number): s
   return f.mw > 0 ? `${dit} · ${nombre(f.mw, 1)} MW` : dit;
 }
 
+/** Ce que vaut un châssis nu. Une case de mine fait deux mètres. */
+export function phraseChassis(c: CatalogueExcavation, id: string): string {
+  const x = c.chassis.find((q) => q.id === id);
+  if (!x) return '';
+  return [
+    remplir(t.chassis_dit, { libres: x.libres, soute: nombre(x.soute), forage: nombre(x.forage, 2), vitesse: Math.round(x.vitesse * 2 * 3.6) }),
+    ...(x.armure ? [remplir(t.chassis_blindage, { v: `${x.armure > 0 ? '+' : '−'}${nombre(Math.abs(x.armure))}` })] : []),
+    ...x.refuse.map((f) => remplir(t.chassis_refuse, { famille: nomFamille(f).toLowerCase() })),
+  ].join(' · ');
+}
+
+/** Ce que fait un objet « mecha_… », neuf. */
+export const phraseObjet = (c: CatalogueExcavation, objet: string): string => (fiche(c, court(objet)) ? phrase(c, court(objet), 1) : phraseChassis(c, court(objet)));
+
 /** Les dégâts du mécha à cette heure : ils se réparent avec le temps. */
 export const degats = (c: CatalogueExcavation, m: Mecha, instant: number): number =>
   Math.max(0, m.degats - (Math.max(0, instant - m.degats_le) * 100) / Math.max(1, c.reparation_s));
@@ -82,15 +99,27 @@ export function emplacements(c: CatalogueExcavation, m: Mecha): Emplacement[] {
   return [...fixes, ...Array.from({ length: n }, (_, i) => ({ cle: `libre_${i}`, famille: null, monte: libres[i] ?? null }))];
 }
 
-/** Ce que la réserve peut mettre à cet emplacement. */
-export function reserve(c: CatalogueExcavation, m: Mecha, p: Emplacement): EquipementMecha[] {
-  const refuse = c.chassis.find((x) => x.id === m.chassis)?.refuse ?? [];
-  return m.equipements.filter((e) => {
-    const f = fiche(c, e.objet)?.famille ?? '';
-    const fixe = !!c.famille.find((x) => x.id === f)?.fixe;
-    return !e.monte && (p.famille ? f === p.famille : !fixe && !refuse.includes(f));
-  });
+/** Vrai si cet équipement va à cet emplacement du mécha. */
+function convient(c: CatalogueExcavation, m: Mecha, p: Emplacement, equipement: string): boolean {
+  const f = fiche(c, equipement)?.famille;
+  if (!f) return false;
+  if (p.famille) return f === p.famille;
+  return !c.famille.find((x) => x.id === f)?.fixe && !c.chassis.find((x) => x.id === m.chassis)?.refuse.includes(f);
 }
+/** Ce que la réserve peut mettre à cet emplacement. */
+export const reserve = (c: CatalogueExcavation, m: Mecha, p: Emplacement): EquipementMecha[] => m.equipements.filter((e) => !e.monte && convient(c, m, p, e.objet));
+
+/** Ce que l'Entrepôt peut y mettre : les objets, chacun une fois. */
+export const aMonter = (c: CatalogueExcavation, m: Mecha, p: Emplacement, stock: Partial<Record<string, number>>): string[] =>
+  c.equipement.filter((e) => (stock[OBJET + e.id] ?? 0) >= 1 && convient(c, m, p, e.id)).map((e) => OBJET + e.id);
+
+/** Les châssis de l'Entrepôt, autres que le sien. */
+export const autresChassis = (c: CatalogueExcavation, m: Mecha, stock: Partial<Record<string, number>>): string[] =>
+  c.chassis.filter((x) => x.id !== m.chassis && (stock[OBJET + x.id] ?? 0) >= 1).map((x) => OBJET + x.id);
+
+/** L'emplacement où monter tout de suite un objet de l'Entrepôt : celui de sa famille, sinon le premier qui est vide. */
+export const ouMonter = (c: CatalogueExcavation, m: Mecha, objet: string): Emplacement | undefined =>
+  emplacements(c, m).find((p) => convient(c, m, p, court(objet)) && (p.famille || !p.monte));
 
 /** Ce que coûte le niveau suivant ; rien au dernier. */
 export const prixNiveau = (c: CatalogueExcavation, niveau: number): number | null =>

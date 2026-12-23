@@ -82,9 +82,6 @@ pub struct Config {
     /// cartes hébergées ailleurs, version comprise (`CARTES_ADRESSE`, par exemple `https://cartes.exemple.fr/cartes/v1`).
     /// Posée, le manifeste renvoie là-bas et le navigateur y prend les tuiles ; elle passe avant `CARTES_DOSSIER`.
     pub cartes_adresse: Option<String>,
-    /// D1651 : le dossier des modèles en 3D de la descente (`MODELES_DOSSIER` ; par défaut, `modeles` dans
-    /// `CARTES_DOSSIER`). Absent : pas de descente, les chantiers se finissent seuls.
-    pub modeles_dossier: Option<PathBuf>,
 }
 
 /// D1152 : une adresse de cartes acceptable : en https (ou http sur la machine), sans « / » final, sans guillemet ni
@@ -253,9 +250,6 @@ impl Config {
             cartes_dossier: variable("CARTES_DOSSIER").map(PathBuf::from),
             cartes_sous_dossier: variable("CARTES_SOUS_DOSSIER").unwrap_or_else(|| "k421".into()),
             cartes_adresse: variable("CARTES_ADRESSE").and_then(adresse_cartes),
-            modeles_dossier: variable("MODELES_DOSSIER")
-                .map(PathBuf::from)
-                .or_else(|| variable("CARTES_DOSSIER").map(|d| PathBuf::from(d).join("modeles"))),
         })
     }
 
@@ -290,7 +284,6 @@ impl Config {
             cartes_dossier: None,
             cartes_sous_dossier: "k421".into(),
             cartes_adresse: None,
-            modeles_dossier: None,
         }
     }
 }

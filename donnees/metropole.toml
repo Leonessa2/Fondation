@@ -563,6 +563,98 @@ objet = "bras_chargeur"
 compagnie = "bazar"
 achat = 1200.0
 
+# D1652 (Preda, 23/12) : les châssis et les équipements du mécha. La Coop Minière les vend, et rachète ceux des Workers.
+# PROVISOIRE (Q-K360) : prix.
+[[article]]
+objet = "mecha_porteur"
+compagnie = "coop_miniere"
+achat = 2000.0
+vente = 1445.0
+
+[[article]]
+objet = "mecha_eclaireur"
+compagnie = "coop_miniere"
+achat = 2000.0
+vente = 1453.0
+
+[[article]]
+objet = "mecha_foreur"
+compagnie = "coop_miniere"
+achat = 2900.0
+vente = 2068.0
+
+[[article]]
+objet = "mecha_stock1"
+compagnie = "coop_miniere"
+achat = 700.0
+vente = 489.0
+
+[[article]]
+objet = "mecha_stock2"
+compagnie = "coop_miniere"
+achat = 1750.0
+vente = 1228.0
+
+[[article]]
+objet = "mecha_tir1"
+compagnie = "coop_miniere"
+achat = 900.0
+vente = 647.0
+
+[[article]]
+objet = "mecha_tir2"
+compagnie = "coop_miniere"
+achat = 2250.0
+vente = 1576.0
+
+[[article]]
+objet = "mecha_plaque1"
+compagnie = "coop_miniere"
+achat = 650.0
+vente = 455.0
+
+[[article]]
+objet = "mecha_plaque2"
+compagnie = "coop_miniere"
+achat = 1500.0
+vente = 1065.0
+
+[[article]]
+objet = "mecha_sonar"
+compagnie = "coop_miniere"
+achat = 1000.0
+vente = 715.0
+
+[[article]]
+objet = "mecha_soudeur"
+compagnie = "coop_miniere"
+achat = 1600.0
+vente = 1144.0
+
+[[article]]
+objet = "mecha_phare2"
+compagnie = "coop_miniere"
+achat = 1150.0
+vente = 812.0
+
+[[article]]
+objet = "mecha_prop2"
+compagnie = "coop_miniere"
+achat = 1400.0
+vente = 987.0
+
+[[article]]
+objet = "mecha_gene2"
+compagnie = "coop_miniere"
+achat = 1800.0
+vente = 1272.0
+
+[[article]]
+objet = "mecha_fore2"
+compagnie = "coop_miniere"
+achat = 1800.0
+vente = 1258.0
+
 # AstroCasse vend des coques de vaisseaux de toutes les classes, sans équipement (D573).
 # PROVISOIRE (Q-NEF2) : prix. Pas de rachat.
 [[article]]

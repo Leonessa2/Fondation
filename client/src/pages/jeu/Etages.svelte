@@ -3,7 +3,7 @@
   // Preda (23/12) : ni image animée ni 3D dans la page, aucun étage injouable affiché, aucun bouton vers une boutique.
   import type { ComponentProps } from 'svelte';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
-  import { bilan, degats, emplacements, MATIERES, nomChassis, nomFamille, nomMecha, phrase, prixNiveau, reserve, ROCHE } from '../../lib/excavation';
+  import { aMonter, autresChassis, bilan, degats, emplacements, MATIERES, nomChassis, nomFamille, nomMecha, phrase, phraseChassis, phraseObjet, prixNiveau, reserve, ROCHE } from '../../lib/excavation';
   import { nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { monnaie } from '../../lib/monnaie.svelte';
@@ -18,6 +18,7 @@
   const t = textes.jeu.excavation;
   const c = jeu.catalogue!.excavation;
   const TRACES: Record<string, string> = {
+    chassis: 'M8 4h8v7H8z M10 7h4 M8 6H5v7 M16 6h3v7 M10 11l-2 5v4H6 M14 11l2 5v4h2',
     navigation: 'M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z M12 9a3 3 0 100 6 3 3 0 000-6z',
     generateur: 'M13 2L4 14h7l-1 8 9-12h-7z',
     propulseur: 'M12 2c4 3 5 8 4 13H8C7 10 8 5 12 2z M10 18v4 M14 18v4',
@@ -164,6 +165,10 @@
       <div><dt>{t.arme}</dt><dd>{b.coups > 0 ? remplir(t.coups, { n: nombre(tire) }) : t.arme_foreuse}</dd></div>
     </dl>
     <div class="places">
+      <button class="place" aria-pressed={choisi === 'chassis'} onclick={() => (choisi = choisi === 'chassis' ? null : 'chassis')}>
+        <Icone trace={TRACES.chassis} taille={20} />
+        <span><b>{nomChassis(mecha.chassis)}</b><small>{t.le_chassis}</small></span>
+      </button>
       {#each places as p (p.cle)}
         {@const famille = p.famille ?? (p.monte ? (c.equipement.find((e) => e.id === p.monte!.objet)?.famille ?? '') : '')}
         <button class="place" class:vide={!p.monte} aria-pressed={choisi === p.cle} onclick={() => (choisi = choisi === p.cle ? null : p.cle)}>
@@ -173,8 +178,27 @@
         </button>
       {/each}
     </div>
-    {#if place}
+    {#if choisi === 'chassis'}
+      {@const autres = autresChassis(c, mecha, vue.etat.entrepot)}
+      <div class="fiche">
+        <p><b>{nomChassis(mecha.chassis)}</b> <span>{phraseChassis(c, mecha.chassis)}</span></p>
+        {#if autres.length > 0}
+          <h4>{t.entrepot}</h4>
+          <div class="gestes">
+            {#each autres as o (o)}
+              <button class="objet" disabled={jeu.occupe} title={t.changer_chassis} onclick={() => void agir({ type: 'changer_chassis', objet: o }, remplir(t.change_chassis, { nom: nomObjet(o) }))}>
+                <b>{nomObjet(o)}</b><span>{phraseObjet(c, o)}</span>
+              </button>
+            {/each}
+          </div>
+        {:else}
+          <p class="note">{t.chassis_vide}</p>
+        {/if}
+      </div>
+    {:else if place}
       {@const m = place.monte}
+      {@const remplace = m && !place.famille ? { remplace: m.id } : {}}
+      {@const stock = aMonter(c, mecha, place, vue.etat.entrepot)}
       {@const prix = m ? prixNiveau(c, m.niveau) : null}
       {@const dispo = reserve(c, mecha, place)}
       <div class="fiche">
@@ -199,17 +223,23 @@
               <button
                 class="objet"
                 disabled={jeu.occupe}
-                onclick={async () => {
-                  // Un emplacement au choix déjà pris : l'ancien retourne d'abord en réserve.
-                  if (m && !place.famille && !(await agir({ type: 'monter_mecha', equipement: m.id, monte: false }))) return;
-                  await agir({ type: 'monter_mecha', equipement: e.id, monte: true }, remplir(t.monte, { nom: nomMecha(e.objet) }));
-                }}
+                onclick={() => void agir({ type: 'monter_mecha', equipement: e.id, monte: true, ...remplace }, remplir(t.monte, { nom: nomMecha(e.objet) }))}
               >
                 <b>{nomMecha(e.objet)}</b><em>{remplir(t.niveau, { n: e.niveau })}</em><span>{phrase(c, e.objet, e.niveau)}</span>
               </button>
             {/each}
           </div>
-        {:else if !m}
+        {/if}
+        {#if stock.length > 0}
+          <h4>{t.entrepot}</h4>
+          <div class="gestes">
+            {#each stock as o (o)}
+              <button class="objet" disabled={jeu.occupe} onclick={() => void agir({ type: 'equiper_mecha', objet: o, ...remplace }, remplir(t.monte, { nom: nomObjet(o) }))}>
+                <b>{nomObjet(o)}</b><em>{remplir(t.niveau, { n: 1 })}</em><span>{phraseObjet(c, o)}</span>
+              </button>
+            {/each}
+          </div>
+        {:else if !m && dispo.length === 0}
           <p class="note">{t.reserve_vide}</p>
         {/if}
       </div>

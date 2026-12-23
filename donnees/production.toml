@@ -1155,6 +1155,155 @@ ligue = "worker"
 entrees = [{ objet = "helice", quantite = 4.0 }, { objet = "moteur_elec", quantite = 3.0 }, { objet = "plaque", quantite = 2.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "titane", quantite = 10.0 }]
 
 
+# Mécha (D1652). PROVISOIRE (Q-K360) : recettes et durées.
+[[constructeur.recette]]
+id = "mecha_porteur"
+rayon = "mecha"
+sortie = "mecha_porteur"
+quantite = 1.0
+duree = 7.0
+niveau = 6
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 5.0 }, { objet = "plaque", quantite = 3.0 }, { objet = "composite", quantite = 10.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "faisceau", quantite = 2.0 }, { objet = "fixation", quantite = 4.0 }]
+
+[[constructeur.recette]]
+id = "mecha_eclaireur"
+rayon = "mecha"
+sortie = "mecha_eclaireur"
+quantite = 1.0
+duree = 8.0
+niveau = 6
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 3.0 }, { objet = "plaque", quantite = 2.0 }, { objet = "composite", quantite = 8.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "faisceau", quantite = 3.0 }, { objet = "capteur", quantite = 2.0 }, { objet = "titane", quantite = 40.0 }, { objet = "fixation", quantite = 3.0 }]
+
+[[constructeur.recette]]
+id = "mecha_foreur"
+rayon = "mecha"
+sortie = "mecha_foreur"
+quantite = 1.0
+duree = 10.0
+niveau = 8
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 5.0 }, { objet = "plaque", quantite = 2.0 }, { objet = "plaque_blindee", quantite = 3.0 }, { objet = "composite", quantite = 8.0 }, { objet = "moteur_elec", quantite = 5.0 }, { objet = "engrenage", quantite = 2.0 }, { objet = "faisceau", quantite = 2.0 }, { objet = "fixation", quantite = 5.0 }]
+
+[[constructeur.recette]]
+id = "mecha_stock1"
+rayon = "mecha"
+sortie = "mecha_stock1"
+quantite = 1.0
+duree = 3.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "poutre", quantite = 2.0 }, { objet = "composite", quantite = 4.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "mecha_stock2"
+rayon = "mecha"
+sortie = "mecha_stock2"
+quantite = 1.0
+duree = 6.0
+niveau = 5
+ligue = "worker"
+entrees = [{ objet = "mecha_stock1", quantite = 1.0 }, { objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 3.0 }, { objet = "engrenage", quantite = 4.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "mecha_tir1"
+rayon = "mecha"
+sortie = "mecha_tir1"
+quantite = 1.0
+duree = 3.0
+ligue = "worker"
+entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "composite", quantite = 2.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "mecha_tir2"
+rayon = "mecha"
+sortie = "mecha_tir2"
+quantite = 1.0
+duree = 8.0
+niveau = 8
+ligue = "worker"
+entrees = [{ objet = "mecha_tir1", quantite = 1.0 }, { objet = "rouleau_b", quantite = 3.0 }, { objet = "cellule_energie", quantite = 2.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "faisceau", quantite = 2.0 }, { objet = "lithium", quantite = 15.0 }]
+
+[[constructeur.recette]]
+id = "mecha_plaque1"
+rayon = "mecha"
+sortie = "mecha_plaque1"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque_blindee", quantite = 2.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "mecha_plaque2"
+rayon = "mecha"
+sortie = "mecha_plaque2"
+quantite = 1.0
+duree = 5.0
+niveau = 5
+ligue = "worker"
+entrees = [{ objet = "mecha_plaque1", quantite = 1.0 }, { objet = "plaque_blindee", quantite = 2.0 }, { objet = "titane", quantite = 30.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "mecha_sonar"
+rayon = "mecha"
+sortie = "mecha_sonar"
+quantite = 1.0
+duree = 4.0
+niveau = 3
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "capteur", quantite = 4.0 }, { objet = "circuit", quantite = 3.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "faisceau", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "mecha_soudeur"
+rayon = "mecha"
+sortie = "mecha_soudeur"
+quantite = 1.0
+duree = 6.0
+niveau = 5
+ligue = "worker"
+entrees = [{ objet = "machine_bras", quantite = 2.0 }, { objet = "rouleau_b", quantite = 1.0 }, { objet = "cable_r", quantite = 4.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "faisceau", quantite = 2.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "mecha_phare2"
+rayon = "mecha"
+sortie = "mecha_phare2"
+quantite = 1.0
+duree = 4.0
+niveau = 5
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "composite", quantite = 2.0 }, { objet = "capteur", quantite = 3.0 }, { objet = "circuit", quantite = 3.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "faisceau", quantite = 2.0 }, { objet = "lithium", quantite = 10.0 }]
+
+[[constructeur.recette]]
+id = "mecha_prop2"
+rayon = "mecha"
+sortie = "mecha_prop2"
+quantite = 1.0
+duree = 5.0
+niveau = 5
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "helice", quantite = 3.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }, { objet = "faisceau", quantite = 2.0 }, { objet = "titane", quantite = 30.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "mecha_gene2"
+rayon = "mecha"
+sortie = "mecha_gene2"
+quantite = 1.0
+duree = 6.0
+niveau = 5
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "rouleau_b", quantite = 3.0 }, { objet = "cable_r", quantite = 4.0 }, { objet = "cellule_energie", quantite = 3.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "lithium", quantite = 20.0 }, { objet = "fixation", quantite = 3.0 }]
+
+[[constructeur.recette]]
+id = "mecha_fore2"
+rayon = "mecha"
+sortie = "mecha_fore2"
+quantite = 1.0
+duree = 6.0
+niveau = 5
+ligue = "worker"
+entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "engrenage", quantite = 4.0 }, { objet = "moteur_elec", quantite = 3.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "titane", quantite = 40.0 }, { objet = "diamants", quantite = 4.0 }, { objet = "fixation", quantite = 3.0 }]
+
+
 # Châssis
 [[constructeur.recette]]
 id = "buggy"

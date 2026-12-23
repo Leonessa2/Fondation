@@ -5,7 +5,6 @@ import { Effets } from './effets.js';
 import { Rendu3D, QUALITES } from './rendu3d.js';
 import { Sons } from './sons.js';
 import { Affichage } from './affichage.js';
-import { SYNTY } from './synty.js';
 import { ETAGES, EQUIPEMENTS, CHASSIS, FAMILLES, MINERAIS, VIDE, RIEN, AXE, SOL, L } from './regles.js';
 
 const lien = window.parent.__excavation;
@@ -148,7 +147,7 @@ addEventListener('pagehide', garder);
 
 /** L'image d'abord, puis le serveur, puis la descente. La première fois de la visite, on plonge depuis la colonie. */
 async function ouvrir() {
-  requestAnimationFrame(tic); if (SYNTY.absent) return impossible('Les modèles du mécha ne sont pas sur ce serveur'); const n = depart(); if (n < 0) return impossible('La descente demande une carte graphique');
+  requestAnimationFrame(tic); const n = depart(); if (n < 0) return impossible('La descente demande une carte graphique');
   qualite = MARCHES[(marche = n)][0]; await affichage(qualite); if (sans || ferme) return; const { ok, texte } = await lien.descendre(); if (!ok) return impossible(texte); if (ferme) return;
   coups0 = m.munitions; if (!m.prendre()) return impossible('Le mécha demande plus d’énergie que son générateur n’en donne'); let vue = false; try { vue = !!sessionStorage.getItem('fondation-descente-vue'); sessionStorage.setItem('fondation-descente-vue', '1'); } catch { /* sans mémoire */ } if (!vue && !LENT) m.temps = -PLONGEE;
 }

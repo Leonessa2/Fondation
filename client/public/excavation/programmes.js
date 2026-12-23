@@ -6,7 +6,7 @@ precision highp float;precision highp int;precision highp sampler2D;
 invariant gl_Position;
 `;
 export const F = `#version 300 es
-precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;precision highp sampler2DArray;
+precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;
 `;
 export const COMMUN = `
 uniform vec3 uOeil,uCle;uniform float uTps;uniform int uNP;uniform sampler2D uBruit,uLux,uLuxD;uniform vec4 uLuxR;uniform sampler2DShadow uOmbre;uniform mat4 uOmbreM;uniform vec4 uLum[8];uniform vec3 uLumC[8];
@@ -178,5 +178,3 @@ export const COUPE_F = F + COMMUN + DEPLIE + `in vec2 vU;uniform sampler2D uImg,
 void main(){if(vU.y>1.)discard;if(uPart<1.&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>=uPart)discard;vec2 P=mix(uC4.xy,uC4.zw,vU),cs=vec2(P.x+23.,3.-P.y),k=cs-.5,i=floor(k),f=smoothstep(.12,.88,k-i);float pl=texture(uPleinT,(i+f+.5)/uGrille).r;if(pl<.5)discard;vec3 c=deplie(texture(uImg,vU).rgb);c+=min(c*3.,vec3(.5))*lux(P)*1.1;c*=mix(.34,1.,smoothstep(.5,.93,pl));
   if(uPlan>0.){ivec2 kp=ivec2(floor(cs)),G=textureSize(uCase2,0);int m=kp.x<0||kp.y<0||kp.x>=G.x||kp.y>=G.y?0:int(texelFetch(uCase2,kp,0).a*255.+.5);if(m>=128){vec2 q=fract(cs);float e=9.;if((m&1)>0)e=min(e,q.x);if((m&2)>0)e=min(e,1.-q.x);if((m&4)>0)e=min(e,q.y);if((m&8)>0)e=min(e,1.-q.y);float px=fwidth(cs.x);c=mix(c,c*vec3(.80,.92,1.06),uPlan*.35)+uPlan*vec3(.10,.60,1.)*(.90*smoothstep(px*2.2,px*.9,e)*step(.18,fract(q.x+q.y))+.05*smoothstep(.9,.0,e));}}
   o=vec4(c,1.);}`;
-/** Range une planche grise (pentes, lueur) dans une couche. */
-export const RANGE_F = F + `in vec2 vU;uniform sampler2D uC;out vec4 o;void main(){vec2 u=vU*.5;o=vec4(texture(uC,u).r,texture(uC,u+vec2(.5,0.)).r,texture(uC,u+vec2(0.,.5)).r,texture(uC,u+.5).r);}`;
