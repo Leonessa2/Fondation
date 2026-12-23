@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1713.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1714.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -230,3 +230,29 @@ Rien de mesurable : ancien et nouveau programme du sol peints tour à tour dans 
 **Reste** : en qualité 4, l'image garde de gros carrés sur les engins (non choisi par Preda pour l'instant). À la métropole, 3 relevés sur 2 441 montrent un grouillant contre un mur.
 
 **État** : envoyé sur le site de test le 23/12 avec D1711 et l'accord de Preda (« Envoie sur le test », pour ces deux décisions seulement). Rien en production. Aspect à valider par Preda.
+
+## D1713 — Replay 3D : la mise en scène (23/12/2026)
+
+**Demande de Preda** : « fait d'abord la mise en scene puis on fera l'image nette ». L'idée proposée : mieux raconter l'attaque (l'arrivée, le moment où le bouclier cède, une vraie image de fin) et corriger les rares plans presque vides.
+
+### Ce qui change à l'écran
+- **L'arrivée** : le film s'ouvre sur les assaillants, de face, qui marchent vers la caméra ; puis leur but par-dessus leur épaule. Dans un duel, les deux camps se répondent, l'un puis l'autre. Avant, les trois premiers plans montraient presque la même vue lointaine.
+- **Le bouclier cède** : le combat est déjà calculé, le film sait donc quand cela arrive. Il montre l'assaut juste avant, coupe à l'instant de la rupture sur un cadre fait pour elle, du côté de ceux qui frappent, puis la ruée.
+- **La chute** : un plan de l'assaut juste avant, puis l'ouvrage qui s'effondre.
+- **La fin** : les vainqueurs devant la ruine ; si l'ouvrage a tenu, il est debout derrière ce qui reste de l'assaut ; dans un duel, le camp qui l'emporte ; pour un train abattu, son épave. Avant, le même cadre lointain restait immobile.
+- **Entre les deux** : un nouveau cadre dans le dos de ceux qui frappent ; moins de vues entières de l'ouvrage à la suite ; plus de rafales de coupes d'une seconde (jusqu'à neuf de suite pendant un raid) ; un plan caché par la fumée, par une butte ou par l'eau n'est plus choisi.
+- **Le résultat** s'affiche 3 secondes après le début de la dernière image. « Passer » y mène plus vite, sans ralenti.
+
+La caméra reste posée, jamais au ras du sol. Pendant l'arrivée, l'assaut avant la rupture et la dernière image, l'image avance de 4 à 6 % : c'est l'image déjà peinte qui est agrandie, rien n'est redessiné. Rien de tel dans les qualités 3 et 4.
+
+### Comment c'est fait
+- `montage()` (`cinema.js`) pose d'abord les instants qui comptent (fin, chute ou brèche, rupture, arrivée), puis `grille()` remplit les vides. `realise()` choisit le meilleur cadre dans la liste de chaque instant.
+- Cadres ajoutés : `face`, `assaut`, `rupture`, `conquete`, `depouille`, `epave`. `fumees()` mesure la part de l'image cachée par la fumée.
+- La silhouette des toits d'une colonie se calcule au chargement : l'arrêt le plus long à une coupe passe de 257 à 90 ms (PC de travail, trois scènes, deux mesures).
+- Nouvel outil : `outils/modeles3d/film.mjs`, une image par plan, dans l'ordre du film.
+
+**Contrôles** : 18 scènes vues plan par plan ; 13 combats au hasard, 549 vues : 0 plan vide (3 avant) ; 13 autres combats, 529 vues : 1 ; décor gardé en mémoire : 2,7 % de pixels différents au pire (la lueur de la Couvée, qui bat) ; au plus 0,1 % des relevés contre un mur (métropole, inchangé) ; 30 programmes sur 30. Vu en format large, 4:3, téléphone debout et couché.
+
+**Reste** : dans un combat où il ne reste presque personne, un plan peut encore finir vide (1 sur 529).
+
+**État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
