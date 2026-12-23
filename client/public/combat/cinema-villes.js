@@ -150,9 +150,10 @@ export function rocher(g) {
   const V = [[-1, a, 0], [1, a, 0], [-1, -a, 0], [1, -a, 0], [0, -1, a], [0, 1, a], [0, -1, -a], [0, 1, -a], [a, 0, -1], [a, 0, 1], [-a, 0, -1], [-a, 0, 1]].map(nrm);
   const F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]
     .map((f) => f.map((i) => V[i])).flatMap(([A, B, C]) => { const x = nrm(add(A, B)), y = nrm(add(B, C)), z = nrm(add(C, A)); return [[A, x, z], [B, y, x], [C, z, y], [x, y, z]]; }).flatMap(([A, B, C]) => { const x = nrm(add(A, B)), y = nrm(add(B, C)), z = nrm(add(C, A)); return [[A, x, z], [B, y, x], [C, z, y], [x, y, z]]; });
-  const plans = Array.from({ length: 26 }, () => [nrm([r() - .5, r() - .35, r() - .5]), .62 + r() * .34]), e = [1, .55 + r() * .4, .7 + r() * .3];
+  // D1711 : des blocs cassés, pas des galets : quelques grands plans francs, un lit de strates penché, puis de petits éclats
+  const lit = nrm([(r() - .5) * .5, 1, (r() - .5) * .5]), plans = [[lit, .40 + r() * .22], ...Array.from({ length: 9 }, (_, i) => { const a = i * .698 + r() * .5; return [nrm([Math.cos(a), (r() - .35) * .55, Math.sin(a)]), .58 + r() * .30]; }), ...Array.from({ length: 11 }, () => [nrm([r() - .5, r() - .20, r() - .5]), .66 + r() * .26])], e = [1, .70 + r() * .35, .7 + r() * .3];
   const f = (p) => { let k = 1; for (const [q, d] of plans) { const c = dot(p, q); if (c > 1e-3) k = Math.min(k, d / c); } return [p[0] * k * e[0], p[1] * k * e[1], p[2] * k * e[2]]; };
-  F.forEach((t) => m.face(t.map(f), 16));
+  (rocher.haut ||= {})[g] = f([0, 1, 0])[1]; F.forEach((t) => m.face(t.map(f), 16));
   return m.fini();
 }
 

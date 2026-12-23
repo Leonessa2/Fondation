@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1704.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1713.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -183,3 +183,50 @@ La suie noircissait un ouvrage presque d’un bloc et on ne voyait plus son arch
 **Ancien replay** (repli sans 3D : `replay.html`, `replay.js` et ses images, 11,6 Mo sur le serveur) : gardé. Il n'est téléchargé que par les appareils sans 3D.
 
 **État** : envoyé sur le site de test le 23/12 avec l'accord de Preda (« Envoie sur le test », pour D1710 seulement). Rien en production. Aspect à valider par Preda, et chargement à essayer sur un vrai petit PC et un vrai téléphone.
+
+## D1711 — Replay 3D : la terre garde la bataille (23/12/2026)
+
+**Demande de Preda** : « Sol de la bataille », en réponse à la suite proposée (cratères, traces, débris et reliefs autour des combats, sans réalourdir le replay).
+
+### Ce qui change à l'écran
+- **De vrais cratères** : chaque impact creuse le sol, avec son bourrelet, sa terre retournée en gerbes, sa suie dans le creux, son ombre et quelques braises brèves. Ils restent jusqu'à la fin du combat. Avant, seules les 24 dernières brûlures se voyaient, à plat.
+- **Tout suit le relief** : engins, créatures, épaves et débris. Un engin enjambe un petit trou et ne pique pas du nez dans un grand (pente adoucie au-delà d'environ 22°). Plusieurs impacts au même endroit élargissent le trou sans jamais le percer.
+- **Ce qui reste au sol** : pierres sorties de terre et débris (220 au plus, 90 en qualités 3 et 4 ; le plus ancien cède sa place). L'herbe brûle au bord des trous et disparaît dedans.
+- **Un lieu déjà vécu** : vieux cratères comblés, ornières vers la porte ou à travers le champ, dalles de roche affleurantes, rochers cassés en blocs, cailloux par traînées au lieu d'un semis régulier.
+- Corrigé au passage : des taches à bord droit dans le motif du sol (défaut antérieur) et l'anneau de choc à facettes dures.
+- **Exceptions voulues** : pas de trou sous une structure, sur le mucus, dans l'eau ni sous la voie du train.
+
+### Comment
+- `cinema-terrain.js` (nouveau) : une seule image (1344 × 840, 768 × 480 en qualités 3 et 4) où chaque impact est ajouté une fois ; le sol la lit en un point. Le même profil existe en calcul (`Crateres.h`) : **les deux doivent rester identiques**.
+- Les pierres des cratères ont leur propre tirage au sort : le sol ne change pas le déroulement tiré au sort du combat.
+
+### Ce que cela coûte (mêmes vues, avant puis après)
+- **Carte graphique** : 4,3 puis 4,4 ms sur la colonie, 9,2 puis 9,4 ms sur les chars. **Calcul** : 2,6 puis 3,3 ms sur la colonie, 7,1 ms des deux côtés sur les chars.
+- **Téléchargement inchangé** : 4,7 Mo en qualité 0, 1,5 Mo en qualité 4 (raid). **Mémoire vidéo** : environ 3 Mo de plus en qualité 4.
+- **Première image du petit PC simulé** (raid, qualité 4) : 7,9 puis 7,8 s, mesurées l'une après l'autre.
+
+**Contrôles** : 13 combats au hasard, 549 vues : 3 plans vides, autant qu'avant sur les mêmes combats ; 15 scènes, au plus 0,2 % des relevés contre un mur (3 sur 1 219, un char de l'arsenal, 0,8 m ; 0 avant) ; décor gardé en mémoire : 1,77 % de pixels différents au pire ; 27 modèles valides ; vérification du client sans erreur et construction réussie dans une copie à part. Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390, dans les qualités 0 à 4 et sur les quatre lieux.
+
+**Reste** : un sol très battu devant une colonie garde de larges taches sombres ; en qualité 4, les reliefs se lisent moins (repris dans D1712).
+
+**État** : envoyé sur le site de test le 23/12 avec D1712. Rien en production. Aspect à valider par Preda.
+
+## D1712 — Replay 3D : retouches du sol de la bataille (23/12/2026)
+
+**Demande de Preda** : « À retoucher d'abord », avant tout envoi de D1711, sans préciser quoi. Claude a repris les trois défauts signalés en livrant D1711, puis deux autres vus en contrôlant.
+
+### Ce qui change à l'écran
+- **Taches sombres autour des colonies** : le noir ne reste qu'au fond des trous ; autour, la terre est brunie et garde son grain. Les brûlures sont un peu moins larges, leurs bords plus naturels.
+- **Creux en qualité basse (3 et 4)** : ombre du fond, pente et bord clair renforcés, dans ces deux qualités seulement.
+- **Char contre un mur à l'arsenal** : c'était l'arrière du char qui recule. La place derrière et devant compte maintenant ; 0 relevé sur 1 219 (3 avant).
+- **Grand carré sombre au milieu du champ** : défaut ancien du motif du sol, nul au point zéro.
+- **Petit rectangle sous les débris retombés** : ils laissaient une marque de chenille ; c'est maintenant une empreinte ronde à bord fondu.
+
+### Ce que cela coûte
+Rien de mesurable : ancien et nouveau programme du sol peints tour à tour dans la même page, 12 vues, sol repeint à chaque image. Colonie en qualité 0 : 7,0 à 9,2 ms contre 7,3 à 9,3 avant. Chars en qualité 4 : 7,3 à 8,0 ms contre 7,2 à 8,0.
+
+**Contrôles** : 13 combats au hasard, 549 vues, 3 plans vides (inchangé) ; au plus 0,1 % des relevés contre un mur ; décor gardé en mémoire : 1,81 % de pixels différents au pire ; 30 programmes sur 30 ; construction réussie dans une copie à part. Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390, dans les qualités 0 à 4.
+
+**Reste** : en qualité 4, l'image garde de gros carrés sur les engins (non choisi par Preda pour l'instant). À la métropole, 3 relevés sur 2 441 montrent un grouillant contre un mur.
+
+**État** : envoyé sur le site de test le 23/12 avec D1711 et l'accord de Preda (« Envoie sur le test », pour ces deux décisions seulement). Rien en production. Aspect à valider par Preda.
