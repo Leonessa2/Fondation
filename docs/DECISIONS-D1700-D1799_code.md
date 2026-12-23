@@ -465,4 +465,4 @@ Mines, raffineries, usines, résidences : aucune, tout passe. L'Arsenal et le Re
 - **Matières** (`cinema-programmes.js`) : ombre cuite dans les creux, arêtes usées, crasse dans les joints, boue en bas, vernis sur la peinture ; lampes en diodes.
 - **Petits appareils** : version légère à part. Le Marine y passe de 14 200 à 10 700 triangles, plus léger qu'avant ; de loin, 4 100 à 4 500 partout.
 - **Coût** : de près, sur un bon PC, Marine 27 000 triangles (avant 14 200), Char 23 700 (19 700), Fox 26 400 (17 000), Ravageur 36 400 (26 600). Aucun fichier de plus à télécharger : ces modèles sont fabriqués par le code.
-- **Reste à faire** : essai sur un vrai petit PC et un vrai téléphone ; aspect à valider par Preda.
+- **Aspect validé par Preda le 23/12** (« j'ai vue tes rendue et c'est super »). Reste à faire : essai sur un vrai petit PC et un vrai téléphone.
