@@ -418,4 +418,4 @@ Mines, raffineries, usines, résidences : aucune, tout passe. L'Arsenal et le Re
 
 **Reste** : essai sur un vrai petit PC et un vrai téléphone ; construction complète du client à refaire avant un envoi.
 
-**État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
+**État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect du bastion et du bouclier validé par Preda le 23/12 (« Ça me va ») ; le reste (six attaques, barrage, incendies) montré en images le même jour, sans remarque.
