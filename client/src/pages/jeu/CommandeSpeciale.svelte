@@ -30,8 +30,11 @@
     if (!s) return { ok: false, texte: '' };
     const { client } = s;
     const avant = vue.etat.tx;
+    const buts = vue.etat.carnet.length;
     const r = await agirPour({ type: 'rendre_speciale', commande: s.ouverte.id, prototype });
-    if (r.ok) annoncer({ genre: 'succes', texte: remplir(t.rendu, { client, gain: nombre(Math.max(0, (jeu.vue?.etat.tx ?? avant) - avant)) }) });
+    // L'aide de la Capitale pour un but du carnet atteint au même moment a sa propre annonce (D1362).
+    const aide = c.carnet.but.filter((b) => jeu.vue?.etat.carnet.slice(buts).includes(b.id)).reduce((n, b) => n + b.tx, 0);
+    if (r.ok) annoncer({ genre: 'succes', texte: remplir(t.rendu, { client, gain: nombre(Math.max(0, (jeu.vue?.etat.tx ?? avant) - avant - aide)) }) });
     return r;
   }
   const fermer = () => (ouverte = false);
