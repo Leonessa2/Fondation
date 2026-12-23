@@ -27,7 +27,7 @@ void main(){vec2 u=gl_FragCoord.xy/uT;vec2 z=vec2(fb(u,3.,4),fb(u+.37,3.,4))-.5;
   else if(uK<4.5){vec2 q=u+z*.12;vec3 c=ce(q*6.,6.),d=ce(q*17.+3.,17.);float s=fb(q,4.,6),st=fract(s*5.+c.z);a=.58*cr(q,4.,6)+.18*c.z+.10*d.z+.08*smoothstep(0.,.05,c.y)+.06*smoothstep(0.,.10,d.y)+.10*st+.10*fb(u,48.,4);b=1.-smoothstep(.0,.06,c.y)*(.5+.5*smoothstep(.0,.08,d.y));}
   else if(uK<5.5){float s=sil(u,24.,.10)+.6*sil(u+.23,60.,.16);a=.5+.060*fb(u,6.,4)+.025*fb(u,120.,2)-.030*s;b=clamp(.75*smoothstep(.42,.74,fb(u+z*.12,5.,6))+.6*s,0.,1.);}
   else if(uK<6.5){vec3 c=ce(u*52.,52.),d=ce(u*9.+z*3.,9.);float fe=smoothstep(.018,.0,d.y)*smoothstep(.48,.62,fb(u+.6,5.,3));a=.5+.14*fb(u,6.,6)+.07*fb(u,80.,3)-.20*smoothstep(.20,.06,c.x)*step(.66,c.z)-.26*fe;b=clamp(smoothstep(.40,.72,fb(u*vec2(1.,1.)+z*.16,4.,6))*.8+fe,0.,1.);}
-  else{vec2 g=ca(u*20.+z,20.,.62),g2=ca(u*47.,47.,.75);float m=max(g.x*1.05,g2.x*.52);a=.8*m+.12*fb(u,60.,4)+.10*fb(u,7.,3);b=g.x*1.05>g2.x*.52?g.y*1.6:g2.y;b=clamp(b,0.,1.);}
+  else{/* D1711 : des pierres éparses de trois tailles ; toutes serrées et pareilles, on croyait voir un pavage */ vec2 g=ca(u*17.+z*1.6,17.,.30),g2=ca(u*41.+z,41.,.46),g3=ca(u*97.,97.,.55);float m=max(g.x*1.05,max(g2.x*.58,g3.x*.27));a=.8*m+.13*fb(u,60.,4)+.12*fb(u,7.,3);b=g.x*1.05>max(g2.x*.58,g3.x*.27)?g.y*3.2:g2.x*.58>g3.x*.27?g2.y*2.1:g3.y*1.7;b=clamp(b,0.,1.);}
   o=vec4(a,b,0.,1.);}`;
 /** Pentes, par différences ; amplitude propre à chaque couche. */
 export const PENTES = TETE + `out vec4 o;uniform sampler2D uC;uniform float uA,uT;void main(){ivec2 p=ivec2(gl_FragCoord.xy);int m=int(uT)-1;
