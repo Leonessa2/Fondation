@@ -23,6 +23,7 @@ import type { EtatIncidents } from "./EtatIncidents";
 import type { EtatRaffinerie } from "./EtatRaffinerie";
 import type { EtatRecette } from "./EtatRecette";
 import type { EtatRecycleur } from "./EtatRecycleur";
+import type { EtatToxine } from "./EtatToxine";
 import type { FaitsArmes } from "./FaitsArmes";
 import type { Flotte } from "./Flotte";
 import type { Gardes } from "./Gardes";
@@ -198,9 +199,9 @@ etoiles_ligue: number,
  */
 incidents: EtatIncidents, 
 /**
- * D1545 : les nids réveillés par l'Appeau, leur horde passée (les missions du front).
+ * D1588 : la quête de la toxine : le nid visé, la dose versée.
  */
-nids_reveilles: number, 
+toxine: EtatToxine, 
 /**
  * D1320 (lot L1) : les hordes jouées contre la base, pas encore rendues à leur couvée par le serveur : (couvée, heure
  * du combat, unités parties, unités encore debout).
@@ -565,11 +566,11 @@ carnet: Array<string>,
  */
 choix: { [key in string]: string }, 
 /**
- * D1362 : la première horde du jeu libre a été lancée.
+ * D1362, D1588 : l'Essaim connaît la base : ses hordes peuvent venir (la prise en main finie).
  */
 premiere_horde: boolean, 
 /**
- * D1368 : l'arrivée de cette première horde : les suivantes partent plus petites et montent.
+ * D1368, D1588 : depuis quand : les hordes partent plus petites et montent.
  */
 premiere_horde_le: number | null, 
 /**

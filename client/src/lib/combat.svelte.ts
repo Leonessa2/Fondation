@@ -144,8 +144,8 @@ export function vagueReperee(vue: VueBase): Vague | null {
   const v = vue.etat.vague;
   if (!v) return null;
   const reste = v.arrivee - vue.maintenant;
-  // D1545 : le nid qu'il a réveillé lui-même, il sait quand sa horde arrive.
-  return reste > 0 && (v.appeau !== undefined || reste <= jeu.catalogue!.flottes.combat.defense.annonce_s) ? v : null;
+  // D1588 : le nid qu'il a réveillé lui-même, il sait quand sa horde arrive.
+  return reste > 0 && (v.toxine !== undefined || reste <= jeu.catalogue!.flottes.combat.defense.annonce_s) ? v : null;
 }
 
 /** Le Superviseur le plus proche d'une ruche : c'est lui qui repère sa vague (D605, D607). */
@@ -510,11 +510,8 @@ function ligueDeLaBase(vue: VueBase, autre?: string): string {
 export function donneesDefense(vue: VueBase, combat: Combat, defense: Defense): DonneesReplay & { base: boolean; position: unknown } {
   const t = textes.jeu.combat.vague;
   const pct = nombre(defense.degats_pct, 1);
-  // D1366 : la prime des préparatifs, versée à l'instant de la première horde.
-  const prime = vue.etat.journal.find((m) => m.instant === combat.instant && m.quoi.type === 'aide_developpement' && m.quoi.but === 'preparatifs')?.quoi;
-  const paie = prime?.type === 'aide_developpement' ? ` ${remplir(t.prime, { tx: nombre(prime.tx) })}` : '';
   const issue = defense.repoussee
-    ? { k: t.repoussee_k, h: t.repoussee_h, txt: remplir(t.repoussee, { pct }) + paie }
+    ? { k: t.repoussee_k, h: t.repoussee_h, txt: remplir(t.repoussee, { pct }) }
     : { k: t.passee_k, h: t.passee_h, txt: remplir(t.passee, { pct }) };
   const donnees = {
     base: true,
@@ -523,7 +520,7 @@ export function donneesDefense(vue: VueBase, combat: Combat, defense: Defense): 
     titre: t.titre_replay,
     lieu: decor(jeu.planete),
     // D1358 : la petite horde de la prise en main n’est pas « la ruche niveau 11 » : c’est son avant-garde.
-    noms: [defense.tutoriel || defense.premiere ? textes.jeu.combat.avant_garde : remplir(textes.jeu.combat.ruche_niveau, { n: niveauCombat(combat) }), jeu.nom],
+    noms: [defense.tutoriel ? textes.jeu.combat.avant_garde : remplir(textes.jeu.combat.ruche_niveau, { n: niveauCombat(combat) }), jeu.nom],
     position: vue.base,
     unites: unitesReplay(vue, combat),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),

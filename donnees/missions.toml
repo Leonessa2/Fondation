@@ -12,6 +12,23 @@ tutoriel = "caisses_perdues"
 # elles restent affichées, marquées « bientôt », et ne se marquent pas sur la carte. PROVISOIRE.
 niveau_jouable = 1
 
+# D1588 (Preda, 23/12) : la quête de la toxine : le colon charge une dose, la porte à un nid et la verse ; ce nid marche sur sa
+# base. Ses trois étapes sont à la fin de ce fichier, dans l'ordre. Rien n'est payé (« il doit se débrouiller avec ce qu'il
+# a, sinon il ne fait pas la mission »). PROVISOIRE : tous ces chiffres.
+[toxine]
+# La toxine met dix minutes à agir : la flotte s'éloigne.
+reveil_s = 600
+# Le nid réveillé laisse son bastion tranquille (D1545).
+repit_h = 8.0
+# La quête finie : le temps entre deux doses, et la horde de chacune : la plus grande que la base repousse encore 75 fois
+# sur cent (D1570).
+repos_h = 12.0
+chances_visees_pct = 75.0
+# La toxine rend le nid fou : sa horde court (trois fois plus vite qu'une horde qui marche), et elle est là trois heures après
+# son départ au plus tard : le colon choisit l'heure de l'attaque, il est encore là pour la voir.
+course = 3.0
+trajet_max_h = 3.0
+
 [[mission]]
 id = "caisses_perdues"
 niveau = 1
@@ -104,3 +121,41 @@ prime_tx = 5000
 poids_kg = 50.0
 retrait = [1366.1, 954.6]
 livraison = [2397.5, 1503.5]
+
+# D1588 : les doses de la quête, dans l'ordre. nid : où la verser (petit : la plus jeune des couvées proches ; front : celle qui
+# presse le bastion le plus abîmé ; mere : le grand nid). force : la puissance de la horde réveillée, la même pour toutes les
+# bases (0 : réglée sur la base). poids_kg : un Buggy porte 500 kg, et le double en surcharge. niveau_max : le niveau de couvée,
+# au plus, dont viennent ses unités. Mesuré (SIM_FORCE=1, D1592) : la petite tient dès le premier jour ; celle du front demande
+# trois ou quatre tourelles neuves ; la mère, un Périmètre à cinq ou six tourelles. PROVISOIRE.
+[[mission]]
+id = "toxine_petite"
+niveau = 1
+prime_tx = 0
+poids_kg = 60.0
+de = "ville"
+toxine = { nid = "petit", force = 1.0, niveau_max = 1, reputation = 15 }
+
+[[mission]]
+id = "toxine_front"
+niveau = 2
+prime_tx = 0
+poids_kg = 600.0
+de = "superviseur"
+toxine = { nid = "front", force = 4.5, niveau_max = 8, reputation = 30 }
+
+[[mission]]
+id = "toxine_mere"
+niveau = 3
+prime_tx = 0
+poids_kg = 1000.0
+de = "capitale"
+toxine = { nid = "mere", force = 14.0, niveau_max = 20, reputation = 60 }
+
+# La quête finie : une dose à la fois, pour soulager un bastion.
+[[mission]]
+id = "toxine_rappel"
+niveau = 3
+prime_tx = 0
+poids_kg = 600.0
+de = "superviseur"
+toxine = { nid = "front", force = 0.0, niveau_max = 40, reputation = 15, repete = true }

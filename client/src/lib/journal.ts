@@ -14,7 +14,7 @@ import { coordonnees, type Point } from './carte';
 import { nomFlotte } from './flottes';
 import { nomMonnaie } from './monnaie.svelte';
 import { de, duree, dureeJeuReel, nombre, poids, remplir } from './format';
-import { nomStructure, nomVille } from './villes';
+import { nomStructure, titreStructure, nomVille } from './villes';
 
 const t = textes.jeu.radio;
 const tj = textes.jeu.journal;
@@ -149,8 +149,16 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(textes.jeu.incidents.titre, 'ok', o ? remplir(tj.incident, { titre: i.titre, option: o.nom, issue: o.issues[q.issue] ?? '' }) : q.id);
     }
     case 'nid_reveille':
-      // D1545 : le nid réveillé pour soulager un bastion : la Capitale a payé.
-      return ligne(tj.nid, q.repoussee ? 'ok' : 'alerte', remplir(q.repoussee ? tj.nid_repousse : tj.nid_passe, { bastion: nomStructure(`bastion:${q.bastion}`), tx: nombre(q.tx) }), rapport);
+      // D1588 : la horde d'un nid réveillé par la toxine, et le bastion qui souffle.
+      return ligne(
+        tj.nid,
+        q.repoussee ? 'ok' : 'alerte',
+        remplir(q.repoussee ? tj.nid_repousse : tj.nid_passe, {
+          etape: (textes.jeu.missions as Record<string, { titre: string }>)[q.mission ?? 'toxine_rappel'].titre,
+          bastion: q.bastion === undefined ? '' : remplir(tj.nid_souffle, { bastion: titreStructure(`bastion:${q.bastion}`) }),
+        }),
+        rapport,
+      );
     case 'vague_arretee':
       return ligne(tj.perimetre, 'ok', tj.vague_arretee);
     case 'interception':
@@ -184,7 +192,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
     }
     case 'aide_developpement':
       // Un but du carnet de colonie (D1362).
-      return ligne(textes.jeu.carnet.titre, 'ok', remplir(textes.jeu.carnet.radio, { but: nomBut(q.but), aide: aide(q) }));
+      return ligne(textes.jeu.carnet.titre, 'ok', aide(q) === '' ? nomBut(q.but) : remplir(textes.jeu.carnet.radio, { but: nomBut(q.but), aide: aide(q) }));
     case 'ravitaillement': {
       // Une livraison à un bastion du front (D861).
       const tf = textes.jeu.front;

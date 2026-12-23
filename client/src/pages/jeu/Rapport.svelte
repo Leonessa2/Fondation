@@ -77,8 +77,8 @@
     }
     if (combat.defense) {
       const valeurs = { date: quand, base: jeu.nom, planete: (textes.jeu.planetes as Record<string, string>)[jeu.planete] ?? jeu.planete };
-      // D1545 : le nid qu'il a réveillé pour soulager un bastion.
-      return combat.defense.appeau !== undefined ? remplir(t.ligne_nid, { ...valeurs, bastion: nomStructure(`bastion:${combat.defense.appeau}`) }) : remplir(t.ligne_vague, { ...valeurs, n: niveauCombat(combat) });
+      // D1588 : le nid qu'il a réveillé avec la toxine.
+      return combat.defense.toxine ? remplir(t.ligne_nid, valeurs) : remplir(t.ligne_vague, { ...valeurs, n: niveauCombat(combat) });
     }
     const lieu = combat.lieu ?? jeu.catalogue!.carte.ruches[combat.ruche];
     return remplir(combat.horde ? t.ligne_horde : t.ligne_ruche, { date: quand, flotte: nomFlotte(vue, combat.flotte), lieu: lieu ? coordonnees(lieu, 2) : '' });

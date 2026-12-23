@@ -8,6 +8,7 @@ import { distanceCarte, type Point } from './carte';
 import { appels, depanner, direBesoins, peutAider } from './depannages.svelte';
 import { estA, nomFlotte } from './flottes';
 import { remplir } from './format';
+import { avisToxine } from './toxine.svelte';
 import { TUTO } from './visio.svelte';
 
 export type Arrivee = { numero: number; texte: string; libelle: string; faire: () => Promise<boolean> };
@@ -25,7 +26,8 @@ export async function chargerEtLivrer(vue: VueBase, numero: number, livraison: P
   const flotte = vue.etat.flottes[numero];
   if (!flotte || !(await agir({ type: 'recuperer', flotte: numero }))) return false;
   const [x, y] = livraison;
-  return estA(flotte, livraison) || agir({ type: 'deplacer', flotte: numero, x, y }, remplir(t.charge, { nom: nomFlotte(vue, numero) }));
+  const toxine = vue.missions.some((m) => m.toxine && m.id === vue.etat.mission);
+  return estA(flotte, livraison) || agir({ type: 'deplacer', flotte: numero, x, y }, remplir(toxine ? textes.jeu.toxine.chargee : t.charge, { nom: nomFlotte(vue, numero) }));
 }
 
 /** D1812 : le rayon (u) d'une plateforme de surveillance : celui de son Radar. */
@@ -54,9 +56,10 @@ export function arrivees(vue: VueBase): Arrivee[] {
     if (portee && estA(flotte, portee.livraison)) {
       liste.push({
         numero,
-        texte: remplir(t.a_livrer, { nom, lieu: annonces[portee.id].titre }),
-        libelle: t.livrer,
-        faire: async () => (await agir({ type: 'livrer', flotte: numero })) && partir(vue.base, remplir(t.livre, { nom })),
+        texte: portee.toxine ? remplir(textes.jeu.toxine.au_nid, { nom, avis: avisToxine() }).trim() : remplir(t.a_livrer, { nom, lieu: annonces[portee.id].titre }),
+        // D1588 : la toxine se verse dans le nid, qui se réveille ; la flotte file.
+        libelle: portee.toxine ? textes.jeu.toxine.verser_rentrer : t.livrer,
+        faire: async () => (await agir({ type: 'livrer', flotte: numero })) && partir(vue.base, portee.toxine ? textes.jeu.toxine.versee : remplir(t.livre, { nom })),
       });
       continue;
     }
@@ -64,7 +67,7 @@ export function arrivees(vue: VueBase): Arrivee[] {
       liste.push({
         numero,
         texte: remplir(t.sur_place, { nom, lieu: annonces[marquee.id].titre }),
-        libelle: t.charger,
+        libelle: marquee.toxine ? textes.jeu.toxine.charger_partir : t.charger,
         faire: () => chargerEtLivrer(vue, numero, marquee.livraison),
       });
       continue;

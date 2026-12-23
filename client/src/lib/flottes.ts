@@ -650,7 +650,8 @@ export function nomLieu(vue: VueBase, point: Point): string {
   const missions: Record<string, { titre: string }> = textes.jeu.missions;
   const mission = // D1364 : le lieu choisi pour cette base.
     vue.missions.find((m) => m.id === vue.etat.mission);
-  if (mission && surPlace(point, mission.retrait)) return missions[mission.id].titre;
+  // D1588 : la dose de toxine porte le nom de son nid, pas du laboratoire où elle se charge.
+  if (mission && surPlace(point, mission.toxine ? mission.livraison : mission.retrait)) return missions[mission.id].titre;
   const ville = Object.values(jeu.catalogue!.carte.villes).find((p) => surPlace(point, p!));
   return nomPoint(ville ?? point);
 }

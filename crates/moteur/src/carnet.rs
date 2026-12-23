@@ -47,8 +47,8 @@ pub enum MesureCarnet {
     Ligue,
     /// Ses étoiles aux épreuves de ligue (D1549).
     Etoiles,
-    /// D1545 : les nids réveillés pour soulager un bastion.
-    NidsReveilles,
+    /// D1588 : les étapes faites de la quête de la toxine.
+    Toxine,
 }
 
 /// Un but du carnet et son aide.
@@ -71,7 +71,6 @@ pub struct ButCarnet {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct FichierCarnet {
-    pub premiere_horde: ReglesPremiereHorde,
     pub montee: ReglesMontee,
     #[serde(rename = "but")]
     pub buts: Vec<ButCarnet>,
@@ -82,59 +81,11 @@ pub struct FichierCarnet {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesMontee {
-    /// La taille des hordes juste après la première, en part de la règle normale.
+    /// La taille des hordes à la sortie de la prise en main, en part de la règle normale.
     pub part_debut: f64,
     /// Secondes pour monter à la règle normale.
     #[ts(type = "number")]
     pub duree_s: i64,
-}
-
-/// D1366 : la première horde du jeu libre et ses préparatifs.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export)]
-#[serde(deny_unknown_fields)]
-pub struct ReglesPremiereHorde {
-    /// Secondes entre la sortie de la prise en main et la horde.
-    #[ts(type = "number")]
-    pub delai_s: i64,
-    /// D1454 : tant d'unités de chaque sorte (celles de la plus jeune couvée).
-    pub par_sorte: usize,
-    /// À partir de combien de tourelles (posées ou louées) le Périmètre est renforcé.
-    pub tourelles: usize,
-    /// La prime de la Capitale pour chaque préparatif prêt, si la horde est repoussée.
-    #[ts(type = "number")]
-    pub prime_tx: i64,
-}
-
-/// D1366 : les préparatifs prêts à cet instant, sur trois : une tourelle de plus, des gardes en poste, le bouclier chargé.
-pub fn preparatifs(d: &Donnees, etat: &EtatBase, instant: i64) -> i64 {
-    let tourelles = etat.tourelles.len() + crate::locations::tourelles(etat, instant).len();
-    [
-        tourelles >= d.carnet.premiere_horde.tourelles,
-        crate::securite::en_poste(etat, instant) > 0,
-        etat.bouclier && etat.bouclier_pv > 0.0,
-    ]
-    .iter()
-    .map(|pret| i64::from(*pret))
-    .sum()
-}
-
-/// D1366 : la première horde repoussée, la Capitale paie les préparatifs qui étaient prêts.
-pub fn primer(d: &Donnees, etat: &mut EtatBase, prets: i64, instant: i64) {
-    let tx = prets * d.carnet.premiere_horde.prime_tx;
-    if tx <= 0 {
-        return;
-    }
-    etat.tx += tx;
-    noter(
-        etat,
-        instant,
-        Evenement::AideDeveloppement {
-            but: "preparatifs".into(),
-            tx,
-            objets: BTreeMap::new(),
-        },
-    );
 }
 
 /// Où en est la base sur une mesure.
@@ -168,7 +119,7 @@ pub fn mesurer(etat: &EtatBase, mesure: MesureCarnet) -> f64 {
         MesureCarnet::NiveauCommandement => f64::from(etat.niveau(IdBatiment::Commandement)),
         MesureCarnet::Ligue => oui(etat.ligue.is_some()),
         MesureCarnet::Etoiles => f64::from(etat.etoiles_ligue),
-        MesureCarnet::NidsReveilles => f64::from(etat.nids_reveilles),
+        MesureCarnet::Toxine => crate::toxine::etapes_faites(etat.donnees(), etat) as f64,
     }
 }
 
@@ -198,37 +149,17 @@ pub fn aider(d: &Donnees, etat: &mut EtatBase, instant: i64) {
     }
 }
 
-/// D1362, D1366 : lance une fois la première horde du jeu libre, au sol, de la ruche la plus proche (la suivante n'arrive
-/// qu'après trois jours). Le joueur la voit venir : son Superviseur l'annonce tout de suite.
-pub fn premiere_horde(d: &Donnees, etat: &mut EtatBase, instant: i64) {
-    if etat.premiere_horde || etat.tutoriel < TUTO_LIBRE || etat.vague.is_some() {
-        return;
+/// D1588 : la prise en main finie, l'Essaim connaît la base : les hordes de chaque jour (D1368) se comptent de cet instant. La
+/// première horde du jeu libre ne vient plus toute seule : le joueur va la réveiller (`toxine`), ou il attend celle du jour.
+pub fn ouvrir_les_attaques(etat: &mut EtatBase, instant: i64) {
+    if !etat.premiere_horde && etat.tutoriel >= TUTO_LIBRE {
+        etat.premiere_horde = true;
+        etat.premiere_horde_le = Some(instant);
     }
-    let Some(ruche) = crate::combat::ruche_proche(d, etat, instant) else {
-        return;
-    };
-    let unites: Vec<(String, usize)> = crate::hordes::unites(d, 1, false)
-        .into_iter()
-        .map(|(g, _)| (g, d.carnet.premiere_horde.par_sorte))
-        .filter(|(_, n)| *n > 0)
-        .collect();
-    if unites.is_empty() {
-        return;
-    }
-    etat.premiere_horde = true;
-    etat.premiere_horde_le = Some(instant + d.carnet.premiere_horde.delai_s);
-    etat.vague = Some(crate::combat::Vague {
-        ruche,
-        arrivee: instant + d.carnet.premiere_horde.delai_s,
-        unites,
-        aerienne: false,
-        tutoriel: true,
-        premiere: true,
-        appeau: None,
-    });
 }
 
-/// D1368 : la part de la taille normale d'une horde contre cette base : `part_debut` après la première, 1 après la montée.
+/// D1368 : la part de la taille normale d'une horde contre cette base : `part_debut` à la sortie de la prise en main, 1 après
+/// la montée.
 pub fn part_horde(d: &Donnees, etat: &EtatBase, instant: i64) -> f64 {
     let r = &d.carnet.montee;
     let Some(debut) = etat.premiere_horde_le else {
@@ -313,7 +244,7 @@ mod tests {
         for (v, n) in [
             (VoieCarnet::Produire, 8),
             (VoieCarnet::Explorer, 7),
-            (VoieCarnet::Defendre, 6),
+            (VoieCarnet::Defendre, 7),
         ] {
             assert_eq!(d.carnet.buts.iter().filter(|b| b.voie == v).count(), n);
         }
@@ -324,7 +255,9 @@ mod tests {
                 .all(|a| a.mesure != b.mesure || a.cible < b.cible));
         }
         for (i, b) in d.carnet.buts.iter().enumerate() {
-            assert!(b.cible > 0.0 && b.tx > 0, "{}", b.id);
+            assert!(b.cible > 0.0);
+            // D1588 : la quête de la toxine n'est pas payée.
+            assert_eq!(b.tx > 0, b.mesure != MesureCarnet::Toxine, "{}", b.id);
             assert!(d.carnet.buts[..i].iter().all(|a| a.id != b.id));
             for objet in b.objets.keys() {
                 assert!(d.objet(objet).is_some(), "{objet}");
@@ -349,90 +282,20 @@ mod tests {
         }
     }
 
-    /// D1366 : la première horde passe une base laissée telle quelle, sans rien d'irréparable ; une tourelle louée ou une
-    /// patrouille la repousse, sur les trois planètes, et la Capitale paie ce qui était prêt.
+    /// D1368 : la taille des hordes monte depuis la sortie de la prise en main (D1588 : plus de horde toute seule).
     #[test]
-    fn la_premiere_horde_depend_des_preparatifs() {
-        use crate::actions::{jouer_avec, Action};
-        let louer = Action::LouerTourelles {
-            objet: "tourelle_normale_1".into(),
-            nombre: 1,
-            duree: 0,
-        };
-        let patrouille = Action::ContratSecurite {
-            contrat: "patrouille".into(),
-        };
-        let bouclier = Action::Bouclier { actif: true };
-        for planete in crate::donnees::PLANETES_OUVERTES {
-            let d = crate::donnees::donnees_de(planete);
-            let regles = &d.carnet.premiere_horde;
-            let cas: [(&[&Action], i64); 5] = [
-                (&[], 0),
-                (&[&bouclier], 1),
-                (&[&louer], 1),
-                (&[&patrouille], 1),
-                (&[&bouclier, &louer, &patrouille], 3),
-            ];
-            for (n, (gestes, prets)) in cas.iter().enumerate() {
-                let (mut gagnees, mut pires) = (0, 0.0_f64);
-                for k in 0..20 {
-                    let depart = 1_797_206_400 + k * 7_919;
-                    let (mut etat, t) =
-                        crate::actions::prise_en_main_jouee(planete, depart).unwrap();
-                    // La horde de démonstration finit d'abord.
-                    let t = t + 60;
-                    crate::temps::avancer_avec(d, &mut etat, t);
-                    premiere_horde(d, &mut etat, t);
-                    let vague = etat.vague.clone().expect("la première horde part");
-                    assert!(vague.premiere && vague.arrivee == t + regles.delai_s);
-                    for geste in *gestes {
-                        jouer_avec(d, &mut etat, geste, t + 60).unwrap();
-                    }
-                    crate::temps::avancer_avec(d, &mut etat, vague.arrivee - 5);
-                    assert_eq!(
-                        preparatifs(d, &etat, vague.arrivee - 5),
-                        *prets,
-                        "{planete} {n}"
-                    );
-                    crate::temps::avancer_avec(d, &mut etat, vague.arrivee + 5);
-                    let x = etat.combats.last().unwrap().defense.clone().unwrap();
-                    assert!(x.premiere && !x.tutoriel && x.corrompus.is_empty());
-                    pires = pires.max(etat.degats_pct);
-                    gagnees += i32::from(x.repoussee);
-                    let prime = etat.journal.iter().find_map(|m| match &m.quoi {
-                        Evenement::AideDeveloppement { but, tx, .. } if but == "preparatifs" => {
-                            Some(*tx)
-                        }
-                        _ => None,
-                    });
-                    let due = (x.repoussee && *prets > 0).then_some(prets * regles.prime_tx);
-                    assert_eq!(prime, due, "{planete} {n}");
-                    premiere_horde(d, &mut etat, vague.arrivee + 10);
-                    assert!(etat.vague.is_none(), "une seule fois");
-                }
-                assert!(pires < 15.0, "{planete} {n} {pires}");
-                if n < 2 {
-                    assert!(gagnees <= 4, "{planete} {n} {gagnees}");
-                } else {
-                    // Sur 200 tirages : 99 % avec une tourelle, 86 % avec une patrouille ; 20 tirages en laissent passer 14.
-                    assert!(gagnees >= 14, "{planete} {n} {gagnees}");
-                }
-            }
-        }
-    }
-
-    /// D1368 : la taille des hordes monte après la première.
-    #[test]
-    fn les_hordes_montent_apres_la_premiere() {
+    fn les_hordes_montent_apres_la_prise_en_main() {
         let d = donnees();
         let r = &d.carnet.montee;
         let (mut etat, t) = crate::actions::prise_en_main_jouee("teide", 1_797_206_400).unwrap();
         assert_eq!(part_horde(d, &etat, t), 1.0);
         let t = t + 60;
         crate::temps::avancer_avec(d, &mut etat, t);
-        premiere_horde(d, &mut etat, t);
-        let debut = etat.vague.clone().unwrap().arrivee;
-        assert_eq!(etat.premiere_horde_le, Some(debut));
+        ouvrir_les_attaques(&mut etat, t);
+        ouvrir_les_attaques(&mut etat, t + 60);
+        assert!(etat.vague.is_none());
+        let debut = etat.premiere_horde_le.unwrap();
+        assert_eq!(debut, t);
         assert!((part_horde(d, &etat, debut) - r.part_debut).abs() < 1e-9);
         assert!((part_horde(d, &etat, debut + r.duree_s) - 1.0).abs() < 1e-9);
     }

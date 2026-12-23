@@ -8,6 +8,12 @@ import type { VueBase } from '../types/VueBase';
 /** Le préfixe de la recette d'une ligne : `ligne:0` pour la première. */
 export const PREFIXE = 'ligne:';
 
+/** D1590 : ce que le niveau fait au débit d'une machine (comme `ReglesNiveaux::debit` du moteur). */
+export function facteurNiveau(catalogue: Donnees, parNiveau: number, niveau: number): number {
+  const { plein_jusqu_au: plein, part_ensuite: part } = catalogue.production.niveaux;
+  return 1 + parNiveau * (Math.min(niveau, plein) - 1 + part * Math.max(0, niveau - plein));
+}
+
 /** D339, D341 : une ligne tous les 10 niveaux (niveau 1 : une ligne), 11 au plus. */
 export function nbLignesFaconneuse(niveau: number): number {
   return Math.min(11, 1 + Math.floor(Math.max(0, niveau) / 10));
@@ -79,7 +85,7 @@ export function tempsCoulee(catalogue: Donnees, vue: VueBase, l: LigneSauvee): {
   const niv = Math.max(1, vue.etat.batiments.faconneuse?.niveau ?? 1);
   const surface = 1 + l.mesures.cases / 100;
   // D1626 : comme le moteur (faconneuse::vitesse_niveau).
-  const niveau = 1 / (1 + catalogue.production.faconneuse.par_niveau * (niv - 1));
+  const niveau = 1 / facteurNiveau(catalogue, catalogue.production.faconneuse.par_niveau, niv);
   return { s: Math.max(0.1, base * surface * niveau * piecesParCoulee(l)), base, surface, niveau };
 }
 

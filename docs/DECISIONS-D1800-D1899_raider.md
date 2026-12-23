@@ -27,7 +27,7 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 
 **D1811 · 23/12/2026 · Support : la marchandise reprise.** Un pillard chargé qui s'échappe laisse la même part de son butin que l'état perdu. Le Support l'emporte.
 
-**D1812 · 23/12/2026 · Support : les plateformes de surveillance.** Une flotte arrêtée laisse un Radar de sa soute. Il voit les pillards dans son rayon pour toute la planète. Trois à la fois, sept jours, puis le Radar est perdu. Aucun objet nouveau.
+**D1812 · 23/12/2026 · Support : les plateformes de surveillance.** Une flotte arrêtée laisse un Radar de sa soute. Il voit les pillards dans son rayon pour toute la planète. Trois à la fois, sept jours, puis le Radar est perdu ; jamais à moins d'un demi-rayon d'une autre. Aucun objet nouveau.
 
 **D1813 · 23/12/2026 · Support : l'appel de la Capitale.**
 - Quand une horde marche sur un bastion, l'Aide de camp du Support montre le plus abîmé.

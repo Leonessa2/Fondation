@@ -4307,23 +4307,24 @@ async fn l_essaim_vit_de_ses_stocks(base: PgPool) {
     );
 }
 
-/// D1545 : la Capitale propose de réveiller un nid pour soulager un bastion. Sa horde part vraiment vers la base, prise à
-/// son stock ; le nid laisse le bastion tranquille pendant le répit ; la Capitale paie quand la horde est passée.
+/// D1588 : la quête de la toxine. Une flotte porte la dose au nid et la verse : la horde de ce nid part vraiment vers la base,
+/// prise à son stock ; le nid laisse son bastion tranquille pendant le répit (D1545) ; repoussée, l'étape est faite, une fois,
+/// et rien n'est payé.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
-async fn un_nid_reveille_soulage_un_bastion(base: PgPool) {
+async fn la_toxine_reveille_un_nid(base: PgPool) {
     use moteur::etat::{EtatBase, TUTO_FINI};
+    use moteur::flottes::{Flotte, Vaisseau};
 
     let banc = banc(base.clone());
+    let d = moteur::donnees::donnees();
     let tom = banc.joueur_confirme("tom@exemple.fr", "Tom", MDP).await;
     let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
     assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
     // Pendant la prise en main, rien.
-    let lu = banc
-        .appel(Method::GET, "/api/appeau", None, Some(&tom))
-        .await;
+    let lire = || banc.appel(Method::GET, "/api/toxine", None, Some(&tom));
+    let lu = lire().await;
     assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
-    assert_eq!(lu.corps["empeche"], json!("pas_encore"));
-    assert_eq!(lu.corps["missions"], json!([]));
+    assert_eq!(lu.corps, json!({}));
 
     let maintenant: i64 = sqlx::query_scalar("select extract(epoch from now())::bigint")
         .fetch_one(&base)
@@ -4338,21 +4339,26 @@ async fn un_nid_reveille_soulage_un_bastion(base: PgPool) {
     etat.tutoriel = TUTO_FINI;
     etat.premiere_horde = true;
     etat.premiere_horde_le = Some(maintenant - 4 * 3600);
-    if !etat
-        .installes
-        .contains(&moteur::types::IdBatiment::Perimetre)
-    {
-        etat.installes.push(moteur::types::IdBatiment::Perimetre);
+    let perimetre = moteur::types::IdBatiment::Perimetre;
+    if !etat.installes.contains(&perimetre) {
+        etat.installes.push(perimetre);
     }
-    etat.tourelles = vec!["tourelle_magique_0".into(); 4];
+    etat.tourelles = vec!["tourelle_magique_2".into(); 12];
     etat.entrepot
         .insert("perimetre:munitions_magique".into(), 5_000.0);
-    sqlx::query("update bases set etat = $2::jsonb where compte_id = $1")
-        .bind(compte)
-        .bind(serde_json::to_string(&etat).unwrap())
-        .execute(&base)
-        .await
-        .unwrap();
+    // Un Buggy, arrêté devant un bastion.
+    let mut f = Flotte::vide(d.carte.bastions[0].point);
+    f.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+    etat.flottes = vec![f];
+    // Sa première étape est faite : la dose suivante va à une couvée du front.
+    etat.missions_faites.push("toxine_petite".into());
+    let garder = |etat: &EtatBase| {
+        sqlx::query("update bases set etat = $2::jsonb where compte_id = $1")
+            .bind(compte)
+            .bind(serde_json::to_string(etat).unwrap())
+            .execute(&base)
+    };
+    garder(&etat).await.unwrap();
     // Toutes les Couveuses sont pleines, aucune horde en marche ; elles ne sortent pas d'elles-mêmes tout de suite.
     let remplir =
         "update couvees set stock = jsonb_build_object('unites', 1000000, 'dotation', 1000000, \
@@ -4367,72 +4373,87 @@ async fn un_nid_reveille_soulage_un_bastion(base: PgPool) {
         .await
         .unwrap();
 
-    let lu = banc
-        .appel(Method::GET, "/api/appeau", None, Some(&tom))
-        .await;
+    let lu = lire().await;
     assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
     assert_eq!(lu.corps.get("empeche"), None, "{:?}", lu.corps);
-    let missions = lu.corps["missions"].as_array().unwrap().clone();
-    assert!(!missions.is_empty(), "{:?}", lu.corps);
-    let etats: Vec<f64> = missions
-        .iter()
-        .map(|m| m["etat_pct"].as_f64().unwrap())
-        .collect();
-    assert!(etats.windows(2).all(|e| e[0] <= e[1]), "{etats:?}");
-    assert!(missions.iter().all(|m| m["prime_tx"].as_i64() > Some(0)
-        && m["arrivee"].as_i64() > Some(maintenant)
-        && m["arrivee"].as_i64() < Some(maintenant + 8 * 3600 + 60)
-        && m["chances"]["repoussee_pct"].as_f64().is_some()));
+    let apercu = lu.corps["apercu"].clone();
+    assert_eq!(apercu["mission"], json!("toxine_front"), "{:?}", lu.corps);
+    let (bastion, ruche) = (apercu["bastion"][0].clone(), apercu["ruche"].clone());
+    assert!(bastion.is_i64(), "{apercu:?}");
+    assert!(apercu["delai_s"].as_i64() > Some(d.missions.toxine.reveil_s));
     // Lire ne fait partir personne.
-    let parties: i64 = sqlx::query_scalar("select count(*) from hordes")
+    let en_marche = "select count(*) from hordes";
+    let parties: i64 = sqlx::query_scalar(en_marche)
         .fetch_one(&base)
         .await
         .unwrap();
     assert_eq!(parties, 0);
 
-    let (bastion, ruche) = (missions[0]["bastion"].clone(), missions[0]["ruche"].clone());
-    let faux = json!({ "bastion": bastion, "ruche": 9_999 });
-    let refus = banc
-        .appel(Method::POST, "/api/appeau", Some(faux), Some(&tom))
-        .await;
-    assert_eq!(refus.statut, StatusCode::BAD_REQUEST, "{:?}", refus.corps);
-    let demande = json!({ "bastion": bastion, "ruche": ruche });
-    let fait = banc
-        .appel(
-            Method::POST,
-            "/api/appeau",
-            Some(demande.clone()),
-            Some(&tom),
-        )
-        .await;
+    // La mission marquée, le nid ne change plus. La flotte y est arrêtée, la dose à bord.
+    let action =
+        |a: serde_json::Value| banc.appel(Method::POST, "/api/base/action", Some(a), Some(&tom));
+    let marquee = action(json!({ "type": "suivre_mission", "mission": "toxine_front" })).await;
+    assert_eq!(marquee.statut, StatusCode::OK, "{:?}", marquee.corps);
+    assert_eq!(marquee.corps["etat"]["toxine"]["nid"], ruche);
+    let texte: String = sqlx::query_scalar("select etat::text from bases where compte_id = $1")
+        .bind(compte)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+    let mission = d.missions.missions.iter().find(|m| m.id == "toxine_front");
+    // Les couvées de la planète ne sont que dans la réponse du serveur, pas dans la base enregistrée.
+    let recue: EtatBase = serde_json::from_value(marquee.corps["etat"].clone()).unwrap();
+    let mission = moteur::missions::situer(d, &recue, mission.unwrap(), maintenant);
+    let nid = mission.unwrap().livraison;
+    etat.flottes[0].mission = Some("toxine_front".into());
+    etat.flottes[0].trajet = None;
+    let chez_lui = etat.flottes[0].position;
+    garder(&etat).await.unwrap();
+    let livrer = json!({ "type": "livrer", "flotte": 0 });
+    let refus = action(livrer.clone()).await;
+    assert_eq!(
+        refus.corps["erreur"],
+        json!("pas_sur_place"),
+        "{:?}",
+        refus.corps
+    );
+    assert_ne!(chez_lui, nid);
+    etat.flottes[0].position = nid;
+    garder(&etat).await.unwrap();
+    let fait = action(livrer.clone()).await;
     assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
-    assert_eq!(fait.corps["etat"]["vague"]["appeau"], bastion);
-    assert_eq!(fait.corps["etat"]["vague"]["ruche"], ruche);
-    let (cible, soulage, par): (String, Option<i32>, Option<uuid::Uuid>) = sqlx::query_as(
-        "select cible, appeau, appeau_par from hordes where ruche = $1 and appeau is not null",
-    )
-    .bind(ruche.as_i64().unwrap() as i32)
-    .fetch_one(&base)
-    .await
-    .unwrap();
+    let vague = &fait.corps["etat"]["vague"];
+    assert_eq!(vague["ruche"], ruche);
+    assert_eq!(
+        vague["toxine"],
+        json!({ "mission": "toxine_front", "bastion": bastion })
+    );
+    assert_eq!(
+        fait.corps["etat"]["flottes"][0].get("mission"),
+        Some(&json!(null))
+    );
+    let (cible, dose, soulage, par): (String, String, Option<i32>, Option<uuid::Uuid>) =
+        sqlx::query_as(
+            "select cible, toxine, soulage, reveillee_par from hordes where ruche = $1 and toxine is not null",
+        )
+        .bind(ruche.as_i64().unwrap() as i32)
+        .fetch_one(&base)
+        .await
+        .unwrap();
     assert_eq!(cible, format!("base:{compte}"));
+    assert_eq!(dose, "toxine_front");
     assert_eq!(soulage.map(i64::from), bastion.as_i64());
     assert_eq!(par, Some(compte));
     // Une seule à la fois.
-    let lu = banc
-        .appel(Method::GET, "/api/appeau", None, Some(&tom))
-        .await;
+    let lu = lire().await;
     assert_eq!(lu.corps["empeche"], json!("attaque"), "{:?}", lu.corps);
-    let refus = banc
-        .appel(Method::POST, "/api/appeau", Some(demande), Some(&tom))
-        .await;
-    assert_eq!(refus.statut, StatusCode::BAD_REQUEST, "{:?}", refus.corps);
 
     // Le nid ne frappe pas son bastion pendant le répit ; il recommence après.
     let frappes = "select count(*) from hordes where ruche = $1 and cible like 'bastion:%'";
-    let repit = (moteur::donnees::donnees().front.appeau.repit_h * 3600.0) as i64;
-    for (recule, attendu) in [(0_i64, false), (repit + 60, true)] {
-        sqlx::query("delete from hordes where appeau is null")
+    let repit = (d.missions.toxine.repit_h * 3600.0) as i64;
+    for (recule, attendu) in [(d.missions.toxine.reveil_s + 1, false), (repit + 60, true)] {
+        sqlx::query("delete from hordes where toxine is null")
             .execute(&base)
             .await
             .unwrap();
@@ -4455,10 +4476,11 @@ async fn un_nid_reveille_soulage_un_bastion(base: PgPool) {
         assert_eq!(n > 0, attendu, "{recule} s après le départ");
     }
 
-    // Elle arrive : le combat, puis la prime, une fois.
+    // Elle arrive (réduite à une unité : l'issue ne dépend pas de l'équilibrage) : le combat, puis l'étape faite, une fois.
     for ordre in [
-        "update hordes set arrivee = $2 where appeau_par = $1",
-        "update bases set etat = jsonb_set(etat, '{vague,arrivee}', to_jsonb($2::bigint)) \
+        "update hordes set arrivee = $2, unites = '[[\"gru\", 1]]' where reveillee_par = $1",
+        "update bases set etat = jsonb_set(jsonb_set(etat, '{vague,arrivee}', to_jsonb($2::bigint)), \
+         '{vague,unites}', '[[\"gru\", 1]]') \
          || jsonb_build_object('calcule_le', $2::bigint - 60) where compte_id = $1",
     ] {
         sqlx::query(ordre)
@@ -4471,23 +4493,33 @@ async fn un_nid_reveille_soulage_un_bastion(base: PgPool) {
     for _ in 0..2 {
         // Une action avance la base jusqu'à maintenant : la vague s'y joue.
         let ordre = fait.corps["etat"]["centrale"]["priorites"].clone();
-        let action = json!({ "type": "ordre_combustibles", "ordre": ordre });
-        let lu = banc
-            .appel(Method::POST, "/api/base/action", Some(action), Some(&tom))
-            .await;
+        let lu = action(json!({ "type": "ordre_combustibles", "ordre": ordre })).await;
         assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
         let etat = &lu.corps["etat"];
-        assert_eq!(etat["nids_reveilles"], json!(1), "{:?}", etat["journal"]);
-        let payes: Vec<i64> = etat["journal"]
+        let faites = etat["missions_faites"].as_array().unwrap().iter();
+        assert_eq!(
+            faites.filter(|m| **m == json!("toxine_front")).count(),
+            1,
+            "{:?}",
+            etat["journal"]
+        );
+        let issues: Vec<_> = etat["journal"]
             .as_array()
             .unwrap()
             .iter()
             .filter(|m| m["quoi"]["type"] == json!("nid_reveille"))
-            .map(|m| m["quoi"]["tx"].as_i64().unwrap())
             .collect();
-        assert_eq!(payes.len(), 1);
-        assert!(payes[0] > 0);
+        assert_eq!(issues.len(), 1);
+        assert_eq!(issues[0]["quoi"]["repoussee"], json!(true));
+        assert_eq!(issues[0]["quoi"]["bastion"], bastion);
     }
+    let lu = lire().await;
+    assert_eq!(
+        lu.corps["apercu"]["mission"],
+        json!("toxine_mere"),
+        "{:?}",
+        lu.corps
+    );
 }
 
 /// D896, D898, D900 : les couvées pleines lancent leurs hordes (vers un bastion en service ou une base), les hordes
@@ -4538,7 +4570,9 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
             .await
             .unwrap();
         sqlx::query(remplir).execute(&base).await.unwrap();
-        banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+        // D1589 : quatre lectures arrivées ensemble (deux onglets, deux colons) ne lancent qu'une fois la même horde.
+        let lire = || banc.appel(Method::GET, "/api/base", None, Some(&tom));
+        tokio::join!(lire(), lire(), lire(), lire());
         let visees: i64 = sqlx::query_scalar(vers_la_base)
             .fetch_one(&base)
             .await
@@ -10291,4 +10325,240 @@ async fn un_barrage_cede_puis_se_repare(base: PgPool) {
     assert_eq!(f["etat_pct"], 100.0);
     assert!(f["crue_fin"].is_null(), "{f:?}");
     assert_eq!(ruptures().await, 0);
+}
+
+/// Inscrit et confirme un colon de cette planète ; rend son cookie, sa base ouverte.
+async fn colon_de(banc: &Banc, pseudo: &str, planete: &str) -> String {
+    let email = format!("{}@exemple.fr", pseudo.to_lowercase());
+    let r = banc
+        .poster(
+            "/api/inscription",
+            json!({ "email": email, "pseudo": pseudo, "mot_de_passe": MDP, "planete": planete }),
+        )
+        .await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let jeton = banc.jeton_du_dernier_mail();
+    let cookie = banc
+        .poster("/api/confirmation", json!({ "jeton": jeton }))
+        .await
+        .cookie
+        .unwrap();
+    let r = banc
+        .appel(Method::GET, "/api/base", None, Some(&cookie))
+        .await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    cookie
+}
+
+/// D1814 : la flotte abîmée d'un voisin appelle ; un Logistic arrêté à côté la répare et la ravitaille, et le voisin le paie,
+/// au TX près. Les autres ligues ne voient pas l'appel et ne dépannent pas.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_logistic_depanne_la_flotte_d_un_voisin(base: PgPool) {
+    use moteur::types::Ligue;
+    let banc = banc(base.clone());
+    let sam = colon_de(&banc, "Sam", "teide").await;
+    let lou = colon_de(&banc, "Lou", "teide").await;
+    let point = [2_000.0, 1_500.0];
+    modifier(&base, "Avant-poste de Sam", |e| {
+        e.tutoriel = moteur::etat::TUTO_FINI;
+        e.tx = 5_000.0;
+        let mut f = flotte_a(point, "buggy", &[]);
+        f.vaisseaux[0].degats_pct = 60.0;
+        e.flottes = vec![f];
+    })
+    .await;
+    modifier(&base, "Avant-poste de Lou", |e| {
+        e.tutoriel = moteur::etat::TUTO_FINI;
+        e.tx = 1_000.0;
+        e.ligue = Some(Ligue::Support);
+        e.flottes = vec![flotte_a(
+            point,
+            "ravitailleur",
+            &[("plaque", 5.0), ("carburant", 100.0)],
+        )];
+    })
+    .await;
+    let agir = |cookie: &str, chemin: &str, corps: Value| {
+        let (cookie, chemin) = (cookie.to_string(), chemin.to_string());
+        let banc = &banc;
+        async move {
+            banc.appel(Method::POST, &chemin, Some(corps), Some(&cookie))
+                .await
+        }
+    };
+    let appels = || async {
+        banc.appel(Method::GET, "/api/depannages", None, Some(&lou))
+            .await
+            .corps["appels"]
+            .as_array()
+            .unwrap()
+            .clone()
+    };
+    let r = agir(
+        &sam,
+        "/api/base/action",
+        json!({ "type": "appeler_depannage", "flotte": 0, "oui": true }),
+    )
+    .await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    // Une autre ligue ne voit rien et ne dépanne pas.
+    assert!(appels().await.is_empty());
+    let demande = json!({ "flotte": 0, "base": "Avant-poste de Sam", "cible": 0 });
+    let r = agir(&lou, "/api/depanner", demande.clone()).await;
+    assert_eq!(r.corps["erreur"], "ligue_requise");
+    modifier(&base, "Avant-poste de Lou", |e| {
+        e.ligue = Some(Ligue::Logistic)
+    })
+    .await;
+    let vus = appels().await;
+    assert_eq!(vus.len(), 1, "{vus:?}");
+    assert_eq!(vus[0]["base"], "Avant-poste de Sam");
+    assert_eq!(vus[0]["besoins"]["points"], 60.0);
+
+    let r = agir(&lou, "/api/depanner", demande.clone()).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let paye = r.corps["fait"]["tx"].as_f64().unwrap();
+    assert!(paye > 0.0);
+    let etat = |nom: &'static str| {
+        let base = base.clone();
+        async move {
+            let texte: String = sqlx::query_scalar("select etat::text from bases where nom = $1")
+                .bind(nom)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+            serde_json::from_str::<moteur::etat::EtatBase>(&texte).unwrap()
+        }
+    };
+    let (chez_sam, chez_lou) = (
+        etat("Avant-poste de Sam").await,
+        etat("Avant-poste de Lou").await,
+    );
+    assert!((chez_sam.tx - (5_000.0 - paye)).abs() < 0.01);
+    assert!((chez_lou.tx - (1_000.0 + paye)).abs() < 0.01);
+    assert_eq!(chez_sam.flottes[0].vaisseaux[0].degats_pct, 0.0);
+    assert!(!chez_sam.flottes[0].depannage);
+    assert_eq!(chez_lou.flottes[0].soute.get("plaque"), Some(&3.0));
+    // Servie, elle n'appelle plus.
+    assert!(appels().await.is_empty());
+    let r = agir(&lou, "/api/depanner", demande).await;
+    assert_ne!(r.statut, StatusCode::OK);
+}
+
+/// D1803, D1804 : un Raider en escale compare ses deux routes, tire une salve sur le bouclier de la colonie visée, puis part par
+/// la route discrète. Un colon d'une autre ligue n'a ni la salve ni la route.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_raider_frappe_un_bouclier_puis_part_en_silence(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_FINI};
+    use moteur::flottes::Saut;
+    use moteur::types::{IdBatiment, Ligue};
+    let banc = banc(base.clone());
+    colon_de(&banc, "Vera", "teide").await;
+    let ilsa = colon_de(&banc, "Ilsa", "aliare").await;
+    fn major(e: &mut EtatBase) {
+        e.tutoriel = TUTO_FINI;
+        for id in [IdBatiment::Fusionneur, IdBatiment::Faconneuse] {
+            e.batiments.get_mut(&id).unwrap().niveau = 10;
+        }
+    }
+    let d = moteur::donnees::donnees();
+    let assaut = d.flottes.combat.missiles.assaut[0].clone();
+    modifier(&base, "Avant-poste de Vera", |e| {
+        major(e);
+        e.flottes.clear();
+        e.dome = vec!["gen_bouclier_1".into()];
+        e.bouclier = true;
+        e.bouclier_pv = 1e9;
+    })
+    .await;
+    modifier(&base, "Avant-poste d’Ilsa", |e| {
+        major(e);
+        let mut f = flotte_a(
+            [0.0, 0.0],
+            "buggy",
+            &[("carburant", 200.0), ("munitions_normale", 100.0)],
+        );
+        let v = &mut f.vaisseaux[0];
+        for (equipement, objet, n) in [
+            ("veh_poste", "ia_bord", 1.0),
+            ("veh_generateur", "cellule_energie", 3.0),
+            ("veh_moteur", "moteur_m4", 1.0),
+            ("veh_combat", "tourelle_normale_1", 1.0),
+        ] {
+            if !v.equipements.iter().any(|x| x == equipement) {
+                v.equipements.push(equipement.into());
+            }
+            v.contenus
+                .insert(equipement.into(), [(objet.to_string(), n)].into());
+        }
+        f.saut = Some(Saut {
+            ville: "port_selene".into(),
+            depart: 0,
+            arrivee: 1,
+            retour: false,
+            alerte: false,
+            risque_pct: 0.0,
+            resolu: true,
+            zone: None,
+            raid: None,
+            pillage: None,
+            iris: false,
+        });
+        e.flottes = vec![f];
+        e.installes.push(IdBatiment::LanceMissiles);
+        e.entrepot.insert(format!("lance_missiles:{assaut}"), 10.0);
+    })
+    .await;
+    let agir = |chemin: &str, corps: Value| {
+        let chemin = chemin.to_string();
+        let (banc, ilsa) = (&banc, &ilsa);
+        async move {
+            banc.appel(Method::POST, &chemin, Some(corps), Some(ilsa))
+                .await
+        }
+    };
+    let raid = json!({ "flotte": 0, "base": "Avant-poste de Vera", "discrete": true });
+    let salve = json!({ "base": "Avant-poste de Vera", "sur": "bouclier" });
+    for (chemin, corps) in [
+        ("/api/raid/routes", &raid),
+        ("/api/frapper", &salve),
+        ("/api/raid", &raid),
+    ] {
+        let r = agir(chemin, corps.clone()).await;
+        assert_eq!(r.corps["erreur"], "ligue_requise", "{chemin}");
+    }
+    modifier(&base, "Avant-poste d’Ilsa", |e| {
+        e.ligue = Some(Ligue::Raider)
+    })
+    .await;
+
+    // Sa flotte en escale voit la défense de la colonie.
+    let r = banc
+        .appel(Method::GET, "/api/colonies/teide", None, Some(&ilsa))
+        .await;
+    let vus = &r.corps["colonies"][0]["defense"]["bouclier"];
+    let plein = vus[0].as_f64().unwrap();
+    assert!(plein > 0.0, "{:?}", r.corps);
+
+    let r = agir("/api/raid/routes", raid.clone()).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let lire = |route: &str, quoi: &str| r.corps[route][quoi].as_f64().unwrap();
+    if lire("directe", "superviseurs") > 0.0 {
+        assert!(lire("discrete", "chance_pct") < lire("directe", "chance_pct"));
+    }
+    assert!(r.corps["discrete_s"].as_i64() > r.corps["directe_s"].as_i64());
+
+    let r = agir("/api/frapper", salve.clone()).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let ote = r.corps["issue"]["bouclier_pv"].as_f64().unwrap();
+    assert!(ote > 0.0 && ote <= plein, "{ote} sur {plein}");
+    let r = agir("/api/frapper", salve).await;
+    assert_eq!(r.corps["erreur"], "recharge_en_cours");
+
+    let r = agir("/api/raid", raid).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    assert_eq!(
+        r.corps["etat"]["flottes"][0]["saut"]["raid"]["discret"],
+        true
+    );
 }

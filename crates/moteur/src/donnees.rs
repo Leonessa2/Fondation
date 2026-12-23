@@ -354,6 +354,8 @@ impl FichierCentrale {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct FichierProduction {
+    /// D1590 : ce que chaque niveau ajoute au débit d'une machine de la base.
+    pub niveaux: ReglesNiveaux,
     pub entrepot: ReglesEntrepot,
     pub commandement: ReglesCommandement,
     pub spatioport: ReglesSpatioport,
@@ -582,11 +584,11 @@ impl ReglesForeuse {
     }
 
     /// D1557 : ce que le niveau du bâtiment fait au débit d'un ROBX (1 au niveau 1).
-    pub fn facteur_niveau(&self, niveau: u32) -> f64 {
+    pub fn facteur_niveau(&self, regles: &ReglesNiveaux, niveau: u32) -> f64 {
         if niveau == 0 {
             self.part_niveau_0
         } else {
-            debit_au_niveau(1.0, self.robot_par_niveau, niveau)
+            regles.debit(1.0, self.robot_par_niveau, niveau)
         }
     }
 
@@ -1021,7 +1023,25 @@ impl ReglesFusionneur {
     }
 }
 
-/// Débit d'une machine au niveau `n` : base × (1 + par_niveau × (n−1)).
+/// D1590 (Preda, 23/12) : le gain d'un niveau, plein puis réduit.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesNiveaux {
+    pub plein_jusqu_au: u32,
+    pub part_ensuite: f64,
+}
+
+impl ReglesNiveaux {
+    /// Débit d'une machine de la base au niveau `n` : base × (1 + par_niveau × niveaux pleins + la part des suivants).
+    pub fn debit(&self, base: f64, par_niveau: f64, niveau: u32) -> f64 {
+        let pleins = f64::from(niveau.min(self.plein_jusqu_au)) - 1.0;
+        let suivants = f64::from(niveau.saturating_sub(self.plein_jusqu_au));
+        (base * (1.0 + par_niveau * (pleins + self.part_ensuite * suivants))).max(0.0)
+    }
+}
+
+/// Débit d'une machine d'État au niveau `n` : base × (1 + par_niveau × (n−1)).
 pub fn debit_au_niveau(base: f64, par_niveau: f64, niveau: u32) -> f64 {
     (base * (1.0 + par_niveau * (niveau as f64 - 1.0))).max(0.0)
 }
@@ -1340,6 +1360,8 @@ pub struct FichierMissions {
     pub tutoriel: String,
     /// D1347 : jusqu'à ce niveau de difficulté, les missions sont jouables ; les autres attendent leurs combats.
     pub niveau_jouable: u32,
+    /// D1588 : la quête de la toxine.
+    pub toxine: crate::toxine::ReglesToxine,
     #[serde(rename = "mission")]
     pub missions: Vec<Mission>,
 }
@@ -1369,6 +1391,10 @@ pub struct Mission {
     pub retrait: Point,
     #[serde(default)]
     pub livraison: Point,
+    /// D1588 : une dose de la quête de la toxine : elle se verse dans un nid, choisi pour chaque base.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub toxine: Option<crate::toxine::DoseToxine>,
 }
 
 /// Contenu de `donnees/flottes.toml` (D544).

@@ -23,8 +23,17 @@ pub struct Profil {
     pub ecart_min: f64,
     #[serde(default)]
     pub confort: bool,
+    /// D1592 (Preda, 23/12 : « les joueurs ne vont pas augmenter tous leurs bâtiments, ils vont se focaliser ») : à quel jeu il
+    /// joue : « Normal » (sans ligue), ou le nom de sa ligue. Les résultats se lisent par type, jamais mélangés.
+    #[serde(default = "normal", rename = "type")]
+    pub genre: String,
+    /// Les bâtiments dont il s'occupe : montés ensemble, le plus bas d'abord.
     #[serde(default)]
     pub priorite: Vec<String>,
+    /// Les bâtiments qu'il laisse : montés seulement quand ils bloquent vraiment la base, et jamais au-delà de la moitié du
+    /// niveau de ceux dont il s'occupe.
+    #[serde(default)]
+    pub neglige: Vec<String>,
     /// Sort le Buggy avec Savanah à chaque connexion (s'il est reposé), pour chercher des points d'intérêt.
     #[serde(default)]
     pub explore: bool,
@@ -43,6 +52,10 @@ pub struct Profil {
     /// D1550 : la ligue qu'il rejoint dès que la Chambre de Commerce l'accepte.
     #[serde(default)]
     pub ligue: Option<moteur::types::Ligue>,
+}
+
+fn normal() -> String {
+    "Normal".into()
 }
 
 fn un() -> u32 {

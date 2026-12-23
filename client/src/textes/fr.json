@@ -652,7 +652,7 @@
       "cpu_depasse": "CPU dépassé ({n} / {max}) : le Commandement fatigue et toute la colonie ralentit.",
       "vague": "Une horde de l’Essaim arrive sur la base dans {temps}.",
       "corrompu": "Infesté par l’Essaim : {nom} ne fonctionne plus.",
-      "vague_appeau": "La horde du nid que tu as réveillé pour {bastion} arrive dans {temps}.",
+      "vague_toxine": "La horde du nid que tu as réveillé arrive dans {temps}.",
       "se_repare": "La colonie répare seule ; des ROBX sur la ligne 1 du Chantier iraient plus vite.",
       "equipe_y_va": "L’équipe du Chantier y travaille.",
       "reprendre": "Reprendre",
@@ -674,26 +674,6 @@
       "poser_plateforme": "Poser une plateforme",
       "plateforme_posee": "Plateforme de surveillance posée : elle voit tout pillard qui passe près d’ici."
     },
-    "premiere_horde": {
-      "titre": "La horde arrive",
-      "avis_passe": "Trois tourelles ne suffiront pas : elle passera. Il nous faut du renfort, tourelle ou gardes.",
-      "chances": "{pct} % de chances de la repousser.",
-      "avis_bouclier": "Le bouclier amortira les coups, mais elle passera quand même. Il nous faut une tourelle ou des gardes.",
-      "avis_moitie": "C’est jouable, pas gagné. Encore un renfort, et elle recule.",
-      "avis_tient": "Avec ça, on devrait tenir. Ce qui reste à préparer nous évitera des dégâts.",
-      "avis_complet": "Tout est prêt. Qu’elle vienne.",
-      "avis_munitions": "Nos tourelles n’ont plus de quoi tirer. C’est la première chose à régler.",
-      "munitions": { "nom": "Des munitions", "effet": "Le Périmètre n’en a pas assez pour un combat", "nulle_part": "Ni au Périmètre, ni à l’Entrepôt", "charger": "Charger" },
-      "tourelle": { "nom": "Une tourelle de plus", "effet": "Louée pour un jour", "pret": "En place", "fait": "Louée pour un jour : {objet}." },
-      "gardes": { "nom": "Une patrouille", "effet": "Deux gardes pour un jour", "pret": "En poste", "fait": "Deux gardes d’Open Security sont en poste au Périmètre." },
-      "bouclier": { "nom": "Le bouclier", "effet": "Chargé à {pct} % ; éteint, il se charge {fois} fois plus vite", "pret": "Allumé, chargé à {pct} %", "fait": "Le bouclier est allumé." },
-      "payer": "{tx} TX",
-      "allumer": "Allumer",
-      "sans_generateur": "Pose un générateur dans le Dôme",
-      "sans_courant": "Pas assez d’énergie : monte la Centrale",
-      "prime_chaque": "Si on la repousse, la Capitale paie {tx} TX par préparatif.",
-      "prime": "Prime de la Capitale si on la repousse : {tx} TX"
-    },
     "carnet": {
       "titre": "Carnet",
       "rang": "Rang : {rang}",
@@ -710,7 +690,7 @@
       "voie_finie": "Voie accomplie.",
       "fini": "Tous les buts sont atteints : cet avant-poste est une citadelle.",
       "atteint": "But atteint",
-      "intro": "La Capitale aide les colonies qui avancent : chaque but atteint est payé.",
+      "intro": "La Capitale aide les colonies qui avancent : son aide est écrite sous chaque but.",
       "aide": "Aide : {aide}",
       "aide_titre": "Aide au développement, versée une fois par la Capitale dès que le but est atteint",
       "verse": "Aide de la Capitale : {aide}",
@@ -735,15 +715,15 @@
         "tourelles": "Pose une 4ᵉ tourelle (Périmètre niveau 4).",
         "vague": "Repousse une vraie horde de l’Essaim.",
         "couvee": "Détruis une couvée de l’Essaim.",
-        "appeau": "Réveille un nid pour soulager un bastion.",
-        "appeau_dix": "Soulage dix fois un bastion.",
+        "toxine_petite": "La toxine : réveille une petite couvée et repousse sa horde.",
+        "toxine_front": "La toxine : réveille une couvée du front et repousse sa horde.",
+        "toxine_mere": "La toxine : réveille la couvée mère et repousse sa horde.",
         "trouvailles": "Ramasse 25 trouvailles sur la carte.",
         "missions_toutes": "Accomplis 7 missions de Preum’s.",
         "convoi": "Aligne 4 véhicules.",
         "pieces": "Fabrique 10 pièces au Chantier.",
         "commandement": "Monte le Commandement au niveau 10.",
-        "ligue": "Rejoins une ligue (Commandement niveau {n}).",
-        "preparatifs": "Première horde repoussée, la base était prête."
+        "ligue": "Rejoins une ligue (Commandement niveau {n})."
       }
     },
     "colonne": {
@@ -1764,8 +1744,6 @@
       "refroidisseur": "Divise par deux l’usure en surcadence."
     },
     "refus": {
-      "appeau": "Ton Appeau ne peut pas s’allumer maintenant.",
-      "nid": "Ce nid ne se réveillera plus : regarde les missions du moment.",
       "montage_incomplet": "Ce plan ne va pas au bout : place toutes les étapes, et veille à ce que deux bras ne s’attendent pas l’un l’autre.",
       "commande_fermee": "La commande du jour est déjà remplie, ou close : reviens à la prochaine.",
       "raid_tutoriel": "Cette colonie s’installe encore : on ne la raide pas pendant sa prise en main.",
@@ -1909,6 +1887,9 @@
       "a_sec": "Pas assez de carburant pour tout le trajet : la flotte ne part pas. Fais-lui le plein, ou fais-la remorquer.",
       "mission_trop_dure": "Pas encore jouable : cette mission demandera une flotte armée, et ses combats arrivent bientôt.",
       "mission_deja_faite": "Mission déjà accomplie.",
+      "horde_deja_la": "Une horde vient déjà sur ta base : garde la dose à bord et attends qu’elle passe.",
+      "toxine_repos": "Trop tôt après la dernière dose : ce nid dort encore trop bien.",
+      "nid_vide": "Ce nid n’a personne à envoyer pour l’instant. Reviens plus tard.",
       "flotte_mixte": "Une flotte roule ou vole, pas les deux. Un véhicule terrestre ne suit des appareils aériens que dans la soute d’un transporteur.",
       "vehicule_incomplet": "Il manque un équipement à un véhicule : il ne peut pas partir.",
       "deja_monte": "Cet équipement est déjà monté.",
@@ -5432,44 +5413,54 @@
       "echantillon_essaim": {
         "titre": "Échantillon vivant",
         "texte": "Un laboratoire de la Capitale veut un morceau de ruche. Vivant, le morceau. Toi, si possible aussi."
+      },
+      "toxine_petite": {
+        "titre": "La petite couvée",
+        "texte": "Un laboratoire de la Métropole a une toxine qui réveille les nids. Il cherche quelqu’un pour l’essayer. Loin de chez lui."
+      },
+      "toxine_front": {
+        "titre": "La couvée du front",
+        "texte": "Celle-là pilonne un bastion jour et nuit. Occupe-la chez toi : la garnison dort debout, casque compris."
+      },
+      "toxine_mere": {
+        "titre": "La couvée mère",
+        "texte": "Le grand nid. La Capitale fournit une tonne de toxine, et ses vœux de réussite."
+      },
+      "toxine_rappel": {
+        "titre": "Soulager le front",
+        "texte": "Une dose dans le nid d’en face, et un bastion souffle huit heures. La horde, elle, connaît ton adresse."
       }
     },
-    "front_appeau": {
-      "titre": "Soulager le front",
-      "aide": "Un nid occupé par ta base laisse son bastion tranquille {h} h. Allume l’Appeau du Périmètre, et sa horde vient chez toi.",
+    "toxine": {
+      "titre": "La toxine",
+      "aide": "Charge une dose, porte-la au nid, verse-la : il se réveille et marche sur ta base. Personne ne paie. Défends-toi avec ce que tu as, ou n’y va pas.",
       "missions": "Missions",
-      "niveau": "Nid niveau {n}",
-      "etat": "État {pct} %",
-      "textes": [
-        "Ses tourelles n’ont plus le temps de refroidir. Le nid d’en face, lui, est en pleine forme.",
-        "La relève attend une accalmie pour passer. Le nid ne la lui offrira pas tout seul.",
-        "La garnison dort debout, casque compris. Une nuit sans sirène, et elle tient un mois."
-      ],
+      "charger": "À charger",
+      "charger_valeur": "{lieu}, {kg} kg",
+      "a_bord": "À bord",
+      "verser": "À verser",
+      "nid": "{lieu}, nid niveau {n}",
+      "soulage": "Soulage",
+      "soulage_valeur": "{nom}, état {pct} %",
       "horde": "Horde",
-      "trajet": "Arrivée",
-      "sol": "dans {temps}",
-      "airs": "dans {temps}, par les airs",
+      "arrivee": "Arrivée",
+      "sol": "{temps} après la dose",
+      "airs": "{temps} après la dose, par les airs",
       "chances": "Repoussée",
-      "chances_valeur": "{pct} % de chances",
+      "chances_valeur": "{pct} % de chances aujourd’hui",
       "degats": "Dégâts",
       "degats_valeur": "environ {pct}",
       "degats_nuls": "presque aucun",
-      "reputation": "+{n} de réputation",
-      "moitie": "La moitié si elle passe.",
-      "reveiller": "Réveiller le nid",
-      "sur": "Confirmer : elle vient ici",
-      "reveille": "Le nid est réveillé. Sa horde arrive dans {temps}.",
-      "en_cours": "Nid réveillé",
-      "en_cours_texte": "Sa horde arrive sur ta base dans {temps}. Pendant ce temps, personne ne frappe à la porte du bastion.",
-      "calme": "Aucun nid à réveiller en ce moment : les bastions respirent.",
-      "empeche": {
-        "pas_encore": "D’abord ta première horde.",
-        "perimetre": "Ton Périmètre est à l’arrêt : l’Appeau aussi.",
-        "tourelles": "Il faut {n} tourelles au Périmètre.",
-        "munitions": "Il faut {n} tourelles avec des munitions : charge le Périmètre.",
-        "attaque": "Une horde vient déjà sur ta base.",
-        "repos": "L’Appeau refroidit : prêt dans {temps}."
-      }
+      "degats_bouclier": "le bouclier les prend",
+      "en_cours": "Le nid est réveillé. Sa horde arrive sur ta base dans {temps}.",
+      "repos": "Le laboratoire prépare la dose suivante : {temps}.",
+      "verser_ici": "Verser la toxine",
+      "verser_rentrer": "Verser et rentrer",
+      "charger_partir": "Charger la toxine et partir",
+      "chargee": "Toxine à bord. {nom} part vers le nid.",
+      "versee": "Toxine versée. Le nid s’agite : file.",
+      "au_nid": "{nom} est au nid. {avis}",
+      "avis": "{pct} % de chances de tenir contre {horde}, chez toi dans {temps}."
     },
     "annonces": {
       "niveau": "Difficulté {n}",
@@ -5892,7 +5883,6 @@
       "vitesse": "Vitesse",
       "fermer": "Fermer le replay",
       "biomasse": "Biomasse ramassée",
-      "prime": "Prime de la Capitale",
       "tenue": "Défense tenue",
       "percee": "L’Essaim passe",
       "degats": "Dégâts reçus",
@@ -8688,7 +8678,6 @@
         "repoussee_k": "Horde repoussée",
         "repoussee_h": "Défense tenue",
         "repoussee": "Les tourelles du Périmètre ont arrêté la horde. Dégâts généraux de la base : +{pct} %.",
-        "prime": "La Capitale paie tes préparatifs : {tx} TX.",
         "passee_k": "La horde a atteint la base",
         "passee_h": "L’Essaim passe",
         "passee": "Dégâts généraux de la base : +{pct} % (Repair, à la Métropole, ou l’équipe de maintenance les réparent). Plus de tourelles au Périmètre arrêtent mieux les hordes."
@@ -9249,7 +9238,7 @@
       "ligne_ruche": "{date} · {flotte} contre la ruche en {lieu} · Teide · combat au sol",
       "ligne_horde": "{date} · {flotte} contre une horde en marche en {lieu} · combat en route",
       "ligne_vague": "{date} · une horde de l’Essaim (ruche de niveau {n}) contre {base} · {planete} · combat au sol",
-      "ligne_nid": "{date} · nid réveillé pour {bastion} contre {base} · {planete}",
+      "ligne_nid": "{date} · nid réveillé contre {base} · {planete}",
       "victoire": "Victoire",
       "defaite": "Défaite",
       "repli": "Repli",
@@ -9338,7 +9327,8 @@
         "interception": "pillard arrêté",
         "ravitaillement": "bastion ravitaillé",
         "soutien": "bastion soutenu au combat",
-        "appeau": "bastion soulagé"
+        "appeau": "bastion soulagé",
+        "toxine": "horde réveillée, puis repoussée"
       },
       "commandes_source": "Capitale",
       "commandes_publiees": "La Capitale de {planete} publie la commande du jour, payée 2 à 3 fois le prix de Sellr, jusqu’à demain midi.",
@@ -9472,8 +9462,9 @@
       "vague_corrompus": "La base est tombée, l’Essaim a infesté : {noms}. Ordre des Bénédictrices : « Nous viendrons vous rechercher, mes sœurs. »",
       "vague_arretee": "La ruche est tombée : sa horde n’aura pas lieu.",
       "nid": "Capitale",
-      "nid_repousse": "Nid réveillé, horde repoussée : {bastion} respire. +{tx} TX.",
-      "nid_passe": "Nid réveillé, la horde est passée, mais {bastion} respire. +{tx} TX.",
+      "nid_repousse": "{etape} : horde repoussée.{bastion}",
+      "nid_passe": "{etape} : la horde est passée, la dose est à refaire.{bastion}",
+      "nid_souffle": " {bastion} souffle un peu.",
       "interception": "Interceptée à l’approche de {ville} : soute perdue, retour à la base."
     }
   },

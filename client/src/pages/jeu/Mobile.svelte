@@ -22,7 +22,6 @@
   import ActionDebut from './ActionDebut.svelte';
   import Debut from './Debut.svelte';
   import Carnet from './Carnet.svelte';
-  import Horde from './Horde.svelte';
   import Resume from './Resume.svelte';
   import Travaux from './Travaux.svelte';
 
@@ -124,7 +123,6 @@
         <h2>{jeu.nom}</h2>
         <p><span class="point" style:background={aFaire.length === 0 ? (nCombats > 0 ? '#43d1ff' : '#5fe0a0') : aFaire.some((a) => a.grave) ? '#ff6b6b' : '#ffb547'}></span>{aFaire.length === 0 ? (nCombats === 0 ? t.rien_a_signaler : nCombats === 1 ? t.un_combat : remplir(t.n_combats, { n: nCombats })) : aFaire.length === 1 ? t.une_alerte : remplir(t.alertes, { n: aFaire.length })}</p>
       </header>
-      <Horde {vue} />
       <Resume {vue}><Carnet {vue} /></Resume>
     {:else}
       {#each visibles as p (p.id)}

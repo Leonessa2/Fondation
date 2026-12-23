@@ -190,8 +190,8 @@ function annoncerEssaim(vue: VueBase): void {
   const v = vagueReperee(vue);
   if (v && vagueAnnoncee !== `${v.arrivee}`) {
     vagueAnnoncee = `${v.arrivee}`;
-    // D1366 : la première horde a son propre panneau et son décompte. D1367 : celle de la prise en main, l'IA l'annonce.
-    if (v.premiere || v.tutoriel) return;
+    // D1367 : celle de la prise en main, l'IA l'annonce. D1588 : celle d'un nid réveillé, il vient de verser la toxine.
+    if (v.tutoriel || v.toxine) return;
     const texte = remplir(t.radio_reperee, {
       superviseur: superviseurDe(v.ruche),
       horde: hordeEnMots(v.ruche, v.unites),

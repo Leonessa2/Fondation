@@ -109,9 +109,8 @@ fn hasard(etat: &EtatBase, sorte: usize) -> Hasard {
 }
 
 fn propose<'a>(d: &'a Donnees, etat: &EtatBase, maintenant: i64) -> Option<&'a Incident> {
-    let premiere = etat.vague.as_ref().is_some_and(|v| v.premiere);
     let repondu = crate::heure::jour(maintenant) <= crate::heure::jour(etat.incidents.le);
-    if etat.tutoriel < TUTO_LIBRE || premiere || repondu {
+    if etat.tutoriel < TUTO_LIBRE || repondu {
         return None;
     }
     let siens: Vec<&Incident> = regles(d)
@@ -292,23 +291,12 @@ mod tests {
     }
 
     #[test]
-    fn rien_pendant_la_prise_en_main_ni_avant_la_premiere_horde() {
+    fn rien_pendant_la_prise_en_main() {
         let d = donnees();
         let mut etat = base();
         etat.tutoriel = TUTO_LIBRE - 1;
         assert!(ouvert(d, &etat, T).is_none());
         etat.tutoriel = TUTO_LIBRE;
-        etat.vague = Some(crate::combat::Vague {
-            ruche: 0,
-            arrivee: T + 1_800,
-            unites: Vec::new(),
-            aerienne: false,
-            tutoriel: true,
-            premiere: true,
-            appeau: None,
-        });
-        assert!(ouvert(d, &etat, T).is_none());
-        etat.vague = None;
         assert!(ouvert(d, &etat, T).is_some());
     }
 

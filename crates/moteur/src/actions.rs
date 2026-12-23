@@ -1126,6 +1126,12 @@ pub enum Refus {
     ASec,
     MissionTropDure,
     MissionDejaFaite,
+    /// D1588 : une horde vient déjà sur la base : la dose attend.
+    HordeDejaLa,
+    /// D1588 : la dernière dose est trop récente.
+    ToxineRepos,
+    /// D1588 : ce nid n'a aucune unité prête : rien n'en sortirait.
+    NidVide,
     FlotteMixte,
     VehiculeIncomplet,
     DejaMonte,
@@ -1449,8 +1455,7 @@ pub fn lancer_horde_du_tutoriel(d: &Donnees, etat: &mut EtatBase, maintenant: i6
         unites,
         aerienne: false,
         tutoriel: true,
-        premiere: false,
-        appeau: None,
+        toxine: None,
     });
 }
 
@@ -4043,10 +4048,10 @@ fn appliquer(
             let mission = etat
                 .mission
                 .as_ref()
-                .and_then(|id| crate::missions::trouver(d, etat, id));
+                .and_then(|id| crate::missions::trouver(d, etat, id, maintenant));
             let mission = mission.ok_or(Refus::DemandeInvalide)?;
             // PROVISOIRE : les missions plus dures demandent des combats, pas encore écrits (D1347 : marquées avant).
-            if mission.niveau > d.missions.niveau_jouable {
+            if mission.niveau > d.missions.niveau_jouable && mission.toxine.is_none() {
                 return Err(Refus::MissionTropDure);
             }
             let flotte = flotte_sur_place(d, etat, *flotte, mission.retrait)?;
@@ -4066,8 +4071,34 @@ fn appliquer(
         Action::Livrer { flotte } => {
             let portee = flotte_arretee(etat, *flotte)?.mission.clone();
             let mission = portee
-                .and_then(|id| crate::missions::trouver(d, etat, &id))
+                .and_then(|id| crate::missions::trouver(d, etat, &id, maintenant))
                 .ok_or(Refus::DemandeInvalide)?;
+            // D1588 : une dose de toxine : versée dans le nid, elle réveille une horde ; l'étape n'est faite qu'une fois
+            // cette horde repoussée.
+            if let Some(dose) = &mission.toxine {
+                flotte_sur_place(d, etat, *flotte, mission.livraison)?;
+                match crate::toxine::empeche(d, etat, dose, maintenant) {
+                    Some(crate::toxine::EmpecheToxine::Attaque) => return Err(Refus::HordeDejaLa),
+                    Some(crate::toxine::EmpecheToxine::Repos) => return Err(Refus::ToxineRepos),
+                    None => {}
+                }
+                let ruche =
+                    crate::toxine::nid(d, etat, dose, maintenant).ok_or(Refus::DemandeInvalide)?;
+                etat.flottes[*flotte].mission = None;
+                if etat.mission.as_ref() == Some(&mission.id) {
+                    etat.mission = None;
+                }
+                etat.toxine = crate::toxine::EtatToxine {
+                    nid: None,
+                    versee: Some(crate::toxine::DoseVersee {
+                        mission: mission.id.clone(),
+                        ruche,
+                        le: maintenant,
+                    }),
+                    le: Some(maintenant),
+                };
+                return Ok(());
+            }
             flotte_sur_place(d, etat, *flotte, mission.livraison)?.mission = None;
             etat.tx += mission.prime_tx;
             // D1435 : pendant la prise en main seulement, droit à la Centrale.
@@ -5165,8 +5196,25 @@ fn appliquer(
             }
             // D1347 (Kewop, 20/12 : « j'aurais aimé être prévenu avant d'envoyer mon Fox ») : une mission pas encore
             // jouable ne se marque pas ; on l'apprenait au chargement, sur place.
-            if mission.niveau > d.missions.niveau_jouable {
+            if mission.niveau > d.missions.niveau_jouable && mission.toxine.is_none() {
                 return Err(Refus::MissionTropDure);
+            }
+            // D1588 : la dose du moment seulement, une fois la prise en main finie ; son nid ne change plus en route.
+            if let Some(dose) = &mission.toxine {
+                if etat.tutoriel < TUTO_LIBRE
+                    || crate::toxine::du_moment(d, etat).is_none_or(|m| m.id != mission.id)
+                {
+                    return Err(Refus::DemandeInvalide);
+                }
+                // Sans dose à bord, le nid se choisit à nouveau : celui d'avant a pu grandir ou tomber.
+                if !etat
+                    .flottes
+                    .iter()
+                    .any(|f| f.mission.as_ref() == Some(&mission.id))
+                {
+                    etat.toxine.nid = None;
+                }
+                etat.toxine.nid = crate::toxine::nid(d, etat, dose, maintenant);
             }
             etat.mission = Some(mission.id.clone());
             if etat.tutoriel == TUTO_OUVRIR_ANNONCES {

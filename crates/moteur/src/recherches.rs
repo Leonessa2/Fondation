@@ -273,7 +273,7 @@ pub fn repartition(d: &Donnees, etat: &EtatBase, maintenant: i64) -> Vec<(usize,
                 .filter_map(|g| regles.robx(*g))
                 .map(|x| x.kg_h)
                 .sum::<f64>()
-                * regles.facteur_niveau(niveau);
+                * regles.facteur_niveau(&d.production.niveaux, niveau);
             let changements = &etat.foreuse.changements;
             (l, kg, changements.get(l).is_some_and(|f| maintenant < *f))
         })

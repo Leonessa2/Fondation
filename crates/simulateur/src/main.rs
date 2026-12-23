@@ -90,6 +90,48 @@ fn arreter(message: &str) -> ! {
     std::process::exit(2);
 }
 
+/// SIM_FORCE=1 : certains jours, ce que vaut la base contre des hordes de plus en plus fortes (D1588 : pour régler les doses).
+fn defense_du_jour(
+    d: &moteur::donnees::Donnees,
+    etat: &moteur::etat::EtatBase,
+    nom: &str,
+    jour: i64,
+    t: i64,
+) {
+    const FORCES: [f64; 10] = [2.0, 3.0, 4.0, 5.0, 6.0, 9.0, 12.0, 15.0, 20.0, 26.0];
+    if std::env::var("SIM_FORCE").is_err()
+        || ![1, 2, 3, 5, 7, 10, 14, 21, 30, 45, 60, 90].contains(&jour)
+    {
+        return;
+    }
+    for m in &d.missions.missions {
+        let Some(dose) = m.toxine.as_ref().filter(|x| x.force > 0.0) else {
+            continue;
+        };
+        let Some(ruche) = moteur::toxine::choisir(d, etat, dose.nid, t) else {
+            continue;
+        };
+        let chances: Vec<String> = FORCES
+            .iter()
+            .map(|&force| {
+                let mut dose = dose.clone();
+                dose.force = force;
+                let h = moteur::toxine::horde(d, etat, &dose, (ruche, false), t, usize::MAX);
+                let c = moteur::toxine::chances(d, etat, ruche, &h, t);
+                format!("{force}:{:.0}", c.repoussee_pct)
+            })
+            .collect();
+        let la_sienne = moteur::toxine::horde(d, etat, dose, (ruche, false), t, usize::MAX);
+        eprintln!(
+            "FORCE {nom} j{jour} {} · {} tourelles {:?} · {} · sa dose : {la_sienne:?}",
+            m.id,
+            etat.tourelles.len(),
+            etat.tourelles.iter().max(),
+            chances.join(" ")
+        );
+    }
+}
+
 fn main() {
     let o = options();
     let profils = match &o.profils {
@@ -134,7 +176,16 @@ fn main() {
     let fin = DEBUT + i64::from(o.jours) * JOUR;
 
     let mut joueurs: Vec<raids::Colon> = Vec::new();
-    for (rang, profil) in profils.joueur.iter().enumerate() {
+    // SIM_SEUL="acharné|Trader" : ces joueurs-là seulement, avec le même hasard ; plusieurs essais tournent ainsi côte à côte
+    // (un raid ne touche alors que les joueurs du même essai).
+    let seuls = std::env::var("SIM_SEUL").ok();
+    let garde = |nom: &str| {
+        seuls
+            .as_ref()
+            .is_none_or(|s| s.split('|').any(|x| nom.contains(x)))
+    };
+    let choisis = profils.joueur.iter().enumerate();
+    for (rang, profil) in choisis.filter(|(_, p)| garde(&p.nom)) {
         // Chaque joueur arrive au début, et passe la prise en main (on ne simule que le jeu libre).
         // La prise en main jouée en entier, comme un joueur pressé (quelques minutes), puis le jeu libre.
         let planete = profil.planete.clone().unwrap_or_else(|| o.planete.clone());
@@ -185,6 +236,13 @@ fn main() {
             while *minuit <= t {
                 avancer_avec(d, etat, *minuit);
                 suivi.mesurer(d, etat, *minuit, DEBUT, false);
+                defense_du_jour(
+                    d,
+                    etat,
+                    &joueur.profil.nom,
+                    (*minuit - DEBUT) / JOUR,
+                    *minuit,
+                );
                 *minuit += JOUR;
             }
             avancer_avec(d, etat, t);

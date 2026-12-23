@@ -6,7 +6,6 @@
 pub mod abandon;
 pub mod admin;
 pub mod alertes;
-pub mod appeau;
 pub mod bases;
 pub mod cartes;
 pub mod chantiers_etat;
@@ -47,6 +46,7 @@ pub mod securite;
 pub mod soutiens;
 pub mod superviseurs;
 pub mod tchat;
+pub mod toxine;
 pub mod trains_etat;
 pub mod vers;
 
@@ -239,7 +239,7 @@ pub fn application(etat: Etat) -> Router {
         // D1529 : les records des épreuves de l’Ordre.
         .route("/epreuves/records", get(epreuves::lire))
         .route("/epreuves/ligue", get(etoiles::lire))
-        .route("/appeau", get(appeau::lire).post(appeau::reveiller))
+        .route("/toxine", get(toxine::lire))
         .route("/chantiers", get(bases::chantiers))
         .route("/front", get(front::front_planete))
         .route("/capitale/usines", get(front::usines))

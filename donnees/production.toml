@@ -2,6 +2,13 @@
 # Façonneuse, Recycleur, Entrepôt) et §8.3. Tous les débits sont PAR HEURE (D300).
 # Les machines puisent dans l'Entrepôt et y déposent (D63).
 
+# D1590 (Preda, 23/12 : « que le gain progresse mais pas de façon trop exponentielle ») : ce que chaque niveau d'une machine
+# de la base ajoute (ses `par_niveau`) est plein jusqu'à ce niveau, puis réduit à cette part. Les lignes de plus, tous les
+# dix niveaux, multipliaient déjà le tout. Les machines des villes gardent leur gain plein. PROVISOIRE.
+[niveaux]
+plein_jusqu_au = 10
+part_ensuite = 0.5
+
 [entrepot]
 # Capacité au niveau n : base_kg × croissance^(n−1) (au niveau 0 : base_kg / croissance).
 base_kg = 10000.0

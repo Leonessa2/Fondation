@@ -74,7 +74,7 @@
     });
   });
 
-  /** D1459 : la carte finale mène au Résumé : la première horde s'y prépare, et le carnet y attend. */
+  /** D1459 : la carte finale mène au Résumé : le carnet y attend. */
   function jouer(): void {
     fete = null;
     ouvrirResume();
@@ -107,7 +107,7 @@
     <p class="numero">{tc.atteint}</p>
     {#each but.buts as b (b.id)}
       <p class="acquis fort">{b.nom}</p>
-      <p class="verse">{remplir(tc.verse, { aide: aide(b) })}</p>
+      {#if aide(b) !== ''}<p class="verse">{remplir(tc.verse, { aide: aide(b) })}</p>{/if}
     {/each}
     <p class="suite">{but.suite ? remplir(tc.ensuite, { but: but.suite.nom }) : tc.voie_finie}</p>
   </div>

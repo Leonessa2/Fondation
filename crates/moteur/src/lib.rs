@@ -15,7 +15,6 @@
 
 pub mod abandon;
 pub mod actions;
-pub mod appeau;
 pub mod armes;
 pub mod ateliers;
 pub mod barrages;
@@ -118,6 +117,7 @@ pub mod structures;
 pub mod superviseurs;
 pub mod temps;
 pub mod tiki;
+pub mod toxine;
 pub mod trains_etat;
 pub mod trajets;
 pub mod tresor;

@@ -19,7 +19,6 @@
   import BatimentAbsent from './BatimentAbsent.svelte';
   import Inventaire from './Inventaire.svelte';
   import Carnet from './Carnet.svelte';
-  import Horde from './Horde.svelte';
   import { ui } from '../../lib/interface.svelte';
   import Resume from './Resume.svelte';
 
@@ -123,7 +122,6 @@
           </p>
         </header>
         <!-- D1432 : visiophone replié, le carnet de colonie (D1361) est dans la page : un nouveau joueur voit ses buts. -->
-        <Horde {vue} />
         <Resume {vue}>{#if ui.colonneRepliee && vue.etat.tutoriel >= TUTO.LIBRE}<Carnet {vue} />{/if}</Resume>
       {/if}
     </div>

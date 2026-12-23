@@ -3,7 +3,7 @@
 
 import { effetModuleTir, effetTourelle, lireTourelle } from './tourelles';
 import { lignesCuisine, VERBES } from './cuisine';
-import { ligneEnMarche, ligneSauvee, nbLignesFaconneuse, nomPieces, piecesParLigne } from './faconneuse';
+import { facteurNiveau, ligneEnMarche, ligneSauvee, nbLignesFaconneuse, nomPieces, piecesParLigne } from './faconneuse';
 import textes from '../textes/fr.json';
 import type { Combustible } from '../types/Combustible';
 import type { Donnees } from '../types/Donnees';
@@ -20,7 +20,6 @@ import { effetEquipier, ficheEquipier } from './equipage';
 import { estA, ficheVaisseau, nomFlotte } from './flottes';
 import { duree, mw, nombre, poids, remplir } from './format';
 import type { Sorte } from './interface.svelte';
-import { nomStructure } from './villes';
 import { TUTO } from './visio.svelte';
 
 const t = textes.jeu;
@@ -428,8 +427,8 @@ export function alertes(vue: VueBase): Alerte[] {
   if (vague) {
     liste.push({
       cle: 'vague',
-      // D1545 : le nid qu'il a réveillé pour soulager un bastion.
-      texte: remplir(vague.appeau === undefined ? a.vague : a.vague_appeau, { temps: duree(vague.arrivee - vue.maintenant), bastion: nomStructure(`bastion:${vague.appeau}`) }),
+      // D1588 : le nid qu'il a réveillé avec la toxine.
+      texte: remplir(vague.toxine ? a.vague_toxine : a.vague, { temps: duree(vague.arrivee - vue.maintenant) }),
       grave: true,
       vers: cheminBatiment('perimetre'),
       action: t.batiments.perimetre.nom,
@@ -565,7 +564,7 @@ export function uniteCadence(vue: VueBase, id: IdBatiment): string {
 export function kgRobot(catalogue: Donnees, vue: VueBase | null, generation: number): number {
   const r = catalogue.production.foreuse;
   const niveau = vue?.etat.batiments.foreuse?.niveau ?? 0;
-  const facteur = niveau === 0 ? r.part_niveau_0 : 1 + r.robot_par_niveau * (niveau - 1);
+  const facteur = niveau === 0 ? r.part_niveau_0 : facteurNiveau(catalogue, r.robot_par_niveau, niveau);
   return (r.robx[generation - 1]?.kg_h ?? 0) * facteur;
 }
 

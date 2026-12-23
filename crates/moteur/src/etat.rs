@@ -245,9 +245,9 @@ pub struct EtatBase {
     /// D1537 : ses imprévus.
     #[serde(default)]
     pub incidents: crate::incidents::EtatIncidents,
-    /// D1545 : les nids réveillés par l'Appeau, leur horde passée (les missions du front).
+    /// D1588 : la quête de la toxine : le nid visé, la dose versée.
     #[serde(default)]
-    pub nids_reveilles: u32,
+    pub toxine: crate::toxine::EtatToxine,
     /// D1320 (lot L1) : les hordes jouées contre la base, pas encore rendues à leur couvée par le serveur : (couvée, heure
     /// du combat, unités parties, unités encore debout).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -602,10 +602,10 @@ pub struct EtatBase {
     /// D1365 : les choix du joueur pendant la prise en main (choix → option).
     #[serde(default)]
     pub choix: BTreeMap<String, String>,
-    /// D1362 : la première horde du jeu libre a été lancée.
+    /// D1362, D1588 : l'Essaim connaît la base : ses hordes peuvent venir (la prise en main finie).
     #[serde(default)]
     pub premiere_horde: bool,
-    /// D1368 : l'arrivée de cette première horde : les suivantes partent plus petites et montent.
+    /// D1368, D1588 : depuis quand : les hordes partent plus petites et montent.
     #[serde(default)]
     #[ts(type = "number | null")]
     pub premiere_horde_le: Option<i64>,
@@ -1194,7 +1194,7 @@ impl EtatBase {
             semaine_ligue: None,
             etoiles_ligue: 0,
             incidents: Default::default(),
-            nids_reveilles: 0,
+            toxine: Default::default(),
             trouvailles: 0,
             premieres_trouvailles: false,
             degats_pct: 0.0,

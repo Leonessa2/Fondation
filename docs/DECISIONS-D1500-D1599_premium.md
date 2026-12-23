@@ -406,7 +406,39 @@ Preda : « 2/ ok, 3/ ok, 4/ non. Tu as mon autorisation pour en télécharger d'
 - « Répartir les lignes » comptait le débit de base des robots, sans leur niveau : plusieurs lignes se gênaient à la même profondeur, et des étages ouverts ne servaient à rien. Un essai le vérifie du niveau 1 au niveau 21.
 - Chaque niveau de l'Excavation donne maintenant +8 % (4 avant), chaque niveau de la Façonneuse aussi (5 avant). Les autres bâtiments donnaient déjà 10 à 20 % : inchangés.
 - Somme des niveaux de la base au bout de 28 jours, joueurs simulés, avant → après : acharné 128 → 136 ; régulier 118 → 127 ; régulier qui paie son confort 115 → 126 ; pillard 116 → 129 ; du soir 68 → 75 ; du week-end 70 → 86 ; régulier sans Buggy 65 → 89 ; occasionnel (dix visites) 37 → 37. Au bout de 90 jours : acharné 205 → 208 ; régulier 179 → 200 ; pillard 175 → 200 ; du soir 132 → 145 ; du week-end 140 → 152 ; régulier sans Buggy 110 → 157 ; occasionnel 55 → 52. Le rythme reste lent, ceux qui traînaient avancent. Les coûts, les attentes et les places de robots ne changent pas. PROVISOIRE.
+- Ligue Worker, mesurée après la correction (TX par jour, avant → après) : mineur, trois passages, niveau 5 : 3 885 → 4 482 ; niveau 10 : 8 094 → 9 128 ; niveau 20 : 11 725 → 25 444 ; niveau 30 : 19 848 → 49 915. Commandes avec bras, niveau 20 : 19 411 → 43 834 ; niveau 30 : 34 328 → 82 794. Débutant suivi 90 jours : Excavation au niveau 20 à 22, contre 16 à 19. Les niveaux restent lents (matériaux et attentes), mais **un Worker gagne plus du double à partir du niveau 20** : l'ancien chiffre venait surtout des lignes entassées à la même profondeur. À rééquilibrer si les testeurs le confirment.
 
 **D1587 · 23/12/2026 · Chaque infrastructure a sa photo** : trois résidences, trois mines, trois barrages, la raffinerie, l'usine de munitions et l'Arsenal. Onze photos libres (Unsplash), sources dans `IMAGES.md`.
 
 **Q-K346 est close : « non ».** Aucun avantage de jeu par planète.
+
+## La toxine, les types de joueurs et les gains (23/12, D1588 à D1592)
+
+Preda : « Il ne faut pas payer le joueur : il doit se débrouiller avec ce qu'il a, sinon il ne fait pas la mission. Il doit être l'instigateur du déclenchement de la quête, et pas juste cliquer pour faire venir la horde à lui : il doit par exemple charger une toxine et la porter jusqu'à un nid de la couvée pour déclencher l'attaque de la couvée sur sa base. La première quête, ce sera sur une petite couvée, ensuite une plus grosse, et après la couvée mère, par exemple. Il faut voir ça comme une quête secondaire à réaliser. » (Q-K343 est close.)
+
+**D1588 · 23/12/2026 · La quête de la toxine.** Remplace les préparatifs payés de la première horde et les missions du front que l'on acceptait d'un clic (D1545, D1570).
+- Le joueur choisit la dose dans la page de Preum's, charge les bidons avec sa flotte, les porte au nid et les verse. Le nid s'agite dix minutes, puis sa horde marche sur sa base. Rien ne part d'un clic : sans le trajet, il ne se passe rien.
+- Trois étapes, dans l'ordre : **la petite couvée** (60 kg de toxine, chargés à la Métropole voisine), **le nid du front** (600 kg, chargés chez un Superviseur ; il presse le bastion le plus abîmé, et le laisse tranquille huit heures), **la couvée mère** (une tonne, chargée à la Capitale).
+- **Rien n'est payé**, ni avant, ni pendant, ni après. Une étape réussie donne de la réputation (15, 30, 60), une ligne au carnet et la suite de la quête.
+- Une horde qui passe ne ferme rien : la dose se recharge, on revient mieux défendu.
+- La quête finie, le laboratoire prépare encore une dose toutes les douze heures : le nid du front, à la mesure de la base (75 chances sur 100, D1570). Le front y gagne huit heures de calme sur un bastion.
+- Avant de verser, le jeu écrit ce qui sortira du nid, dans combien de temps, et les chances de la base. Le combat reste un replay.
+- Moteur `toxine.rs`, serveur `GET /api/toxine`, migration `0088`, écran `Toxine.svelte`, données dans `missions.toml`. PROVISOIRE pour tous les chiffres.
+
+**D1589 · 23/12/2026 · Une horde réveillée court, et sa force est fixe.**
+- Elle va trois fois plus vite qu'une autre et arrive en trois heures au plus : le joueur choisit l'heure de l'attaque, il est là pour la voir.
+- Les trois étapes ont la même force pour tout le monde (1, 4,5 et 14). C'est la base qui doit grandir, pas la horde qui s'adapte. Mesuré avec les joueurs simulés, une partie chacun, au jour du combat gagné : la petite couvée le premier jour pour tous ; le nid du front vers le jour 3 pour qui joue plusieurs fois par jour, le jour 10 pour le joueur du soir, le jour 37 pour l'occasionnel ; la couvée mère entre le jour 13 et le jour 16, le jour 33 pour le joueur du soir, pas encore au jour 40 pour l'occasionnel.
+- Trouvé en jouant la quête : **la même attaque pouvait partir deux ou trois fois**, à la même seconde, quand plusieurs demandes arrivaient ensemble au serveur (deux onglets, deux joueurs). Chaque planète avance maintenant pour une seule demande à la fois. Et l'écran des rapports ne se bloque plus quand deux combats tombent à la même seconde.
+
+**D1590 · 23/12/2026 · Les gains montent, sans s'envoler.** Preda : « Je veux que le gain progresse, mais pas de façon trop exponentielle non plus : il faut juste que le joueur ait la sensation de progresser, sans que de trop gros écarts se fassent. » Corrige la fin de D1586.
+- Jusqu'au niveau 10, un niveau rapporte tout ce qu'il promet ; au-delà, la moitié (`[niveaux]`, `donnees/production.toml`). Vaut pour l'Excavation, la Raffinerie, la Fonderie, la Façonneuse, l'Assembleuse et le Constructeur. Les ateliers de la Capitale ne changent pas.
+- Ligue Worker, TX par jour (avant D1586 → après D1586 → maintenant) : mineur, trois passages, niveau 10 : 8 512, inchangé ; niveau 20 : 11 725 → 24 030 → 21 573 ; niveau 30 : 19 848 → 47 011 → 35 608. Au niveau 50 : 104 881 → 70 672. Commandes avec bras, niveau 30 : 63 159 → 53 644 ; niveau 50 : 158 636 → 96 706.
+- Joueurs simulés, TX par jour au bout de 90 jours : régulier 39 400 → 30 700 ; acharné 37 700 → 30 500 ; du soir et occasionnel, inchangés. La somme des niveaux ne bouge pas : c'est l'argent dormant qui baisse.
+
+**D1592 · 23/12/2026 · Le simulateur joue un type de joueur à la fois.** Preda : « Lors de tes tests, il faut bien différencier le joueur normal du joueur de la ligue Worker, ce n'est pas le même développement. Les joueurs ne vont pas augmenter tous leurs bâtiments, ils vont se focaliser ; il y a des bâtiments qui ne sont pas prioritaires. Un joueur Raider ne va pas développer sa base comme un joueur Worker. »
+- Huit joueurs dans `crates/simulateur/profils.toml` : quatre Normaux sans ligue (acharné, régulier, du soir, occasionnel), un Trader, un Logistic, un Support, un Raider. Chacun a ses bâtiments prioritaires et ceux qu'il laisse. Le Worker a son propre banc (`simuler --worker`), car il vit de ses ateliers.
+- Les résultats se lisent par type, jamais en moyenne. Le Normal se compare au Normal.
+- Le joueur simulé fait la quête de la toxine, attend d'avoir de bonnes chances et se prépare pour la dose suivante (une tourelle neuve, un niveau de Périmètre).
+- Corrigé au passage : il pouvait retirer son dernier robot quand le CPU manquait, et sa base n'avait plus de minerai. Il le garde toujours.
+
+(D1591 : numéro libre.)
