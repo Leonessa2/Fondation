@@ -257,7 +257,7 @@ PROVISOIRE : tous les chiffres de D1536 et D1537.
 - Mesuré au simulateur (14 jours, 3 tirages, joueurs qui visent leur ligue) : le deuxième jour pour qui vient trois fois par jour, le quatrième ou cinquième pour qui vient une fois par jour, vers le sixième pour qui joue surtout le week-end, du dixième au treizième pour l'occasionnel. Au niveau 5, le joueur d'une visite par jour attendrait le huitième.
 - La Chambre de Commerce dit le niveau demandé et mène au Commandement. Dans le carnet, le but de la ligue vient avant la suite et donne 1 500 TX ; les 5 000 TX passent au Commandement 10.
 
-**D1553 · 23/12/2026 · Réunion avec le site de test : le jeu du Worker (D1630 à D1637) et le replay 3D (D1700).** Faite en local, rien n'est envoyé.
+**D1553 · 23/12/2026 · Réunion avec le site de test : le jeu du Worker (D1630 à D1637) et le replay 3D (D1700).** Envoyée sur le site de test le 23/12 avec D1500 à D1552 (Preda : « Envoie-la »).
 - Gardé des deux côtés, sans rien retirer : l'atelier de montage sert à la ligne du joueur, à l'épreuve de ligue, à la commande spéciale et au programme des bras.
 - Pour un Worker, deux casse-têtes par semaine sur la Façonneuse : l'épreuve de ligue (EDG, étoiles pour la planète) et la commande spéciale (page du bâtiment, TX d'une compagnie). Les pièces et les contraintes diffèrent. À regarder par Preda : garder les deux, ou n'en garder qu'un.
 - Les armoires de modules de ligne prennent aussi les moteurs électriques au plan de montage du Constructeur.
