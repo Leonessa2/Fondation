@@ -68,6 +68,8 @@ Deux tons à bords francs dans la couleur de l’armée, numéro d’engin au po
 
 ## D1706 — Replay 3D : la fleur de lys et le gothique français futuriste (23/12/2026)
 
+> Le style gothique est abandonné (« le style ne me conviens pas », 23/12) et remplacé par D1708. La fleur de lys reste.
+
 **Demande de Preda** : « met une fleurs de lys plutot qu'une courronne, c'est le symbole de preda, et essaye une esteticité gothique française mais toujours en restant dans le domaine scifi / futuriste. »
 
 - **Emblème** : la fleur de lys remplace la couronne partout dans le replay (Marines, véhicules, vaisseaux, portes, pointes des flèches). Règle générale : tout insigne de la Fondation est une fleur de lys, jamais une couronne.
@@ -86,5 +88,25 @@ Ne concerne que le replay de combat : ni les scènes animées des bâtiments, ni
 La suie noircissait un ouvrage presque d’un bloc et on ne voyait plus son architecture. Elle vient maintenant en plaques et en coulées ; le métal clair et l’emblème restent visibles jusqu’à l’effondrement.
 
 **Mesures** (D1706 et D1707) : 15 scènes contrôlées, au plus 0,1 % des relevés contre un mur. 75 combats au hasard, soit 2 955 vues : 5 plans vides et 2 sujets absents. Temps par image à 0,5 ms près celui de D1705 (Capitale 13,6 contre 13,1 ms, Métropole 11,1 contre 11,0, colonie 9,5 contre 9,4 en 1366 × 768, RTX 2080 Super) ; qualité 3 : 8 à 11 ms. La Métropole demande 0,2 s de plus à préparer. Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390. Jamais vu sur un petit PC ni sur un vrai téléphone.
+
+**État** : en local (branche `rendu-3d`), pas envoyé. Aspect à valider par Preda.
+
+## D1708 — Replay 3D : le style d'une base militaire, très proche de StarCraft (23/12/2026)
+
+**Demande de Preda** : « non finalement laisse tomber, je prefere un style tres proche de celui de starcraft ». Remplace le gothique (D1706) et l'essai d'après la planche « Atlantis » de KitBash3D, abandonné avant d'être fini.
+
+- **Règle** : la manière d'une base terrane, avec des modèles originaux. Aucun nom, emblème ni modèle de la marque n'est repris.
+- **Vocabulaire commun** : plaques épaisses à pans coupés et boulons, métal usé, membrures sombres, bandes de danger jaune et noir, vérins, ventilateurs, échappements, grilles chaudes, lampes ambre et bleu froid, panneaux à la couleur du camp. L'emblème reste la fleur de lys, en or terni.
+- **Colonie** : enceinte et portes blindées, pylônes trapus, dôme à arceaux épais, quartiers en modules industriels.
+- **Marines** : casque rond à grande visière dorée, épaulières larges, tuyaux, vérins aux jambes. **Véhicules** : plaques, marques de danger, vitrages dorés. **Croiseur** refait : vaisseau de ligne massif, proue à deux branches.
+- **Métropole** : rempart à contreforts, immeubles trapus pris dans des ceintures de blindage, trois tours maîtresses en blindage. **Capitale** : trois gradins blindés, grande halle d'État et ses trois tours, donjon à tête débordante portant quatre fleurs de lys.
+- **Superviseur**, **barrage**, **fort**, **mine**, **raffinerie**, **usine**, **résidences**, **arsenal** et **train** : même vocabulaire, par touches. Le camp du marché noir reste sombre et sans emblème.
+- Pièces communes dans `cinema-blindage.js` (`cinema-gothique.js` supprimé). La suie en plaques de D1707 est gardée.
+
+**Mesures** : modèles contrôlés sans erreur ; 12 scènes, au plus 0,1 % des relevés contre un mur. 75 combats au hasard, 3 047 vues : 11 plans vides et 7 sujets absents, contre 13 et 4 avec l'ancienne version sur les mêmes combats. Décor gardé en mémoire : 2,89 % de pixels différents au pire. Temps par image (image figée, mêmes plans, RTX 2080 Super, 1366 × 768) : de − 1,0 à + 1,3 ms selon la scène par rapport à D1705. Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390. Jamais vu sur un petit PC ni sur un vrai téléphone.
+
+**Outil** : `cadence.mjs` montre maintenant les mêmes plans d'une version à l'autre et donne le temps d'une image figée ; les moyennes seules changeaient trop quand la machine est occupée.
+
+**Défaut connu, déjà là avant** : quand deux croiseurs attaquent un train, un plan tournant montre parfois un cadre vide.
 
 **État** : en local (branche `rendu-3d`), pas envoyé. Aspect à valider par Preda.

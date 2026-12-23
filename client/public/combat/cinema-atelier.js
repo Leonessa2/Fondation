@@ -194,4 +194,3 @@ export const sig = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), 2 / e);
 export const bombe = (m, c, u, S, mat, { n = 20, e = 2.15, x0 = [1, 0, 0], ...o } = {}) => { u = nrm(u); const x = nrm(sub(x0, u.map((v) => v * dot(x0, u)))), v = cross(u, x); return m.peau(S.map(([d, a, b]) => Array.from({ length: n }, (_, i) => { const w = ((i + .5) / n) * Math.PI * 2; return add(add(add(c, u, d), x, sig(Math.cos(w), e) * a), v, sig(Math.sin(w), e) * b); })), mat, { vif: .72, ...o }); };
 /** Dessine f sur un plan : en o, face à n, y vers le haut, z vers dehors. */
 export const sur = (m, o, n, f) => { n = nrm(n); const h = nrm(sub([0, 1, 0], n.map((v) => v * n[1]))), d = cross(h, n), av = m.m; m.m = (p) => { const q = add(add(add(o, d, p[0]), h, p[1]), n, p[2]); return av ? av(q) : q; }; f(m); m.m = av; };
-
