@@ -108,7 +108,7 @@ Entre parenthèses, les véhicules qu'on peut avoir : Raider · Support. Une int
 - **Maintenant** : une pompe Gen I jusqu'au niveau 9, Gen II à partir du niveau 10 (la Centrale s'en sert au niveau 8), jamais au-dessus : les Gen III à V se fabriquent chez les Workers. Leur nombre monte plus lentement : 1 jusqu'au niveau 16, 2 au niveau 20, 4 au niveau 50, 7 au niveau 100. Les matières (ferraille, plaques, teidite, carburant) ne changent pas.
 - Essai `un_conteneur_vaut_une_epave` : à tous les niveaux, un conteneur reste proche d'une épave, et rien ne dépasse la Gen II.
 - Mesure : `simuler --trouvailles` (quelques secondes), avec le vrai moteur.
-- Parties simulées de dix jours, trois tirages : les joueurs réguliers finissaient avec 58 000 à 75 000 TX en caisse, l'acharné avec 184 000 à 224 000. Ils finissent avec 9 700 à 17 300 et 1 000 à 14 800, **au même niveau de base** : ils n'attendent rien de plus pour construire.
+- Parties simulées de dix jours, trois tirages, TX en caisse à la fin, avant puis maintenant : acharné 184 000 à 224 000, puis 1 000 à 14 800 ; régulier, Trader et Logistic 58 000 à 75 000, puis 9 700 à 17 300 ; Support 18 000 à 64 000, puis 12 300 à 15 600 ; Raider 18 000 à 37 000, puis 3 100 à 7 200. Le niveau de base à la fin reste à peu près le même (quatre niveaux d'écart au plus, dans les deux sens) : ce surplus de TX ne servait pas à construire plus vite.
 - Les pompes Gen III à V déjà trouvées restent aux joueurs. PROVISOIRE : les chiffres.
 
 | Commandement | Un conteneur : avant | maintenant | Une épave | Dix jours de sorties, TX par jour : avant | maintenant |
