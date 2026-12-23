@@ -102,7 +102,7 @@ export class Sol {
 
 const MAXI = 2600, PAS = 20; // réels par exemplaire : trois lignes de matrice, l'état, la pose
 const NOIR = new Float32Array(32);
-const D_OFFICE = { ombre: [P.OMB_V, P.OMB_F], solombre: [P.SOLOMBRE_V, P.OMB_F], sol: [P.SOL_V, P.SOL_F], ciel: [P.PLEIN, P.CIEL], effet: [P.EFF_V, P.EFF_F], recolle: [P.PLEIN, P.RECOLLE_F], prof: [P.PLEIN, P.PROF_F], fond: [P.PLEIN, P.FOND_F], ssao: [P.PLEIN, P.SSAO_F], compo: [P.PLEIN, P.COMPO_F], film: [P.PLEIN, P.FILM_F], bas: [P.PLEIN, P.BAS_F], haut: [P.PLEIN, P.HAUT_F], fin: [P.PLEIN, P.FIN_F], bruit: [P.PLEIN, P.BRUIT], pente: [P.PLEIN, P.PENTE], pentes: [P.PLEIN, MA.PENTES], trace: [P.TRACE_V, P.TRACE_F], creuse: [CREUSE_V, CREUSE_F] };
+const D_OFFICE = { ombre: [P.OMB_V, P.OMB_F], solombre: [P.SOLOMBRE_V, P.OMB_F], sol: [P.SOL_V, P.SOL_F], ciel: [P.PLEIN, P.CIEL], effet: [P.EFF_V, P.EFF_F], recolle: [P.PLEIN, P.RECOLLE_F], prof: [P.PLEIN, P.PROF_F], fond: [P.PLEIN, P.FOND_F], ssao: [P.PLEIN, P.SSAO_F], compo: [P.PLEIN, P.COMPO_F], film: [P.PLEIN, P.FILM_F], bas: [P.PLEIN, P.BAS_F], haut: [P.PLEIN, P.HAUT_F], fin: [P.PLEIN, P.FIN_F], lisse: [P.PLEIN, P.LISSE_F], bruit: [P.PLEIN, P.BRUIT], pente: [P.PLEIN, P.PENTE], pentes: [P.PLEIN, MA.PENTES], trace: [P.TRACE_V, P.TRACE_F], creuse: [CREUSE_V, CREUSE_F] };
 const A_LA_DEMANDE = { eau: [P.EAU_V, P.EAU_F], mucus: [P.MUCUS_V, P.MUCUS_F], ombremucus: [P.MUCUS_V, P.OMB_F], verre: [VERRE_V, VERRE_F], bouclier: [BO.BOUCLIER_V, BO.BOUCLIER_F], contour: [BO.CONTOUR_V, BO.CONTOUR_F] };
 /** Les images que tous les programmes de matière lisent gardent leur place : on passe d'un programme à l'autre sans rien relier. */
 const PLACES = { uBruit: 0, uPenteB: 1, uOmbre: 2, uOmbreF: 3, uDet: 4, uNap: 5, uNapN: 6, uSolH: 7, uOs: 12 };
@@ -181,7 +181,7 @@ export class Moteur {
   async charge(nom, prog, genre, u, forme) { const [a, b] = await Promise.all([lire(`m3/${nom}.bin`), forme || this.leger ? null : lire(`m3/${nom}_haut.bin`)]), m = deplie(a, b); return this.modele(nom, forme ? { ...forme, os: m.os, F: m.F } : m, prog, genre, u); } // forme : un squelette seul, la forme vient d'ailleurs
 
   dimensionne(w, h) {
-    const g = this.g, N = [[1, 4], [.85, 4], [.75, 2], [.6, 2], [.5, 0]][Math.min(4, this.niveau)], W = Math.max(320, Math.round(w * N[0])), H = Math.max(200, Math.round(h * N[0])); if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; }
+    const g = this.g, N = [[1, 4], [.85, 4], [.75, 2], [.6, 2], [.5, 2]][Math.min(4, this.niveau)], W = Math.max(320, Math.round(w * N[0])), H = Math.max(200, Math.round(h * N[0])); if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; }
     if (this.dim && this.dim.W === W && this.dim.H === H && this.dim.ms === N[1]) return;
     if (this.dim) { this.dim.tx.forEach((t) => g.deleteTexture(t)); this.dim.fb.forEach((f) => g.deleteFramebuffer(f)); this.dim.rb.forEach((r) => g.deleteRenderbuffer(r)); }
     const D = (this.dim = { W, H, ms: Math.min(N[1], g.getParameter(g.MAX_SAMPLES)), tx: [], fb: [], rb: [] });
@@ -190,7 +190,7 @@ export class Moteur {
     D.c0 = T(W, H, ...HF); D.z0 = T(W, H, g.DEPTH_COMPONENT24, g.DEPTH_COMPONENT, g.UNSIGNED_INT, { filtre: g.NEAREST }); D.f0 = FB(D.c0, D.z0); D.cs = T(W, H, ...HF, { filtre: g.NEAREST }); D.zs = T(W, H, g.DEPTH_COMPONENT24, g.DEPTH_COMPONENT, g.UNSIGNED_INT, { filtre: g.NEAREST }); D.fs = FB(D.cs, D.zs);
     if (D.ms) { const f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); [[g.RGBA16F, g.COLOR_ATTACHMENT0], [g.DEPTH_COMPONENT24, g.DEPTH_ATTACHMENT]].forEach(([q, a]) => { const r = g.createRenderbuffer(); g.bindRenderbuffer(g.RENDERBUFFER, r); g.renderbufferStorageMultisample(g.RENDERBUFFER, D.ms, q, W, H); g.framebufferRenderbuffer(g.FRAMEBUFFER, a, g.RENDERBUFFER, r); D.rb.push(r); }); D.fb.push(f); D.fm = f; }
     D.p = T(W, H, g.R32F, g.RED, g.FLOAT, { filtre: g.NEAREST }); D.fp = FB(D.p); D.w2 = W >> 1; D.h2 = H >> 1; D.ao = T(D.w2, D.h2, g.R8, g.RED, g.UNSIGNED_BYTE); D.fa = FB(D.ao); D.c1 = T(W, H, ...HF); D.f1 = FB(D.c1); D.cf = T(D.w2, D.h2, ...HF); D.ff = FB(D.cf);
-    D.b = []; let a = W, b = H; for (let i = 0; i < 6; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); const t = T(a, b, ...HF), u = T(a, b, ...HF); D.b.push({ a, b, t, f: FB(t), u, v: FB(u) }); }
+    D.b = []; let a = W, b = H; for (let i = 0; i < (this.leger ? 4 : 6); i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); const t = T(a, b, ...HF), u = T(a, b, ...HF); D.b.push({ a, b, t, f: FB(t), u, v: FB(u) }); }
     g.bindFramebuffer(g.FRAMEBUFFER, null);
   }
   use(k, U) { const g = this.g, o = this.releve(k); g.useProgram(o.p); this.nu = k; o.n = 0; const pose = (c, v) => this.pose(o, c, v); if (this.commun && o.u.uOeil) for (const c in this.commun) pose(c, this.commun[c]); if (o.u.uSolH && this.terrain) for (const c in this.terrain) pose(c, this.terrain[c]); for (const c in U) pose(c, U[c]); }
@@ -273,7 +273,7 @@ export class Moteur {
     g.disable(g.DEPTH_TEST);
     if (D.fm) { g.bindFramebuffer(g.READ_FRAMEBUFFER, D.fm); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, D.f0); g.blitFramebuffer(0, 0, D.W, D.H, 0, 0, D.W, D.H, g.COLOR_BUFFER_BIT, g.NEAREST); g.blitFramebuffer(0, 0, D.W, D.H, 0, 0, D.W, D.H, g.DEPTH_BUFFER_BIT, g.NEAREST); }
     g.bindFramebuffer(g.FRAMEBUFFER, D.fp); this.plein('prof', { uZ: D.z0, uNF: NF });
-    const ao = this.niveau < 3 ? 1 : 0; if (ao) { g.bindFramebuffer(g.FRAMEBUFFER, D.fa); g.viewport(0, 0, D.w2, D.h2); this.plein('ssao', { uProf: D.p, uProj: [asp / f, 1 / f, 0, 0], uRayon: .42 }); }
+    const ao = this.niveau < 3 || this.leger ? 1 : 0; if (ao) { g.bindFramebuffer(g.FRAMEBUFFER, D.fa); g.viewport(0, 0, D.w2, D.h2); this.plein('ssao', { uProf: D.p, uProj: [asp / f, 1 / f, 0, 0], uRayon: .42 }); }
     g.bindFramebuffer(g.FRAMEBUFFER, D.f1); g.viewport(0, 0, D.W, D.H); this.plein('compo', { uC: D.c0, uAo: D.ao, uProf: D.p, uOn: ao });
     g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); const E = [D.W, D.H];
     for (const d of S.domes) { if (d.coups) { this.bouclier(d, VP, Vm, E); continue; } this.verriere(d, VP, Vm, E, S); }
@@ -284,9 +284,10 @@ export class Moteur {
       trace(nA + nB, nC, E); }
     g.disable(g.BLEND);
     let src = D.c1; D.b.forEach((b, i) => { g.bindFramebuffer(g.FRAMEBUFFER, b.f); g.viewport(0, 0, b.a, b.b); this.plein('bas', { uC: src, uSeuil: i ? 0 : 1.5 }); src = b.t; });
-    for (let i = D.b.length - 2; i >= 0; i--) { const b = D.b[i]; g.bindFramebuffer(g.FRAMEBUFFER, b.v); g.viewport(0, 0, b.a, b.b); this.plein('haut', { uC: src, uD: b.t, uK: 1.15 }); src = b.u; }
+    for (let i = D.b.length - 2; i >= 0; i--) { const b = D.b[i]; g.bindFramebuffer(g.FRAMEBUFFER, b.v); g.viewport(0, 0, b.a, b.b); this.plein('haut', { uC: src, uD: b.t, uK: this.leger ? 1.42 : 1.15 }); src = b.u; }
     const q = [so[0] * 1e4, so[1] * 1e4, so[2] * 1e4, 1], w = VP[3] * q[0] + VP[7] * q[1] + VP[11] * q[2] + VP[15], sx = (VP[0] * q[0] + VP[4] * q[1] + VP[8] * q[2] + VP[12]) / w, sy = (VP[1] * q[0] + VP[5] * q[1] + VP[9] * q[2] + VP[13]) / w, vu = w > 0 && Math.abs(sx) < 2 && Math.abs(sy) < 2;
-    g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, this.c.width, this.c.height); this.plein('fin', { uC: D.c1, uBloom: src, uProf: D.p, uTps: S.temps, uMap: C.map, uOuv: this.niveau < 3 ? C.ouv : 0, uFlash: S.flash || 0, uImage: S.image || [0, 0], uZoom: S.zoom || 1, uFondu: S.fondu || 0, uExpo: (L.expo || 1) * (1 - .30 * ((q) => q * q * (3 - 2 * q))(Math.min(1, Math.max(0, (scal(norme([C.vise[0] - C.oeil[0], C.vise[1] - C.oeil[1], C.vise[2] - C.oeil[2]]), L.soleil) - .45) / .45)))), // face au soleil, le diaphragme se ferme
+    if (this.leger) { g.bindFramebuffer(g.FRAMEBUFFER, D.f0); g.viewport(0, 0, D.W, D.H); this.plein('lisse', { uC: D.c1, uRes: E }); }
+    g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, this.c.width, this.c.height); this.plein('fin', { uC: this.leger ? D.c0 : D.c1, uBloom: src, uProf: D.p, uTps: S.temps, uMap: C.map, uOuv: this.niveau < 3 ? C.ouv : 0, uFlash: S.flash || 0, uImage: S.image || [0, 0], uZoom: S.zoom || 1, uFondu: S.fondu || 0, uExpo: (L.expo || 1) * (1 - .30 * ((q) => q * q * (3 - 2 * q))(Math.min(1, Math.max(0, (scal(norme([C.vise[0] - C.oeil[0], C.vise[1] - C.oeil[1], C.vise[2] - C.oeil[2]]), L.soleil) - .45) / .45)))), // face au soleil, le diaphragme se ferme
       uRes: E, uSolE: vu ? [sx * .5 + .5, sy * .5 + .5] : [-10, -10], uSolT: L.solc });
     this.VP = VP; return VP;
   }

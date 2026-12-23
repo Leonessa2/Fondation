@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1714.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1716.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -254,5 +254,30 @@ La caméra reste posée, jamais au ras du sol. Pendant l'arrivée, l'assaut avan
 **Contrôles** : 18 scènes vues plan par plan ; 13 combats au hasard, 549 vues : 0 plan vide (3 avant) ; 13 autres combats, 529 vues : 1 ; décor gardé en mémoire : 2,7 % de pixels différents au pire (la lueur de la Couvée, qui bat) ; au plus 0,1 % des relevés contre un mur (métropole, inchangé) ; 30 programmes sur 30. Vu en format large, 4:3, téléphone debout et couché.
 
 **Reste** : dans un combat où il ne reste presque personne, un plan peut encore finir vide (1 sur 529).
+
+**État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
+
+## D1715 — Replay 3D : une image nette en qualité basse (23/12/2026)
+
+**Demande de Preda** : « fait d'abord la mise en scene puis on fera l'image nette ». Dans les deux qualités les plus basses (petits PC, téléphones), les chars et les unités avaient des contours en gros carrés et des éclats blancs qui grésillaient.
+
+### Ce qui change à l'écran
+- **Contours lisses** sur les engins, les créatures, les bâtiments, les herbes et l'horizon.
+- **Plus d'éclats blancs** : un reflet très brillant ne déborde plus sur ses voisins.
+- **Couleurs et volumes proches de la haute qualité** : les creux d'ombre, absents jusque-là en qualité basse, sont de retour.
+- **Les hautes qualités ne changent pas** : 0 pixel différent sur l'image comparée.
+
+### Comment c'est fait (qualités 3 et 4 seulement)
+- La lumière est rangée serrée pendant le lissage des bords (`serre`, `ouvre`), à deux points par pixel.
+- Un court passage (`lisse`) efface les marches que la poussière et les ombres remettent ensuite.
+- L'image est agrandie par une courbe, et non plus en droite ligne (`grand`).
+- En échange : ni frange de couleur sur les bords de l'image, ni lecture de la profondeur à la fin, des rayons de soleil en huit pas au lieu de vingt-deux, des halos en quatre étages au lieu de six.
+
+### Ce que cela coûte
+Ancien et nouveau moteur côte à côte, même vue, temps de la seule carte graphique, en 1366 × 768 : 0,1 à 0,2 ms de plus par image, soit 3 à 9 %. En très grande image, l'écart disparaît. Téléchargement et chargement inchangés.
+
+**Contrôles** : 30 programmes sur 30 ; décor gardé en mémoire : 4,3 % de pixels différents au pire en qualité 4 (la lueur de la Couvée, qui bat) ; blindés, déferlante, métropole, usine, barrage et Couvée vus en qualité 4.
+
+**Reste** : les très petits détails (numéro sur le flanc d'un char) restent illisibles en qualité basse, l'image étant peinte à la moitié de sa taille. À essayer sur un vrai petit PC et un vrai téléphone.
 
 **État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
