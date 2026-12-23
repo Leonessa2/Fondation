@@ -8,7 +8,7 @@ const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', dor
 export function ouvre(url, { W = 800, H = 600, angle = 'd3d11' } = {}) {
   let d, v; for (let i = 0; !v; i++) { const q = join(tmpdir(), 'fondation-photo', angle + i), n = q + '.pris'; mkdirSync(q, { recursive: true }); try { if (Date.now() - statSync(n).mtimeMs > 300000) rmdirSync(n); } catch { /* libre */ } try { mkdirSync(n); d = q; v = n; } catch { /* pris par un autre */ } }
   const port = join(d, 'DevToolsActivePort'); rmSync(port, { force: true });
-  const p = spawn(EDGE, ['--headless=new', '--no-first-run', '--ignore-gpu-blocklist', '--use-angle=' + angle, '--remote-debugging-port=0', '--user-data-dir=' + d, `--window-size=${W},${H}`, url], { stdio: 'ignore' });
+  const p = spawn(EDGE, ['--headless=new', '--inprivate', '--disable-sync', '--disable-features=msImplicitSignin', '--no-first-run', '--ignore-gpu-blocklist', '--use-angle=' + angle, '--remote-debugging-port=0', '--user-data-dir=' + d, `--window-size=${W},${H}`, url], { stdio: 'ignore' });
   return async () => {
     try {
       const [n, chemin] = readFileSync(port, 'utf8').trim().split('\n'), w = new WebSocket(`ws://127.0.0.1:${n}${chemin}`);

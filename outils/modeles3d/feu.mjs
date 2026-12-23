@@ -1,9 +1,9 @@
 // D1467 : les explosions, flammes, fumées et gerbes de terre du replay en 3D, tirées d'une vraie simulation de fluide (128³ : advection,
 // combustion qui dilate, flottaison, tourbillons, pression), puis filmées en 64 images de 256 points.
 // Rouge : lumière du soleil dans la fumée ; vert : lumière du ciel ; bleu : chaleur ; alpha : épaisseur.
-// usage : node outils/modeles3d/feu.mjs [noms…]   -> client/public/combat/m3/feu_<nom>.webp
-import { execFile } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+// usage : node outils/modeles3d/feu.mjs [noms…]   -> client/public/combat/m3/feu_<nom>.webp et feu_<nom>_p.webp (rangées par emballe.py, D1710)
+import { execFile, execFileSync } from 'node:child_process';
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -29,7 +29,7 @@ const SCENES = {
 flamme: { pas: .026, sous: 2, feu: .16, monte: 12, froid: 3.1, suie: .30, tour: 13, avance: 60, boucle: 12, j: [
     { p: [64, 4, 64], r: 13, t: 0, d: 99, f: .95, c: 1.0, s: .05, v: [0, 14, 0], e: 26 }, { p: [48, 4, 70], r: 7, t: 0, d: 99, f: .8, c: .9, s: .05, v: [12, 12, 0], e: 20 }, { p: [81, 4, 58], r: 7, t: 0, d: 99, f: .8, c: .9, s: .05, v: [-12, 12, 0], e: 20 }] },
 };
-const PAGE = (o) => `<!doctype html><meta charset=utf-8><canvas id=c width=2048 height=2048></canvas><script type=module>
+const PAGE = (o) => `<!doctype html><meta charset=utf-8><canvas id=c width=2048 height=4096></canvas><script type=module>
 const O=${JSON.stringify(o)};try{const cv=document.createElement('canvas'),g=cv.getContext('webgl2');g.getExtension('EXT_color_buffer_float');g.getExtension('OES_texture_float_linear');
 const TETE=\`#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;const int N=128;const ivec2 TU=ivec2(16,8);
@@ -68,9 +68,11 @@ const F=new Float32Array(2048*2048*4),lis=()=>{g.bindFramebuffer(g.FRAMEBUFFER,i
 for(let i=0;i<N;i++){for(let k=0;k<O.sous;k++)pasT(pas);film(i);}lis();
 if(O.boucle){const B=O.boucle,G=F.slice();for(let i=0;i<B;i++){for(let k=0;k<O.sous;k++)pasT(pas);film(i);}lis();const K=F.slice();F.set(G);for(let i=0;i<B;i++){const x0=(i%8)*256,y0=(i>>3)*256,m=(i+.5)/B;for(let y=y0;y<y0+256;y++)for(let x=x0;x<x0+256;x++){const q=(y*2048+x)*4;for(let k=0;k<4;k++)F[q+k]=G[q+k]*m+K[q+k]*(1-m);}}}
 let am=0;for(let i=3;i<F.length;i+=4)am=Math.max(am,F[i]);
-const c=document.getElementById('c'),x=c.getContext('2d'),D=x.createImageData(2048,2048);for(let y=0;y<2048;y++){const li=(y>>8)*256+(255-(y&255));for(let q=0;q<2048;q++){const a=(li*2048+q)*4,b=(y*2048+q)*4,al=Math.min(1,F[a+3]);D.data[b]=255*Math.min(1,F[a])**.6;D.data[b+1]=255*Math.min(1,F[a+1])**.6;D.data[b+2]=255*Math.min(1,F[a+2])**.6;D.data[b+3]=255*al;}}x.putImageData(D,0,0);
-document.body.insertAdjacentHTML('beforeend','<pre>RESULTAT'+am.toFixed(3)+' '+g.getError()+'|'+c.toDataURL('image/webp',.80)+'#FIN#</pre>');}catch(e){document.body.insertAdjacentHTML('beforeend','<pre>ERREUR'+e.message+'#FIN#</pre>');}</script>`;
+const c=document.getElementById('c'),x=c.getContext('2d'),D=x.createImageData(2048,4096);for(let y=0;y<2048;y++){const li=(y>>8)*256+(255-(y&255));for(let q=0;q<2048;q++){const a=(li*2048+q)*4,b=(y*2048+q)*4,al=Math.min(1,F[a+3]);/* la lumière, multipliée par l'épaisseur ; dessous, l'épaisseur en gris */for(let k=0;k<3;k++){D.data[b+k]=255*al*Math.min(1,F[a+k])**.6;D.data[b+k+2048*2048*4]=255*al;}D.data[b+3]=D.data[b+3+2048*2048*4]=255;}}x.putImageData(D,0,0);
+document.body.insertAdjacentHTML('beforeend','<pre>RESULTAT'+am.toFixed(3)+' '+g.getError()+'|'+c.toDataURL('image/png')+'#FIN#</pre>');}catch(e){document.body.insertAdjacentHTML('beforeend','<pre>ERREUR'+e.message+'#FIN#</pre>');}</script>`;
 const edge = (html) => new Promise((ok, non) => { const d = mkdtempSync(join(tmpdir(), 'feu-')), f = join(d, 'p.html'); writeFileSync(f, html);
-  execFile(EDGE, ['--headless=new', '--ignore-gpu-blocklist', '--use-angle=vulkan', `--user-data-dir=${join(d, 'profil')}`, '--virtual-time-budget=400000', '--dump-dom', pathToFileURL(f).href], { encoding: 'utf8', maxBuffer: 1 << 28, timeout: 240000 }, (e, h) => { try { rmSync(d, { recursive: true, force: true }); } catch { /* fichier encore tenu */ } if (e) return non(e); const m = h.replace(/<script[\s\S]*?<\/script>/g, '').match(/(RESULTAT|ERREUR)([\s\S]*?)#FIN#/); if (!m || m[1] === 'ERREUR') return non(Error(m ? m[2] : 'aucun résultat')); ok(m[2]); }); });
-const veut = process.argv.slice(2);
-for (const n in SCENES) { if (veut.length && !veut.includes(n)) continue; const t = Date.now(), r = await edge(PAGE(SCENES[n])), [i, u] = r.split('|'), b = Buffer.from(u.split(',')[1], 'base64'); writeFileSync(join(SORTIE, `feu_${n}.webp`), b); console.log(n.padEnd(8), 'épaisseur', i, (b.length / 1024).toFixed(0) + ' Ko', ((Date.now() - t) / 1000).toFixed(0) + ' s'); }
+  execFile(EDGE, ['--headless=new', '--inprivate', '--disable-sync', '--disable-features=msImplicitSignin', '--ignore-gpu-blocklist', '--use-angle=vulkan', `--user-data-dir=${join(d, 'profil')}`, '--virtual-time-budget=400000', '--dump-dom', pathToFileURL(f).href], { encoding: 'utf8', maxBuffer: 1 << 28, timeout: 240000 }, (e, h) => { try { rmSync(d, { recursive: true, force: true }); } catch { /* fichier encore tenu */ } if (e) return non(e); const m = h.replace(/<script[\s\S]*?<\/script>/g, '').match(/(RESULTAT|ERREUR)([\s\S]*?)#FIN#/); if (!m || m[1] === 'ERREUR') return non(Error(m ? m[2] : 'aucun résultat')); ok(m[2]); }); });
+const veut = process.argv.slice(2), T = mkdtempSync(join(tmpdir(), 'feu-films-')), faits = [];
+for (const n in SCENES) { if (veut.length && !veut.includes(n)) continue; const t = Date.now(), r = await edge(PAGE(SCENES[n])), [i, u] = r.split('|'), b = Buffer.from(u.split(',')[1], 'base64'); writeFileSync(join(T, `feu_${n}.png`), b); faits.push(n); console.log(n.padEnd(8), 'épaisseur', i, (b.length / 1024).toFixed(0) + ' Ko', ((Date.now() - t) / 1000).toFixed(0) + ' s'); }
+if (faits.length) { copyFileSync(join(dirname(fileURLToPath(import.meta.url)), 'emballe.py'), join(T, 'emballe.py')); execFileSync('docker', ['run', '--rm', '-v', T + ':/s:ro', '-v', SORTIE + ':/o', '--entrypoint', 'python3', 'fondation-cartes-rendu', '/s/emballe.py', '--feu', ...faits], { stdio: 'inherit' }); }
+rmSync(T, { recursive: true, force: true });

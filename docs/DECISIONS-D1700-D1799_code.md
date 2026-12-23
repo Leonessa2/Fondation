@@ -131,3 +131,55 @@ La suie noircissait un ouvrage presque d’un bloc et on ne voyait plus son arch
 **Outil** : `photo.mjs` accepte `SITE=` (une autre version du jeu) et `NU=1` (sans bouclier).
 
 **État** : envoyé sur le site de test le 23/12 avec l’accord de Preda (« Envoie sur le test »), avec D1701 à D1709. Rien en production. Aspect à valider par Preda.
+
+## D1710 — Replay 3D : allègement, bouclier du Superviseur en contour, colonies selon la ligue (23/12/2026)
+
+**Demande de Preda** : « il faudrai que tu optimsie le poids […] pouvoir optimiser les scenes les models 3d etc pour que le chargement puisse ce faire sur de petite config. pour le bouclier du superviseur ne fait pas un dome total, juste une protection pour son contour. les colonnie doivent avoir un style qui permet de savoir si c'est une base affilié au ne league ou non comme pour le model original qu'on avait travailler ».
+
+### Poids et chargement
+- **Modèles** : nouveau rangement (`outils/modeles3d/compact.mjs`, lu par `cinema-lecture.js`) : chaque modèle est en deux fichiers, la forme légère et ses gestes d'abord, la forme fine ensuite. Les fichiers `.bin` sont maintenant compressés à la construction (ils partaient bruts).
+- **Images** (sol, feu, fumée) : une petite version d'abord, la grande après la première image ; les qualités 3 et 4 ne prennent que la petite. Feu et sol réencodés.
+- **Bâtiments** : même dessin, calculé environ deux fois plus vite (pièces répétées gardées en mémoire). En qualité 3 et 4 : un cinquième à près de la moitié de triangles en moins selon la scène.
+- **Programmes de la carte graphique** : découpés par famille de matières, seulement ceux de la scène, compilés ensemble ; version plus simple des ombres et des lumières en qualité 3 et 4.
+- La scène démarre dès que la forme légère est là ; la forme fine arrive pendant l'ouverture.
+
+**Téléchargement** (Mo reçus par scène, avant → qualité 0 → qualité 4) :
+
+| Scène | Avant | Qualité 0 (avant la 1re image) | Qualité 4 |
+|---|---|---|---|
+| Couvée | 17,4 | 7,4 (4,5) | 2,6 |
+| Assaut général | 12,6 | 6,4 (3,2) | 2,2 |
+| Colonie (base) | 10,6 | 5,6 (2,4) | 1,9 |
+| Logements | 10,6 | 5,6 (2,4) | 1,9 |
+| Unités | 10,4 | 5,1 (2,4) | 1,8 |
+| Métropole | 10,0 | 4,9 (2,3) | 1,8 |
+| Assaut aérien | 9,3 | 4,7 (2,1) | 1,7 |
+| Mine, Capitale, barrage, raid, blindés | 8,0 à 8,1 | 4,7 (1,5) | 1,5 |
+| Raffinerie, arsenal | 7,5 | 4,1 (1,4) | 1,4 |
+| Bastion, fort, usine, Superviseur, flottes, train | 7,3 | 3,9 (1,3) | 1,3 |
+| **Moyenne des 20 scènes** | **9,0** | **4,7** | **1,6** |
+
+**Première image, petit PC simulé, qualité 4** (première visite, rien en mémoire, avant puis après mesurés à la suite) : raid 31,9 → 12,0 s ; colonie 35,0 → 11,6 s ; Superviseur 18,8 → 14,8 s ; Capitale 50,3 → 12,2 s ; Couvée 40,0 → 15,0 s. La machine était très occupée par d'autres programmes : retenir le rapport (environ trois fois moins, un peu plus d'un quart pour le Superviseur), pas les secondes. Plus tôt dans la journée, machine calme, raid : 19,7 → 8,2 s (qualité 3).
+
+**Triangles, qualité 4, 1re image** : raid 4,0 → 2,5 millions ; Capitale 4,7 → 2,6 ; colonie 2,8 → 2,2. **Temps d'une image** (raid, qualité 4, versions alternées) : 17,1 contre 16,7 ms, puis 7,0 contre 6,9 ms : pareil, le gain est au chargement.
+
+- **À l'œil** : mêmes plans, même hasard, avant et après : pas de différence visible en qualité 0 ; en qualité 4, même rendu qu'avant.
+- **Pas gagné** : la mémoire vidéo de la qualité 0 (450 à 490 Mo) ne change pas ; en qualité 4, elle passe de 240–274 Mo à 100–123 Mo.
+- **Jamais essayé** sur un vrai petit PC ni sur un vrai téléphone : le petit PC est simulé (processeur quatre fois plus lent, 10 Mb/s), avec la carte graphique du PC d'essai.
+
+### Bouclier du Superviseur
+- Deux essais, montrés à Preda : (1) une paroi collée à la silhouette ; (2) une **enceinte autour du socle, ouverte en haut**, la tour dépasse. **Preda a choisi l'essai 2 le 23/12 (« Enceinte ouverte », Q-K347)** ; l'essai 1 est retiré du code.
+- Le haut de l'enceinte s'éteint cellule par cellule. Impacts, usure (bleu, lilas, rouge), rupture, tirs et vols suivent cette forme. Les autres ouvrages gardent leur dôme.
+
+### Colonies selon la ligue
+- Comme le modèle d'origine : un seul bâtiment, la lumière porte la couleur (sphères et bandes des pylônes, toits des hangars, filet sur le mur, quelques plaques). Blanc : sans ligue ; Raider rouge ; Trader bleu ; Worker jaune ; Support vert ; **Logistic violet** (absent du modèle d'origine, couleur du jeu).
+- **Base d'un autre joueur** : on ne connaît pas sa ligue (D700), ses lampes sont éteintes. S'il est de ta ligue, elles portent ta couleur.
+- Branché sur le vrai jeu : `ligue` dans les données du replay (`combat.svelte.ts`). Table `LIGUES` dans `cinema-bataille.js`. Essai : `#essai=A.gru.12-s.colonie-e.raider`.
+
+**Contrôles** : 27 modèles valides ; 13 scènes, au plus 0,1 % des relevés contre un mur ; 26 combats au hasard, 1 088 vues : 3 plans vides, 2 sujets absents ; décor gardé en mémoire : 2,95 % de pixels différents au pire sur 10 scènes en qualité 0 (usine), 1,65 % sur 4 scènes en qualité 4 ; vérification du client sans erreur et construction réussie dans une copie à part. Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390.
+
+**Outils** : `poids.mjs` (octets, temps, mémoire, triangles par scène ; `LENT=1` simule un petit PC), `compact.mjs`, `programmes.mjs` ; `photo.mjs` accepte `GRAINE=1` (même hasard d'une version à l'autre). Après une nouvelle sculpture, `modeles3d.mjs` écrit directement le nouveau rangement.
+
+**Ancien replay** (repli sans 3D : `replay.html`, `replay.js` et ses images, 11,6 Mo sur le serveur) : gardé. Il n'est téléchargé que par les appareils sans 3D.
+
+**État** : envoyé sur le site de test le 23/12 avec l'accord de Preda (« Envoie sur le test », pour D1710 seulement). Rien en production. Aspect à valider par Preda, et chargement à essayer sur un vrai petit PC et un vrai téléphone.

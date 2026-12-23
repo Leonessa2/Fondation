@@ -18,6 +18,7 @@ reste ici que des choix de jeu. Rien ne bloque : chaque point a sa proposition. 
 11. ~~Q-K344 · L'heure de l'en-tête~~ : répondu le 23/12, « ok » (D1584).
 12. ~~Q-K345 · Deux casse-têtes par semaine pour le Worker~~ : répondu le 23/12, « ok » (D1585).
 13. ~~Q-K346 · Un avantage par planète~~ : répondu le 23/12, « non ».
+14. ~~Q-K347 · Le bouclier du Superviseur~~ : répondu le 23/12, « Enceinte ouverte ».
 
 Répondu le 21/12 : Marines (D1417), drones (D1418), abonnements (D1419), hordes et essaimage (D1420), Guerre des drapeaux (D1422), réinstallation (D1423), stockage (D1424), munitions et carburant (D1425), biomasse et débris (D1426), Radar gardé ; Aide de camp : rien d'autre pour l'instant ; fret vers le front : non ; noms Item-Terran : gardés.
 

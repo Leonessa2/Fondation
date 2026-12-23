@@ -12,7 +12,7 @@ import type { IssueTrain } from '../types/IssueTrain';
 import type { Vague } from '../types/Vague';
 import type { Flotte } from '../types/Flotte';
 import type { VueBase } from '../types/VueBase';
-import { jeu, niveauCouveeStructure, nomObjet } from './base.svelte';
+import { jeu, niveauCouveeStructure, nomObjet, publics } from './base.svelte';
 import { niveauAge, niveauDe, niveauMaxCouvee } from './couvees';
 import { apports, estA, nomFlotte } from './flottes';
 import { dureeJeuReel, nombre, remplir } from './format';
@@ -411,6 +411,7 @@ export function donneesRaid(vue: VueBase, combat: Combat, raid: IssueRaid) {
       : { k: t.replay.touchee_k, h: t.replay.touchee_h, txt: remplir(t.replay.touchee, valeurs) };
   const donnees = {
     base: true,
+    ligue: ligueDeLaBase(vue, assaillant ? raid.cible : undefined),
     ...baseEtBouclier(combat, raid.base_avant_pct - raid.base_apres_pct, raid.bouclier_pct ?? 0, raid.bouclier),
     titre: t.titre_replay,
     lieu: decor(raid.planete),
@@ -492,8 +493,18 @@ export type DonneesReplay = {
   titre: string;
   noms: string[];
   lieu?: string;
+  /** D1710 : la ligue de la base montrée, « aucune » ou « inconnue ». */
+  ligue?: string;
   issue: { k: string; h: string; txt: string };
 };
+
+/** D1710 : la ligue que la base du replay porte à ses lampes. La tienne : la tienne, ou « aucune ». Celle d'un autre : on ne la
+ *  connaît pas (D700), sauf s'il est de ta ligue ; ses lampes restent alors éteintes. */
+function ligueDeLaBase(vue: VueBase, autre?: string): string {
+  const mienne = vue.etat.ligue ?? 'aucune';
+  if (autre === undefined) return mienne;
+  return vue.etat.ligue && publics.abandonnees.some((v) => v.nom === autre && v.allie) ? mienne : 'inconnue';
+}
 
 /** Le replay d'une vague contre la base (D607). */
 export function donneesDefense(vue: VueBase, combat: Combat, defense: Defense): DonneesReplay & { base: boolean; position: unknown } {
@@ -507,6 +518,7 @@ export function donneesDefense(vue: VueBase, combat: Combat, defense: Defense): 
     : { k: t.passee_k, h: t.passee_h, txt: remplir(t.passee, { pct }) };
   const donnees = {
     base: true,
+    ligue: ligueDeLaBase(vue),
     ...baseEtBouclier(combat, defense.degats_pct, defense.bouclier_pct ?? 0, defense.bouclier),
     titre: t.titre_replay,
     lieu: decor(jeu.planete),

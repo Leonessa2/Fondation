@@ -1,4 +1,5 @@
-// Après la construction : prépare une copie compressée (.br et .gz) de chaque fichier texte.
+// Après la construction : prépare une copie compressée (.br et .gz) de chaque fichier texte,
+// et des modèles 3D du replay (.bin, D1710 : ils partaient bruts, trois fois trop lourds).
 // Le serveur envoie directement ces copies : aucune compression à faire à chaque visite,
 // ce qui épargne le processeur du VPS.
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -6,7 +7,7 @@ import { extname, join } from 'node:path';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
 const DOSSIER = new URL('../dist/', import.meta.url);
-const EXTENSIONS = new Set(['.html', '.js', '.css', '.wasm', '.svg', '.json', '.txt']);
+const EXTENSIONS = new Set(['.html', '.js', '.css', '.wasm', '.svg', '.json', '.txt', '.bin']);
 
 function fichiers(dossier) {
   return readdirSync(dossier).flatMap((nom) => {
