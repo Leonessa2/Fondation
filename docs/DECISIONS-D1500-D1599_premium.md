@@ -311,3 +311,11 @@ PROVISOIRE : tous les chiffres de D1536 et D1537.
 **Trouvé en vérifiant D1554 à D1563.**
 - Prise en main sur Celean : la légende de la carte restait ouverte et couvrait la Métropole à cliquer, le joueur restait bloqué à l'étape 31. Elle se referme maintenant toute seule. Prise en main rejouée en entier avec deux comptes neufs, sur ordinateur et au téléphone.
 - Pas touché : Celean est écrite « NON COLONISÉE » dans la vue Espace alors que des colons peuvent s'y installer. À décider par Preda.
+
+**D1564 · 23/12/2026 · Savanah épuisée ne trouve plus rien.** Retour d'un joueur : « Savannah (même épuisé) continue à pouvoir trouver des conteneurs un peu partout sur la map ».
+- Cause : à 0 %, quelques secondes à la base lui rendaient un dixième de point, et ce dixième suffisait pour une trouvaille de plus à chaque sortie. Mesuré : 32 trouvailles en 60 sorties, après une minute de repos.
+- Maintenant il lui faut de quoi payer la trouvaille (10 points, soit 24 minutes à la base). En dessous, sa fiche dit « Épuisé : repos à la base ». Essai : `savanah_epuisee_ne_trouve_plus_rien`.
+- Autre source de confusion : les trouvailles des autres colons, visibles par tous après 5 minutes, étaient signées « Savanah · nom de la base ». Elles ne portent plus que le nom du colon.
+
+**D1565 · 23/12/2026 · Au téléphone, envoyer une flotte ne change plus le zoom.** Retour du même joueur : « sur mobile aussi possible de désactiver le dézoom de la map quand tu veux envoyer quelqu'un ( ça commence à être soulant ) ».
+- La carte reculait pour montrer la flotte et sa destination ensemble. Elle garde maintenant le zoom du joueur et glisse juste ce qu'il faut pour sortir la destination de dessous la fiche ; si on la voit déjà, elle ne bouge pas. L'ordinateur n'a jamais reculé.

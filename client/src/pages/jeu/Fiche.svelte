@@ -77,7 +77,7 @@
   import type { Outil } from '../../types/Outil';
   import type { Piece } from '../../types/Piece';
   import type { VueBase } from '../../types/VueBase';
-  import { actif, auTravail, couleurForme, ficheEquipier, formeDe } from '../../lib/equipage';
+  import { actif, auTravail, couleurForme, epuise, ficheEquipier, formeDe } from '../../lib/equipage';
   import Gains from './Gains.svelte';
   import Materiaux from './Materiaux.svelte';
   import Lot from './Lot.svelte';
@@ -1540,7 +1540,7 @@
             <div class="zone" data-titre={t.zone_information}>
               <dl class="kvl">
                 <dt>{te.competence}</dt>
-                <dd>{nom} · {forme <= 0 ? te.epuise : allume ? te.active : te.coupee}</dd>
+                <dd>{nom} · {epuise(catalogue, vue, s.objet) ? te.epuise : allume ? te.active : te.coupee}</dd>
                 <dt>{te.forme}</dt>
                 <dd class="forme">
                   <span class="jauge"><span style:width="{forme}%" style:background={couleurForme(forme)}></span></span>

@@ -905,6 +905,21 @@
     voyager([points[0][0] + (x0 + x1) / 2 + decale, points[0][1] + (y0 + y1) / 2 + bas / 2 / (plein * zoom)], zoom);
   }
 
+  /** D1565 (un joueur, 23/12 : « sur mobile, désactiver le dézoom de la carte quand on veut envoyer quelqu'un ») : montre un
+   *  point sans jamais toucher au zoom ; la carte glisse juste ce qu'il faut pour le sortir de dessous la fiche (`bas`,
+   *  `cote` : ce qu'elle couvre en bas ou à droite), et ne bouge pas s'il est déjà bien en vue. */
+  function degager(point: Point, bas = 0, cote = 0) {
+    if (largeur === 0 || hauteur === 0) return;
+    const echelle = Math.max(largeur / carte.largeur, hauteur / carte.hauteur) * z;
+    const [dx, dy] = ecart(centre, point);
+    const [x, y] = [largeur / 2 + dx * echelle, hauteur / 2 + dy * echelle];
+    const borner = (v: number, de: number, a: number) => (a < de ? (de + a) / 2 : Math.min(a, Math.max(de, v)));
+    const vx = borner(x, 60, libre - cote - 60);
+    const vy = borner(y, ui.couche ? 70 : 110, hauteur - bas - 60);
+    if (Math.hypot(vx - x, vy - y) < 2) return;
+    voyager([centre[0] + (x - vx) / echelle, centre[1] + (y - vy) / echelle], z);
+  }
+
   // --- Le sujet (D569) : la base, une flotte ou une Métropole ; en jeu libre, la carte s'ouvre sur lui,
   // au zoom de référence K4, et y retourne quand on choisit une autre possession dans la colonne.
   function pointDu(s: Sujet): Point {
@@ -2197,10 +2212,14 @@
     const cle = fiche.bastion !== undefined ? `bastion:${fiche.bastion}` : fiche.id === 'capitale' ? 'capitale' : `metropole:${fiche.id}`;
     return vue.etat.vivres?.[cle] ?? null;
   });
-  // Sur téléphone, la fiche couvre le bas de la carte : le trajet proposé se montre au-dessus. Couché, elle est à droite.
+  // Sur téléphone, la fiche couvre le bas de la carte (couché, la droite) : la destination se montre à côté d'elle, au zoom
+  // du joueur (D1565).
   $effect(() => {
     if (!ui.etroit || apercu === null) return;
-    untrack(() => cadrer([placeDe(menee!.flotte, heure()), fiche!.point], ui.couche ? 0 : 260, ui.couche ? 352 : 0));
+    // La hauteur vraie de la fiche, posée au-dessus de la barre des flottes.
+    const [pied, plein] = [120, hauteur - 128];
+    const bas = ui.couche ? 0 : pied + Math.min(hauteFiche, plein);
+    untrack(() => degager(fiche!.point, bas, ui.couche ? 352 : 0));
   });
   async function envoyer() {
     if (fiche === null || menee === null) return;
@@ -2929,7 +2948,8 @@
           {#if !p.prive}
             <div>
               <dt>{t.repere_par}</dt>
-              <dd>{fiche.autre ? `${nomObjet(p.equipier)} · ${fiche.autre}` : nomObjet(p.equipier)}</dd>
+              <!-- D1564 : la trouvaille d'un autre colon porte son nom à lui : « Savanah » faisait croire à la nôtre. -->
+              <dd>{fiche.autre ?? nomObjet(p.equipier)}</dd>
             </div>
           {/if}
           <div>

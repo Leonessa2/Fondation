@@ -62,7 +62,7 @@
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import { IMAGES, photoObjet } from '../../lib/images';
   import { basculer as ouvrirFiche, estSelection, ui } from '../../lib/interface.svelte';
-  import { actif, effetEquipier, ficheEquipier, formeDe, gainNavigation } from '../../lib/equipage';
+  import { actif, effetEquipier, epuise, ficheEquipier, formeDe, gainNavigation } from '../../lib/equipage';
   import { lireTourelle } from '../../lib/tourelles';
   import Lien from '../../lib/Lien.svelte';
   import ImageObjet from './ImageObjet.svelte';
@@ -278,7 +278,7 @@
       ? jeu.catalogue!.flottes.equipier.filter(
           (e) =>
             actif(vue, e.id) &&
-            formeDe(vue, e.id) > 0 &&
+            !epuise(jeu.catalogue!, vue, e.id) &&
             vehicule!.equipements.some((id) => (vehicule!.contenus[id]?.[e.id] ?? 0) > 0.5),
         )
       : [],

@@ -83,6 +83,13 @@ pub struct Effort {
     pub trouvailles: u32,
 }
 
+/// D1564 : trop fatigué pour travailler. La navigation tient jusqu'au dernier point ; la cartographie, elle, demande de
+/// quoi payer une trouvaille : sinon, quelques secondes de repos à la base en offraient une de plus à chaque sortie.
+pub fn epuise(d: &Donnees, competence: Competence, forme: f64) -> bool {
+    forme <= 0.0
+        || (competence == Competence::Cartographie && forme < d.flottes.interet.fatigue_pct - 1e-6)
+}
+
 /// Où se trouve un équipier : dans une flotte (au poste d'un véhicule, ou en soute), sinon à la base.
 pub fn flotte_de(etat: &EtatBase, id: &str) -> Option<(usize, bool)> {
     let present = |q: Option<&f64>| q.is_some_and(|q| *q > 0.5);
@@ -233,7 +240,7 @@ pub fn equipe_au_depart(d: &Donnees, etat: &EtatBase, flotte: usize, t: i64) -> 
         .filter(|f| flotte_de(etat, &f.id) == Some((flotte, true)))
         .filter_map(|f| {
             let forme = forme_a(d, etat, &f.id, t);
-            (forme > 0.0).then(|| Effort {
+            (!epuise(d, f.competence, forme)).then(|| Effort {
                 equipier: f.id.clone(),
                 competence: f.competence,
                 forme,
