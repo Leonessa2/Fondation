@@ -45,3 +45,23 @@ Désormais : le bouclier en surcharge vacille ; un trou s’ouvre au point d’i
 **Mesures** (D1701 à D1703) : 15 scènes contrôlées, au plus 0,1 % des relevés contre un mur, pour 80 cm. Dans un combat inventé à trois groupes de béhémoths devant les Résidences, 2,7 % (1,1 m au pire), contre 2,2 % (0,8 m) avant. 50 combats au hasard, soit 1 960 vues : 3 plans vides, 1 sujet absent. Temps par image égal à la version en ligne à 0,6 ms près (8 à 11 ms en 1366 × 768, RTX 2080 Super). Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390. Jamais vu sur un petit PC ni sur un vrai téléphone.
 
 **État** : en local (branche `rendu-3d`), pas envoyé. Aspect à valider par Preda.
+
+## D1704 — Replay 3D : des morts et des impacts qui ont du poids (23/12/2026)
+
+**Demande de Preda** : « Oui, commence » (réponse à « Est-ce que je commence par les morts, les impacts et la matière des véhicules ? »).
+
+- **Une panne trouvée** : les flammes qui durent (épaves, bâtiments touchés, torchère de la raffinerie et de la colonie) étaient calculées mais jamais visibles, à cause d’une erreur de calcul en place depuis le 21/12 (D1468). Elles brûlent maintenant, posées sur les vrais toits et sur la pointe des torchères.
+- **Véhicules** : plusieurs morts. L’engin saute d’un coup ; ou bien il s’arrête, crache des flammes par ses trappes pendant une à deux secondes, puis ses munitions sautent et la tourelle part ; un rover peut se retourner. L’épave garde des restes de peinture, ses bords rougissent puis refroidissent, elle noircit peu à peu. Un engin très abîmé fume, puis brûle, avant de mourir.
+- **Marines** : projetés dans le sens du coup, plus loin si c’est un Béhémoth. Étincelles et fumée, plus de flaque violette de créature sous eux. Un sac dorsal sur quatre environ explose à son tour.
+- **Créatures** : une petite créature prise de plein fouet éclate en lambeaux. Le Béhémoth tombe l’avant d’abord, ses faux s’affaissent, un anneau de poussière part et le sol tremble.
+- **Impacts** : un obus secoue la caisse du véhicule touché et en arrache des tôles ; la chair gicle ; la terre monte en gerbe. Les gros vaisseaux ne bougent pas sous les coups : ils gardent l’inertie de D1701.
+- **Éclats** : tôles pliées et rougies qui retombent à plat, au lieu de losanges noirs. Étincelles plus fines de près. Les fumées collées à la caméra deviennent transparentes.
+- **Caméra** : le plan « passage » (un avion file devant une caméra fixe) coupe dès que l’avion est sorti de l’image.
+
+## D1705 — Replay 3D : la peinture de guerre des véhicules (23/12/2026)
+
+Deux tons à bords francs dans la couleur de l’armée, numéro d’engin au pochoir (différent d’un véhicule à l’autre, il reste sur l’épave et sur la tourelle arrachée), boue qui monte du sol, éclaboussures, rayures, arêtes usées jusqu’au métal. Vaut pour le char, le rover et le lourd ; pas pour les vaisseaux.
+
+**Mesures** (D1704 et D1705) : 15 scènes contrôlées, au plus 0,1 % des relevés contre un mur. 50 combats au hasard, soit 2 126 vues : 5 plans vides et 2 sujets absents, contre 5 et 6 avant sur les mêmes combats. Temps par image : + 0,5 à 0,7 ms environ (9 à 13 ms en 1366 × 768, RTX 2080 Super), même écart en qualité 3. Croiseur : 9° et 13° par seconde au plus. Décor gardé en mémoire : 3,95 % de pixels différents au pire (mêlée de la Capitale), contre 2,65 % avant, seulement à l’instant des éclairs. Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390. Jamais vu sur un petit PC ni sur un vrai téléphone.
+
+**État** : en local (branche `rendu-3d`), pas envoyé. Aspect à valider par Preda.
