@@ -64,14 +64,18 @@
     </Lien>
     <!-- Les emplacements de flotte (D544) : un par flotte permise par le Spatioport. -->
     {#each { length: flottes }, numero (numero)}
+      {@const tir = vue.etat.flottes[numero]?.tir}
       {@const vehicule = vue.etat.flottes[numero]?.vaisseaux[0]?.modele}
       {@const ici = choisi({ genre: 'flotte', numero })}
       <Lien
         vers={vers({ genre: 'flotte', numero })}
         titre={nomFlotte(vue, numero)}
-        classe={`vignette emplacement${vehicule ? '' : ' libre'}${ici ? ' actif' : numero === 0 && flotteVisee(etape) ? ' clignote' : ''}`}
+        classe={`vignette emplacement${vehicule || tir ? '' : ' libre'}${ici ? ' actif' : numero === 0 && flotteVisee(etape) ? ' clignote' : ''}`}
       >
-        {#if vehicule && photoObjet(vehicule)}
+        {#if tir}
+          <!-- D1844 : des missiles en vol prennent l'emplacement. -->
+          <img src={photoObjet(jeu.catalogue!.flottes.combat.missiles.assaut[0])} alt="" />
+        {:else if vehicule && photoObjet(vehicule)}
           <img src={photoObjet(vehicule)} alt="" />
         {:else if vehicule}
           {@const dessin = dessinObjet(vehicule, 'vaisseau')}

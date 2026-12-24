@@ -4,6 +4,7 @@ import type { ReglesEclaireur } from "./ReglesEclaireur";
 import type { ReglesFrappe } from "./ReglesFrappe";
 import type { ReglesPillageMine } from "./ReglesPillageMine";
 import type { ReglesRoute } from "./ReglesRoute";
+import type { ReglesVol } from "./ReglesVol";
 
 /**
  * Le métier du Raider.
@@ -16,7 +17,11 @@ vehicules_pct: number,
 /**
  * D1802 : il pille d'abord l'exotique de la planète.
  */
-exotique_d_abord: boolean, route: ReglesRoute, frappe: ReglesFrappe, mine: ReglesPillageMine, 
+exotique_d_abord: boolean, route: ReglesRoute, frappe: ReglesFrappe, 
+/**
+ * D1844 : le vol de ses missiles longue distance.
+ */
+vol: ReglesVol, mine: ReglesPillageMine, 
 /**
  * D1830 : l'éclaireur.
  */

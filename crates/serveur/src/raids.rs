@@ -635,6 +635,10 @@ pub async fn couvrir(
 /// est l'un des trois (D688). Une panne ne bloque pas le jeu :
 /// elle est notée, le raid attendra la visite suivante.
 pub(crate) async fn resoudre(etat: &Etat, compte_id: Uuid) {
+    // D1844 : les salves arrivées d'abord : elles entament ce qui se bat ensuite.
+    if let Err(erreur) = crate::tirs::avancer(&etat.base).await {
+        tracing::error!("salves en attente illisibles : {erreur}");
+    }
     // D1827 : les attaques arrivées sur les structures de l'État (D817), et leurs interceptions.
     if let Err(erreur) = crate::attaques::avancer(&etat.base).await {
         tracing::error!("attaques en attente illisibles : {erreur}");
@@ -1462,11 +1466,30 @@ pub struct Menace {
 #[ts(export)]
 pub struct Menaces {
     pub menaces: Vec<Menace>,
+    /// D1844 : les salves de missiles en vol que ce colon voit.
+    pub missiles: Vec<crate::tirs::MissilesVus>,
 }
 
 /// Un pillard à intercepter : sa flotte, sa base, l'identifiant de sa cible sur sa route, le nom de cette cible, la planète,
 /// l'heure de son départ (un raid) et celle de son arrivée.
 pub(crate) type AIntercepter = (i32, Uuid, String, String, String, Option<i64>, i64);
+
+/// Le pillard `raid`, encore en route, verrouillé ; une clé négative, une attaque sur une structure de l'État (D1827).
+pub(crate) async fn proie(
+    connexion: &mut sqlx::PgConnection,
+    raid: i64,
+) -> Resultat<Option<AIntercepter>> {
+    if raid < 0 {
+        return crate::attaques::a_intercepter(connexion, -raid).await;
+    }
+    Ok(sqlx::query_as(
+        "select r.flotte, r.attaquant, r.cible::text, c.nom, c.planete, r.depart, r.arrivee \
+         from raids r join bases c on c.id = r.cible where r.id = $1 and not r.resolu for update of r",
+    )
+    .bind(raid)
+    .fetch_optional(connexion)
+    .await?)
+}
 
 /// Envoyer une flotte couper la route d'un pillard (D688).
 #[derive(Deserialize, TS)]
@@ -1556,6 +1579,7 @@ pub(crate) fn sur_le_sonar(
 pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<Menaces>> {
     Ok(Json(Menaces {
         menaces: menaces_de(&etat, connecte.compte_id).await?,
+        missiles: crate::tirs::vus(&etat, connecte.compte_id).await?,
     }))
 }
 
@@ -1954,18 +1978,7 @@ pub async fn intercepter(
     resoudre(&etat, connecte.compte_id).await;
     let mut transaction = etat.base.begin().await?;
     let trop_tard = || ErreurApi::Regle("interception_trop_tard".into());
-    // D1827 : une clé négative, une attaque sur une structure de l'État.
-    let proie = if demande.raid < 0 {
-        crate::attaques::a_intercepter(&mut transaction, -demande.raid).await?
-    } else {
-        sqlx::query_as(
-            "select r.flotte, r.attaquant, r.cible::text, c.nom, c.planete, r.depart, r.arrivee \
-             from raids r join bases c on c.id = r.cible where r.id = $1 and not r.resolu for update of r",
-        )
-        .bind(demande.raid)
-        .fetch_optional(&mut *transaction)
-        .await?
-    };
+    let proie = proie(&mut transaction, demande.raid).await?;
     // D1832 : une attaque qui n'existe pas et une attaque que personne n'a repérée donnent la même réponse : essayer des
     // numéros n'apprend rien.
     let cache = || ErreurApi::Regle("pillard_cache".into());

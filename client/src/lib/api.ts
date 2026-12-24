@@ -16,9 +16,7 @@ import type { DemandeEmail } from '../types/DemandeEmail';
 import type { DemandeInscription } from '../types/DemandeInscription';
 import type { DemandeInteret } from '../types/DemandeInteret';
 import type { CibleVue } from '../types/CibleVue';
-import type { DemandeFrappe } from '../types/DemandeFrappe';
-import type { DemandeFrappeStructure } from '../types/DemandeFrappeStructure';
-import type { ReponseFrappe } from '../types/ReponseFrappe';
+import type { DemandeTir } from '../types/DemandeTir';
 import type { RisqueRoute } from '../types/RisqueRoute';
 import type { DemandeAbandonnee } from '../types/DemandeAbandonnee';
 import type { DemandeReinstallation } from '../types/DemandeReinstallation';
@@ -303,10 +301,9 @@ export const api = {
   risqueRoute: (demande: DemandeRisque) => appel<RisqueRoute>('POST', '/raid/risque', demande),
   /** D1837, D1838 : ce que voient les radars d'une planète : autour des détecteurs d'un Raider, ou partout pour un Support. */
   veille: (planete: string) => appel<Veille>('GET', `/veille/${planete}`),
-  /** D1804 : une salve du Lance-missiles sur une colonie d'une autre planète (les Raiders). */
-  frapper: (demande: DemandeFrappe) => appel<ReponseFrappe>('POST', '/frapper', demande),
-  /** D1821 : la même sur une structure de l'État d'une autre planète, et ce qu'on voit de ses structures. */
-  frapperStructure: (demande: DemandeFrappeStructure) => appel<ReponseFrappe>('POST', '/frapper-structure', demande),
+  /** D1844, D1845 : une salve part de mon Lance-missiles. */
+  tirer: (demande: DemandeTir) => appel<ReponseBase>('POST', '/tirer', demande),
+  /** D1821 : ce qu'on voit des structures de l'État d'une autre planète. */
   cibles: (planete: string) => appel<Record<string, CibleVue>>('GET', `/cibles/${planete}`),
   /** D953 : les lignes des Superviseurs de ma planète, et mon abonnement. */
   lignes: () => appel<Lignes>('GET', '/lignes'),

@@ -117,6 +117,10 @@ async fn servir() -> Result<(), String> {
             horloge.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
             loop {
                 horloge.tick().await;
+                // D1844 : les salves de missiles frappent à leur heure.
+                if let Err(erreur) = serveur::tirs::avancer(&pool).await {
+                    tracing::error!("salves en attente illisibles : {erreur:?}");
+                }
                 if let Err(erreur) = serveur::attaques::avancer(&pool).await {
                     tracing::error!("attaques en attente illisibles : {erreur:?}");
                 }

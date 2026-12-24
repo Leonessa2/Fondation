@@ -90,7 +90,7 @@
       .map((l): Ligne => {
         const f = infras[l.id];
         const kg = Math.min(butinMine(jeu.catalogue!, 5, fait.points), f.exotique_kg);
-        return { lieu: l, temps: secondes(l.point), dit: remplir(t.mine, { pct: nombre(f.etat_pct), stock: gros(f.exotique_kg) }), gain: raider ? remplir(t.mine_gain, { kg: gros(kg) }) : '' };
+        return { lieu: l, temps: secondes(l.point), dit: remplir(t.mine, { pct: nombre(f.etat_pct), stock: gros(f.exotique_kg) }), gain: raider && secondes(l.point) !== null ? remplir(t.mine_gain, { kg: gros(kg) }) : '' };
       })
       .sort(parTemps),
   );
@@ -111,13 +111,15 @@
       .filter((s) => !mines.some((m) => m.lieu.id === s.lieu.id))
       .sort(parTemps),
   );
+  const sansRoute = $derived(structures.every((s) => s.temps === null));
   const visee = $derived(mienne ? structures.filter((s) => s.cle === mienne.cible).map((s) => ({ ...s, gain: remplir(t.operation, { n: nombre(Math.max(0, mienne.objectif - mienne.degats), 1) }) })) : []);
   const groupes = $derived(
     [
       { titre: mienne ? nomOperation(operation.page!.semaine, mienne.attaquante) : '', lignes: visee, or: true },
       { titre: t.colonies, lignes: colonies },
       { titre: t.mines, lignes: mines },
-      { titre: t.structures, lignes: structures.filter((s) => s.cle !== mienne?.cible).slice(0, STRUCTURES) },
+      // D1844 : sans flotte sur place, il n'y a que les missiles : pas de route, donc toutes.
+      { titre: sansRoute ? t.toutes_structures : t.structures, lignes: structures.filter((s) => s.cle !== mienne?.cible).slice(0, sansRoute ? undefined : STRUCTURES) },
     ].filter((g) => g.lignes.length > 0),
   );
 </script>

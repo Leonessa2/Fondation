@@ -354,6 +354,8 @@ tourelles = ["tourelle_normale_1"]
 [combat.missiles]
 lanceur = "veh_lance_missiles"
 assaut = ["missile_assaut_1", "missile_assaut_2"]
+# D1845 (Preda, 24/12) : « d'assaut » est la longue distance, au Raider ; la courte distance, au Support, a la même puissance.
+courte = ["missile_court_1", "missile_court_2"]
 contremesures = ["contremesure_1", "contremesure_2"]
 puissance = [60.0, 100.0]
 attaque = "chaos"

@@ -5,7 +5,7 @@
   // choisit un ou plusieurs véhicules actifs du Spatioport.
   import { afficher, agir, fiche as ficheObjet, jeu, nomObjet, quantiteCourte, resumeVehicule } from '../../lib/base.svelte';
   import { coordonnees } from '../../lib/carte';
-  import { cheminFlotte, cheminVue } from '../../lib/ecrans';
+  import { cheminFlotte, cheminSurface, cheminVue } from '../../lib/ecrans';
   import {
     apports,
     avancee,
@@ -68,6 +68,7 @@
   import ImageObjet from './ImageObjet.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { nomCouvert, nomStructure, nomVille } from '../../lib/villes';
+  import { mesVols } from '../../lib/tirs';
   import { attente, montre, planeteVisee, pret, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -98,6 +99,7 @@
     return trouvee && trouvee.vaisseaux.length > 0 ? trouvee : null;
   });
   const nom = $derived(nomFlotte(vue, numero));
+  const vol = $derived(mesVols(vue).find((v) => v.emplacement === numero) ?? null);
   const but = $derived(flotte ? destination(flotte) : null);
   const aLaBase = $derived(flotte !== null && estA(flotte, base));
   // Prise par la marée (D695) : elle attend que la mer change, ou le remorquage.
@@ -601,7 +603,14 @@
 <div class="page-flotte" bind:this={page} class:etroit={ui.etroit}>
   <!-- D1432 : au téléphone, la base et les flottes sont dans la rangée des lieux (Lieux.svelte) : pas de seconde rangée. -->
 
-  {#if flotte === null}
+  {#if vol}
+    <!-- D1844 : l'emplacement est pris par une salve, jusqu'à son arrivée. -->
+    <section class="carte vide">
+      <h1>{nom}</h1>
+      <p class="note">{vol.cible}{vol.planete === jeu.planete ? '' : ` · ${planetes[vol.planete] ?? vol.planete}`} · {rebours(Math.max(0, vol.arrivee - vue.maintenant))}</p>
+      <Lien vers={vol.entree > vue.maintenant && vol.planete !== jeu.planete ? cheminVue('espace', { genre: 'base' }) : cheminSurface(vol.planete)} classe="btn">{textes.jeu.tirs.voir}</Lien>
+    </section>
+  {:else if flotte === null}
     <section class="carte vide">
       <h1>{nom}</h1>
       <p class="note">{t.libre} · {t.libre_aide}</p>

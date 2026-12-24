@@ -20,7 +20,7 @@ use crate::etat::{EtatBase, TUTO_LIBRE};
 use crate::trajets;
 
 /// Une flotte partie de son escale raider une colonie (D685).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct RaidEnRoute {
     /// L'identifiant de la base visée (tenu par le serveur).

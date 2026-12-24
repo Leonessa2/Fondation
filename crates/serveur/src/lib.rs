@@ -49,6 +49,7 @@ pub mod securite;
 pub mod soutiens;
 pub mod superviseurs;
 pub mod tchat;
+pub mod tirs;
 pub mod toxine;
 pub mod trains_etat;
 pub mod veille;
@@ -148,8 +149,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/base/vitesse", post(bases::vitesse))
         .route("/raid", post(raids::raider))
         .route("/raid/risque", post(metiers::risque_route))
-        .route("/frapper", post(metiers::frapper))
-        .route("/frapper-structure", post(contremesures::frapper))
+        .route("/tirer", post(tirs::tirer))
         .route("/cibles/{planete}", get(contremesures::cibles))
         .route("/depannages", get(depannages::appels))
         .route("/depanner", post(depannages::depanner))

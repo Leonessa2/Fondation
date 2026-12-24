@@ -601,6 +601,20 @@ quantite = 1.0
 entrees = [{ objet = "missile_assaut_1", quantite = 1.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
 
 [[assembleuse.recette]]
+id = "missile_court_1"
+rayon = "munitions"
+sortie = "missile_court_1"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "demi", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "carburant", quantite = 5.0 }]
+
+[[assembleuse.recette]]
+id = "missile_court_2"
+rayon = "munitions"
+sortie = "missile_court_2"
+quantite = 1.0
+entrees = [{ objet = "missile_court_1", quantite = 1.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
+
+[[assembleuse.recette]]
 id = "contremesure_1"
 rayon = "munitions"
 sortie = "contremesure_1"

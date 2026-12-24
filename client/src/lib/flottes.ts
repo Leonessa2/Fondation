@@ -467,6 +467,7 @@ function composition(flotte: Flotte | undefined): string {
 /** Le nom d'une flotte : celui de ses véhicules (D545), ou « Flotte 2 » tant qu'elle est vide. D1432 : deux flottes
  *  pareilles gardent chacune leur numéro (« 8 Fox · F2 »), et ce nom est le même partout, carte comprise. */
 export function nomFlotte(vue: VueBase, numero: number): string {
+  if (vue.etat.flottes[numero]?.tir) return textes.jeu.tirs.nom;
   const nom = composition(vue.etat.flottes[numero]);
   if (nom === '') return remplir(textes.jeu.flotte.titre, { n: numero + 1 });
   const pareille = vue.etat.flottes.some((f, i) => i !== numero && f.vaisseaux.length > 0 && composition(f) === nom);

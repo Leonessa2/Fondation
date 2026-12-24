@@ -1,7 +1,7 @@
 <script lang="ts">
   // D1802 à D1804 : raider une colonie d'une autre planète, dans sa fiche. Tout colon y envoie une flotte tout droit ; un
-  // Raider peut tracer sa route sur la carte (D1840), et tire une salve de son Lance-missiles sur le
-  // bouclier ou sur les flottes en renfort que sa flotte voit de là-bas ; D1816 : de la génération qu'il choisit. D1830 : il
+  // Raider peut tracer sa route sur la carte (D1840), et tirer de son Lance-missiles sur le bouclier ou sur les flottes en
+  // renfort (D1844), qu'une flotte à lui les voie de là-bas ou non ; D1816 : de la génération qu'il choisit. D1830 : il
   // peut d'abord y envoyer un éclaireur : ce qu'il a vu reste une journée sur la fiche.
   import { api } from '../../lib/api';
   import { demander, jeu, nomObjet } from '../../lib/base.svelte';
@@ -9,9 +9,8 @@
   import { nomFlotte } from '../../lib/flottes';
   import { de, duree, nombre, remplir } from '../../lib/format';
   import { gen } from '../../lib/missiles';
-  import { ouvrirSalve, seRejoue, tirerEtMontrer } from '../../lib/salves';
+  import { ouvrirSalve, seRejoue } from '../../lib/salves';
   import textes from '../../textes/fr.json';
-  import type { CibleFrappe } from '../../types/CibleFrappe';
   import type { Colonie } from '../../types/Colonie';
   import type { VueBase } from '../../types/VueBase';
   import RoutesRaider from './RoutesRaider.svelte';
@@ -42,15 +41,15 @@
 
   // La salve (D1804).
   const d = $derived(colonie.defense);
+  /** Ma dernière salve arrivée sur elle, tant qu'elle est récente. */
   const derniere = $derived.by(() => {
     const m = vue.etat.journal.filter((x) => x.quoi.type === 'frappe_menee' && x.quoi.base === colonie.nom).at(-1);
-    return m && m.quoi.type === 'frappe_menee' && m.instant === vue.etat.frappe_le ? m.quoi : null;
+    return m && m.quoi.type === 'frappe_menee' && vue.maintenant - m.instant < 3600 ? m.quoi : null;
   });
-  const frapper = (sur: CibleFrappe) => (generation: number) =>
-    void tirerEtMontrer(() => demander(async () => (await api.frapper({ base: colonie.nom, sur, generation })).base, remplir(t.salve_partie, { cible: colonie.nom })));
+  // Sans personne là-bas, il tire à l'aveugle.
   const cibles = $derived([
-    ...(d?.bouclier && d.bouclier[0] > 0 ? [{ libelle: t.frapper_bouclier, tirer: frapper('bouclier') }] : []),
-    ...(d && d.renforts > 0 ? [{ libelle: t.frapper_renforts, tirer: frapper('renforts') }] : []),
+    ...(!d || (d.bouclier && d.bouclier[0] > 0) ? [{ libelle: t.frapper_bouclier, cible: { type: 'colonie' as const, base: colonie.nom, sur: 'bouclier' as const } }] : []),
+    ...(!d || d.renforts > 0 ? [{ libelle: t.frapper_renforts, cible: { type: 'colonie' as const, base: colonie.nom, sur: 'renforts' as const } }] : []),
   ]);
 </script>
 
@@ -62,19 +61,19 @@
     {#if d.contremesures}<span>{t.contremesures}</span>{/if}
     {#if !d.bouclier && d.renforts === 0}<span>{t.sans_defense}</span>{/if}
   </p>
-  <Salve {vue} {cibles} />
-  {#if derniere}
-    <p class="note">
-      {remplir(derniere.sur === 'bouclier' ? t.derniere_bouclier : t.derniere_renforts, {
-        n: derniere.issue.tires,
-        gen: derniere.issue.generation > 0 ? ` ${gen(derniere.issue.generation)}` : '',
-        i: derniere.issue.interceptes,
-        pv: nombre(derniere.issue.bouclier_pv),
-        pct: nombre(derniere.issue.renforts_pct),
-      })}
-      {#if seRejoue(derniere)}<button class="btn sm ghost" onclick={() => ouvrirSalve(vue, derniere)}>{t.salve.revoir}</button>{/if}
-    </p>
-  {/if}
+{/if}
+<Salve {vue} {cibles} />
+{#if derniere}
+  <p class="note">
+    {remplir(derniere.sur === 'bouclier' ? t.derniere_bouclier : t.derniere_renforts, {
+      n: derniere.issue.tires,
+      gen: derniere.issue.generation > 0 ? ` ${gen(derniere.issue.generation)}` : '',
+      i: derniere.issue.interceptes,
+      pv: nombre(derniere.issue.bouclier_pv),
+      pct: nombre(derniere.issue.renforts_pct),
+    })}
+    {#if seRejoue(derniere)}<button class="btn sm ghost" onclick={() => ouvrirSalve(vue, derniere)}>{t.salve.revoir}</button>{/if}
+  </p>
 {/if}
 {#if vu}
   <section class="vu">

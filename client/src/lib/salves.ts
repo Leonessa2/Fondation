@@ -81,11 +81,3 @@ export function ouvrirSalve(vue: VueBase, q: Salve): void {
   replay.subi = q.type === 'frappe_subie';
   replay.adresse = `/combat/cinema.html#reel=${encodeURIComponent(JSON.stringify(donneesSalve(vue, q)))}`;
 }
-
-/** Tire une salve, puis la montre, comme un combat qui vient d'avoir lieu (D606). */
-export async function tirerEtMontrer(tirer: () => Promise<boolean>): Promise<void> {
-  if (!(await tirer())) return;
-  const q = jeu.vue?.etat.journal?.filter((m) => m.quoi.type === 'frappe_menee' || m.quoi.type === 'structure_frappee').at(-1)?.quoi;
-  const salve = q && salveDe(q);
-  if (jeu.vue && salve && seRejoue(salve)) ouvrirSalve(jeu.vue, salve);
-}

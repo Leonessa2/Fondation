@@ -18,14 +18,20 @@ exotique_d_abord = true
 [raider.route]
 etapes_max = 8
 
-# D1804 : le Lance-missiles frappe une colonie d'une autre planète qu'une flotte du Raider, en escale là-bas, lui désigne.
-# Une salve part d'un coup : salve missiles, plus un tous les salve_tous_les niveaux ; puis il recharge recharge_s.
+# D1844 (Preda, 24/12) : une salve part du Lance-missiles et prend un emplacement de flotte jusqu'à son arrivée : c'est sa seule
+# limite, il ne recharge plus. Elle porte salve missiles, plus un tous les salve_tous_les niveaux, pour les deux portées.
 [raider.frappe]
 salve = 4
 salve_tous_les = 10
-recharge_s = 3600
 # Les PV de bouclier qu'ôte un missile, par point de sa puissance (60 et 100 selon sa génération).
 bouclier_par_puissance = 0.2
+
+# D1844 : son vol : l'hyperespace (saut_part du temps d'une flotte au même moment : de 10 minutes à 1 heure), puis approche_u
+# au-dessus de la planète visée, à vitesse_u_s (une flotte va à 1,85) : 5 minutes. PROVISOIRE (Q-K358).
+[raider.vol]
+saut_part = 0.33
+approche_u = 1200.0
+vitesse_u_s = 4.0
 
 # D1805 : l'attaque d'une mine de l'État ennemi rapporte de l'exotique, selon les points d'état qu'on lui ôte.
 # D1822 (Preda, 23/12 : « règle les gains » des petites flottes) : kg × points ^ exposant, les points de toute la journée du
@@ -76,6 +82,20 @@ prime_par_point_tx = 2.5
 portee_x = 1.5
 portee_par_niveau = 0.01
 portee_max_x = 2.0
+
+# D1845 (Preda, 24/12 : « les missiles courte distance », « plus rapides », « pour intercepter des missiles ennemis, ou des
+# flottes ennemies, ou zerg qui arrivent ») : jusqu'à portee_u de la colonie, plus portee_par_niveau_u par niveau du
+# Lance-missiles. Un véhicule en route n'encaisse que flotte_part de ses points de dégâts : deux missiles Gen I pour un Buggy ou
+# un Chasseur, une quinzaine pour un Cuirassé. Contre une horde, ils comptent souffle fois : 4 missiles Gen I abattent une
+# douzaine de bêtes sur trente. prime_missile_tx : ce que paie la ligue par missile abattu, toujours moins que ce que valent le
+# missile perdu et ceux qu'il a fallu pour l'abattre (185 et 155 TX en Gen I, 312 et 282 en Gen II). PROVISOIRE (Q-K358).
+[support.tir]
+vitesse_u_s = 8.0
+portee_u = 900.0
+portee_par_niveau_u = 30.0
+flotte_part = 0.35
+souffle = 2.0
+prime_missile_tx = [300, 500]
 
 # D1812 : une flotte arrêtée laisse sur place un Radar de sa soute : une plateforme de surveillance, avec le rayon de ce
 # Radar. Au plus nombre_max à la fois ; elle tient duree_s, puis son Radar est perdu.

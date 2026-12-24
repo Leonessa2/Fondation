@@ -47,6 +47,8 @@ pub struct MetierRaider {
     pub exotique_d_abord: bool,
     pub route: ReglesRoute,
     pub frappe: ReglesFrappe,
+    /// D1844 : le vol de ses missiles longue distance.
+    pub vol: crate::tirs::ReglesVol,
     pub mine: ReglesPillageMine,
     /// D1830 : l'éclaireur.
     pub eclaireur: crate::reconnaissances::ReglesEclaireur,
@@ -64,7 +66,7 @@ pub struct ReglesRoute {
     pub etapes_max: usize,
 }
 
-/// D1804 : la frappe du Lance-missiles sur une colonie d'une autre planète.
+/// D1804, D1844 : une salve du Lance-missiles.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
@@ -73,9 +75,6 @@ pub struct ReglesFrappe {
     pub salve: usize,
     /// Un de plus tous ces niveaux.
     pub salve_tous_les: usize,
-    /// Le temps entre deux salves (secondes réelles).
-    #[ts(type = "number")]
-    pub recharge_s: i64,
     /// Les PV de bouclier ôtés par point de puissance du missile.
     pub bouclier_par_puissance: f64,
 }
@@ -102,6 +101,8 @@ pub struct MetierSupport {
     pub radar: crate::veille::ReglesRadarSupport,
     pub plateforme: ReglesPlateforme,
     pub bastion: ReglesAppel,
+    /// D1845 : ses missiles courte distance.
+    pub tir: crate::tirs::ReglesTirCourt,
 }
 
 /// D1812 : les plateformes de surveillance.
@@ -363,7 +364,7 @@ fn soin_tx(d: &Donnees, points: f64) -> i64 {
 }
 
 /// D1810 : la prime de la ligue Support pour ces points ôtés à un pillard ; rien aux autres ligues.
-fn prime_defense(d: &Donnees, etat: &EtatBase, points: f64) -> i64 {
+pub fn prime_defense(d: &Donnees, etat: &EtatBase, points: f64) -> i64 {
     if est(etat, Ligue::Support) {
         (points * d.metiers.support.prime_par_point_tx).floor() as i64
     } else {

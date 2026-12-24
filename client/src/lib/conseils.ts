@@ -51,6 +51,14 @@ export function conseils(vue: VueBase): Conseil[] {
       solutions: [{ libelle: t.voir_pillard, vers: CHEMIN_PLANETE, lieu: `pillard${m.id}` }],
     });
   }
+  // D1844 : des missiles viennent sur la base.
+  for (const m of menaces.missiles) {
+    // D1845 : un Support est prévenu de ceux qu'il peut abattre.
+    if (m.courte || m.arrivee <= vue.maintenant || (!m.mienne && !((m.rencontre ?? 0) > vue.maintenant))) continue;
+    const vise = m.structure ?? m.cible;
+    const texte = m.mienne ? t.missiles : vise ? t.support_missiles : t.support_missiles_loin;
+    liste.push({ id: `missiles:${m.id}`, texte: remplir(texte, { nom: m.tireur, cible: nomCible(vise ?? '', jeu.planete), temps: rebours(m.arrivee - vue.maintenant) }), grave: true, solutions: [{ libelle: textes.jeu.tirs.voir, vers: CHEMIN_PLANETE, lieu: `missiles${m.id}` }] });
+  }
   // D1810, D1813 : un Support est prévenu des pillards qui visent les colonies des autres, et des bastions que la Capitale lui
   // demande de secourir : le plus abîmé de ceux sur qui une horde marche, tant qu'aucune de ses flottes n'y va.
   if (vue.etat.ligue === 'support') {

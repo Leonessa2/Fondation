@@ -1,26 +1,22 @@
-//! D1800 (Preda, 23/12) : les métiers des ligues, côté serveur : le risque de la route tracée (D1840), la frappe du
-//! Lance-missiles sur une colonie d'une autre planète (D1804), le pillage des mines (D1805).
+//! D1800 (Preda, 23/12) : les métiers des ligues, côté serveur : le risque de la route tracée (D1840), les flottes en
+//! renfort et le pillage des mines (D1805).
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use axum::extract::State;
 use axum::Json;
 use moteur::donnees::{donnees_de, Point};
 use moteur::etat::EtatBase;
-use moteur::frappes::{CibleFrappe, IssueFrappe};
 use moteur::routes::Regards;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
 
-use crate::bases::{
-    enregistrer, lire_etat, maintenant_ms, regle, temps_reglable, Horloge, ReponseBase,
-};
+use crate::bases::{lire_etat, maintenant_ms, Horloge};
 use crate::comptes::Connecte;
 use crate::erreurs::{ErreurApi, Resultat};
 use crate::etat::Etat;
-use crate::raids::LigneBase;
 
 /// D1840 : ce que risque la route qu'un Raider a tracée, là où son détecteur porte.
 #[derive(Serialize, TS)]
@@ -145,7 +141,7 @@ pub async fn risque_route(
 }
 
 /// Les flottes d'autres colons qui couvrent cette base (D689), sur place à `instant` : leur base et leur numéro.
-async fn en_renfort(
+pub(crate) async fn en_renfort(
     connexion: &mut sqlx::PgConnection,
     cible: Uuid,
 ) -> Resultat<Vec<(Uuid, usize)>> {
@@ -187,170 +183,6 @@ pub(crate) async fn vehicules_en_renfort(
             .map_or(0, |f| f.vaisseaux.len());
     }
     Ok(total)
-}
-
-/// Une salve du Lance-missiles sur une colonie d'une autre planète (D1804).
-#[derive(Deserialize, TS)]
-#[ts(export)]
-pub struct DemandeFrappe {
-    /// Le nom de la base visée.
-    pub base: String,
-    pub sur: CibleFrappe,
-    /// D1816 : la génération des missiles ; aucune : la plus haute chargée.
-    #[serde(default)]
-    #[ts(optional)]
-    pub generation: Option<u8>,
-}
-
-/// La base du Raider après sa salve, et ce qu'elle a fait.
-#[derive(Serialize, TS)]
-#[ts(export)]
-pub struct ReponseFrappe {
-    pub base: ReponseBase,
-    pub issue: IssueFrappe,
-}
-
-/// `POST /api/frapper` — D1804 : le Raider tire une salve sur le bouclier d'une colonie d'une autre planète, ou sur les
-/// flottes qui la renforcent ; une flotte à lui, en escale là-bas, la lui désigne.
-pub async fn frapper(
-    State(etat): State<Etat>,
-    connecte: Connecte,
-    Json(demande): Json<DemandeFrappe>,
-) -> Resultat<Json<ReponseFrappe>> {
-    let cle = format!("frapper:{}", connecte.compte_id);
-    if !etat.limites.autoriser(&cle, 20, Duration::from_secs(60)) {
-        return Err(ErreurApi::TropDeDemandes);
-    }
-    crate::raids::resoudre(&etat, connecte.compte_id).await;
-    let mut transaction = etat.base.begin().await?;
-    let vise: Uuid = sqlx::query_scalar("select id from bases where nom = $1")
-        .bind(&demande.base)
-        .fetch_optional(&mut *transaction)
-        .await?
-        .ok_or(ErreurApi::Invalide("base"))?;
-    let couvreurs = en_renfort(&mut transaction, vise).await?;
-    let mut ids: Vec<Uuid> = couvreurs.iter().map(|c| c.0).collect();
-    ids.push(vise);
-    let lignes: Vec<LigneBase> = sqlx::query_as(
-        "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
-         from bases where compte_id = $1 or id = any($2) order by id for update",
-    )
-    .bind(connecte.compte_id)
-    .bind(&ids)
-    .fetch_all(&mut *transaction)
-    .await?;
-    let moi = lignes
-        .iter()
-        .find(|l| l.1 == connecte.compte_id)
-        .ok_or(ErreurApi::Introuvable)?;
-    let cible = lignes
-        .iter()
-        .find(|l| l.0 == vise && l.3 != moi.3)
-        .ok_or(ErreurApi::Invalide("base"))?;
-    let horloge = Horloge {
-        decalage_s: moi.5,
-        vitesse: moi.6,
-        vitesse_depuis: moi.7,
-    };
-    let instant = horloge.heure(maintenant_ms());
-    let mut etats: HashMap<Uuid, EtatBase> = HashMap::new();
-    for l in &lignes {
-        let mut e = lire_etat(&l.4)?;
-        if e.calcule_le < instant {
-            moteur::temps::avancer_avec(e.donnees(), &mut e, instant);
-        }
-        etats.insert(l.0, e);
-    }
-    let (Some(mut base), Some(mut visee)) = (etats.remove(&moi.0), etats.remove(&cible.0)) else {
-        return Err(ErreurApi::Introuvable);
-    };
-    // Comme pour raider (D687) : Major, et la même protection pour la colonie visée.
-    if moteur::vue::grade(&base) != moteur::vue::Grade::Major {
-        return Err(ErreurApi::Regle("raid_grade".into()));
-    }
-    if let Some((raison, _)) =
-        crate::raids::abri(&mut transaction, cible.0, &visee, instant).await?
-    {
-        return Err(ErreurApi::Regle(format!("raid_{raison}")));
-    }
-    let ici = donnees_de(&cible.3);
-    let la = cible.0.to_string();
-    // Les flottes en renfort encore sur place, sorties de leur base le temps de la salve.
-    let mut postes: Vec<(Uuid, usize, moteur::flottes::Flotte)> = Vec::new();
-    for &(couvreur, fl) in &couvreurs {
-        if let Some(f) = etats
-            .get(&couvreur)
-            .and_then(|e| e.flottes.get(fl))
-            .filter(|f| moteur::couvertures::en_poste(ici, f, &la))
-        {
-            postes.push((couvreur, fl, f.clone()));
-        }
-    }
-    let issue = {
-        let mut renforts: Vec<&mut moteur::flottes::Flotte> =
-            postes.iter_mut().map(|p| &mut p.2).collect();
-        let d = base.donnees();
-        moteur::frappes::tirer(
-            d,
-            ici,
-            &mut base,
-            &mut visee,
-            &mut renforts,
-            demande.sur,
-            demande.generation,
-            instant,
-        )
-        .map_err(regle)?
-    };
-    use moteur::journal::{noter, Evenement};
-    // Son magasin de contre-mesures après la salve : lui seul le sait, pas les flottes qui le couvrent.
-    let reste = moteur::contremesures::charges(&visee);
-    let subie = |renfort: bool| Evenement::FrappeSubie {
-        attaquant: moi.2.clone(),
-        base: cible.2.clone(),
-        sur: demande.sur,
-        issue: issue.clone(),
-        renfort,
-        a_sec: !renfort && issue.contremesures > 0 && reste == 0,
-    };
-    let mut prevenus: Vec<Uuid> = Vec::new();
-    for (couvreur, fl, flotte) in postes {
-        let Some(e) = etats.get_mut(&couvreur) else {
-            continue;
-        };
-        e.flottes[fl] = flotte;
-        if !prevenus.contains(&couvreur) {
-            noter(e, instant, subie(true));
-            prevenus.push(couvreur);
-        }
-    }
-    noter(&mut visee, instant, subie(false));
-    noter(
-        &mut base,
-        instant,
-        Evenement::FrappeMenee {
-            base: cible.2.clone(),
-            sur: demande.sur,
-            issue: issue.clone(),
-        },
-    );
-    for id in &prevenus {
-        enregistrer(&mut transaction, *id, &etats[id]).await?;
-    }
-    enregistrer(&mut transaction, cible.0, &visee).await?;
-    enregistrer(&mut transaction, moi.0, &base).await?;
-    transaction.commit().await?;
-    Ok(Json(ReponseFrappe {
-        base: ReponseBase {
-            nom: moi.2.clone(),
-            planete: moi.3.clone(),
-            etat: base,
-            maintenant: instant,
-            vitesse: horloge.vitesse(),
-            temps_reglable: temps_reglable(&etat, &connecte),
-        },
-        issue,
-    }))
 }
 
 /// D1812 : les plateformes de surveillance des Supports de cette planète.

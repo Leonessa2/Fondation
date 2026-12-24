@@ -2,6 +2,7 @@
 import type { ReglesAppel } from "./ReglesAppel";
 import type { ReglesPlateforme } from "./ReglesPlateforme";
 import type { ReglesRadarSupport } from "./ReglesRadarSupport";
+import type { ReglesTirCourt } from "./ReglesTirCourt";
 
 /**
  * Le métier du Support.
@@ -14,4 +15,8 @@ prime_par_point_tx: number,
 /**
  * D1839 : ses radars portent plus loin.
  */
-radar: ReglesRadarSupport, plateforme: ReglesPlateforme, bastion: ReglesAppel, };
+radar: ReglesRadarSupport, plateforme: ReglesPlateforme, bastion: ReglesAppel, 
+/**
+ * D1845 : ses missiles courte distance.
+ */
+tir: ReglesTirCourt, };

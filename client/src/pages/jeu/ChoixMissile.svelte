@@ -12,7 +12,7 @@
     choisie,
     onchoix,
     effet = (g) => remplir(t.effet_bouclier, { pv: nombre(pvBouclier(jeu.catalogue!, g)) }),
-  }: { charges: Charge[]; choisie: number; onchoix: (generation: number) => void; effet?: (generation: number) => string } = $props();
+  }: { charges: Charge[]; choisie: number; onchoix: (generation: number) => void; effet?: ((generation: number) => string) | null } = $props();
 </script>
 
 <div class="generations" role="radiogroup" aria-label={t.generation}>
@@ -20,7 +20,7 @@
     <button class="btn" role="radio" aria-checked={c.generation === choisie} disabled={c.n === 0} onclick={() => onchoix(c.generation)}>
       {gen(c.generation)}
       <small>{remplir(c.n > 1 ? t.charges_n : t.charge_n, { n: c.n })}</small>
-      <small>{effet(c.generation)}</small>
+      {#if effet}<small>{effet(c.generation)}</small>{/if}
     </button>
   {/each}
 </div>

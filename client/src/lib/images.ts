@@ -563,6 +563,7 @@ const PHOTOS_OBJETS: Record<string, string> = {
   veh_structure: obj_veh_structure,
   wagon: obj_wagon,
   missile_assaut: obj_missile,
+  missile_court: obj_missile,
   // D1652 : le mécha, photographié dans la descente (nos modèles).
   mecha_polyvalent,
   mecha_porteur,

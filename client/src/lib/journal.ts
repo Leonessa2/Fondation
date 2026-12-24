@@ -551,6 +551,22 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'frappe_subie':
       // D1804 : un Raider a tiré sur la base, ou sur la flotte qu'on a en renfort chez un autre colon.
       return { ...ligne(tj.missiles, 'alerte', texteSalve(q) + (q.a_sec ? ` ${tj.contremesures_a_sec}` : ''), q.renfort ? undefined : { chemin: cheminBatiment('perimetre'), libelle: textes.jeu.batiments.perimetre.nom }), salve: q };
+    case 'tir_perdu':
+      // D1844 : la cible était à l'abri, ou partie.
+      return ligne(tj.missiles, 'info', remplir(q.cible ? tj.tir_perdu_cible : tj.tir_perdu, { cible: q.cible.startsWith('couvee:') ? textes.jeu.tirs.couvee : nomCible(q.cible, q.planete) }));
+    case 'couvee_frappee':
+      return ligne(tj.missiles, 'ok', remplir(tj.couvee_frappee, { n: q.n, pct: nombre(q.pct, 1) }));
+    case 'tir_court': {
+      // D1845 : mes missiles courte distance.
+      const phrase = q.contre === 'missiles' ? tj.tir_missiles : q.contre === 'flotte' ? tj.tir_flotte : tj.tir_horde;
+      return ligne(tj.missiles, 'ok', remplir(phrase, { nom: q.nom, touches: nombre(q.touches), reste: nombre(q.reste) }) + (q.tx > 0 ? ` ${remplir(tj.tir_prime, { tx: nombre(q.tx) })}` : ''));
+    }
+    case 'missiles_abattus':
+      return ligne(tj.missiles, 'alerte', remplir(tj.missiles_abattus, { par: q.par, cible: nomCible(q.cible, q.planete), abattus: q.abattus, total: q.abattus + q.reste }));
+    case 'flotte_frappee':
+      return ligne(tj.missiles, 'alerte', remplir(tj.flotte_frappee, { par: q.par, nom: nomFlotte(vue, q.flotte), n: q.n, pct: nombre(q.points) }));
+    case 'salve_arretee':
+      return ligne(tj.missiles, 'ok', remplir(tj.salve_arretee, { attaquant: q.attaquant, par: q.par }));
     case 'prime_defense':
       // D1810 : la ligue Support paie ce que la flotte en renfort a ôté au pillard.
       return ligne(tj.source_interception, 'ok', remplir(q.soin > 0 ? tj.prime_defense_soin : tj.prime_defense, { base: nomCible(q.base, jeu.planete), pillard: q.pillard, pct: nombre(q.points), tx: nombre(q.tx), soin: nombre(q.soin) }), rapport);

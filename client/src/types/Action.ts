@@ -33,11 +33,7 @@ ensuite: boolean, } | { "type": "lancer_chaine", batiment: IdBatiment, recette: 
 /**
  * D1424 : du stockage de ce véhicule ; absent : de toute la flotte.
  */
-position?: number, } | { "type": "franchir_iris", flotte: number, ville: string, } | { "type": "rentrer_iris", flotte: number, } | { "type": "acheter_mine", flotte: number, mine: string, objet: string, quantite: number, } | { "type": "tirer_missile", ruche: number, 
-/**
- * D1816 : la génération du missile ; aucune : la plus haute chargée.
- */
-generation?: number, } | { "type": "rechercher", recherche: string, 
+position?: number, } | { "type": "franchir_iris", flotte: number, ville: string, } | { "type": "rentrer_iris", flotte: number, } | { "type": "acheter_mine", flotte: number, mine: string, objet: string, quantite: number, } | { "type": "rechercher", recherche: string, 
 /**
  * D994 : louer les robots ouvriers à Agency au lieu de prendre ceux de l'inventaire.
  */

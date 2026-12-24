@@ -455,10 +455,6 @@ radar_perimetre?: string, bouclier_pv: number,
  */
 contremesures?: { [key in string]: number }, contremesures_coupees: boolean, 
 /**
- * D1804 : la dernière salve de son Lance-missiles sur une colonie d'une autre planète.
- */
-frappe_le?: number, 
-/**
  * D1822, D1823 : ce que le Raider ou le Support a déjà fait dans la journée ; ses gains se comptent dessus.
  */
 journee_metier?: JourneeMetier, 

@@ -324,6 +324,62 @@ fn nom_de_base(pseudo: &str) -> String {
     }
 }
 
+/// Les coups que cette base a portés aux couvées, appliqués à l'état commun de chacune, une seule fois.
+pub(crate) async fn porter_coups(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    compte_id: Uuid,
+    base: &mut EtatBase,
+) -> Resultat<()> {
+    let r = &moteur::donnees::donnees_de(planete).flottes.combat;
+    for coup in std::mem::take(&mut base.coups_couvees) {
+        let ruche = i32::try_from(coup.ruche).unwrap_or(i32::MAX);
+        let nouveau = sqlx::query(
+            "insert into couvee_coups (planete, compte_id, ruche, instant) values ($1, $2, $3, $4)              on conflict do nothing",
+        )
+        .bind(planete)
+        .bind(compte_id)
+        .bind(ruche)
+        .bind(coup.instant)
+        .execute(&mut *connexion)
+        .await?;
+        if nouveau.rows_affected() == 0 {
+            continue;
+        }
+        // D1321 (lot L2) : sa garde tuée et ses tourelles tombées sortent de son stock ; rasée, elle perd tout son stock.
+        crate::hordes::pertes_couvee(
+            &mut *connexion,
+            planete,
+            ruche,
+            (coup.garde_mortes, coup.tourelles_perdues, coup.detruite),
+            coup.instant,
+        )
+        .await?;
+        if coup.detruite {
+            sqlx::query(
+                "update couvees set detruite_le = $3, nee_le = $3 + $4, sante = 1                  where planete = $1 and ruche = $2 and detruite_le is null",
+            )
+            .bind(planete)
+            .bind(ruche)
+            .bind(coup.instant)
+            .bind(r.repousse_s)
+            .execute(&mut *connexion)
+            .await?;
+        } else {
+            // Un coup porté sur une couvée déjà entamée ailleurs : elle reste debout, à peine.
+            sqlx::query(
+                "update couvees set sante = greatest(sante - $3, 0.01)                  where planete = $1 and ruche = $2 and detruite_le is null",
+            )
+            .bind(planete)
+            .bind(ruche)
+            .bind(coup.degats)
+            .execute(&mut *connexion)
+            .await?;
+        }
+    }
+    Ok(())
+}
+
 /// Le premier emplacement libre de la planète (D292), dans l'ordre d'arrivée. Quand les 80 du lancement
 /// sont pris : l'emplacement d'essai commun (0), en attendant d'ouvrir d'autres places (PROVISOIRE, D583).
 /// Les couvées partagées de la planète (D682). Les coups que la base a portés sont comptés une fois
@@ -420,51 +476,7 @@ async fn couvees(
     .await?;
     // D1322 (lot L3) : une couvée de la carte détruite ne repousse plus d'elle-même : un essaimage la refonde
     // (`hordes::essaimer`).
-    for coup in std::mem::take(&mut base.coups_couvees) {
-        let ruche = i32::try_from(coup.ruche).unwrap_or(i32::MAX);
-        let nouveau = sqlx::query(
-            "insert into couvee_coups (planete, compte_id, ruche, instant) values ($1, $2, $3, $4)              on conflict do nothing",
-        )
-        .bind(planete)
-        .bind(compte_id)
-        .bind(ruche)
-        .bind(coup.instant)
-        .execute(&mut *connexion)
-        .await?;
-        if nouveau.rows_affected() == 0 {
-            continue;
-        }
-        // D1321 (lot L2) : sa garde tuée et ses tourelles tombées sortent de son stock ; rasée, elle perd tout son stock.
-        crate::hordes::pertes_couvee(
-            &mut *connexion,
-            planete,
-            ruche,
-            (coup.garde_mortes, coup.tourelles_perdues, coup.detruite),
-            coup.instant,
-        )
-        .await?;
-        if coup.detruite {
-            sqlx::query(
-                "update couvees set detruite_le = $3, nee_le = $3 + $4, sante = 1                  where planete = $1 and ruche = $2 and detruite_le is null",
-            )
-            .bind(planete)
-            .bind(ruche)
-            .bind(coup.instant)
-            .bind(r.repousse_s)
-            .execute(&mut *connexion)
-            .await?;
-        } else {
-            // Un coup porté sur une couvée déjà entamée ailleurs : elle reste debout, à peine.
-            sqlx::query(
-                "update couvees set sante = greatest(sante - $3, 0.01)                  where planete = $1 and ruche = $2 and detruite_le is null",
-            )
-            .bind(planete)
-            .bind(ruche)
-            .bind(coup.degats)
-            .execute(&mut *connexion)
-            .await?;
-        }
-    }
+    porter_coups(&mut *connexion, planete, compte_id, base).await?;
     sqlx::query("delete from couvee_coups where cree_le < now() - interval '7 days'")
         .execute(&mut *connexion)
         .await?;

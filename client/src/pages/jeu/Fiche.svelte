@@ -36,7 +36,7 @@
   import { aller } from '../../lib/etat.svelte';
   import { debit, duree, mw, nombre, poids, rebours, remplir } from '../../lib/format';
   import { OBJET as MECHA, ouMonter } from '../../lib/excavation';
-  import { arret, chargerMagasin, chargerSilo, gen, magasin, placeMagasin, placeSilo } from '../../lib/missiles';
+  import { arret, chargerMagasin, chargerSilo, gen, ligueDuMissile, magasin, placeMagasin, placeSilo } from '../../lib/missiles';
   import Icone from '../../lib/Icone.svelte';
   import {
     BATIMENTS,
@@ -971,8 +971,8 @@
             onvalide={(n) => void chargerMissiles(s.objet, n, true)}
           />
           {#if place <= 0}<p class="note wa">{textes.jeu.defense.contre_plein}</p>{/if}
-        {:else if !debut && s.objet.startsWith('missile_assaut_')}
-          {#if vue.etat.installes.includes('lance_missiles')}
+        {:else if !debut && ligueDuMissile(catalogue, s.objet)}
+          {#if vue.etat.installes.includes('lance_missiles') && vue.etat.ligue === ligueDuMissile(catalogue, s.objet)}
             {@const place = placeSilo(catalogue, vue, s.objet)}
             <Lot
               max={Math.min(place, Math.floor(stock))}
@@ -980,7 +980,7 @@
               onvalide={(n) => void chargerMissiles(s.objet, n, false)}
             />
             {#if place <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
-          {:else}<p class="note">{textes.jeu.lance_missiles.requis}</p>{/if}
+          {:else}<p class="note">{remplir(textes.jeu.lance_missiles.requis, { ligue: textes.jeu.ligues.liste[ligueDuMissile(catalogue, s.objet)!].nom })}</p>{/if}
         {:else if s.objet.startsWith('gen_bouclier_')}
           {@const libres = placesDome(catalogue, vue) - (vue.etat.dome ?? []).length}
           <Lot

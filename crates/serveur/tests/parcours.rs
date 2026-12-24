@@ -10546,8 +10546,37 @@ fn pret_a_frapper(e: &mut moteur::etat::EtatBase) {
         iris: false,
     });
     e.flottes = vec![f];
+    // D1844 : une salve prend un emplacement de flotte.
+    e.batiments
+        .get_mut(&moteur::types::IdBatiment::Spatioport)
+        .unwrap()
+        .niveau = 60;
     e.installes.push(moteur::types::IdBatiment::LanceMissiles);
     e.entrepot.insert(format!("lance_missiles:{assaut}"), 10.0);
+}
+
+/// D1844 : les salves en vol arrivent maintenant, les courtes distances d'abord.
+async fn les_salves_arrivent(base: &PgPool) {
+    sqlx::query(
+        "update tirs set entree = extract(epoch from now())::bigint - 5, \
+         arrivee = extract(epoch from now())::bigint - (case when courte then 3 else 1 end) where not resolu",
+    )
+    .execute(base)
+    .await
+    .unwrap();
+    serveur::tirs::avancer(base).await.unwrap();
+}
+
+/// Le dernier événement de ce type au journal d'une base.
+async fn au_journal(base: &PgPool, nom: &str, genre: &str) -> Value {
+    let etat: Value = sqlx::query_scalar("select etat from bases where nom = $1")
+        .bind(nom)
+        .fetch_one(base)
+        .await
+        .unwrap();
+    let journal = etat["journal"].as_array().cloned().unwrap_or_default();
+    let mut notes = journal.into_iter().filter(|e| e["quoi"]["type"] == genre);
+    notes.next_back().expect(genre)["quoi"].clone()
 }
 
 /// D1820, D1821 : un colon arme un Superviseur de sa planète ; un Raider d'ailleurs tire dessus (le système riposte et se
@@ -10610,41 +10639,44 @@ async fn des_contre_mesures_gardent_une_structure_de_l_etat(base: PgPool) {
     assert_eq!(vues.corps[&mine]["sorte"], "infrastructure");
     assert!(vues.corps["bastion:0"]["bastion"][0].is_string());
 
-    let salve = |structure: &str| json!({ "planete": "teide", "structure": structure });
+    let viser = |planete: &str, structure: &str| json!({ "cible": { "type": "structure", "planete": planete, "structure": structure } });
     let tirer = |structure: &str| {
         appel(
             Method::POST,
-            "/api/frapper-structure",
-            Some(salve(structure)),
+            "/api/tirer",
+            Some(viser("teide", structure)),
             &ilsa,
         )
     };
     let recharger = || {
         modifier(&base, "Avant-poste d’Ilsa", |e| {
             let assaut = &moteur::donnees::donnees().flottes.combat.missiles.assaut[0];
-            e.frappe_le = None;
             e.entrepot.insert(format!("lance_missiles:{assaut}"), 10.0);
         })
     };
     let r = tirer(sup).await;
     assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
-    let tires = r.corps["issue"]["tires"].as_i64().unwrap();
-    assert_eq!(r.corps["issue"]["contremesures"], tires);
+    // La salve est en vol, dans un emplacement de flotte : rien n'est encore touché.
+    let vol = &r.corps["etat"]["flottes"][1]["tir"];
+    assert_eq!(vol["cible"], sup, "{:?}", r.corps["etat"]["flottes"]);
+    les_salves_arrivent(&base).await;
+    let issue = au_journal(&base, "Avant-poste d’Ilsa", "structure_frappee").await["issue"].clone();
+    let tires = issue["tires"].as_i64().unwrap();
+    assert_eq!(issue["contremesures"], tires);
     let reste =
         "select coalesce(sum(nombre), 0) from contremesures_etat where structure = 'superviseur:0'";
     let n: f64 = sqlx::query_scalar(reste).fetch_one(&base).await.unwrap();
     assert_eq!(n, 6.0 - tires as f64);
-    assert_eq!(tirer(&mine).await.corps["erreur"], "recharge_en_cours");
     recharger().await;
     let r = tirer(&mine).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    les_salves_arrivent(&base).await;
+    let issue = au_journal(&base, "Avant-poste d’Ilsa", "structure_frappee").await["issue"].clone();
     assert_eq!(
-        (
-            &r.corps["issue"]["contremesures"],
-            &r.corps["issue"]["interceptes"]
-        ),
+        (&issue["contremesures"], &issue["interceptes"]),
         (&json!(0), &json!(0))
     );
-    let ote = r.corps["issue"]["structure_pct"].as_f64().unwrap();
+    let ote = issue["structure_pct"].as_f64().unwrap();
     assert!((ote - 1.2 * tires as f64).abs() < 1e-6, "{ote}");
     // D1720 : le coup se voit aussitôt, même arrivé dans la seconde moitié de la seconde.
     sqlx::query(
@@ -10659,7 +10691,9 @@ async fn des_contre_mesures_gardent_une_structure_de_l_etat(base: PgPool) {
     recharger().await;
     let r = tirer("bastion:0").await;
     assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
-    let laisse = r.corps["issue"]["etat_pct"].as_f64().unwrap();
+    les_salves_arrivent(&base).await;
+    let issue = au_journal(&base, "Avant-poste d’Ilsa", "structure_frappee").await["issue"].clone();
+    let laisse = issue["etat_pct"].as_f64().unwrap();
     // Le front de Teide compte le coup au passage suivant d'un de ses colons.
     appel(Method::GET, "/api/base", None, &vera).await;
     let vues = appel(Method::GET, "/api/cibles/teide", None, &ilsa).await;
@@ -10678,14 +10712,8 @@ async fn des_contre_mesures_gardent_une_structure_de_l_etat(base: PgPool) {
     .unwrap();
     assert_eq!(nouvelles, 3);
     // Ni chez soi, ni sur une structure qui n'existe pas.
-    let chez_soi = json!({ "planete": "aliare", "structure": "capitale" });
-    let r = appel(
-        Method::POST,
-        "/api/frapper-structure",
-        Some(chez_soi),
-        &ilsa,
-    )
-    .await;
+    let chez_soi = Some(viser("aliare", "capitale"));
+    let r = appel(Method::POST, "/api/tirer", chez_soi, &ilsa).await;
     assert!(r.statut.is_client_error());
     assert!(tirer("infra:rien").await.statut.is_client_error());
 
@@ -10935,7 +10963,7 @@ async fn un_support_veille_sur_toute_sa_planete(base: PgPool) {
     assert_eq!(lire().await["air"], json!([]), "pas un Logistic");
 }
 
-/// D1804, D1840 : un Raider en escale tire une salve sur le bouclier de la colonie visée, puis part par la route qu'il a tracée.
+/// D1804, D1840, D1844 : un Raider tire une salve sur le bouclier de la colonie visée, puis part par la route qu'il a tracée.
 /// Un colon d'une autre ligue n'a ni la salve ni la route.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn un_raider_frappe_un_bouclier_puis_part(base: PgPool) {
@@ -10964,10 +10992,11 @@ async fn un_raider_frappe_un_bouclier_puis_part(base: PgPool) {
     };
     let etape = [1_200.0, 900.0];
     let raid = json!({ "flotte": 0, "base": "Avant-poste de Vera", "etapes": [etape] });
-    let salve = json!({ "base": "Avant-poste de Vera", "sur": "bouclier" });
+    let salve =
+        json!({ "cible": { "type": "colonie", "base": "Avant-poste de Vera", "sur": "bouclier" } });
     for (chemin, corps) in [
         ("/api/raid/risque", &raid),
-        ("/api/frapper", &salve),
+        ("/api/tirer", &salve),
         ("/api/raid", &raid),
     ] {
         let r = agir(chemin, corps.clone()).await;
@@ -10987,12 +11016,14 @@ async fn un_raider_frappe_un_bouclier_puis_part(base: PgPool) {
     assert!(plein > 0.0, "{:?}", r.corps);
     assert_eq!(r.corps["colonies"][0]["defense"]["contremesures"], true);
 
-    let r = agir("/api/frapper", salve.clone()).await;
+    let r = agir("/api/tirer", salve.clone()).await;
     assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
-    let ote = r.corps["issue"]["bouclier_pv"].as_f64().unwrap();
+    les_salves_arrivent(&base).await;
+    let issue = au_journal(&base, "Avant-poste d’Ilsa", "frappe_menee").await["issue"].clone();
+    let ote = issue["bouclier_pv"].as_f64().unwrap();
     assert!(ote > 0.0 && ote <= plein, "{ote} sur {plein}");
     // D1817 : le système contre-mesure de Vera a tiré ses deux missiles ; elle l'apprend, et il est à sec.
-    assert_eq!(r.corps["issue"]["contremesures"], 2);
+    assert_eq!(issue["contremesures"], 2);
     let chez_elle: Value =
         sqlx::query_scalar("select etat from bases where nom = 'Avant-poste de Vera'")
             .fetch_one(&base)
@@ -11007,11 +11038,50 @@ async fn un_raider_frappe_un_bouclier_puis_part(base: PgPool) {
         .expect("la salve est au journal");
     assert_eq!(note["quoi"]["a_sec"], true);
     // D1816 : pas de Gen II dans le silo.
-    let gen_2 = json!({ "base": "Avant-poste de Vera", "sur": "bouclier", "generation": 2 });
-    let r = agir("/api/frapper", gen_2).await;
+    let mut gen_2 = salve.clone();
+    gen_2["generation"] = json!(2);
+    let r = agir("/api/tirer", gen_2).await;
     assert!(r.statut.is_client_error());
-    let r = agir("/api/frapper", salve).await;
-    assert_eq!(r.corps["erreur"], "recharge_en_cours");
+    // Sur une couvée de sa planète : elle perd de la santé, pour tous les colons.
+    modifier(&base, "Avant-poste d’Ilsa", |e| {
+        let assaut = &moteur::donnees::donnees().flottes.combat.missiles.assaut[0];
+        e.entrepot.insert(format!("lance_missiles:{assaut}"), 10.0);
+    })
+    .await;
+    let r = agir(
+        "/api/tirer",
+        json!({ "cible": { "type": "couvee", "ruche": 0 } }),
+    )
+    .await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    les_salves_arrivent(&base).await;
+    let pct = au_journal(&base, "Avant-poste d’Ilsa", "couvee_frappee").await["pct"]
+        .as_f64()
+        .unwrap();
+    let sante: f64 =
+        sqlx::query_scalar("select sante from couvees where planete = 'aliare' and ruche = 0")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert!(
+        pct > 0.0 && (100.0 * (1.0 - sante) - pct).abs() < 1.0,
+        "{pct} {sante}"
+    );
+    // D1844 : chaque salve prend un emplacement de flotte ; quand ils sont tous pris, plus aucune ne part.
+    let mut derniere = String::new();
+    for _ in 0..8 {
+        modifier(&base, "Avant-poste d’Ilsa", |e| {
+            let assaut = &moteur::donnees::donnees().flottes.combat.missiles.assaut[0];
+            e.entrepot.insert(format!("lance_missiles:{assaut}"), 10.0);
+        })
+        .await;
+        let r = agir("/api/tirer", salve.clone()).await;
+        if r.statut != StatusCode::OK {
+            derniere = r.corps["erreur"].as_str().unwrap_or_default().to_string();
+            break;
+        }
+    }
+    assert_eq!(derniere, "aucun_emplacement");
 
     let r = agir("/api/raid", raid).await;
     assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
@@ -11019,6 +11089,196 @@ async fn un_raider_frappe_un_bouclier_puis_part(base: PgPool) {
         r.corps["etat"]["flottes"][0]["saut"]["raid"]["detour"],
         json!([etape])
     );
+}
+
+/// D1845 : le Support voit une salve en hyperespace, tire ses missiles courte distance dessus et en abat ; il frappe aussi une
+/// flotte en route, et une horde. Ni l'une ni l'autre ne se commande plus une fois partie.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_support_tire_ses_courtes_distances(base: PgPool) {
+    let banc = banc(base.clone());
+    let (vera, ilsa) = raider_et_support(&banc, &base, (4, 1)).await;
+    let d = moteur::donnees::donnees();
+    let charger = || {
+        modifier(&base, "Avant-poste de Vera", |e| {
+            let courte = &moteur::donnees::donnees().flottes.combat.missiles.courte[1];
+            if !e.connecte(moteur::types::IdBatiment::LanceMissiles) {
+                e.installes.push(moteur::types::IdBatiment::LanceMissiles);
+            }
+            e.entrepot.insert(format!("lance_missiles:{courte}"), 10.0);
+        })
+    };
+    modifier(&base, "Avant-poste de Vera", |e| {
+        e.batiments
+            .get_mut(&moteur::types::IdBatiment::Spatioport)
+            .unwrap()
+            .niveau = 60;
+    })
+    .await;
+    colon_de(&banc, "Tom", "teide").await;
+    modifier(&base, "Avant-poste de Tom", |e| {
+        major(e);
+        e.dome = vec!["gen_bouclier_1".into()];
+        e.bouclier = true;
+        e.bouclier_pv = 1e9;
+    })
+    .await;
+    charger().await;
+    let appel = |methode: Method, chemin: &str, corps: Option<Value>, qui: &str| {
+        let (banc, chemin, qui) = (&banc, chemin.to_string(), qui.to_string());
+        async move { banc.appel(methode, &chemin, corps, Some(&qui)).await }
+    };
+    let tirer = |cible: Value, qui: &str| {
+        appel(
+            Method::POST,
+            "/api/tirer",
+            Some(json!({ "cible": cible })),
+            qui,
+        )
+    };
+    // Sur la colonie d'un autre : la prime se paie.
+    let chez_tom = json!({ "type": "colonie", "base": "Avant-poste de Tom", "sur": "bouclier" });
+    let r = tirer(chez_tom.clone(), &ilsa).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let id: i64 = sqlx::query_scalar("select id from tirs")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    // En hyperespace : tous les colons des deux planètes la voient, sans savoir ce qu'elle vise.
+    let vues = appel(Method::GET, "/api/menaces", None, &vera).await;
+    let m = vues.corps["missiles"][0].clone();
+    assert_eq!(m["id"].as_i64(), Some(id), "{:?}", vues.corps);
+    assert!(m["point"].is_null() && m["cible"].is_null(), "{m}");
+    let nombre = m["nombre"].as_i64().unwrap();
+    let siennes = appel(Method::GET, "/api/menaces", None, &ilsa).await;
+    assert_eq!(siennes.corps["missiles"], json!([]));
+
+    // Un Raider n'a pas de courte distance ; le Support n'a pas de longue.
+    let sur_elle = json!({ "type": "missiles", "tir": id });
+    assert!(tirer(sur_elle.clone(), &ilsa)
+        .await
+        .statut
+        .is_client_error());
+    let retour = json!({ "type": "colonie", "base": "Avant-poste d’Ilsa", "sur": "bouclier" });
+    assert_eq!(tirer(retour, &vera).await.corps["erreur"], "ligue_requise");
+    // Pour l'essai, elle passe au-dessus de la colonie de Vera.
+    let ici: moteur::donnees::Point = {
+        let e: Value =
+            sqlx::query_scalar("select etat from bases where nom = 'Avant-poste de Vera'")
+                .fetch_one(&base)
+                .await
+                .unwrap();
+        let e: moteur::etat::EtatBase = serde_json::from_value(e).unwrap();
+        e.position(d)
+    };
+    sqlx::query("update tirs set x = $1, y = $2, depuis_x = $1 + 600, depuis_y = $2")
+        .bind(ici[0])
+        .bind(ici[1])
+        .execute(&base)
+        .await
+        .unwrap();
+    let r = tirer(sur_elle, &vera).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let mien = &r.corps["etat"]["flottes"][1]["tir"];
+    assert_eq!(mien["courte"], true, "{:?}", r.corps["etat"]["flottes"]);
+    let arrivees: Vec<(bool, i64)> = sqlx::query_as("select courte, arrivee from tirs order by id")
+        .fetch_all(&base)
+        .await
+        .unwrap();
+    assert!(
+        arrivees[1].0 && arrivees[1].1 < arrivees[0].1,
+        "{arrivees:?}"
+    );
+    let avant = r.corps["etat"]["tx"].as_i64().unwrap();
+    les_salves_arrivent(&base).await;
+    let n = au_journal(&base, "Avant-poste de Vera", "tir_court").await;
+    let abattus = n["touches"].as_f64().unwrap();
+    assert_eq!(n["contre"], "missiles");
+    assert!(abattus >= 1.0, "{n}");
+    assert_eq!(n["reste"].as_f64().unwrap(), nombre as f64 - abattus);
+    assert_eq!(
+        n["tx"].as_i64().unwrap(),
+        abattus as i64 * d.metiers.support.tir.prime_missile_tx[0]
+    );
+    let r = appel(Method::GET, "/api/base", None, &vera).await;
+    assert!(r.corps["etat"]["tx"].as_i64().unwrap() >= avant + n["tx"].as_i64().unwrap());
+    let vu = au_journal(&base, "Avant-poste d’Ilsa", "missiles_abattus").await;
+    assert_eq!(vu["par"], "Avant-poste de Vera");
+    if n["reste"] == 0.0 {
+        au_journal(&base, "Avant-poste de Tom", "salve_arretee").await;
+    } else {
+        let menee = au_journal(&base, "Avant-poste d’Ilsa", "frappe_menee").await;
+        assert_eq!(menee["issue"]["tires"], n["reste"].as_f64().unwrap() as i64);
+    }
+
+    // Une flotte en route vers un Superviseur.
+    charger().await;
+    let attaque = json!({ "flotte": 0, "planete": "teide", "superviseur": 0 });
+    let r = appel(Method::POST, "/api/saboter", Some(attaque), &ilsa).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    // Le Superviseur est à deux pas de la colonie de Vera.
+    let vues = appel(Method::GET, "/api/menaces", None, &vera).await;
+    let raid = vues.corps["menaces"][0]["id"].as_i64().unwrap();
+    let vise: moteur::donnees::Point =
+        serde_json::from_value(vues.corps["menaces"][0]["point"].clone()).unwrap();
+    let r = tirer(json!({ "type": "flotte", "raid": raid }), &vera).await;
+    if moteur::trajets::distance(ici, vise) > 900.0 {
+        assert_eq!(r.corps["erreur"], "tir_hors_de_portee");
+        sqlx::query(
+            "insert into tirs (tireur, courte, planete, cible, nom, generation, nombre, depuis_x, depuis_y, x, y, \
+             depart, entree, arrivee) select id, true, 'teide', 'raid:' || $1, 'x', 2, 4, 0, 0, 0, 0, 0, 0, 0 \
+             from bases where nom = 'Avant-poste de Vera'",
+        )
+        .bind(raid.to_string())
+        .execute(&base)
+        .await
+        .unwrap();
+    } else {
+        assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    }
+    les_salves_arrivent(&base).await;
+    let n = au_journal(&base, "Avant-poste de Vera", "tir_court").await;
+    assert_eq!(n["contre"], "flotte");
+    let points = n["touches"].as_f64().unwrap();
+    assert!(points > 0.0 && n["tx"].as_i64().unwrap() > 0, "{n}");
+    let vu = au_journal(&base, "Avant-poste d’Ilsa", "flotte_frappee").await;
+    assert!((vu["points"].as_f64().unwrap() - points).abs() < 1e-6);
+    let r = appel(Method::GET, "/api/base", None, &ilsa).await;
+    let vehicules = r.corps["etat"]["flottes"][0]["vaisseaux"]
+        .as_array()
+        .unwrap();
+    let perdus: f64 = vehicules
+        .iter()
+        .map(|v| v["degats_pct"].as_f64().unwrap())
+        .sum();
+    assert!(perdus >= points - 1.0, "{perdus} {points}");
+
+    // Une horde en marche.
+    charger().await;
+    let maintenant = chrono_s();
+    let chemin = [[ici[0], ici[1], 0.0], [ici[0] + 100.0, ici[1], 100.0]];
+    let horde: i64 = sqlx::query_scalar(
+        "insert into hordes (planete, ruche, cible, aerienne, unites, chemin, depart, arrivee, appliquee) \
+         values ('teide', 0, 'bastion:0', false, '[[\"gru\", 30]]', $1::jsonb, $2, $3, false) returning id",
+    )
+    .bind(serde_json::to_string(&chemin).unwrap())
+    .bind(maintenant - 60)
+    .bind(maintenant + 3_600)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let r = tirer(json!({ "type": "horde", "horde": horde }), &vera).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    les_salves_arrivent(&base).await;
+    let n = au_journal(&base, "Avant-poste de Vera", "tir_court").await;
+    assert_eq!(n["contre"], "horde");
+    let tuees = n["touches"].as_f64().unwrap();
+    assert!((5.0..30.0).contains(&tuees), "{n}");
+    let unites: Value = sqlx::query_scalar("select unites from hordes where id = $1")
+        .bind(horde)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(unites[0][1].as_f64().unwrap(), 30.0 - tuees);
 }
 
 /// Une flotte de `n` Buggys complets, armés de `tourelles` tourelles chacun.

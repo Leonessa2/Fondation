@@ -33,10 +33,6 @@ radar_vue_base: number, radar_vue_par_niveau: number,
  */
 caserne_recrues_h: number, caserne_recrues_par_niveau: number, caserne_recrues_max: number, caserne_recrues_max_par_niveau: number, caserne_recrues_par_unite: number, 
 /**
- * D1339 : la portée du Lance-missiles de la colonie (unités), et ce que chaque niveau y ajoute.
- */
-lance_missiles_portee_u: number, lance_missiles_portee_par_niveau_u: number, 
-/**
  * D979 : la recharge d'une amélioration d'équipement de véhicule est divisée par 1 + niveau de l'Atelier × ceci.
  */
 atelier_vitesse_par_niveau: number, 

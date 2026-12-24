@@ -2,9 +2,19 @@
 // que l'Aide de camp prévienne quand l'un d'eux vise la base (`conseils.ts`), tant qu'on peut encore lui couper la route.
 
 import type { Menace } from '../types/Menace';
+import type { MissilesVus } from '../types/MissilesVus';
 import { api } from './api';
 
-export const menaces = $state<{ liste: Menace[] }>({ liste: [] });
+/** `missiles` : les salves des autres qu'on voit en vol (D1844). */
+export const menaces = $state<{ liste: Menace[]; missiles: MissilesVus[] }>({ liste: [], missiles: [] });
+
+/** Lit les pillards et les salves en route. */
+export async function lireMenaces(): Promise<Menace[]> {
+  const r = await api.menaces();
+  menaces.liste = r.menaces;
+  menaces.missiles = r.missiles;
+  return r.menaces;
+}
 
 const PERIODE_MS = 15_000;
 
@@ -12,10 +22,7 @@ const PERIODE_MS = 15_000;
 export function suivreMenaces(): () => void {
   const lire = () => {
     if (document.hidden) return;
-    api
-      .menaces()
-      .then((r) => (menaces.liste = r.menaces))
-      .catch(() => {});
+    lireMenaces().catch(() => {});
   };
   lire();
   const minuteur = setInterval(lire, PERIODE_MS);
@@ -24,5 +31,6 @@ export function suivreMenaces(): () => void {
     clearInterval(minuteur);
     document.removeEventListener('visibilitychange', lire);
     menaces.liste = [];
+    menaces.missiles = [];
   };
 }
