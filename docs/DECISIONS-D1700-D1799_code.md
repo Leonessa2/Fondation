@@ -601,6 +601,7 @@ Troisième des quatre chantiers : l'infanterie. La forme du Marine (validée) ne
 - **Les tirs** partent de la bouche du fusil dans chaque tenue. Un char qui tire de près reste dans l'axe de son canon, même en cloche. Au train, un Rover dont la cible vient d'être détruite ne tire plus de travers (défaut d'avant ce chantier).
 - **Où** : gestes dans `outils/modeles3d/gestes.mjs` (`node outils/modeles3d/modeles3d.mjs inf` les cuit dans `m3/inf.bin`, 312 images en tout) ; conduite dans `cinema-bataille.js` (`tenue`, `abri`, `passe`, `tombeInf`) ; blocs dans `cinema-abords.js`. Rien ne puise dans le hasard de la bataille.
 - **Mesures** : 23 scènes sans erreur d'affichage ; aucun relevé de Marine dans un bloc ou dans un mur ; aucun tir à travers le bouclier, trois à travers un mur au fort (un avion, déjà connus) ; aucun tir au sol à plus de 20 degrés du canon en lecture normale ; vitesse identique (`unites` 14,0 ms contre 14,5, `raid` 16,5 contre 16,8 ce jour-là) ; 36 Ko de plus à recevoir.
+- **Réunie avec D1731** et `main` (b6de34e7) dans `rendu-3d` (47941944). Des Marines en renfort restent hors du bouclier et s'y mettent à couvert ; la garnison reste à l'abri. Contrôles refaits : 24 scènes sans erreur d'affichage ; sur 7 385 tirs, aucun à travers le bouclier, quatre à travers un mur (trois d'un chasseur au fort contre un avant, un rayon de croiseur au Superviseur, qui n'arrive pas à chaque lecture) ; vitesse inchangée.
 - En local, pas envoyé. Aspect à valider par Preda.
 
 ## D1735 — Replay 3D : les sons par type d'arme, liste proposée (24/12)
