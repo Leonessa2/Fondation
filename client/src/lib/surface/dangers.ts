@@ -371,9 +371,9 @@ vec4 effet(vec2 p, float r, float t, float g) {
   float reste = dot(avant, LUM);
   // La chaleur roussit la végétation bien avant les flammes.
   sur(c, mix(avant, vec3(reste) * vec3(1.15, 0.86, 0.55), 0.75) * 0.72, smoothstep(0.62, 0.02, d) * terre * 0.72);
-  sur(c, vec3(reste) * vec3(0.30, 0.27, 0.255) + mix(vec3(0.012), vec3(0.150, 0.140, 0.130), smoothstep(0.52, 0.90, fin)), brule * 0.95);
+  sur(c, vec3(reste) * vec3(0.24, 0.22, 0.21) + mix(vec3(0.006), vec3(0.135, 0.128, 0.120), smoothstep(0.42, 0.72, D(tour(0.7) * p, 1.05, vec2(g, 0.3), 1.3).r)), brule * 0.95);
   float couve = pow(B(p, 1.05, vec2(g, g * 6.0)).b, 4.0) * (0.55 + 0.45 * sin(t * 1.3 + fin * 30.0));
-  c.rgb += feu(0.28 + couve * 0.6) * couve * brule * smoothstep(-0.62, -0.04, d) * 0.95;
+  c.rgb += feu(0.28 + couve * 0.6) * couve * brule * smoothstep(-0.42, -0.04, d) * 0.80;
   // Le front : une bande de flammes, plus large du côté où le vent la pousse, et des foyers détachés devant elle.
   float vent = 0.70 + 0.42 * dot(p / max(r, 1e-3), dir);
   float l1 = D(p, 0.80, vec2(g, g) - w * 0.100 + vec2(0.0, t * 0.045), 1.2).g;
@@ -386,7 +386,7 @@ vec4 effet(vec2 p, float r, float t, float g) {
   // Dans le brûlé, des troncs et des taillis finissent de se consumer.
   float reprise = smoothstep(0.60, 0.80, D(p, 0.85, vec2(g * 4.0, g * 2.0), 1.3).g) * smoothstep(-0.02, -0.16, d) * smoothstep(-0.60, -0.20, d);
   bande = max(bande, reprise * 0.72);
-  float f = smoothstep(0.30, 1.02, bande * (0.22 + langue * 1.20) * (0.62 + 0.55 * vent) + bande * 0.14) * terre;
+  float f = smoothstep(0.24, 1.26, bande * (0.16 + langue * 1.32) * (0.62 + 0.55 * vent) + bande * 0.14) * terre;
   float palpite = 0.88 + 0.12 * sin(t * 9.0 + l2 * 14.0);
   // La fumée monte du front par grosses bouffées, s'enfle, pâlit et part au vent ; les flammes la rougissent à sa base.
   for (int k = 0; k < 9; k++) {
@@ -403,14 +403,14 @@ vec4 effet(vec2 p, float r, float t, float g) {
     rouler(c, e, 0.15 + 0.46 * pow(vie, 0.65), smoothstep(0.0, 0.10, vie) * smoothstep(1.0, 0.42, vie) * sec * 0.93, h.xy + vec2(0.0, vie * 0.06), sombre, clair, exp(-vie * 9.0) * 0.8);
   }
   float source = exp(-carre(d / 0.35));
-  vec3 flamme = feu(f * 0.90 * palpite);
+  vec3 flamme = feu(f * 1.02 * palpite);
   // Un peu de fumée passe devant les flammes.
   float voile = 1.0 - smoothstep(0.50, 0.72, volute(p * 1.4, VENT * t * 0.05, g)) * 0.45;
-  sur(c, flamme, smoothstep(0.02, 0.44, f) * voile);
+  sur(c, flamme, smoothstep(0.03, 0.40, f) * voile);
   c.rgb += flamme * f * 0.50 * voile;
   // Le feu éclaire le relief autour de lui, de jour aussi.
   c.rgb += avant * vec3(1.0, 0.46, 0.12) * exp(-carre(max(d, 0.0) / 0.26)) * terre * (0.24 + 0.05 * sin(t * 5.7 + g * 30.0));
-  c.rgb += vec3(1.0, 0.36, 0.06) * exp(-abs(d) * 5.5) * terre * (0.20 + 0.05 * sin(t * 5.0 + g * 40.0));
+  c.rgb += vec3(1.0, 0.36, 0.06) * exp(-abs(d) * mix(5.5, 11.0, brule)) * terre * (0.20 + 0.05 * sin(t * 5.0 + g * 40.0)) * (1.0 - brule * 0.35);
   // Des flammèches s'envolent.
   vec2 cellule = (p * R - w * 34.0) / 13.0;
   vec3 h = vec3(hasard2(cellule), hasard(cellule + 91.0));
