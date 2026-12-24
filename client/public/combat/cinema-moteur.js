@@ -131,7 +131,9 @@ export class Moteur {
     if (x) for (const k of noms) while (!g.getProgramParameter(this.prog[k].p, x.COMPLETION_STATUS_KHR)) await new Promise((r) => setTimeout(r, 15));
     for (const k of noms) this.releve(k);
   }
-  releve(k) { this.demande(k); const g = this.g, o = this.prog[k]; if (o.ok) return o; if (!g.getProgramParameter(o.p, g.LINK_STATUS)) throw Error(k + ' : ' + (g.getShaderInfoLog(o.a) || '') + (g.getShaderInfoLog(o.b) || '') + (g.getProgramInfoLog(o.p) || '')); const n = g.getProgramParameter(o.p, g.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = g.getActiveUniform(o.p, i); o.u[a.name.replace('[0]', '')] = { l: g.getUniformLocation(o.p, a.name), t: a.type }; } o.ok = 1; return o; }
+  releve(k) { this.demande(k); const g = this.g, o = this.prog[k]; if (o.ok) return o; if (!g.getProgramParameter(o.p, g.LINK_STATUS)) throw Error(k + ' : ' + (g.getShaderInfoLog(o.a) || '') + (g.getShaderInfoLog(o.b) || '') + (g.getProgramInfoLog(o.p) || '')); const n = g.getProgramParameter(o.p, g.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = g.getActiveUniform(o.p, i); o.u[a.name.replace('[0]', '')] = { l: g.getUniformLocation(o.p, a.name), t: a.type }; }
+    // D1727 : chaque image à sa place dès le départ. Restée à 0, une image en volume y croise le bruit, et la carte graphique refuse de dessiner (les Marines d'un combat sans véhicule)
+    g.useProgram(o.p); this.nu = k; for (const c in o.u) if (c in PLACES) g.uniform1i(o.u[c].l, PLACES[c]); o.ok = 1; return o; }
   async pret() {
     const g = this.g; await this.verifie([...Object.keys(D_OFFICE), ...Array.from({ length: MA.COUCHES }, (_, k) => 'hauteur' + k)]);
     this.bruit = this.texture(512, 512, g.RGBA8, g.RGBA, g.UNSIGNED_BYTE, null, { filtre: g.LINEAR_MIPMAP_LINEAR, repete: 1 });

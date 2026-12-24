@@ -525,7 +525,12 @@ pub fn jouer_avec(
         gardes_max: 0,
     };
     let meteo = crate::dangers::meteo(d, cible.position(d), instant);
-    let (mut sante, salves) = combat::echanger(
+    // D1728 : tant qu'il tient, les défenseurs au sol sont à l'abri derrière lui.
+    let abri = combat::Abri {
+        base: unites.len() - 1,
+        sans: avant,
+    };
+    let (mut sante, salves) = combat::echanger_abrites(
         d,
         &unites,
         &profils,
@@ -533,6 +538,7 @@ pub fn jouer_avec(
         &regle,
         Hasard::nouveau(instant, 0x7a1d, numero),
         meteo.as_ref(),
+        Some(abri),
     );
     let fin = sante.last().cloned().unwrap_or_default();
     let reste = fin.last().copied().unwrap_or(avant + devant);
@@ -1186,6 +1192,231 @@ mod tests {
             ),
             Err(Refus::PasSurPlace)
         );
+    }
+
+    /// D1728 : tant que le bouclier dôme tient, les véhicules au sol de la colonie sont à l'abri derrière lui ; tombé, ils
+    /// prennent les coups. Ce qui vole n'est jamais à l'abri.
+    #[test]
+    fn le_bouclier_abrite_les_defenseurs_au_sol() {
+        let ici = donnees_de("aliare");
+        let partie = |vole: bool, pv: f64| {
+            let mut base = cible();
+            base.dome = vec!["gen_bouclier_2".to_string(); 2];
+            base.bouclier = pv > 0.0;
+            base.bouclier_pv = pv;
+            let garde = garnison(ici, &base, 2, vole);
+            base.flottes.push(garde);
+            let mut assaut = raiders_de(6, 2, "tourelle_siege_1");
+            for v in &mut assaut.vaisseaux {
+                v.contenus
+                    .get_mut("veh_combat")
+                    .unwrap()
+                    .insert("tourelle_percante_1".into(), 1.0);
+            }
+            jouer(ici, &assaut, 0, &base, 0.0, 7_000, &[], 0.0)
+        };
+        let (mut abrites, mut decouverts) = (0, 0);
+        for pv in [5.0, 1e6] {
+            let c = partie(false, pv);
+            let bat = c.unites.len() - 1;
+            let mut reste = pv;
+            for (k, tirs) in c.salves.iter().enumerate() {
+                for t in tirs
+                    .iter()
+                    .filter(|t| c.unites[t.de].camp == Camp::Assaillant)
+                {
+                    if reste > 1e-6 {
+                        assert_eq!(t.vers, bat, "salve {k} : le bouclier tient encore");
+                        abrites += 1;
+                    } else if t.vers != bat {
+                        decouverts += 1;
+                    }
+                }
+                reste -= tirs
+                    .iter()
+                    .filter(|t| t.vers == bat)
+                    .map(|t| t.degats)
+                    .sum::<f64>()
+                    * 100.0;
+            }
+        }
+        assert!(abrites > 0 && decouverts > 0, "{abrites} {decouverts}");
+        // À l'abri, ils tirent quand même.
+        let c = partie(false, 1e6);
+        assert!(c.salves[0]
+            .iter()
+            .any(|t| c.unites[t.de].camp == Camp::Defenseur && c.unites[t.de].genre == "tank"));
+        // Sans bouclier, ou en l'air, on les atteint.
+        let touches = |c: &Combat| {
+            c.salves
+                .iter()
+                .flatten()
+                .filter(|t| {
+                    c.unites[t.de].camp == Camp::Assaillant && c.unites[t.vers].genre == "tank"
+                })
+                .count()
+        };
+        assert!(touches(&partie(false, 0.0)) > 0);
+        assert!(touches(&partie(true, 1e6)) > 0);
+    }
+
+    /// Des véhicules de la colonie, arrêtés chez elle : au sol, ou en l'air.
+    fn garnison(ici: &Donnees, base: &EtatBase, n: usize, vole: bool) -> Flotte {
+        let mut f = raiders_de(n, 2, "tourelle_siege_1");
+        if vole {
+            for v in &mut f.vaisseaux {
+                for e in &ici.flottes.equipements {
+                    match e.propulsion {
+                        Some(crate::donnees::Domaine::Terre) => {
+                            v.equipements.retain(|x| *x != e.id);
+                            v.contenus.remove(&e.id);
+                        }
+                        Some(_) if !v.equipements.contains(&e.id) => {
+                            v.equipements.push(e.id.clone());
+                            v.contenus.insert(e.id.clone(), e.origine.clone());
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+        f.saut = None;
+        f.position = base.position(ici);
+        f
+    }
+
+    /// D1728 : combien de véhicules de l'assaillant pour battre la colonie et sa garnison (elle est à terre, il en réchappe), une fois
+    /// sur deux, selon le bouclier. `cargo test -p moteur --lib banc_du_siege -- --ignored --nocapture`
+    #[test]
+    #[ignore = "banc de mesure"]
+    fn banc_du_siege() {
+        let ici = donnees_de("aliare");
+        let colonne = |modele: &str, n: usize| {
+            let mut f = raiders_de(n, 2, "tourelle_siege_1");
+            for v in &mut f.vaisseaux {
+                let equipements = std::mem::take(&mut v.equipements);
+                let contenus = std::mem::take(&mut v.contenus);
+                *v = Vaisseau::d_usine(donnees(), modele);
+                for e in equipements {
+                    if !v.equipements.contains(&e) {
+                        v.equipements.push(e.clone());
+                    }
+                    if let Some(c) = contenus.get(&e) {
+                        v.contenus.insert(e, c.clone());
+                    }
+                }
+            }
+            f
+        };
+        for modele in ["buggy", "cuirasse"] {
+            for (g, tours) in [(0, 4), (2, 0), (2, 4), (4, 4), (4, 6), (8, 6)] {
+                let mut ligne = format!("{modele:>9} contre {g} véhicules, {tours} tourelles :");
+                for pv in [0.0, 30.0, 60.0, 120.0] {
+                    let mut base = cible();
+                    base.ajouter("perimetre:munitions_percante", 5_000.0);
+                    base.tourelles = vec!["tourelle_percante_1".to_string(); tours];
+                    base.dome = vec!["gen_bouclier_2".to_string(); 2];
+                    base.bouclier = pv > 0.0;
+                    base.bouclier_pv = pv;
+                    if g > 0 {
+                        let garde = garnison(ici, &base, g, false);
+                        base.flottes.push(garde);
+                    }
+                    let gagne = |n: usize| {
+                        let assaut = colonne(modele, n);
+                        (0..12)
+                            .filter(|k| {
+                                let c =
+                                    jouer(ici, &assaut, 0, &base, 1e9, 1_000 + k * 7919, &[], 0.0);
+                                let fin = c.sante.last().unwrap();
+                                !c.flotte_detruite
+                                    && c.unites.iter().zip(fin).all(|(u, &h)| {
+                                        u.camp == Camp::Assaillant || u.genre == "bat" || h <= 0.0
+                                    })
+                                    && (g > 0 || c.raid.as_ref().unwrap().base_apres_pct <= 25.0)
+                            })
+                            .count()
+                            >= 6
+                    };
+                    let mut n = 1;
+                    while n < 64 && !gagne(n) {
+                        n += 1 + n / 8;
+                    }
+                    ligne += &format!(" bouclier {pv:.0} -> {n:>2} |");
+                }
+                println!("{ligne}");
+            }
+        }
+        // Un train de trois passages (D980) : ce que valent la colonie, son bouclier et sa garnison après chacun.
+        for (g, tours, n) in [(2, 4, 14), (4, 4, 18), (4, 6, 22)] {
+            let mut base = cible();
+            base.ajouter("perimetre:munitions_percante", 50_000.0);
+            base.tourelles = vec!["tourelle_percante_1".to_string(); tours];
+            base.dome = vec!["gen_bouclier_2".to_string(); 2];
+            base.bouclier = true;
+            base.bouclier_pv = 60.0;
+            let garde = garnison(ici, &base, g, false);
+            base.flottes.push(garde);
+            let mut ligne =
+                format!("train de 3 x {n} buggys contre {g} véhicules, {tours} tourelles :");
+            for k in 0..3 {
+                let c = jouer(
+                    ici,
+                    &colonne("buggy", n),
+                    0,
+                    &base,
+                    1e9,
+                    1_000 + k * 7919,
+                    &[],
+                    0.0,
+                );
+                subir(ici, &mut base, &c);
+                let abimes = base.flottes[0]
+                    .vaisseaux
+                    .iter()
+                    .map(|v| v.degats_pct)
+                    .sum::<f64>()
+                    / g as f64;
+                ligne += &format!(
+                    " base {:.0} bouclier {:.0} garnison abîmée {abimes:.0} % |",
+                    100.0 - base.degats_pct,
+                    base.bouclier_pv
+                );
+            }
+            println!("{ligne}");
+        }
+        // Les hordes, elles, se mettent à la mesure de la colonie (D896).
+        for (g, tours) in [(0, 4), (2, 4), (4, 4)] {
+            let mut ligne = format!("horde contre {g} véhicules, {tours} tourelles :");
+            for pv in [0.0, 30.0, 60.0, 120.0] {
+                let mut base = cible();
+                base.ajouter("perimetre:munitions_percante", 5_000.0);
+                base.tourelles = vec!["tourelle_percante_1".to_string(); tours];
+                base.dome = vec!["gen_bouclier_2".to_string(); 2];
+                base.bouclier = pv > 0.0;
+                base.bouclier_pv = pv;
+                if g > 0 {
+                    let garde = garnison(ici, &base, g, false);
+                    base.flottes.push(garde);
+                }
+                let nid = [
+                    ("gru".to_string(), 8),
+                    ("cra".to_string(), 4),
+                    ("beh".to_string(), 1),
+                ];
+                let h = crate::hordes::a_sa_mesure(ici, &base, 0, &nid, 5_000_000);
+                let issue = crate::combat::jouer_horde(ici, &base, 0, &h, 5_000_000)
+                    .defense
+                    .unwrap();
+                ligne += &format!(
+                    " bouclier {pv:.0} -> {:>3} créatures, base -{:.1}, bouclier -{:.1} |",
+                    h.iter().map(|x| x.1).sum::<usize>(),
+                    issue.degats_pct,
+                    issue.bouclier_pct
+                );
+            }
+            println!("{ligne}");
+        }
     }
 
     #[test]
