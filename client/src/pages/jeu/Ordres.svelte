@@ -166,7 +166,7 @@
         if (!v || !lieu || !estA(flotte, lieu) || v.max - v.rations < 1) continue;
         liste.push({
           action: { type: 'livrer_rations', flotte: numero, structure },
-          libelle: remplir(textes.jeu.vivres.livrer, { nom: nomStructure(structure) }),
+          libelle: remplir(textes.jeu.vivres.livrer, { nom: nomStructure(structure, jeu.planete) }),
           note: remplir(textes.jeu.vivres.livrer_note, { n: nombre(v.rations), max: nombre(v.max), bord: nombre(rations) }),
           succes: textes.jeu.vivres.livrees,
           court: true,
@@ -184,7 +184,7 @@
         if (la >= m.places) continue;
         liste.push({
           action: { type: 'installer_contremesures', flotte: numero, structure },
-          libelle: remplir(textes.jeu.contremesures_etat.installer, { nom: nomStructure(structure) }),
+          libelle: remplir(textes.jeu.contremesures_etat.installer, { nom: nomStructure(structure, jeu.planete) }),
           note: remplir(textes.jeu.contremesures_etat.installer_note, { n: la, max: m.places, bord: portees, prix: nombre(contre.prime_tx[0]), prix2: nombre(contre.prime_tx[1]) }),
           succes: textes.jeu.contremesures_etat.posees,
           court: true,

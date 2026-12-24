@@ -11,4 +11,8 @@ genre: string, pillard: string, origine: string, superviseur?: number,
 /**
  * Pour un sabotage : l'état où il a laissé le Superviseur, en %.
  */
-etat_pct?: number, cible?: string, };
+etat_pct?: number, cible?: string, 
+/**
+ * D1827 : ceux qui ont arrêté l'attaque (genre « defense »).
+ */
+defenseur?: string, };

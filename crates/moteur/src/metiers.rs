@@ -48,6 +48,8 @@ pub struct MetierRaider {
     pub route: ReglesRoute,
     pub frappe: ReglesFrappe,
     pub mine: ReglesPillageMine,
+    /// D1830 : l'éclaireur.
+    pub eclaireur: crate::reconnaissances::ReglesEclaireur,
 }
 
 /// D1803 : la route discrète.
@@ -243,8 +245,14 @@ pub fn piller_mine(
         return None;
     }
     jour.points_mines += ote_pct;
-    *flotte.soute.entry(objet.clone()).or_insert(0.0) += kg / d.poids_kg(&objet).max(1e-9);
+    let pris = kg / d.poids_kg(&objet).max(1e-9);
+    *flotte.soute.entry(objet.clone()).or_insert(0.0) += pris;
     etat.journee_metier = Some(jour);
+    // D1831 : son rapport de combat le dit.
+    let rapport = etat.combats.last_mut().filter(|c| c.instant == instant);
+    if let Some(structure) = rapport.and_then(|c| c.structure.as_mut()) {
+        structure.pille = [(objet.clone(), pris)].into();
+    }
     crate::journal::noter(
         etat,
         instant,
@@ -340,6 +348,17 @@ fn santes_finales(combat: &Combat, camp: Camp) -> Vec<(usize, f64)> {
         .collect()
 }
 
+/// D1832 : la part des points d'état ôtés à l'attaquant que `pillard` (sa flotte avant le combat) devra réparer, de 0 à 1 : la
+/// seule que la ligue Support paie. Ses unités blessées guérissent toutes seules.
+pub fn part_a_reparer(d: &Donnees, pillard: &Flotte, combat: &Combat) -> f64 {
+    let otes = points_otes(combat, Camp::Assaillant, None).0;
+    if otes <= 0.0 {
+        return 0.0;
+    }
+    let payes = points_a_reparer(d, pillard, santes_finales(combat, Camp::Assaillant));
+    (payes / otes).clamp(0.0, 1.0)
+}
+
 /// Ce que coûte à la base de réparer ces points (TX), arrondi en dessous.
 fn soin_tx(d: &Donnees, points: f64) -> i64 {
     (points.max(0.0) * d.flottes.combat.reparation_tx_par_point).floor() as i64
@@ -387,18 +406,20 @@ pub fn servir(d: &Donnees, etat: &EtatBase, pillard: &Flotte, autrui: bool, comb
 }
 
 /// D1810 : une flotte de ce colon, en renfort chez `base`, y a combattu un pillard : ses unités sont `tireurs`. La ligue
-/// Support lui verse sa prime, et les réparations des `perdus` points d'état qu'elle y a laissés (D1824). Rend les TX.
+/// Support lui verse sa prime, et les réparations des `perdus` points d'état qu'elle y a laissés (D1824). `part` : ce que
+/// l'attaquant devra réparer des points ôtés (D1832, `part_a_reparer`). Rend les TX.
 pub fn payer_renfort(
     d: &Donnees,
     etat: &mut EtatBase,
     combat: &Combat,
     (tireurs, perdus): (std::ops::Range<usize>, f64),
     (base, pillard): (&str, &str),
+    part: f64,
 ) -> i64 {
     if !est(etat, Ligue::Support) {
         return 0;
     }
-    let (points, _) = points_otes(combat, Camp::Assaillant, Some(tireurs));
+    let points = points_otes(combat, Camp::Assaillant, Some(tireurs)).0 * part;
     let soin = soin_tx(d, perdus);
     let tx = prime_defense(d, etat, points) + soin;
     if tx > 0 {
@@ -436,16 +457,16 @@ pub fn prime_soutien(d: &Donnees, deja: f64, (points, betes): (f64, f64)) -> f64
 }
 
 /// D1813 : la Capitale paie cette flotte du Support pour son soutien au bastion `nom` : sa part de l'apport, et les
-/// réparations des `perdus` points d'état qu'elle y a laissés, au prix de la base.
+/// réparations des `perdus` points d'état qu'elle y a laissés, au prix de la base. Rend les TX.
 pub fn payer_soutien(
     d: &Donnees,
     etat: &mut EtatBase,
     nom: &str,
     (apport, perdus): ((f64, f64), f64),
     instant: i64,
-) {
+) -> i64 {
     if !est(etat, Ligue::Support) {
-        return;
+        return 0;
     }
     let mut jour = journee(etat, instant);
     let soin = soin_tx(d, perdus);
@@ -464,6 +485,7 @@ pub fn payer_soutien(
             },
         );
     }
+    tx
 }
 
 /// Le rayon d'une plateforme : celui de son Radar.
@@ -617,7 +639,8 @@ mod tests {
         for p in [0.6, 2.5, 7.5, 20.0] {
             assert!(mine(0.0, p) > 60.0 * p, "{p}");
         }
-        assert!(mine(0.0, 40.0) < 60.0 * 40.0);
+        // D1831 : deux fois moins d'attaques par jour ; les deux règles se croisent vers 44 points, et non plus 29.
+        assert!(mine(0.0, 60.0) < 60.0 * 60.0);
         assert!((0..60).all(|p| mine(f64::from(p), 1.0) > 0.0));
         assert!((mine(0.0, 2.0) + mine(2.0, 3.0) + mine(5.0, 1.0) - mine(0.0, 6.0)).abs() < 1e-6);
         let betes = |deja: f64, n: f64| prime_soutien(d, deja, (0.0, n));
@@ -670,6 +693,22 @@ mod tests {
         assert!((points([0.5, 0.5, 1.0]) - 40.0).abs() < 1e-9);
         assert!((points([0.9, 0.0, 1.0]) - 100.0).abs() < 1e-9);
         assert_eq!(points_a_reparer(d, &f, [(9, 0.0)]), 0.0);
+        // D1832 : une flotte en renfort n'est payée que pour cette part-là de ce qu'elle ôte.
+        let part = |fin: [f64; 3]| {
+            let mut c = Combat::pour_essai(Vec::new());
+            let unite = |i| crate::combat::UniteCombat {
+                camp: Camp::Assaillant,
+                genre: "tank".into(),
+                vaisseau: Some(i),
+            };
+            c.unites = (0..3).map(unite).collect();
+            c.sante = vec![vec![0.9, 1.0, 1.0], fin.to_vec()];
+            part_a_reparer(d, &f, &c)
+        };
+        assert!((part([0.5, 0.6, 1.0]) - 0.5).abs() < 1e-9);
+        assert_eq!(part([0.9, 0.6, 0.2]), 0.0);
+        assert_eq!(part([0.5, 0.0, 1.0]), 1.0);
+        assert_eq!(part([0.9, 1.0, 1.0]), 0.0);
     }
 
     /// D1805 : la mine pillée donne l'exotique de sa planète, au plus ce qu'elle a et ce qui tient en soute ; seulement

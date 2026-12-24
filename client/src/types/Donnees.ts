@@ -32,6 +32,7 @@ import type { ReglesEpreuves } from "./ReglesEpreuves";
 import type { ReglesEpreuvesLigue } from "./ReglesEpreuvesLigue";
 import type { ReglesFront } from "./ReglesFront";
 import type { ReglesIncidents } from "./ReglesIncidents";
+import type { ReglesOperation } from "./ReglesOperation";
 
 /**
  * Tous les chiffres du jeu. C'est aussi le « catalogue » envoyé à l'interface.
@@ -53,6 +54,10 @@ epreuves: ReglesEpreuves,
  * D1549 : l'épreuve de la semaine de chaque ligue.
  */
 epreuves_ligue: ReglesEpreuvesLigue, 
+/**
+ * D1829 : l'opération de la semaine, commune aux ligues.
+ */
+operation: ReglesOperation, 
 /**
  * D1537 : les imprévus de la colonie.
  */

@@ -54,6 +54,10 @@ pub struct RaidEnRoute {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(as = "Option<bool>", optional)]
     pub discret: bool,
+    /// D1830 : un éclaireur : arrivé, il observe la colonie sans combattre, puis rentre.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub eclaireur: bool,
 }
 
 /// D851 : la première de mes flottes qui a eu ce pillard (parti de `depuis`) dans son rayon de détection, de son
@@ -152,7 +156,24 @@ impl RaidEnRoute {
             pille: BTreeMap::new(),
             detour: Vec::new(),
             discret: false,
+            eclaireur: false,
         }
+    }
+
+    /// D1135 : chargée de son pillage, elle rentre à son escale `depuis` par le même chemin, à sa nouvelle allure.
+    fn rentrer_charge(
+        &mut self,
+        depuis: Point,
+        vitesse: f64,
+        pille: BTreeMap<String, f64>,
+        instant: i64,
+    ) {
+        let duree = ((trajets::longueur(&self.chemin(depuis)) / vitesse).ceil() as i64).max(1);
+        self.depart = instant - duree;
+        self.arrivee = instant;
+        self.demi_tour = Some(instant);
+        self.charge = true;
+        self.pille = pille;
     }
 
     /// L'heure où le raid finit : à la colonie, ou de retour à l'escale après un demi-tour.
@@ -284,11 +305,20 @@ pub fn partir(
     point: Point,
     maintenant: i64,
 ) -> Result<i64, Refus> {
-    partir_par(d, ici, etat, numero, (base, nom), point, None, maintenant)
+    partir_par(
+        d,
+        ici,
+        etat,
+        numero,
+        (base, nom),
+        point,
+        (None, false),
+        maintenant,
+    )
 }
 
 /// D1803 : le même départ, tout droit (aucune route `discrete`) ou en silence par ces points de passage (la route discrète
-/// du Raider, moins vite).
+/// du Raider, moins vite). D1830 : `eclaireur` : elle va seulement observer la colonie.
 #[allow(clippy::too_many_arguments)]
 pub fn partir_par(
     d: &Donnees,
@@ -297,7 +327,7 @@ pub fn partir_par(
     numero: usize,
     (base, nom): (&str, &str),
     point: Point,
-    discrete: Option<Vec<Point>>,
+    (discrete, eclaireur): (Option<Vec<Point>>, bool),
     maintenant: i64,
 ) -> Result<i64, Refus> {
     if etat.tutoriel < TUTO_LIBRE {
@@ -344,6 +374,7 @@ pub fn partir_par(
         pille: Default::default(),
         detour,
         discret,
+        eclaireur,
     });
     Ok(arrivee)
 }
@@ -375,6 +406,25 @@ pub fn rentrer(etat: &mut EtatBase, numero: usize) {
     if let Some(saut) = etat.flottes.get_mut(numero).and_then(|f| f.saut.as_mut()) {
         saut.raid = None;
     }
+}
+
+/// Les tourelles que la colonie oppose à un raid : celles du Périmètre avec leurs munitions et leurs modules, et les louées.
+pub(crate) fn tourelles(d: &Donnees, cible: &EtatBase, instant: i64) -> Vec<Profil> {
+    let mut stock = combat::munitions_perimetre(cible);
+    let mut tours: Vec<Profil> = cible
+        .tourelles
+        .iter()
+        .map(|objet| combat::profil_tourelle(d, objet, &mut stock))
+        .collect();
+    // D1548 : les modules de tir des lignes.
+    crate::perimetre::regler(d, cible, &mut tours);
+    // D986 : les tourelles louées à Open Security.
+    tours.extend(
+        crate::locations::tourelles(cible, instant)
+            .iter()
+            .map(|objet| combat::profil_tourelle_louee(d, objet)),
+    );
+    tours
 }
 
 /// Joue le raid de la flotte `numero` de l'assaillant contre la base `cible`, telle qu'elle est à
@@ -428,24 +478,11 @@ pub fn jouer_avec(
         profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
-    let mut stock = combat::munitions_perimetre(cible);
     // D980 (Preda, R11 : « vu que le % de la base est descendu, sa puissance défensive n'est plus la même ») : les
     // tourelles et les gardes entrent dans le combat à l'état de la base ; le passage suivant d'un train les trouve
     // affaiblies. D1454 : les tourelles font corps avec la base.
     let defense = (etat_base_pct(cible) / 100.0).clamp(0.0, 1.0);
-    let mut tours: Vec<Profil> = cible
-        .tourelles
-        .iter()
-        .map(|objet| combat::profil_tourelle(d, objet, &mut stock))
-        .collect();
-    // D1548 : les modules de tir des lignes.
-    crate::perimetre::regler(d, cible, &mut tours);
-    // D986 : les tourelles louées à Open Security.
-    tours.extend(
-        crate::locations::tourelles(cible, instant)
-            .iter()
-            .map(|objet| combat::profil_tourelle_louee(d, objet)),
-    );
+    let tours = tourelles(d, cible, instant);
     let nombre = tours.len();
     let attaques = combat::attaques(&tours);
     for _ in 0..crate::securite::en_poste(cible, instant) {
@@ -742,13 +779,7 @@ pub fn mener(
         if let Some(saut) = flotte.saut.as_mut() {
             match (escale, saut.raid.as_mut()) {
                 (Some(depuis), Some(raid)) if charge => {
-                    let duree =
-                        ((trajets::longueur(&raid.chemin(depuis)) / vitesse).ceil() as i64).max(1);
-                    raid.depart = combat.instant - duree;
-                    raid.arrivee = combat.instant;
-                    raid.demi_tour = Some(combat.instant);
-                    raid.charge = true;
-                    raid.pille.clone_from(&issue.pille);
+                    raid.rentrer_charge(depuis, vitesse, issue.pille.clone(), combat.instant);
                 }
                 _ => saut.raid = None,
             }
@@ -772,6 +803,27 @@ pub fn mener(
     };
     crate::journal::noter(etat, combat.instant, raconte);
     garder(d, etat, combat, Camp::Assaillant);
+}
+
+/// D1831 : la flotte `numero` vient de piller une mine de l'État : elle rentre à son escale `depuis` par la `route` de son
+/// attaque, chargée, et on peut lui reprendre ce qu'elle porte. Rend l'heure de son retour.
+pub fn repartir_charge(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    mut route: RaidEnRoute,
+    depuis: Point,
+    pille: BTreeMap<String, f64>,
+    instant: i64,
+) -> Option<i64> {
+    let tutoriel = etat.tutoriel;
+    let flotte = etat.flottes.get_mut(numero)?;
+    let vitesse = flotte.vitesse_u_s(d, tutoriel).max(1e-6);
+    let saut = flotte.saut.as_mut()?;
+    route.rentrer_charge(depuis, vitesse, pille, instant);
+    let fin = route.fin();
+    saut.raid = Some(route);
+    Some(fin)
 }
 
 /// Arrivée, la flotte trouve la base hors d'atteinte (sécurisée, protégée, partie) : elle revient
@@ -987,6 +1039,7 @@ mod tests {
             pille: Default::default(),
             detour: Vec::new(),
             discret: false,
+            eclaireur: false,
         });
         charge.flottes.push(f);
         mener(donnees(), &mut charge, 0, &combat, Some(depuis));
@@ -1256,6 +1309,7 @@ mod tests {
             pille: Default::default(),
             detour: Vec::new(),
             discret: false,
+            eclaireur: false,
         };
         let depuis = |dy: f64| [ici[0] - 1000.0, ici[1] + dy];
         assert_eq!(crate::dome::vue(&d, &etat).0, d.production.perimetre.vue_u);
@@ -1303,6 +1357,7 @@ mod tests {
             pille: Default::default(),
             detour: Vec::new(),
             discret: false,
+            eclaireur: false,
         };
         assert!(
             !vu_par_ma_colonie(d, &etat, depuis, &raid, 1000),
@@ -1375,6 +1430,7 @@ mod tests {
             pille: Default::default(),
             detour: Vec::new(),
             discret: false,
+            eclaireur: false,
         };
         let buggy = |position| {
             let mut f = Flotte::vide(position);

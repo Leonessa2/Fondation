@@ -4,7 +4,7 @@ import { remplir } from './format';
 import textes from '../textes/fr.json';
 import type { Ville } from '../types/Ville';
 import type { VueBase } from '../types/VueBase';
-import { jeu } from './base.svelte';
+import { catalogueDe, jeu } from './base.svelte';
 import { TUTO } from './visio.svelte';
 
 const noms: Record<string, { nom: string; sous: string }> = textes.jeu.villes;
@@ -40,12 +40,17 @@ export function nomVille(id: string): string {
   return noms[id]?.nom ?? id;
 }
 
-/** Le nom d'une structure d'État qu'on sabote (D829) : « Superviseur 2 », une Métropole, la Capitale. */
-export function nomStructure(id: string): string {
+/** Le nom d'une structure d'État qu'on sabote (D829) : « Superviseur 2 », une Métropole, la Capitale. D1833 : `planete` : la
+ *  sienne ; un bastion y porte son nom (« le Bastion Ferro »), sinon son numéro. */
+export function nomStructure(id: string, planete?: string): string {
   if (id.startsWith('superviseur:')) return remplir(textes.jeu.raid.nom_superviseur, { n: Number(id.slice('superviseur:'.length)) + 1 });
   if (id.startsWith('metropole:')) return nomVille(id.slice('metropole:'.length));
-  // D862 : un bastion du front d'une autre planète.
-  if (id.startsWith('bastion:')) return remplir(textes.jeu.raid.nom_bastion, { n: Number(id.slice('bastion:'.length)) + 1 });
+  // D862 : un bastion du front.
+  if (id.startsWith('bastion:')) {
+    const rang = Number(id.slice('bastion:'.length));
+    const nom = planete ? catalogueDe(planete)?.carte.bastion?.[rang]?.nom : undefined;
+    return nom ? remplir(textes.jeu.raid.bastion_nomme, { nom }) : remplir(textes.jeu.raid.nom_bastion, { n: rang + 1 });
+  }
   // D1157 : une infrastructure de la carte.
   if (id.startsWith('infra:')) {
     const i = id.slice('infra:'.length);
@@ -54,9 +59,20 @@ export function nomStructure(id: string): string {
   return textes.jeu.raid.nom_capitale;
 }
 
+/** D1827 : ce que vise une attaque, dans une phrase : une base (son nom) ou une structure de l'État (son identifiant,
+ *  `bastion:3`), avec son article. */
+export function nomCible(cible: string, planete?: string): string {
+  if (!estStructure(cible)) return cible;
+  const nom = nomStructure(cible, planete);
+  if (cible.startsWith('superviseur:')) return `le ${nom}`;
+  if (!cible.startsWith('infra:')) return nom;
+  return `${/^infra:(usine|arsenal)/.test(cible) ? 'l’' : cible.startsWith('infra:barrage') ? 'le ' : 'la '}${nom}`;
+}
+export const estStructure = (cible: string): boolean => /^(superviseur|metropole|bastion|infra):|^capitale$/.test(cible);
+
 /** D1463 : le même nom en tête de phrase ou de titre (« La Capitale »). */
-export function titreStructure(id: string): string {
-  return nomStructure(id).replace(/^./, (c) => c.toUpperCase());
+export function titreStructure(id: string, planete?: string): string {
+  return nomStructure(id, planete).replace(/^./, (c) => c.toUpperCase());
 }
 
 /** D1122 : le nom de ce qu'une flotte couvre : la base d'un voisin, ou une structure de la planète qu'elle soutient. */

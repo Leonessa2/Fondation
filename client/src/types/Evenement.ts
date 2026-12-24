@@ -57,7 +57,7 @@ soin: number, } | { "type": "prime_bastion", bastion: string, tx: number,
 /**
  * Dont les réparations de ses véhicules.
  */
-soin: number, } | { "type": "depannage_mene", flotte: number, base: string, fait: Depannage, } | { "type": "depannage_recu", flotte: number, logistic: string, fait: Depannage, } | { "type": "mine_pillee", flotte: number, mine: string, objet: string, kg: number, } | { "type": "recherche_finie", recherche: string, } | { "type": "etage_ouvert", m: number, reste: { [key in string]: number }, } | { "type": "preparation_finie", batiment: IdBatiment, } | { "type": "premiere_sortie", objet: string, } | { "type": "location_finie", loue: Loue, nombre: number, } | { "type": "pret_rembourse", preteur: string, capital_tx: number, } | { "type": "remboursements_recus", tx: number, } | { "type": "assurance_pret", tx: number, } | { "type": "loterie_gagnee", rang: number, tx: number, } | { "type": "interception_menee", flotte: number, pillard: string, pillard_detruit: boolean, flotte_detruite: boolean, prime_tx: number, 
+soin: number, } | { "type": "reconnaissance", flotte: number, base: string, planete: string, } | { "type": "observee", par: string, } | { "type": "etoile_operation", etoiles: number, tx: number, } | { "type": "depannage_mene", flotte: number, base: string, fait: Depannage, } | { "type": "depannage_recu", flotte: number, logistic: string, fait: Depannage, } | { "type": "mine_pillee", flotte: number, mine: string, objet: string, kg: number, } | { "type": "recherche_finie", recherche: string, } | { "type": "etage_ouvert", m: number, reste: { [key in string]: number }, } | { "type": "preparation_finie", batiment: IdBatiment, } | { "type": "premiere_sortie", objet: string, } | { "type": "location_finie", loue: Loue, nombre: number, } | { "type": "pret_rembourse", preteur: string, capital_tx: number, } | { "type": "remboursements_recus", tx: number, } | { "type": "assurance_pret", tx: number, } | { "type": "loterie_gagnee", rang: number, tx: number, } | { "type": "interception_menee", flotte: number, pillard: string, pillard_detruit: boolean, flotte_detruite: boolean, prime_tx: number, 
 /**
  * D1810 : la prime de la ligue Support, réparations comprises (D1824).
  */
@@ -69,7 +69,15 @@ soin_ligue_tx: number,
 /**
  * D1173 (Q-K216) : le minerai volé repris au pillard abattu sur le chemin du retour, chargé dans la soute.
  */
-repris?: { [key in string]: number }, } | { "type": "interceptee", flotte: number, intercepteur: string, cible: string, flotte_detruite: boolean, } | { "type": "sabotage", flotte: number, superviseur: number, etat_pct: number, riposte_pct: number, 
+repris?: { [key in string]: number }, 
+/**
+ * D1831 : le pillard rentrait déjà, chargé.
+ */
+charge?: boolean, } | { "type": "interceptee", flotte: number, intercepteur: string, cible: string, flotte_detruite: boolean, 
+/**
+ * D1831 : le pillard rentrait déjà, chargé.
+ */
+charge?: boolean, } | { "type": "sabotage", flotte: number, superviseur: number, etat_pct: number, riposte_pct: number, 
 /**
  * D829 : une Métropole (`metropole:ID`) ou la Capitale (`capitale`) plutôt qu'un Superviseur.
  */
@@ -77,4 +85,8 @@ cible?: string, } | { "type": "demi_tour", flotte: number, cible: string, retour
 /**
  * Le pillard est tombé à 0 %.
  */
-repousse: boolean, flotte_detruite: boolean, } | { "type": "raid_intercepte", intercepteur: string, pillard: string, pillard_detruit: boolean, } | { "type": "poursuite", flotte: number, semee: boolean, saisi: { [key in string]: number }, amende_tx: number, } | { "type": "dechets_enleves", kg: number, tx: number, } | { "type": "casier_efface", tx: number, } | { "type": "maree", haute: boolean, maree?: Maree, } | { "type": "commandes_publiees", semaine: number, } | { "type": "commande_remplie", ville: string, objet: string, pct: number, } | { "type": "gisement", roche: string, equipier: string, } | { "type": "point_interet", sorte: string, equipier: string, flotte: number, point: [number, number], } | { "type": "vibrations", flotte: number, } | { "type": "danger_traverse", flotte: number, sorte: string, retard_s: number, degats_pct: number, };
+repousse: boolean, flotte_detruite: boolean, } | { "type": "raid_intercepte", intercepteur: string, pillard: string, pillard_detruit: boolean, 
+/**
+ * D1831 : le pillard rentrait déjà, chargé.
+ */
+charge?: boolean, } | { "type": "poursuite", flotte: number, semee: boolean, saisi: { [key in string]: number }, amende_tx: number, } | { "type": "dechets_enleves", kg: number, tx: number, } | { "type": "casier_efface", tx: number, } | { "type": "maree", haute: boolean, maree?: Maree, } | { "type": "commandes_publiees", semaine: number, } | { "type": "commande_remplie", ville: string, objet: string, pct: number, } | { "type": "gisement", roche: string, equipier: string, } | { "type": "point_interet", sorte: string, equipier: string, flotte: number, point: [number, number], } | { "type": "vibrations", flotte: number, } | { "type": "danger_traverse", flotte: number, sorte: string, retard_s: number, degats_pct: number, };

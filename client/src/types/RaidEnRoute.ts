@@ -32,4 +32,8 @@ detour?: Array<[number, number]>,
 /**
  * D1803 : elle roule en silence (la route discrète du Raider) : les Superviseurs la repèrent moins.
  */
-discret?: boolean, };
+discret?: boolean, 
+/**
+ * D1830 : un éclaireur : arrivé, il observe la colonie sans combattre, puis rentre.
+ */
+eclaireur?: boolean, };

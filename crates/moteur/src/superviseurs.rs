@@ -708,6 +708,8 @@ pub fn rentrer_avec_pertes(
                 planete,
                 etat_pct: pct,
                 degats_pct,
+                soutien: None,
+                pille: Default::default(),
             };
             crate::combat::garder_structure(etat, numero, instant, trace, structure);
         }

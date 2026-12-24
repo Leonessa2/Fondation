@@ -11,4 +11,8 @@ base: string,
 /**
  * D1803 : par la route discrète (les Raiders).
  */
-discrete?: boolean, };
+discrete?: boolean, 
+/**
+ * D1830 : seulement l'observer, puis rentrer (les Raiders).
+ */
+eclaireur?: boolean, };

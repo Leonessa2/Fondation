@@ -1,0 +1,32 @@
+# D1829 (Preda, 24/12 : « améliore pour que ce soit digne d'un triple A ») : l'opération de la semaine, le rendez-vous commun aux
+# ligues. Du mardi au lundi, la Capitale de chaque planète désigne un Superviseur d'une autre planète. Les Raiders l'attaquent,
+# les Supports de la planète visée le défendent, les Logistics réparent les flottes engagées et chargent les contre-mesures.
+# Les trois planètes ont toujours le même nombre d'attaques et de défenses : aucune n'est avantagée. PROVISOIRE : tous les chiffres.
+
+# Les points d'état que les attaquants doivent ôter à la cible, tous ensemble, dans la semaine : par_colon pour chaque colon actif de
+# leur planète (en jeu dans les sept derniers jours), entre min et max. Mesuré (simuler --metiers) : une attaque que personne ne gêne
+# ôte 2 à 6 points au niveau 10, 5 à 10 au niveau 30, 10 à 21 au niveau 100 ; une flotte de Support sur place n'en laisse passer
+# qu'un cinquième. Avec un Raider pour cinq colons, l'objectif lui demande sept à seize attaques dans la semaine au niveau 10.
+[objectif]
+par_colon = 8.0
+min = 40.0
+max = 600.0
+
+# Ce que vaut chaque geste en points d'opération : un point d'état ôté à la cible, un point d'état ôté à un véhicule qui l'attaque,
+# un point d'état réparé sur une flotte engagée, un missile contre-mesure chargé dans la cible. Réglés pour qu'une attaque et une
+# défense se vaillent au même niveau : 25 à 56 points contre 58 au niveau 10, 46 à 98 contre 97 au niveau 30.
+[points]
+degat = 10.0
+ote = 0.15
+repare = 0.15
+contremesure = 5.0
+
+# Les trois étoiles d'un colon : les points qu'il faut, et ce que chacune paie, une seule fois dans la semaine.
+[etoiles]
+paliers = [50.0, 200.0, 500.0]
+tx = [400, 800, 1600]
+
+# À la clôture, le Trésor public de la planète qui l'emporte : l'attaquante si l'objectif est atteint, la défenseuse sinon. Rien si
+# personne n'a combattu.
+[tresor]
+tx = 4000

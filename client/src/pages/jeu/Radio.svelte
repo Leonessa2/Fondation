@@ -12,7 +12,7 @@
   import Lien from '../../lib/Lien.svelte';
   import { de, nombre, poids, rebours, remplir } from '../../lib/format';
   import { cheminVue } from '../../lib/ecrans';
-  import { nomStructure } from '../../lib/villes';
+  import { nomCible, nomStructure } from '../../lib/villes';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { suivreLien, ui } from '../../lib/interface.svelte';
@@ -184,21 +184,25 @@
     const nouvelles = (tchat?.nouvelles ?? []).map((n): LigneRadio => ({
       instant: n.instant,
       source: n.genre === 'bulletin' ? t.gouvernement : t.pnn,
-      ton: n.genre === 'bulletin' ? 'info' : 'alerte',
+      ton: n.genre === 'bulletin' ? 'info' : n.genre === 'defense' || n.genre === 'reprise' || (n.genre === 'operation_reussie' && n.origine === jeu.planete) || (n.genre === 'operation_tenue' && n.defenseur === jeu.planete) ? 'ok' : 'alerte',
       texte:
         // D1179 (G7) : un bulletin du Gouvernement de la planète.
         n.genre === 'bulletin'
           ? n.cible ?? ''
           : n.genre === 'sabotage' && n.cible
-          ? remplir(t.pnn_sabotage_structure, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: nomStructure(n.cible), pct: n.etat_pct ?? 0 })
+          ? remplir(t.pnn_sabotage_structure, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: nomStructure(n.cible, jeu.planete), pct: n.etat_pct ?? 0 })
+          : n.genre === 'defense' || n.genre === 'reprise'
+          ? remplir(n.genre === 'reprise' ? t.pnn_reprise : t.pnn_defense, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: nomCible(n.cible ?? '', jeu.planete), defenseur: n.defenseur ?? '' })
+          : n.genre === 'operation_reussie' || n.genre === 'operation_tenue'
+          ? remplir(n.genre === 'operation_reussie' ? t.pnn_operation_reussie : t.pnn_operation_tenue, { attaquante: planetes[n.origine] ?? n.origine, visee: planetes[n.defenseur ?? ''] ?? '', cible: nomStructure(n.cible ?? '', n.defenseur) })
           : n.genre === 'missiles'
-          ? remplir(t.pnn_missiles, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: nomStructure(n.cible ?? '') })
+          ? remplir(t.pnn_missiles, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: nomStructure(n.cible ?? '', jeu.planete) })
           : n.genre === 'bastion_tombe'
           ? remplir(t.pnn_bastion, { cible: n.cible ?? '' })
           : n.genre === 'structure_prise'
-          ? remplir(t.pnn_structure_prise, { de_planete: de(planetes[n.origine] ?? n.origine), cible: nomStructure(n.cible ?? '') })
+          ? remplir(t.pnn_structure_prise, { de_planete: de(planetes[n.origine] ?? n.origine), cible: nomStructure(n.cible ?? '', jeu.planete) })
           : n.genre === 'structure_reprise'
-          ? remplir(t.pnn_structure_reprise, { cible: nomStructure(n.cible ?? '') })
+          ? remplir(t.pnn_structure_reprise, { cible: nomStructure(n.cible ?? '', jeu.planete) })
           : n.genre === 'planete_perdue'
           ? remplir(t.pnn_planete_perdue, { planete: planetes[n.cible ?? ''] ?? n.cible ?? '' })
           : n.genre === 'predamillion'

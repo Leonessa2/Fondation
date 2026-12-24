@@ -545,7 +545,6 @@ async fn couvees(
 /// colon n'y gagne ni n'y perd rien, et les ordres du Gouvernement et de l'Esprit jouent même quand personne ne joue.
 /// Renvoie les planètes avancées.
 pub async fn avancer_planetes(pool: &sqlx::PgPool) -> Resultat<Vec<&'static str>> {
-    let instant = maintenant_ms().div_euclid(1000);
     let mut faites = Vec::new();
     for planete in moteur::donnees::PLANETES_OUVERTES.iter().copied() {
         let colons: i64 = sqlx::query_scalar(
@@ -557,13 +556,37 @@ pub async fn avancer_planetes(pool: &sqlx::PgPool) -> Resultat<Vec<&'static str>
         if colons == 0 {
             continue;
         }
-        let mut tx = pool.begin().await?;
-        let mut fantome = EtatBase::neuve_avec(moteur::donnees::donnees_de(planete), instant);
-        couvees(&mut tx, planete, Uuid::nil(), &mut fantome, instant).await?;
-        tx.commit().await?;
+        avancer_planete(pool, planete).await?;
         faites.push(planete);
     }
     Ok(faites)
+}
+
+async fn avancer_planete(pool: &sqlx::PgPool, planete: &str) -> Resultat<()> {
+    let instant = maintenant_ms().div_euclid(1000);
+    let mut tx = pool.begin().await?;
+    let mut fantome = EtatBase::neuve_avec(moteur::donnees::donnees_de(planete), instant);
+    couvees(&mut tx, planete, Uuid::nil(), &mut fantome, instant).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// D1833 : une horde est arrivée au bastion que garde une flotte de ce colon. Lire n'enregistre pas sa base (D1523) : jouée
+/// pendant la lecture, sa garde se perdait (ses dégâts, sa réputation, sa prime). La planète avance donc d'abord, et sa base
+/// est enregistrée comme celle de n'importe quel autre défenseur.
+async fn jouer_ma_garde(pool: &sqlx::PgPool, compte_id: Uuid) -> Resultat<()> {
+    let planete: Option<String> = sqlx::query_scalar(
+        "select s.planete from soutiens s join bases b on b.id = s.couvreur \
+         join hordes h on h.planete = s.planete and h.cible = s.structure \
+         where b.compte_id = $1 and not h.appliquee and h.arrivee <= extract(epoch from now())::bigint limit 1",
+    )
+    .bind(compte_id)
+    .fetch_optional(pool)
+    .await?;
+    match planete {
+        Some(planete) => avancer_planete(pool, &planete).await,
+        None => Ok(()),
+    }
 }
 
 pub(crate) async fn emplacement_libre(etat: &Etat, planete: &str) -> Resultat<u32> {
@@ -652,6 +675,7 @@ pub(crate) async fn noter_etape_tuto<'e, E: sqlx::PgExecutor<'e>>(
 pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<ReponseBase>> {
     // Les raids arrivés, contre ce colon ou de sa part (D685).
     crate::raids::resoudre(&etat, connecte.compte_id).await;
+    jouer_ma_garde(&etat.base, connecte.compte_id).await?;
     let reel_ms = maintenant_ms();
     let requete = "select nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
                    from bases where compte_id = $1";
@@ -919,6 +943,22 @@ pub async fn agir(
     // D1820 : ses contre-mesures, posées tout de suite sur les structures de l'État.
     for don in std::mem::take(&mut base.dons_contremesures) {
         crate::contremesures::poser(&mut transaction, &planete, id, &don, instant).await?;
+        // D1829 : la cible que défend la planète dans l'opération de la semaine.
+        let reel = maintenant_ms().div_euclid(1000);
+        let operation =
+            crate::operations::visant(&mut transaction, &planete, &don.structure, reel).await?;
+        if let Some(o) = operation {
+            let geste = (moteur::operations::Geste::Contremesure, don.nombre);
+            crate::operations::compter(
+                &mut transaction,
+                &o,
+                (id, &planete, &mut base),
+                geste,
+                None,
+                reel,
+            )
+            .await?;
+        }
     }
     // D1136 : la première fois sur la planète, Prem's.
     for quoi in std::mem::take(&mut base.premieres) {

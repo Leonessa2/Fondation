@@ -176,9 +176,28 @@ pub fn attaquer(
             f.soute.insert(CHARGE.to_string(), reste);
         }
     }
-    // Repoussée sans rien lui faire, la flotte ne pose pas sa charge.
-    let pose = if degats > 1e-9 { CHARGE_PCT } else { 0.0 };
-    Ok((arrivee, (degats + pose).min(100.0)))
+    Ok((arrivee, avec_charge(ici, id, degats)))
+}
+
+/// Les points ôtés au barrage `id` par une attaque, sa charge de brèche comprise : repoussée sans rien lui faire, la flotte ne
+/// la pose pas. Une autre infrastructure : les mêmes points.
+pub fn avec_charge(ici: &Donnees, id: &str, degats: f64) -> f64 {
+    let pose = if degats > 1e-9 && numero(ici, id).is_some() {
+        CHARGE_PCT
+    } else {
+        0.0
+    };
+    (degats + pose).min(100.0)
+}
+
+/// D1827 : la flotte a fait demi-tour avant le barrage `id` : sa charge de brèche est toujours à bord.
+pub fn reprendre_charge(ici: &Donnees, etat: &mut EtatBase, flotte: usize, id: &str) {
+    if numero(ici, id).is_none() {
+        return;
+    }
+    if let Some(f) = etat.flottes.get_mut(flotte) {
+        *f.soute.entry(CHARGE.to_string()).or_insert(0.0) += 1.0;
+    }
 }
 
 #[cfg(test)]

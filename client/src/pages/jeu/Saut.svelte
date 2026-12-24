@@ -184,7 +184,7 @@
   <section class="saut">
     <header>
       <h3>{t.titre}</h3>
-      {#if raid}<span class="badge rouge">{raid.charge ? t.retour_charge : raid.demi_tour != null ? t.en_demi_tour : t.en_raid}</span>
+      {#if raid}<span class="badge rouge">{raid.charge ? t.retour_charge : raid.eclaireur ? t.en_eclaireur : raid.demi_tour != null ? t.en_demi_tour : t.en_raid}</span>
       {:else if flotte.saut && !ici}<span class="badge">{flotte.saut.iris ? t.dans_iris : t.en_vol}</span>{/if}
       {#if ici}<span class="badge vert">{t.en_escale}</span>{/if}
     </header>
@@ -196,8 +196,8 @@
       {#if raid.demi_tour == null}
         <p>
           {raid.arrivee > maintenant
-            ? remplir(t.raid_vers, { nom: raid.nom, temps: rebours(raid.arrivee - maintenant) })
-            : remplir(t.raid_combat, { nom: raid.nom })}
+            ? remplir(raid.eclaireur ? t.eclaireur_vers : t.raid_vers, { nom: raid.nom, temps: rebours(raid.arrivee - maintenant) })
+            : remplir(raid.eclaireur ? t.eclaireur_la : t.raid_combat, { nom: raid.nom })}
         </p>
       {/if}
       <!-- Le demi-tour (D693), avec ce qu'en dit le radar de bord (D692). -->

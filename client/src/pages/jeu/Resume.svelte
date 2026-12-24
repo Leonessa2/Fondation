@@ -13,6 +13,7 @@
   import CombatAVoir from './CombatAVoir.svelte';
   import ResumeCombat from './ResumeCombat.svelte';
   import Imprevu from './Imprevu.svelte';
+  import OperationResume from './OperationResume.svelte';
   import { alertes, couleurEtat } from '../../lib/batiments';
   import { debit, duree, nombre, rebours, remplir } from '../../lib/format';
   import { absence, absenceLue, pendantLAbsence } from '../../lib/absence.svelte';
@@ -176,6 +177,7 @@
   <Imprevu {vue} />
   {#if !presse}{@render taches()}{/if}
   </div>
+  <OperationResume {vue} />
   {@render children?.()}
   <div class="rangee">
   <div class="etat cadre">

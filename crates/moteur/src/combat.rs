@@ -220,6 +220,59 @@ pub struct AttaqueStructure {
     pub etat_pct: f64,
     /// Les points d'état que l'attaque lui a ôtés.
     pub degats_pct: f64,
+    /// D1828 : ce combat vu par une flotte venue en soutien de la structure (sa copie) ; aucun : celle qui l'attaque.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub soutien: Option<VuDuSoutien>,
+    /// D1831 : ce qu'un Raider emporte de la mine attaquée.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
+    pub pille: BTreeMap<String, f64>,
+}
+
+/// D1828 : ce que la copie d'une flotte en soutien sait en plus : qui attaquait, ses véhicules parmi les unités, et ce que
+/// son combat lui a valu.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct VuDuSoutien {
+    /// La base de l'attaquant, et sa planète.
+    pub attaquant: String,
+    pub origine: String,
+    /// Le rang de sa première unité, et combien elle en a.
+    pub premier: usize,
+    pub nombre: usize,
+    /// Les points d'état qu'elle a ôtés aux véhicules de l'attaquant.
+    pub otes: f64,
+    /// Ceux qu'elle a épargnés à la structure.
+    pub epargnes: f64,
+    /// La prime de la ligue Support, réparations comprises (TX).
+    #[ts(type = "number")]
+    pub prime_tx: i64,
+    /// D1833 : l'attaquant est une horde de l'Essaim (`attaquant` est vide), et non un pillard.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub horde: Option<HordeGardee>,
+}
+
+/// D1833 : la horde qui a attaqué un bastion. Elle compte des centaines de bêtes : le combat les garde par paquets d'un même
+/// genre, et leurs vrais nombres sont ici.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct HordeGardee {
+    pub genres: Vec<BetesVues>,
+    /// Les bêtes que représente un paquet, au plus.
+    pub paquet: usize,
+    /// Les bêtes tombées de plus grâce à cette flotte.
+    pub tombees: f64,
+}
+
+/// D1833 : les bêtes d'un genre : venues, et encore debout à la fin.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BetesVues {
+    pub genre: String,
+    pub venues: usize,
+    pub debout: usize,
 }
 
 /// Le compte rendu d'un combat, de quoi le rejouer.
@@ -349,35 +402,198 @@ pub(crate) fn garder_structure(
     etat: &mut EtatBase,
     flotte: usize,
     instant: i64,
-    (unites, sante, salves): Trace,
+    trace: Trace,
     structure: AttaqueStructure,
 ) {
-    let modeles = modeles_des_flottes(etat);
+    let mut combat = contre_structure(instant, trace, structure);
+    combat.flotte = flotte;
+    combat.modeles = modeles_des_flottes(etat);
+    ranger(etat, combat);
+}
+
+/// Le combat contre une structure, sans la flotte de personne.
+pub(crate) fn contre_structure(
+    instant: i64,
+    (unites, sante, salves): Trace,
+    structure: AttaqueStructure,
+) -> Combat {
     let fin = sante.last().cloned().unwrap_or_default();
     let flotte_detruite = !debout(&unites, &fin, Camp::Assaillant);
-    ranger(
-        etat,
-        Combat {
-            instant,
-            ruche: 0,
-            niveau: 0,
-            flotte,
-            unites,
-            sante,
-            salves,
-            ruche_detruite: false,
-            lieu: None,
-            flotte_detruite,
-            defense: None,
-            raid: None,
-            interception: None,
-            train: None,
-            horde: None,
-            structure: Some(structure),
-            meteo: None,
-            modeles,
-        },
-    );
+    Combat {
+        instant,
+        ruche: 0,
+        niveau: 0,
+        flotte: 0,
+        unites,
+        sante,
+        salves,
+        ruche_detruite: false,
+        lieu: None,
+        flotte_detruite,
+        defense: None,
+        raid: None,
+        interception: None,
+        train: None,
+        horde: None,
+        structure: Some(structure),
+        meteo: None,
+        modeles: Vec::new(),
+    }
+}
+
+/// D1828 : les rangs, parmi les unités de l'attaque d'une structure, des véhicules de chacune des flottes venues la soutenir.
+pub fn rangs_soutiens(
+    d: &Donnees,
+    combat: &Combat,
+    soutiens: &[Flotte],
+) -> Vec<std::ops::Range<usize>> {
+    let mut premier = combat
+        .unites
+        .iter()
+        .position(|u| u.genre == SOUTIEN)
+        .unwrap_or(combat.unites.len());
+    soutiens
+        .iter()
+        .map(|f| {
+            let n = combattants(d, f).len();
+            premier += n;
+            premier - n..premier
+        })
+        .collect()
+}
+
+/// D1833 : au plus ce nombre de paquets (et un par genre) pour une horde.
+const PAQUETS: usize = 18;
+
+/// D1833 : une horde contre une structure, ramenée à ce qu'il faut pour la revoir : ses `betes` premières unités deviennent des
+/// paquets d'un même genre, et chaque tireur n'a plus qu'un tir par salve, sur ce qu'il a le plus touché, avec tous ses dégâts.
+fn condenser(betes: usize, (unites, sante, salves): Trace) -> (Trace, HordeGardee) {
+    let paquet = betes.div_ceil(PAQUETS).max(1);
+    let fin = sante.last().cloned().unwrap_or_default();
+    let mut paquets: Vec<std::ops::Range<usize>> = Vec::new();
+    let mut genres: Vec<BetesVues> = Vec::new();
+    for (i, u) in unites.iter().take(betes).enumerate() {
+        let debout = usize::from(fin.get(i).is_some_and(|&h| h > 1e-9));
+        let suite = genres.last().is_some_and(|g| g.genre == u.genre);
+        match (genres.last_mut().filter(|_| suite), paquets.last_mut()) {
+            (Some(g), Some(p)) => {
+                g.venues += 1;
+                g.debout += debout;
+                if p.len() < paquet {
+                    p.end = i + 1;
+                } else {
+                    paquets.push(i..i + 1);
+                }
+            }
+            _ => {
+                genres.push(BetesVues {
+                    genre: u.genre.clone(),
+                    venues: 1,
+                    debout,
+                });
+                paquets.push(i..i + 1);
+            }
+        }
+    }
+    let mut rang = vec![0; unites.len()];
+    for (k, p) in paquets.iter().enumerate() {
+        rang[p.clone()].fill(k);
+    }
+    for (k, r) in rang.iter_mut().skip(betes).enumerate() {
+        *r = paquets.len() + k;
+    }
+    let mut ensemble: Vec<UniteCombat> = paquets.iter().map(|p| unites[p.start].clone()).collect();
+    ensemble.extend(unites.iter().skip(betes).cloned());
+    let sante = sante
+        .iter()
+        .map(|s| {
+            let moyenne = |p: &std::ops::Range<usize>| {
+                // Arrondie au-dessus : un paquet n'est à zéro que si toutes ses bêtes le sont.
+                (s[p.clone()].iter().sum::<f64>() / p.len() as f64 * 1e3).ceil() / 1e3
+            };
+            let mut v: Vec<f64> = paquets.iter().map(moyenne).collect();
+            v.extend(&s[betes..]);
+            v
+        })
+        .collect();
+    let salves = salves
+        .iter()
+        .map(|salve| {
+            // Par tireur : ses dégâts sur chacun, et s'il a touché.
+            let mut tireurs: BTreeMap<usize, (bool, BTreeMap<usize, f64>)> = BTreeMap::new();
+            for t in salve {
+                let x = tireurs.entry(rang[t.de]).or_default();
+                x.0 |= t.touche;
+                *x.1.entry(rang[t.vers]).or_default() += t.degats;
+            }
+            tireurs
+                .into_iter()
+                .filter_map(|(de, (touche, cibles))| {
+                    let total: f64 = cibles.values().sum();
+                    let (vers, _) = cibles.into_iter().max_by(|a, b| a.1.total_cmp(&b.1))?;
+                    Some(Tir {
+                        de,
+                        vers,
+                        touche,
+                        degats: (total * 1e4).round() / 1e4,
+                        missile: false,
+                        contremesure: None,
+                    })
+                })
+                .collect()
+        })
+        .collect();
+    let vue = HordeGardee {
+        genres,
+        paquet,
+        tombees: 0.0,
+    };
+    ((ensemble, sante, salves), vue)
+}
+
+/// D1833 : la flotte `numero`, en soutien d'un bastion qu'une horde a attaqué, garde le combat pour le revoir. `rangs` : ses
+/// véhicules parmi les unités ; `(epargnes, tombees, prime_tx)` : ce qu'elle a valu au bastion, et sa paie.
+pub fn garder_garde(
+    etat: &mut EtatBase,
+    numero: usize,
+    (combat, horde): (&Combat, &HordeGardee),
+    rangs: std::ops::Range<usize>,
+    (epargnes, tombees, prime_tx): (f64, f64, i64),
+) {
+    let vue = VuDuSoutien {
+        attaquant: String::new(),
+        origine: String::new(),
+        premier: rangs.start,
+        nombre: rangs.len(),
+        otes: 0.0,
+        epargnes,
+        prime_tx,
+        horde: Some(HordeGardee {
+            tombees,
+            ..horde.clone()
+        }),
+    };
+    garder_soutien(etat, numero, combat, vue);
+}
+
+/// D1828 : la flotte `numero`, venue en soutien, garde sa copie du combat, pour le revoir.
+pub(crate) fn garder_soutien(
+    etat: &mut EtatBase,
+    numero: usize,
+    combat: &Combat,
+    vue: VuDuSoutien,
+) {
+    let mut copie = combat.clone();
+    copie.flotte = numero;
+    // Deux de ses flottes au même endroit : chacune son rapport, à une seconde d'écart (une page s'ouvre par son heure).
+    while etat.combats.iter().any(|c| c.instant == copie.instant) {
+        copie.instant += 1;
+    }
+    copie.modeles = modeles_des_flottes(etat);
+    if let Some(s) = copie.structure.as_mut() {
+        s.soutien = Some(vue);
+    }
+    ranger(etat, copie);
 }
 
 /// Les forces d'une couvée de ce niveau : sa horde grandit avec lui (D654).
@@ -1482,7 +1698,14 @@ fn sante_soutiens(aides: &[Vec<(usize, usize)>], fin: &[f64]) -> Vec<Vec<(usize,
 
 /// D1320 : l'issue d'une horde contre une structure : points ôtés, escouades perdues, santé des soutiens, unités de
 /// la horde encore debout.
-pub(crate) type IssueStructure = (f64, crate::rations::Pertes, Vec<Vec<(usize, f64)>>, usize);
+/// D1833 : et le combat à revoir, si une flotte était en soutien.
+pub(crate) type IssueStructure = (
+    f64,
+    crate::rations::Pertes,
+    Vec<Vec<(usize, f64)>>,
+    usize,
+    Option<(Trace, HordeGardee)>,
+);
 
 /// D1113 (Preda, 15/12 : « enlève tous les calculs fixes du jeu, les combats doivent se faire avec des flottes ») :
 /// une horde de l'Essaim (`unites`) attaque une structure (un bastion, un Superviseur) : un vrai combat contre la
@@ -1510,8 +1733,9 @@ pub(crate) fn horde_contre_structure(
         }
     }
     if unites.is_empty() {
-        return (0.0, Default::default(), Vec::new(), 0);
+        return (0.0, Default::default(), Vec::new(), 0, None);
     }
+    let betes = unites.len();
     let tourelles = if !armee {
         Vec::new()
     } else if cible.tourelles.is_empty() {
@@ -1573,7 +1797,7 @@ pub(crate) fn horde_contre_structure(
         gardes: &gardiens,
         gardes_max: 0,
     };
-    let (santes, _) = echanger(
+    let (santes, salves) = echanger(
         d,
         &unites,
         &profils,
@@ -1597,11 +1821,14 @@ pub(crate) fn horde_contre_structure(
         .zip(&fin)
         .filter(|(u, &h)| u.camp == Camp::Assaillant && h > 1e-9)
         .count();
+    let soutiens = sante_soutiens(&aides, &fin);
+    let vue = (!aides.is_empty()).then(|| condenser(betes, (unites, santes, salves)));
     (
         ((1.0 - fin.get(structure).copied().unwrap_or(1.0)) * 100.0).clamp(0.0, plafond),
         mortes,
-        sante_soutiens(&aides, &fin),
+        soutiens,
         survivantes,
+        vue,
     )
 }
 

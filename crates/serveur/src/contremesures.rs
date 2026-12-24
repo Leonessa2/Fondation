@@ -167,7 +167,7 @@ async fn etats(
     }
     let bastions: Vec<(i32, f64, bool)> = sqlx::query_as(
         "select b.bastion, b.etat_pct - coalesce((select sum(s.degats) from sabotages s where s.planete = b.planete \
-         and s.bastion = b.bastion and not s.applique and s.arrivee_le <= now()), 0), b.tombe_le is not null \
+         and s.bastion = b.bastion and s.resolu and not s.applique and s.arrivee_le <= now()), 0), b.tombe_le is not null \
          from bastions b where b.planete = $1",
     )
     .bind(planete)
@@ -181,7 +181,17 @@ async fn etats(
     Ok(tous)
 }
 
-/// D1821 : la flotte part attaquer la structure : la réserve du système contre-mesure à cet instant, à donner au combat.
+/// L'état (en %) d'une de ces cibles, coups déjà portés compris.
+pub(crate) async fn etat_de(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    structure: &str,
+) -> Resultat<f64> {
+    let tous = etats(connexion, planete).await?;
+    Ok(tous.get(structure).copied().unwrap_or(100.0))
+}
+
+/// D1821 : la flotte attaque la structure : la réserve du système contre-mesure à cet instant, à donner au combat.
 pub(crate) async fn armer(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
@@ -198,8 +208,7 @@ pub(crate) async fn armer(
     Ok(())
 }
 
-/// Après son départ : ce que la structure tirera contre les missiles de la flotte quitte son magasin. Rend sa réserve du
-/// départ, pour la ligne de l'attaque (aucune : rien à garder).
+/// Ce que la structure tire contre les missiles de la flotte quitte son magasin.
 pub(crate) async fn engager(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
@@ -207,10 +216,10 @@ pub(crate) async fn engager(
     (base, flotte): (&moteur::etat::EtatBase, usize),
     cible: &CibleInfra,
     arrivee: i64,
-) -> Resultat<Option<String>> {
+) -> Resultat<()> {
     let n = regles::a_tirer(base.donnees(), base, flotte, cible, arrivee);
     if n == 0 {
-        return Ok(None);
+        return Ok(());
     }
     let m = &donnees_de(planete).flottes.combat.missiles;
     let mut reste = charges(&mut *connexion, planete)
@@ -220,11 +229,10 @@ pub(crate) async fn engager(
     for _ in 0..n {
         moteur::contremesures::sortir(m, &mut reste);
     }
-    ecrire(&mut *connexion, planete, structure, &reste).await?;
-    Ok(serde_json::to_string(&cible.contremesures).ok())
+    ecrire(&mut *connexion, planete, structure, &reste).await
 }
 
-/// La réserve gardée dans la ligne de l'attaque.
+/// La réserve gardée dans la ligne d'une attaque partie avant D1827.
 pub(crate) fn relire(texte: Option<&str>) -> Vec<u8> {
     texte
         .and_then(|t| serde_json::from_str(t).ok())
@@ -379,6 +387,7 @@ pub async fn frapper(
             origine: &planete,
             superviseur,
             cible: Some(vise),
+            defenseur: None,
             dans_s: 0.0,
         },
     )

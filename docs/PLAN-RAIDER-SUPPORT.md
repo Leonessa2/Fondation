@@ -101,3 +101,20 @@ Banc : `simuler --metiers` (`crates/simulateur/src/metiers.rs`), une seconde ; `
 Simulation entière, dix jours, trois tirages : le métier rapporte 4 600 à 9 200 TX au Support et 0 à 19 800 TX au Raider, qui n'a pas toujours eu de quoi acheter son deuxième véhicule.
 
 Les pompes trouvées en explorant, vues en passant, sont réglées : décision D1826.
+
+## La nuit du 24/12 : le face-à-face (D1827 à D1833, en local, pas envoyé)
+
+Demande de Preda : « fonctionne en totale autonomie, améliore pour que ce soit digne d'un triple A ». Choix provisoires, à valider par Preda.
+
+| | Avant | Maintenant |
+|---|---|---|
+| Attaquer un Superviseur, une mine, un bastion | joué au départ, personne ne le voit | la flotte roule, se voit, s'intercepte, peut faire demi-tour (D1827) |
+| Défendre une structure | la flotte déjà sur place, sans paie | un renfort arrivé à temps compte, et la ligue le paie (D1828) |
+| Rendez-vous commun aux ligues | aucun | l'opération de la semaine, à l'EDG (D1829) |
+| Raider devant une colonie | à l'aveugle | un éclaireur peut l'observer d'abord (D1830) |
+| Piller une mine | l'exotique était à l'abri aussitôt | la flotte rentre chargée par la route, un Support peut le reprendre (D1831) |
+| Garder un bastion contre l'Essaim | une ligne au Canal Radio, parfois perdue | rapport et replay en 3D, prime toujours enregistrée (D1833) |
+
+Les gains du Raider ont été mesurés de nouveau, puis réglés : chiffres dans D1831. Banc : `simuler --metiers`.
+
+Pas fait, attend Preda : le repli d'un Raider battu (Q-K352), ses choix sur l'opération (Q-K353) et sur l'éclaireur (Q-K354). Idée gardée pour plus tard : un contrat de protection entre joueurs.

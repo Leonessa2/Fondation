@@ -34,6 +34,10 @@ pub struct DemandeRaid {
     #[serde(default)]
     #[ts(optional, as = "Option<bool>")]
     pub discrete: bool,
+    /// D1830 : seulement l'observer, puis rentrer (les Raiders).
+    #[serde(default)]
+    #[ts(optional, as = "Option<bool>")]
+    pub eclaireur: bool,
 }
 
 /// Une colonie d'une autre planète, vue de sa surface (D685).
@@ -338,10 +342,15 @@ pub async fn raider(
     if let Some((raison, _)) = abri(&mut transaction, cible.0, &base_cible, instant).await? {
         return Err(ErreurApi::Regle(format!("raid_{raison}")));
     }
-    // Le délai par assaillant (D35), sauf pendant la fenêtre d'un train en cours.
-    if delai_raid(&mut transaction, &base, moi.0, cible.0, instant)
-        .await?
-        .is_some()
+    // D1830 : l'éclaireur est le métier du Raider.
+    if demande.eclaireur && !moteur::metiers::est(&base, moteur::types::Ligue::Raider) {
+        return Err(ErreurApi::Regle("ligue_requise".into()));
+    }
+    // Le délai par assaillant (D35), sauf pendant la fenêtre d'un train en cours ; un éclaireur ne raide pas.
+    if !demande.eclaireur
+        && delai_raid(&mut transaction, &base, moi.0, cible.0, instant)
+            .await?
+            .is_some()
     {
         return Err(ErreurApi::Regle("raid_trop_tot".into()));
     }
@@ -373,12 +382,12 @@ pub async fn raider(
         demande.flotte,
         (&cible.0.to_string(), &cible.2),
         point,
-        discrete,
+        (discrete, demande.eclaireur),
         instant,
     )
     .map_err(regle)?;
     let id: i64 = sqlx::query_scalar(
-        "insert into raids (attaquant, flotte, cible, depart, arrivee) values ($1, $2, $3, $4, $5) \
+        "insert into raids (attaquant, flotte, cible, depart, arrivee, retour) values ($1, $2, $3, $4, $5, $6) \
          returning id",
     )
     .bind(moi.0)
@@ -386,44 +395,25 @@ pub async fn raider(
     .bind(cible.0)
     .bind(instant)
     .bind(arrivee)
+    // D1830 : comme un retour, un éclaireur ne compte pas dans le délai entre deux raids.
+    .bind(demande.eclaireur)
     .fetch_one(&mut *transaction)
     .await?;
     // Les flottes en embuscade sur la planète visée guettent sa route (D691).
-    if let Some((raid, ville, _)) = raid_en_route(&base, demande.flotte, cible.0, instant) {
-        let depuis = ici.carte.villes.get(&ville).copied().unwrap_or(raid.point);
+    if let Some((raid, ville, _)) =
+        raid_en_route(&base, demande.flotte, &cible.0.to_string(), Some(instant))
+    {
         // D826 : plus d'alerte au départ (D808, D809 retirées) : PNN annonce le raid une fois qu'il a eu
         // lieu, et le sonar des Superviseurs ne montre le pillard que dans leur rayon.
-        let guetteurs: Vec<(Uuid, i32, String)> = sqlx::query_as(
-            "select e.base, e.flotte, b.etat::text from embuscades e join bases b on b.id = e.base \
-             where b.planete = $1 and b.id <> $2 order by b.id, e.flotte for update of b",
-        )
-        .bind(&cible.3)
-        .bind(moi.0)
-        .fetch_all(&mut *transaction)
-        .await?;
-        let mut lus: HashMap<Uuid, EtatBase> = HashMap::new();
-        for (guetteur, fl, texte) in guetteurs {
-            let etat_g = match lus.entry(guetteur) {
-                std::collections::hash_map::Entry::Occupied(o) => o.into_mut(),
-                std::collections::hash_map::Entry::Vacant(v) => {
-                    let mut lu = lire_etat(&texte)?;
-                    moteur::temps::avancer_avec(ici, &mut lu, instant);
-                    v.insert(lu)
-                }
-            };
-            let proie = Proie {
-                raid: id,
-                pillard: &moi.2,
-                planete: &moi.3,
-                cible: &cible.2,
-                depuis,
-                route: &raid,
-            };
-            tendre(&mut transaction, guetteur, etat_g, fl, &proie, instant).await?;
-        }
-        for (guetteur, etat_g) in &lus {
-            enregistrer(&mut transaction, *guetteur, etat_g).await?;
-        }
+        let proie = Proie {
+            raid: id,
+            pillard: &moi.2,
+            planete: &moi.3,
+            cible: &cible.2,
+            depuis: ici.carte.villes.get(&ville).copied().unwrap_or(raid.point),
+            route: &raid,
+        };
+        guetter(&mut transaction, &cible.3, moi.0, &proie, instant).await?;
     }
     enregistrer(&mut transaction, moi.0, &base).await?;
     transaction.commit().await?;
@@ -438,6 +428,40 @@ pub async fn raider(
         vitesse: horloge.vitesse(),
         temps_reglable: temps_reglable(&etat, &connecte),
     }))
+}
+
+/// Les flottes en embuscade sur la planète `ici` guettent la route d'une proie qui part (D691).
+pub(crate) async fn guetter(
+    connexion: &mut sqlx::PgConnection,
+    ici: &str,
+    pillard: Uuid,
+    proie: &Proie<'_>,
+    instant: i64,
+) -> Resultat<()> {
+    let guetteurs: Vec<(Uuid, i32, String)> = sqlx::query_as(
+        "select e.base, e.flotte, b.etat::text from embuscades e join bases b on b.id = e.base \
+         where b.planete = $1 and b.id <> $2 order by b.id, e.flotte for update of b",
+    )
+    .bind(ici)
+    .bind(pillard)
+    .fetch_all(&mut *connexion)
+    .await?;
+    let mut lus: HashMap<Uuid, EtatBase> = HashMap::new();
+    for (guetteur, fl, texte) in guetteurs {
+        let etat_g = match lus.entry(guetteur) {
+            std::collections::hash_map::Entry::Occupied(o) => o.into_mut(),
+            std::collections::hash_map::Entry::Vacant(v) => {
+                let mut lu = lire_etat(&texte)?;
+                moteur::temps::avancer_avec(donnees_de(ici), &mut lu, instant);
+                v.insert(lu)
+            }
+        };
+        tendre(&mut *connexion, guetteur, etat_g, fl, proie, instant).await?;
+    }
+    for (guetteur, etat_g) in &lus {
+        enregistrer(&mut *connexion, *guetteur, etat_g).await?;
+    }
+    Ok(())
 }
 
 /// Faire demi-tour sur la route d'un raid (D693).
@@ -471,7 +495,14 @@ pub async fn demi_tour(
     .bind(flotte)
     .fetch_optional(&mut *transaction)
     .await?;
-    let id = id.ok_or_else(|| ErreurApi::Regle("demi_tour_impossible".into()))?;
+    // D1827 : ou d'une attaque sur une structure de l'État.
+    let attaque = match id {
+        Some(_) => None,
+        None => crate::attaques::en_route_de(&mut transaction, connecte.compte_id, flotte).await?,
+    };
+    let id = id
+        .or(attaque.map(|a| -a))
+        .ok_or_else(|| ErreurApi::Regle("demi_tour_impossible".into()))?;
     let moi: LigneBase = sqlx::query_as(
         "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
          from bases where compte_id = $1 for update",
@@ -490,11 +521,15 @@ pub async fn demi_tour(
     moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
     let retour = moteur::raids::demi_tour(&mut base, demande.flotte, instant)
         .map_err(|_| ErreurApi::Regle("demi_tour_impossible".into()))?;
-    sqlx::query("update raids set arrivee = $2 where id = $1")
-        .bind(id)
-        .bind(retour)
-        .execute(&mut *transaction)
-        .await?;
+    if attaque.is_some() {
+        crate::attaques::revenir(&mut transaction, -id, retour, instant).await?;
+    } else {
+        sqlx::query("update raids set arrivee = $2 where id = $1")
+            .bind(id)
+            .bind(retour)
+            .execute(&mut *transaction)
+            .await?;
+    }
     enregistrer(&mut transaction, moi.0, &base).await?;
     transaction.commit().await?;
     // Les poursuivants semés l'apprennent tout de suite.
@@ -513,13 +548,18 @@ pub async fn demi_tour(
 /// Joue tout de suite ce qui est dû sur le raid `id`, dont l'alerte du radar de bord du pillard
 /// (D43, D692), sans faire échouer la demande qui vient d'être enregistrée.
 async fn alerte_radar(etat: &Etat, id: i64) {
-    if let Err(erreur) = resoudre_un(etat, id).await {
+    let joue = if id < 0 {
+        crate::attaques::resoudre_une(&etat.base, -id).await
+    } else {
+        resoudre_un(etat, id).await
+    };
+    if let Err(erreur) = joue {
         tracing::error!("raid {id} : alerte non donnée : {erreur}");
     }
 }
 
 /// L'état enregistré d'une base, relu après coup.
-async fn relire(etat: &Etat, base: Uuid) -> Option<EtatBase> {
+pub(crate) async fn relire(etat: &Etat, base: Uuid) -> Option<EtatBase> {
     let texte: String = sqlx::query_scalar("select etat::text from bases where id = $1")
         .bind(base)
         .fetch_one(&etat.base)
@@ -612,8 +652,10 @@ pub async fn couvrir(
 /// est l'un des trois (D688). Une panne ne bloque pas le jeu :
 /// elle est notée, le raid attendra la visite suivante.
 pub(crate) async fn resoudre(etat: &Etat, compte_id: Uuid) {
-    // Les sabotages de Superviseurs arrivés (D817) : la flotte rentre à son escale.
-    crate::superviseurs::resoudre(etat, compte_id).await;
+    // D1827 : les attaques arrivées sur les structures de l'État (D817), et leurs interceptions.
+    if let Err(erreur) = crate::attaques::avancer(&etat.base).await {
+        tracing::error!("attaques en attente illisibles : {erreur}");
+    }
     let dus: Result<Vec<i64>, sqlx::Error> = sqlx::query_scalar(
         "select r.id from raids r \
          join bases a on a.id = r.attaquant join bases c on c.id = r.cible \
@@ -654,7 +696,7 @@ async fn fini(connexion: &mut sqlx::PgConnection, id: i64) -> Resultat<()> {
 pub(crate) type LigneBase = (Uuid, Uuid, String, String, String, i64, i16, i64);
 
 /// Enregistre les bases changées par les interceptions (sauf celles que le raid enregistre).
-async fn sauver(
+pub(crate) async fn sauver(
     connexion: &mut sqlx::PgConnection,
     etats: &HashMap<Uuid, EtatBase>,
     changees: &[Uuid],
@@ -668,7 +710,10 @@ async fn sauver(
 }
 
 /// L'interception est jouée (ou n'aura pas lieu).
-async fn interception_finie(connexion: &mut sqlx::PgConnection, id: i64) -> Resultat<()> {
+pub(crate) async fn interception_finie(
+    connexion: &mut sqlx::PgConnection,
+    id: i64,
+) -> Resultat<()> {
     sqlx::query("update interceptions set resolu = true where id = $1")
         .bind(id)
         .execute(connexion)
@@ -676,16 +721,28 @@ async fn interception_finie(connexion: &mut sqlx::PgConnection, id: i64) -> Resu
     Ok(())
 }
 
+/// Ce que vise le pillard qu'on intercepte : la base d'un colon (D688), ou une structure de l'État (D1827).
+pub(crate) struct But<'a> {
+    /// L'identifiant de la cible sur sa route, et l'heure de son départ (aucune : une flotte n'y va qu'une fois à la fois).
+    pub id: String,
+    pub depart: Option<i64>,
+    /// Le nom de la base, ou l'identifiant de la structure.
+    pub nom: &'a str,
+    /// La base visée, à prévenir.
+    pub base: Option<Uuid>,
+}
+
 /// Joue une interception (D688) à l'heure de la rencontre : la flotte de l'intercepteur `i` contre
-/// la flotte `n` du pillard `a`, en route vers la base `c`.
+/// la flotte `n` du pillard `a`, en route vers `but`.
 #[allow(clippy::too_many_arguments)]
-async fn jouer_interception(
+pub(crate) async fn jouer_interception(
     connexion: &mut sqlx::PgConnection,
     interception: i64,
     raid: i64,
-    (a, c, i): (&LigneBase, &LigneBase, &LigneBase),
+    (a, i): (&LigneBase, &LigneBase),
+    but: &But<'_>,
     etats: &mut HashMap<Uuid, EtatBase>,
-    (n, depart): (usize, i64),
+    n: usize,
     fl: usize,
     rencontre: i64,
 ) -> Resultat<()> {
@@ -698,7 +755,6 @@ async fn jouer_interception(
         }
     }
     let ici = donnees_de(&i.3);
-    let cible = c.0.to_string();
     let pillard = etats
         .get(&a.0)
         .and_then(|e| e.flottes.get(n))
@@ -706,7 +762,7 @@ async fn jouer_interception(
             f.saut
                 .as_ref()
                 .and_then(|s| s.raid.as_ref())
-                .is_some_and(|x| x.base == cible && x.depart == depart)
+                .is_some_and(|x| x.base == but.id && but.depart.is_none_or(|t| t == x.depart))
         })
         .cloned();
     let chasseur = etats
@@ -726,10 +782,15 @@ async fn jouer_interception(
         }
         return interception_finie(connexion, interception).await;
     };
+    let charge = pillard
+        .saut
+        .as_ref()
+        .and_then(|s| s.raid.as_ref())
+        .is_some_and(|x| x.charge);
     let mut combat = moteur::interceptions::jouer(ici, &chasseur, fl, &pillard, n, rencontre);
     // D1810, D1811 : la prime de sa ligue et la marchandise reprise, pour un Support.
     if let Some(base) = etats.get(&i.0) {
-        moteur::metiers::servir(ici, base, &pillard, c.0 != i.0, &mut combat);
+        moteur::metiers::servir(ici, base, &pillard, but.base != Some(i.0), &mut combat);
     }
     let touche = moteur::interceptions::touche(&combat);
     let flotte_detruite = combat.flotte_detruite;
@@ -739,7 +800,7 @@ async fn jouer_interception(
         issue.intercepteur.clone_from(&i.2);
         issue.pillard.clone_from(&a.2);
         issue.planete_pillard.clone_from(&a.3);
-        issue.cible.clone_from(&c.2);
+        issue.cible = but.nom.to_string();
         // La prime sur la tête du pillard (D673) : l'intercepter la rapporte toute ; l'avis est levé.
         if touche && !flotte_detruite {
             let primes: Vec<(i64, f64, i64)> = sqlx::query_as(
@@ -769,6 +830,26 @@ async fn jouer_interception(
     }
     if let Some(base) = etats.get_mut(&i.0) {
         moteur::interceptions::mener(ici, base, fl, &combat);
+        // D1829 : le pillard visait la cible de l'opération de la semaine.
+        if but.base.is_none() {
+            // L'opération suit l'heure du serveur, et non celle, réglable, d'un compte d'essai.
+            let instant = maintenant_ms().div_euclid(1000);
+            let operation = crate::operations::visant(connexion, &i.3, but.nom, instant).await?;
+            if let Some(o) = operation.filter(|o| o.planete == a.3) {
+                let otes =
+                    moteur::metiers::points_otes(&combat, moteur::combat::Camp::Defenseur, None).0;
+                let geste = (moteur::operations::Geste::Ote, otes);
+                crate::operations::compter(
+                    connexion,
+                    &o,
+                    (i.0, &i.3, base),
+                    geste,
+                    Some(&a.2),
+                    instant,
+                )
+                .await?;
+            }
+        }
     }
     // D751, D858 : la prime Support, payée par le Trésor de la planète de l'intercepteur.
     if en_serie {
@@ -796,13 +877,125 @@ async fn jouer_interception(
         .is_some_and(|i| i.pillard_detruit)
     {
         crate::effort::rendre(connexion, a.0, n).await?;
+        // D1827 : PNN nomme celui qui l'a arrêté.
+        let nouvelle = crate::superviseurs::Nouvelle {
+            planete: &i.3,
+            // D1831 : il repartait déjà, chargé de ce qu'il avait pris.
+            genre: if charge { "reprise" } else { "defense" },
+            pillard: &a.2,
+            origine: &a.3,
+            superviseur: None,
+            cible: Some(but.nom),
+            defenseur: Some(&i.2),
+            dans_s: (rencontre - maintenant_ms().div_euclid(1000)).clamp(-82_800, 0) as f64,
+        };
+        crate::superviseurs::annoncer(connexion, &nouvelle).await?;
     }
-    if c.0 != i.0 {
-        if let Some(base) = etats.get_mut(&c.0) {
+    if let Some(visee) = but.base.filter(|b| *b != i.0) {
+        if let Some(base) = etats.get_mut(&visee) {
             moteur::interceptions::prevenir(base, &combat);
         }
     }
     interception_finie(connexion, interception).await
+}
+
+/// Une interception en attente : son numéro, la base et la flotte qui la mènent, l'heure de la rencontre, et si le radar de
+/// bord du pillard l'a signalée.
+pub(crate) type Pendante = (i64, Uuid, i32, i64, bool);
+
+/// Le pillard a fait demi-tour (D693, D43) : il sème les poursuivants qui n'arrivent au point de rencontre qu'après son
+/// retour. `proie` : la clé de sa route (négative : une attaque sur l'État) et le nom de sa base.
+pub(crate) async fn semer(
+    connexion: &mut sqlx::PgConnection,
+    pendantes: &[Pendante],
+    (cle, pillard): (i64, &str),
+    (arrivee, maintenant): (i64, i64),
+    etats: &mut HashMap<Uuid, EtatBase>,
+    changees: &mut Vec<Uuid>,
+) -> Resultat<()> {
+    for &(interception, intercepteur, fl, rencontre, _) in pendantes {
+        if rencontre <= arrivee {
+            continue;
+        }
+        let fl = usize::try_from(fl).unwrap_or(usize::MAX);
+        if let Some(base) = etats.get_mut(&intercepteur) {
+            let suivie = base
+                .flottes
+                .get(fl)
+                .and_then(|f| f.poursuite.as_ref())
+                .is_some_and(|p| p.raid == cle);
+            if suivie {
+                let instant = base.calcule_le.max(arrivee.min(maintenant));
+                moteur::interceptions::semee(base, fl, pillard, instant);
+                if !changees.contains(&intercepteur) {
+                    changees.push(intercepteur);
+                }
+            }
+        }
+        interception_finie(&mut *connexion, interception).await?;
+    }
+    Ok(())
+}
+
+/// Le radar de bord du pillard le prévient des poursuites à venir (D43, D692), une fois chacune.
+pub(crate) async fn signaler(
+    connexion: &mut sqlx::PgConnection,
+    pendantes: &[Pendante],
+    lignes: &[LigneBase],
+    (cle, attaquant, n): (i64, Uuid, usize),
+    maintenant: i64,
+    etats: &mut HashMap<Uuid, EtatBase>,
+    changees: &mut Vec<Uuid>,
+) -> Resultat<()> {
+    for &(interception, intercepteur, fl, rencontre, signale) in pendantes {
+        if signale || rencontre <= maintenant {
+            continue;
+        }
+        let fl = usize::try_from(fl).unwrap_or(usize::MAX);
+        let embuscade = etats
+            .get(&intercepteur)
+            .and_then(|e| e.flottes.get(fl))
+            .and_then(|f| f.poursuite.as_ref())
+            .is_some_and(|p| p.raid == cle && p.embuscade);
+        let nom = lignes
+            .iter()
+            .find(|l| l.0 == intercepteur)
+            .map(|l| l.2.clone())
+            .unwrap_or_default();
+        let alerte = etats.get_mut(&attaquant).is_some_and(|base| {
+            moteur::interceptions::alerter(base, n, &nom, (rencontre, embuscade), maintenant)
+        });
+        if alerte && !changees.contains(&attaquant) {
+            changees.push(attaquant);
+        }
+        sqlx::query("update interceptions set signale = true where id = $1")
+            .bind(interception)
+            .execute(&mut *connexion)
+            .await?;
+    }
+    Ok(())
+}
+
+/// La proie est arrivée : les poursuites qui n'ont pas eu lieu à temps s'arrêtent là où en sont leurs flottes.
+pub(crate) fn lacher(
+    pendantes: &[Pendante],
+    cle: i64,
+    etats: &mut HashMap<Uuid, EtatBase>,
+    changees: &mut Vec<Uuid>,
+) {
+    for &(_, intercepteur, fl, _, _) in pendantes {
+        let fl = usize::try_from(fl).unwrap_or(usize::MAX);
+        if let Some(f) = etats
+            .get_mut(&intercepteur)
+            .and_then(|e| e.flottes.get_mut(fl))
+            .filter(|f| f.poursuite.as_ref().is_some_and(|p| p.raid == cle))
+        {
+            f.poursuite = None;
+            if !changees.contains(&intercepteur) {
+                changees.push(intercepteur);
+            }
+        }
+    }
 }
 
 /// Joue les interceptions dues d'un raid (D688), puis le raid s'il est arrivé (à l'heure de
@@ -819,7 +1012,7 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
     let Some((attaquant, flotte, cible, depart, arrivee, false)) = raid else {
         return Ok(());
     };
-    let pendantes: Vec<(i64, Uuid, i32, i64, bool)> = sqlx::query_as(
+    let pendantes: Vec<Pendante> = sqlx::query_as(
         "select id, intercepteur, flotte, rencontre, signale from interceptions \
          where raid = $1 and not resolu order by rencontre, id for update",
     )
@@ -864,27 +1057,21 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
     let mut changees: Vec<Uuid> = Vec::new();
     // Le pillard a fait demi-tour (D693, D43) : il sème les poursuivants qui n'arrivent au point de
     // rencontre qu'après son retour à l'escale (`arrivee` est alors l'heure de ce retour).
-    for &(interception, intercepteur, fl, rencontre, _) in &pendantes {
-        if rencontre <= arrivee {
-            continue;
-        }
-        let fl = usize::try_from(fl).unwrap_or(usize::MAX);
-        if let Some(base) = etats.get_mut(&intercepteur) {
-            let suivie = base
-                .flottes
-                .get(fl)
-                .and_then(|f| f.poursuite.as_ref())
-                .is_some_and(|p| p.raid == id);
-            if suivie {
-                let instant = base.calcule_le.max(arrivee.min(maintenant));
-                moteur::interceptions::semee(base, fl, &a.2, instant);
-                if !changees.contains(&intercepteur) {
-                    changees.push(intercepteur);
-                }
-            }
-        }
-        interception_finie(&mut transaction, interception).await?;
-    }
+    semer(
+        &mut transaction,
+        &pendantes,
+        (id, &a.2),
+        (arrivee, maintenant),
+        &mut etats,
+        &mut changees,
+    )
+    .await?;
+    let but = But {
+        id: cible.to_string(),
+        depart: Some(depart),
+        nom: &c.2,
+        base: Some(cible),
+    };
     // Les interceptions dont l'heure est venue, dans l'ordre des rencontres (D688).
     for &(interception, intercepteur, fl, rencontre, _) in &pendantes {
         if rencontre > maintenant.min(arrivee) {
@@ -898,9 +1085,10 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
             &mut transaction,
             interception,
             id,
-            (a, c, i),
+            (a, i),
+            &but,
             &mut etats,
-            (n, depart),
+            n,
             fl,
             rencontre,
         )
@@ -912,52 +1100,23 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
         }
     }
     if maintenant < arrivee {
-        // Le radar de bord du pillard le prévient des poursuites à venir (D43, D692), une fois chacune.
-        for &(interception, intercepteur, fl, rencontre, signale) in &pendantes {
-            if signale || rencontre <= maintenant {
-                continue;
-            }
-            let fl = usize::try_from(fl).unwrap_or(usize::MAX);
-            let embuscade = etats
-                .get(&intercepteur)
-                .and_then(|e| e.flottes.get(fl))
-                .and_then(|f| f.poursuite.as_ref())
-                .is_some_and(|p| p.raid == id && p.embuscade);
-            let nom = lignes
-                .iter()
-                .find(|l| l.0 == intercepteur)
-                .map(|l| l.2.clone())
-                .unwrap_or_default();
-            let alerte = etats.get_mut(&attaquant).is_some_and(|base| {
-                moteur::interceptions::alerter(base, n, &nom, (rencontre, embuscade), maintenant)
-            });
-            if alerte && !changees.contains(&attaquant) {
-                changees.push(attaquant);
-            }
-            sqlx::query("update interceptions set signale = true where id = $1")
-                .bind(interception)
-                .execute(&mut *transaction)
-                .await?;
-        }
+        signaler(
+            &mut transaction,
+            &pendantes,
+            &lignes,
+            (id, attaquant, n),
+            maintenant,
+            &mut etats,
+            &mut changees,
+        )
+        .await?;
         sauver(&mut transaction, &etats, &changees).await?;
         transaction.commit().await?;
         return Ok(());
     }
     // Le raid arrive (ou n'a plus lieu) : les poursuites qui n'ont pas eu lieu à temps s'arrêtent là
     // où en sont leurs flottes.
-    for &(_, intercepteur, fl, _, _) in &pendantes {
-        let fl = usize::try_from(fl).unwrap_or(usize::MAX);
-        if let Some(f) = etats
-            .get_mut(&intercepteur)
-            .and_then(|e| e.flottes.get_mut(fl))
-            .filter(|f| f.poursuite.as_ref().is_some_and(|p| p.raid == id))
-        {
-            f.poursuite = None;
-            if !changees.contains(&intercepteur) {
-                changees.push(intercepteur);
-            }
-        }
-    }
+    lacher(&pendantes, id, &mut etats, &mut changees);
     sqlx::query("update interceptions set resolu = true where raid = $1")
         .bind(id)
         .execute(&mut *transaction)
@@ -997,6 +1156,38 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
         enregistrer(&mut transaction, c.0, &base_c).await?;
         sauver(&mut transaction, &etats, &changees).await?;
         fini(&mut transaction, id).await?;
+        transaction.commit().await?;
+        return Ok(());
+    }
+    // D1830 : un éclaireur ne se bat pas : son maître garde ce qu'il a vu, et il rentre par le même chemin.
+    let eclaireur = base_a
+        .flottes
+        .get(n)
+        .and_then(|f| f.saut.as_ref())
+        .and_then(|s| Some((s.ville.clone(), s.raid.clone()?)))
+        .filter(|(_, raid)| raid.eclaireur);
+    if let Some((ville, raid)) = eclaireur {
+        let renforts =
+            crate::metiers::vehicules_en_renfort(&mut transaction, cible, arrivee).await?;
+        let ici = donnees_de(&c.3);
+        // La colonie ne le sait que si elle l'a vu venir.
+        let depuis = ici.carte.villes.get(&ville).copied().unwrap_or(raid.point);
+        if moteur::raids::vu_par_ma_colonie(ici, &base_c, depuis, &raid, arrivee) {
+            let observee = moteur::journal::Evenement::Observee { par: a.2.clone() };
+            moteur::journal::noter(&mut base_c, arrivee, observee);
+        }
+        let vu = moteur::reconnaissances::observer(ici, &base_c, &c.2, renforts, arrivee);
+        let d = base_a.donnees();
+        let retour = moteur::reconnaissances::arriver(d, &mut base_a, n, vu, arrivee);
+        sqlx::query("update raids set arrivee = $2, resolu = $3 where id = $1")
+            .bind(id)
+            .bind(retour.unwrap_or(arrivee))
+            .bind(retour.is_none())
+            .execute(&mut *transaction)
+            .await?;
+        enregistrer(&mut transaction, a.0, &base_a).await?;
+        enregistrer(&mut transaction, c.0, &base_c).await?;
+        sauver(&mut transaction, &etats, &changees).await?;
         transaction.commit().await?;
         return Ok(());
     }
@@ -1125,6 +1316,10 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
         .get(n)
         .and_then(|f| f.saut.as_ref())
         .and_then(|s| ici.carte.villes.get(&s.ville).copied());
+    // D1832 : ce qu'il devra réparer, avant que sa flotte ne garde les dégâts.
+    let part = base_a.flottes.get(n).map_or(0.0, |f| {
+        moteur::metiers::part_a_reparer(base_a.donnees(), f, &combat)
+    });
     moteur::raids::mener(base_a.donnees(), &mut base_a, n, &combat, escale);
     let retour = base_a
         .flottes
@@ -1165,7 +1360,7 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
                 .iter()
                 .position(|r| &r.base == nom && r.flotte == *fl);
             if let (Some(rang), Some(base)) = (rang, etats.get_mut(couvreur)) {
-                moteur::couvertures::defendre(ici, base, *fl, &combat, rang);
+                moteur::couvertures::defendre(ici, base, *fl, &combat, rang, part);
                 if !changees.contains(couvreur) {
                     changees.push(*couvreur);
                 }
@@ -1209,6 +1404,7 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
             origine: &a.3,
             superviseur: None,
             cible: Some(&c.2),
+            defenseur: None,
             dans_s: -depuis_arrivee_s,
         },
     )
@@ -1230,7 +1426,7 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
 #[derive(Serialize, TS)]
 #[ts(export)]
 pub struct Menace {
-    /// Le raid (pour l'intercepter).
+    /// Le raid (pour l'intercepter) ; négatif, une attaque sur une structure de l'État (D1827).
     #[ts(type = "number")]
     pub id: i64,
     /// La base du pillard et sa planète.
@@ -1239,6 +1435,10 @@ pub struct Menace {
     /// La base visée ; vrai si c'est celle du joueur.
     pub cible: String,
     pub mienne: bool,
+    /// D1827 : c'est une structure de l'État qu'il vise : son identifiant (`bastion:3`, `superviseur:1`, `infra:<id>`…).
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub structure: Option<String>,
     /// D'où il part (sa Métropole d'escale) et où il va.
     #[ts(type = "[number, number]")]
     pub depuis: [f64; 2],
@@ -1281,6 +1481,10 @@ pub struct Menaces {
     pub menaces: Vec<Menace>,
 }
 
+/// Un pillard à intercepter : sa flotte, sa base, l'identifiant de sa cible sur sa route, le nom de cette cible, la planète,
+/// l'heure de son départ (un raid) et celle de son arrivée.
+pub(crate) type AIntercepter = (i32, Uuid, String, String, String, Option<i64>, i64);
+
 /// Envoyer une flotte couper la route d'un pillard (D688).
 #[derive(Deserialize, TS)]
 #[ts(export)]
@@ -1291,18 +1495,18 @@ pub struct DemandeInterception {
 }
 
 /// Le raid en route de la flotte `n` du pillard, et sa Métropole d'escale.
-fn raid_en_route(
+pub(crate) fn raid_en_route(
     pillard: &EtatBase,
     n: usize,
-    cible: Uuid,
-    depart: i64,
+    cible: &str,
+    depart: Option<i64>,
 ) -> Option<(moteur::raids::RaidEnRoute, String, usize)> {
     let flotte = pillard.flottes.get(n)?;
     let saut = flotte.saut.as_ref()?;
     let raid = saut
         .raid
         .as_ref()
-        .filter(|r| r.base == cible.to_string() && r.depart == depart)?;
+        .filter(|r| r.base == cible && depart.is_none_or(|t| t == r.depart))?;
     Some((raid.clone(), saut.ville.clone(), flotte.vaisseaux.len()))
 }
 
@@ -1359,26 +1563,35 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
     }))
 }
 
+/// Un pillard en route : un raid, ou une attaque sur une structure de l'État (D1827 : `id` négatif, `structure` sa cible).
+#[derive(sqlx::FromRow)]
+pub(crate) struct LigneProie {
+    pub id: i64,
+    /// Sa base, sa planète, son état et la flotte qu'il mène.
+    pub nom: String,
+    pub planete: String,
+    pub etat: String,
+    pub flotte: i32,
+    pub compte_id: Uuid,
+    /// L'identifiant de sa cible sur sa route, son nom, et si c'est ma base.
+    pub cible: String,
+    #[sqlx(rename = "nom_cible")]
+    pub nom_cible: String,
+    pub mienne: bool,
+    /// La planète où il est, l'heure de son départ (un raid), et celle de son arrivée.
+    pub ici: String,
+    pub depart: Option<i64>,
+    pub structure: Option<String>,
+    pub arrivee: i64,
+}
+
 /// Les pillards en route que ce compte voit (D1444 : aussi pour ses alertes).
 pub(crate) async fn menaces_de(etat: &Etat, compte_id: Uuid) -> Resultat<Vec<Menace>> {
     let r = regles();
     let instant = maintenant_ms().div_euclid(1000);
-    type Ligne = (
-        i64,
-        String,
-        String,
-        String,
-        i32,
-        Uuid,
-        String,
-        bool,
-        Uuid,
-        String,
-        i64,
-    );
-    let lignes: Vec<Ligne> = sqlx::query_as(
-        "select r.id, a.nom, a.planete, a.etat::text, r.flotte, r.cible, c.nom, c.compte_id = $1, \
-         a.compte_id, c.planete, r.depart \
+    let lignes: Vec<LigneProie> = sqlx::query_as(
+        "select r.id, a.nom, a.planete, a.etat::text, r.flotte, r.cible::text, c.nom as nom_cible, c.compte_id = $1 as mienne, \
+         a.compte_id, c.planete as ici, r.depart, null::text as structure, r.arrivee \
          from raids r join bases a on a.id = r.attaquant join bases c on c.id = r.cible \
          where not r.resolu and r.arrivee > $2 \
            and c.planete = (select planete from bases where compte_id = $1) \
@@ -1389,6 +1602,17 @@ pub(crate) async fn menaces_de(etat: &Etat, compte_id: Uuid) -> Resultat<Vec<Men
     .fetch_all(&etat.base)
     .await?;
     let mut connexion = etat.base.acquire().await?;
+    // D1827 : et les attaques en route vers une structure de l'État de ma planète.
+    let ma_planete: Option<String> =
+        sqlx::query_scalar("select planete from bases where compte_id = $1")
+            .bind(compte_id)
+            .fetch_optional(&mut *connexion)
+            .await?;
+    let mut lignes = lignes;
+    if let Some(p) = &ma_planete {
+        lignes.extend(crate::attaques::en_route(&mut connexion, p).await?);
+        lignes.sort_by_key(|l| l.arrivee);
+    }
     // D851 : mes flottes voient aussi les pillards qui passent près d'elles.
     let mienne: Option<String> =
         sqlx::query_scalar("select etat::text from bases where compte_id = $1")
@@ -1401,14 +1625,27 @@ pub(crate) async fn menaces_de(etat: &Etat, compte_id: Uuid) -> Resultat<Vec<Men
     let mut sonar: Option<Vec<moteur::superviseurs::EtatSuperviseur>> = None;
     let mut radar: Option<ReglesSuperviseurs> = None;
     let mut plateformes: Option<Vec<moteur::metiers::Plateforme>> = None;
-    for (id, pillard, planete, texte, flotte, cible, nom_cible, mienne, compte, ici, depart) in
-        lignes
+    for LigneProie {
+        id,
+        nom: pillard,
+        planete,
+        etat: texte,
+        flotte,
+        cible,
+        nom_cible,
+        mienne,
+        compte_id: compte,
+        ici,
+        depart,
+        structure,
+        ..
+    } in lignes
     {
         let Ok(base) = lire_etat(&texte) else {
             continue;
         };
         let n = usize::try_from(flotte).unwrap_or(usize::MAX);
-        let Some((raid, ville, vehicules)) = raid_en_route(&base, n, cible, depart) else {
+        let Some((raid, ville, vehicules)) = raid_en_route(&base, n, &cible, depart) else {
             continue;
         };
         let d = donnees_de(&ici);
@@ -1428,7 +1665,7 @@ pub(crate) async fn menaces_de(etat: &Etat, compte_id: Uuid) -> Resultat<Vec<Men
             / 100.0;
         let poursuivants: Vec<i32> = sqlx::query_scalar(
             "select i.flotte from interceptions i join bases b on b.id = i.intercepteur \
-             where i.raid = $1 and not i.resolu and b.compte_id = $2 order by i.flotte",
+             where coalesce(i.raid, -i.sabotage) = $1 and not i.resolu and b.compte_id = $2 order by i.flotte",
         )
         .bind(id)
         .bind(compte_id)
@@ -1482,6 +1719,7 @@ pub(crate) async fn menaces_de(etat: &Etat, compte_id: Uuid) -> Resultat<Vec<Men
             planete,
             cible: nom_cible,
             mienne,
+            structure,
             depuis,
             point: raid.point,
             detour: raid.detour.clone(),
@@ -1504,13 +1742,14 @@ pub(crate) async fn menaces_de(etat: &Etat, compte_id: Uuid) -> Resultat<Vec<Men
 }
 
 /// Un raid en route, vu d'une embuscade (D691).
-struct Proie<'a> {
-    raid: i64,
-    pillard: &'a str,
-    planete: &'a str,
-    cible: &'a str,
-    depuis: moteur::donnees::Point,
-    route: &'a moteur::raids::RaidEnRoute,
+pub(crate) struct Proie<'a> {
+    /// Le raid ; négatif, une attaque sur une structure de l'État (D1827).
+    pub raid: i64,
+    pub pillard: &'a str,
+    pub planete: &'a str,
+    pub cible: &'a str,
+    pub depuis: moteur::donnees::Point,
+    pub route: &'a moteur::raids::RaidEnRoute,
 }
 
 /// La flotte `fl` de la base `guetteur` est-elle en embuscade sur la route de ce raid ? Si oui, elle
@@ -1559,16 +1798,28 @@ async fn tendre(
         .bind(fl)
         .execute(&mut *connexion)
         .await?;
-    sqlx::query(
-        "insert into interceptions (raid, intercepteur, flotte, rencontre) values ($1, $2, $3, $4)",
-    )
-    .bind(proie.raid)
-    .bind(guetteur)
-    .bind(fl)
-    .bind(rencontre)
-    .execute(&mut *connexion)
-    .await?;
+    inscrire_interception(connexion, proie.raid, (guetteur, fl), rencontre).await?;
     Ok(true)
+}
+
+/// Une interception de plus, contre un raid ou (clé négative, D1827) une attaque sur une structure de l'État.
+async fn inscrire_interception(
+    connexion: &mut sqlx::PgConnection,
+    cle: i64,
+    (intercepteur, flotte): (Uuid, i32),
+    rencontre: i64,
+) -> Resultat<()> {
+    sqlx::query(
+        "insert into interceptions (raid, sabotage, intercepteur, flotte, rencontre) values ($1, $2, $3, $4, $5)",
+    )
+    .bind((cle >= 0).then_some(cle))
+    .bind((cle < 0).then_some(-cle))
+    .bind(intercepteur)
+    .bind(flotte)
+    .bind(rencontre)
+    .execute(connexion)
+    .await?;
+    Ok(())
 }
 
 /// Envoyer une flotte armée en embuscade sur un point de sa planète (D691).
@@ -1625,9 +1876,9 @@ pub async fn embusquer(
         .execute(&mut *transaction)
         .await?;
     // Un pillard déjà en route vers la planète passe peut-être par là.
-    type Ligne = (i64, String, String, String, i32, Uuid, String, i64);
-    let raids: Vec<Ligne> = sqlx::query_as(
-        "select r.id, a.nom, a.planete, a.etat::text, r.flotte, r.cible, c.nom, r.depart \
+    let mut raids: Vec<LigneProie> = sqlx::query_as(
+        "select r.id, a.nom, a.planete, a.etat::text, r.flotte, r.cible::text, c.nom as nom_cible, false as mienne, \
+         a.compte_id, c.planete as ici, r.depart, null::text as structure, r.arrivee \
          from raids r join bases a on a.id = r.attaquant join bases c on c.id = r.cible \
          where not r.resolu and r.arrivee > $2 and c.planete = $1 and a.id <> $3 order by r.arrivee",
     )
@@ -1636,13 +1887,26 @@ pub async fn embusquer(
     .bind(moi.0)
     .fetch_all(&mut *transaction)
     .await?;
+    raids.extend(crate::attaques::en_route(&mut transaction, &moi.3).await?);
+    raids.sort_by_key(|l| l.arrivee);
     let mut guette = None;
-    for (id, pillard, planete, texte, flotte, cible, nom_cible, depart) in raids {
+    for LigneProie {
+        id,
+        nom: pillard,
+        planete,
+        etat: texte,
+        flotte,
+        cible,
+        nom_cible,
+        depart,
+        ..
+    } in raids
+    {
         let Ok(base_p) = lire_etat(&texte) else {
             continue;
         };
         let n = usize::try_from(flotte).unwrap_or(usize::MAX);
-        let Some((raid, ville, _)) = raid_en_route(&base_p, n, cible, depart) else {
+        let Some((raid, ville, _)) = raid_en_route(&base_p, n, &cible, depart) else {
             continue;
         };
         let depuis = base
@@ -1693,15 +1957,33 @@ pub async fn intercepter(
     }
     resoudre(&etat, connecte.compte_id).await;
     let mut transaction = etat.base.begin().await?;
-    let raid: Option<(i32, Uuid, Uuid, i64, i64, bool)> = sqlx::query_as(
-        "select flotte, attaquant, cible, depart, arrivee, resolu from raids where id = $1 for update",
-    )
-    .bind(demande.raid)
-    .fetch_optional(&mut *transaction)
-    .await?;
-    let Some((flotte_pillard, attaquant, cible, depart, arrivee, false)) = raid else {
-        return Err(ErreurApi::Regle("interception_trop_tard".into()));
+    let trop_tard = || ErreurApi::Regle("interception_trop_tard".into());
+    // D1827 : une clé négative, une attaque sur une structure de l'État.
+    let proie = if demande.raid < 0 {
+        crate::attaques::a_intercepter(&mut transaction, -demande.raid).await?
+    } else {
+        sqlx::query_as(
+            "select r.flotte, r.attaquant, r.cible::text, c.nom, c.planete, r.depart, r.arrivee \
+             from raids r join bases c on c.id = r.cible where r.id = $1 and not r.resolu for update of r",
+        )
+        .bind(demande.raid)
+        .fetch_optional(&mut *transaction)
+        .await?
     };
+    // D1832 : une attaque qui n'existe pas et une attaque que personne n'a repérée donnent la même réponse : essayer des
+    // numéros n'apprend rien.
+    let cache = || ErreurApi::Regle("pillard_cache".into());
+    let Some(proie) = proie else {
+        let finie: bool = sqlx::query_scalar(
+            "select exists (select 1 from raids where id = $1 and resolu) \
+             or exists (select 1 from sabotages where id = -$1 and resolu)",
+        )
+        .bind(demande.raid)
+        .fetch_one(&mut *transaction)
+        .await?;
+        return Err(if finie { trop_tard() } else { cache() });
+    };
+    let (flotte_pillard, attaquant, cible, nom_cible, ici, depart, arrivee): AIntercepter = proie;
     let moi: LigneBase = sqlx::query_as(
         "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
          from bases where compte_id = $1 for update",
@@ -1710,19 +1992,17 @@ pub async fn intercepter(
     .fetch_optional(&mut *transaction)
     .await?
     .ok_or(ErreurApi::Introuvable)?;
-    type Autre = (String, String, String);
-    let pillard: Autre = sqlx::query_as("select nom, planete, etat::text from bases where id = $1")
-        .bind(attaquant)
-        .fetch_one(&mut *transaction)
-        .await?;
-    let cible_ligne: Autre =
+    let pillard: (String, String, String) =
         sqlx::query_as("select nom, planete, etat::text from bases where id = $1")
-            .bind(cible)
+            .bind(attaquant)
             .fetch_one(&mut *transaction)
             .await?;
     // Seuls les colons de la planète raidée interceptent le pillard.
-    if moi.0 == attaquant || cible_ligne.1 != moi.3 {
+    if moi.0 == attaquant {
         return Err(ErreurApi::Invalide("raid"));
+    }
+    if ici != moi.3 {
+        return Err(cache());
     }
     let horloge = Horloge {
         decalage_s: moi.5,
@@ -1731,21 +2011,20 @@ pub async fn intercepter(
     };
     let instant = horloge.heure(maintenant_ms());
     if instant >= arrivee {
-        return Err(ErreurApi::Regle("interception_trop_tard".into()));
+        return Err(trop_tard());
     }
     let mut base = lire_etat(&moi.4)?;
     moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
     let base_pillard = lire_etat(&pillard.2)?;
     let n = usize::try_from(flotte_pillard).unwrap_or(usize::MAX);
-    let Some((raid, ville, _)) = raid_en_route(&base_pillard, n, cible, depart) else {
-        return Err(ErreurApi::Regle("interception_trop_tard".into()));
-    };
+    let (raid, ville, _) = raid_en_route(&base_pillard, n, &cible, depart).ok_or_else(trop_tard)?;
     let d = base.donnees();
     let depuis = d.carte.villes.get(&ville).copied().unwrap_or(raid.point);
     // D326 : un pillard caché (pas repéré, ou derrière le relief) ne peut pas être intercepté ; celui qu'une de
     // mes flottes poursuit déjà reste suivi.
     let deja: bool = sqlx::query_scalar(
-        "select exists (select 1 from interceptions where raid = $1 and intercepteur = $2 and not resolu)",
+        "select exists (select 1 from interceptions where coalesce(raid, -sabotage) = $1 and intercepteur = $2 \
+         and not resolu)",
     )
     .bind(demande.raid)
     .bind(moi.0)
@@ -1756,9 +2035,12 @@ pub async fn intercepter(
         let vole = base_pillard.flottes.get(n).is_some_and(|f| f.vole(d));
         let forcee = etat.config.reperage_pct;
         let radar = crate::superviseurs::regles_radar(&mut transaction, &moi.3).await?;
-        // D851 : vu par une de mes flottes, il s'intercepte aussi.
+        // D851 : vu par une de mes flottes, il s'intercepte aussi ; D1827 : ou par une plateforme de surveillance (D1812),
+        // que la carte montrait déjà.
+        let plateformes = crate::metiers::plateformes(&mut transaction, &moi.3).await?;
         let vu = moteur::raids::vu_par_mes_flottes(d, &base, depuis, &raid, instant).is_some()
-            || moteur::raids::vu_par_ma_colonie(d, &base, depuis, &raid, instant);
+            || moteur::raids::vu_par_ma_colonie(d, &base, depuis, &raid, instant)
+            || moteur::raids::vu_par_plateforme(d, &plateformes, depuis, &raid, instant);
         if !vu
             && !sur_le_sonar(
                 forcee,
@@ -1772,18 +2054,18 @@ pub async fn intercepter(
                 &etats,
             )
         {
-            return Err(ErreurApi::Regle("pillard_cache".into()));
+            return Err(cache());
         }
     }
     let (trajet, point, rencontre) =
         moteur::interceptions::rencontre(d, &base, demande.flotte, depuis, &raid, instant)
             .map_err(regle)?
-            .ok_or_else(|| ErreurApi::Regle("interception_trop_tard".into()))?;
+            .ok_or_else(trop_tard)?;
     let poursuite = moteur::interceptions::Poursuite {
         raid: demande.raid,
         pillard: pillard.0.clone(),
         planete: pillard.1.clone(),
-        cible: cible_ligne.0.clone(),
+        cible: nom_cible,
         point,
         rencontre,
         embuscade: false,
@@ -1798,15 +2080,7 @@ pub async fn intercepter(
     .bind(flotte)
     .execute(&mut *transaction)
     .await?;
-    sqlx::query(
-        "insert into interceptions (raid, intercepteur, flotte, rencontre) values ($1, $2, $3, $4)",
-    )
-    .bind(demande.raid)
-    .bind(moi.0)
-    .bind(flotte)
-    .bind(rencontre)
-    .execute(&mut *transaction)
-    .await?;
+    inscrire_interception(&mut transaction, demande.raid, (moi.0, flotte), rencontre).await?;
     enregistrer(&mut transaction, moi.0, &base).await?;
     transaction.commit().await?;
     alerte_radar(&etat, demande.raid).await;

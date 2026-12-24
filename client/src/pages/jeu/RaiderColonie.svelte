@@ -1,12 +1,13 @@
 <script lang="ts">
   // D1802 à D1804 : raider une colonie d'une autre planète, dans sa fiche. Tout colon y envoie une flotte tout droit ; un
   // Raider choisit aussi la route discrète, qui contourne les Superviseurs, et tire une salve de son Lance-missiles sur le
-  // bouclier ou sur les flottes en renfort que sa flotte voit de là-bas ; D1816 : de la génération qu'il choisit.
+  // bouclier ou sur les flottes en renfort que sa flotte voit de là-bas ; D1816 : de la génération qu'il choisit. D1830 : il
+  // peut d'abord y envoyer un éclaireur : ce qu'il a vu reste une journée sur la fiche.
   import { untrack } from 'svelte';
   import { api } from '../../lib/api';
-  import { demander, jeu } from '../../lib/base.svelte';
+  import { demander, jeu, nomObjet } from '../../lib/base.svelte';
   import { nomFlotte } from '../../lib/flottes';
-  import { nombre, rebours, remplir } from '../../lib/format';
+  import { de, duree, nombre, rebours, remplir } from '../../lib/format';
   import { gen } from '../../lib/missiles';
   import { ouvrirSalve, seRejoue, tirerEtMontrer } from '../../lib/salves';
   import textes from '../../textes/fr.json';
@@ -46,6 +47,15 @@
   });
   const partir = (flotte: number, discrete: boolean) =>
     void demander(() => api.raid({ flotte, base: colonie.nom, discrete }), remplir(t.parti, { nom: nomFlotte(vue, flotte), cible: colonie.nom }));
+  /** D1830 : l'éclaireur prend toujours la route discrète. */
+  const observer = (flotte: number) =>
+    void demander(() => api.raid({ flotte, base: colonie.nom, discrete: true, eclaireur: true }), remplir(t.eclaireur.parti, { nom: nomFlotte(vue, flotte), cible: colonie.nom }));
+  const vu = $derived(vue.etat.reconnaissances?.find((r) => r.nom === colonie.nom && vue.maintenant - r.instant < jeu.catalogue!.metiers.raider.eclaireur.garde_s) ?? null);
+  const exotique = $derived(jeu.catalogue!.metropole.planete.find((p) => p.id === vu?.planete)?.exotique ?? '');
+  /** Un stock vu de loin : le chiffre rond du moteur, sans fausse décimale. */
+  const gros = (kg: number) => (kg >= 1000 ? `${nombre(kg / 1000)} t` : `${nombre(kg)} kg`);
+  const familles: Record<string, string> = textes.jeu.armes.familles;
+  const tourelles = $derived(vu?.tourelles.map(([type, n]) => `${n} ${familles[type] ?? type}`).join(' · ') ?? '');
   const detail = (r: RouteRaid, s: number) => remplir(r.superviseurs > 0 ? t.route_vue : t.route_libre, { temps: rebours(s), pct: nombre(r.chance_pct) });
 
   // La salve (D1804).
@@ -84,6 +94,20 @@
     </p>
   {/if}
 {/if}
+{#if vu}
+  <section class="vu">
+    <h4>{remplir(t.eclaireur.vu, { temps: duree(Math.max(60, vue.maintenant - vu.instant)) })}</h4>
+    <dl>
+      <div><dt>{t.eclaireur.etat}</dt><dd>{nombre(vu.etat_pct)} %</dd></div>
+      <!-- Une flotte en escale voit le bouclier en direct, plus haut. -->
+      {#if !d}<div><dt>{t.eclaireur.bouclier}</dt><dd>{vu.bouclier ? remplir(t.eclaireur.pv, { pv: nombre(vu.bouclier[0]) }) : t.eclaireur.aucun}</dd></div>{/if}
+      <div><dt>{t.eclaireur.vehicules}</dt><dd>{vu.vehicules || t.eclaireur.aucun}</dd></div>
+      <div><dt>{t.eclaireur.gardes}</dt><dd>{vu.gardes || t.eclaireur.aucun}</dd></div>
+      <div class:large={!d}><dt>{t.eclaireur.tourelles}</dt><dd>{tourelles || t.eclaireur.aucune}</dd></div>
+      <div class="large butin"><dt>{t.eclaireur.minerai}</dt><dd>{vu.minerai_kg > 0 ? remplir(t.eclaireur.environ, { kg: gros(vu.minerai_kg) }) : t.eclaireur.aucun}{#if vu.exotique_kg > 0}<small>{remplir(t.eclaireur.dont, { kg: gros(vu.exotique_kg), objet: de(nomObjet(exotique)) })}</small>{/if}</dd></div>
+    </dl>
+  </section>
+{/if}
 {#each flottes as f (f)}
   {@const r = routes[f]}
   {#if r}
@@ -92,6 +116,7 @@
       <div class="choix">
         <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => partir(f, false)}>{t.route_directe}<small>{detail(r.directe, r.directe_s)}</small></button>
         <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => partir(f, true)}>{t.route_discrete}<small>{detail(r.discrete, r.discrete_s)}</small></button>
+        <button class="btn eclaireur" disabled={jeu.occupe} onclick={() => observer(f)}>{vu ? t.eclaireur.encore : t.eclaireur.bouton}<small>{detail(r.discrete, r.discrete_s)}</small></button>
       </div>
     </div>
   {:else}
@@ -141,6 +166,50 @@
     padding: 6px 8px;
     line-height: 1.2;
     white-space: normal;
+  }
+  .choix .eclaireur {
+    grid-column: 1 / -1;
+  }
+  .vu {
+    padding: 10px 12px;
+    border: 1px solid rgba(67, 209, 255, 0.35);
+    background: rgba(10, 26, 46, 0.7);
+  }
+  .vu h4 {
+    margin: 0 0 6px;
+    font: 600 13px var(--corps);
+    color: #43d1ff;
+  }
+  .vu dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 16px;
+    margin: 0;
+  }
+  .vu div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .vu .large {
+    grid-column: 1 / -1;
+  }
+  .vu dt {
+    color: #9fb6cf;
+  }
+  .vu dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+    color: #e8f3ff;
+  }
+  .butin dd {
+    color: #ffcf5a;
+  }
+  .butin small {
+    display: block;
   }
   small {
     font: 400 12px var(--mono, monospace);

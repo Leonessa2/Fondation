@@ -100,7 +100,7 @@
   const service = $derived(enService(vue, numero));
   const sup = $derived(fiche ? superviseurProche(fiche.point as [number, number]) : null);
   // D864, D1155 : la route des trains d'État de la Capitale, sans panne : « la Capitale, le Superviseur 2, le Superviseur 4… ».
-  const chaine = $derived(fiche ? routeLot('capitale', fiche.point as [number, number]).map(nomStructure).join(', ') : '');
+  const chaine = $derived(fiche ? routeLot('capitale', fiche.point as [number, number]).map((id) => nomStructure(id, jeu.planete)).join(', ') : '');
   const puise = $derived(puiseH(b, numero));
   const fourni = $derived(fourniH(b, numero));
   const bilan = $derived(bilanH(b, numero));

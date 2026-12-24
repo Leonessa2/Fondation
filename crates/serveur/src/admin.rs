@@ -335,6 +335,7 @@ pub async fn commander(
                     origine,
                     superviseur: sabotage.then_some(0),
                     cible: (!sabotage).then_some(connecte.pseudo.as_str()),
+                    defenseur: None,
                     dans_s: 0.0,
                 },
             )

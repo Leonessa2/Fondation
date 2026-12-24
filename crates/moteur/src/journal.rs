@@ -468,6 +468,20 @@ pub enum Evenement {
         #[ts(type = "number")]
         soin: i64,
     },
+    /// D1830 : l'éclaireur `flotte` a observé cette colonie d'une autre planète ; il rentre.
+    Reconnaissance {
+        flotte: usize,
+        base: String,
+        planete: String,
+    },
+    /// D1830 : la colonie a vu un éclaireur de cette base l'observer.
+    Observee { par: String },
+    /// D1829 : le colon a maintenant tant d'étoiles à l'opération de la semaine ; les nouvelles sont payées.
+    EtoileOperation {
+        etoiles: usize,
+        #[ts(type = "number")]
+        tx: i64,
+    },
     /// D1814 : cette flotte du Logistic a dépanné celle de `base`.
     DepannageMene {
         flotte: usize,
@@ -545,6 +559,10 @@ pub enum Evenement {
         #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
         #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
         repris: BTreeMap<String, f64>,
+        /// D1831 : le pillard rentrait déjà, chargé.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[ts(as = "Option<bool>", optional)]
+        charge: bool,
     },
     /// En route vers sa cible, la flotte s'est fait intercepter par un colon d'ici (D688).
     Interceptee {
@@ -552,6 +570,10 @@ pub enum Evenement {
         intercepteur: String,
         cible: String,
         flotte_detruite: bool,
+        /// D1831 : le pillard rentrait déjà, chargé.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[ts(as = "Option<bool>", optional)]
+        charge: bool,
     },
     /// La flotte a saboté un Superviseur d'une autre planète (D817), laissé à `etat_pct` % ; son globe a
     /// riposté, `riposte_pct` points d'état de moins par véhicule (D822) : elle rentre à son escale.
@@ -608,6 +630,10 @@ pub enum Evenement {
         intercepteur: String,
         pillard: String,
         pillard_detruit: bool,
+        /// D1831 : le pillard rentrait déjà, chargé.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[ts(as = "Option<bool>", optional)]
+        charge: bool,
     },
     /// L'issue de la poursuite : semée, ou rattrapée (saisie, amende).
     Poursuite {

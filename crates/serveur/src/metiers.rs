@@ -1,7 +1,7 @@
 //! D1800 (Preda, 23/12) : les métiers des ligues, côté serveur : la route discrète d'un raid (D1803), la frappe du
 //! Lance-missiles sur une colonie d'une autre planète (D1804), le pillage des mines (D1805).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
 use axum::extract::State;
@@ -363,6 +363,7 @@ pub(crate) async fn plateformes(
 
 /// D1813 : la Capitale paie les flottes du Support qui se sont battues avec le bastion `nom`. `issue` : les points qu'il a perdus et
 /// les bêtes encore debout ; le même combat est rejoué sans elles (`bastion` : avant le combat) pour savoir ce qu'elles valaient.
+/// Rend, dans l'ordre de `postes`, les points épargnés, les bêtes de plus tombées et les TX (rien pour une autre ligue).
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub(crate) fn payer_soutiens(
     d: &moteur::donnees::Donnees,
@@ -377,7 +378,8 @@ pub(crate) fn payer_soutiens(
     ),
     (issue, blessures): ((f64, usize), &[Vec<(usize, f64)>]),
     (nom, instant): (&str, i64),
-) {
+) -> Vec<(f64, f64, i64)> {
+    let mut valu = vec![(0.0, 0.0, 0); postes.len()];
     let support =
         |moi: &EtatBase, autres: &crate::soutiens::Autres, p: &crate::soutiens::Poste| match p
             .base
@@ -398,7 +400,7 @@ pub(crate) fn payer_soutiens(
         .map(|(p, _)| p.copie.vaisseaux.len())
         .sum();
     if vehicules == 0 {
-        return;
+        return valu;
     }
     let mut sans = cible.clone();
     sans.soutiens = postes
@@ -430,20 +432,23 @@ pub(crate) fn payer_soutiens(
             Some(Err(_)) => None,
         };
         if let Some(base) = base {
-            moteur::metiers::payer_soutien(d, base, nom, (apport, perdus(rang, p)), instant);
+            let tx =
+                moteur::metiers::payer_soutien(d, base, nom, (apport, perdus(rang, p)), instant);
+            valu[rang] = (apport.0, apport.1, tx);
         }
     }
+    valu
 }
 
 /// D1805 : après l'attaque d'une mine de l'État ennemi (laissée à `pct` %), le Raider emporte de son exotique ; la mine
-/// perd la roche qui le contenait.
+/// perd la roche qui le contenait. Rend ce qu'il emporte.
 pub(crate) async fn piller_mine(
     connexion: &mut sqlx::PgConnection,
     (base_id, base, numero): (Uuid, &mut EtatBase, usize),
     (planete, infra): (&str, &str),
     pct: f64,
     (instant, arrivee_le): (i64, i64),
-) -> Resultat<()> {
+) -> Resultat<BTreeMap<String, f64>> {
     let ici = donnees_de(planete);
     let Some(roche) = ici
         .capitale
@@ -453,11 +458,11 @@ pub(crate) async fn piller_mine(
         .and_then(|m| m.article.first())
         .map(|a| a.objet.clone())
     else {
-        return Ok(());
+        return Ok(BTreeMap::new());
     };
     let part = moteur::metiers::part_exotique(ici, &roche);
     if part <= 0.0 {
-        return Ok(());
+        return Ok(BTreeMap::new());
     }
     let avant = crate::infrastructures::etats(&mut *connexion, planete, arrivee_le - 1)
         .await?
@@ -467,7 +472,7 @@ pub(crate) async fn piller_mine(
     let manques = crate::bases::manques_mines(&mut *connexion, planete).await?;
     let stock = moteur::infrastructures::disponible(ici, &manques, infra, &roche, arrivee_le);
     let d = base.donnees();
-    let Some((_, kg)) = moteur::metiers::piller_mine(
+    let Some((objet, kg)) = moteur::metiers::piller_mine(
         d,
         ici,
         base,
@@ -477,13 +482,22 @@ pub(crate) async fn piller_mine(
         stock * part,
         instant,
     ) else {
-        return Ok(());
+        return Ok(BTreeMap::new());
     };
     let perdu = moteur::infrastructures::AchatMine {
         cle: moteur::infrastructures::cle(infra, &roche),
         kg: kg / part,
         tx: 0,
     };
-    crate::bases::ajouter_achats_mines(&mut *connexion, ici, planete, &[perdu], base_id, arrivee_le)
-        .await
+    crate::bases::ajouter_achats_mines(
+        &mut *connexion,
+        ici,
+        planete,
+        &[perdu],
+        base_id,
+        arrivee_le,
+    )
+    .await?;
+    let emporte = kg / d.poids_kg(&objet).max(1e-9);
+    Ok([(objet, emporte)].into())
 }

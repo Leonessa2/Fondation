@@ -29,7 +29,7 @@ export const INSTITUTIONS: Institution[] = [
   { id: 'preums', section: 'consultatif', image: hPreums, vers: '/capitale/preums' },
   { id: 'classements', section: 'consultatif', image: BANNIERES.spatioport, vers: '/capitale/classements' },
   { id: 'avis', section: 'consultatif', image: hAvis, vers: '/capitale/avis' },
-  { id: 'effort', section: 'consultatif', image: sEffort, vers: '/capitale/epreuves' },
+  { id: 'effort', section: 'consultatif', image: sEffort, vers: '/capitale/operation' },
   // Politique.
   { id: 'parlement', section: 'politique', image: IMAGES.capitale, vers: '/capitale/parlement' },
   { id: 'decrets', section: 'politique', image: BANNIERES.commandement, vers: '/capitale/decrets' },

@@ -39,7 +39,7 @@
     return m && m.quoi.type === 'structure_frappee' && m.instant === vue.etat.frappe_le ? m.quoi : null;
   });
   const tirer = (generation: number) =>
-    void tirerEtMontrer(() => demander(async () => (await api.frapperStructure({ planete, structure, generation })).base, remplir(t.salve_partie, { cible: nomStructure(structure) })));
+    void tirerEtMontrer(() => demander(async () => (await api.frapperStructure({ planete, structure, generation })).base, remplir(t.salve_partie, { cible: nomStructure(structure, planete) })));
 </script>
 
 {#if debout}

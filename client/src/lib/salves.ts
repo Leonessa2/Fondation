@@ -22,7 +22,7 @@ export function texteSalve(q: Salve): string {
   const tj = textes.jeu.journal;
   const i = q.issue;
   const comptes = { n: i.tires, gen: i.generation > 0 ? ` ${gen(i.generation)}` : '', i: i.interceptes, pv: nombre(i.bouclier_pv) };
-  if (q.type === 'structure_frappee') return remplir(tj.frappe_structure, { ...comptes, cible: nomStructure(q.structure), pct: nombre(i.structure_pct, 1), etat: nombre(i.etat_pct) });
+  if (q.type === 'structure_frappee') return remplir(tj.frappe_structure, { ...comptes, cible: nomStructure(q.structure, q.planete), pct: nombre(i.structure_pct, 1), etat: nombre(i.etat_pct) });
   const bouclier = q.sur === 'bouclier';
   if (q.type === 'frappe_menee') return remplir(bouclier ? tj.frappe_bouclier : tj.frappe_renforts, { ...comptes, cible: q.base, pct: nombre(i.renforts_pct) });
   const phrase = q.renfort ? (bouclier ? tj.frappe_chez_allie : tj.frappe_flotte) : bouclier ? tj.frappe_subie_bouclier : tj.frappe_subie_renforts;
@@ -52,7 +52,7 @@ export function donneesSalve(vue: VueBase, q: Salve) {
     const contre = arrete || malgre-- > 0;
     return { de: -1, vers: vehicules > 0 ? 1 + (k % vehicules) : 0, touche: !arrete, degats: arrete ? 0 : part(perte / passes), missile: true as const, ...(contre ? { contre: 0 } : {}) };
   });
-  const cible = structure ? titreStructure(structure) : q.type === 'structure_frappee' ? '' : q.base;
+  const cible = structure ? titreStructure(structure, i.planete) : q.type === 'structure_frappee' ? '' : q.base;
   const attaquant = q.type === 'frappe_subie' ? q.attaquant : jeu.nom;
   const arretee = i.interceptes >= i.tires;
   return {

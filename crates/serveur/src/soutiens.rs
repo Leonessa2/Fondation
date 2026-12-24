@@ -40,6 +40,8 @@ pub async fn soutenir(
     if !etat.limites.autoriser(&cle, 30, Duration::from_secs(60)) {
         return Err(ErreurApi::TropDeDemandes);
     }
+    // D1832 : une attaque déjà arrivée se joue d'abord, avec les flottes qui y étaient.
+    crate::raids::resoudre(&etat, connecte.compte_id).await;
     let mut transaction = etat.base.begin().await?;
     let (id, nom, planete, texte, decalage_s, vitesse, vitesse_depuis): (
         Uuid,
@@ -112,6 +114,8 @@ pub async fn desinfecter(
     if !etat.limites.autoriser(&cle, 20, Duration::from_secs(60)) {
         return Err(ErreurApi::TropDeDemandes);
     }
+    // D1832 : une attaque déjà arrivée se joue d'abord, avec les flottes qui y étaient.
+    crate::raids::resoudre(&etat, connecte.compte_id).await;
     let mut transaction = etat.base.begin().await?;
     let (id, nom, planete, texte, decalage_s, vitesse, vitesse_depuis): (
         Uuid,
@@ -359,11 +363,16 @@ pub(crate) async fn rassembler(
             .as_ref()
             .is_some_and(|c| c.structure && c.base == structure);
         if !la {
-            sqlx::query("delete from soutiens where couvreur = $1 and flotte = $2")
-                .bind(couvreur)
-                .bind(fl)
-                .execute(&mut *connexion)
-                .await?;
+            // D1832 : seulement cette ligne-ci : la flotte vient peut-être de partir en soutenir une autre.
+            sqlx::query(
+                "delete from soutiens where couvreur = $1 and flotte = $2 and planete = $3 and structure = $4",
+            )
+            .bind(couvreur)
+            .bind(fl)
+            .bind(planete)
+            .bind(structure)
+            .execute(&mut *connexion)
+            .await?;
             continue;
         }
         if moteur::couvertures::en_soutien(base.donnees(), flotte, structure) {
@@ -419,6 +428,29 @@ pub(crate) fn blesser(
         if let Some(base) = base {
             let d = base.donnees();
             moteur::couvertures::blesser(d, base, p.flotte, santes, quoi, instant);
+        }
+    }
+}
+
+/// D1833 : chaque flotte qui a défendu un bastion contre une horde garde le combat, pour le revoir. `valu` : ce qu'elle a
+/// épargné au bastion, les bêtes de plus tombées et sa paie, dans l'ordre de `postes`.
+pub(crate) fn garder(
+    moi: &mut EtatBase,
+    autres: &mut Autres,
+    postes: &[Poste],
+    (combat, horde): (&moteur::combat::Combat, &moteur::combat::HordeGardee),
+    valu: &[(f64, f64, i64)],
+) {
+    let copies: Vec<Flotte> = postes.iter().map(|p| p.copie.clone()).collect();
+    let rangs = moteur::combat::rangs_soutiens(moi.donnees(), combat, &copies);
+    for ((p, rangs), valu) in postes.iter().zip(rangs).zip(valu) {
+        let base = match p.base.as_deref().map(Uuid::parse_str) {
+            None => Some(&mut *moi),
+            Some(Ok(id)) => autres.get_mut(&id),
+            Some(Err(_)) => None,
+        };
+        if let Some(base) = base.filter(|_| !rangs.is_empty()) {
+            moteur::combat::garder_garde(base, p.flotte, (combat, horde), rangs, *valu);
         }
     }
 }

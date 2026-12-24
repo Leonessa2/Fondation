@@ -89,6 +89,9 @@ export const jeu = new EtatJeu();
 let moteur: Moteur | null = null;
 // D1112 : la planète du colon, pour les chiffres que le moteur calcule (résumés de combat).
 let planeteJeu = 'teide';
+/** Les règles et la carte d'une planète, la sienne ou une autre ; rien tant que le moteur n'est pas chargé. */
+export const catalogueDe = (planete: string) => moteur?.catalogueDe(planete) ?? null;
+
 let etatJson = '';
 /**
  * Repère de l'horloge : l'heure du jeu donnée par le serveur, et l'heure de cet appareil au même

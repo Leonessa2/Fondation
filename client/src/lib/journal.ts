@@ -7,7 +7,7 @@ import type { Message } from '../types/Message';
 import type { VueBase } from '../types/VueBase';
 import { aide, nomBut } from './carnet.svelte';
 import { contenuCargo, jeu, nomObjet, quantiteCourte } from './base.svelte';
-import { CHEMIN_DOSSIER, cheminBastion, cheminBatiment, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
+import { CHEMIN_DOSSIER, cheminBastion, cheminBatiment, cheminFlotte, cheminRapport, cheminSurface, cheminVue } from './ecrans';
 import { direBesoins } from './depannages.svelte';
 import { nomBastion } from './front';
 import { coordonnees, type Point } from './carte';
@@ -15,7 +15,7 @@ import { nomFlotte } from './flottes';
 import { nomMonnaie } from './monnaie.svelte';
 import { de, duree, dureeJeuReel, nombre, poids, remplir } from './format';
 import { texteSalve, type Salve } from './salves';
-import { nomStructure, titreStructure, nomVille } from './villes';
+import { nomCible, nomStructure, titreStructure, nomVille } from './villes';
 
 const t = textes.jeu.radio;
 const tj = textes.jeu.journal;
@@ -158,7 +158,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
         q.repoussee ? 'ok' : 'alerte',
         remplir(q.repoussee ? tj.nid_repousse : tj.nid_passe, {
           etape: (textes.jeu.missions as Record<string, { titre: string }>)[q.mission ?? 'toxine_rappel'].titre,
-          bastion: q.bastion === undefined ? '' : remplir(tj.nid_souffle, { bastion: titreStructure(`bastion:${q.bastion}`) }),
+          bastion: q.bastion === undefined ? '' : remplir(tj.nid_souffle, { bastion: titreStructure(`bastion:${q.bastion}`, jeu.planete) }),
         }),
         rapport,
       );
@@ -234,7 +234,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'desinfection': {
       // D1127 : une flotte s'est battue contre la horde en soutien sur une structure d'État infestée.
       const ts = textes.jeu.soutien;
-      const cible = nomStructure(q.structure);
+      const cible = nomStructure(q.structure, jeu.planete);
       // D1181 : une part de l'infection enlevée, sans venir à bout de la horde.
       const texte = !q.manque ? ts.radio_desinfection : q.enleve_pct > 0.05 ? ts.radio_desinfection_part : ts.radio_desinfection_manque;
       return ligne(
@@ -249,7 +249,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(
         textes.jeu.parlement.tresor,
         'ok',
-        remplir(ts.radio_prime_desinfection, { cible: nomStructure(q.structure), part: nombre(q.part_pct), tx: nombre(q.tx) }),
+        remplir(ts.radio_prime_desinfection, { cible: nomStructure(q.structure, jeu.planete), part: nombre(q.part_pct), tx: nombre(q.tx) }),
       );
     }
     case 'civisme_plaques':
@@ -294,10 +294,10 @@ export function lire(vue: VueBase, m: Message): Ligne {
       );
     case 'rations_garnison':
       // D1460 : des rations laissées à une garnison de l'État.
-      return ligne(tj.saison, 'ok', remplir(textes.jeu.vivres.radio, { n: nombre(q.rations), lieu: nomStructure(q.structure), tx: nombre(q.tx) }));
+      return ligne(tj.saison, 'ok', remplir(textes.jeu.vivres.radio, { n: nombre(q.rations), lieu: nomStructure(q.structure, jeu.planete), tx: nombre(q.tx) }));
     case 'contremesures_posees':
       // D1820 : des missiles contre-mesure posés sur une structure de l'État.
-      return ligne(tj.saison, 'ok', remplir(q.tx > 0 ? textes.jeu.contremesures_etat.radio : textes.jeu.contremesures_etat.radio_sans, { n: q.nombre, lieu: nomStructure(q.structure), tx: nombre(q.tx) }));
+      return ligne(tj.saison, 'ok', remplir(q.tx > 0 ? textes.jeu.contremesures_etat.radio : textes.jeu.contremesures_etat.radio_sans, { n: q.nombre, lieu: nomStructure(q.structure, jeu.planete), tx: nombre(q.tx) }));
     case 'saison': {
       // La saison change sur Teide (D632).
       const tp = textes.jeu.planete;
@@ -508,7 +508,12 @@ export function lire(vue: VueBase, m: Message): Ligne {
       // Une flotte a coupé la route d'un pillard (D688) ; la prime touchée (D673).
       const valeurs = { nom: nomFlotte(vue, q.flotte), pillard: q.pillard };
       const texte = remplir(
-        q.flotte_detruite ? (q.pillard_detruit ? tj.interception_menee_double : tj.interception_menee_perdue) : q.pillard_detruit ? tj.interception_menee_detruit : tj.interception_menee,
+        // D1831 : il rentrait déjà, chargé.
+        q.flotte_detruite
+          ? (q.pillard_detruit ? tj.interception_menee_double : tj.interception_menee_perdue)
+          : q.charge
+          ? (q.pillard_detruit ? tj.interception_menee_charge_detruit : tj.interception_menee_charge)
+          : q.pillard_detruit ? tj.interception_menee_detruit : tj.interception_menee,
         valeurs,
       );
       return ligne(
@@ -524,7 +529,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(
         tj.source_interception,
         'alerte',
-        remplir(q.flotte_detruite ? tj.interceptee_detruite : tj.interceptee, { nom: nomFlotte(vue, q.flotte), intercepteur: q.intercepteur, cible: q.cible }),
+        remplir(q.charge ? (q.flotte_detruite ? tj.interceptee_charge_detruite : tj.interceptee_charge) : q.flotte_detruite ? tj.interceptee_detruite : tj.interceptee, { nom: nomFlotte(vue, q.flotte), intercepteur: q.intercepteur, cible: nomCible(q.cible) }),
         rapport,
       );
     case 'sabotage': {
@@ -534,7 +539,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       // D817 : la flotte a saboté un Superviseur d'une autre planète.
       // D822 : son globe riposte. D829 : une Métropole ou la Capitale.
       if (q.cible)
-        return ligne(tj.raid, 'ok', remplir(tj.sabotage_structure, { nom: nomFlotte(vue, q.flotte), cible: nomStructure(q.cible), pct: q.etat_pct, riposte: q.riposte_pct }), lien);
+        return ligne(tj.raid, 'ok', remplir(tj.sabotage_structure, { nom: nomFlotte(vue, q.flotte), cible: nomStructure(q.cible, (vue.etat.combats ?? []).find((c) => c.instant === m.instant)?.structure?.planete), pct: q.etat_pct, riposte: q.riposte_pct }), lien);
       return ligne(tj.raid, 'ok', remplir(q.riposte_pct > 0 ? tj.sabotage_riposte : tj.sabotage, { nom: nomFlotte(vue, q.flotte), n: q.superviseur + 1, pct: q.etat_pct, riposte: q.riposte_pct }), lien);
     }
     case 'frappe_menee':
@@ -548,10 +553,13 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return { ...ligne(tj.missiles, 'alerte', texteSalve(q) + (q.a_sec ? ` ${tj.contremesures_a_sec}` : ''), q.renfort ? undefined : { chemin: cheminBatiment('perimetre'), libelle: textes.jeu.batiments.perimetre.nom }), salve: q };
     case 'prime_defense':
       // D1810 : la ligue Support paie ce que la flotte en renfort a ôté au pillard.
-      return ligne(tj.source_interception, 'ok', remplir(q.soin > 0 ? tj.prime_defense_soin : tj.prime_defense, { base: q.base, pillard: q.pillard, pct: nombre(q.points), tx: nombre(q.tx), soin: nombre(q.soin) }), rapport);
+      return ligne(tj.source_interception, 'ok', remplir(q.soin > 0 ? tj.prime_defense_soin : tj.prime_defense, { base: nomCible(q.base, jeu.planete), pillard: q.pillard, pct: nombre(q.points), tx: nombre(q.tx), soin: nombre(q.soin) }), rapport);
+    case 'etoile_operation':
+      // D1829 : une étoile de l'opération de la semaine.
+      return ligne(textes.jeu.operation.onglet, 'ok', remplir(q.etoiles === 1 ? tj.etoile_operation : tj.etoiles_operation, { n: q.etoiles, tx: nombre(q.tx) }), { chemin: '/capitale/operation', libelle: textes.jeu.operation.onglet });
     case 'prime_bastion':
       // D1813 : la Capitale paie le soutien d'un bastion attaqué, et ses réparations.
-      return ligne(tj.source_soutien, 'ok', remplir(q.soin > 0 ? tj.prime_bastion_soin : tj.prime_bastion, { bastion: q.bastion, tx: nombre(q.tx), soin: nombre(q.soin) }));
+      return ligne(tj.source_soutien, 'ok', remplir(q.soin > 0 ? tj.prime_bastion_soin : tj.prime_bastion, { bastion: q.bastion, tx: nombre(q.tx), soin: nombre(q.soin) }), (vue.etat.combats ?? []).some((c) => c.instant === m.instant) ? rapport : undefined);
     case 'depannage_mene':
       // D1814 : cette flotte du Logistic a dépanné celle d'un voisin.
       return ligne(tj.source_depannage, 'ok', remplir(tj.depannage_mene, { nom: nomFlotte(vue, q.flotte), base: q.base, quoi: direBesoins(q.fait), tx: nombre(q.fait.tx) }));
@@ -566,9 +574,14 @@ export function lire(vue: VueBase, m: Message): Ligne {
         chemin: cheminFlotte(q.flotte),
         libelle: tj.flotte,
       });
+    case 'reconnaissance':
+      // D1830 : l'éclaireur d'un Raider a vu la colonie.
+      return ligne(tj.raid, 'ok', remplir(tj.reconnaissance, { nom: nomFlotte(vue, q.flotte), base: q.base }), { chemin: cheminSurface(q.planete), libelle: tj.reconnaissance_lien });
+    case 'observee':
+      return ligne(tj.raid, 'alerte', remplir(tj.observee, { par: q.par }), { chemin: cheminBatiment('perimetre'), libelle: textes.jeu.batiments.perimetre.nom });
     case 'demi_tour':
       // Le pillard fait demi-tour sur la route de son raid (D693).
-      return ligne(tj.raid, 'info', remplir(tj.demi_tour, { nom: nomFlotte(vue, q.flotte), cible: q.cible, temps: duree(Math.max(0, q.retour - m.instant)) }), {
+      return ligne(tj.raid, 'info', remplir(tj.demi_tour, { nom: nomFlotte(vue, q.flotte), cible: nomCible(q.cible), temps: duree(Math.max(0, q.retour - m.instant)) }), {
         chemin: cheminFlotte(q.flotte),
         libelle: tj.flotte,
       });
@@ -684,7 +697,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
         q.flotte_detruite ? 'alerte' : 'ok',
         remplir(q.flotte_detruite ? tj.couverture_perdue : q.repousse ? tj.couverture_repousse : tj.couverture_combat, {
           nom: nomFlotte(vue, q.flotte),
-          base: q.base.startsWith('metropole:') || q.base === 'capitale' ? nomStructure(q.base) : q.base,
+          base: nomCible(q.base, jeu.planete),
           attaquant: q.attaquant,
         }),
       );
@@ -692,7 +705,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(
         tj.source_interception,
         'ok',
-        remplir(q.pillard_detruit ? tj.raid_intercepte_detruit : tj.raid_intercepte, { intercepteur: q.intercepteur, pillard: q.pillard }),
+        remplir(q.charge ? (q.pillard_detruit ? tj.raid_intercepte_charge_detruit : tj.raid_intercepte_charge) : q.pillard_detruit ? tj.raid_intercepte_detruit : tj.raid_intercepte, { intercepteur: q.intercepteur, pillard: q.pillard }),
       );
     case 'dechets_enleves':
       // Le Centre de recyclage a enlevé des déchets (D664) : la facture compte pour le contrôleur.

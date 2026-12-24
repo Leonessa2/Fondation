@@ -121,3 +121,62 @@ Entre parenthèses, les véhicules qu'on peut avoir : Raider · Support. Une int
 | 50 | 352 603 | 3 623 | 4 361 | 394 515 | 17 079 |
 
 Les sorties : trois de trente minutes par jour, en Buggy avec une soute de niveau 30, tout ramassé et tout revendu. Avec la soute d'usine, 4 200 à 6 700 TX par jour à tous les niveaux ; avant, jusqu'à 24 400.
+
+**D1827 · 24/12/2026 · Une attaque sur l'État se voit venir et s'arrête en route** (Preda, 23/12 : le Support « va chercher à intercepter » ; 24/12 : « améliore pour que ce soit digne d'un triple A »).
+- Avant, un sabotage se jouait à l'instant du départ : personne ne pouvait le voir ni l'arrêter. Le Support n'avait donc rien à faire contre l'attaque la plus courante du Raider.
+- **Maintenant** : la flotte roule jusqu'à la structure (Superviseur, mine, barrage, Métropole, Capitale, bastion) et le combat se joue à l'arrivée. Repérée comme un raid, elle s'affiche sur la carte avec son heure d'arrivée. Un colon peut l'intercepter ou envoyer une flotte défendre la structure ; l'attaquant peut faire demi-tour.
+- Tombée en route, la flotte n'abîme rien. PNN ne parle qu'après le combat, et nomme celui qui l'a arrêtée.
+- Sur la carte, la fiche du pillard met côte à côte, pour chaque flotte, « Intercepter » avec l'heure de la rencontre et « Défendre ».
+- **Un défaut du jeu en ligne corrigé** : un Raider vu seulement par une plateforme de surveillance s'affichait, mais ne s'interceptait pas.
+- **Une fuite corrigée** : le compte des sabotages de la journée incluait des attaques encore en route.
+- Essais `une_attaque_sur_l_etat_s_intercepte`, `une_attaque_sur_l_etat_fait_demi_tour`. Migration 0091.
+
+**D1828 · 24/12/2026 · Un renfort arrivé à temps se bat, compte et se paie.**
+- Une flotte envoyée défendre une structure se bat à ses côtés si elle arrive avant l'attaque. La ligue Support la paie comme une interception : sa prime par point d'état ôté, et ses réparations.
+- Le défenseur a son propre rapport et son replay, avec ce que la structure aurait perdu sans lui (le serveur rejoue le combat sans sa flotte).
+- Essai en vrai : quatre véhicules contre le Superviseur 1, défendu par deux Chasseurs et un Cuirassé. Le Superviseur a perdu 0,1 point au lieu de 1,7 ; prime de 1 682 TX, dont 900 de réparations.
+- Essai `un_renfort_arrive_a_temps_compte_et_se_paie`.
+
+**D1829 · 24/12/2026 · L'opération de la semaine** (Q-K351 ; PROVISOIRE, à valider par Preda).
+- Le rendez-vous commun des Raider, Support et Logistic, premier onglet de l'EDG. Chaque planète ouverte attaque un Superviseur désigné chez une voisine et défend le sien contre l'autre ; adversaire et cible changent chaque semaine.
+- **Objectif** : 8 points d'état à ôter par colon actif de la planète qui attaque, entre 40 et 600, fixé à l'ouverture. Atteint : l'opération est gagnée tout de suite. Sinon, la défense l'emporte à la clôture.
+- **Points** : 10 par point ôté à la cible, 15 par véhicule attaquant mis de 100 à 0 %, 15 par véhicule réparé de 0 à 100 % par un Logistic, 5 par contre-mesure chargée. Trois étoiles à 50, 200 et 500 points, payées 400, 800 et 1 600 TX, une fois par semaine.
+- **Trésor public** : 4 000 TX pour la planète qui l'emporte, rien si personne n'a combattu. Aucun autre avantage par planète.
+- Une première version payait dix fois plus la défense que l'attaque. Mesuré avec `simuler --metiers` puis réglé : au niveau 10, une attaque vaut 25 à 56 points et une défense 58 ; au niveau 30, 46 à 98 contre 97.
+- Les sommes sont fixes, les mêmes au niveau 10 et au niveau 100 : elles ne creusent pas l'écart.
+- Écrans : la page avec la vraie carte des deux cibles, un bandeau sur la base des trois ligues, un repère animé sur la carte, PNN à la fin. Un Support voit d'abord ce qu'il défend.
+- Essais `l_operation_de_la_semaine_se_gagne_ensemble`, `l_operation_tenue_paie_la_defense`, `des_contre_mesures_comptent_pour_l_operation`. Migration 0092. Chiffres dans `donnees/operation.toml`.
+
+**D1830 · 24/12/2026 · L'éclaireur du Raider** (PROVISOIRE, à valider par Preda).
+- Avant, un Raider attaquait à l'aveugle : il ne voyait que le bouclier et les renforts. Il peut maintenant envoyer une flotte armée, en escale, observer une colonie par la route discrète.
+- Elle ne tire pas. Elle note l'état, le bouclier, les tourelles par type, les gardes, les véhicules, et le stock en ordre de grandeur (un seul chiffre : 3 456 kg se lit « environ 3 t »), puis rentre à l'escale. Ce qu'elle a vu reste 24 h sur la fiche de la colonie.
+- **Le doute est voulu** : en route, rien ne distingue un éclaireur d'un raid, ni sur la carte ni dans l'alerte du Support. Intercepté, il n'a rien vu. La colonie n'apprend sa visite que si elle l'a repérée.
+- Observer ne compte pas dans le délai entre deux raids.
+- Essais `l_eclaireur_note_et_rentre`, `un_eclaireur_observe_une_colonie_sans_combattre`. Aucune migration.
+
+**D1831 · 24/12/2026 · Une mine pillée se paie au retour** (PROVISOIRE, à valider par Preda).
+- Avant, le Raider qui pillait une mine de l'État était rendu à son escale aussitôt : personne ne pouvait lui reprendre l'exotique. Après un raid sur une colonie, lui, rentrait déjà par la route.
+- **Maintenant** les deux se ressemblent : la flotte rentre par la même route, chargée, à l'allure de sa charge. Tant qu'elle n'est pas à son escale, un colon peut lui couper la route. Un Support reprend alors l'exotique, en plus de sa prime.
+- Le rapport du Raider dit ce qu'il emporte, celui du Support ce qu'il a repris. PNN, l'Historique et le Canal Radio distinguent un pillard arrêté avant son attaque d'un pillard rattrapé au retour (avant, ils disaient toujours « il rentre sans raider »).
+- Essai en vrai : quatre véhicules pillent 241 kg à la mine ferrifère d'Aliare. Deux Chasseurs les blessent, puis deux Chasseurs et un Cuirassé les arrêtent : 241 kg repris et 500 TX de prime, dont 375 de réparations.
+- **Gains du Raider réglés** : une attaque roule environ 20 minutes à l'aller et 25 au retour. À trois connexions par jour, il en lance deux fois moins qu'avant (le joueur simulé l'a appris), et gagnait 25 à 30 % de moins. Le premier point ôté à une mine rapporte maintenant 330 kg au lieu de 230, et les suivants baissent un peu plus vite. Par jour, réparations payées : 3 714 TX au niveau 10 avec quatre Bombardiers (3 340 avant), 5 414 au niveau 30 avec sept (5 410 avant), 12 526 au niveau 100 avec quinze Cuirassés (14 652 avant). Les petites flottes y gagnent, l'écart se resserre.
+- Carte : la fiche ne passe plus sous les boutons du bord gauche ; « Soutenir avec… » et « Couvrir avec… » donnent la durée du trajet ; le second choix de flotte dit qu'il ne fait que la déplacer.
+- Essai `un_pillard_de_mine_rentre_charge_et_se_rattrape`. Aucune migration.
+
+**D1832 · 24/12/2026 · Une seconde lecture du code des attaques, et ce qu'elle a corrigé.**
+- Relu par un agent indépendant, chaque point vérifié dans le code. Rien ne se jouait deux fois ni jamais.
+- **Prime de renfort** : la ligue Support payait aussi les blessures d'unités à pied, qui guérissent seules. Deux joueurs d'accord pouvaient créer des TX. Elle ne paie plus que ce que l'attaquant devra réparer, sur une structure comme chez un voisin. **Ce défaut est en ligne** depuis D1824, pour les colonies.
+- **Attaques parties avant D1827** : elles gardent le combat de leur départ. Sans cela, la mise en ligne aurait rejoué toutes celles des joueurs absents, contre les défenseurs du jour, et PNN les aurait annoncées une seconde fois. Migration `0093`.
+- Une flotte envoyée soutenir une autre structure au moment d'une attaque ne perd plus son inscription. Une attaque déjà arrivée se joue avant tout nouvel ordre de soutien.
+- Une attaque dont l'attaquant repart sans rien à réparer ne donne plus de réputation aux défenseurs.
+- Deviner des numéros d'attaque n'apprend plus qu'une attaque discrète roule.
+- L'opération de la semaine suit l'heure du serveur, même pour un compte d'essai à l'horloge réglée. Les verrous de la base de données se prennent toujours dans le même ordre.
+- Essais `une_attaque_d_avant_ne_se_rejoue_pas`, `une_unite_blessee_ne_se_paie_pas`.
+
+**D1833 · 24/12/2026 · Garder un bastion se revoit.**
+- Le Support vit surtout de la garde des bastions, et n'en voyait qu'une ligne au Canal Radio. Toute flotte en soutien d'un bastion attaqué par une horde a maintenant son rapport et son replay en 3D : l'Essaim contre le bastion, ses véhicules, les bêtes abattues, l'état épargné, sa paie.
+- Une horde compte 380 à 950 bêtes : le combat les garde par paquets d'un même genre (18 environ). À l'image, une bête en représente plusieurs, et la page le dit ; le bilan donne les vrais nombres. Un rapport pèse environ 25 Ko, quelle que soit la horde.
+- La ligne de la prime, au Canal Radio, ouvre le rapport.
+- **Défaut trouvé par cet essai, en ligne depuis D1813** : quand le Support ouvrait le jeu avant l'horloge des planètes (toutes les dix minutes), le combat se jouait pendant sa lecture, qui n'enregistre rien. Sa prime, sa réputation et ses dégâts s'affichaient, puis disparaissaient. La planète avance maintenant d'abord, et sa base est enregistrée.
+- **Vu au passage** : un bastion porte son nom partout où sa planète est connue (« le Bastion Ferro », plus « le bastion n° 2 du front »). Dans le bilan d'un combat, le camp qu'on défend n'a plus la couleur de l'adversaire. Sur la carte, ce que paie la ligue Support et ce que rapporte une mine au Raider tiennent en lignes chiffrées, au lieu d'un paragraphe. Une flotte qui ne peut pas partir dit si c'est le carburant ou le chemin qui manque.
+- Essais `des_flottes_en_soutien_defendent_le_bastion`, `un_bastion_garde_se_revoit`. Aucune migration.

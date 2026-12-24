@@ -35,6 +35,7 @@ pub const PLANETES: [&str; 12] = [
 const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
 const CARNET_TOML: &str = include_str!("../../../donnees/carnet.toml");
 const EPREUVES_TOML: &str = include_str!("../../../donnees/epreuves.toml");
+const OPERATION_TOML: &str = include_str!("../../../donnees/operation.toml");
 const EPREUVES_LIGUE_TOML: &str = include_str!("../../../donnees/epreuves_ligue.toml");
 const INCIDENTS_TOML: &str = include_str!("../../../donnees/incidents.toml");
 const FLOTTES_TOML: &str = include_str!("../../../donnees/flottes.toml");
@@ -1991,6 +1992,8 @@ pub struct Donnees {
     pub epreuves: crate::epreuves::ReglesEpreuves,
     /// D1549 : l'épreuve de la semaine de chaque ligue.
     pub epreuves_ligue: crate::epreuves_ligue::ReglesEpreuvesLigue,
+    /// D1829 : l'opération de la semaine, commune aux ligues.
+    pub operation: crate::operations::ReglesOperation,
     /// D1537 : les imprévus de la colonie.
     pub incidents: crate::incidents::ReglesIncidents,
     pub flottes: FichierFlottes,
@@ -2362,6 +2365,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         carnet: toml::from_str(CARNET_TOML)?,
         epreuves: toml::from_str(EPREUVES_TOML)?,
         epreuves_ligue: toml::from_str(EPREUVES_LIGUE_TOML)?,
+        operation: toml::from_str(OPERATION_TOML)?,
         incidents: toml::from_str(INCIDENTS_TOML)?,
         flottes: toml::from_str(FLOTTES_TOML)?,
         roches: toml::from_str(ROCHES_TOML)?,

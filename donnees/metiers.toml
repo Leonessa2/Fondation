@@ -36,10 +36,16 @@ bouclier_par_puissance = 0.2
 # D1822 (Preda, 23/12 : « règle les gains » des petites flottes) : kg × points ^ exposant, les points de toute la journée du
 # joueur (heure de Paris). Les premiers rapportent le plus : une petite flotte y gagne, une grosse pas plus qu'avant (60 kg le
 # point). Compté sur la journée, couper sa flotte en morceaux ne rapporte rien. Mesuré avec les véhicules qu'on a vraiment
-# (simuler --metiers).
+# (simuler --metiers). D1831 : l'attaque et le retour se font par la route, il en lance deux fois moins par jour : 230 kg et
+# 0,6 avant.
 [raider.mine]
-kg = 230.0
-exposant = 0.6
+kg = 330.0
+exposant = 0.55
+
+# D1830 : l'éclaireur : une flotte en escale va observer une colonie sans combattre, par la même route et avec les mêmes risques
+# qu'un raid. Ce qu'il a vu (tourelles, véhicules, stock en ordre de grandeur) reste garde_s sur la fiche de la colonie.
+[raider.eclaireur]
+garde_s = 86400
 
 # --- Support : « le joueur qui va défendre les colonies de sa planète », « chercher à intercepter, affaiblir les Raiders »,
 # « surveiller les zones où les Superviseurs ne peuvent rien détecter en y plaçant des plateformes », « il fait son beurre en

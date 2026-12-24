@@ -147,6 +147,20 @@ pub async fn depanner(
         instant,
     )
     .map_err(regle)?;
+    // D1829 : la flotte réparée se bat pour l'opération de la semaine.
+    let reel = maintenant.div_euclid(1000);
+    if let Some(o) = crate::operations::engage(&mut transaction, voisin.0, reel).await? {
+        let geste = (moteur::operations::Geste::Repare, fait.points);
+        crate::operations::compter(
+            &mut transaction,
+            &o,
+            (moi.0, &moi.3, &mut base),
+            geste,
+            Some(&voisin.2),
+            reel,
+        )
+        .await?;
+    }
     enregistrer(&mut transaction, voisin.0, &autre).await?;
     enregistrer(&mut transaction, moi.0, &base).await?;
     transaction.commit().await?;

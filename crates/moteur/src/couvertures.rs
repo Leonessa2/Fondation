@@ -88,8 +88,15 @@ pub fn en_poste(d: &Donnees, flotte: &Flotte, base: &str) -> bool {
 }
 
 /// La flotte en couverture a défendu la base pendant le raid : ses blessures, à 0 % rapatriée chez
-/// elle (D40), et le Canal Radio.
-pub fn defendre(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat, rang: usize) {
+/// elle (D40), et le Canal Radio. `part` : ce que le pillard devra réparer de ses points perdus (D1832).
+pub fn defendre(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    combat: &Combat,
+    rang: usize,
+    part: f64,
+) {
     let Some(issue) = &combat.raid else {
         return;
     };
@@ -148,6 +155,7 @@ pub fn defendre(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat
             combat,
             (premiere..premiere + renfort.vaisseaux.len(), perdus),
             (&issue.cible, &issue.attaquant),
+            part,
         );
     }
     let raconte = crate::journal::Evenement::CouvertureCombat {
@@ -187,6 +195,60 @@ pub fn en_soutien(d: &Donnees, flotte: &Flotte, id: &str) -> bool {
         .couverture
         .as_ref()
         .is_some_and(|c| c.structure && c.base == id && flotte.est_a(d, c.point))
+}
+
+/// D1828 : la flotte `numero`, en soutien d'une structure (`combat.structure`), s'est battue contre une flotte d'une autre
+/// planète : ses véhicules sont les unités `rangs` du combat. Elle garde ses dégâts et de quoi revoir le combat ; la ligue
+/// Support paie comme pour la colonie d'un voisin (D1810, D1824). `epargnes` : les points que sa présence a épargnés à la
+/// structure ; `part` : ce que l'attaquant devra réparer de ses points perdus (D1832). Rend les points qu'elle a ôtés aux
+/// véhicules de l'attaquant.
+pub fn defendre_structure(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    combat: &Combat,
+    rangs: std::ops::Range<usize>,
+    (attaquant, origine): (&str, &str),
+    (epargnes, part): (f64, f64),
+) -> f64 {
+    let (Some(structure), Some(flotte)) = (&combat.structure, etat.flottes.get(numero)) else {
+        return 0.0;
+    };
+    let fin = combat.sante.last().cloned().unwrap_or_default();
+    let santes: Vec<(usize, f64)> = rangs
+        .clone()
+        .filter_map(|k| Some((combat.unites.get(k)?.vaisseau?, *fin.get(k)?)))
+        .collect();
+    let perdus = crate::metiers::points_a_reparer(d, flotte, santes.iter().copied());
+    let otes = crate::metiers::points_otes(combat, Camp::Assaillant, Some(rangs.clone())).0;
+    let prime_tx = crate::metiers::payer_renfort(
+        d,
+        etat,
+        combat,
+        (rangs.clone(), perdus),
+        (&structure.cible, attaquant),
+        part,
+    );
+    let vue = combat::VuDuSoutien {
+        attaquant: attaquant.to_string(),
+        origine: origine.to_string(),
+        premier: rangs.start,
+        nombre: rangs.len(),
+        otes,
+        epargnes,
+        prime_tx,
+        horde: None,
+    };
+    combat::garder_soutien(etat, numero, combat, vue);
+    blesser(
+        d,
+        etat,
+        numero,
+        &santes,
+        (&structure.cible, attaquant, combat.flotte_detruite),
+        combat.instant,
+    );
+    otes
 }
 
 /// D1122 : la flotte `numero`, en soutien de la structure `nom`, s'est battue contre `attaquant` : ses véhicules gardent
@@ -365,7 +427,7 @@ mod tests {
         // Avec le renfort, la base s'en sort mieux et le pillard tombe.
         assert!(issue.base_apres_pct >= seul.raid.as_ref().unwrap().base_apres_pct);
         assert!(aide.flotte_detruite);
-        defendre(d, &mut couvreur, 0, &aide, 0);
+        defendre(d, &mut couvreur, 0, &aide, 0, 1.0);
         let dernier = couvreur.journal.last().unwrap();
         assert!(matches!(
             &dernier.quoi,

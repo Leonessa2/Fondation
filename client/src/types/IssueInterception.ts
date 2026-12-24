@@ -38,6 +38,10 @@ embuscade: boolean,
  */
 repris?: { [key in string]: number }, 
 /**
+ * D1831 : le pillard rentrait déjà, chargé de ce qu'il avait pris à la cible.
+ */
+charge?: boolean, 
+/**
  * D1810 : la prime de la ligue Support, par point ôté au pillard (TX), réparations comprises (D1824).
  */
 prime_ligue_tx: number, 

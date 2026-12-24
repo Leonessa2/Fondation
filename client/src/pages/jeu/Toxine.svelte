@@ -69,7 +69,7 @@
         </div>
         <dl>
           <div><dt>{t.horde}</dt><dd>{hordeEnMots(enCours.ruche, enCours.unites)}</dd></div>
-          {#if enCours.toxine!.bastion !== undefined}<div><dt>{t.soulage}</dt><dd>{titreStructure(`bastion:${enCours.toxine!.bastion}`)}</dd></div>{/if}
+          {#if enCours.toxine!.bastion !== undefined}<div><dt>{t.soulage}</dt><dd>{titreStructure(`bastion:${enCours.toxine!.bastion}`, jeu.planete)}</dd></div>{/if}
         </dl>
       {:else if m}
         <div>
@@ -80,7 +80,7 @@
           <div><dt>{t.charger}</dt><dd>{aBord ? t.a_bord : remplir(t.charger_valeur, { lieu: nomPoint(m.retrait), kg: nombre(m.poids_kg) })}</dd></div>
           <div><dt>{t.verser}</dt><dd>{a ? remplir(t.nid, { lieu: nomPoint(m.livraison), n: a.niveau }) : nomPoint(m.livraison)}</dd></div>
           {#if a}
-            {#if a.bastion}<div><dt>{t.soulage}</dt><dd>{remplir(t.soulage_valeur, { nom: titreStructure(`bastion:${a.bastion[0]}`), pct: nombre(a.bastion[1]) })}</dd></div>{/if}
+            {#if a.bastion}<div><dt>{t.soulage}</dt><dd>{remplir(t.soulage_valeur, { nom: titreStructure(`bastion:${a.bastion[0]}`, jeu.planete), pct: nombre(a.bastion[1]) })}</dd></div>{/if}
             <div><dt>{t.horde}</dt><dd>{hordeEnMots(a.ruche, a.unites)}</dd></div>
             <div><dt>{t.arrivee}</dt><dd>{remplir(a.aerienne ? t.airs : t.sol, { temps: duree(a.delai_s) })}</dd></div>
             <div><dt>{t.chances}</dt><dd class:faible={a.chances.repoussee_pct < 50}>{remplir(t.chances_valeur, { pct: nombre(a.chances.repoussee_pct) })}</dd></div>

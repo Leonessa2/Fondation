@@ -6,6 +6,7 @@
 
 import type { Action } from '../types/Action';
 import type { VueBase } from '../types/VueBase';
+import { nomCible } from './villes';
 import textes from '../textes/fr.json';
 import { jeu } from './base.svelte';
 import { alertes } from './batiments';
@@ -57,9 +58,10 @@ export function conseils(vue: VueBase): Conseil[] {
       if (m.mienne || reste <= 0 || (m.demi_tour != null && !m.charge) || m.poursuivants.length > 0) continue;
       liste.push({
         id: `pillard:${m.id}`,
-        texte: remplir(m.charge ? t.support_charge : t.support_pillard, { nom: m.pillard, cible: m.cible, temps: rebours(reste) }),
+        // D1827 : il vise une colonie, ou une structure de l'État.
+        texte: remplir(m.charge ? t.support_charge : m.structure ? t.support_attaque : t.support_pillard, { nom: m.pillard, cible: nomCible(m.structure ?? m.cible, jeu.planete), temps: rebours(reste) }),
         grave: true,
-        solutions: [{ libelle: t.voir_pillard, vers: CHEMIN_PLANETE, lieu: `pillard${m.id}` }],
+        solutions: [{ libelle: m.structure && !m.charge ? t.voir_attaque : t.voir_pillard, vers: CHEMIN_PLANETE, lieu: `pillard${m.id}` }],
       });
     }
     const appel = appelCapitale(vue);

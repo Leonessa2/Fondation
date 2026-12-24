@@ -561,6 +561,7 @@ pub fn rattraper(
         pille: Default::default(),
         detour: Vec::new(),
         discret: false,
+        eclaireur: false,
     };
     crate::interceptions::rencontre(d, etat, numero, depuis, &raid, maintenant)
 }

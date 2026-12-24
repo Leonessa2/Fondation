@@ -27,7 +27,7 @@
     'combat', 'rencontre_horde', 'vague', 'nid_reveille', 'vague_arretee', 'interception', 'raid_subi', 'raid_mene', 'raid_annule', 'raid_repousse',
     'train_pille', 'train_attaque', 'abandonnee_attaquee', 'interception_menee', 'interceptee', 'raid_intercepte', 'sabotage', 'demi_tour',
     'pillard_echappe', 'poursuivie', 'alerte_superviseur', 'couverture_combat', 'unites_mortes', 'nettoyage', 'desinfection',
-    'frappe_menee', 'structure_frappee', 'frappe_subie', 'mine_pillee', 'prime_defense', 'prime_bastion',
+    'frappe_menee', 'structure_frappee', 'frappe_subie', 'mine_pillee', 'reconnaissance', 'observee', 'prime_defense', 'prime_bastion', 'etoile_operation',
     'bandits', 'drapeau_pris', 'drapeau_vole', 'drapeaux_perdus', 'ver_attaque',
   ]);
   const LIVRAISONS = new Set<Type>([

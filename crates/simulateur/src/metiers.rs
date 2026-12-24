@@ -5,8 +5,8 @@
 //! Le même métier se joue dans la simulation normale (`jouer`) : le Raider et le Support de `profils.toml` achètent une flotte
 //! avec ce que leur base leur laisse, et la font travailler.
 //!
-//! Simplifications : trois connexions par jour. Un Raider part à l'une, attaque deux fois une mine à la suivante et rentre :
-//! une tournée toutes les deux connexions. Un Support laisse sa flotte à un bastion et la remet en état à chaque horde. Les
+//! Simplifications : trois connexions par jour. Depuis que ses attaques roulent, à l'aller (D1827) comme au retour (D1831), un
+//! Raider n'en lance qu'une par connexion : il part à l'une, attaque une mine aux deux suivantes, rentre à la quatrième. Un Support laisse sa flotte à un bastion et la remet en état à chaque horde. Les
 //! gains suivent sa journée, comme dans le jeu (`Journee`). Ni
 //! interception entre joueurs (elle est donnée à part), ni raid sur une colonie, ni missiles.
 
@@ -21,10 +21,13 @@ use crate::joueur::Joueur;
 use crate::DEBUT;
 
 const HEURE: i64 = 3600;
-/// Ce qu'une connexion laisse le temps de faire : deux attaques.
+/// D'une connexion à la suivante.
+const CONNEXION: i64 = 8 * HEURE;
+/// Les attaques d'une tournée, une par connexion.
 const ATTAQUES: i64 = 2;
-/// Une tournée toutes les seize heures : deux connexions sur trois par jour.
-const TOURNEES_JOUR: f64 = 1.5;
+/// Les connexions d'une tournée : le départ, ses attaques, le retour.
+const TOURNEE: i64 = ATTAQUES + 2;
+const TOURNEES_JOUR: f64 = 86_400.0 / (TOURNEE * CONNEXION) as f64;
 /// Les munitions qu'emporte chaque véhicule (kg).
 const MUNITIONS_KG: f64 = 60.0;
 /// Le saut moyen, préparation et approche comprises (secondes) : il se paie en carburant.
@@ -146,7 +149,7 @@ fn tournee(
         + 2.0 * f.carburant_saut_kg(d, SAUT_S) * prix(d, "carburant");
     let mut kg = 0.0;
     for k in 0..ATTAQUES {
-        let quand = t + k * 900;
+        let quand = t + k * CONNEXION;
         let mine = mines[(quand / HEURE) as usize % mines.len()];
         let Some(cible) = moteur::infrastructures::cible_infra(ici, &mine.id) else {
             break;
@@ -231,6 +234,34 @@ fn interception(d: &Donnees, f: &Flotte, n: usize, t: i64) -> f64 {
         - perdu * d.flottes.combat.reparation_tx_par_point
 }
 
+/// D1829 : ce que vaut à l'opération de la semaine une attaque d'un Superviseur par `nr` véhicules, seul puis défendu par `ns`
+/// véhicules d'un Support : les points d'état ôtés à la structure, ceux ôtés à l'attaquant, et ses réparations (TX).
+fn operation(
+    d: &Donnees,
+    ici: &Donnees,
+    modele: &str,
+    (nr, ns): (usize, usize),
+    t: i64,
+) -> [f64; 5] {
+    let rien = moteur::batiments_etat::Niveaux::new();
+    let Some(mut cible) = moteur::superviseurs::cible_infra(ici, &rien, t as usize % 3) else {
+        return [0.0; 5];
+    };
+    let mut attaquant = flotte(&monter(d, modele, false).0, nr);
+    munir(&mut attaquant);
+    let attaque = |cible: &moteur::superviseurs::CibleInfra| {
+        let (ote, santes, _) = moteur::combat::infrastructure(d, &attaquant, cible, (t, 0));
+        let perdus: f64 = santes.iter().map(|(_, h)| (1.0 - h) * 100.0).sum();
+        (ote, perdus)
+    };
+    let seul = attaque(&cible);
+    let mut aide = flotte(&monter(d, modele, false).0, ns);
+    munir(&mut aide);
+    cible.soutiens = vec![aide];
+    let garde = attaque(&cible);
+    [seul.0, seul.1, garde.0, garde.1, nr as f64 * 100.0]
+}
+
 /// Les hordes que la couvée `COUVEE` envoie par jour au bastion qui l'attire.
 fn hordes_par_jour(d: &Donnees, t: i64) -> f64 {
     let nee = t - (COUVEE as i64 - 1) * d.flottes.combat.palier_s;
@@ -286,8 +317,14 @@ fn ligne(
     let mut soin = 0.0;
     for k in 0..essais {
         let mut f = flotte(&v, nr);
-        let s = tournee(d, ici, &mut f, (&mut stock, &mut faits), DEBUT + k * 57_600);
-        ecouler(d, &mut stock, 16.0);
+        let s = tournee(
+            d,
+            ici,
+            &mut f,
+            (&mut stock, &mut faits),
+            DEBUT + k * TOURNEE * CONNEXION,
+        );
+        ecouler(d, &mut stock, (TOURNEE * CONNEXION / HEURE) as f64);
         raider += s.net() * TOURNEES_JOUR / essais as f64;
         soin += s.soin * TOURNEES_JOUR / essais as f64;
     }
@@ -300,8 +337,21 @@ fn ligne(
         bastion += garde(d, &f, &mut faits, t).net() * hordes / essais as f64;
         coupe += interception(d, &f, nr, t) / essais as f64;
     }
+    let mut o = [0.0; 5];
+    for k in 0..essais {
+        for (x, y) in o
+            .iter_mut()
+            .zip(operation(d, ici, modele, (nr, ns), DEBUT + k * 7_201))
+        {
+            *x += y / essais as f64;
+        }
+    }
+    let operation = format!(
+        "\n      opération : seul, il ôte {:.1} points et en perd {:.0} ; face à un Support, il ôte {:.1} points et en perd {:.0} sur {:.0}",
+        o[0], o[1], o[2], o[3], o[4]
+    );
     format!(
-        "{nom:<5} {modele:<11} Raider {nr} ({:>6.0} TX de flotte) : {raider:>6.0} TX/j (réparations {soin:.0}) · Support {ns} : bastion {bastion:>6.0} TX/j, une interception {coupe:>6.0} TX",
+        "{nom:<5} {modele:<11} Raider {nr} ({:>6.0} TX de flotte) : {raider:>6.0} TX/j (réparations {soin:.0}) · Support {ns} : bastion {bastion:>6.0} TX/j, une interception {coupe:>6.0} TX{operation}",
         cout * nr as f64
     )
 }
@@ -313,8 +363,8 @@ fn ecouler(d: &Donnees, stock: &mut f64, heures: f64) {
 /// Le métier d'un joueur simulé : sa flotte, à part de celle qui explore, et où il en est.
 pub struct Metier {
     flotte: Vec<(String, Vaisseau)>,
-    /// Une connexion sur deux : il est parti, ou il rentre.
-    parti: bool,
+    /// Où il en est de sa tournée, en connexions : il rentre à 0.
+    etape: i64,
     stock_kg: f64,
     faits: Journee,
     vu: i64,
@@ -327,7 +377,7 @@ impl Metier {
     pub fn nouveau() -> Self {
         Self {
             flotte: Vec::new(),
-            parti: false,
+            etape: 0,
             stock_kg: 0.0,
             faits: Journee::default(),
             vu: DEBUT,
@@ -408,15 +458,17 @@ pub fn jouer(d: &Donnees, joueur: &Joueur, etat: &mut EtatBase, m: &mut Metier, 
     f.vaisseaux = m.flotte.iter().map(|(_, v)| v.clone()).collect();
     let mut gain = 0.0;
     if raider {
-        m.parti = !m.parti;
+        m.etape = (m.etape + 1) % TOURNEE;
         // Il part avec trois véhicules au moins : à moins, une mine coûte plus qu'elle ne rend.
-        if !m.parti && f.vaisseaux.len() >= 3.min(places) {
+        if m.etape == 0 && f.vaisseaux.len() >= 3.min(places) {
             let ici = donnees_de(if d.planete == "aliare" {
                 "teide"
             } else {
                 "aliare"
             });
-            gain = tournee(d, ici, &mut f, (&mut m.stock_kg, &mut m.faits), t).net();
+            // Il est rentré : ses attaques datent des deux connexions d'avant.
+            let premiere = t - ATTAQUES * CONNEXION;
+            gain = tournee(d, ici, &mut f, (&mut m.stock_kg, &mut m.faits), premiere).net();
         }
     } else {
         while m.hordes >= 1.0 {
