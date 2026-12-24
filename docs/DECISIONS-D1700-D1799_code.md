@@ -293,7 +293,7 @@ Pour une sortie en boutique, il faudra aussi une page de confidentialité : le j
 
 **Réunie avec la version actuelle le 24/12** : elle tient compte des attaques interceptables (D1827), des opérations de la semaine (D1829) et des missiles en vol (D1844), arrivés depuis. Un essai de plus : un joueur part pendant que son attaque est poursuivie et qu'une salve vole vers lui. Contrôles refaits : 100 parcours, 182 essais du serveur, 1 245 du moteur, vue à l'écran aux trois tailles, un compte d'essai supprimé pour de vrai en local.
 
-**État** : local, branche `finitions` (dossier `code-badges`), pas envoyée. L'ancienne branche `suppression-compte` (dossier `code-compte`) ne sert plus.
+**État** : envoyée sur `main` (site de test) le 24/12 avec l’accord de Preda (« Envoie sur le test », pour cet envoi seulement), branche `finitions` (dossier `code-badges`). L'ancienne branche `suppression-compte` (dossier `code-compte`) ne sert plus.
 
 ## D1715 — Replay 3D : une image nette en qualité basse (23/12/2026)
 
@@ -749,4 +749,4 @@ Suite d'une proposition de Claude, acceptée par Preda (« ok tu peut tout faire
 - **Portraits de l'Essaim** : sept rendus des modèles 3D du replay remplacent des photos d'insectes (Grouillant, Cracheur, Béhémoth, leurs formes ailées, la Ruche). Cafard, Vermine et Chancre gardent leur photo : pas encore de modèle 3D.
 - **Prédaciens** : la Caserne d'un bastion et le châssis « Escouade » montrent les Marines du replay, au lieu d'armures trop proches de Warhammer.
 - **Charge de brèche** : le texte anglais de l'image devient « Ce côté vers eux ».
-- **État** : en local, branche `finitions` (dossier `code-badges`), pas envoyée.
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l’accord de Preda (« Envoie sur le test », pour cet envoi seulement).

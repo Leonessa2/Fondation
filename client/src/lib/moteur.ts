@@ -24,6 +24,8 @@ import type { StockExotique } from '../types/StockExotique';
 import type { CommandeVille } from '../types/CommandeVille';
 import type { Trajet } from '../types/Trajet';
 import type { VueBase } from '../types/VueBase';
+import * as module from '../moteur-wasm/moteur_wasm.js';
+import { fichierMoteur } from './moteur-fichier';
 
 export interface Moteur {
   version: string;
@@ -96,8 +98,8 @@ function lire<T>(texte: string): T | null {
 }
 
 export function chargerMoteur(): Promise<Moteur> {
-  chargement ??= import('../moteur-wasm/moteur_wasm.js').then(async (module) => {
-    await module.default();
+  chargement ??= fichierMoteur().then(async (fichier) => {
+    await module.default({ module_or_path: fichier });
     const catalogues = new Map<string, Donnees>();
     const catalogueDe = (planete: string): Donnees => {
       let c = catalogues.get(planete);
@@ -148,5 +150,7 @@ export function chargerMoteur(): Promise<Moteur> {
       marche: (ville, maintenant, stocks) => lire<PrixMarche[]>(module.marche_ville(ville, maintenant, JSON.stringify(stocks))) ?? [],
     };
   });
+  // Coupure pendant le téléchargement : « Réessayer » le redemande.
+  chargement.catch(() => (chargement = null));
   return chargement;
 }

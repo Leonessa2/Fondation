@@ -3,6 +3,7 @@
 import type { Infos } from '../types/Infos';
 import type { Moi } from '../types/Moi';
 import { api } from './api';
+import { seSouvenir } from './depart';
 
 // --- Navigation (adresses simples, sans recharger la page) ---------------------------------
 
@@ -109,6 +110,7 @@ export async function ouvrirSession(): Promise<void> {
     const reponse = await api.session();
     session.infos = reponse.infos;
     session.moi = reponse.moi;
+    if (reponse.moi === null) seSouvenir(false);
   } catch (erreur) {
     console.error('Lecture de la session impossible', erreur);
   }
@@ -116,6 +118,7 @@ export async function ouvrirSession(): Promise<void> {
 }
 
 export async function fermerSession(): Promise<void> {
+  seSouvenir(false);
   try {
     await api.deconnexion();
   } finally {

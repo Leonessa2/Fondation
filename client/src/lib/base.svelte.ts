@@ -45,6 +45,7 @@ import { duree, nombre, poids, remplir } from './format';
 import { suivrePresence } from './absence.svelte';
 import { cheminBatiment } from './ecrans';
 import { lire, type Ligne } from './journal';
+import { baseEnAvance, seSouvenir } from './depart';
 import { chargerMoteur, type Moteur } from './moteur';
 import { sonner } from './son.svelte';
 import { attente, TUTO, visio } from './visio.svelte';
@@ -219,7 +220,8 @@ function annoncerEssaim(vue: VueBase): void {
 export async function ouvrirBase(): Promise<void> {
   jeu.phase = 'charge';
   try {
-    const [m, reponse] = await Promise.all([chargerMoteur(), api.base()]);
+    // D1903 : déjà demandée au démarrage pour un joueur connu ; à défaut (ou si elle a échoué), maintenant.
+    const [m, reponse] = await Promise.all([chargerMoteur(), (baseEnAvance() ?? api.base()).catch(() => api.base())]);
     moteur = m;
     // Les chiffres et les textes de la planète du colon (D684) : sa carte, ses villes, son exotique.
     const catalogue = m.catalogueDe(reponse.planete);
@@ -228,6 +230,7 @@ export async function ouvrirBase(): Promise<void> {
     jeu.catalogue = catalogue;
     recevoir(reponse);
     jeu.phase = 'pret';
+    seSouvenir(true);
     clearInterval(minuteur);
     minuteur = setInterval(battre, 1000);
   } catch (erreur) {

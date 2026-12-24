@@ -1,8 +1,10 @@
 // Les bruits du jeu : de vrais enregistrements (enregistres.js), un écho de caverne, la distance.
-import { ENREGISTRES } from './enregistres.js';
+// D1907 : la moitié du poids de la descente. Ils arrivent à côté du reste, sans que le dessin les attende.
+let ENREGISTRES = {};
+export const arrives = import('./enregistres.js').then((m) => { ENREGISTRES = m.ENREGISTRES; }, () => {});
 const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Ce qui sert d'abord : les pages, puis l'éveil et la descente ; le reste suit. */
-const ORDRE = [...new Set(['bip', 'verrou', 'reussite', 'refus', 'allumage', 'porte', 'treuil', 'depose', 'caverne', 'foret', 'mord1', 'roc', 'poussee', ...Object.keys(ENREGISTRES)])];
+const ordre = () => [...new Set(['bip', 'verrou', 'reussite', 'refus', 'allumage', 'porte', 'treuil', 'depose', 'caverne', 'foret', 'mord1', 'roc', 'poussee', ...Object.keys(ENREGISTRES)])].filter((n) => ENREGISTRES[n]);
 /** Du base64 aux échantillons : ADPCM IMA, quatre bits par échantillon. */
 const PAS = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767], IDX = [-1, -1, -1, -1, 2, 4, 6, 8];
 export function lire(b64) { const s = atob(b64), d = new Float32Array(s.length * 2); let p = 0, i = 0; for (let n = 0; n < d.length; n++) { const o = s.charCodeAt(n >> 1), q = n & 1 ? o >> 4 : o & 15, t = PAS[i], v = (t >> 3) + (q & 4 ? t : 0) + (q & 2 ? t >> 1 : 0) + (q & 1 ? t >> 2 : 0); p = cl(p + (q & 8 ? -v : v), -32768, 32767); i = cl(i + IDX[q & 7], 0, 88); d[n] = p / 32768; } return d; }
@@ -21,8 +23,8 @@ export class Sons {
   reveiller() {
     if (this.c) { if (this.c.state === 'suspended') this.c.resume(); return; } if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; const K = window.AudioContext || window.webkitAudioContext; if (!K) return; const c = (this.c = new K());
     this.m = c.createGain(); this.m.gain.value = this.muet ? 0 : 0.8; const p = c.createDynamicsCompressor(); p.threshold.value = -16; p.ratio.value = 5; p.attack.value = 0.004; p.release.value = 0.22; this.f = c.createBiquadFilter(); this.f.type = 'lowpass'; this.f.frequency.value = 20000; this.f.Q.value = 0.4; this.m.connect(this.f).connect(p).connect(c.destination);
-    this.e = c.createGain(); this.e.gain.value = 0.9; this.tenues = {}; const L = [...ORDRE];
-    const suite = () => { const n = L.shift(); if (n) { this.prendre(n); setTimeout(suite, 24); } }; setTimeout(suite, 30);
+    this.e = c.createGain(); this.e.gain.value = 0.9; this.tenues = {}; let L;
+    const suite = () => { const n = (L ??= ordre()).shift(); if (n) { this.prendre(n); setTimeout(suite, 24); } }; arrives.then(() => setTimeout(suite, 30));
     setTimeout(() => { const E = echo(c.sampleRate), b = c.createBuffer(2, E[0].length, c.sampleRate), v = c.createConvolver(); E.forEach((d, i) => b.copyToChannel(d, i)); v.buffer = b; this.e.connect(v).connect(this.m); }, 120);
   }
   /** Les variantes d'un son, ramenées à la même force. */

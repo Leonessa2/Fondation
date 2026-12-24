@@ -357,7 +357,7 @@ mod tests {
         let d = donnees();
         let siens = d.speciales.speciales.iter();
         for f in siens.filter(|f| f.batiment == IdBatiment::Faconneuse) {
-            let connus = faconneuse::exemples().into_iter().map(|e| e.1);
+            let connus = faconneuse::exemples().iter().map(|e| e.1.clone());
             for mut montage in connus.filter(|m| m.piece == f.recette) {
                 montage.metal = f.metal.clone().unwrap();
                 if let Ok(m) = mesurer(d, f, &Prototype::Ligne { montage }) {

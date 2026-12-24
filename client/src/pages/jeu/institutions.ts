@@ -2,39 +2,40 @@
 // Services, Service consultatif, Politique, puis les bâtiments qui la composent (ses usines). `vers` : ceux qui
 // s'ouvrent. Images : celles déjà dans le jeu, et les illustrations sci-fi libres de D746 (s_*, docs/IMAGES.md).
 import { BANNIERES, IMAGES } from '../../lib/images';
-import hAvis from '../../images/h_avis.jpg';
-import hPreums from '../../images/h_preums.jpg';
-import sEffort from '../../images/s_effort.jpg';
-import sRegie from '../../images/s_regie.jpg';
+import hAvis from '../../images/h_avis.webp';
+import hPreums from '../../images/h_preums.webp';
+import sEffort from '../../images/s_effort.webp';
+import sRegie from '../../images/s_regie.webp';
 import { SIGNES_ENSEIGNES } from '../../lib/enseignes';
 import type { Dessin } from '../../lib/icones';
 
 export type Section = 'services' | 'consultatif' | 'politique' | 'batiments';
-export type Institution = { id: string; section: Section; image: string | undefined; vers?: string };
+/** `petite` : la vignette de sa carte (D1905) ; aucune : la même image. */
+export type Institution = { id: string; section: Section; image: string | undefined; petite?: string; vers?: string };
 
 export const SECTIONS: Section[] = ['services', 'consultatif', 'politique', 'batiments'];
 
 export const INSTITUTIONS: Institution[] = [
   // Services : les ligues (Chambre de Commerce), les prêts, les réseaux, les chantiers de la planète.
-  { id: 'chambre', section: 'services', image: IMAGES.metropole, vers: '/capitale/chambre' },
+  { id: 'chambre', section: 'services', image: IMAGES.metropole, petite: 'metropole', vers: '/capitale/chambre' },
   // D985 : Floresance, les prêts (et le prêt de départ de la prise en main).
   { id: 'floresance', section: 'services', image: BANNIERES.commandement, vers: '/capitale/floresance' },
   // D987 : le bureau de change (les TX de chaque planète contre le Px).
   { id: 'change', section: 'services', image: BANNIERES.quai, vers: '/capitale/change' },
-  { id: 'reseaux', section: 'services', image: sRegie, vers: '/capitale/reseaux' },
+  { id: 'reseaux', section: 'services', image: sRegie, petite: 's_regie', vers: '/capitale/reseaux' },
   { id: 'chantiers', section: 'services', image: BANNIERES.chantier, vers: '/capitale/chantiers' },
   // Service consultatif. D984 : Preum's regroupe les missions et la commande du jour de la Capitale (D839) ; l'Avis
   // de recherche (D602, D673) quitte la Métropole ; l'EDG (ex-Effort de guerre, D749) regroupe les compétitions : les épreuves
   // de ligue de la semaine et la guerre des drapeaux (D1550).
-  { id: 'preums', section: 'consultatif', image: hPreums, vers: '/capitale/preums' },
-  { id: 'classements', section: 'consultatif', image: BANNIERES.spatioport, vers: '/capitale/classements' },
-  { id: 'avis', section: 'consultatif', image: hAvis, vers: '/capitale/avis' },
-  { id: 'effort', section: 'consultatif', image: sEffort, vers: '/capitale/operation' },
+  { id: 'preums', section: 'consultatif', image: hPreums, petite: 'h_preums', vers: '/capitale/preums' },
+  { id: 'classements', section: 'consultatif', image: BANNIERES.spatioport, petite: 'ban_spatioport', vers: '/capitale/classements' },
+  { id: 'avis', section: 'consultatif', image: hAvis, petite: 'h_avis', vers: '/capitale/avis' },
+  { id: 'effort', section: 'consultatif', image: sEffort, petite: 's_effort', vers: '/capitale/operation' },
   // Politique.
   { id: 'parlement', section: 'politique', image: IMAGES.capitale, vers: '/capitale/parlement' },
   { id: 'decrets', section: 'politique', image: BANNIERES.commandement, vers: '/capitale/decrets' },
   // D864 : les usines qui produisent l'électricité, l'eau, le gaz, les munitions et le carburant du front.
-  { id: 'usines', section: 'batiments', image: BANNIERES.centrale, vers: '/capitale/usines' },
+  { id: 'usines', section: 'batiments', image: BANNIERES.centrale, petite: 'ban_centrale', vers: '/capitale/usines' },
 ];
 
 /** D1568 (Preda, 23/12) : le symbole de couleur de chaque institution, à côté de son nom (menu rapide, cartes), comme les

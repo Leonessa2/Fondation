@@ -41,6 +41,7 @@
   import Classements from './Classements.svelte';
   import CapitaleComposants from './CapitaleComposants.svelte';
   import { CHEMIN_COMPOSANTS } from '../../lib/ecrans';
+  import { vignette } from '../../lib/vignettes';
   import { echeance, INSTITUTIONS, ouverteAuTuto, SECTIONS, SIGNES_INSTITUTIONS } from './institutions';
 
   let { vue, service, composant = null }: { vue: VueBase; service: string | null; composant?: string | null } = $props();
@@ -234,7 +235,7 @@
           {@const ok = ouverte(i.id, i.vers)}
           {@const vise = attente() === `service:${i.id}` || (i.id === 'preums' && etape === TUTO.OUVRIR_ANNONCES && pret() && attente() === null)}
           {#snippet contenu()}
-            <span class="image">{#if i.image}<img src={i.image} alt="" />{/if}</span>
+            <span class="image">{#if i.image}<img src={i.petite ? vignette(i.petite, i.image) : i.image} alt="" />{/if}</span>
             {#if !ok}<span class="pastille">{libre || i.vers === undefined ? t.bientot : t.restreint}</span>{/if}
             <span class="bas">
               <!-- D1568 : le même symbole que dans le menu rapide. -->

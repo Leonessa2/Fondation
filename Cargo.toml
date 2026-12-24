@@ -25,6 +25,11 @@ lto = "thin"
 codegen-units = 4
 strip = true
 
-# Le moteur en WebAssembly : on vise la taille (il est téléchargé par le navigateur).
-[profile.release.package.moteur-wasm]
+# Le moteur en WebAssembly : on vise la taille (il est téléchargé par le navigateur). D1900 : tout le code est réuni avant
+# d'être réduit ; construit par `cargo build --profile web` (outils/moteur-wasm.sh, Dockerfile).
+[profile.web]
+inherits = "release"
 opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = false

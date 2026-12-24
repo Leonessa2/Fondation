@@ -24,6 +24,18 @@ const CSP: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; sty
 /// depuis notre propre site.
 const CSP_CADRE: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';                    img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'self';                    base-uri 'self'; form-action 'self'; object-src 'none'";
 
+/// D1904 : les fichiers du replay et de l'Excavation sont rangés, à la construction, dans un dossier nommé d'après leur contenu
+/// (client/outils/ranger-replay.mjs) : `/combat/9317c98e36/…`. Ils ne changent jamais sous le même nom.
+fn range_par_empreinte(chemin: &str) -> bool {
+    ["/combat/", "/excavation/"]
+        .iter()
+        .find_map(|d| chemin.strip_prefix(d))
+        .and_then(|reste| reste.split_once('/'))
+        .is_some_and(|(dossier, _)| {
+            dossier.len() == 10 && dossier.bytes().all(|b| b.is_ascii_hexdigit())
+        })
+}
+
 /// Ajoute les en-têtes de sécurité et de cache à chaque réponse.
 pub async fn en_tetes(State(etat): State<Etat>, requete: Request, suite: Next) -> Response {
     let chemin = requete.uri().path().to_owned();
@@ -39,8 +51,9 @@ pub async fn en_tetes(State(etat): State<Etat>, requete: Request, suite: Next) -
     } else if chemin.starts_with("/cartes/") && chemin != "/cartes/manifeste.json" {
         // D1118 : une tuile de carte change rarement (une reprise des Cartes) : une heure de cache.
         "public, max-age=3600"
-    } else if chemin.starts_with("/assets/") && !est_html {
-        // Les fichiers de /assets/ portent une empreinte dans leur nom : cache long sans risque.
+    } else if (chemin.starts_with("/assets/") || range_par_empreinte(&chemin)) && !est_html {
+        // Les fichiers de /assets/ portent une empreinte dans leur nom : cache long sans risque. D1904 : ceux du replay et de
+        // l'Excavation aussi, dans celui de leur dossier.
         "public, max-age=31536000, immutable"
     } else {
         "no-cache"
@@ -141,5 +154,27 @@ impl<S: Send + Sync> FromRequestParts<S> for IpClient {
             })
             .unwrap_or_else(|| "inconnue".to_string());
         Ok(IpClient(ip))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::range_par_empreinte;
+
+    /// D1904 : seuls les fichiers rangés par empreinte se gardent un an ; les pages et les fichiers de travail, jamais.
+    #[test]
+    fn seuls_les_dossiers_a_empreinte_se_gardent() {
+        assert!(range_par_empreinte("/combat/9317c98e36/cinema.js"));
+        assert!(range_par_empreinte("/excavation/6806a19ef4/sons/pas.mp3"));
+        for chemin in [
+            "/combat/cinema.html",
+            "/combat/cinema.js",
+            "/combat/images/a.webp",
+            "/combat/9317c98e36",
+            "/faconneuse/9317c98e36/a.js",
+            "/9317c98e36/a.js",
+        ] {
+            assert!(!range_par_empreinte(chemin), "{chemin}");
+        }
     }
 }

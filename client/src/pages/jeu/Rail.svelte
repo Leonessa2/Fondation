@@ -7,6 +7,7 @@
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, VUES } from '../../lib/icones';
   import { IMAGES, photoObjet } from '../../lib/images';
+  import { vignette } from '../../lib/vignettes';
   import PagesEtat from './PagesEtat.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
@@ -57,7 +58,7 @@
       vers={vers(SUJET_BASE)}
       classe={`vignette${choisi(SUJET_BASE) ? ' actif' : ''}${viseBase && !surCarte ? ' clignote' : ''}`}
     >
-      <img src={IMAGES.base} alt="" />
+      <img src={vignette('rail_base', IMAGES.base)} alt="" />
       {#if pointBase(vue)}<span class="point" style:background={pointBase(vue)}></span>{/if}
       <span class="bandeau">{t.base}</span>
       <span class="hors-ecran">{jeu.nom}</span>
@@ -99,7 +100,7 @@
           vers={vers({ genre: 'metropole', ville: null })}
           classe={`vignette${choisi({ genre: 'metropole', ville: null }) ? ' actif' : ''}${viseMetro ? ' clignote' : ''}`}
         >
-          <img src={IMAGES.metropole} alt="" />
+          <img src={vignette('rail_metropole', IMAGES.metropole)} alt="" />
           <span class="bandeau">{t.metro}</span>
           <span class="hors-ecran">{nomVille(vue.etat.metropole)}</span>
         </Lien>
@@ -108,7 +109,7 @@
     <!-- La Capitale (D628) : ses institutions, dont la Chambre de Commerce. D984 : dès l'étape des annonces (Preum's). -->
     {#if etape >= TUTO.OUVRIR_ANNONCES}
       <Lien vers="/capitale" classe={`vignette${lieu.vue === 'capitale' ? ' actif' : ''}${viseCapitale ? ' clignote' : ''}`}>
-        <img src={IMAGES.capitale} alt="" />
+        <img src={vignette('rail_capitale', IMAGES.capitale)} alt="" />
         <span class="bandeau">{t.capitale}</span>
       </Lien>
     {/if}

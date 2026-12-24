@@ -1,18 +1,18 @@
 // D1157 : les infrastructures de la carte (mines, raffineries pétrolières, usines de munitions, habitations) : leurs noms
 // et leurs images (D1587 : chacune la sienne, sources dans docs/IMAGES.md).
 import textes from '../textes/fr.json';
-import arsenal from '../images/infra_arsenal.jpg';
-import barrage from '../images/infra_barrage.jpg';
-import barrage2 from '../images/infra_barrage_2.jpg';
+import arsenal from '../images/infra_arsenal.webp';
+import barrage from '../images/infra_barrage.webp';
+import barrage2 from '../images/infra_barrage_2.webp';
 import barrage3 from '../images/infra_barrage_3.jpg';
-import mineFerrifere from '../images/infra_mine_ferrifere.jpg';
-import mineLegere from '../images/infra_mine_legere.jpg';
+import mineFerrifere from '../images/infra_mine_ferrifere.webp';
+import mineLegere from '../images/infra_mine_legere.webp';
 import minePrecieuse from '../images/infra_mine_precieuse.jpg';
-import raffinerie from '../images/infra_raffinerie.jpg';
-import residenceCapitale from '../images/infra_residence_capitale.jpg';
-import residenceFaubourgs from '../images/infra_residence_faubourgs.jpg';
-import residencePort from '../images/infra_residence_port.jpg';
-import usineMunitions from '../images/infra_usine_munitions.jpg';
+import raffinerie from '../images/infra_raffinerie.webp';
+import residenceCapitale from '../images/infra_residence_capitale.webp';
+import residenceFaubourgs from '../images/infra_residence_faubourgs.webp';
+import residencePort from '../images/infra_residence_port.webp';
+import usineMunitions from '../images/infra_usine_munitions.webp';
 
 const t = textes.jeu.infra;
 

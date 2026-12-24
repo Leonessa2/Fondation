@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { SESSION_EXPIREE } from './lib/api';
+  import { chargerJeu, connu, partirEnAvance, seSouvenir } from './lib/depart';
   import { lieuDe } from './lib/ecrans';
   import { aller, ouvrirSession, route, session } from './lib/etat.svelte';
   import Lien from './lib/Lien.svelte';
@@ -15,11 +16,8 @@
   import NouveauMotDePasse from './pages/NouveauMotDePasse.svelte';
   import textes from './textes/fr.json';
 
-  // Le jeu (et ses images) ne se télécharge qu'une fois le joueur connecté : l'accueil s'ouvre plus vite (D573).
-  let moduleJeu: Promise<typeof import('./pages/Jeu.svelte')> | null = null;
-  function chargerJeu() {
-    return (moduleJeu ??= import('./pages/Jeu.svelte'));
-  }
+  // D1903 : un joueur resté connecté : le jeu, le moteur et la base se demandent en même temps que la session.
+  partirEnAvance();
   /** D1432 : le jeu n'a pas pu se télécharger (coupure, ou nouvelle version en ligne) : tout se relit. */
   const recharger = () => window.location.reload();
 
@@ -29,6 +27,7 @@
   onMount(() => {
     void ouvrirSession();
     const fin = () => {
+      seSouvenir(false);
       if (session.moi === null) return;
       session.moi = null;
       expiree = true;
@@ -75,6 +74,9 @@
       </Panneau>
     </div>
   {/await}
+{:else if !session.prete && connu && lieuDe(chemin) !== null}
+  <!-- D1903 : le jeu s'ouvre : ni l'accueil, ni son image, entre les deux. -->
+  <p class="etiquette attente ouverture" role="status">{textes.commun.chargement}</p>
 {:else}
   <div class="ciel" aria-hidden="true">
     <!-- D1511 : le jeu lui-même derrière l'accueil ; très atténué derrière un formulaire. -->

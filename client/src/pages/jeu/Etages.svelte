@@ -7,6 +7,7 @@
   import { nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { monnaie } from '../../lib/monnaie.svelte';
+  import { sceneEnAvance } from '../../lib/scene-avance';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
@@ -70,6 +71,9 @@
   let descente = $state<Omit<ComponentProps<typeof Descente>, 'fermer'> | null>(null);
   let rapporte = $state<Bilan | null>(null);
   const peut = $derived(!!fiche?.creuse && !!mecha && !panne && !jeu.occupe);
+  $effect(() => {
+    if (peut) sceneEnAvance('/excavation/index.html');
+  });
   function prendre() {
     if (!peut || descente || !etage || !mecha || !recherche) return;
     rapporte = null;

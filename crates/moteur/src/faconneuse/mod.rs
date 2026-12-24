@@ -9,6 +9,7 @@
 pub mod forme;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -2217,21 +2218,29 @@ pub fn moule_possede(etat: &crate::etat::EtatBase, moule: &str) -> bool {
     moule == "lingot" || etat.stock(&format!("moule_{moule}")) >= 1.0
 }
 
-/// Les montages d'exemple de la maquette (`exemples.json`), avec leur identifiant.
-pub fn exemples() -> Vec<(String, MontageLigne)> {
+/// Les montages d'exemple de la maquette (`exemples.json`), avec leur identifiant. D1902 : lus une seule fois.
+pub fn exemples() -> &'static [(String, MontageLigne)] {
     #[derive(Deserialize)]
     struct Ex {
         id: String,
         #[serde(flatten)]
         montage: MontageLigne,
     }
-    let liste: Vec<Ex> = serde_json::from_str(include_str!("exemples.json")).unwrap_or_default();
-    liste.into_iter().map(|e| (e.id, e.montage)).collect()
+    static LUS: OnceLock<Vec<(String, MontageLigne)>> = OnceLock::new();
+    LUS.get_or_init(|| {
+        let liste: Vec<Ex> =
+            serde_json::from_str(include_str!("exemples.json")).unwrap_or_default();
+        liste.into_iter().map(|e| (e.id, e.montage)).collect()
+    })
 }
 
 /// Celui-ci : le tuto « Barres · Gen. 1 » est `barres_g1` (D343).
 pub fn exemple(id: &str) -> Option<MontageLigne> {
-    exemples().into_iter().find(|(e, _)| e == id).map(|e| e.1)
+    exemple_lu(id).cloned()
+}
+
+fn exemple_lu(id: &str) -> Option<&'static MontageLigne> {
+    exemples().iter().find(|(e, _)| e == id).map(|e| &e.1)
 }
 
 /// D1124 : sauvegarder le montage de la ligne `n` (D342) : il doit être conforme au test (12 coulées), avec les machines
@@ -2379,17 +2388,18 @@ pub fn fiches_piece(
     let plan = etat.plans_faconneuse.get(&p.id).cloned().or_else(|| {
         let stock = stock_machines(d, etat);
         p.chemin.iter().find_map(|c| {
-            let montage = exemple(&c.exemple)?;
+            let montage = exemple_lu(&c.exemple)?;
             let machines = machines_posees(&montage.plan);
             let possible = montage.piece == p.id
                 && moule_possede(etat, &montage.moule)
                 && machines
                     .iter()
                     .all(|(k, n)| k == "poubelle" || stock.get(k).is_some_and(|s| s >= n));
-            let mesures = possible.then(|| tester(&d.faconneuse_lignes, &montage))??;
-            mesures
-                .conforme()
-                .then_some(LigneSauvee { montage, mesures })
+            let mesures = possible.then(|| tester(&d.faconneuse_lignes, montage))??;
+            mesures.conforme().then(|| LigneSauvee {
+                montage: montage.clone(),
+                mesures,
+            })
         })
     });
     let Some(mut plan) = plan else {
