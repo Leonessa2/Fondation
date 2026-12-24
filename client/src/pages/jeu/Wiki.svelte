@@ -793,7 +793,7 @@
           </table>
         </article>
         <article id="wiki-etages">
-          <h4>Étages et mécha<small>D1640 à D1652</small></h4>
+          <h4>Étages et mécha<small>D1640 à D1654</small></h4>
           <p>Chaque recherche de profondeur du sous-sol est un <b>chantier d’étage</b>. L’étage contient un nombre fixe de cubes, le même pour tous. À la fin du chantier, tout ce qui n’a pas été remonté est donné au colon, caisses comprises. Le chantier garde le prix et la durée de sa recherche : creuser ne l’écourte pas.</p>
           <table>
             <thead><tr><th>Étage</th><th>Cubes</th><th>{nomObjet('roche_brute')}</th><th>Minerais</th><th>Caisses</th></tr></thead>
@@ -805,6 +805,7 @@
             </tbody>
           </table>
           <p><b>Mécha</b> : offert avec le premier chantier qui se creuse ({c.excavation.etage.filter((e) => e.creuse).map((e) => `−${e.m} m`).join(', ')}). Aux commandes, il remonte une partie du contenu avant la fin. Le total ne change pas : descendre donne de l’avance, jamais plus. La descente demande une carte graphique ; sans elle, le chantier se finit seul.</p>
+          <p><b>Créatures</b> : elles dorment dans les cavernes et sortent des galeries ouvertes, seulement quand quelqu’un est aux commandes. Pousser vers une créature la mord à la foreuse, qu’elle marche, attende ou frappe ; une tourelle la tient à distance. Les petites ralentissent le mécha et reculent, la plus grosse l’arrête. Un sceau referme une galerie.</p>
           <p><b>Comptes tenus par le serveur</b> : il connaît chaque mine, ne paie un cube qu’une fois, et refuse une remontée plus lourde que la benne ({c.excavation.benne_par_place} cubes de roche par place de soute) ou plus rapide que la foreuse ({nombre(c.excavation.cubes_par_s, 1)} cubes/s au plus pour un forage de 1). Un cube refusé reste dû à la fin.</p>
           <p><b>Équipement</b> : quatre familles obligatoires (navigation, générateur, propulseur, foreuse), puis les emplacements au choix du châssis. Les équipements montent jusqu’au niveau {c.excavation.niveau_max} contre des TX et gardent leur niveau en réserve. Le générateur doit couvrir la somme des MW.</p>
           <p><b>D’où viennent les pièces</b> : les caisses des étages, la Coop Minière à la Métropole, ou le Constructeur d’un Worker, qui peut aussi les vendre. Elles arrivent à l’Entrepôt et se montent depuis leur fiche ou depuis l’onglet Étages. Un châssis prend la place de l’ancien, qui retourne à l’Entrepôt ; ce que le nouveau châssis ne porte pas passe en réserve.</p>
