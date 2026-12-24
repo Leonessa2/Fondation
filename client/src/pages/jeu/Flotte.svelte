@@ -28,6 +28,7 @@
     armureVehicule,
     manquants,
     masseFlotte,
+    munitionsABord,
     melangePossible,
     domaineVaisseau,
     nomNumerote, nomVaisseau,
@@ -43,6 +44,7 @@
     liquides,
     reservoirMax,
     rangementDe,
+    refusDepart,
     soute,
     souteMax,
     souteVehicule,
@@ -52,6 +54,7 @@
     vole,
     CUVE,
     stockageKg,
+    tourellesAcceptees,
     masseVehicule,
     vitesseRoute,
     vitessesRoute,
@@ -257,6 +260,13 @@
       const message = dans ? remplir(tv.range, { nom: nomObjet(objet), dans: nomObjet(dans) }) : remplir(tv.monte, { nom: nomObjet(objet) });
       if (!(await agir({ type: 'monter_equipement', flotte: numero, position: rang, objet }, message))) return;
     }
+  }
+  /** D1746 : de quoi tirer cinq combats d'un coup, pris à l'Entrepôt, dans la place qui reste à ce véhicule. */
+  const COMBATS_CHARGES = 5;
+  function munitionsACharger(m: { objet: string; kg: number }): number {
+    if (!vehicule || !aLaBase || !libre) return 0;
+    const place = souteVehicule(vehicule) - porteVehicule(vehicule);
+    return Math.max(0, Math.floor(Math.min(COMBATS_CHARGES * m.kg, vue.etat.entrepot[m.objet] ?? 0, place) + 1e-6));
   }
   /** D969 : les types d'attaque du véhicule (ce que portent ses équipements : tourelles, armes de bord) et son
    *  armure (celle de son type, D841). */
@@ -501,6 +511,11 @@
       </p>
       {#if flotte.trajet}
         <span class="fil"><span style:width="{avancee(flotte.trajet, vue.maintenant) * 100}%"></span></span>
+      {/if}
+      {#if libre && !flotte.trajet && !flotte.saut}
+        <!-- D1746 : un Poste de combat de plus, et le Fox ne part plus : la jauge seule ne le disait pas. -->
+        {@const bloque = refusDepart(flotte)}
+        {#if bloque === 'energie_insuffisante' || bloque === 'trop_lourd'}<p class="portee sec" role="status">{textes.jeu.refus[bloque]}</p>{/if}
       {/if}
       {#if !flotte.saut}
       <div class="boutons">
@@ -884,7 +899,7 @@
                   contenu={Object.entries(vehicule.contenus[id] ?? {}).map(([o, q]): [string, number] => [o, q ?? 0])}
                   charge={contenuKg(vehicule, id)}
                   capacite={stockageKg(vehicule, id)}
-                  aide={e.accepte.slice(0, 3).map(nomObjet).join(', ')}
+                  aide={(id === 'veh_combat' && tourellesAcceptees(vehicule)) || e.accepte.slice(0, 3).map(nomObjet).join(', ')}
                   encadre={montre('vehicule:stockage') && id === 'veh_poste'}
                   sortir={libre ? (objet) => ouvrirFiche({ genre: 'contenu', flotte: numero, position: rang, equipement: id, objet }) : null}
                   etiquette={(objet) => (ficheEquipier(jeu.catalogue!, objet) ? `${nombre(formeDe(vue, objet))} %` : null)}
@@ -893,6 +908,27 @@
                 <!-- D1432 : le nom de l'objet choisi, que la case ne donne qu'au survol. -->
                 {#if ui.selection?.genre === 'contenu' && ui.selection.flotte === numero && ui.selection.position === rang && ui.selection.equipement === id}
                   <b class="nom-choisi">{nomObjet(ui.selection.objet)}</b>
+                {/if}
+                <!-- D1746 : vide, le Poste de combat dit quelles tourelles il prend ; armé, ce qu'il lui reste à tirer. -->
+                {#if id === 'veh_combat' && contenuKg(vehicule, id) === 0 && tourellesAcceptees(vehicule)}
+                  <span class="note">{tv.tourelles_possibles} : {tourellesAcceptees(vehicule)}</span>
+                {/if}
+                {#if (id === 'veh_combat' || id === 'uni_armement') && contenuKg(vehicule, id) > 0 && etape >= TUTO.LIBRE}
+                  {#each munitionsABord(flotte, rang) as m (m.objet)}
+                    {@const kg = munitionsACharger(m)}
+                    <span class="portee munitions" class:sec={m.a < m.kg - 1e-6}>
+                      {remplir(tv.munitions_bord, { nom: nomObjet(m.objet), a: poids(m.a), kg: poids(m.kg) })}
+                      {#if kg >= 1}
+                        <button
+                          class="btn sm"
+                          disabled={jeu.occupe}
+                          onclick={() => void agir({ type: 'charger_soute', flotte: numero, position: rang, objet: m.objet, quantite: kg }, remplir(textes.jeu.chargement.charge, { nom: nomObjet(m.objet) }))}
+                        >
+                          {remplir(tv.charger_munitions, { kg: poids(kg) })}
+                        </button>
+                      {/if}
+                    </span>
+                  {/each}
                 {/if}
               </div>
             {:else if id !== CUVE || !libre}
@@ -1027,6 +1063,12 @@
   }
   .portee.sec {
     color: #ffb547;
+  }
+  .portee.munitions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
   }
   .page-flotte {
     display: flex;

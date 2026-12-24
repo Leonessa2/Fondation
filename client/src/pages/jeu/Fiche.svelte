@@ -32,6 +32,7 @@
     RACINE,
     sorteDe,
   } from '../../lib/batiments';
+  import { aCharger } from '../../lib/a-charger.svelte';
   import { cheminBatiment, cheminFlotte } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { debit, duree, mw, nombre, poids, rebours, remplir } from '../../lib/format';
@@ -51,11 +52,11 @@
     SIGNES,
   } from '../../lib/icones';
   import {
-    chassisPorte,
     coutAmelioration,
     croissance,
     rechargeVers,
     estA,
+    flottesFormees,
     ficheEquipement,
     ficheVaisseau,
     manquants,
@@ -64,6 +65,7 @@
     nomFlotte,
     nomVaisseau,
     rangementDe,
+    refusMontage,
     souteVehicule,
     stockageKg,
   } from '../../lib/flottes';
@@ -72,7 +74,7 @@
   import { pret, TUTO, visio } from '../../lib/visio.svelte';
   import type { IdBatiment } from '../../types/IdBatiment';
   import Lien from '../../lib/Lien.svelte';
-  import { VIEUX_STOCK, generationTourelle } from '../../lib/tourelles';
+  import { VIEUX_STOCK, generationTourelle, lireTourelle } from '../../lib/tourelles';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
   import type { Combustible } from '../../types/Combustible';
@@ -249,6 +251,16 @@
       remplir(t.charge_dans_fait, { nom: fois(nomObjet(objet), quantite), batiment: noms[id].nom }),
     );
     if (fait && enStock(objet) < 1 - 1e-9) fermer();
+  }
+  /** D1746 : les munitions d'une famille de tourelles (pas celles des bastions du front). */
+  const estMunition = (objet: string) => catalogue.flottes.tourelles.famille.some((f) => objet === `munitions_${f.id}`);
+  /** D1746 : ce qui se monte sur un véhicule ou s'y tire : sa fiche mène au Quai, où il arrive coché (B-ENT3). */
+  const pourVehicule = (objet: string) => fiche(objet)?.categorie === 'vehicule' || lireTourelle(catalogue, objet) !== null || estMunition(objet);
+  const flotteIci = $derived(flottesFormees(vue).some((f) => estA(f.flotte, vue.base)));
+  function versQuai(objet: string) {
+    aCharger.objets = [objet];
+    fermer();
+    aller(cheminBatiment('quai'));
   }
   /** D572 : poser un module dans son bâtiment. */
   async function poserModule(id: IdBatiment, objet: string) {
@@ -823,6 +835,7 @@
         {@const place = sorteDe(s.objet)}
         {@const cible = destination(categorie)}
         {@const lieux = ouSUtilise(catalogue, s.objet)}
+        {@const sel = s}
         <div class="zone descr" data-titre={t.zone_description}>
         {#if descriptionObjet(s.objet)}<p class="humour">{descriptionObjet(s.objet)}</p>{/if}
         {#if effet(s.objet)}<p class="effet">{effet(s.objet)}</p>{/if}
@@ -886,6 +899,17 @@
             onvalide={(n) => void chargerDans(cibleCharge, s.objet, n)}
           />
           {#if !demande(catalogue, vue, cibleCharge, s.objet)}<p class="note wa">{textes.jeu.refus.plan_requis}</p>{:else if max < 1}<p class="note wa">{t.plus_de_place}</p>{/if}
+        {:else if !debut && estMunition(s.objet) && vue.batiments.some((b) => b.id === 'perimetre')}
+          <!-- D1746 : les munitions des tourelles de la base vont dans le stockage du Périmètre (D1435). -->
+          {@const place = Math.floor(Math.min(stock, placeDans('perimetre')) + 1e-9)}
+          <Lot
+            max={place}
+            libelle={remplir(t.mettre_dans, { nom: noms.perimetre.nom })}
+            pas={100}
+            format={poids}
+            onvalide={(n) => void chargerDans('perimetre', s.objet, n)}
+          />
+          {#if place < 1}<p class="note wa">{t.plus_de_place}</p>{/if}
         {:else if !debut && pieceDeLigne(s.objet)}
           <!-- D884 : une pompe, une chaudière ou une turbine de l'Entrepôt se pose dans le premier emplacement
                libre de la Centrale ; sans emplacement libre, on remplace depuis la salle des machines. -->
@@ -1075,6 +1099,9 @@
         {:else if cible === 'centrale'}
           <Lien vers={cheminBatiment('centrale')} classe="btn bloc">{t.ouvrir_centrale}</Lien>
           <p class="note">{t.choisir_case}</p>
+        {/if}
+        {#if !debut && stock >= 1 && flotteIci && pourVehicule(s.objet) && !(batiment !== null && (PRODUCTION.includes(batiment) || batiment === 'perimetre'))}
+          <button class="btn bloc" onclick={() => versQuai(sel.objet)}>{t.charger_vehicule}</button>
         {/if}
         </div>
       {:else if s.genre === 'libre'}
@@ -1692,7 +1719,7 @@
             <dt>{t.poids}</dt>
             <dd>{poids(fiche(s.objet)?.poids_kg ?? 0)}</dd>
           </dl>
-          {#if !possible}<p class="note wa">{piece ? tv.deja_monte : chassisPorte(v, s.objet) ? tv.pas_de_place : tv.chassis_refuse}</p>{/if}
+          {#if !possible}<p class="note wa">{refusMontage(v, s.objet) ?? tv.pas_de_place}</p>{/if}
         </div>
         <div class="zone actions" data-titre={t.zone_actions}>
           <button
@@ -1707,6 +1734,8 @@
         </div>
       {:else if s.genre === 'soute'}
         {@const sel = s}
+        {@const porteur = s.position === null ? undefined : vue.etat.flottes[s.flotte]?.vaisseaux[s.position]}
+        {@const refus = porteur ? refusMontage(porteur, s.objet) : null}
         {#if effet(s.objet) || descriptionObjet(s.objet) || usageObjet(catalogue, s.objet)}
           <div class="zone descr" data-titre={t.zone_description}>
             {#if descriptionObjet(s.objet)}<p class="humour">{descriptionObjet(s.objet)}</p>{/if}
@@ -1721,6 +1750,8 @@
             <dt>{t.poids}</dt>
             <dd>{poids(aBord(s.flotte, s.position, s.objet) * (fiche(s.objet)?.poids_kg ?? 0))}</dd>
           </dl>
+          <!-- D1746 : une pièce qui ne se monte pas dit pourquoi, au lieu de ne proposer que « Jeter ». -->
+          {#if refus}<p class="note wa">{refus}</p>{/if}
         </div>
         <div class="zone actions" data-titre={t.zone_actions}>{@render jeter(sel.flotte, sel.position, sel.objet)}</div>
       {:else if equipement && s.genre === 'equipement'}

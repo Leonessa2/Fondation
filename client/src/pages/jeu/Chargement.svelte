@@ -10,7 +10,7 @@
   // soute se surcharge (jusqu'à une limite) : la flotte va moins vite tant qu'on ne l'a pas allégée (D1438).
   // Pendant la prise en main, on n'y voit que les pièces du véhicule à remonter.
   import { agir, enStock, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { aCharger } from '../../lib/a-charger.svelte';
   import { cuveMax } from '../../lib/batiments';
   import { cheminFlotte } from '../../lib/ecrans';
@@ -125,7 +125,20 @@
     untrack(() => {
       for (const id of recus) if (selection[id] === undefined && objets.some((o) => o.id === id)) cocher(id);
     });
+    void montrerCharger();
   });
+  /** D1746 : sur téléphone, ce qui arrive coché est loin sous la liste : on amène « Charger à bord » à l'écran. */
+  let boutonCharger = $state<HTMLButtonElement | null>(null);
+  async function montrerCharger() {
+    await tick();
+    // Après la page, qui se place elle-même à l'ouverture.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const cadre = boutonCharger?.getBoundingClientRect();
+        if (cadre && (cadre.top < 0 || cadre.bottom > innerHeight - 80)) boutonCharger?.scrollIntoView({ block: 'center' });
+      }),
+    );
+  }
   // D1356 : pendant la prise en main, le Fox est déjà choisi et ses pièces cochées : un clic les charge toutes.
   let precoche = false;
   $effect(() => {
@@ -314,7 +327,7 @@
               <p class="mono" class:ba={poidsLiquide > placeCuve + 1e-6}>{remplir(t.poids_cuve, { kg: poids(poidsLiquide), place: poids(Math.max(0, placeCuve)) })}</p>
             {/if}
             {#if surchargera}<p class="alerte">{t.surcharge_avertit}</p>{/if}
-            <button class="btn plein" class:clignote={etape === TUTO.CHARGER_PIECES && pret()} disabled={jeu.occupe || trop} onclick={() => void charger()}>
+            <button bind:this={boutonCharger} class="btn plein" class:clignote={etape === TUTO.CHARGER_PIECES && pret()} disabled={jeu.occupe || trop} onclick={() => void charger()}>
               {t.transferer}
             </button>
           {:else}

@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1744.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1747.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -750,3 +750,17 @@ Suite d'une proposition de Claude, acceptée par Preda (« ok tu peut tout faire
 - **Prédaciens** : la Caserne d'un bastion et le châssis « Escouade » montrent les Marines du replay, au lieu d'armures trop proches de Warhammer.
 - **Charge de brèche** : le texte anglais de l'image devient « Ce côté vers eux ».
 - **État** : envoyée sur `main` (site de test) le 24/12 avec l’accord de Preda (« Envoie sur le test », pour cet envoi seulement).
+
+## D1746 — Tourelles et munitions d'un véhicule : le jeu dit pourquoi, et où (24/12/2026)
+
+Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équiper une tourelle sur le Poste de combat, et demande comment équiper les munitions de ses tourelles. Refait à l'identique sur un écran de téléphone simulé.
+
+- **La panne** : depuis D1326 (plus de « sol » ni d'« air » dans le nom des tourelles), l'écran ne savait plus lire quelle tourelle un châssis accepte. Il proposait « Activer : ranger dans Poste de combat » pour une T-Magique sur un Fox (qui ne prend que T-Perçante et T-Normal), et le serveur refusait. Or les tourelles données à l'arrivée sont des T-Magique. La règle du moteur n'a pas changé.
+- **Le refus est écrit** : la fiche d'une pièce de la soute qui ne se monte pas dit pourquoi (châssis et tourelles acceptées, équipement qui manque, plus de place avec les kg, déjà monté). Avant, elle ne proposait que « Jeter ».
+- **Poste de combat** : vide, il dit les tourelles acceptées ; armé, les munitions à bord et ce qu'il en faut par combat (orange s'il en manque), avec un bouton qui charge de quoi tirer cinq combats depuis l'Entrepôt, à la base. De même pour l'Armement d'un Marine. Une flotte équilibrée met ses munitions en commun (D1425) : le compte est alors celui de la flotte.
+- **Fiche d'une munition ou d'une tourelle** : elle dit où elle s'utilise (avant : « Nulle part pour l'instant : il se vend »), met les munitions au Périmètre, et mène au Quai pour les charger dans un véhicule. La catégorie « Munitions du front » s'appelle « Munitions ».
+- **Quai sur téléphone** : ce qui arrive coché amène « Charger à bord » à l'écran.
+- **Énergie** : un Fox avec Poste de combat demande 12,2 MW pour 12 ; sa page dit maintenant qu'il lui manque une Cellule d'énergie (ou qu'il est trop lourd). Avant, seule la jauge le montrait.
+- **Regardé** en 1366 × 768, 1024 × 768 et sur un écran de téléphone simulé. Pas d'essai sur un vrai téléphone. Aucun changement du moteur ni des chiffres.
+- **Fichiers** : `flottes.ts` (`chassisPorte`, `refusMontage`, `munitionsABord`), `usages.ts`, `Fiche.svelte`, `Flotte.svelte`, `Chargement.svelte`.
+- **État** : branche `tourelles`, dossier `code-tourelles`, en local ; pas envoyée.

@@ -1327,7 +1327,7 @@
       "equipage": "Équipage",
       "kit": "Bâtiments en kit",
       "kit_vehicule": "Kits pour véhicules",
-      "munition": "Munitions du front", "machine": "Charges des machines", "ligne": "Machines et moules des lignes", "train": "Trains", "plan": "Plans"
+      "munition": "Munitions", "machine": "Charges des machines", "ligne": "Machines et moules des lignes", "train": "Trains", "plan": "Plans"
     },
     "vers": {
       "nom": "Ver",
@@ -3168,6 +3168,7 @@
       "plus_de_place_batiment": "Plus de place : monte le Commandement ou désinstalle un bâtiment.",
       "plus_de_place": "Plus de place.",
       "charger_centrale": "Charger la Centrale",
+      "charger_vehicule": "Charger dans un véhicule",
       "ouvrir_centrale": "Ouvrir la Centrale",
       "choisir_case": "Choisis ensuite la case de la ligne où le poser.",
       "libre_aide": {
@@ -3279,6 +3280,8 @@
       "demonter_aide": "Il part dans la soute avec ce qu’il contient.",
       "donne_recycleur": "{kg} de déchets donnés au Recycleur.",
       "usages_famille": {
+        "munitions": "Au Périmètre pour ses tourelles, dans le stockage d’un véhicule pour les siennes.",
+        "tourelle": "Se pose au Périmètre, ou dans le Poste de combat d’un véhicule.",
         "plan": "Se lit pour apprendre une recette.",
         "arme": "L’arme d’un Marine.",
         "armure_inf": "L’armure d’un Marine.",
@@ -6580,6 +6583,10 @@
       "monte_sur": "Monté sur le véhicule (emplacement {nom})",
       "pas_de_place": "Aucun équipement de ce véhicule ne l’accepte, ou il n’a plus la place.",
       "deja_monte": "Ce véhicule a déjà cet équipement.",
+      "il_faut": "Il lui faut : {nom}.",
+      "plein": "{nom} : plus de place ({porte} / {max}).",
+      "munitions_bord": "{nom} à bord : {a}, {kg} par combat.",
+      "charger_munitions": "Charger {kg}",
       "ouvrir": "Améliorer · Niv {n}"
     },
     "chargement": {
