@@ -145,6 +145,20 @@ pub fn publier(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     etat.commandes_jour = CommandesJour { jour, liste };
 }
 
+/// D1914 : les commandes du jour à garder pour cette base, quand le jour a changé depuis sa dernière action. Rien sinon. Sans
+/// ça, le tirage se refait à chaque lecture, et chaque seconde chez le joueur, jusqu'à sa prochaine action.
+pub fn du_jour(d: &Donnees, etat: &EtatBase, maintenant: i64) -> Option<CommandesJour> {
+    if etat.ligue != Some(Ligue::Worker)
+        || etat.tutoriel < TUTO_LIBRE
+        || etat.commandes_jour.jour == commandes_metropoles::semaine(d, maintenant)
+    {
+        return None;
+    }
+    let mut e = etat.clone();
+    crate::temps::avancer_avec(d, &mut e, maintenant);
+    (!e.commandes_jour.vide()).then_some(e.commandes_jour)
+}
+
 /// D1914 : la base sans ce qu'elle sait de sa planète (couvées, bastions, hordes, journal…), que les ateliers ne regardent pas :
 /// le tirage essaie des centaines de recettes, chacune sur une copie de la base.
 fn sans_la_planete(etat: &EtatBase) -> EtatBase {
@@ -356,6 +370,27 @@ mod tests {
         for lot in &d.production.commandes_jour.lots {
             assert!(d.objet(&lot.objet).is_some(), "{lot:?}");
         }
+    }
+
+    /// D1914 : gardées d'avance, elles sont celles que la prochaine action aurait tirées, et rien d'autre ne change.
+    #[test]
+    fn gardees_d_avance() {
+        let d = donnees();
+        let mut etat = equipe();
+        temps::avancer(&mut etat, JOUR);
+        assert!(du_jour(d, &etat, JOUR + 3600).is_none(), "le même jour");
+        let demain = 2 * JOUR + 3600;
+        let garde = du_jour(d, &etat, demain).expect("le jour a changé");
+        let mut avec = etat.clone();
+        avec.commandes_jour = garde.clone();
+        assert!(du_jour(d, &avec, demain).is_none(), "une seule fois");
+        temps::avancer(&mut etat, demain);
+        temps::avancer(&mut avec, demain);
+        assert_eq!(etat.commandes_jour, garde);
+        assert_eq!(
+            serde_json::to_string(&etat).unwrap(),
+            serde_json::to_string(&avec).unwrap()
+        );
     }
 
     /// Livrer prend les objets, paie, ajoute le lot, et ne se fait qu'une fois. Les autres ligues n'en ont pas.

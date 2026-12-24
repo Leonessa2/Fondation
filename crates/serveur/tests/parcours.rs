@@ -4813,6 +4813,54 @@ async fn la_guerre_des_drapeaux_paie_les_tresors(base: PgPool) {
     );
 }
 
+/// D1914 : la première lecture du jour tire les commandes du jour d'un Worker et les garde, sans compter pour une action ;
+/// les suivantes ne changent plus rien.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn les_commandes_du_jour_se_tirent_une_fois(base: PgPool) {
+    use moteur::types::{IdBatiment, Ligue};
+    let banc = banc(base.clone());
+    let mira = banc.joueur_confirme("mira@exemple.fr", "Mira", MDP).await;
+    let lire = || banc.appel(Method::GET, "/api/base", None, Some(&mira));
+    assert_eq!(lire().await.statut, StatusCode::OK);
+    let (_, id) = numeros(&base, "Mira").await;
+    regler_base(&base, id, |e| {
+        e.ligue = Some(Ligue::Worker);
+        e.tutoriel = moteur::etat::TUTO_LIBRE;
+        for b in [
+            IdBatiment::Fonderie,
+            IdBatiment::Faconneuse,
+            IdBatiment::Assembleuse,
+            IdBatiment::Constructeur,
+        ] {
+            if !e.installes.contains(&b) {
+                e.installes.push(b);
+            }
+            e.batiments.get_mut(&b).unwrap().niveau = 8;
+        }
+    })
+    .await;
+    let garde = || {
+        sqlx::query_as::<_, (String, Option<String>, String, String)>(
+            "select xmin::text || ctid::text, etat->>'commandes_jour', etat->>'calcule_le', modifie_le::text \
+             from bases where id = $1",
+        )
+        .bind(id)
+        .fetch_one(&base)
+    };
+    let avant = garde().await.unwrap();
+    assert_eq!(avant.1, None);
+    let lu = lire().await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    let liste = lu.corps["etat"]["commandes_jour"]["liste"].clone();
+    assert!(!liste.as_array().unwrap().is_empty(), "{:?}", lu.corps);
+    let apres = garde().await.unwrap();
+    let ecrites: serde_json::Value = serde_json::from_str(&apres.1.clone().unwrap()).unwrap();
+    assert_eq!(ecrites["liste"], liste);
+    assert_eq!((&avant.2, &avant.3), (&apres.2, &apres.3), "pas une action");
+    assert_eq!(lire().await.corps["etat"]["commandes_jour"]["liste"], liste);
+    assert_eq!(garde().await.unwrap(), apres, "plus rien ne s'écrit");
+}
+
 /// D1549 : un colon gagne des étoiles à l'épreuve de sa ligue ; elles comptent pour sa planète, et la semaine close verse une
 /// somme au Trésor de chacune, une seule fois, à part de celle des drapeaux (D1550).
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]

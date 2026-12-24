@@ -749,6 +749,20 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
         maintenant,
     )
     .await?;
+    // D1914 : le jour a changé depuis la dernière action : ses commandes se tirent ici, une fois. Une action arrivée
+    // entre-temps a déjà gardé les siennes.
+    if let Some(c) = moteur::commandes_jour::du_jour(base.donnees(), &base, maintenant) {
+        sqlx::query(
+            "update bases set etat = jsonb_set(etat, '{commandes_jour}', $2::jsonb) \
+             where compte_id = $1 and etat #>> '{commandes_jour,jour}' is distinct from $3",
+        )
+        .bind(connecte.compte_id)
+        .bind(serde_json::to_string(&c).map_err(|_| ErreurApi::Interne)?)
+        .bind(c.jour.to_string())
+        .execute(&mut *transaction)
+        .await?;
+        base.commandes_jour = c;
+    }
     transaction.commit().await?;
     Ok(Json(ReponseBase {
         nom,
