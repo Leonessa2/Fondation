@@ -606,7 +606,7 @@ Troisième des quatre chantiers : l'infanterie. La forme du Marine (validée) ne
 
 ## D1735 — Replay 3D : les sons par type d'arme, liste proposée (24/12)
 
-Quatrième des quatre chantiers. Rien n'est téléchargé : Preda doit d'abord donner son accord. Rien n'est codé.
+Quatrième des quatre chantiers. Réponse de Preda le 24/12 : « Pas maintenant ». Rien n'est téléchargé ni codé ; la liste reste prête, ne pas la reproposer sans qu'on en reparle.
 
 - **Aujourd'hui** : un seul bruit de tir et un seul d'explosion pour tout le combat (`tir.wav`, `explosion.wav`, D1365).
 - **Règle suivie** : de vrais enregistrements de préférence, jamais de son fabriqué par calcul. Écartés pour cette raison, ou faute de savoir comment ils sont faits : « Rocket launch » et « Laser Beam » (fabriqués), « Missile sound », « Electricity Game Sound Pack », « 60 CC0 Sci-Fi SFX », « Chunky Explosion », « Cannon fire ».
