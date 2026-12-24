@@ -3077,16 +3077,14 @@ async fn tresor_jours(
 
 /// Le citoyen qui parle ou vote : sa base, sa planète, le tutoriel fini (D649, D806).
 pub(crate) async fn citoyen(etat: &Etat, connecte: &Connecte) -> Resultat<(Uuid, String)> {
-    let moi: Option<(Uuid, String, String)> =
-        sqlx::query_as("select id, planete, etat::text from bases where compte_id = $1")
-            .bind(connecte.compte_id)
-            .fetch_optional(&etat.base)
-            .await?;
-    let (base_id, planete, texte) = moi.ok_or(ErreurApi::Introuvable)?;
-    if lire_etat(&texte)?.tutoriel < moteur::etat::TUTO_LIBRE {
+    let mut connexion = etat.base.acquire().await?;
+    let moi = crate::etats_lus::du_joueur(&mut connexion, connecte.compte_id)
+        .await?
+        .ok_or(ErreurApi::Introuvable)?;
+    if moi.etat.tutoriel < moteur::etat::TUTO_LIBRE {
         return Err(ErreurApi::Regle("demande_invalide".into()));
     }
-    Ok((base_id, planete))
+    Ok((moi.id, moi.planete))
 }
 
 /// Une ligne de `chantiers_a_jour` : identifiant, niveau, TX, pièces, fin du projet actif, fin des travaux.

@@ -490,14 +490,10 @@ impl Radars {
 pub(crate) async fn vus(etat: &Etat, compte_id: Uuid) -> Resultat<Vec<MissilesVus>> {
     let reel = reel_s();
     let mut connexion = etat.base.acquire().await?;
-    let moi: Option<(Uuid, String, String)> =
-        sqlx::query_as("select id, planete, etat::text from bases where compte_id = $1")
-            .bind(compte_id)
-            .fetch_optional(&mut *connexion)
-            .await?;
-    let Some((moi, ma_planete, texte)) = moi else {
+    let Some(ma_colonie) = crate::etats_lus::du_joueur(&mut connexion, compte_id).await? else {
         return Ok(Vec::new());
     };
+    let (moi, ma_planete, base) = (ma_colonie.id, ma_colonie.planete, ma_colonie.etat);
     let lignes: Vec<Ligne> = sqlx::query_as(
         "select t.* from tirs t join bases b on b.id = t.tireur \
          where not t.resolu and t.arrivee > $1 and t.tireur <> $2 and (t.planete = $3 or b.planete = $3) \
@@ -511,7 +507,6 @@ pub(crate) async fn vus(etat: &Etat, compte_id: Uuid) -> Resultat<Vec<MissilesVu
     if lignes.is_empty() {
         return Ok(Vec::new());
     }
-    let base = lire_etat(&texte)?;
     let d = base.donnees();
     let arme = base.ligue == Some(Ligue::Support) && base.connecte(IdBatiment::LanceMissiles);
     let courtes = (d.metiers.support.tir.vitesse_u_s, tirs::portee_u(d, &base));
