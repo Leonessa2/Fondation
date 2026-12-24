@@ -354,6 +354,7 @@
         {@const cout = Math.ceil(prixMoyen(coursChoisi, n) * n * (1 + bourse.frais_pct / 100))}
         {@const change = manque(cout)}
         {@const passage = Math.ceil((coursChoisi.prix * n * jeu.catalogue!.ligues.bourse.passage_pct) / 100 - 1e-9)}
+        {#if !villeDe(compagnie)}
         <div class="planetes" role="tablist">
           {#each listees as pl (pl)}
             {@const c = coursDe(pl, compagnie)}
@@ -366,6 +367,7 @@
             {/if}
           {/each}
         </div>
+        {/if}
         <div class="deux">
         <div>
         <div class="tete">
@@ -729,6 +731,7 @@
   }
   .fragile,
   .convoitee {
+    margin-right: 6px;
     padding: 1px 6px;
     font: normal 600 11px var(--titre);
     letter-spacing: 0.04em;

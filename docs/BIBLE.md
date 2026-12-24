@@ -488,7 +488,7 @@ les types. Toutes les compagnies existent sur chaque planète (sous des noms dif
 7 jours, payées × 2 (volume) ou × 3 (rare) le prix de Sellr, remplies à plusieurs par tous les joueurs. Détail : docs/GISEMENTS.md §11.
 
 ### 9.3 Bourse des compagnies 🟡
-**Codé (D1850 à D1854, 24/12)** : dix compagnies cotées sur les trois planètes, chacune dans sa monnaie ; écarts de 3 à 4 % entre planètes, nouvelles, dividendes, ordres en attente ; les sabotages et les raids touchent les compagnies. Idées d'avant, non codées :
+**Codé (D1850 à D1856, 24/12)** : dix compagnies cotées sur les trois planètes, chacune dans sa monnaie ; écarts de 3 à 4 % entre planètes, nouvelles, dividendes, ordres en attente ; les sabotages et les raids touchent les compagnies. Une petite compagnie par Métropole, qui finit rachetée ou en faillite, et le S&NP (part égale des dix grandes) qui s'achète. Idées d'avant, non codées :
 
 Les compagnies sont **cotées**. Le cours n'est **visible que par la ligue Trader** (D73). Le cours varie légèrement selon l'utilisation de leurs services et selon
 des **règles cachées** (codées le 24/12 : D1853 pour sept compagnies, D1854 pour les attaques contre l'État), à l'origine par exemple :

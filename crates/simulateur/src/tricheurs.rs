@@ -233,9 +233,11 @@ fn mesurer(d: &Donnees, niveau: u32, par_jour: i64, heure: f64) -> f64 {
 
 /// Deux complices de niveaux différents : l'un achète, l'autre lui vend au cours qu'il vient de gonfler, le premier revend,
 /// l'autre rachète. Rend ce que le tour leur laisse, frais payés (Px) : au-dessus de zéro, c'est une machine à TX.
-fn complices(d: &Donnees, (haut, bas): (u32, u32)) -> f64 {
+fn complices(d: &Donnees, (haut, bas): (u32, u32), petite: bool) -> f64 {
     let mut place = Place::ouvrir(d, DEBUT, 3, 2);
-    let (p, c) = ("teide", &d.ligues.bourse.compagnies[1]);
+    let toutes = titres(d, &place);
+    let proie = |c: &&Titre| petite == (c.chez == Some("teide")) && (petite || c.id == "sellr");
+    let (p, c) = ("teide", toutes.iter().find(proie).expect("une proie"));
     let mut gros = trader(d, haut);
     let mut petit = trader(d, bas);
     for e in [&mut gros, &mut petit] {
@@ -260,6 +262,50 @@ fn complices(d: &Donnees, (haut, bas): (u32, u32)) -> f64 {
     tour(&mut gros, false, ng);
     tour(&mut petit, false, np);
     fortune(d, &gros, DEBUT) + fortune(d, &petit, DEBUT) - avant
+}
+
+/// Il n'achète que les petites compagnies tout près du rachat, pour la prime, et sort si elles s'en éloignent (Px par jour).
+fn chasseur(d: &Donnees, (niveau, par_jour): (u32, i64), (entre, sort): (f64, f64)) -> f64 {
+    const JOURS: i64 = 120;
+    let r = &d.ligues.bourse;
+    let partie = move |graine: u64| {
+        let mut place = Place::ouvrir(d, DEBUT, graine, 1);
+        let mut e = trader(d, niveau);
+        place.montrer(d, &mut e);
+        let avant = fortune(d, &e, DEBUT);
+        for k in 1..=JOURS * par_jour {
+            let t = DEBUT + k * JOUR / par_jour;
+            place.avancer(d, t);
+            place.montrer(d, &mut e);
+            bourse::avancer(d, &mut e, t - JOUR / par_jour, t);
+            let petites = titres(d, &place);
+            for c in &petites {
+                let Some(p) = c.chez else { continue };
+                let k = cle(p, &c.id);
+                let cote = e.marche.cotes.get(&k).copied().unwrap_or(0.0);
+                let tenu = e.portefeuille.get(&k).map_or(0, |x| x.nombre);
+                if tenu > 0 && cote < sort {
+                    let _ = bourse::vendre(d, &mut e, p, &c.id, tenu, t);
+                } else if tenu == 0 && cote > entre {
+                    // La prime vaut à peu près dix pour cent : au-delà, son propre ordre la mange.
+                    let n = (r.poids_tx * c.profondeur * 0.06 / c.prix) as u32;
+                    financer(d, &mut e, p, c.prix * cote * f64::from(n) * 1.1, 0, t);
+                    let _ = bourse::acheter(d, &mut e, p, &c.id, n, t);
+                }
+            }
+            place.peser(&mut e);
+        }
+        (fortune(d, &e, DEBUT + JOURS * JOUR) - avant) / JOURS as f64
+    };
+    let graines: Vec<u64> = (1..=8).collect();
+    std::thread::scope(|s| {
+        let fils: Vec<_> = graines
+            .iter()
+            .map(|g| s.spawn(move || partie(*g)))
+            .collect();
+        let gains = fils.into_iter().map(|f| f.join().expect("une partie"));
+        gains.sum::<f64>() / graines.len() as f64
+    })
 }
 
 /// Un Trader seul sur le serveur, qui connaît les règles et les provoque : il tient CoyoTech (la rivale de Latter Electronics)
@@ -334,7 +380,20 @@ pub fn tableau(d: &Donnees) {
     }
     println!("Deux complices, un tour (Px, frais payés) :");
     for paire in [(10, 10), (50, 10), (100, 20), (20, 100), (10, 50)] {
-        println!("  niveaux {paire:?} : {:+.0}", complices(d, paire));
+        println!("  niveaux {paire:?} : {:+.0}", complices(d, paire, false));
+        println!(
+            "    sur une petite compagnie : {:+.0}",
+            complices(d, paire, true)
+        );
+    }
+    println!("Acheter juste avant le rachat, pour la prime (Px par jour), entrée et sortie :");
+    for passages in [3, 96] {
+        let gains = [(1.42, 1.3), (1.5, 1.4), (1.55, 1.45), (1.57, 1.5)]
+            .map(|x| format!("{x:?} : {:.0}", chasseur(d, (10, passages), x)));
+        println!(
+            "  niveau 10, {passages} connexions par jour : {}",
+            gains.join(" · ")
+        );
     }
     println!("Le robot qui lit tout (Px par jour), selon ce que vaut son argent (% par heure) :");
     const HEURES: [f64; 5] = [0.001, 0.002, 0.004, 0.008, 0.016];

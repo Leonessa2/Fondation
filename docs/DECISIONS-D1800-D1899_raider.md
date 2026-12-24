@@ -322,3 +322,15 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 - Une mine touchée : la Coop Minière baisse (35 %), CashCaillou monte (15 %), AstroCasse baisse (10 %), OreBay monte (10 %), ou rien (30 %). De même pour la raffinerie, l'usine de munitions, l'Arsenal, les Résidences, les barrages, les Superviseurs, un bastion tombé, une attaque repoussée, une colonie pillée.
 - L'effet sur la production de la Capitale ne change pas.
 - Un Raider complice d'un Trader ne peut rien garantir : au mieux 35 % de chances pour la compagnie visée, et on ne parie pas à la baisse.
+
+**D1855 · 24/12/2026 · Chercher à braquer la Bourse.** Preda : « cherche à braquer le système ». Deux failles trouvées et fermées.
+- **Quitter la ligue gardait les dividendes** (environ 1 340 TX par jour au niveau 10, sans rien faire) : une Bourse endormie ou coupée ne verse plus rien ; ses actions l'attendent.
+- **Deux complices** dont les Bourses n'ont pas le même niveau se renvoyaient un cours et gagnaient jusqu'à 3 171 Px par tour, sans attendre. Le poids de chaque ordre s'ajoute maintenant au cours au lieu de le multiplier : ils perdent dans tous les cas essayés.
+- Ce qui ne marche pas : un robot connecté toutes les quinze minutes et qui lit tout le marché (15 % de plus qu'un bon joueur) ; provoquer soi-même les règles des compagnies ; attaquer l'État avec un complice ; jouer sur le change ; pousser une petite compagnie jusqu'au rachat (le poids des ordres ne compte pas pour le seuil).
+- Outil : `simuler --tricheurs`, à relancer après tout changement de la Bourse.
+
+**D1856 · 24/12/2026 · Les petites compagnies des Métropoles, et le S&NP qui s'achète.** Preda : les compagnies changent d'une Métropole et d'une planète à l'autre, et « il faudrait aussi un genre de S&P 500 ». Raison de fond : toutes les grandes actions finissent par revenir à leur prix, donc la patience gagnait toujours et on ne pouvait pas vraiment perdre.
+- **Une petite compagnie par Métropole** (neuf), cotée sur sa seule planète, 40 l'action à l'ouverture. Elle suit un élan de quelques jours et ne revient pas à son prix. À −40 % elle fait **faillite** (on récupère 35 % du dernier cours), à +60 % elle est **rachetée** avec 10 % de prime ; une autre ouvre dans la ville. Elle vit une vingtaine de jours. Mentions « fragile » et « convoitée ». Pas de dividende, pas de passage vers une autre planète. Une attaque près de sa Métropole la fait souvent baisser.
+- **Le S&NP** : une action, une part égale des dix grandes ; dividende de 1,8 % par jour. La voie la plus simple.
+- **Dividendes des grandes baissés d'un tiers** (1,6 à 2,4 %) : garder sans jouer rapportait presque autant que jouer aux hauts niveaux.
+- PROVISOIRE (Q-K362) : les chiffres et les noms des vingt-sept petites compagnies.

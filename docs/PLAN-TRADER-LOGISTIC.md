@@ -4,7 +4,7 @@
 
 **Réponse de Preda à la première version (D1849)** : pas d'Iris pour l'instant ; le Trader se développe avec la Bourse, les actions des compagnies des Métropoles, des cours légèrement différents d'une planète à l'autre et des monnaies différentes.
 
-**État** : le Trader (D1849 à D1854) est sur le site de test depuis le 24/12. Le Logistic (section 4) et les liens (section 5) restent une **proposition à valider** (Q-K361).
+**État** : le Trader est sur le site de test depuis le 24/12 (D1849 à D1854), puis anti-triche et petites compagnies (D1855, D1856). Le Logistic (section 4) et les liens (section 5) restent une **proposition à valider** (Q-K361).
 
 Tous les chiffres sont PROVISOIRES. Les gains sont donnés par jour.
 
@@ -24,19 +24,21 @@ Tous les chiffres sont PROVISOIRES. Les gains sont donnés par jour.
 
 **Le trou de l'Iris est bouché.** Un seul véhicule Logistique qui passait par l'Iris gagnait 13 000 à 16 500 TX de plus par aller-retour en vendant de l'exotique étranger, plus que n'importe quel métier. L'Iris est fermée (D1849) : la douane et la limite de 600 kg prévues dans la première version ne servent plus.
 
-## 3. Le Trader (codé, D1850 à D1854)
+## 3. Le Trader (codé, D1850 à D1856)
 
 ### Son jeu principal : les écarts entre planètes
 1. **Dix compagnies, trois planètes, trois monnaies.** Chaque compagnie des Métropoles a une action sur Teide, Aliare et Celean, au prix de la planète, dans sa monnaie. Les trois prix se suivent, à 3 ou 4 % près.
 2. **Le tableau du Marché** montre les trois prix côte à côte : en bleu, moins cher que la moyenne ; en orange, plus cher.
 3. **Acheter en bleu, puis deux choix** : attendre que le prix remonte sur place, ou **faire passer** les actions sur la planète où elles sont chères. Le passage prend la durée d'un saut (une à trois heures) et coûte 0,5 %. En route, le cours peut tourner.
 4. **Les monnaies bougent aussi**, lentement : une bonne affaire en actions peut fondre au change.
-5. **Les nouvelles** : environ quatre par jour et par planète. Un tiers de l'effet est immédiat, le reste vient en quelques heures : le premier qui les lit y gagne.
+5. **Les nouvelles** : environ cinq par jour et par planète. Un tiers de l'effet est immédiat, le reste vient en quelques heures : le premier qui les lit y gagne.
 6. **Attaquer l'État compte** (D1854) : une mine, un barrage ou un Superviseur touché peut faire bouger une compagnie de cette planète, tirée au sort ; une fois sur trois au moins, rien ne bouge.
 7. **Sept compagnies ont un caractère** (D1853), que les joueurs devinent peu à peu : Defense Steel baisse quand on l'achète, AstroCasse la suit avec retard, LePlein monte avant le week-end. Des rumeurs aident.
+8. **Les petites compagnies** (D1856) : une par Métropole, sur sa seule planète. Elles ne reviennent pas à leur prix : on suit leur élan, et elles finissent rachetées avec une prime ou en faillite. C'est là qu'on peut vraiment perdre.
 
 ### Les voies faciles
-- **Les dividendes** : une action gardée rapporte chaque jour, sans rien faire. Environ la moitié du gain d'un Trader attentif.
+- **Les dividendes** : une action gardée rapporte chaque jour, sans rien faire. Environ un tiers du gain d'un Trader attentif.
+- **Le S&NP** (D1856) : une seule action pour les dix grandes compagnies. Un clic, peu de surprises, un quart du gain d'un Trader attentif.
 - **Les ordres en attente** : « acheter à 140 ou moins ». Le serveur s'en charge, même joueur absent.
 
 ### Ce qui l'empêche de gagner sans fin
@@ -85,20 +87,22 @@ Le ravitaillement des bastions reste comme il est : chacun livre soi-même (rép
 
 Trader : vrai moteur du jeu (`simuler --trader`), huit parties de quarante jours, trois connexions par jour, frais et change payés. Logistic : modèle de calcul (`maquettes/calcul-trader-logistic/`), rien n'est codé.
 
-| Niveau | Trader attentif | Dividendes seuls | Trader au hasard | Logistic, bien composé | Logistic, au hasard |
-|---|---|---|---|---|---|
-| 1 | 1 373 | 185 | −31 | 1 313 | 1 036 |
-| 5 | 2 392 | 707 | −485 | 2 241 | 1 405 |
-| **10** | **2 827** | **1 339** | **−1 046** | **3 547** | **1 973** |
-| 20 | 3 631 | 1 961 | −1 578 | 4 290 | 1 800 |
-| 30 | 4 090 | 2 572 | −2 078 | 5 114 | 2 362 |
+| Niveau | Trader attentif | Dividendes seuls | S&NP seul | Trader au hasard | Logistic, bien composé | Logistic, au hasard |
+|---|---|---|---|---|---|---|
+| 1 | 1 319 | 135 | 100 | −70 | 1 313 | 1 036 |
+| 5 | 2 308 | 513 | 383 | −513 | 2 241 | 1 405 |
+| **10** | **2 885** | **963** | **731** | **−1 063** | **3 547** | **1 973** |
+| 20 | 3 609 | 1 402 | 1 078 | −1 584 | 4 290 | 1 800 |
+| 30 | 4 017 | 1 828 | 1 420 | −2 114 | 5 114 | 2 362 |
+| 50 | 4 687 | 2 656 | 2 097 | −3 106 | — | — |
 
-- Une seule connexion par jour, niveau 10 : 2 028 (Trader), 2 017 (Logistic).
-- Au niveau 10, avec 3, 8 ou 20 Traders sur le marché : 2 637, 2 526 et 2 367 chacun. L'arrivée d'autres Traders ne ruine personne.
-- Jouer douze fois par jour rapporte moins que trois (1 210) au joueur automatique : il paie trop de frais.
-- Connaître toutes les règles cachées des compagnies rapporte de 0 à 10 % de plus.
-- Acheter et vendre sans regarder **fait perdre** : ce sont les frais et les gros ordres. Garder ses actions ne perd pas.
-- Une partie complète de trente jours, chaque joueur automatique dans sa ligue : argent, actions et flotte de combat comptés, Trader de 95 000 à 132 000 TX selon la chance du marché (huit parties ; une seule avait donné 132 000), Support 98 000, Raider 71 000, Logistic 70 000 (il ne sait pas encore se servir de son train), sans ligue 64 000. Le Trader finit à égalité ou devant : à surveiller avec de vrais joueurs.
+- Mesuré après D1856. Les petites compagnies, bien suivies, ajoutent 300 par jour au niveau 10 ; prises au hasard, elles en font perdre 190, et jusqu'à 860 dans la pire partie.
+- Une seule connexion par jour, niveau 10 : 1 721 (Trader), 2 017 (Logistic).
+- Au niveau 10, avec 3, 8 ou 20 Traders sur le marché : 2 268, 2 246 et 2 193 chacun. L'arrivée d'autres Traders ne ruine personne.
+- Connaître toutes les règles cachées des compagnies rapporte de 0 à 8 % de plus.
+- Acheter et vendre sans regarder **fait perdre** : ce sont les frais et les gros ordres.
+- **Triche** (D1855) : un robot connecté toutes les quinze minutes gagne 15 % de plus qu'un bon joueur ; deux complices perdent toujours.
+- Une partie complète de trente jours, mesurée avant D1856 : argent, actions et flotte de combat comptés, Trader de 95 000 à 132 000 TX selon la chance du marché, Support 98 000, Raider 71 000, Logistic 70 000 (il ne sait pas encore se servir de son train), sans ligue 64 000. À refaire avec les nouveaux chiffres.
 
 Repères : Worker 2 650 à 4 000, Raider 3 714, Support 2 057 à 3 770.
 
@@ -111,14 +115,14 @@ Sur 10. Ma note mesure l'intérêt du métier à jouer : y a-t-il de vrais choix
 | **Worker** | **8** | 8 | Le plus complet : ateliers, commandes, casse-têtes, Excavation à jouer. |
 | **Raider** | **7** | 7,5 | Route tracée à la main, éclaireur, missiles, vraie prise de risque. Mais une tournée est longue, et il attend une bonne cible. Les trains du Logistic lui en donneraient. |
 | **Support** | **6** | 7,5 avec l'escorte | Bon en défense, mais il dépend des attaques des autres : un jour calme, il s'ennuie. |
-| **Trader** | **3** | **7**, codé | De vrais choix chaque jour (où acheter, faire passer ou attendre, quelle nouvelle suivre), une voie calme et une voie active. Il lui manque encore un lien direct avec les autres joueurs. |
+| **Trader** | **3** | **7**, codé | De vrais choix chaque jour (où acheter, faire passer ou attendre, quelle nouvelle suivre), une voie calme, une voie active et, depuis D1856, un vrai risque. Ce qui le retient à 7 : tout se passe dans des tableaux, rien sur la carte, et les autres joueurs ne sentent pas sa présence. |
 | **Logistic** | **4** | 7,5 avec la section 4 | Une bonne base technique (train, lignes, dépannage), mais rien à faire seul et aucun choix en route. |
 
 Le but, « tous acceptables », est atteint quand aucun n'est sous 7.
 
 ## 9. Les lots
 
-1. **Fait, sur le site de test** : l'Iris fermée, la Bourse des trois planètes, les ordres en attente, les effets des attaques sur les cours, les caractères des compagnies.
+1. **Fait, sur le site de test** : l'Iris fermée, la Bourse des trois planètes, les ordres en attente, les effets des attaques sur les cours, les caractères des compagnies, les petites compagnies et le S&NP.
 2. **Le Logistic, à valider** : carnet de l'État, train à plusieurs charges, ordre des wagons, ligne régulière.
 3. **Les liens, à valider** : escorte du Support, contrat d'entretien, appels des convois en panne.
 
