@@ -14,7 +14,7 @@ const demi = (h) => { const s = h >> 15 ? -1 : 1, e = (h >> 10) & 31, m = h & 10
 /** V : points de 20 octets ; I : triangles de la forme fine ; F : gestes ; but : { haut, moyen, bas } triangles voulus (haut : 0, on garde tout). */
 export function compacte({ V, I, F, mil, dem, os }, but) {
   const B = new DataView(V.buffer, V.byteOffset, V.byteLength), nv = V.byteLength / 20; let H, M, J;
-  if (nv) { const pos = new Float32Array(nv * 3), att = new Float32Array(nv * 4); for (let i = 0; i < nv; i++) { for (let j = 0; j < 3; j++) pos[i * 3 + j] = (B.getInt16(i * 20 + j * 2, true) / 32767) * dem; att.set([V[i * 20 + 15] * 3, os ? V[i * 20 + 16] * 2 : 0, os ? V[i * 20 + 17] * 2 : 0, (B.getInt8(i * 20 + 11) / 127) * .8], i * 4); }
+  if (nv) { const pos = new Float32Array(nv * 3), att = new Float32Array(nv * 4); for (let i = 0; i < nv; i++) { for (let j = 0; j < 3; j++) pos[i * 3 + j] = (B.getInt16(i * 20 + j * 2, true) / 32767) * dem; att.set([(os ? V[i * 20 + 15] & 31 : V[i * 20 + 15]) * 3, os ? V[i * 20 + 16] * 2 : 0, os ? V[i * 20 + 17] * 2 : 0, (B.getInt8(i * 20 + 11) / 127) * .8], i * 4); }
     const p = os ? .02 : .004; H = but.haut && but.haut < I.length / 3 ? simplifie(pos, att, 4, I, but.haut, p) : I; M = simplifie(pos, att, 4, H, but.moyen, p); J = simplifie(pos, att, 4, M, but.bas, p); }
   else H = M = J = [];
   // la forme légère d'abord : ses points gardent le même numéro dans la forme fine

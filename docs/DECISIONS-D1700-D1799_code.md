@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1726.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1727.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -493,4 +493,18 @@ Mines, raffineries, usines, résidences : aucune, tout passe. L'Arsenal et le Re
 - **Tirs** : un obus en cloche compte maintenant les parapets trop minces pour la carte des hauteurs.
 - **Non touchés** : la forme du bastion et celle du bouclier.
 - **Contrôles** : 1 tir sur 8 636 traverse un mur (Arsenal, une balle de fusil), 0 au bastion ; aucun modèle invalide. À 1920 × 1080, l'Arsenal coûte environ 1 ms de plus par image, le duel de blindés autant qu'avant ; sur petit PC simulé, même poids pour l'Arsenal et 0,2 Mo de mémoire vidéo en plus.
+- **Reste à faire** : aspect à valider par Preda ; essai sur un vrai petit PC et un vrai téléphone.
+- **Envoyé sur le site de test** le 24/12 (5b51a1c3, « Envoie sur le test », valable pour cet envoi seulement ; `/api/sante` lu : 5b51a1c, 05:25 UTC).
+
+## D1726 — Replay 3D : l'Essaim resculpté (24/12)
+
+Demande de Preda : « tu te focalisera sur l'amelioration des units zerg ensuite ».
+
+- **Six créatures refaites** (Grouillant, Cracheur, Béhémoth, Ailé, Cracheur ailé, Béhémoth ailé) : vraies plaques de carapace, brunes et laquées, avec une épaisseur et une lèvre d'os ; chair violette en faisceaux de muscles ; tête blindée, dents, défenses et yeux orangés ; genoux à éperon, griffes au sol ; poche verte du Cracheur bien visible.
+- **Aiguillon et Sporuleur** : écailles en pointe tournées vers le bas et boucliers de carapace dans l'axe des griffes. **Couvée et mucus** : forme non touchée ; la Couvée profite seulement du nouvel éclairage.
+- **Gestes** : la gueule s'ouvre en courant, en frappant et en crachant ; les faux s'arment. Un Grouillant mort ne s'aplatit plus comme une crêpe ; les yeux s'éteignent avec la bête. Le pas du Béhémoth correspond à sa vitesse.
+- **Lumière** : le sol éclaire le dessous des bêtes, les volants à contre-jour ne sont plus noirs.
+- **Défaut corrigé pour tous les modèles** : sur une arête très fine, une couleur sortait de ses bornes et faisait une tache vive.
+- **Outils** : `outils/modeles3d/betes.mjs` (nouveau) remplace `unites.mjs` (retiré) ; les détails suivent leur membre sans os à eux (Grouillant : 53 os au lieu de 143, Béhémoth : 74 au lieu de 194).
+- **Contrôles** : aucun tir à travers un mur ou un bouclier sur 1 760 (base, déferlante, aérien) ; aucun modèle invalide ; même poids à charger ou un peu moins ; temps par image égal dans la Couvée (19,4 ms contre 19,6 à 1920 × 1080), pas plus lent dans la mêlée (mesures très variables, machine occupée).
 - **Reste à faire** : aspect à valider par Preda ; essai sur un vrai petit PC et un vrai téléphone. En local, pas envoyé.
