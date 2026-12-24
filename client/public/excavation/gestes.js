@@ -10,5 +10,7 @@ export const quat = (x, y, z, a) => { const s = Math.sin(a / 2); return [x * s, 
 export const moins = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], plus = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), vers = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 /** Où plie un membre de S à T, os de longueurs a et b ; il plie vers `pole`. */
 export function coude(S, T, a, b, pole) { const v = moins(T, S), l = Math.hypot(...v) || 1e-4, D = cl(l, Math.abs(a - b) + 1e-3, a + b - 1e-3), e = v.map((q) => q / l), c = (a * a + D * D - b * b) / (2 * a * D), s = Math.sqrt(Math.max(0, 1 - c * c)), k = pole[0] * e[0] + pole[1] * e[1] + pole[2] * e[2], p = norme([pole[0] - e[0] * k, pole[1] - e[1] * k, pole[2] - e[2] * k]); return [0, 1, 2].map((i) => S[i] + e[i] * a * c + p[i] * a * s); }
+/** Un ressort : o = [valeur, élan] rejoint `but` à f battements par seconde ; z sous 1, il dépasse et revient. Toujours stable. */
+export function ressort(o, but, f, z, dt) { const w = 2 * PI * f, a = 1 + 2 * dt * z * w, b = dt * w * w, q = 1 / (a + dt * b), x = o[0], v = o[1]; o[0] = (a * x + dt * v + dt * b * but) * q; o[1] = (v + b * (but - x)) * q; return o[0]; }
 /** Un os de A vers B : x le long de l'os, y au plus près de `haut`. */
 export function os(A, B, s, haut = [0, 1, 0.001]) { const u = norme(moins(B, A)); let w = croix(u, haut); if (Math.hypot(...w) < 0.03) w = croix(u, [0.6, 0.2, 0.77]); w = norme(w); return base(u, croix(w, u), w, A, s); }

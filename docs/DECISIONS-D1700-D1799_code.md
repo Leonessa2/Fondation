@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1725.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1730.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -479,4 +479,64 @@ Mines, raffineries, usines, résidences : aucune, tout passe. L'Arsenal et le Re
 - **Unités** : armure des Marines à deux tons avec joints gravés et crasse aux jambes ; tôles, trappes et rivets sur les vaisseaux ; camp rouge plus sombre.
 - **Non touchés** : la forme du bastion et celle du bouclier, validées le 23/12.
 - **Contrôles** : 1 tir sur 6 973 traverse un mur, au bastion `fort`, comme avant (huit ouvrages) ; aucun modèle invalide. À 1920 × 1080, de 0,2 à 0,7 ms de plus par image ; en qualité basse, 8,5 ms contre 7,7 (Résidences). Sur petit PC simulé, les Résidences, scène la plus alourdie, démarrent en 6,7 s contre 5,8 ; 2 Mo de mémoire vidéo en plus.
-- **Reste à faire** : aspect à valider par Preda ; essai sur un vrai petit PC et un vrai téléphone. En local, pas envoyé.
+- **Reste à faire** : aspect à valider par Preda ; essai sur un vrai petit PC et un vrai téléphone. Envoyé sur `main` (site de test) le 24/12 avec D1722 et D1723, accord de Preda (« Envoie sur le test », valable pour cet envoi seulement), version d5a6a182.
+
+## D1725 — Replay 3D : seconde passe sur les unités, les bâtiments et les explosions (24/12/2026)
+
+**Demande de Preda** : « tu a surment une martge de progression poursuit l'amelioration des units et batiments ensuite ».
+
+- **Véhicules et vaisseaux** : tôles soudées aux bords abattus, trappes, ouïes, boulons fins, usure et rouille ; chenilles à deux patins avec leur terre, dont le relief ne s'appliquait pas ; lumière des lampes et ombre des creux sur l'engin lui-même ; lumière renvoyée par le sable sous les ventres et sur les Marines à contre-jour.
+- **Réacteurs** : cœur blanc, disques de choc et gaine pour les vaisseaux, souffle en cône pour les nacelles, au lieu d'un trait lumineux.
+- **Explosions** : éclairs et lumière deux fois moins forts et venus d'au-dessus, pour voir le blindé touché ; les boules de feu trop rondes deviennent des flammes déchirées.
+- **Arsenal** : blindés garés redessinés, pont roulant à deux poutres avec chariot et cabine, un blindé en montage dessous. **Mine** : vraie rampe de projecteurs. **Superviseur et colonie** : parabole creuse, nervures et trépied (une seule pièce commune). **Capitale** : le pignon arrière de la nef n'est plus une paroi nue.
+- **Partout** : lampes au cœur plus clair, intérieur visible derrière les cabines vitrées, bleu et rouge du camp plus proches d'une peinture.
+- **Tirs** : un obus en cloche compte maintenant les parapets trop minces pour la carte des hauteurs.
+- **Non touchés** : la forme du bastion et celle du bouclier.
+- **Contrôles** : 1 tir sur 8 636 traverse un mur (Arsenal, une balle de fusil), 0 au bastion ; aucun modèle invalide. À 1920 × 1080, l'Arsenal coûte environ 1 ms de plus par image, le duel de blindés autant qu'avant ; sur petit PC simulé, même poids pour l'Arsenal et 0,2 Mo de mémoire vidéo en plus.
+- **Reste à faire** : aspect à valider par Preda ; essai sur un vrai petit PC et un vrai téléphone.
+- **Envoyé sur le site de test** le 24/12 (5b51a1c3, « Envoie sur le test », valable pour cet envoi seulement ; `/api/sante` lu : 5b51a1c, 05:25 UTC).
+
+## D1726 — Replay 3D : l'Essaim resculpté (24/12)
+
+Demande de Preda : « tu te focalisera sur l'amelioration des units zerg ensuite ».
+
+- **Six créatures refaites** (Grouillant, Cracheur, Béhémoth, Ailé, Cracheur ailé, Béhémoth ailé) : vraies plaques de carapace, brunes et laquées, avec une épaisseur et une lèvre d'os ; chair violette en faisceaux de muscles ; tête blindée, dents, défenses et yeux orangés ; genoux à éperon, griffes au sol ; poche verte du Cracheur bien visible.
+- **Aiguillon et Sporuleur** : écailles en pointe tournées vers le bas et boucliers de carapace dans l'axe des griffes. **Couvée et mucus** : forme non touchée ; la Couvée profite seulement du nouvel éclairage.
+- **Gestes** : la gueule s'ouvre en courant, en frappant et en crachant ; les faux s'arment. Un Grouillant mort ne s'aplatit plus comme une crêpe ; les yeux s'éteignent avec la bête. Le pas du Béhémoth correspond à sa vitesse.
+- **Lumière** : le sol éclaire le dessous des bêtes, les volants à contre-jour ne sont plus noirs.
+- **Défaut corrigé pour tous les modèles** : sur une arête très fine, une couleur sortait de ses bornes et faisait une tache vive.
+- **Outils** : `outils/modeles3d/betes.mjs` (nouveau) remplace `unites.mjs` (retiré) ; les détails suivent leur membre sans os à eux (Grouillant : 53 os au lieu de 143, Béhémoth : 74 au lieu de 194).
+- **Contrôles** : aucun tir à travers un mur ou un bouclier sur 1 760 (base, déferlante, aérien) ; aucun modèle invalide ; même poids à charger ou un peu moins ; temps par image égal dans la Couvée (19,4 ms contre 19,6 à 1920 × 1080), pas plus lent dans la mêlée (mesures très variables, machine occupée).
+- **Reste à faire** : aspect à valider par Preda ; essai sur un vrai petit PC et un vrai téléphone.
+- **Envoyé sur le site de test** le 24/12 (« Envoie sur le test », valable pour cet envoi seulement) : aa448ff8, en ligne dans 5215bc4 (`/api/sante` lu, 20 fichiers du replay identiques, scène « Unités contre unités » jouée en ligne). Première construction en échec : l'essai `une_mine_tombee_ralentit_la_capitale` dépendait de l'heure ; corrigé par la conversation de l'Excavation dans son envoi.
+
+## D1727 — Replay 3D : les Marines d'un combat sans véhicule (24/12)
+
+- **Défaut** : depuis D1725, en ligne, les Marines sont invisibles (ombres et tirs seulement) quand aucun véhicule n'est dans le combat, et la pastille « Infanterie » du tableau est vide quand l'Infanterie est la première unité.
+- **Cause** : deux images en volume (ciel et lueurs autour des engins) n'étaient branchées que par les véhicules ; laissées à la place du bruit, la carte graphique refusait le dessin (erreur 1282).
+- **Correction** : `cinema-moteur.js`, `releve` : chaque image reçoit sa place dès que le programme est prêt.
+- **Contrôles** : 10 combats d'unités isolées et les 23 scènes, 0 erreur de la carte graphique ; le même contrôle voit bien le défaut dans la version d'avant.
+- En local, pas envoyé.
+
+## D1728 — Règle : la garnison au sol à l'abri du bouclier (24/12)
+
+Demande de Preda : « il y a un problème de logique […] lors d'une confrontation contre une colonie. Si la colonie possède des unités terrestres et véhicules terrestres, elles doivent être derrière le bouclier. Elles ne prennent pas de dégâts tant que le bouclier est actif. Ça doit sûrement changer l'équilibrage mais c'est plus logique. »
+
+- **Règle** (raids et hordes) : tant que le bouclier du Dôme tient, les défenseurs au sol (Infanterie, véhicules terrestres) tirent sans être touchés, ni par les tirs, ni par les missiles d'assaut. Ce qui vole reste exposé. L'abri se juge au début de chaque salve : bouclier tombé, tout le monde peut être touché dès la suivante. Sans bouclier, rien ne change.
+- **Code** : `combat.rs` (`Abri`, `echanger_abrites` ; `echanger` garde sa signature), `missiles.rs` (`salve` prend l'abri), `raids.rs`. Essais : `le_bouclier_abrite_les_defenseurs_au_sol`, et `banc_du_siege` (ignoré, il mesure).
+- **Équilibrage mesuré** (Aliare, colonie niveau 3) : la garnison finissait à 92–100 % de dégâts malgré le bouclier, elle n'en prend plus ; le bouclier s'use davantage par raid (13 → 21 PV par exemple). Pour vaincre **en un seul raid** une colonie avec garnison et bouclier de 60 PV, il faut 15 à 35 % de force en plus (4 véhicules et 4 tourelles : 25 → 33 buggys, 4 → 5 cuirassés ; 8 véhicules, 6 tourelles et 120 PV : 43 → 56 buggys, 6 → 10 cuirassés ; cas extrême, 2 véhicules sans tourelle : 3 → 12 buggys). **Deux ou trois raids de suite** percent toujours : le premier vide le bouclier (60 → 0 à 8 PV). Les missiles du Raider aussi (12 PV en Gen I, 20 en Gen II : 3 à 5 missiles pour 60 PV). Sans garnison et contre les hordes : inchangé. **Aucun chiffre n'est donc modifié.**
+- **Replay** : la garnison se poste en arc entre le mur et le bouclier, jamais dans un mur ; là où l'espace manque pour un engin, le bouclier s'écarte (10 % au plus, même forme). L'assaillant frappe le bouclier ; les vaisseaux des deux camps restent hors du dôme ; personne ne tombe derrière un bouclier qui tient, même dans un combat enregistré avant cette règle. Nouveau plan de caméra `abri` : la garnison ouvre le feu derrière la membrane. Boucliers de sept scènes de démonstration relevés pour garder leur histoire.
+- **Contrôles** : tests du dépôt, clippy et mise en forme ; sur les scènes à bouclier, personne hors de l'abri, dans un mur ou touché avant la chute ; aucun tir de la garnison à travers un contrefort.
+- **À faire par la conversation Raider** : dans `frappes.rs`, un missile lancé sur les renforts au sol devrait frapper le bouclier tant qu'il tient.
+- En local, pas envoyé.
+
+## D1729 — Replay 3D : bouclier plus grand, garnison devant la porte (24/12)
+
+Demande de Preda, image à l'appui : « le bouclier devrait être un peu plus grand pour absorber la rampe d'accès de la colonie » ; « les unités ne doivent pas être placées tout autour de la colonie mais plutôt devant, à protéger l'accès à la porte » ; « quand il y a beaucoup d'unités, le bouclier et les murs les compressent et les étouffent, il faudrait un juste compromis et une bonne répartition ».
+
+- **Bouclier de la colonie** : rayon 10,7 → 12,4 ; la rampe est dedans. Même forme. Métropole et Capitale : 11,7 quand elles ont une garnison ; Superviseur : 7,0, toujours une enceinte ouverte.
+- **Garnison** : en rangs espacés face à la porte (toutes les entrées font face à l'assaut), un groupe juste devant la rampe, qui reste libre ; engins et escouades mêlés, le nez vers l'ennemi. `cinema-bataille.js` : `campe`, `range`, `abrite`.
+- **Quand elle est nombreuse**, dans cet ordre : le bouclier s'agrandit (1,3 au plus), la ligne s'étend (jusqu'à 60° de part et d'autre), les rangs se serrent un peu ; en dernier, on montre moins d'exemplaires. Une garnison de 34 unités (plus de cent figurines) tient sur deux ou trois rangs sans se toucher.
+- **Terrain** aplani jusqu'au bouclier. Les volants des deux camps, Ailés compris, ne passent plus du tout sous le dôme.
+- **Contrôles** : sur les scènes à bouclier et quatre garnisons d'essai, personne hors du bouclier, dans un mur ou touché avant la chute ; sur huit scènes et près de 9 000 tirs, aucun à travers le bouclier et deux à travers un mur, à l'instant où la tour du Superviseur s'écroule ; aucune erreur d'affichage sur les 23 scènes.
+- En local, pas envoyé.

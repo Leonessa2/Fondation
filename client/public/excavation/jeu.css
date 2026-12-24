@@ -31,6 +31,7 @@ body.arme #scene { cursor: crosshair; }
 .jauge2.vide b { color: var(--danger); }
 .barre { position: relative; grid-column: 1 / 3; height: 3px; margin-top: 4px; background: rgba(150, 190, 230, .20); overflow: hidden; }
 .barre i { position: absolute; left: 0; top: 0; bottom: 0; background: #c7d9ec; }
+.barre u { position: absolute; top: 0; bottom: 0; background: #fff; }
 .barre.mal i { background: var(--danger); }
 .barre.use i { background: var(--attention); }
 .barre.ok i { background: var(--ok); }

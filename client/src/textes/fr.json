@@ -3353,7 +3353,7 @@
         "machine_pompe": "Façonneuse. Donne sa couleur au Peintre, par un Tuyau.",
         "machine_tuyau": "Ligne de Façonneuse. Porte la couleur de la Pompe au Peintre.",
         "machine_melangeur": "Ligne de Façonneuse. Mélange deux couleurs : le rouge et le vert font le jaune.",
-        "plaque_r": "Une plaque peinte en rouge, pour les missiles d’assaut.",
+        "plaque_r": "Une plaque peinte en rouge, pour les missiles longue distance.",
         "scories": "Déchets du raffinage. Le Recycleur les broie.",
         "recu_dechets_100": "Un reçu tamponné pour 100 kg de déchets. Ne pose pas de questions.",
         "recu_dechets_500": "Un reçu tamponné pour 500 kg de déchets. Ne pose pas de questions.",
@@ -8701,7 +8701,7 @@
     },
     "fusion": {
       "familles": {
-        "missile_assaut": "Missile d’assaut",
+        "missile_assaut": "Missile longue distance",
         "contremesure": "Contre-mesure",
         "gen_bouclier": "Générateur de bouclier",
         "radar_perimetre": "Radar",

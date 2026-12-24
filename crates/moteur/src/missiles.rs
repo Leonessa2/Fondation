@@ -72,6 +72,7 @@ pub(crate) fn salve(
     profils: &[Profil],
     sante: &[f64],
     hasard: &mut Hasard,
+    abri: Option<crate::combat::Abri>,
 ) -> (Vec<f64>, Vec<Tir>) {
     let mut apres = sante.to_vec();
     let mut tirs = Vec::new();
@@ -86,10 +87,14 @@ pub(crate) fn salve(
             continue;
         }
         for &g in &profils[de].missiles {
-            // La cible : l'ennemi debout le plus solide (santé × résistance).
+            // La cible : l'ennemi debout le plus solide (santé × résistance), hors de l'abri du bouclier (D1728).
             let solide = |t: usize| apres[t] * profils[t].pv;
             let Some(vers) = (0..unites.len())
-                .filter(|&t| unites[t].camp != u.camp && apres[t] > 0.0)
+                .filter(|&t| {
+                    unites[t].camp != u.camp
+                        && apres[t] > 0.0
+                        && !abri.is_some_and(|a| a.couvre(unites, profils, &apres, t))
+                })
                 .max_by(|&a, &b| solide(a).total_cmp(&solide(b)).then(b.cmp(&a)))
             else {
                 break;
@@ -217,6 +222,7 @@ mod tests {
             &profils,
             &[1.0, 1.0],
             &mut Hasard::nouveau(graine, 0x3155, 0),
+            None,
         )
     }
 

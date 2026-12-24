@@ -2,7 +2,7 @@
 // D1708 : des villes-forteresses : plaques épaisses, contreforts à vérins, bandes de danger ; l'emblème est la fleur de lys.
 import { Atelier, T, add, cycle, dot, hasard, ngone, nrm, sur } from './cinema-atelier.js';
 import { ACI, CAMP, CLA, DANGER, FER, FEU, GRILLE, LUM, OR, antenne, echappement, insigne, module, plaque, projecteur, ventilo, verin } from './cinema-blindage.js';
-import { cuve, voute } from './cinema-pieces.js';
+import { cuve, parabole, voute } from './cinema-pieces.js';
 
 /** Une tour (D1481, D1708) : quatre silhouettes trapues, des étages vitrés pris entre des ceintures de blindage, des piles aux angles, des machines sur le toit. */
 function immeuble(m, x, z, w, h, g) {
@@ -95,6 +95,9 @@ m.dalle(ngone(16, r * .966, .196), b - .004, b + .014, i === 1 ? OR : FER, { b: 
 m.boite([-.10, .58, 0], [.70, .20, .21], 12, { b: .015 });
   // le toit : une carène à pans, des arceaux épais, des plaques et des ventilateurs
   m.dans({ a: Math.PI / 2 }, () => { m.profil([[-.23, .76], [.23, .76], [.13, .93], [.06, .965], [-.06, .965], [-.13, .93]], -.80, .60, FER, { b: .01 }); for (let i = 0; i < 8; i++) { const q = -.76 + i * .188; m.profil([[-.265, .74], [.265, .74], [.265, .80], [.155, .965], [.07, 1.0], [-.07, 1.0], [-.155, .965], [-.265, .80]], q - .026, q + .026, ACI, { b: .008 }); } });
+  // D1725 : le pignon arrière de la nef n'est plus une paroi nue : un blindage, une grande grille, des piles d'angle et une bande lumineuse
+  sur(m, [.601, .862, 0], [1, 0, 0], () => { plaque(m, .112, .074, .022, ACI); m.boite([0, .004, .023], [.078, .044, .002], GRILLE, { b: 0 }); T.forEach((s) => { plaque(m, .036, .046, .016, CLA, { x: s * .162, y: -.036, boulons: 0 }); m.boite([s * .112, .004, .026], [.006, .060, .008], FER, { b: .002 }); }); m.boite([0, -.096, .012], [.205, .010, .012], FER, { b: .003 }); m.boite([0, -.096, .0245], [.190, .004, .002], LUM, { b: 0 }); });
+  T.forEach((s) => { m.boite([.606, .575, s * .196], [.020, .195, .022], ACI, { b: .006 }); m.boite([.628, .430, s * .196], [.010, .036, .026], DANGER, { b: .002 }); });
   for (let i = 0; i < 7; i++) { const x = -.666 + .188 * (6 - i) - .0; T.forEach((s) => sur(m, [x - .0, .850, s * .184], [0, .52, s * .86], () => plaque(m, .058, .070, .014, i % 3 === 1 ? CAMP : i % 2 ? CLA : ACI, { boulons: 0 }))); if (i % 2) ventilo(m, x, .964, 0, .048, { n: 14, pales: 6 }); else m.boite([x, .985, 0], [.050, .022, .036], CLA, { b: .006 }); }
   T.forEach((s) => {
     m.boite([-.10, .50, s * .31], [.66, .12, .11], 12, { b: .015, t: [0, .2] }); m.boite([-.10, .628, s * .285], [.68, .016, .095], ACI, { b: .006, mh: 11 }); m.boite([-.10, .400, s * .315], [.68, .022, .120], FER, { b: .002 });
@@ -173,7 +176,7 @@ export function superviseur() {
     m.dans({ p: [0, .08, 0] }, () => [[.52, -.20], [.71, -.13], [.52, .02]].forEach(([x, z], i) => cuve(m, x, z, .076, .185 - i * .02))); module(m, [.72, .08, .125], .092, .125, .088, { g: 71 }); module(m, [.53, .08, .205], .072, .095, .058, { g: 72, mat: CLA, clair: ACI });
   });
   m.dans({ a: 4.55 }, () => {
-    m.dalle(ngone(8, .17, .3927).map(([x, z]) => [x + .62, z]), .08, .185, ACI, { k: .90, b: .010, c: [.62, 0], mh: 11 }); m.dalle(ngone(8, .150, .3927).map(([x, z]) => [x + .62, z]), .185, .200, DANGER, { b: 0 }); m.cyl([.62, .20, 0], [.62, .30, 0], .055, .042, 12, FER); T.forEach((q) => verin(m, [.62 - .06, .20, q * .07], [.62 + .01, .315, q * .035], .010)); m.dans({ p: [.62, .325, 0], a: .6 }, () => { const S = [[.020, -.02], [.075, -.005], [.125, .030], [.150, .062]]; for (let k = 0; k < 3; k++) m.cyl([S[k][1] * .8 + .01, S[k][1], 0], [S[k + 1][1] * .8 + .01, S[k + 1][1], 0], S[k][0], S[k + 1][0], 26, k === 2 ? 6 : 13, { bi: .02 }); m.cyl([.02, 0, 0], [.12, .13, 0], .006, .004, 8, 6); });
+    m.dalle(ngone(8, .17, .3927).map(([x, z]) => [x + .62, z]), .08, .185, ACI, { k: .90, b: .010, c: [.62, 0], mh: 11 }); m.dalle(ngone(8, .150, .3927).map(([x, z]) => [x + .62, z]), .185, .200, DANGER, { b: 0 }); m.cyl([.62, .20, 0], [.62, .30, 0], .055, .042, 12, FER); T.forEach((q) => verin(m, [.62 - .06, .20, q * .07], [.62 + .01, .315, q * .035], .010)); m.dans({ p: [.62, .330, 0], a: .6 }, () => m.dans({ i: -.675 }, () => parabole(m, .163))); // D1725 : une vraie parabole : creuse, ses nervures, son trépied et sa tête
     T.forEach((s) => { module(m, [.52, .08, s * .235], .072, .095, .050, { g: 80 + s, fan: 0 }); antenne(m, .55, .175, s * .235, .22); });
   });
   // le pied de la tour : une embase massive, qui ne bougera pas

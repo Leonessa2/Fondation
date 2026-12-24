@@ -33,7 +33,7 @@ export const BRUTE = { id: 'roche', nom: 'Roche brute', tx: 0.46, c: '#b9a48f' }
 /** Ce que l'équipe pose après avoir décaissé. poids : le temps d'une pose, en cases. */
 export const POSES = { etai: { nom: 'Étais', un: 'étai', poids: 4 }, dalle: { nom: 'Dalles de sol', un: 'dalle', poids: 3 }, lampe: { nom: 'Lumières', un: 'lumière', poids: 3 } };
 /** L'état et les dégâts. garde : la part d'un coup qui reste en dégâts. frein : ce qu'un mécha très abîmé perd en vitesse et en forage (le plancher des véhicules est 75 %). */
-export const MECHA = { garde: 0.34, frein: 0.25, usure: 0.045, soin: 34, heures: 5, txPoint: 3, eveil: 3.6, charge: 0.34, pose: 0.55 };
+export const MECHA = { garde: 0.34, frein: 0.25, usure: 0.045, soin: 34, heures: 5, txPoint: 3, sas: 1.96, lache: 2.52, eveil: 4.1, amarre: 2.0, actes: [[0.34, 'branche'], [0.66, 'yeux'], [1.08, 'debranche'], [1.20, 'foreuse'], [1.26, 'avance'], [1.86, 'mors'], [1.98, 'ouvre'], [2.48, 'butee'], [2.52, 'lache']], ranges: [[0.10, 'sasFerme'], [0.34, 'saisi'], [0.62, 'avance'], [1.42, 'eteint']], charge: 0.34, pose: 0.55 };
 /** Ce que chaque chose portée occupe en soute ; un cube de minerai en prend une. sceau : la porte blindée qui ferme une galerie. */
 export const PLACES = { etai: 2, lampe: 1, sceau: 2, caisse: 2 };
 /** La roche brute va dans la benne : tant de cubes par place de soute. Benne pleine, la roche creusée reste en bas ; elle sera donnée à la fin du chantier. */
@@ -57,11 +57,11 @@ export const COL = 3;
 export const DEFENSE = { malus: 0.12, plafond: 0.6, repare: 9, feu: 5, systemes: { tourelle: { nom: 'Tourelles du sas', v: 6.5, pas: 0.22, portee: 5.5 }, sas: { nom: 'Sas blindé', v: 115, pas: 0.25 }, garde: { nom: 'Drones de garde', v: 0.4, pas: 0.24 } } };
 export const POIDS_BETE = { gru: 1, cra: 1, beh: 3 };
 export const DANGER = { tremble: 1.0, bloc: 13, plafond: 9, gaz: { souffle: 15, perte: 0.13, mal: 6.5 }, lave: { mal: 15, vie: 13 } };
-/** La faune du sous-sol : points de vie, vitesse (cases/s), portée, coup, secondes entre deux coups. e : taille du modèle, en cases. */
+/** La faune du sous-sol : points de vie, vitesse (cases/s), portée, coup, secondes entre deux coups. e : taille du modèle, en cases ; corps : à quelle distance elle arrête le mécha. */
 export const BETES = {
-  gru: { nom: 'Fouisseur', pv: 26, v: 4.3, portee: 1.45, mal: 4.5, cadence: 1.15, frappe: 0.26, e: 0.92 },
-  cra: { nom: 'Soufflard', pv: 40, v: 2.4, portee: 6.4, mal: 6, cadence: 2.3, frappe: 0.50, e: 1.10, tir: 9 },
-  beh: { nom: 'Broyeur', pv: 300, v: 2.0, portee: 2.3, mal: 19, cadence: 2.5, frappe: 0.64, e: 1.35 },
+  gru: { nom: 'Fouisseur', pv: 26, v: 4.3, portee: 1.45, mal: 4.5, cadence: 1.15, frappe: 0.26, e: 0.92, corps: 1.15 },
+  cra: { nom: 'Soufflard', pv: 40, v: 2.4, portee: 6.4, mal: 6, cadence: 2.3, frappe: 0.50, e: 1.10, tir: 9, corps: 1.15 },
+  beh: { nom: 'Broyeur', pv: 300, v: 2.0, portee: 2.3, mal: 19, cadence: 2.5, frappe: 0.64, e: 1.35, corps: 1.95 },
 };
 /** Les châssis : comme ceux des véhicules, chacun décide de ses emplacements libres et de ce qu'il refuse. */
 export const CHASSIS = [

@@ -667,10 +667,10 @@
           <p>Le Radar élargit le rayon de vue de la base. Le Lance-missiles sert aux Raiders (longue distance) et aux Supports (courte distance) : article des ligues.</p>
         </article>
         <article id="wiki-dome">
-          <h4>Bouclier du Dôme<small>D627 · D974 · D1120</small></h4>
+          <h4>Bouclier du Dôme<small>D627 · D974 · D1120 · D1728</small></h4>
           <p>La catégorie Bouclier du Périmètre ; elle ne prend pas de ligne (D1548). Ses {c.production.perimetre.dome_places} places (une de plus tous les {c.production.perimetre.dome_places_tous_les} niveaux du Périmètre) reçoivent des <b>générateurs de bouclier</b> (Defense Steel) ; chacun donne des PV au bouclier, une recharge par heure et une consommation : {c.production.perimetre.generateur.map((g) => `${nomObjet(g.id)} ${nombre(g.pv)} PV, +${nombre(g.recharge_pv_h, 1)} PV/h, ${nombre(g.mw)} MW, ${nombre(g.achat)} TX`).join(' · ')}. Allumé, le bouclier prend les dégâts d’une horde ou d’un raid avant la base (1 PV = 1 point de dégâts), tant qu’il a des PV. Il se recharge toujours, {nombre(c.production.perimetre.recharge_eteint, 1)} fois plus vite <b>éteint</b>. La base arrive avec un générateur Gen I dans le Dôme. Dans le replay d’un combat (D1445), il a sa propre barre et reçoit les
       coups en premier.</p>
-          <p><b>La base et ses tourelles ne font qu’un</b> (D1454) : une seule santé. Chaque tourelle du Périmètre ou louée y ajoute {nombre(c.flottes.combat.defense.pv_tourelle)} (la colonie seule : 18 à 120 selon son niveau) et tire tant que la base tient ; l’ennemi ne vise plus les tourelles à part, seulement le bouclier, puis la base (et les gardes). Dans le replay (D1455), chaque unité est montrée par un groupe (un Grouillant : huit) qui se vide à mesure qu’elle perd sa santé ; le calcul, lui, compte toujours une unité. Chaque tourelle y tire selon son type d’attaque (D1719, D1720) ; à court de munitions, elle se tait.</p>
+          <p><b>La base et ses tourelles ne font qu’un</b> (D1454) : une seule santé. Chaque tourelle du Périmètre ou louée y ajoute {nombre(c.flottes.combat.defense.pv_tourelle)} (la colonie seule : 18 à 120 selon son niveau) et tire tant que la base tient ; l’ennemi ne vise plus les tourelles à part, seulement le bouclier, puis la base (et les gardes). <b>Garnison à l’abri</b> (D1728) : tant que le bouclier tient, les véhicules terrestres et l’Infanterie de la colonie sont derrière lui ; ils tirent, mais ni les tirs ni les missiles ne les touchent. Ce qui vole reste exposé. Quand le bouclier cède, ils peuvent être touchés dès la salve suivante. Dans le replay (D1455), chaque unité est montrée par un groupe (un Grouillant : huit) qui se vide à mesure qu’elle perd sa santé ; le calcul, lui, compte toujours une unité. Chaque tourelle y tire selon son type d’attaque (D1719, D1720) ; à court de munitions, elle se tait.</p>
         </article>
         <article id="wiki-contremesures">
           <h4>Système contre-mesure<small>D1817 à D1819</small></h4>
@@ -795,7 +795,7 @@
           </table>
         </article>
         <article id="wiki-etages">
-          <h4>Étages et mécha<small>D1640 à D1652</small></h4>
+          <h4>Étages et mécha<small>D1640 à D1654</small></h4>
           <p>Chaque recherche de profondeur du sous-sol est un <b>chantier d’étage</b>. L’étage contient un nombre fixe de cubes, le même pour tous. À la fin du chantier, tout ce qui n’a pas été remonté est donné au colon, caisses comprises. Le chantier garde le prix et la durée de sa recherche : creuser ne l’écourte pas.</p>
           <table>
             <thead><tr><th>Étage</th><th>Cubes</th><th>{nomObjet('roche_brute')}</th><th>Minerais</th><th>Caisses</th></tr></thead>
@@ -807,6 +807,7 @@
             </tbody>
           </table>
           <p><b>Mécha</b> : offert avec le premier chantier qui se creuse ({c.excavation.etage.filter((e) => e.creuse).map((e) => `−${e.m} m`).join(', ')}). Aux commandes, il remonte une partie du contenu avant la fin. Le total ne change pas : descendre donne de l’avance, jamais plus. La descente demande une carte graphique ; sans elle, le chantier se finit seul.</p>
+          <p><b>Créatures</b> : elles dorment dans les cavernes et sortent des galeries ouvertes, seulement quand quelqu’un est aux commandes. Pousser vers une créature la mord à la foreuse, qu’elle marche, attende ou frappe ; une tourelle la tient à distance. Les petites ralentissent le mécha et reculent, la plus grosse l’arrête. Un sceau referme une galerie.</p>
           <p><b>Comptes tenus par le serveur</b> : il connaît chaque mine, ne paie un cube qu’une fois, et refuse une remontée plus lourde que la benne ({c.excavation.benne_par_place} cubes de roche par place de soute) ou plus rapide que la foreuse ({nombre(c.excavation.cubes_par_s, 1)} cubes/s au plus pour un forage de 1). Un cube refusé reste dû à la fin.</p>
           <p><b>Équipement</b> : quatre familles obligatoires (navigation, générateur, propulseur, foreuse), puis les emplacements au choix du châssis. Les équipements montent jusqu’au niveau {c.excavation.niveau_max} contre des TX et gardent leur niveau en réserve. Le générateur doit couvrir la somme des MW.</p>
           <p><b>D’où viennent les pièces</b> : les caisses des étages, la Coop Minière à la Métropole, ou le Constructeur d’un Worker, qui peut aussi les vendre. Elles arrivent à l’Entrepôt et se montent depuis leur fiche ou depuis l’onglet Étages. Un châssis prend la place de l’ancien, qui retourne à l’Entrepôt ; ce que le nouveau châssis ne porte pas passe en réserve.</p>
@@ -1172,9 +1173,9 @@
           <p>Les unités sortent du vrai stock du nid. La toxine les rend folles : elles courent {nombre(c.missions.toxine.course)} fois plus vite qu’une horde qui marche, et arrivent {nombre(c.missions.toxine.trajet_max_h)} h après leur départ au plus tard. Une seule horde à la fois ; elle compte comme l’attaque du jour. Pendant {nombre(c.missions.toxine.repit_h)} h, ce nid ne frappe plus son bastion. Chiffres dans <b>donnees/missions.toml</b>. PROVISOIRE.</p>
         </article>
         <article id="wiki-missiles">
-          <h4>Missiles<small>D982 · D1339 · D1816 · D1818</small></h4>
-          <p>Le <b>Lance-missiles</b> de la colonie (kit réservé aux Raiders) tire des <b>missiles d’assaut</b> faits à l’Assembleuse, en deux générations : Gen I (puissance {nombre(c.flottes.combat.missiles.puissance[0])}) et Gen II (puissance {nombre(c.flottes.combat.missiles.puissance[1])}). Le Raider choisit celle qui part, sur une couvée comme sur une colonie ; une salve est d’une seule génération. Dans le replay, elles se ressemblent.</p>
-          <p>Au début d’un combat, chaque missile d’assaut part sur l’ennemi debout le plus solide ({c.flottes.combat.missiles.puissance.map((p) => nombre(p)).join(' / ')} points de dégâts selon la génération, attaque {attaques[c.flottes.combat.missiles.attaque]}) ; il ne rate pas. Contre une horde, tous les missiles chargés partent, les deux générations ensemble. Ceux qui visent une colonie ou une structure de l’État peuvent être arrêtés par son <b>système contre-mesure</b> (articles à part). Missiles tirés et contre-mesures parties sont perdus.</p>
+          <h4>Missiles<small>D982 · D1816 · D1818 · D1844 à D1846</small></h4>
+          <p>Le <b>Lance-missiles</b> de la colonie (kit réservé aux Raiders et aux Supports) tire des missiles faits à l’Assembleuse, <b>longue distance</b> pour le Raider, <b>courte distance</b> pour le Support, en deux générations : Gen I (puissance {nombre(c.flottes.combat.missiles.puissance[0])}) et Gen II (puissance {nombre(c.flottes.combat.missiles.puissance[1])}). Le joueur choisit celle qui part ; une salve est d’une seule génération. Dans le replay, elles se ressemblent.</p>
+          <p>Quand la colonie est attaquée, chaque missile chargé part au début du combat sur l’ennemi debout le plus solide ({c.flottes.combat.missiles.puissance.map((p) => nombre(p)).join(' / ')} points de dégâts selon la génération, attaque {attaques[c.flottes.combat.missiles.attaque]}) ; il ne rate pas. Contre une horde, tous les missiles chargés partent, les deux générations ensemble. Ceux qui visent une colonie ou une structure de l’État peuvent être arrêtés par son <b>système contre-mesure</b> (articles à part). Missiles tirés et contre-mesures parties sont perdus.</p>
         </article>
         <article id="wiki-equilibre">
           <h4>Équilibrage des classes<small>D1108 · D1111</small></h4>

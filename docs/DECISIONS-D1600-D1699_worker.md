@@ -373,3 +373,51 @@ Joueur « Commandes », 42 jours simulés, moyenne de 5 parties, avec puis sans 
 - **Lisibilité** : les coins s'assombrissent doucement sous les chiffres, sans cadre.
 - **Mesuré** (banc, 1366 × 768, un seul PC partagé, quatre passes avant et quatre après, dont deux avant les dernières retouches ; millisecondes par image, bruit d'environ 0,5) : qualité haute, cale 4,9 → 5,8, étage 5,3 → 5,5, forage 4,0 → 4,1, combat 3,5 → 3,6 ; moyenne, cale 3,1 → 3,6, forage 3,1 → 3,5 ; basse, cale 2,6 → 2,7, forage 2,7 → 2,4 (dans le bruit). Aucun modèle ni aucune image en plus à télécharger. Le projecteur n'a pas d'ombre portée en qualité basse.
 - **Vérifié dans le vrai jeu** en 1366 × 768, 1024 × 768 et 390 × 844, sans erreur.
+
+**D1654 · 24/12/2026 · La descente : le poids, les coups, la matière (Preda).** « fonctionne en total autonomie ensuite, améliore pour que ce soit digne d'un triple A ». Codé dans `code-excavation`. L'aspect de la roche n'est pas touché, aucun prix ni aucun temps ne change.
+- **Mécha** : il pèse. Le bassin tourne avant le torse, la tête part la première, la foulée s'allonge avec la vitesse sans que le pied glisse, il plie à l'atterrissage et recule sous un coup. Il s'arc-boute quand il mord une bête. Une ombre de contact sous chaque pied et sous chaque bête.
+- **Contact avec les bêtes (petite règle)** : avant, le mécha passait à travers. Les petites reculent et le ralentissent, le Broyeur l'arrête. Pousser vers une bête la mord même quand elle attend ou frappe ; avant, seulement quand elle marchait. Force de la foreuse inchangée.
+- **Bêtes** : mordues, elles se cabrent et tremblent, et seule la partie mordue chauffe. Tuées, les petites sont projetées et se retournent ; le Broyeur se cabre, s'écroule et bascule sur le flanc, avec un court ralenti.
+- **Bêtes dans la lave** : elles y mouraient déjà, sans que rien ne se voie. Elles prennent feu, noircissent, fument, puis le corps s'y enfonce.
+- **Roche qui cède** : gros éclats, nuage qui déborde vers le mécha, étincelles, petite secousse de la caméra dans le sens du coup. Les gravats roulent sous les pas. Le plafond s'effrite au-dessus de la foreuse. Les tuyères soufflent la poussière du sol, puis le sol est propre.
+- **Sons** (seulement les enregistrements déjà dans le jeu) : pas plus lourds à la course, atterrissage, mine qui vit au loin, bête endormie entendue du côté où elle est, écho selon la taille de la salle, oreilles qui bourdonnent après un gros coup. Au sol, on n'entend plus les tuyères.
+- **Jauge d'état** : ce qu'un coup vient d'ôter reste blanc une demi-seconde, puis s'efface.
+- **Étage** : les feux tournants sont posés au bout des tapis ; les halos orange et le rond bleu sous le plateau ont disparu.
+- **Moins d'animations** : ce réglage du système coupe le recul de la caméra et le ralenti.
+- **Mesuré** (banc, 1366 × 768, PC partagé, meilleure de cinq passes avant et après, millisecondes par image) : haute, étage 6,4 → 6,0, cale 6,4 → 6,1, forage 5,3 → 4,9, combat 5,5 → 4,5 ; moyenne, forage 4,1 → 4,0, combat 3,9 → 3,9 ; basse, étage 3,1 → 3,9, cale 3,3 → 3,9, forage 3,0 → 3,1, combat 2,9 → 3,1. Écarts dans le bruit : pas de surcoût net. Rien de plus à télécharger.
+- **Équilibrage** (joueur automatique, étage de −100 m, trois mines) : 21,3 → 21,0 minutes de forage, 16,3 → 15,7 coups reçus, aucune panne dans les deux cas.
+- **Vérifié dans le vrai jeu** en 1366 × 768, 1024 × 768 et 390 × 844 : descente, forage, retour par [Échap], sans erreur.
+
+## D1655 (24/12/2026) : la cale refaite, l'entrée en scène, les minerais et les créatures
+
+Demande de Preda : « tu peut drastiquement ameliorer la qualité graphique et la mise en scene / decor de la ou le mecha debute […] avec une vraie mise en scene cinematique rapide, quitte a repensé son entrer en scene. et on peut surment ameliorer les graphisme du minerai et des créatures ». La roche ne change pas (« la roche es bien »).
+
+- **La cale** (`cale.js`) : une vraie chambre blindée au lieu d'un trou noir. Murs, plafond, quatre membrures dont les rampes s'allument l'une après l'autre, consoles, réserve de piles, cuve de fluide. Le mécha se tient sur un chariot, sur rails, tenu aux épaules par deux pinces. Un bras lui met sa pile, une perche fait son plein.
+- **Le sas** : deux mâchoires épaisses, verrouillées par un pêne d'acier que mènent deux engrenages. Le pêne se retire, les mâchoires reculent puis glissent dans leurs poches. Un portique porte la fleur de lys, et ses rampes disent l'état : ambre, puis vert.
+- **L'entrée en scène** : la plongée depuis la colonie dure 3,8 s (5,4 avant), puis trois plans courts en 3,8 s. Un : au ras du mécha, dans le noir, la pile entre et les phares s'allument. Deux : la cale s'éclaire, le chariot avance. Trois : de face, le sas s'ouvre, les pinces lâchent, le mécha tombe et freine aux tuyères. Un clic passe tout, à n'importe quel moment.
+- **Les minerais** : chacun est tenu dans la paroi par une couronne de roche brisée. Teidite : gerbe de cristaux, avec leurs plans de clivage vus au travers. Cuprite : nodules verts à bandes, piqués de cuivre natif. Ferrite : cubes de métal en gradins. Titane : rose de lames irisées. Une facette brille de temps en temps. Les morceaux détachés ont leur propre forme, sans roche, dans le jeu comme dans les bennes.
+- **Les créatures**, redessinées pièce par pièce en écailles épaisses aux bords usés. Le Fouisseur : chasseur pâle des cavernes, carène dorsale, mandibules qui claquent, quatre griffes par patte. Le Soufflard : ver couleur de soufre brûlé, dont le bec s'ouvre en quatre pétales sur une gorge en feu avant de souffler. Le Broyeur : dalles de pierre, tête cornue aux yeux d'ambre, deux masses à pointes. Ni leurs points de vie, ni leurs coups, ni leur vitesse ne changent.
+- **Allégé** : huit anciens modèles inutilisés retirés. Les bêtes ont moins de triangles qu'avant. 12 Ko de plus à télécharger.
+- **Mesuré** : dans le vrai jeu en 1366 × 768, toute l'entrée à 16,7 ms par image (60 par seconde), 95 % des images sous 21 ms. Sur le banc, haute 7,6 à 11,6 ms par image selon la scène (5,3 à 7,8 avant), basse 4,1 à 7,1 (5,0 à 8,5 avant) : écarts en partie dus au PC partagé.
+- **Vérifié dans le vrai jeu** en 1366 × 768, 1024 × 768 et 390 × 844 : entrée, forage, retour par [Échap], sans erreur. Règles et équilibrage inchangés.
+
+## D1656 (24/12/2026) : l'entrée remise en scène, image par image
+
+Demande de Preda : « poursuit encore l'amelioration de mise en scene ce n'es pas encore digne d'un triple A, fait une auto critique avant puis applique les recommandation et fait les points a ameliroer ».
+
+**Autocritique de l'entrée de D1655**, revue sur vingt-quatre images, et ce qui a été fait :
+
+1. *La plongée part arrêtée, puis reste une seconde figée devant la benne, puis fond au noir.* Un seul mouvement de 3,4 s, de la colonie à la cale éteinte, sans arrêt ni coupure.
+2. *Une lumière plate, bleu-gris, partout pareille.* Peu de sources, chacune a son rôle : contre-jour froid, veilleuse orange, puis les rampes. De vrais rayons traversent l'air et les mâchoires du sas les coupent.
+3. *Le mécha ne joue pas.* Il dort, buste affaissé ; l'arc de la pile le réveille, la tête se relève, les yeux puis les phares s'allument ; il lance sa foreuse ; il regarde le vide avant de tomber.
+4. *Le deuxième plan ne raconte rien.* Deux plans courts à la place : au ras du casque, puis la foreuse au premier plan qui prend ses tours pendant que la cale s'allume.
+5. *Le sas s'ouvre à plat, sans poids.* On le voit du fond de la mine, au-dessus de nous : engrenages, gravats, lumière qui tombe.
+6. *La chute : une attente, pas d'arrivée, pas de choc.* Il tombe jusqu'au sol devant l'œil : poussière, étincelles, secousse, un court ralenti. Les ROBX sursautent, celui du milieu s'écarte avant. Sur un puits déjà creusé trop profond, ses tuyères le retiennent.
+7. *L'image : contours en pointillé, bras flou et brûlé devant, éclat des phares de travers.* Flou de mise au point refait, traînée des phares à plat, flou de vitesse léger, ce que l'œil suit reste net.
+8. *Le retour coupe dès qu'il touche la cale.* Un plan de 2 s : le sas se referme sous lui, les pinces le reprennent, le chariot recule, la perche se rebranche, tout s'éteint.
+
+- **Rythme** : 3,4 s de plongée et 4,1 s de réveil, soit 7,5 s (7,6 avant). Un clic, [Entrée] ou, au retour, [Échap] passe la scène. Deux bandes noires encadrent les plans et s'ouvrent quand le joueur prend les commandes ; aucune sur téléphone.
+- **Sons** : accordés aux gestes, uniquement avec les enregistrements déjà choisis.
+- **Où** : l'œil a son fichier, `client/public/excavation/camera.js` ; les plans, la lumière de scène et les horaires sont dans `cale.js` et `regles.js` (`MECHA.actes`, `MECHA.ranges`). Les rayons sont calculés en demi-taille, dans la même passe que les ombres de contact.
+- **Mesuré** : dans le vrai jeu en 1366 × 768, 16,7 ms par image (60 par seconde), 95 % sous 18,3 ms. Sur le banc : haute 4,8 à 10,2 ms, moyenne 5 à 9,7, basse 3,9 à 7,4. La qualité basse garde les plans, sans les rayons calculés.
+- **Vérifié dans le vrai jeu** en 1366 × 768 (entrée), 1024 × 768 et 390 × 844 (entrée, forage, retour, page rendue), sans erreur. Règles, équilibrage et aspect de la roche inchangés.

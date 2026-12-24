@@ -102,7 +102,7 @@ Simulation entière, dix jours, trois tirages : le métier rapporte 4 600 à 9 2
 
 Les pompes trouvées en explorant, vues en passant, sont réglées : décision D1826.
 
-## La nuit du 24/12 : le face-à-face (D1827 à D1835, en local, pas envoyé)
+## La nuit du 24/12 : le face-à-face (D1827 à D1846, en local, pas envoyé)
 
 Demande de Preda : « fonctionne en totale autonomie, améliore pour que ce soit digne d'un triple A ». Choix provisoires, à valider par Preda.
 
@@ -115,7 +115,12 @@ Demande de Preda : « fonctionne en totale autonomie, améliore pour que ce soit
 | Piller une mine | l'exotique était à l'abri aussitôt | la flotte rentre chargée par la route, un Support peut le reprendre (D1831) |
 | Raider sur une planète ennemie | trois colonies citées au hasard | la liste de ses cibles, avec le temps de route et le gain (D1834) |
 | Garder un bastion contre l'Essaim | une ligne au Canal Radio, parfois perdue | rapport et replay en 3D, prime toujours enregistrée (D1833) |
+| Éviter les Superviseurs | une route « discrète » calculée par le jeu | le Raider trace sa route, un détecteur lui montre les couloirs, le temps le couvre (D1837, D1840 à D1842) |
+| Voir venir un Raider | les mêmes radars pour tous | le Support voit toute sa planète et porte plus loin (D1838, D1839) |
+| Missiles du Raider | désignés par une flotte sur place, frappe immédiate | tirés de la base, en vol dans l'hyperespace puis sur la planète, un emplacement de flotte par salve (D1844) |
+| Missiles du Support | aucun | courte distance, contre une salve, un pillard ou une horde qui arrive (D1845) |
+| Textes du jeu | des explications partout | l'indispensable (D1846) |
 
 Les gains du Raider ont été mesurés de nouveau, puis réglés : chiffres dans D1831. Banc : `simuler --metiers`.
 
-Pas fait, attend Preda : le repli d'un Raider battu (Q-K352), ses choix sur l'opération (Q-K353) et sur l'éclaireur (Q-K354). Idée gardée pour plus tard : un contrat de protection entre joueurs.
+Pas fait, attend Preda : le repli d'un Raider battu (Q-K352), ses choix sur l'opération (Q-K353), sur l'éclaireur (Q-K354) et sur ce que sent le détecteur (Q-K356). Idée gardée pour plus tard : un contrat de protection entre joueurs.

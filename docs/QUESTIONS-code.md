@@ -70,4 +70,12 @@ Lesquels garder ou changer ?
 
 **Q-K354 · 24/12 · Le doute sur l'éclaireur.** (D1830) En route, un éclaireur ressemble à un raid : le Support qui l'arrête touche sa prime, et celui qui se déplace pour rien perd son carburant. Proposition : garder ce doute, c'est lui qui donne un choix aux deux camps.
 
+**Q-K355 · 24/12 · Les portées des radars.** (D1837, D1839) Détecteur du Raider : 70 km pour 900 TX, 140 km pour 2 800 TX. Radars du Support : 1,5 fois plus loin, jusqu'à 2 fois avec son bâtiment Radar. Ces chiffres reviennent à Claude, mesurés ; à revoir quand de vrais joueurs s'en seront servis.
+
+**Q-K356 · 24/12 · Le détecteur du Raider doit-il aussi sentir les plateformes du Support ?** (D1837) Aujourd'hui non : le Raider voit les Superviseurs, jamais les plateformes. Proposition : garder la surprise, c'est l'arme du Support.
+
+**Q-K357 · 24/12 · Le couvert du temps et la chance d'un Superviseur.** (D1841, D1842) Largeur des brouillards, tempêtes et aurores qui cachent ; chance entière au bout de 30 km sous les yeux d'un Superviseur. Chiffres de Claude, mesurés ; à revoir après des parties réelles.
+
+**Q-K358 · 24/12 · Les chiffres des missiles.** (D1844 à D1846) Durée du vol, portée et vitesse des courtes distances, prime par missile abattu, dégâts sur une flotte, une horde et une couvée. Chiffres de Claude ; à revoir après des parties réelles.
+
 **Q-K360 · 23/12 · Les prix du mécha (D1652).** Prix, recettes et niveaux requis des quinze pièces, dans `metropole.toml` et `production.toml`. Ils reviennent à Claude, mesurés au simulateur ; à revoir quand de vrais joueurs auront équipé leur mécha.

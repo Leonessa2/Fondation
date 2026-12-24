@@ -7981,9 +7981,26 @@ async fn une_mine_tombee_ralentit_la_capitale(base: PgPool) {
         .await;
     assert_eq!(liste.statut, StatusCode::OK, "{:?}", liste.corps);
     let fiches = liste.corps.as_array().unwrap();
-    // Un danger de la planète a pu en abîmer une, selon le jour où tourne l'essai (D1166) : la mine choisie est intacte.
     let intacte = |f: &&Value| f["etat_pct"].as_f64() == Some(100.0);
-    assert!(fiches.iter().any(|f| intacte(&f)));
+    // Toutes intactes, sauf celles qu'un danger de la planète vient de toucher (D1166) : l'essai vaut à toute heure.
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let touchees: std::collections::BTreeSet<String> = moteur::infrastructures::coups_des_dangers(
+        moteur::donnees::donnees_de("teide"),
+        maintenant - 30 * 86_400,
+        maintenant,
+    )
+    .into_iter()
+    .map(|(id, _)| id)
+    .collect();
+    for f in fiches {
+        assert!(
+            f["etat_pct"].as_f64() == Some(100.0) || touchees.contains(f["id"].as_str().unwrap()),
+            "{f:?}"
+        );
+    }
     for sorte in [
         "mine",
         "raffinerie",
@@ -8037,10 +8054,16 @@ async fn une_mine_tombee_ralentit_la_capitale(base: PgPool) {
         (f["perte_pct"].as_f64().unwrap() - 20.0).abs() < 0.5,
         "{f:?}"
     );
-    // Au passage suivant, la Foreuse de la Capitale perd ces 20 %, et ce que perdent les autres mines.
-    let mines = liste.corps.as_array().unwrap().iter();
-    let perte: f64 = mines
-        .filter(|f| f["sorte"] == "mine")
+    // Au passage suivant, la Foreuse de la Capitale perd ces 20 %, et ce que les dangers ôtent aux autres mines.
+    let perte: f64 = liste
+        .corps
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| {
+            let servis = f["ateliers"].as_array().unwrap();
+            servis.iter().any(|a| a == "foreuse")
+        })
         .map(|f| f["perte_pct"].as_f64().unwrap())
         .sum();
     banc.appel(Method::GET, "/api/base", None, Some(&cookie))
@@ -8057,7 +8080,7 @@ async fn une_mine_tombee_ralentit_la_capitale(base: PgPool) {
         .clone();
     assert!(
         (foreuse["productivite"].as_f64().unwrap() - (1.0 - perte / 100.0)).abs() < 0.01,
-        "{perte} {foreuse:?}"
+        "perte {perte}, {foreuse:?}"
     );
 }
 

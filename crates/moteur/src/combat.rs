@@ -2060,6 +2060,32 @@ pub(crate) struct Cible<'a> {
     pub(crate) gardes_max: usize,
 }
 
+/// D1728 (Preda, 24/12 : « si la colonie possède des unités terrestres et des véhicules terrestres, ils doivent être derrière
+/// le bouclier ; ils ne prennent pas de dégâts tant que le bouclier est actif ») : tant que la colonie (l'unité `base`) a plus
+/// que sa propre santé `sans`, son bouclier dôme tient : ses défenseurs au sol, à l'abri derrière, tirent sans être touchés. Ce
+/// qui vole passe au-dessus : on l'atteint toujours.
+#[derive(Clone, Copy)]
+pub(crate) struct Abri {
+    pub(crate) base: usize,
+    pub(crate) sans: f64,
+}
+
+impl Abri {
+    /// Vrai si le bouclier couvre l'unité `t` en ce moment.
+    pub(crate) fn couvre(
+        self,
+        unites: &[UniteCombat],
+        profils: &[Profil],
+        sante: &[f64],
+        t: usize,
+    ) -> bool {
+        t != self.base
+            && unites[t].camp == Camp::Defenseur
+            && !profils[t].vole
+            && sante[self.base] > self.sans + 1e-9
+    }
+}
+
 /// Les salves, jusqu'à ce que l'assaillant ou la cible tombe (au plus `salves_max`) : la santé avant
 /// la première salve puis après chacune, et les tirs.
 /// La chance de toucher, selon le temps qu'il fait (D810).
@@ -2067,8 +2093,21 @@ pub(crate) fn precision(d: &Donnees, meteo: Option<&crate::dangers::Meteo>) -> f
     d.flottes.combat.precision * (1.0 - meteo.map_or(0.0, |m| m.tirs_pct) / 100.0)
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn echanger(
+    d: &Donnees,
+    unites: &[UniteCombat],
+    profils: &[Profil],
+    sante: Vec<f64>,
+    cible: &Cible,
+    hasard: Hasard,
+    meteo: Option<&crate::dangers::Meteo>,
+) -> (Vec<Vec<f64>>, Vec<Vec<Tir>>) {
+    echanger_abrites(d, unites, profils, sante, cible, hasard, meteo, None)
+}
+
+/// D1728 : le même échange, contre une colonie dont le bouclier dôme abrite les défenseurs au sol.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn echanger_abrites(
     d: &Donnees,
     unites: &[UniteCombat],
     profils: &[Profil],
@@ -2076,11 +2115,14 @@ pub(crate) fn echanger(
     cible: &Cible,
     mut hasard: Hasard,
     meteo: Option<&crate::dangers::Meteo>,
+    abri: Option<Abri>,
 ) -> (Vec<Vec<f64>>, Vec<Vec<Tir>>) {
     let r = &d.flottes.combat;
     let chance = precision(d, meteo);
+    let couvert =
+        |sante: &[f64], t: usize| abri.is_some_and(|a| a.couvre(unites, profils, sante, t));
     // D982 : les missiles d'assaut partent avant le premier échange.
-    let (apres, missiles) = crate::missiles::salve(d, unites, profils, &sante, &mut hasard);
+    let (apres, missiles) = crate::missiles::salve(d, unites, profils, &sante, &mut hasard, abri);
     let mut toutes = vec![sante];
     let mut salves = Vec::new();
     if !missiles.is_empty() {
@@ -2098,10 +2140,11 @@ pub(crate) fn echanger(
         if !debout(unites, &avant, Camp::Assaillant) || !cible_debout {
             break;
         }
-        let gardes = unites
-            .iter()
-            .zip(&avant)
-            .filter(|(u, &h)| h > 0.0 && cible.gardes.contains(&u.genre))
+        // À l'abri, un garde ne s'interpose plus : c'est le bouclier qu'on frappe.
+        let gardes = (0..unites.len())
+            .filter(|&t| {
+                avant[t] > 0.0 && cible.gardes.contains(&unites[t].genre) && !couvert(&avant, t)
+            })
             .count();
         let mut apres = avant.clone();
         let mut tirs = Vec::new();
@@ -2112,7 +2155,10 @@ pub(crate) fn echanger(
             for arme in &profils[de].armes {
                 let cibles: Vec<usize> = (0..unites.len())
                     .filter(|&t| {
-                        unites[t].camp != u.camp && avant[t] > 0.0 && arme.vise(profils[t].vole)
+                        unites[t].camp != u.camp
+                            && avant[t] > 0.0
+                            && arme.vise(profils[t].vole)
+                            && !couvert(&avant, t)
                     })
                     .collect();
                 if cibles.is_empty() {
@@ -2333,7 +2379,11 @@ pub fn jouer_horde(
         *s = avant + devant;
     }
     let meteo = crate::dangers::meteo(d, etat.position(d), instant);
-    let (mut sante, salves) = echanger(
+    let abri = Abri {
+        base: unites.len() - 1,
+        sans: avant,
+    };
+    let (mut sante, salves) = echanger_abrites(
         d,
         &unites,
         &profils,
@@ -2341,6 +2391,7 @@ pub fn jouer_horde(
         &regle,
         Hasard::nouveau(instant, ruche, 255),
         meteo.as_ref(),
+        Some(abri),
     );
     let fin = sante.last().cloned().unwrap_or_default();
     let base = fin.last().copied().unwrap_or(avant + devant);

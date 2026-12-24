@@ -198,3 +198,67 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 - Dans un rapport, les véhicules de l'adversaire s'appelaient « Véhicules de X » et le film leur donnait un modèle au hasard. Un combat garde maintenant le modèle de chaque véhicule : le film et le bilan montrent les bons. Les anciens combats restent lisibles comme avant.
 - La carte de fin d'un film d'interception disait « il rentre sans attaquer » même quand on arrêtait un pillard qui rentrait déjà chargé. Elle dit maintenant ce qu'on lui a repris, ou qu'il rentre avec son butin.
 - Essai `un_pillard_de_mine_rentre_charge_et_se_rattrape` étendu. Aucune migration.
+
+**D1837 · 24/12/2026 · Le détecteur de radar du Raider** (demande de Preda : « voir dans le champ de vision le périmètre des Superviseurs et les couloirs où ils ont plus de chance de naviguer sans être détectés »).
+- Un objet nouveau, réservé aux Raiders, dans l'Atelier d'un véhicule, à la place d'un Radar. Gen I : 70 km autour de la flotte, 900 TX. Gen II : 140 km, 2 800 TX. Un Worker sait fabriquer la Gen I ; cinq se fusionnent en une Gen II.
+- Sur la carte de la planète ennemie, autour de la flotte, il montre ce que les Superviseurs voient vraiment, relief et forêts compris : en rouge, de plus en plus fort avec la chance d'être repéré ; en vert, les couloirs où personne ne voit. Une flotte qui vole a sa propre carte : elle se cache moins bien.
+- Il **ne dit rien des plateformes du Support** (D1812) : elles restent sa surprise. PROVISOIRE, question Q-K356.
+- **Mesuré** (banc `la_portee_des_radars_du_support`, trois planètes, douze raids bien tracés chacune) : à 70 km, il montre 47 à 63 % de la route vers la cible ; à 140 km, 75 à 83 %.
+- Essais `un_detecteur_est_au_raider`, `la_grille_suit_les_superviseurs`.
+
+**D1838 · 24/12/2026 · La veille de la planète, dans le bâtiment Radar du Support** (demande de Preda : « un outil similaire, mais dans leur bâtiment Support à leur colonie, pour voir l'ensemble de la carte »).
+- Le bâtiment Radar, jusqu'ici réservé au Logistic, s'ouvre aussi au Support. Le Logistic garde le sien tel quel.
+- Sa page montre toute la planète : ce que les Superviseurs surveillent, au sol ou en vol, les angles morts hachurés, les plateformes des Supports, les pillards repérés, et la part de la planète surveillée. Un clic ouvre la vraie carte à cet endroit, avec la même couche (filtre « Veille radar »).
+
+**D1839 · 24/12/2026 · Des radars plus puissants pour le Support** (demande de Preda : « un périmètre de détection plus large »).
+- Tous ses radars portent 1,5 fois plus loin que ceux des autres ligues : Périmètre, Atelier d'un véhicule, station déployée, plateformes. Chaque niveau de son bâtiment Radar ajoute 1 % de la portée de base, jusqu'à 2 fois au niveau 50. Une plateforme garde la portée du jour où elle est posée.
+- **Mesuré** (même banc) : la part des raids bien tracés que voient trois plateformes posées au hasard. Presque tous se rattrapent ensuite. Bien placées, trois plateformes Gen II à 1,5 fois voient presque toutes les routes habituelles : le Raider a donc intérêt à changer de route.
+
+| Radar des plateformes | Comme avant | × 1,5 | × 2 |
+|---|---|---|---|
+| Gen I | 24 à 29 % | 30 à 32 % | 35 à 38 % |
+| Gen II | 35 à 38 % | 45 à 49 % | 52 à 63 % |
+
+- Portées et prix PROVISOIRES (Q-K355), dans `donnees/metiers.toml`.
+
+**D1840 · 24/12/2026 · Le Raider trace sa route à la main** (Preda : « pas d'automatisme », « qu'il ajuste lui-même sa navigation »).
+- La route discrète calculée par le jeu (D1803) **disparaît**, avec son allure réduite. Sur la fiche d'une cible, « Tracer la route » ouvre la carte : un clic pose une étape (huit au plus), on la glisse, un clic dessus la retire. Le bandeau donne la durée ; avec un détecteur, il donne aussi le risque d'être repéré. Sans détecteur, le Raider navigue à l'aveugle.
+- La même route sert contre une colonie, contre une structure de l'État et pour l'éclaireur. Un demi-tour et le retour reprennent le même chemin.
+- Essais `un_detour_risque_moins`, `le_risque_annonce_est_le_vrai`, `la_flotte_suit_ses_etapes`.
+
+**D1841 · 24/12/2026 · Le temps qu'il fait couvre une flotte** (Preda : « le brouillard et autres événements peuvent offrir de la couverture », « la détection n'est pas pareille pour une unité volante et une unité terrestre »).
+- Au sol : le brouillard, les fumées et la neige cachent des Superviseurs. En vol : l'aurore. La tempête et le nuage magnétique cachent les deux. Les forêts et le relief cachaient déjà ce qui roule.
+- La couverture se voit au détecteur comme le reste, et bouge avec le temps : le Raider choisit aussi son moment. Portées PROVISOIRES (Q-K357), dans `donnees/dangers.toml`.
+- Essai `le_temps_qu_il_fait_cache_les_flottes`.
+
+**D1842 · 24/12/2026 · Un Superviseur repère mieux ce qui reste longtemps sous ses yeux.**
+- Avant, sa chance était entière dès la première seconde : contourner à moitié ne servait à rien. Elle monte maintenant avec le chemin fait sous ses yeux, entière au bout de 30 km. Raser un bord, sortir vite d'une vallée ou passer sous un brouillard paie donc.
+- **Mesuré** (banc `ce_que_vaut_un_bon_trace`, trois planètes) : le risque d'être repéré par un Superviseur, tout droit ou par une route bien tracée. Au sol, la route bien tracée est 1,3 fois plus longue ; en vol, 1,15 fois.
+
+| | Avant, tout droit | Avant, bien tracé | Maintenant, tout droit | Maintenant, bien tracé |
+|---|---|---|---|---|
+| Au sol | 37 % | 31 % | 22 % | 11 % |
+| En vol | 43 % | 41 % | 32 % | 26 % |
+
+- PROVISOIRE (Q-K357), `pleine_vue_u` dans `donnees/flottes.toml`.
+
+**D1843 · 24/12/2026 · Les Superviseurs des planètes voisines étaient mal placés.** Défaut **en ligne** : la carte d'une planète visitée montrait d'anciennes places, et un sabotage partait vers un autre Superviseur que celui cliqué. Ils sont à leur vraie place, et un contrôle refuse une carte qui ne correspond plus.
+
+**D1844 · 24/12/2026 · Les missiles longue distance du Raider** (Preda : « une flotte ne peut pas envoyer de missiles ; les missiles Raider doivent être envoyés depuis le bâtiment lance-missiles »).
+- Une salve part de la base, prend **un emplacement de flotte** jusqu'à son arrivée, et ne se commande plus. Elle traverse l'hyperespace (le tiers du temps d'une flotte : 10 minutes à 1 heure), où les deux planètes concernées la voient dans la vue Espace, puis survole la planète visée pendant cinq minutes, où la carte la montre à qui l'a au radar.
+- Cibles : une colonie d'une autre planète (son bouclier, ou une flotte en renfort), une structure de l'État d'une autre planète, une couvée de sa planète. Plus besoin d'une flotte sur place pour désigner la cible. Il n'y a plus de recharge : l'emplacement pris est la seule limite.
+- La cible se juge à l'arrivée : contre-mesures et plancher (D1820) sont ceux du moment. Une colonie visée est prévenue dès que la salve est en vue.
+- Essais `une_salve_prend_un_emplacement_de_flotte`, `chaque_ligue_a_sa_portee`, `le_vol_d_une_salve`. Migration `0094`.
+
+**D1845 · 24/12/2026 · Les missiles courte distance du Support** (Preda : « seulement sur la planète où est basée la colonie », « plus rapides », « pour intercepter des missiles ennemis, ou des flottes ennemies, ou zerg qui arrivent »).
+- Le Lance-missiles s'ouvre au Support, avec ses propres missiles, Gen I et Gen II. Même règle d'emplacement, deux fois plus rapides. Portée : 90 km autour de la colonie, 3 km de plus par niveau.
+- Sa page liste ce qui passe à portée, avec l'heure de la rencontre. Contre une salve, un missile en abat un autre selon sa génération ; contre une flotte, il abîme les véhicules (35 % de sa puissance) ; contre une horde, il tue des bêtes (souffle de 2).
+- Sa ligue paie 300 TX par missile Gen I abattu, 500 par Gen II : toujours moins que ce que valent les missiles des deux côtés, pour que deux joueurs d'accord n'y gagnent rien.
+- Essais `une_courte_distance_va_a_la_rencontre`, `ce_que_fait_une_courte_distance`, `chaque_ligue_charge_ses_missiles`. Chiffres PROVISOIRES (Q-K358).
+
+**D1846 · 24/12/2026 · Les textes de tout le jeu ramenés à l'indispensable** (Preda : « il faut laisser découvrir les mécanismes aux joueurs et ne parler que du strict minimum »).
+- Plus de 900 textes raccourcis ou retirés, une cinquantaine d'écrans allégés. **Restent dits** : ce que fait un bouton quand son nom ne suffit pas, les coûts, les refus et leur raison, ce qui ne se rattrape pas. Le détail des règles est dans le Wiki, pour l'équipe.
+- Les répliques de la prise en main gardent leurs consignes ; aucun bouton qu'elles citent n'a disparu.
+- **Une couvée frappée par des missiles** perd maintenant des points fixes, comme une structure de l'État : 0,4 point par missile Gen I, 0,7 par Gen II, jamais sous 25 % (il faut alors des troupes). Avant, un missile n'ôtait presque rien. Essai `des_missiles_frappent_une_couvee`. PROVISOIRE (Q-K358).
+- « Voir » centre la carte sur ce qui bouge (pillard, horde, salve). Une horde encore debout après un tir reste dans la liste. Pendant le tracé d'une route, la liste des cibles se replie.
+- **Règle pour la suite** : tout nouvel écran suit ce minimum. Pas de phrase qui répète un titre, un chiffre ou un bouton.

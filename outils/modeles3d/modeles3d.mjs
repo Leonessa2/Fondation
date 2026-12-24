@@ -1,5 +1,5 @@
 // D1463 : les modèles 3D du replay de combat, tirés des sculptures en champ de distance :
-//  - créatures et gardes : outils/unites-replay.html (mêmes formes, même animation : une matrice par forme et par image) ;
+//  - créatures : betes.mjs (D1726), une matrice par os et par image ; bâtiments de l'Essaim : essaim.mjs ;
 //  - la colonie, elle, est montée au chargement depuis D1494 (client/public/combat/cinema-colonie.js) : plus aucun fichier à fabriquer.
 // Écrit client/public/combat/m3/<nom>.bin et <nom>_haut.bin (D1710 : compact.mjs, lus par cinema-lecture.js).   usage : node outils/modeles3d/modeles3d.mjs [noms…]
 import { createServer } from 'node:http';
@@ -10,51 +10,32 @@ import { simplifie } from './simplifie.mjs';
 import { but, compacte, ecrit as range } from './compact.mjs';
 import { deplie } from '../../client/public/combat/cinema-lecture.js';
 import { ESSAIM } from './essaim.mjs';
-import { patte, unites } from './unites.mjs';
 import { gestes } from './gestes.mjs';
+import { BETES, GLSL, NF as NFB, segment } from './betes.mjs';
 import { OS_MARINE } from '../../client/public/combat/cinema-marine.js';
 import { ouvre } from './navigateur.mjs';
 const ICI = dirname(fileURLToPath(import.meta.url)), SORTIE = join(ICI, '../../client/public/combat/m3');
 mkdirSync(SORTIE, { recursive: true });
 const lire = (f) => readFileSync(join(ICI, f), 'utf8').replace(/\r\n/g, '\n');
-/** La foulée des sprites est trop courte pour la 3D : le corps glisserait sur ses pattes. */
-const allonge = (s) => [['e.marche?.30:0,.13', 'e.marche?.52:0,.17'], ['e.marche?.24:0,.12', 'e.marche?.40:0,.16'], ['(e.marche?.26*', '(e.marche?.42*'], ['X=k*.20,Y=l*.11', 'X=k*.31,Y=l*.15']].reduce((t, [a, b]) => { if (!t.includes(a)) throw Error('foulée absente : ' + a); return t.replace(a, b); }, s);
-const UNITES = allonge(lire('../unites-replay.html')), PAGE = lire('extraire.html');
-const entre = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw Error('repère absent : ' + a + ' / ' + b); return s.slice(i, j); };
-
-/* ---- créatures */
-const [ANCIEN, forme] = new Function('patte_', entre(UNITES, 'const PI=Math.PI', 'const H=Object.fromEntries').replace('function patte(', 'function ancienne(').replaceAll(',patte(f,', ',patte_(f,').replaceAll('=>patte(f,', '=>patte_(f,') + ';return [MOD,forme];')(patte), MOD = unites(ANCIEN, forme), NF = 220;
-const GLSL_U = 'uniform vec4 A[220],B[220],C[220],D[220];uniform int N,uZero;uniform vec3 uGlande;uniform float uOrg;\n' + entre(UNITES, 'float h3(vec3 p)', 'float rel(vec3 p,int m)').replace('  if(t==0)return cone(', `  // D1485 : la lame (t=6), un tronçon de faux : large dans son plan vertical, mince de profil
-  if(t==6){vec3 a=A[i].xyz,ba=B[i].xyz-a,pa=p-a;float l=dot(ba,ba),h=clamp(dot(pa,ba)/l,0.,1.);vec3 n=normalize(cross(ba,vec3(0.,1.,0.))+vec3(0.,0.,1e-5)),u=normalize(cross(n,ba)),q=pa-ba*h;if(D[i].y>.5){vec3 s=n;n=u;u=s;}float w=mix(A[i].w,B[i].w,h),lo=length(q-n*dot(q,n)-u*dot(q,u));vec2 v=vec2(length(vec2(dot(q,u),lo)),dot(q,n)),r=vec2(w,max(w*D[i].x+.0025,D[i].y*.0095));float x=length(v/r),y=length(v/(r*r));return x*(x-1.)/max(y,1e-3);}
-  if(t==0)return cone(`) + `
-uniform float uRel;
-float carte(vec3 p){float d=scene(p);if(d>.08)return d;int m=int(C[mat].y);vec3 q=p/uRel;float n=fbm(q*7.),r=0.;if(m==0)r=.011*(fbm(q*vec3(9.,22.,22.))-.45)+.007*(n-.45);else if(m==1)r=.010*(fbm(q*vec3(24.,9.,9.))-.45)+.0045*sin(q.x*95.+n*14.);else if(m==2)r=int(C[mat].x)==6?.0022*(fbm(q*vec3(16.,16.,30.))-.45):.0035*sin(dot(q,vec3(80.,60.,50.))+n*6.);return d-r*uRel;}
-void habit(vec3 p,vec3 n,out vec3 a,out float lu,out float ma){scene(p);int im=mat,m=int(C[im].y);ma=float(m);lu=0.;float n1=fbm(p*6.+3.),n2=fbm(p*13.);bool cre=uRel>.01&&uOrg>.5;
-  if(m==0){a=mix(vec3(.075,.026,.042),vec3(.255,.088,.094),n1)*(.7+.6*n2)*(.60+.40*smoothstep(.0,.35,p.y/uRel));if(cre)a=mix(a,vec3(.145,.060,.125),smoothstep(.45,.7,fbm(p*2.3+9.))*.6);}
-  else if(m==1){a=mix(vec3(.042,.024,.050),vec3(.145,.078,.118),smoothstep(.3,.75,n1));if(int(C[im].x)==1){vec3 l=tourne(p-A[im].xyz,D[im].xyz)/B[im].xyz;float bo=smoothstep(.62,.98,length(l.xz))*smoothstep(.75,.1,l.y);a=mix(a,vec3(.50,.345,.265)*(.6+.8*n2),bo*.85);}}
-  else if(m==2){float r=.02;if(int(C[im].x)==0||int(C[im].x)==6){vec3 ba=B[im].xyz-A[im].xyz;r=mix(A[im].w,B[im].w,clamp(dot(p-A[im].xyz,ba)/dot(ba,ba),0.,1.));}a=mix(vec3(.80,.68,.52),vec3(.115,.068,.066),smoothstep(.004,.060,r/uRel+(n1-.5)*.03))*(.72+.56*n2);
-    // la faux : brune et laquée à la racine et sur le dos, ambrée au milieu, ivoire au fil et à la pointe
-    if(int(C[im].x)==6&&D[im].y<.5){vec3 ba=B[im].xyz-A[im].xyz,nn=normalize(cross(ba,vec3(0.,1.,0.))+vec3(0.,0.,1e-5)),u=normalize(cross(nn,ba));float h=clamp(dot(p-A[im].xyz,ba)/dot(ba,ba),0.,1.),w=mix(A[im].w,B[im].w,h),s=dot(p-A[im].xyz-ba*h,u)/w,l=1.-smoothstep(.008,.060,r/uRel+(n1-.5)*.012),f=clamp(l*.75+smoothstep(.15,-.85,s)*.62-.16,0.,1.);a=mix(mix(vec3(.060,.030,.036),vec3(.300,.165,.095),smoothstep(0.,.45,f)),vec3(.700,.560,.400),smoothstep(.40,1.,f))*(.82+.36*n2);}}
-  else if(m==3){a=uGlande*.30;lu=.55;}else if(m==4){a=vec3(1.,.5,.12);lu=1.;}else if(m==7){a=vec3(.25,.75,1.);lu=1.;}
-  else if(m==6&&cre){a=mix(vec3(.16,.050,.050),vec3(.30,.13,.09),n1);lu=.0;}else if(m==5)a=vec3(.20,.21,.20);else if(m==9)a=vec3(.10,.42,.75);else if(m==8)a=vec3(.02,.03,.04);else a=vec3(.045,.048,.054);}
-vec4 os(vec3 p){float d0=9.,d1=9.;int i0=0,i1=0;for(int i=uZero;i<N;i++){float q=prim(i,p);if(q<d0){d1=d0;i1=i0;d0=q;i0=i;}else if(q<d1){d1=q;i1=i;}}return vec4(float(i0),float(i1),.5*smoothstep(.07,.0,d1-max(d0,0.)),0.);}`;
+const PAGE = lire('extraire.html');
 const G3 = (g) => { const f = (p) => { let [x, y, z] = p, c = Math.cos(g[0]), s = Math.sin(g[0]);[x, y] = [x * c + y * s, y * c - x * s]; c = Math.cos(g[1]); s = Math.sin(g[1]);[x, z] = [x * c + z * s, z * c - x * s]; c = Math.cos(g[2]); s = Math.sin(g[2]);[y, z] = [y * c + z * s, z * c - y * s]; return [x, y, z]; }; const a = f([1, 0, 0]), b = f([0, 1, 0]), c = f([0, 0, 1]); return [[a[0], b[0], c[0]], [a[1], b[1], c[1]], [a[2], b[2], c[2]]]; };
 const mul = (A, B) => A.map((l) => [0, 1, 2].map((j) => l[0] * B[0][j] + l[1] * B[1][j] + l[2] * B[2][j])), tra = (A) => [0, 1, 2].map((i) => [0, 1, 2].map((j) => A[j][i]));
 const os = (r, a) => { // forme au repos r, forme animée a -> 3 lignes de 4
   let R, c0 = r[0].slice(0, 3), c1 = a[0].slice(0, 3);
-  if (r[2][0] % 6 === 0) { const d = (x) => [0, 1, 2].map((i) => x[1][i] - x[0][i]), u = d(r), v = d(a), l = Math.hypot(...u) || 1e-6, m = Math.hypot(...v) || 1e-6; u.forEach((_, i) => { u[i] /= l; v[i] /= m; });
+  if (segment(r[2])) { const d = (x) => [0, 1, 2].map((i) => x[1][i] - x[0][i]), u = d(r), v = d(a), l = Math.hypot(...u) || 1e-6, m = Math.hypot(...v) || 1e-6; u.forEach((_, i) => { u[i] /= l; v[i] /= m; });
     const s = m / l, k = Math.min(1.6, Math.max(.6, (a[0][3] + a[1][3]) / (r[0][3] + r[1][3]))), S = [0, 1, 2].map((i) => [0, 1, 2].map((j) => (i === j ? k : 0) + (s - k) * u[i] * u[j]));
     const w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], c = u[0] * v[0] + u[1] * v[1] + u[2] * v[2], h = 1 / Math.max(1e-4, 1 + c), W = [[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]], W2 = mul(W, W);
     R = mul([0, 1, 2].map((i) => [0, 1, 2].map((j) => (i === j ? 1 : 0) + W[i][j] + W2[i][j] * h)), S); }
   else { const K = [0, 1, 2].map((i) => a[1][i] / r[1][i]), D = r[2][0] >= 3 ? [1, 1, 1] : K; R = mul(tra(G3(a[3])), mul([[D[0], 0, 0], [0, D[1], 0], [0, 0, D[2]]], G3(r[3]))); }
   return R.map((l, i) => [...l, c1[i] - (l[0] * c0[0] + l[1] * c0[1] + l[2] * c0[2])]).flat(); };
-const creature = (t, pas, tri, bas, rel = 1) => { const mo = MOD[t], L = mo.f({ t: 0 }), n = L.length, u = { N: n, uZero: 0, uGlande: mo.gl, uRel: rel, uOrg: t === 'inf' ? 0 : 1 }; ['A', 'B', 'C', 'D'].forEach((k, j) => { if (n > NF) throw Error(t + ' : ' + n + ' formes'); const a = Array(NF * 4).fill(0); L.forEach((x, i) => x[j].forEach((v, q) => { a[i * 4 + q] = v; })); u[k] = a; });
-  let min = [9, 9, 9], max = [-9, -9, -9]; L.forEach((x) => { const P = x[2][0] % 6 === 0 ? [[x[0], x[0][3]], [x[1], x[1][3]]] : [[x[0], Math.max(...x[1].slice(0, 3)) * 1.1]]; P.forEach(([c, r]) => [0, 1, 2].forEach((i) => { min[i] = Math.min(min[i], c[i] - r); max[i] = Math.max(max[i], c[i] + r); })); });
+/** D1726 : une créature de betes.mjs. Ses formes tiennent dans un bloc (plus de limite à 220) ; les détails attachés n'ont pas d'os à eux. */
+const bete = (t, pas, tri, bas, rel = 1) => { const mo = BETES[t], L = mo.f({ t: 0 }), n = L.length, bloc = Array(NFB * 16).fill(0); if (n > NFB) throw Error(t + ' : ' + n + ' formes'); L.forEach((x, i) => [0, 1, 2, 3].forEach((j) => x[j].forEach((v, q) => { bloc[(j * NFB + i) * 4 + q] = v; }))); const num = []; let k = 0; L.forEach((x, i) => { num[i] = x.p === undefined ? k++ : num[x.p]; bloc[(2 * NFB + i) * 4 + 1] += 32 * num[i]; });
+  let min = [9, 9, 9], max = [-9, -9, -9]; L.forEach((x) => { const P = segment(x[2]) ? [[x[0], x[0][3]], [x[1], x[1][3]]] : [[x[0], Math.max(...x[1].slice(0, 3)) * 1.1]]; P.forEach(([c, r]) => [0, 1, 2].forEach((i) => { min[i] = Math.min(min[i], c[i] - r); max[i] = Math.max(max[i], c[i] + r); })); });
   min = min.map((v) => v - pas * 2.5); max = max.map((v) => v + pas * 2.5); min[1] = Math.max(min[1], -.12);
-  const { clips, F } = gestes(t, mo.f, L, os), total = F.length / 12 / n;
-  return { nom: t, glsl: GLSL_U, u, ent: ['N', 'uZero'], min, max, pas, tri, bas, ao: 2.4, os: { n, total, clips, F } }; };
+  const { clips, F } = gestes(t, mo.f, L, os), total = F.length / 12 / k; console.log(t, n, 'formes,', k, 'os'); if (k > 255) throw Error(t + ' : trop d\'os');
+  return { nom: t, glsl: GLSL, u: { N: n, uZero: 0, uRel: rel, uGlande: mo.gl, uCara: mo.cara, uBord: mo.bord, uChair: mo.chair, uIris: mo.iris }, bloc, ent: ['N', 'uZero'], min, max, pas, tri, bas, ao: 2.4, os: { n: k, total, clips, F } }; };
 
-const LISTE = [() => creature('gru', .0078, 26000, 3200), () => creature('ail', .0078, 20000, 3000), () => creature('cral', .0098, 30000, 4200), () => creature('beha', .0165, 44000, 6000, 1.7), () => creature('cra', .0088, 30000, 3800), () => creature('beh', .0112, 42000, 5200, 1.7), () => ({ nom: 'inf', os: 1, squelette: 1 }), ...ESSAIM];
+const LISTE = [() => bete('gru', .0078, 26000, 3200), () => bete('ail', .0078, 20000, 3000), () => bete('cral', .0098, 30000, 4200), () => bete('beha', .0165, 44000, 6000, 1.7), () => bete('cra', .0088, 30000, 3800), () => bete('beh', .0112, 42000, 5200, 1.7), () => ({ nom: 'inf', os: 1, squelette: 1 }), ...ESSAIM];
 
 /** La page est servie sur ce poste et rend son résultat par envoi : les versions récentes d'Edge ne rendent plus rien avec --dump-dom. */
 const edge = (html, image) => new Promise((ok, non) => { let ferme, to; const fin = async (e, r) => { clearTimeout(to); srv.close(); await ferme?.(); e ? non(e) : ok(r); };
@@ -63,9 +44,9 @@ const edge = (html, image) => new Promise((ok, non) => { let ferme, to; const fi
 const DOSSIER = SORTIE + '/', tete = (os) => os && { n: os.n, total: os.total, clips: os.clips };
 const BR = Number(process.env.BROUILLON) || 1;
 async function ecrit(o) { const t0 = Date.now(); if (BR > 1) o = { ...o, pas: o.pas * BR, tri: Math.round(o.tri / BR), bas: Math.round(o.bas / BR) };
-  const r = await edge(PAGE.replace('/*OPTS*/', () => JSON.stringify({ u: o.u, ent: o.ent, min: o.min, max: o.max, pas: o.pas, ao: o.ao, tex: o.tex })).replace('/*GLSL*/', () => JSON.stringify(o.glsl)).replace('<!--IMAGE-->', o.tex ? '<img id="T" src="/image">' : ''), o.tex?.src);
+  const r = await edge(PAGE.replace('/*OPTS*/', () => JSON.stringify({ u: o.u, bloc: o.bloc, ent: o.ent, min: o.min, max: o.max, pas: o.pas, ao: o.ao, tex: o.tex })).replace('/*GLSL*/', () => JSON.stringify(o.glsl)).replace('<!--IMAGE-->', o.tex ? '<img id="T" src="/image">' : ''), o.tex?.src);
   const F = (k) => { const b = Buffer.from(r[k], 'base64'); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }, a = F('a'), b = F('b'), c = F('c'), d = F('d'), ib = Buffer.from(r.i, 'base64'), idx = new Uint32Array(ib.buffer.slice(ib.byteOffset, ib.byteOffset + ib.length)), n = r.n;
-  const pos = new Float32Array(n * 3), att = new Float32Array(n * 4); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) pos[i * 3 + j] = a[i * 4 + j]; att[i * 4] = a[i * 4 + 3] * 3; att[i * 4 + 1] = o.os ? c[i * 4] * 2 : 0; att[i * 4 + 2] = o.os ? c[i * 4 + 1] * 2 : 0; att[i * 4 + 3] = b[i * 4 + 3] * .8; }
+  const pos = new Float32Array(n * 3), att = new Float32Array(n * 4); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) pos[i * 3 + j] = a[i * 4 + j]; att[i * 4] = (o.os ? a[i * 4 + 3] & 31 : a[i * 4 + 3]) * 3; att[i * 4 + 1] = o.os ? c[i * 4] * 2 : 0; att[i * 4 + 2] = o.os ? c[i * 4 + 1] * 2 : 0; att[i * 4 + 3] = b[i * 4 + 3] * .8; }
   const haut = simplifie(pos, att, 4, idx, o.tri, o.os ? .02 : .004);
   const num = new Int32Array(n).fill(-1), ordre = []; for (const i of haut) if (num[i] < 0) { num[i] = ordre.length; ordre.push(i); } const nv = ordre.length;
   const mil = [0, 1, 2].map((i) => (o.min[i] + o.max[i]) / 2), dem = Math.max(...[0, 1, 2].map((i) => (o.max[i] - o.min[i]) / 2)) * 1.02, V = Buffer.alloc(nv * 20), q = (v, m) => Math.max(-m, Math.min(m, Math.round(v * m))), u8 = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
