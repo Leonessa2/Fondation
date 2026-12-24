@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1724.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1725.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -466,3 +466,17 @@ Mines, raffineries, usines, résidences : aucune, tout passe. L'Arsenal et le Re
 - **Petits appareils** : version légère à part. Le Marine y passe de 14 200 à 10 700 triangles, plus léger qu'avant ; de loin, 4 100 à 4 500 partout.
 - **Coût** : de près, sur un bon PC, Marine 27 000 triangles (avant 14 200), Char 23 700 (19 700), Fox 26 400 (17 000), Ravageur 36 400 (26 600). Aucun fichier de plus à télécharger : ces modèles sont fabriqués par le code.
 - **Aspect validé par Preda le 23/12** (« j'ai vue tes rendue et c'est super »). Reste à faire : essai sur un vrai petit PC et un vrai téléphone.
+
+## D1724 — Replay 3D : bâtiments et unités au niveau d'un grand jeu (24/12/2026)
+
+**Demande de Preda** : « reprend et fonctionne en totalk autonomie je repars me couché. aléliore units et batimentspr que ce soit digne d'un triple A ».
+
+- **La lumière autour des ouvrages** (`cinema-champ.js`, nouveau) : au chargement, on calcule ce que chaque point voit du ciel et ce que les lampes voisines lui envoient. Cours, dessous et ruelles s'assombrissent ; lampes, fours et fenêtres éclairent les murs et le sol autour d'eux. S'éteint avec l'ouvrage.
+- **Les tôles** (`cinema-programmes.js`) : joints fins au bord biseauté, sous-plaques, trappes boulonnées, ouïes, rivets, numéros au pochoir, usure seulement aux arêtes, coulures. Tôles plus grandes et joints discrets sur la Métropole et la Capitale, qui lisaient « briques ».
+- **Les lampes** : tubes derrière un verre dépoli, au lieu d'une grille de points. **Les cours** : vraies dalles, taches d'huile, traces de pneus.
+- **Résidences** refaites : loggias creuses, bandeaux de fenêtres, oriels, climatiseurs, terrasses plantées là où il manque un module, rez-de-chaussée allumé.
+- **Mine** : tas de déblais en vrai tout-venant. **Superviseur** : baies vitrées encadrées (l'ancienne traversait la coque). **Barrage** : eau en filets fins.
+- **Unités** : armure des Marines à deux tons avec joints gravés et crasse aux jambes ; tôles, trappes et rivets sur les vaisseaux ; camp rouge plus sombre.
+- **Non touchés** : la forme du bastion et celle du bouclier, validées le 23/12.
+- **Contrôles** : 1 tir sur 6 973 traverse un mur, au bastion `fort`, comme avant (huit ouvrages) ; aucun modèle invalide. À 1920 × 1080, de 0,2 à 0,7 ms de plus par image ; en qualité basse, 8,5 ms contre 7,7 (Résidences). Sur petit PC simulé, les Résidences, scène la plus alourdie, démarrent en 6,7 s contre 5,8 ; 2 Mo de mémoire vidéo en plus.
+- **Reste à faire** : aspect à valider par Preda ; essai sur un vrai petit PC et un vrai téléphone. En local, pas envoyé.
