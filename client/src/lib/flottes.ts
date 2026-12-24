@@ -12,7 +12,8 @@ import type { VueBase } from '../types/VueBase';
 import { fiche, jeu, nomObjet } from './base.svelte';
 import { TUTO } from './visio.svelte';
 import { distanceCarte, ecart, nomPoint, type Point } from './carte';
-import { remplir } from './format';
+import { poids, remplir } from './format';
+import { lireTourelle } from './tourelles';
 
 export type FlotteFormee = { numero: number; flotte: Flotte };
 
@@ -560,12 +561,70 @@ export function chassisPorte(v: Vaisseau, objet: string): boolean {
   const c = jeu.catalogue!;
   const fiche = ficheVaisseau(v.modele);
   if (!fiche) return true;
-  const tourelle = /^tourelle_(.+)_(sol|air)_\d+$/.exec(objet);
-  if (tourelle && c.flottes.tourelles.famille.some((f) => f.id === tourelle[1])) {
-    return fiche.tourelles.length === 0 || fiche.tourelles.includes(tourelle[1]);
-  }
+  // D1746 : les tourelles n'ont plus « sol » ni « air » dans leur nom (D1326) ; l'arme d'un Marine suit la même règle.
+  const famille = familleArme(objet);
+  if (famille) return fiche.tourelles.length === 0 || fiche.tourelles.includes(famille);
   const plaque = c.flottes.plaque.find((p) => p.id === objet);
   return plaque ? fiche.protections.includes(plaque.armure) : true;
+}
+
+/** La famille d'une tourelle ou d'une arme de Marine (celle de ses munitions) ; null : cet objet ne tire pas. */
+function familleArme(objet: string): string | null {
+  const c = jeu.catalogue!;
+  const tourelle = lireTourelle(c, objet);
+  if (tourelle) return tourelle.famille.id;
+  const arme = /^arme_([a-z]+)_\d+$/.exec(objet)?.[1];
+  return arme && c.flottes.tourelles.famille.some((f) => f.id === arme) ? arme : null;
+}
+
+/** D1746 : les familles de tourelles que ce châssis accepte, en mots ; vide s'il les prend toutes. */
+export function tourellesAcceptees(v: Vaisseau): string {
+  const noms: Record<string, string> = textes.jeu.armes.familles;
+  return (ficheVaisseau(v.modele)?.tourelles ?? []).map((f) => noms[f] ?? f).join(', ');
+}
+
+/** D1746 : pourquoi cet objet de la soute ne se monte pas sur ce véhicule ; null : il se monte, ou il n'y a rien à dire. */
+export function refusMontage(v: Vaisseau, objet: string): string | null {
+  const t = textes.jeu.vehicule;
+  if (ficheEquipement(objet)) return v.equipements.includes(objet) ? t.deja_monte : null;
+  const unite = !!ficheVaisseau(v.modele)?.unite;
+  const va = jeu.catalogue!.flottes.equipement.filter((e) => !!e.unite === unite && e.accepte.includes(objet));
+  if (va.length === 0 || fiche(objet)?.liquide || rangementDe(v, objet) !== null) return null;
+  if (!chassisPorte(v, objet)) {
+    const liste = tourellesAcceptees(v);
+    return lireTourelle(jeu.catalogue!, objet) && liste ? `${t.chassis_refuse} ${t.tourelles_possibles} : ${liste}.` : t.chassis_refuse;
+  }
+  const monte = va.find((e) => v.equipements.includes(e.id));
+  if (!monte) return remplir(t.il_faut, { nom: nomObjet(va[0].id) });
+  return remplir(t.plein, { nom: nomObjet(monte.id), porte: poids(contenuKg(v, monte.id)), max: poids(stockageKg(v, monte.id)) });
+}
+
+/** D1746 : les munitions que tirent les armes de ce véhicule, ce qu'il en faut par combat et ce qu'il y en a à bord. Une
+ *  flotte équilibrée (ou d'un seul véhicule) les met en commun ; sinon, chacun a les siennes (D1425). */
+export function munitionsABord(flotte: Flotte, rang: number): { objet: string; kg: number; a: number }[] {
+  const r = jeu.catalogue!.flottes;
+  const besoins = (v: Vaisseau) => {
+    const kg = new Map<string, number>();
+    for (const e of v.equipements) {
+      for (const [objet, q] of Object.entries(v.contenus[e] ?? {})) {
+        const famille = familleArme(objet);
+        if (!famille) continue;
+        const parArme = objet.startsWith('arme_') ? r.unites.munitions_kg : r.tourelles.munitions_kg;
+        kg.set(`munitions_${famille}`, (kg.get(`munitions_${famille}`) ?? 0) + parArme * (q ?? 0));
+      }
+    }
+    return kg;
+  };
+  const v = flotte.vaisseaux[rang];
+  if (!v) return [];
+  const commune = flotte.repartir || flotte.vaisseaux.length < 2;
+  const stock = commune ? flotte.soute : (v.soute ?? {});
+  const tous = (commune ? flotte.vaisseaux : [v]).map(besoins);
+  return [...besoins(v).keys()].map((objet) => ({
+    objet,
+    kg: tous.reduce((s, b) => s + (b.get(objet) ?? 0), 0),
+    a: stock[objet] ?? 0,
+  }));
 }
 
 /** D973 : l'armure du véhicule (la plaque la plus lourde posée, sinon celle de son type) et les points de ses plaques. */
