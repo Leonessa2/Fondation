@@ -416,7 +416,8 @@ async fn couvees(
     sqlx::query(
         "insert into couvees (planete, ruche, nee_le, sante, detruite_le) \
          select $1, ruche, nee_le, 1, detruite_le from unnest($2::int[], $3::bigint[], $4::bigint[]) \
-         as t(ruche, nee_le, detruite_le) on conflict do nothing",
+         as t(ruche, nee_le, detruite_le) \
+         where not exists (select 1 from couvees c where c.planete = $1 and c.ruche = t.ruche) on conflict do nothing",
     )
     .bind(planete)
     .bind(&ruches)

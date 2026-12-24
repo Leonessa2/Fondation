@@ -30,6 +30,8 @@ pub(crate) struct Vivante {
     /// Son Essaim (vide : celui de la planète).
     pub(crate) essaim: String,
     pub(crate) stock: Option<StockCouvee>,
+    /// D1917 : le stock que garde la base de données : seul un stock qui en diffère s'écrit.
+    garde: Option<StockCouvee>,
 }
 
 /// D1322 : les couvées debout de la planète (verrouillées).
@@ -61,12 +63,14 @@ pub(crate) async fn vivantes(
                     .ok()
                     .and_then(|r| d.carte.ruches.get(r).copied())
             })?;
+            let stock: Option<StockCouvee> = stock.and_then(|s| serde_json::from_str(&s).ok());
             Some(Vivante {
                 ruche,
                 nee_le,
                 point,
                 essaim: essaim.unwrap_or_default(),
-                stock: stock.and_then(|s| serde_json::from_str(&s).ok()),
+                garde: stock.clone(),
+                stock,
             })
         })
         .collect())
@@ -80,11 +84,15 @@ pub(crate) async fn ecrire_stocks<'a>(
 ) -> Resultat<()> {
     let (ruches, stocks): (Vec<i32>, Vec<String>) = vivantes
         .into_iter()
+        .filter(|v| v.stock != v.garde)
         .filter_map(|v| {
             let stock = v.stock.as_ref()?;
             Some((v.ruche, serde_json::to_string(stock).unwrap_or_default()))
         })
         .unzip();
+    if ruches.is_empty() {
+        return Ok(());
+    }
     sqlx::query(
         "update couvees c set stock = t.stock::jsonb from unnest($2::int[], $3::text[]) as t(ruche, stock) \
          where c.planete = $1 and c.ruche = t.ruche and c.stock is distinct from t.stock::jsonb",
@@ -869,15 +877,21 @@ struct Avancee {
     active: bool,
     attire: Option<usize>,
     stock: StockCouvee,
+    /// D1917 : elle diffère de ce que garde la base de données.
+    changee: bool,
 }
 
-/// D1911 : les couvées avancées, écrites d'un coup.
+/// D1911 : les couvées avancées, écrites d'un coup ; D1917 : celles qui ont changé.
 async fn ecrire_avancees(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
     avancees: &[Avancee],
     instant: i64,
 ) -> Resultat<()> {
+    let avancees: Vec<&Avancee> = avancees.iter().filter(|a| a.changee).collect();
+    if avancees.is_empty() {
+        return Ok(());
+    }
     sqlx::query(
         "update couvees c set stock = t.stock::jsonb, nee_le = t.nee_le, sante = t.sante, \
          pause_le = case when t.active then null else coalesce(c.pause_le, $7) end \
@@ -1071,7 +1085,7 @@ pub(crate) async fn avancer(
     // D1911 : toutes les couvées avancent d'abord, écrites d'un coup ; leurs hordes partent ensuite.
     let mut avancees: Vec<Avancee> = Vec::new();
     let mut lignes = Vec::new();
-    for (ruche, mut nee_le, mut sante, detruite_le, x, y, sortie_le, _pause_le, gestion, stock) in
+    for (ruche, mut nee_le, mut sante, detruite_le, x, y, sortie_le, pause_le, gestion, stock) in
         couvees
     {
         let Ok(rang) = usize::try_from(ruche) else {
@@ -1097,7 +1111,9 @@ pub(crate) async fn avancer(
         let front = attire.is_some() && ordres.front_principal == attire;
         let rythme = moteur::couvees::rythme(d, active, attire.is_some(), front);
         // D1320 (lot L1) : son stock avance depuis le dernier passage (larves, biomasse, unités prêtes, retours).
-        let mut stock: StockCouvee = match stock.and_then(|s| serde_json::from_str(&s).ok()) {
+        let garde: Option<StockCouvee> = stock.and_then(|s| serde_json::from_str(&s).ok());
+        let avant = (nee_le, sante, pause_le.is_none());
+        let mut stock: StockCouvee = match garde.clone() {
             Some(s) => s,
             None => {
                 // Une couvée sans stock (d'avant L1, ou nouvelle) : sa dotation, plus ou moins entamée d'une couvée à
@@ -1131,7 +1147,9 @@ pub(crate) async fn avancer(
                 Cause::Ponte,
             ));
         }
+        let changee = (nee_le, sante, active) != avant || garde.is_none_or(|garde| garde != stock);
         avancees.push(Avancee {
+            changee,
             ruche,
             rang,
             lieu,
