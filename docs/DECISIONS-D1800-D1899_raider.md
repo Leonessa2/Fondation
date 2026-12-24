@@ -263,8 +263,9 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 - « Voir » centre la carte sur ce qui bouge (pillard, horde, salve). Une horde encore debout après un tir reste dans la liste. Pendant le tracé d'une route, la liste des cibles se replie.
 - **Règle pour la suite** : tout nouvel écran suit ce minimum. Pas de phrase qui répète un titre, un chiffre ou un bouton.
 
-**D1847 · 24/12/2026 · Le bouclier abrite aussi les renforts contre les missiles** (suite de la règle de Preda, D1728 : la garnison au sol « ne prend pas de dégâts tant que le bouclier est actif »).
-- Une salve longue distance tirée sur les renforts d'une colonie frappe le **bouclier** tant qu'il tient, si ces renforts sont au sol. Bouclier tombé, les missiles suivants les touchent. Ce qui vole reste atteignable. Sans bouclier, rien ne change.
-- Le journal et la fiche disent ce que le bouclier a pris ; le replay montre ces missiles sur le bouclier.
-- Conséquence : pour affaiblir des renforts au sol, le Raider doit d'abord faire tomber le bouclier (3 à 5 missiles pour 60 PV). Aucun chiffre changé.
-- Essai `le_bouclier_abrite_les_renforts_au_sol`. Aucune migration.
+**D1847 · 24/12/2026 · Une flotte en renfort est hors du bouclier** (Preda : « une flotte placer en support sur une colonie, quel soit terrestre ou aerienne, par un autre joueur peut etre pris pour cible par les missiles, celle ci n'es pas dans le bouclier mais a l'exterieur »).
+- La règle de D1728 (garnison au sol à l'abri tant que le bouclier tient) ne vaut que pour les unités **de la colonie**. Les flottes d'autres joueurs en couverture sont dehors, au sol comme en l'air.
+- **Missiles longue distance** : ils touchent les renforts, bouclier levé ou non. Une première version locale faisait l'inverse ; elle est annulée, jamais envoyée.
+- **Raids** : les tirs et les missiles de la flotte qui attaque peuvent viser les renforts, même quand la garnison est à l'abri.
+- **Replay** : le jeu marque ces véhicules `dehors: true` dans les données. Le film les range encore sous le bouclier ; les placer devant est à faire par la conversation du replay 3D (`client/public/combat/cinema-bataille.js`).
+- Essai `les_renforts_sont_hors_du_bouclier`. Aucun chiffre changé, aucune migration.

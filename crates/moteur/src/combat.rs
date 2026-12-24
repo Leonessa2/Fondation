@@ -2063,11 +2063,14 @@ pub(crate) struct Cible<'a> {
 /// D1728 (Preda, 24/12 : « si la colonie possède des unités terrestres et des véhicules terrestres, ils doivent être derrière
 /// le bouclier ; ils ne prennent pas de dégâts tant que le bouclier est actif ») : tant que la colonie (l'unité `base`) a plus
 /// que sa propre santé `sans`, son bouclier dôme tient : ses défenseurs au sol, à l'abri derrière, tirent sans être touchés. Ce
-/// qui vole passe au-dessus : on l'atteint toujours.
+/// qui vole passe au-dessus : on l'atteint toujours. D1847 (Preda, 24/12 : une flotte placée en support par un autre joueur
+/// « n'est pas dans le bouclier mais à l'extérieur ») : les unités `dehors` (de la première à celle d'après la dernière) ne
+/// sont jamais à l'abri.
 #[derive(Clone, Copy)]
 pub(crate) struct Abri {
     pub(crate) base: usize,
     pub(crate) sans: f64,
+    pub(crate) dehors: [usize; 2],
 }
 
 impl Abri {
@@ -2082,6 +2085,7 @@ impl Abri {
         t != self.base
             && unites[t].camp == Camp::Defenseur
             && !profils[t].vole
+            && !(self.dehors[0]..self.dehors[1]).contains(&t)
             && sante[self.base] > self.sans + 1e-9
     }
 }
@@ -2382,6 +2386,7 @@ pub fn jouer_horde(
     let abri = Abri {
         base: unites.len() - 1,
         sans: avant,
+        dehors: [0, 0],
     };
     let (mut sante, salves) = echanger_abrites(
         d,

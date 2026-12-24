@@ -528,6 +528,7 @@ pub fn jouer_avec(
         }
     }
     let mut aides = Vec::new();
+    let mut dehors = [unites.len(); 2];
     for (base, f, renfort) in renforts {
         let vaisseaux = combat::combattants(d, renfort);
         let mut soute = renfort.reserve();
@@ -550,6 +551,7 @@ pub fn jouer_avec(
             });
         }
     }
+    dehors[1] = unites.len();
     let avant = etat_base_pct(cible) / 100.0;
     unites.push(UniteCombat {
         camp: Camp::Defenseur,
@@ -577,10 +579,11 @@ pub fn jouer_avec(
         gardes_max: 0,
     };
     let meteo = crate::dangers::meteo(d, cible.position(d), instant);
-    // D1728 : tant qu'il tient, les défenseurs au sol sont à l'abri derrière lui.
+    // D1728 : tant qu'il tient, les défenseurs au sol sont à l'abri derrière lui ; D1847 : les renforts sont dehors.
     let abri = combat::Abri {
         base: unites.len() - 1,
         sans: avant,
+        dehors,
     };
     let (mut sante, salves) = combat::echanger_abrites(
         d,
@@ -1325,6 +1328,39 @@ mod tests {
         };
         assert!(touches(&partie(false, 0.0)) > 0);
         assert!(touches(&partie(true, 1e6)) > 0);
+    }
+
+    /// D1847 : la flotte d'un autre colon en couverture est hors du bouclier : on l'atteint quand la garnison, elle, est à l'abri.
+    #[test]
+    fn les_renforts_sont_hors_du_bouclier() {
+        let ici = donnees_de("aliare");
+        let mut base = cible();
+        base.dome = vec!["gen_bouclier_2".to_string(); 2];
+        base.bouclier = true;
+        base.bouclier_pv = 1e6;
+        base.flottes.push(garnison(ici, &base, 2, false));
+        let aide = garnison(ici, &base, 2, false);
+        let mut assaut = raiders_de(6, 2, "tourelle_siege_1");
+        for v in &mut assaut.vaisseaux {
+            v.contenus
+                .get_mut("veh_combat")
+                .unwrap()
+                .insert("tourelle_percante_1".into(), 1.0);
+        }
+        let renforts = [("Avant-poste d'Ilsa".to_string(), 0, &aide)];
+        let c = jouer(ici, &assaut, 0, &base, 0.0, 7_000, &renforts, 0.0);
+        let bat = c.unites.len() - 1;
+        let recus = |i: usize| c.salves.iter().flatten().filter(|t| t.vers == i).count();
+        assert_eq!(
+            recus(bat - 4) + recus(bat - 3),
+            0,
+            "la garnison est à l'abri"
+        );
+        assert!(
+            recus(bat - 2) + recus(bat - 1) > 0,
+            "les renforts sont dehors"
+        );
+        assert!(recus(bat) > 0);
     }
 
     /// Des véhicules de la colonie, arrêtés chez elle : au sol, ou en l'air.

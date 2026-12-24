@@ -217,12 +217,15 @@ const DESSIN_MODELE: Record<string, string> = {
 
 /** Les unités pour le replay : les gardes Open Security y sont de l'infanterie. */
 function unitesReplay(vue: VueBase, combat: Combat) {
+  // D1847 : les flottes d'autres colons en couverture sont hors du bouclier ; elles sont rangées juste avant la base.
+  const bat = combat.unites.findIndex((u) => u.camp === 'defenseur' && u.genre === 'bat');
+  const premier = bat - (combat.raid?.renforts ?? []).reduce((n, r) => n + r.vaisseaux.length, 0);
   return combat.unites.map((u, i) => {
     const type = DESSIN_REPLAY[u.genre] ?? u.genre;
     // D1836 : le modèle gardé par le combat, pour les deux camps ; un combat d'avant ne connaît que ceux du joueur.
     const vehicule = type === 'tank' ? (u.modele ?? modeleUnite(vue, combat, i) ?? '') : '';
     // D1719 : le type d'attaque de son châssis donne à son tir son départ, son trajet et son impact.
-    return { camp: u.camp === 'assaillant' ? 'A' : 'D', type, modele: DESSIN_MODELE[vehicule], attaque: ficheVaisseau(vehicule)?.attaque };
+    return { camp: u.camp === 'assaillant' ? 'A' : 'D', type, modele: DESSIN_MODELE[vehicule], attaque: ficheVaisseau(vehicule)?.attaque, ...(i >= premier && i < bat ? { dehors: true as const } : {}) };
   });
 }
 

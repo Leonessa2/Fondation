@@ -114,9 +114,7 @@ pub fn sur_structure(
 }
 
 /// `n` missiles de génération `g` arrivent sur la colonie `cible` (de la planète de `ici`). `renforts` : les flottes d'autres
-/// colons qui la couvrent, sur place. Le bouclier tombé, ou les renforts partis, les missiles suivants se perdent. D1847 (la
-/// règle de Preda, D1728) : tant que le bouclier tient, il prend les missiles qui visaient les renforts au sol ; ce qui vole
-/// reste atteignable.
+/// colons qui la couvrent, sur place. Le bouclier tombé, ou les renforts partis, les missiles suivants se perdent.
 pub fn sur_colonie(
     ici: &Donnees,
     cible: &mut EtatBase,
@@ -136,17 +134,11 @@ pub fn sur_colonie(
     };
     let allume = crate::dome::devant(cible) > 0.0;
     for _ in 0..n {
-        let tient = allume && cible.bouclier_pv > 1e-9;
-        // Un véhicule (sa flotte, son rang), ou le bouclier (`None`).
         let vise = match sur {
-            CibleFrappe::Bouclier => tient.then_some(None),
-            CibleFrappe::Renforts if tient => match plus_solide(ici, renforts, true) {
-                Some(v) => Some(Some(v)),
-                None => plus_solide(ici, renforts, false).map(|_| None),
-            },
-            CibleFrappe::Renforts => plus_solide(ici, renforts, false).map(Some),
+            CibleFrappe::Bouclier => (allume && cible.bouclier_pv > 1e-9).then_some((0, 0)),
+            CibleFrappe::Renforts => plus_solide(ici, renforts),
         };
-        let Some(vise) = vise else { break };
+        let Some((f, i)) = vise else { break };
         // D1817 : le système contre-mesure de la colonie part à sa rencontre, qu'il vise le bouclier ou les renforts.
         if let Some(gc) = crate::contremesures::riposter(ici, cible) {
             issue.contremesures += 1;
@@ -155,14 +147,14 @@ pub fn sur_colonie(
                 continue;
             }
         }
-        match vise {
-            None => {
+        match sur {
+            CibleFrappe::Bouclier => {
                 let ote = (puissance(ici, g) * ici.metiers.raider.frappe.bouclier_par_puissance)
                     .min(cible.bouclier_pv);
                 cible.bouclier_pv -= ote;
                 issue.bouclier_pv += ote;
             }
-            Some((f, i)) => {
+            CibleFrappe::Renforts => {
                 issue.renforts_pct += toucher(ici, &mut renforts[f].vaisseaux[i], g, 1.0);
             }
         }
@@ -203,12 +195,8 @@ fn profil(d: &Donnees, v: &crate::flottes::Vaisseau) -> Profil {
     crate::combat::profil_vehicule(d, v, &mut Default::default())
 }
 
-/// Le véhicule le plus solide encore debout (comme au combat, D982) ; `en_vol` : parmi ceux qui volent seulement.
-pub(crate) fn plus_solide(
-    d: &Donnees,
-    renforts: &[&mut Flotte],
-    en_vol: bool,
-) -> Option<(usize, usize)> {
+/// Le véhicule le plus solide encore debout (comme au combat, D982).
+pub(crate) fn plus_solide(d: &Donnees, renforts: &[&mut Flotte]) -> Option<(usize, usize)> {
     renforts
         .iter()
         .enumerate()
@@ -220,9 +208,7 @@ pub(crate) fn plus_solide(
                 .map(move |(i, v)| (f, i, v))
         })
         .filter(|(_, _, v)| v.degats_pct < 100.0 - RESTE_PCT - 1e-9)
-        .map(|(f, i, v)| (f, i, v, profil(d, v)))
-        .filter(|(_, _, _, p)| !en_vol || p.vole)
-        .map(|(f, i, v, p)| (f, i, (1.0 - v.degats_pct / 100.0) * p.pv))
+        .map(|(f, i, v)| (f, i, (1.0 - v.degats_pct / 100.0) * profil(d, v).pv))
         .max_by(|a, b| a.2.total_cmp(&b.2))
         .map(|(f, i, _)| (f, i))
 }
@@ -285,40 +271,6 @@ mod tests {
         // Partis entre-temps : la salve se perd.
         let vide = sur_colonie(ici, &mut c, &mut [], sur, (1, SALVE), 100);
         assert_eq!((vide.tires, vide.renforts_pct), (SALVE, 0.0));
-    }
-
-    /// D1847 : le bouclier abrite les renforts au sol tant qu'il tient, puis ils encaissent ; ce qui vole n'est jamais à l'abri.
-    #[test]
-    fn le_bouclier_abrite_les_renforts_au_sol() {
-        let ici = donnees_de("aliare");
-        let salve = |pv: f64, modeles: &[&str]| {
-            let mut renfort = Flotte::vide([0.0, 0.0]);
-            for m in modeles {
-                renfort.vaisseaux.push(Vaisseau::d_usine(ici, m));
-            }
-            let mut c = colonie(pv);
-            let sur = CibleFrappe::Renforts;
-            let issue = sur_colonie(ici, &mut c, &mut [&mut renfort], sur, (1, SALVE), 100);
-            let blesses: Vec<bool> = renfort
-                .vaisseaux
-                .iter()
-                .map(|v| v.degats_pct > 0.0)
-                .collect();
-            (issue, blesses)
-        };
-        // Quatre missiles Gen I ôtent 48 PV : le bouclier tient, le Buggy n'a rien.
-        let (issue, blesses) = salve(60.0, &["buggy"]);
-        assert!((issue.bouclier_pv - 48.0).abs() < 1e-9, "{issue:?}");
-        assert_eq!((issue.renforts_pct, blesses), (0.0, vec![false]));
-        // Deux suffisent à le faire tomber : les suivants touchent le Buggy.
-        let (issue, blesses) = salve(20.0, &["buggy"]);
-        assert_eq!((issue.bouclier_pv, blesses), (20.0, vec![true]));
-        // Un Chasseur vole : il encaisse, à la place du Buggy et du bouclier.
-        let (issue, blesses) = salve(60.0, &["buggy", "chasseur"]);
-        assert!(issue.renforts_pct > 0.0, "{issue:?}");
-        assert_eq!(blesses, vec![false, true]);
-        // Personne en renfort : la salve se perd, le bouclier n'a rien.
-        assert_eq!(salve(60.0, &[]).0.bouclier_pv, 0.0);
     }
 
     /// D1817 : le système contre-mesure de la colonie part à la rencontre de chaque missile, qu'il vise le bouclier ou les

@@ -264,7 +264,7 @@ pub fn contre_missiles(
 pub fn contre_flotte(d: &Donnees, (g, n): (u8, usize), flotte: &mut Flotte) -> f64 {
     let mut points = 0.0;
     for _ in 0..n {
-        let Some((_, i)) = frappes::plus_solide(d, &[&mut *flotte], false) else {
+        let Some((_, i)) = frappes::plus_solide(d, &[&mut *flotte]) else {
             break;
         };
         let part = d.metiers.support.tir.flotte_part;
