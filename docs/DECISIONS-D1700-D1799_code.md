@@ -809,3 +809,30 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - **Technique** : `moteur/src/depots.rs`, `serveur/src/depots.rs` (`/api/depot/deposer`, `/api/depot/refuser`, ménage horaire), `EtatBase.depots` (absent s'il est vide) : aucune migration. Écrans : `lib/depots.ts`, `Depots.svelte`, `Fiche.svelte`, `Ordres.svelte`. Wiki : « Dépôt chez un allié ».
 - **Vérifié** : moteur 1 253 essais, serveur 286 (dont le parcours `un_depot_chez_un_allie_attend_sa_reponse`), clippy et mise en forme, contrôle des écrans après réunion avec `main` (f263f9b5). Joué à deux colonies : jeter, déposer, garder, refuser, retour chez le donneur ; vu sur téléphone simulé et en 1366 × 768, le Quai aussi en 1024 × 768. Pas fait : vrai téléphone, construction de la copie propre du commit exact, attente réelle des 7 jours (jouée en essai seulement).
 - **État** : branche `tourelles`, dossier `code-tourelles`, en local ; pas envoyée. D1746 est partie dans l'envoi groupé de `raider-support` ; D1747 suit à part.
+
+**D1760 · 24/12/2026 · Pages PC : les défauts de l'audit et l'action remontée (branche `pages-pc`, dossier `code-pages`)** — Preda : « Étapes 1 et 2 ». Audit : `AUDIT-COLONIE-METROPOLE-CAPITALE.md`.
+- **Neuf défauts corrigés** : « Commander » lisible dans toutes les boutiques, boutons du Lance-missiles, noms techniques, doublons du stockage de la Fonderie, places libres restantes (D1551), « Prêt » du Périmètre, couleurs de Sellr (hausse verte, baisse rouge), « 1er », état de la Façonneuse. Le dixième (Le Bazar « Provisoire ») était une erreur de l'audit : seuls les administrateurs voient cette mention.
+- **L'action** : les onglets restent en haut quand la page défile. « Fabriquer » s'affiche dans leur barre tant que son bouton est hors de l'écran, donc dès l'ouverture (343 px au lieu de 1 130 à l'Assembleuse, en 1366 × 768).
+- Les demandes (commande spéciale, commandes des compagnies) sont repliées sur une ligne. À la Capitale, la barre des services reste en haut. À la Métropole, les boutiques passent avant les chiffres de la ville.
+
+**D1761 · 24/12/2026 · Chantiers planétaires, Gare, Composants de la Capitale, Refonte et catalogues refaits** — Preda : « tu pourra enchainer sur 3 4 et 5 ».
+- **Chantiers planétaires** : une liste par lieu et un seul panneau de don, au lieu d'un formulaire par chantier (6 634 → 2 102 px, 278 → 59 boutons).
+- **Gare** : trois onglets (Train, Ravitailler, Fret) et le convoi en images.
+- **Usines de la Capitale** : page supprimée, tout est dans l'onglet Composants ; `/capitale/usines` y mène.
+- **Fonderie** : la Refonte est une carte par métal. **Catalogues** : les petites familles se rangent côte à côte (Defense Steel 4 247 → 3 549 px).
+
+**D1762 · 24/12/2026 · Un seul style d'onglets, un seul fond de photo** — même dessin d'onglets sur toutes les pages (`.onglets-page`). 26 photos d'objets à fond clair ont le fond bleu nuit des autres (mêmes noms, mêmes tailles ; liste dans `IMAGES.md`). Reste : une photo propre à chaque arme, munition et armure, au choix de Preda dans `IMAGES-ARMES-A-CHOISIR.md` (rien n'est téléchargé).
+
+**D1763 · 24/12/2026 · La page montre l'état du bâtiment** — bannière froide à l'arrêt, chaude en production. À 100 % d'état, le mot suffit : ni chiffre ni barre.
+- **Fonderie, Façonneuse, Assembleuse, Constructeur** : leur scène 3D passe du bas de la page à la bannière (PC seulement ; elle reste en bas au téléphone). Preda : « il faut pas optimiser le chargement ? ». Donc : image fixe d'abord ; rendu 3D chargé après la page, seulement si l'atelier produit ; 24 images par seconde ; qualité Haute si une image tient en 10 ms, sinon Moyenne, légèrement adoucie.
+- **Jamais de 3D** (image fixe) : animations réduites, économie de données, moins de 4 cœurs ou de 4 Go, ou image qui coûte plus de 10 ms à la carte graphique.
+- **En pause** hors de l'écran, onglet caché, et après 90 s sans geste. PROVISOIRE : 10 ms, 90 s, 24 images.
+- **Mesuré** (RTX 2080 Super, 1366 × 768, avant et après en alternance) : poids de la page inchangé (Fonderie 3 332 → 3 334 Ko, Constructeur 3 624 → 3 558 Ko) ; processeur inchangé ; carte graphique environ 10 → 20 % et 7 W de plus pendant l'animation ; en pause, plus aucun dessin.
+
+**D1764 · 24/12/2026 · Refaire** — chaque atelier garde ses trois dernières fabrications et les relance d'un clic, avec ce que la base a en stock ; la commande va dans la file si l'atelier travaille. Liste gardée sur l'appareil, pas sur le serveur : elle ne suit pas le joueur du PC au téléphone.
+- **Technique** : écrans seulement, ni moteur ni serveur ni migration. Nouveaux fichiers : `lib/principal.svelte.ts`, `lib/refaire.svelte.ts`, `lib/scenes/choix.ts`, `SceneBanniere.svelte`, `Convoi.svelte`, `Demandes.svelte` ; `Usines.svelte` supprimé. À réunir avec soin : `code-vitesse` (D1915) modifie `SceneFonctionnement.svelte`.
+- **Vérifié (D1760 à D1764)** : contrôle des écrans sans erreur ni avertissement ; pages touchées vues en 1024 × 768, 1366 × 768, 1920 × 1080 et téléphone simulé, prise en main comprise (étape 21) ; endormissement et réveil de la scène mesurés. Les quatre scènes vues en production, « Refaire » relancé d'un vrai clic. Pas fait : vrai téléphone, petit PC.
+- **État** : envoi sur le site de test accordé par Preda le 24/12 (« tu peut envoyer », pour cet envoi seulement), avec D1765 et les textes des ruches (D1322) ; réunie avec le Trader (`3255ed7c`), copie propre construite et pages revues. Aspect à valider.
+
+**D1765 · 24/12/2026 · Une photo propre à chaque arme** — accord de Preda pour les images libres. Dix-neuf photos nouvelles chez Defense Steel (six munitions, trois plaques, deux armures, quatre armes, sac à dos, réacteur dorsal, T-Chaos et T-Héros). La Plaque légère et l'Armure légère gardent leur photo : elles sont désormais seules à la porter, et les propositions étaient moins bonnes.
+- **Poids** : 0,3 Mo en tout, chargées seulement quand l'objet s'affiche. Sources et licences dans `IMAGES.md`. PROVISOIRE : choix des images, à juger par Preda.

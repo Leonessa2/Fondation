@@ -20,8 +20,6 @@
     venduEnMetropole,
     type Enseigne,
   } from '../../lib/enseignes';
-  import { niveauStructure } from '../../lib/batimentsEtat';
-  import ResumeStructure from './ResumeStructure.svelte';
   import { nombre, remplir, taux } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -137,10 +135,11 @@
     </p>
     <h1>{nomVille(ville.id)}</h1>
     <!-- D1193 : ses enseignes, ou ses bâtiments (Composants), comme la Capitale. -->
-    <nav class="onglets-cap" aria-label={textes.jeu.batiments_etat.titre}>
+    <nav class="onglets-page" aria-label={textes.jeu.batiments_etat.titre}>
       <span class="onglet choisi" aria-current="page">{textes.jeu.batiments_etat.onglet_enseignes}</span>
       <Lien vers={cheminCompagnie('composants', ville.id)} classe="onglet">{textes.jeu.batiments_etat.onglet_composants}</Lien>
     </nav>
+    <div class="reglages">
     <button
       class="favori"
       class:actif={favorite}
@@ -164,6 +163,7 @@
         {/each}
       </nav>
     {/if}
+    </div>
     <!-- D1432 (Y3) : les paniers seulement s'il y en a, chacun menant à son enseigne. -->
     {#if paniersOuverts.length > 0}
       <nav class="autres paniers" aria-label={tv.annuaire.tes_paniers}>
@@ -177,13 +177,8 @@
         {/each}
       </nav>
     {/if}
-    {#if !ui.etroit}{@render taxes()}{/if}
-    <!-- D1112 : le résumé de combat de la Métropole, comme un véhicule (son niveau : son Port et ses Remparts). -->
-    <!-- D1345 : pas pendant la prise en main, où ces chiffres de combat ne servent à rien (Val-Nadir « à 0 % » paraissait morte). -->
-    <!-- D1432 (Y1, M16) : au téléphone, les enseignes d'abord ; ces chiffres sont dans « Composants ». -->
-    {#if !debutTuto && !ui.etroit}
-      <ResumeStructure sorte="metropole" niveau={niveauStructure('metropole', ville.id)} cible={`metropole:${ville.id}`} forme="bandeau" />
-    {/if}
+    <!-- D1432 (Y1, M16) : les enseignes d'abord, sur PC aussi ; les chiffres de combat de la ville sont dans « Composants »,
+         la taxe est sous les enseignes. -->
     <!-- D1193 : son Chantier et ses autres bâtiments sont sur sa sous-page Composants. -->
     {#if restreint}
       <p class="restreint">
@@ -293,7 +288,7 @@
         </section>
       {/if}
     {/each}
-    {#if ui.etroit && !debutTuto}{@render taxes()}{/if}
+    {#if !ui.etroit || !debutTuto}{@render taxes()}{/if}
   </div>
 </div>
 
@@ -377,24 +372,9 @@
     color: #f4f8ff;
     text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
   }  /* D1193 : Enseignes · Composants, comme la Capitale. */
-  .onglets-cap {
-    display: flex;
-    gap: 26px;
-    margin: 6px 0 10px;
+  .onglets-page {
+    margin: 4px 0 10px;
   }
-  .onglets-cap :global(.onglet),
-  .onglets-cap .onglet {
-    padding-bottom: 4px;
-    font: 700 13px var(--titre);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #8fb3d6;
-  }
-  .onglets-cap .choisi {
-    color: #e8f3ff;
-    border-bottom: 2px solid #43d1ff;
-  }
-
   /* D875 : pendant la prise en main, une ligne dit pourquoi tant d'enseignes sont fermées. */
   .restreint {
     display: flex;
@@ -418,7 +398,6 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    margin: 14px 0 0;
     padding: 6px 12px;
     font: 600 12px var(--titre);
     letter-spacing: 2px;
@@ -440,13 +419,22 @@
     opacity: 0.45;
     cursor: not-allowed;
   }
-  /* D864 : les deux autres Métropoles, sous le titre. */
+  /* D864 : les deux autres Métropoles, à côté du bouton favori. */
+  .reglages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 26px;
+    margin-top: 14px;
+  }
   .autres {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    margin: 16px 0 0;
+  }
+  .paniers {
+    margin-top: 12px;
   }
   .autres .k {
     font: 600 11px var(--titre);
@@ -776,16 +764,10 @@
       font-size: 12px;
     }
     .favori,
-    .autres :global(.autre),
-    .onglets-cap :global(.onglet),
-    .onglets-cap .onglet {
+    .autres :global(.autre) {
       min-height: 44px;
       align-items: center;
       box-sizing: border-box;
-    }
-    .onglets-cap :global(.onglet),
-    .onglets-cap .onglet {
-      display: inline-flex;
     }
     /* Les autres Métropoles sur une ligne qui défile. */
     .autres:not(.paniers) {

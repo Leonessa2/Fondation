@@ -12,6 +12,7 @@
   import { couleurEtat, enMaintenance, nomFamille, type Portrait, TEINTES, texteFrein, A_LIGNES, nombreLignes } from '../../lib/batiments';
   import { rangeesLignes } from '../../lib/lignes';
   import { CHEMIN_RESUME, cheminBatiment } from '../../lib/ecrans';
+  import { bastions } from '../../lib/front';
   import { aller } from '../../lib/etat.svelte';
   import { nbPostesFonderie } from '../../lib/faconneuse';
   import { duree, mw, nombre, remplir } from '../../lib/format';
@@ -21,9 +22,11 @@
   import { selectionner, type Selection, ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { ouverts } from '../../lib/onglets.svelte';
+  import { cadre, principale } from '../../lib/principal.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { aUneFile } from '../../lib/ateliers';
+  import { coulee, SCENES } from '../../lib/scenes/choix';
   import { batimentVise, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
   import { causeCentrale, type Remede, remedes, texteSurcharge, vider } from '../../lib/remedes';
   import ActionDebut from './ActionDebut.svelte';
@@ -33,6 +36,7 @@
   import Inventaire from './Inventaire.svelte';
   import NiveauBatiment from './NiveauBatiment.svelte';
   import PageBatiment from './PageBatiment.svelte';
+  import SceneBanniere from './SceneBanniere.svelte';
   import Travaux from './Travaux.svelte';
 
   let {
@@ -66,6 +70,14 @@
   /** D1535, D1558 : une équipe qui répare la base (toute seule, en jeu libre) : le Chantier n'est pas « à l'arrêt ». */
   const repare = $derived(
     id === 'chantier' && (vue.etat.commandement.reparation || vue.etat.tutoriel >= TUTO.LIBRE) && vue.etat.commandement.maintenance.length > 0 && vue.etat.degats_pct > 0,
+  );
+  /** Le bâtiment travaille : sa bannière est chaude. Ceux qui ne produisent rien le sont toujours. */
+  const enMarche = $derived(
+    eteint
+      ? eteint.ok
+      : id === 'centrale'
+        ? vue.bilan.centrale.brut_mw > 0
+        : !machine || machine.debit_h > 1e-9 || (id === 'faconneuse' && vue.bilan.lignes_paralleles.some((p) => p.machine.debit_h > 1e-9)) || (id === 'chantier' && repare),
   );
   const statut = $derived(
     repare ? t.repare : machine && machine.debit_h <= 0 && portrait.statut === 'ok' ? t.arret : statuts[portrait.statut],
@@ -118,7 +130,13 @@
     } else if (id === 'entrepot') {
       liste.push({ id: 'contenu', nom: o.contenu, probleme: portrait.statut !== 'ok' });
     } else {
-      liste.push({ id: 'fonction', nom: o.fonction, probleme: frein !== null && !discret });
+      const train = id === 'gare' && !debut && vue.etat.ligue === 'logistic';
+      liste.push({ id: 'fonction', nom: train ? o.train : o.fonction, probleme: frein !== null && !discret });
+      // La Gare du Logisticien (D1403) : son train, le ravitaillement des bastions, la bourse de fret.
+      if (train) {
+        if (vue.etat.train && bastions().length > 0) liste.push({ id: 'ravitailler', nom: o.ravitailler });
+        liste.push({ id: 'fret', nom: o.fret });
+      }
       // D917 (Preda : « l'Excavation et les autres bâtiments s'organisent comme la Centrale : une sous-page
       // Fonctionnement qui résume tout, et des sous-pages pour leurs lignes »).
       // D1148 : la Fonderie de la maquette : un onglet par poste de coulée, puis les moules ; son minerai et ses coulées
@@ -285,8 +303,27 @@
     if (onglet !== 'niveau' && surcharge) return { titre: verdict.titre, texte: surcharge, ton };
     return { ...verdict, ton };
   });
+  const intact = $derived(portrait.etat >= 99.5);
   /** Le bandeau dit déjà le problème : le mot d'état sous le titre ne le répète pas. */
   const dit = $derived(onglet !== 'niveau' && (bandeau.ton === 'orange' || bandeau.ton === 'rouge'));
+
+  // Les onglets restent en haut quand la page défile, sous la barre des bâtiments ; ils portent alors le bouton du moment :
+  // ce qui règle le souci, sinon l'action de la page (« Fabriquer »…). Pas au téléphone, où l'accordéon défile autrement.
+  let repere = $state<HTMLElement | null>(null);
+  const suivant = $derived<Remede | null>(cadre.colle ? (boutons[0] ?? principale.action) : cadre.cachee ? principale.action : null);
+  $effect(() => {
+    const page = repere?.closest('.defile');
+    if (!repere || !page || compact) return;
+    const vu = new IntersectionObserver(([e]) => (cadre.colle = !e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0)), {
+      root: page,
+      rootMargin: `-${cadre.haut}px 0px 0px 0px`,
+    });
+    vu.observe(repere);
+    return () => {
+      vu.disconnect();
+      cadre.colle = false;
+    };
+  });
 
   let rangee = $state<HTMLElement | null>(null);
   /** D1543 : des onglets restent à droite, hors de l'écran : le bord s'estompe pour le dire. */
@@ -310,10 +347,13 @@
 
 <div class="batiment" class:compact>
   {#if BANNIERES[id] && !compact}
-    <div class="banniere" aria-hidden="true"><img src={BANNIERES[id]} alt="" /></div>
+    <!-- Un atelier montre sa scène, les autres leur photo ; froide à l'arrêt, chaude quand il produit. -->
+    <div class="banniere" class:froide={!enMarche} aria-hidden="true">
+      {#if SCENES[id]}{#key id}<SceneBanniere cle={SCENES[id]} marche={enMarche} moule={coulee(vue).moule} metal={coulee(vue).metal} />{/key}{:else}<img src={BANNIERES[id]} alt="" />{/if}
+    </div>
   {/if}
+  {#if !compact}
   <header class="entete">
-    {#if !compact}
     <div class="haut">
     <div class="identite">
       {#if !debut}
@@ -339,8 +379,8 @@
             <span class="point" style:background={eteint.ok ? '#5fe0a0' : TEINTES.attention.point}></span>{eteint.texte}
           </span>
         {:else}
-          <span class="sante"><span class="point" style:background={sante}></span>{debut ? statut : dit ? remplir(t.etat_seul, { n: nombre(portrait.etat) }) : remplir(t.etat_court, { statut, n: nombre(portrait.etat) })}</span>
-          {#if !debut}
+          <span class="sante"><span class="point" style:background={sante}></span>{debut || (intact && !dit) ? statut : dit ? remplir(t.etat_seul, { n: nombre(portrait.etat) }) : remplir(t.etat_court, { statut, n: nombre(portrait.etat) })}</span>
+          {#if !debut && !intact}
             <!-- D1414 : la barre d'état du bâtiment. -->
             <span class="barre-etat" aria-hidden="true"><span style:width="{Math.min(100, portrait.etat)}%" style:background={couleurEtat(portrait.etat)}></span></span>
           {/if}
@@ -369,8 +409,11 @@
       </div>
     {/if}
     </div>
-    {/if}
-    {#if sousPages}
+  </header>
+  {/if}
+  {#if sousPages}
+    <div class="repere" bind:this={repere}></div>
+    <div class="barre-onglets" class:colle={cadre.colle && !compact} style:top="{cadre.haut}px">
     <div class="onglets" class:reste={ongletsRestent} bind:this={rangee} onscroll={bordOnglets} role="tablist" aria-label={t.onglets_aide}>
       {#each onglets as o (o.id)}
         <button role="tab" aria-selected={onglet === o.id} class:choisi={onglet === o.id} onclick={() => ouvrir(o.id)}>
@@ -382,8 +425,11 @@
         </button>
       {/each}
     </div>
+    {#if !compact && suivant}
+      <button class="btn sm suivant" disabled={jeu.occupe} onclick={suivant.agir}>{suivant.bouton}</button>
     {/if}
-  </header>
+    </div>
+  {/if}
 
   {#if !sousPages}
     <section class="partie"><Debut {vue} batiment={id} /></section>
@@ -463,6 +509,14 @@
     object-fit: cover;
     object-position: center 40%;
     filter: saturate(0.95) brightness(0.9);
+    transition: filter 0.9s ease-out;
+  }
+  .banniere :global(.scene) {
+    transition: filter 0.9s ease-out;
+  }
+  .froide > img,
+  .froide :global(.scene) {
+    filter: saturate(0.3) brightness(0.55) contrast(1.05);
   }
   .banniere::after {
     content: '';
@@ -602,12 +656,41 @@
   .val.vert {
     color: #e8f3ff;
   }
-  /* Les onglets, sous l'en-tête, sur toute la largeur. */
-  .onglets {
+  /* Les onglets, sous l'en-tête, sur toute la largeur ; ils restent en haut quand la page défile. */
+  .batiment > .repere {
+    height: 0;
+    margin-top: 20px;
+  }
+  .batiment > .barre-onglets {
+    position: sticky;
+    z-index: 5;
     display: flex;
-    gap: 4px;
+    align-items: center;
+    margin-top: 0;
     border-bottom: 1px solid rgba(120, 190, 255, 0.2);
     background: rgba(2, 6, 14, 0.66);
+  }
+  .colle::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 -24px 0 -64px; /* d'un bord à l'autre de la page */
+    background: rgba(2, 6, 14, 0.97);
+    border-bottom: 1px solid rgba(120, 190, 255, 0.2);
+  }
+  .suivant {
+    flex: none;
+    max-width: 46%;
+    margin: 0 0 0 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .onglets {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 4px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -802,9 +885,11 @@
     /* La rangée d'onglets défile ; elle n'élargit pas l'accordéon. */
     contain: inline-size;
   }
-  .compact .entete {
-    gap: 0;
-    padding-top: 0;
+  .compact > .repere {
+    margin-top: 0;
+  }
+  .compact > .barre-onglets {
+    position: static;
   }
   .compact .remedes {
     width: 100%;

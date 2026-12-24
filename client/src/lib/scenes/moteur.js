@@ -1077,6 +1077,12 @@ export function regler(moule, mat, coule) {
   POSTE = { moule, mat };
   PRODS = coule ? [{ f: 'o', i: 0 }] : [];
 }
+/** Plafonne la qualité (1 : Haute, 2 : Moyenne) : sans cela, le moteur prend jusqu'à 22 ms par image, trop pour un fond de page. */
+const NIVEAUX = QUAL.slice();
+export function plafonner(n) {
+  for (let i = 0; i < 4; i++) QUAL[i] = NIVEAUX[Math.max(i, n)];
+  for (const V of Object.values(VUES)) if (V.pret) qAppliquer(V);
+}
 /** Fige le cycle à un instant (0 à 1), pour comparer des captures ; null : le cycle tourne. */
 export function figer(cyc) {
   FO.cyc = cyc;

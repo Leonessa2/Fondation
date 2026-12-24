@@ -16,11 +16,14 @@
   import type { Fret } from '../../types/Fret';
   import type { Lignes } from '../../types/Lignes';
   import type { VueBase } from '../../types/VueBase';
+  import Convoi from './Convoi.svelte';
   import ImageObjet from './ImageObjet.svelte';
 
   // D1403 (Preda, 20/12 : la Gare « permet de gérer ses propres trains et les commandes en cours ou à prendre ») : le
   // train et la bourse du Logisticien sont à la Gare ; les envois de chacun (les siens, ceux à retirer) restent au Quai.
-  let { vue, lieu = 'quai' }: { vue: VueBase; lieu?: 'quai' | 'gare' } = $props();
+  // `partie` : l'onglet de la Gare (le train, le ravitaillement des bastions, la bourse) ; sans onglets, tout.
+  let { vue, lieu = 'quai', partie = null }: { vue: VueBase; lieu?: 'quai' | 'gare'; partie?: string | null } = $props();
+  const voir = (p: string) => partie === null || partie === p;
   const t = textes.jeu.fret;
   const catalogue = jeu.catalogue!;
   const regles = catalogue.ligues.train;
@@ -70,14 +73,6 @@
   const pieces = $derived(
     (enStockN(regles.chassis) >= 1 && enStockN(regles.moteur) >= 1) || enStockN(regles.locomotive) >= 1,
   );
-  // D951 : sa vitesse selon sa charge (ses tourelles comptent).
-  // D952 : ses munitions à bord comptent aussi.
-  const poidsTourelles = $derived(
-    (train?.tourelles ?? []).reduce((s, o) => s + (fiche(o)?.poids_kg ?? 0), 0) +
-      Object.entries(train?.munitions ?? {}).reduce((s, [o, kg]) => s + (kg as number) * (fiche(o)?.poids_kg ?? 1), 0),
-  );
-  const vitesse = (kg: number) =>
-    regles.vitesse_kmh * (1 - (regles.charge_pct / 100) * Math.min(1, (kg + poidsTourelles) / Math.max(1, capacite)));
   const tourellesStock = $derived(
     Object.entries(vue.etat.entrepot as Record<string, number>)
       .filter(([o, n]) => o.startsWith('tourelle_') && n >= 1)
@@ -208,9 +203,10 @@
   <!-- D965 : plus de titre « Fret · gares des Superviseurs » au Quai (demande de Preda) ; les blocs restent. -->
 
   {#if logistic && lieu === 'gare'}
+    {#if train}<Convoi {vue} />{/if}
+    {#if train === null && voir('fonction')}
     <div class="bloc train">
       <h4>{t.train}</h4>
-      {#if train === null}
         <p>
           {remplir(t.sans_train, {
             chassis: nombre(enStockN(regles.chassis)),
@@ -230,64 +226,31 @@
             {t.mettre_en_service}
           </button>
         </div>
-      {:else}
-        <p>
-          {remplir(train.libre_a > maintenant ? t.train_route : t.train_gare, {
-            gare: nomStructure(train.gare),
-            temps: duree(Math.max(0, train.libre_a - maintenant)),
-          })}
-          · {remplir(t.capacite, { wagons: train.wagons, kg: poids(capacite) })}
-          <!-- D1172 : son réservoir, rempli à chaque Métropole où il s'arrête. -->
-          · {remplir(t.reservoir, { kg: poids(train.carburant_kg ?? regles.reservoir_kg), max: poids(regles.reservoir_kg) })}
-        </p>
-        <p class="note">
-          {remplir(t.vitesse, { vide: nombre(Math.round(vitesse(0))), plein: nombre(Math.round(vitesse(capacite))) })}
-          · {t.emplacement_pris}
-        </p>
+    </div>
+    {:else if train !== null && voir('fonction')}
+      <div class="bloc">
         <h4>{t.lignes}</h4>
         {#if lignes}
-          <p class="note">
-            {remplir(t.lignes_etat, {
-              ouverts: etatLignes.ouverts,
-              total: etatLignes.total,
-              coupes: etatLignes.coupes,
-              abimes: etatLignes.abimes,
-              peage: nombre(rl.peage_tx),
-            })}
+          <p>
+            {remplir(t.lignes_etat, { ouverts: etatLignes.ouverts, total: etatLignes.total })}
+            {#if abonneJusqu <= maintenant}{remplir(t.peage, { peage: nombre(rl.peage_tx) })}{/if}
             {#if etatLignes.capitale > 0}{remplir(t.lignes_capitale, { n: etatLignes.capitale })}{/if}
           </p>
         {/if}
         <div class="rangee">
-          {#if abonneJusqu > maintenant}<span>{remplir(t.abonne_jusqu, { temps: duree(abonneJusqu - maintenant) })}</span>{/if}
+          {#if abonneJusqu > maintenant}<span class="ok">{remplir(t.abonne_jusqu, { temps: duree(abonneJusqu - maintenant) })}</span>{/if}
           {#if abonnementsOuverts(vue, abonneJusqu)}<button class="btn sm" disabled={jeu.occupe || vue.etat.tx < rl.abonnement_tx} onclick={() => void abonner()}>
             {remplir(abonneJusqu > maintenant ? t.prolonger : t.abonner, { tx: nombre(rl.abonnement_tx), jours: nombre(rl.abonnement_jours) })}
           </button>{/if}
         </div>
-        <div class="rangee">
-          <button
-            class="btn sm"
-            disabled={jeu.occupe || train.libre_a > maintenant || train.wagons <= 1}
-            onclick={() => void agir({ type: 'atteler_wagons', wagons: train.wagons - 1 }, t.attele)}>{t.deteler}</button
-          >
-          <button
-            class="btn sm"
-            disabled={jeu.occupe ||
-              train.libre_a > maintenant ||
-              train.wagons >= regles.wagons_max ||
-              enStockN(regles.wagon) < 1}
-            onclick={() => void agir({ type: 'atteler_wagons', wagons: train.wagons + 1 }, t.attele)}>{t.atteler}</button
-          >
-          <button
-            class="btn sm"
-            disabled={jeu.occupe || train.libre_a > maintenant}
-            onclick={() => void agir({ type: 'ranger_train' }, t.range)}>{t.ranger}</button
-          >
-        </div>
+      </div>
+      <div class="bloc">
         <h4>{remplir(t.tourelles, { n: train.tourelles.length, max: regles.tourelles_max })}</h4>
         {#if train.tourelles.length > 0}
           <ul class="tourelles">
             {#each train.tourelles as o, i (i)}
               <li>
+                <ImageObjet objet={o} taille={36} />
                 <span>{nomObjet(o)}</span>
                 <button
                   class="btn sm"
@@ -334,39 +297,57 @@
             </div>
           {/if}
         {/if}
-        {#if fiches.length > 0}
-          <h4>{t.bastion_titre}</h4>
-          <p class="note">{t.bastion_aide}</p>
-          <div class="formulaire">
-            <label>
-              {t.bastion}
-              <select bind:value={bastion} onchange={remplirBastion}>
-                {#each fiches as f, rang (rang)}
-                  {@const p = libres[rang]}
-                  <option value={rang}>
-                    {f.nom} · {p[0] + p[1] < 1 && p[2] < 1 ? t.plein : remplir(t.libre, { kg: poids(p[0] + p[1]) })}
-                  </option>
-                {/each}
-              </select>
-            </label>
-            <label>{t.munitions} <input type="number" min="0" step="100" bind:value={munitions} /></label>
-            <label>{t.carburant} <input type="number" min="0" step="100" bind:value={carburant} /></label>
-            <label>{t.plaques} <input type="number" min="0" step="1" bind:value={plaques} /></label>
-          </div>
-          <p class="note">
-            {remplir(t.place, { m: poids(placeLibre[0]), c: poids(placeLibre[1]), p: nombre(Math.floor(placeLibre[2])) })}
-            · {remplir(t.resume, { kg: poids(poidsBastion) })}
-          </p>
-          <div class="rangee">
-            <button class="btn sm" disabled={jeu.occupe} onclick={remplirBastion}>{t.tout}</button>
-            <button class="btn plein" disabled={jeu.occupe || !bastionOk} onclick={() => void ravitailler()}>
-              {remplir(t.charger_bastion, { nom: fiches[bastion]?.nom ?? '', tx: nombre(primeBastion) })}
-            </button>
-          </div>
-        {/if}
-      {/if}
-    </div>
+      </div>
+      <!-- D951 : le train prend le dernier emplacement de flotte ; le ranger le rend. -->
+      <div class="rangee">
+        <button class="btn sm ghost" disabled={jeu.occupe || train.libre_a > maintenant} onclick={() => void agir({ type: 'ranger_train' }, t.range)}>{t.ranger}</button>
+        <span class="note">{t.emplacement}</span>
+      </div>
+    {/if}
 
+    {#if train !== null && fiches.length > 0 && voir('ravitailler')}
+      <div class="bloc">
+        <h4>{t.bastion_titre}</h4>
+        <p class="note">{t.bastion_aide}</p>
+        <label class="choix">
+          {t.bastion}
+          <select bind:value={bastion} onchange={remplirBastion}>
+            {#each fiches as f, rang (rang)}
+              {@const p = libres[rang]}
+              <option value={rang}>
+                {f.nom} · {p[0] + p[1] < 1 && p[2] < 1 ? t.plein : remplir(t.libre, { kg: poids(p[0] + p[1]) })}
+              </option>
+            {/each}
+          </select>
+        </label>
+        <ul class="charge">
+          <li>
+            <ImageObjet objet="munitions" taille={44} />
+            <label>{t.munitions} <input type="number" min="0" step="100" bind:value={munitions} /></label>
+            <span class="note">{remplir(t.place_stock, { place: poids(placeLibre[0]), stock: poids(enStockN('munitions')) })}</span>
+          </li>
+          <li>
+            <ImageObjet objet="carburant" taille={44} />
+            <label>{t.carburant} <input type="number" min="0" step="100" bind:value={carburant} /></label>
+            <span class="note">{remplir(t.place_stock, { place: poids(placeLibre[1]), stock: poids(enStockN('carburant')) })}</span>
+          </li>
+          <li>
+            <ImageObjet objet="plaque" taille={44} />
+            <label>{t.plaques} <input type="number" min="0" step="1" bind:value={plaques} /></label>
+            <span class="note">{remplir(t.place_stock, { place: nombre(Math.floor(placeLibre[2])), stock: nombre(enStockN('plaque')) })}</span>
+          </li>
+        </ul>
+        <div class="rangee">
+          <button class="btn" disabled={jeu.occupe} onclick={remplirBastion}>{t.tout}</button>
+          <button class="btn plein" disabled={jeu.occupe || !bastionOk} onclick={() => void ravitailler()}>
+            {remplir(t.charger_bastion, { nom: fiches[bastion]?.nom ?? '', tx: nombre(primeBastion) })}
+          </button>
+          <span class="note">{poids(poidsBastion)} / {poids(capacite)}</span>
+        </div>
+      </div>
+    {/if}
+
+    {#if voir('fret')}
     <div class="bloc">
       <h4>{t.bourse} · {ouverts.length}</h4>
       {#if ouverts.length === 0}
@@ -390,6 +371,7 @@
         </ul>
       {/if}
     </div>
+    {/if}
   {/if}
 
   {#if lieu === 'quai' && pourMoi.length > 0}
@@ -509,15 +491,33 @@
     color: #7fe8dc;
   }
   ul.tourelles li {
-    grid-template-columns: 1fr auto;
-    border-top-color: rgba(157, 107, 255, 0.6);
+    grid-template-columns: 36px 1fr auto;
+    border-top-width: 1px;
+    padding: 6px 10px 6px 6px;
     font-size: 13px;
     color: #c9d8ea;
   }
-  .formulaire {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 8px;
+  .ok {
+    color: #5fe0a0;
+  }
+  .choix {
+    max-width: 360px;
+  }
+  .charge {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+  .charge li {
+    grid-template-columns: 44px minmax(0, 1fr);
+    border-top-width: 1px;
+    border-top-color: rgba(120, 190, 255, 0.18);
+  }
+  .charge .note {
+    grid-column: 1 / -1;
+    font-size: 12px;
+  }
+  .charge input {
+    width: 100%;
+    min-width: 0;
   }
   label {
     display: grid;

@@ -237,14 +237,10 @@
       <span class="badge-c">{centrale.outils.filter((outil) => outil !== null).length} / {centrale.outils.length}</span>
     </div>
     <div class="pb outils">
+      <!-- D1551 : aucune place libre dessinée, le compte du titre suffit ; tout vide, une ligne dit d'où l'on pose. -->
+      {#if centrale.outils.every((outil) => outil === null)}<p class="note">{textes.jeu.cases.libre_par_inventaire}</p>{/if}
       {#each centrale.outils as outil, emplacement (emplacement)}
-        {#if outil === null}
-          <!-- D1151 : l'emplacement libre ne se clique pas ; l'outil se pose depuis l'inventaire. -->
-          <span class="slot vide">
-            <span class="nom">{t.outil_vide_aide}</span>
-            <span class="desc">{remplir(t.emplacement_outil, { n: emplacement + 1 })}</span>
-          </span>
-        {:else}
+        {#if outil !== null}
           <button
             class="slot"
             class:choisie={estSelection({ genre: 'outil', emplacement })}
@@ -575,9 +571,6 @@
   .slot.choisie {
     border-color: #43d1ff;
     background: rgba(67, 209, 255, 0.1);
-  }
-  .slot.vide {
-    border-style: dashed;
   }
   .slot .nom {
     font-size: 13px;

@@ -686,7 +686,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       // D864 : la Capitale sert ses bastions d'abord ; l'abonné ne reçoit plus qu'une part.
       const fiches: Record<string, { nom: string }> = textes.jeu.reseaux.fiches;
       const texte = remplir(tj.delestage, { reseau: fiches[q.reseau]?.nom ?? q.reseau, pct: nombre(q.pct) });
-      return ligne(tj.blackout_source, 'alerte', texte, { chemin: '/capitale/usines', libelle: tj.usines });
+      return ligne(tj.blackout_source, 'alerte', texte, { chemin: '/capitale/composants', libelle: tj.usines });
     }
     case 'alerte_superviseur':
       // Le Superviseur qui a repéré un pillard d'une autre planète prévient la colonie visée (D605, D808).

@@ -39,6 +39,8 @@
   });
   const toutes = [...new Set(plans.map((p) => p.racine))];
   const nomsPlans: Record<string, string> = t.familles;
+  /** Jamais un nom technique : sans nom de famille, celui de sa première génération, sans « Gen I ». */
+  const nomFamille = (f: string) => nomsPlans[f] ?? noms[f] ?? nomObjet(`${f}_1`).replace(/ Gen I$/, '');
 
   const charge = (objet: string) => Math.floor((vue.etat.entrepot[`fusionneur:${objet}`] ?? 0) + 1e-9);
   /** Le plan de la ligne : celui gardé par le jeu ; sans plan, celui dont on a chargé le plus. */
@@ -92,14 +94,9 @@
     >
       <ColonneTete titre={nomObjet(plan.entree)} valeur="{dedans} / {nombre}" col={1} />
       <div class="cases" style:--col={1}>
-        {#each { length: nombre }, k (k)}
-          <span class="case" class:pleine={k < dedans}>
-            {#if k < dedans}
-              {@render image(plan.entree, plan.generation, 22)}
-            {:else}
-              <Icone trace={SIGNES.plus} taille={14} couleur="#6f88ad" />
-            {/if}
-          </span>
+        <!-- D1551 : les pièces chargées seulement ; le compte du titre dit ce qui manque. -->
+        {#each { length: Math.min(nombre, dedans) }, k (k)}
+          <span class="case">{@render image(plan.entree, plan.generation, 22)}</span>
         {/each}
         {#if dedans > nombre}<span class="plus">+{dedans - nombre}</span>{/if}
       </div>
@@ -109,7 +106,7 @@
       <div class="plan" style:--col={3}>
         <div class="familles" role="group" aria-label={t.famille}>
           {#each familles as f (f)}
-            <button aria-pressed={plan.racine === f} disabled={jeu.occupe} onclick={() => famille(f)}>{nomsPlans[f] ?? noms[f] ?? f}</button>
+            <button aria-pressed={plan.racine === f} disabled={jeu.occupe} onclick={() => famille(f)}>{nomFamille(f)}</button>
           {/each}
           {#if sansPieces.length > 0}
             <button class="autres" aria-expanded={tout} onclick={() => (tout = !tout)}>{tout ? t.moins : remplir(t.autres, { n: sansPieces.length })}</button>
@@ -163,12 +160,8 @@
     place-items: center;
     aspect-ratio: 1;
     overflow: hidden;
-    border: 1px dashed rgba(120, 190, 255, 0.25);
+    border: 1px solid rgba(120, 190, 255, 0.35);
     background: rgba(4, 10, 22, 0.4);
-  }
-  .case.pleine {
-    border-style: solid;
-    border-color: rgba(120, 190, 255, 0.35);
   }
   .case :global(img) {
     width: 100%;

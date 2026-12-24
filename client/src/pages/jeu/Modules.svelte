@@ -5,7 +5,7 @@
   import { jeu, nomObjet } from '../../lib/base.svelte';
   import { placesModules } from '../../lib/batiments';
   import Icone from '../../lib/Icone.svelte';
-  import { dessinObjet, SIGNES } from '../../lib/icones';
+  import { dessinObjet } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
   import textes from '../../textes/fr.json';
@@ -41,12 +41,8 @@
           <span class="nom">{nomObjet(objet)}</span>
         </button>
       {/each}
-      {#each Array(Math.max(0, places - poses.length)) as _, i (i)}
-        <div class="case libre">
-          <Icone trace={SIGNES.plus} taille={18} />
-          <span class="sub">{t.libre}</span>
-        </div>
-      {/each}
+      <!-- D1551 : aucune place libre dessinée ; tout vide, une ligne dit d'où l'on pose. -->
+      {#if poses.length === 0}<p class="note">{textes.jeu.cases.libre_par_inventaire}</p>{/if}
     </div>
   </div>
 {/if}
@@ -114,14 +110,8 @@
     font: 500 14px var(--corps);
     color: #e8f3ff;
   }
-  .case.libre {
-    padding: 0 14px;
-    border-style: dashed;
-    border-color: rgba(120, 190, 255, 0.3);
-    background: transparent;
+  .note {
+    font-size: 13px;
     color: #8fb0d3;
-  }
-  .sub {
-    font: 12px var(--mono);
   }
 </style>

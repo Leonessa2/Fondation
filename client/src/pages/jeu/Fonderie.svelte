@@ -7,12 +7,14 @@
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { resteCommande } from '../../lib/batiments';
   import { facteurNiveau, ligneSauvee, nbPostesFonderie, nomPieces } from '../../lib/faconneuse';
-  import { duree, nombre, remplir } from '../../lib/format';
+  import { duree, nombre, poids, remplir } from '../../lib/format';
+  import { noterFabrication } from '../../lib/refaire.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
   import FileAtelier from './FileAtelier.svelte';
   import Garder from './Garder.svelte';
+  import ImageObjet from './ImageObjet.svelte';
   import Lot from './Lot.svelte';
 
   let {
@@ -45,6 +47,9 @@
   const coulee = (moule: string, metal: string) => (moule === 'lingot' ? `lingot_${metal}` : `coulee_${moule}_${metal}`);
   const minerai = (metal: string) => f.recette.find((r) => r.sortie === `lingot_${metal}`)?.entree ?? 'ferrite';
   const stock = (objet: string) => vue.etat.entrepot[objet] ?? 0;
+
+  /** Ce que la Fonderie sort : les métaux, et les coulées de forme qu'on a. */
+  const sorties = $derived([...new Set(f.recette.filter((r) => !r.moule || stock(r.sortie) >= 1).map((r) => r.sortie))]);
 
   const machine = $derived(vue.bilan.machines.fonderie);
   /** Le minerai fondu par heure au niveau du bâtiment. */
@@ -87,12 +92,25 @@
       .filter((r) => r.kg !== undefined)
       .map((r) => ({ ...r, kg: r.kg!, max: Math.floor(stock(r.entree) / r.kg! + 1e-9) })),
   );
+  /** Une carte par métal obtenu : sa forme (lingot, ou un moule qu'on a), et ce qu'on refond pour l'avoir. */
+  let choixRefonte = $state<Record<string, { forme?: string; source?: string }>>({});
+  const refontes = $derived(
+    [...new Set(autres.map((r) => r.sortie.split('_').at(-1)!))].map((metal) => {
+      const recettes = autres.filter((r) => r.sortie.endsWith(`_${metal}`));
+      const formes = [...new Set(recettes.map((r) => r.moule ?? 'lingot'))];
+      const voulue = choixRefonte[metal]?.forme ?? 'lingot';
+      const forme = formes.includes(voulue) ? voulue : formes[0];
+      const sources = recettes.filter((r) => (r.moule ?? 'lingot') === forme);
+      const r = sources.find((x) => x.entree === choixRefonte[metal]?.source) ?? sources.find((x) => x.max >= 1) ?? sources[0];
+      return { metal, recettes, formes, forme, sources, r };
+    }),
+  );
   /** D1610 : une coulée en cours : la suivante attend dans la file. */
   function lancer(recette: string, sortie: string, quantite: number, ensuite: boolean) {
     void agir(
       { type: 'lancer_atelier', batiment: 'fonderie', recette, quantite, ensuite },
       remplir(ensuite && enCours !== null ? textes.jeu.atelier.en_file : t.lance, { n: quantite, nom: nomObjet(sortie).toLowerCase() }),
-    );
+    ).then((ok) => ok && noterFabrication('fonderie', recette, quantite));
   }
   const pleine = $derived(
     (vue.etat.fonderie.suite ?? []).length >=
@@ -133,26 +151,42 @@
       {/each}
     </div>
   </Panneau>
-  <Panneau titre={t.autres} droite={t.autres_note}>
-    <ul class="autres">
-      {#each autres as r (r.id)}
-        <li class:coule={enCours === r.id}>
-          <span class="quoi">
-            <b>{nomObjet(r.sortie)}</b>
-            <small>{remplir(t.autre_prend, { kg: nombre(r.kg), nom: nomObjet(r.entree).toLowerCase(), stock: nombre(Math.floor(stock(r.entree))) })}</small>
-          </span>
-          <span class="stock"><b>{nombre(Math.floor(stock(r.sortie) + 1e-9))}</b> {t.en_stock}</span>
-          {#if enCours === r.id}
-            <span class="badge vert">{t.coule}</span>
-            <button class="btn sm ghost" disabled={jeu.occupe} onclick={arreter}>{t.arreter}</button>
-          {:else if r.max >= 1}
-            <Lot max={r.max} libelle={enCours === null ? t.couler : t.ensuite} classe="sm" disabled={enCours !== null && pleine} onvalide={(q) => lancer(r.id, r.sortie, q, true)} />
-          {:else}
-            <span class="badge">{remplir(t.sans_minerai, { minerai: nomObjet(r.entree).toLowerCase() })}</span>
+  <Panneau titre={t.autres}>
+    <div class="refonte">
+      {#each refontes as c (c.metal)}
+        <article class="metal" class:coule={enCours !== null && c.recettes.some((r) => r.id === enCours)} class:vide={c.recettes.every((r) => r.max < 1)}>
+          <header>
+            <ImageObjet objet={c.r.sortie} taille={64} />
+            <div>
+              <h3>{nomObjet(c.r.sortie)}</h3>
+              <span class="stock"><b>{nombre(Math.floor(stock(c.r.sortie) + 1e-9))}</b> {t.en_stock}</span>
+            </div>
+          </header>
+          {#if c.formes.length > 1}
+            <div class="choix" role="radiogroup" aria-label={t.moule}>
+              {#each c.formes as m (m)}
+                <button class="opt" role="radio" aria-checked={c.forme === m} disabled={!possede(m)} title={possede(m) ? undefined : t.pas_a_toi} onclick={() => (choixRefonte[c.metal] = { ...choixRefonte[c.metal], forme: m })}>{nomMoule(m)}</button>
+              {/each}
+            </div>
           {/if}
-        </li>
+          <div class="sources" role="radiogroup" aria-label={t.prend}>
+            {#each c.sources as r (r.id)}
+              <button class="source" role="radio" aria-checked={c.r.id === r.id} class:manque={r.max < 1} onclick={() => (choixRefonte[c.metal] = { ...choixRefonte[c.metal], source: r.entree })}>
+                <span>{remplir(t.autre_prend, { kg: nombre(r.kg), nom: nomObjet(r.entree).toLowerCase() })}</span>
+                <span class="mono">{poids(Math.floor(stock(r.entree)))}</span>
+              </button>
+            {/each}
+          </div>
+          {#if enCours === c.r.id}
+            <button class="btn sm ghost" disabled={jeu.occupe} onclick={arreter}>{t.arreter}</button>
+          {:else if c.r.max >= 1}
+            {#key c.r.id}<Lot max={c.r.max} libelle={enCours === null ? t.couler : t.ensuite} classe="sm" disabled={enCours !== null && pleine} onvalide={(q) => lancer(c.r.id, c.r.sortie, q, true)} />{/key}
+          {:else}
+            <span class="badge">{remplir(t.sans_minerai, { minerai: nomObjet(c.r.entree).toLowerCase() })}</span>
+          {/if}
+        </article>
       {/each}
-    </ul>
+    </div>
   </Panneau>
   <div class="deux">
     <Panneau titre={t.four} droite={t.four_note}>
@@ -181,8 +215,9 @@
         {#each [...new Set(f.recette.map((r) => r.entree))] as o (o)}
           <li><span>{nomObjet(o)}</span><b>{nombre(stock(o))}</b></li>
         {/each}
-        {#each f.recette as r (r.id)}
-          {#if !r.moule || stock(r.sortie) >= 1}<li><span>{nomObjet(r.sortie)}</span><b>{nombre(Math.floor(stock(r.sortie) + 1e-9))}</b></li>{/if}
+        <!-- Un métal sort de plusieurs recettes (minerai, ferraille, débris) : une seule ligne chacun. -->
+        {#each sorties as o (o)}
+          <li><span>{nomObjet(o)}</span><b>{nombre(Math.floor(stock(o) + 1e-9))}</b></li>
         {/each}
         <li><span>{nomObjet(f.dechets)}</span><b>{nombre(stock(f.dechets))}</b></li>
       </ul>
@@ -290,39 +325,78 @@
     flex: 1 1 240px;
     width: auto;
   }
-  /* D1601 : l'alliage et la refonte. */
-  .autres {
-    display: flex;
-    flex-direction: column;
-  }
-  .autres li {
+  /* D1601 : l'alliage et la refonte, une carte par métal. */
+  .refonte {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(150px, auto) auto;
-    align-items: center;
-    gap: 6px 16px;
-    padding: 9px 0;
-    border-top: 1px solid rgba(120, 190, 255, 0.1);
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 12px;
   }
-  .autres li:first-child {
-    border-top: 0;
-  }
-  .autres .quoi {
+  .metal {
     display: flex;
     flex-direction: column;
-    min-width: 0;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid rgba(120, 190, 255, 0.18);
+    background: rgba(2, 6, 14, 0.5);
   }
-  .autres .quoi b {
-    font: 600 15px var(--corps);
+  .metal.coule {
+    border-color: rgba(95, 224, 160, 0.55);
+  }
+  .metal.vide header {
+    opacity: 0.6;
+  }
+  .metal header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .metal h3 {
+    margin: 0 0 3px;
+    font: 600 17px/1.2 var(--corps);
     color: #e8f3ff;
   }
-  .autres .quoi small {
-    font-size: 13px;
+  .sources {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .source {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 34px;
+    align-items: center;
+    padding: 0 10px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: none;
+    color: #c9dbef;
+    font: 13px var(--corps);
+    text-align: left;
+    cursor: pointer;
+  }
+  .source:hover {
+    border-color: rgba(67, 209, 255, 0.5);
+  }
+  .source[aria-checked='true'] {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.1);
+    color: #e8f3ff;
+  }
+  .source .mono {
+    font-family: var(--mono);
+    color: #5fe0a0;
+  }
+  .source.manque .mono {
     color: #8fb0d3;
   }
-  @container (max-width: 560px) {
-    .autres li {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
+  .metal > :global(:last-child) {
+    margin-top: auto;
+  }
+  .metal .badge {
+    align-self: flex-start;
+  }
+  :global(.fd.etroit) .source {
+    min-height: 44px;
   }
   .rangees {
     display: flex;

@@ -421,3 +421,31 @@ Seize images `mecha_*.webp` (quatre châssis, douze équipements) : notre propre
 
 ## Images tirées du replay 3D (24/12/2026, D1743) — aucune source extérieure
 `essaim_gru`, `essaim_cra`, `essaim_beh`, leurs formes `_aile`, `essaim_ruche`, `bastion_predaciens` et `nef_predaciens` (`.webp`) : rendus des modèles 3D du projet. Elles remplacent sept photos d'insectes et deux images Pixabay ; les originaux de ces dernières restent dans `maquettes/images_provisoires/sources_d888/`. `obj_charge_breche` garde sa source, texte anglais remplacé par « Ce côté vers eux ».
+
+## Photos d'objets au fond remplacé (24/12/2026, D1762) — mêmes photos, mêmes sources, mêmes licences
+Le fond clair est devenu le bleu nuit des autres photos (calcul fait sur le PC, aucune image ajoutée) : `obj_androide`, `argent`, `asperges`, `cable_r`, `disque`, `ferrite`, `fixation`, `hematite`, `ilmenite`, `jademium`, `kimberlite`, `lingot_cuivre`, `ma_bras`, `ma_empileuse`, `moteur_m4`, `poireaux`, `polymetallique_argentifere`, `raisins`, `roche_carbonee`, `roche_titanifere`, `sulfure_aurifere`, `sulfure_polymetallique`, `terres_rares_complexe`, `titane`, `tourelle_mitrailleuse_sol`, `veyrium`. Les originaux sont dans git (`c2a0b3b9`). Pas touchées, le détourage les abîmait : `petrole`, `minerai_platinifere`, `cuprite`, `proteine`, `chalcopyrite`, `bras_chargeur`.
+
+## Armes, munitions, plaques et armures (24/12/2026, D1765) — Wikimedia Commons
+Recadrées en 480 × 360, assombries et adoucies. Les images sous licence BY-SA, une fois modifiées, restent sous la même licence.
+
+| Image | Objet | Source | Licence, auteur | Sujet |
+|---|---|---|---|---|
+| obj_mun_normale | M-Normal | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Exercise_Joint_Viking_25-_Crew-Served_Weapons_Range_%288874827%29.jpg) | domaine public | cartouches de 7,62 mm |
+| obj_mun_percante | M-Perçante | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Obus-fl%C3%A8che_fran%C3%A7ais_OFL_120_F1_horizontal_%28cropped%29.jpg) | CC BY-SA 3.0, David Monniaux | obus flèche, fond remplacé |
+| obj_mun_siege | M-Siège | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Defense.gov_photo_essay_110921-A-8838B-104.jpg) | domaine public | obus de 155 mm |
+| obj_mun_magique | M-Magique | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Argon-glow.jpg) | CC BY 3.0, Jurii | ampoule d’argon |
+| obj_mun_chaos | M-Chaos | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Hydra_70_M261.jpeg) | CC BY-SA 2.5 nl, Dammit | panier de roquettes |
+| obj_mun_heros | M-Héros | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Defense.gov_photo_essay_120815-D-FW736-001.jpg) | domaine public | cartouches de calibre 50 |
+| obj_blindage_moyenne | Plaque moyenne | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:-_Steelwall_01_-.jpg) | CC BY 2.5, Nino Barbieri | mur d’acier |
+| obj_blindage_lourde | Plaque lourde | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Mantlet_front-right,_IS-2,_AHM,_2024-04-28.jpg) | CC BY-SA 4.0, Joshbaumgartner | masque de canon, couleur retirée |
+| obj_blindage_fortifiee | Plaque fortifiée | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:IDET2007_reactive_armor_detail1.jpg) | domaine public | blindage réactif, fond remplacé |
+| obj_armure_moyenne | Armure moyenne | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:BSST_EOD_suit_%282%29.jpg) | CC BY-SA 4.0, Reise Reise | combinaison de déminage |
+| obj_armure_lourde | Armure lourde | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Traje_MED_ENG_EOD_9_con_casco_EOD9A_%28cropped%29.jpg) | CC BY-SA 4.0, CarlosVdeHabsburgo | combinaison EOD 9 et casque |
+| obj_arme_normale | Arme Normale | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:FN_SCAR-L_-_Aimpoint_CompM4-_Belgian_Army.png) | CC0 | fusil, recadré sur l’arme |
+| obj_arme_percante | Arme Perçante | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:191003-Z-XK920-1047_-_M107_.50_Caliber_Sniper_Rifle_%28Image_5_of_14%29.jpg) | domaine public | fusil M107, fond remplacé |
+| obj_arme_siege | Arme de Siège | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:40_mm_granatrevolver_Armscor_MGL_%28cropped%29.jpg) | CC BY 4.0, Armémuseum | lance-grenades, fond remplacé |
+| obj_arme_magique | Arme Magique | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:USAF_pulse_laser_fires.jpg) | domaine public | laser à impulsions |
+| obj_sac_dos | Sac à dos | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Dyed_UCP_Backpacks.png) | CC BY 3.0, Dylan Schumacher | sacs militaires, marquage effacé |
+| obj_reacteur_dorsal | Réacteur dorsal | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:TC_230725_0370.jpg) | domaine public | réacteur dorsal, recadré, drapeau effacé |
+| tour_rotatif_sol | T-Chaos | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:JGSDF_AH-1S%2873482%29_M197_electric_cannon_at_Camp_Akeno_November_4,_2018_01.jpg) | CC BY-SA 4.0, Hunini | canon rotatif |
+| tour_telecommandee_sol | T-Héros | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:RWS_mount_on_bridge_of_JS_Shiranui%28DD-120%29_left_front_view_at_JMSDF_Naval_Base_October_14,_2019_01.jpg) | CC BY-SA 4.0, Hunini | tourelle télécommandée |

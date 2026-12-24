@@ -47,7 +47,7 @@
   });
 </script>
 
-<div class="onglets" role="tablist">
+<div class="onglets-page" role="tablist">
   <button role="tab" aria-selected={onglet === 'accueil'} class:actif={onglet === 'accueil'} onclick={() => (onglet = 'accueil')}>{t.onglet_accueil}</button>
   <button role="tab" aria-selected={onglet === 'cadeaux'} class:actif={onglet === 'cadeaux'} onclick={() => (onglet = 'cadeaux')}>{t.onglet_cadeaux}</button>
   <button role="tab" aria-selected={onglet === 'loterie'} class:actif={onglet === 'loterie'} onclick={() => (onglet = 'loterie')}>{textes.jeu.predamillion.titre}</button>
@@ -181,26 +181,9 @@
     letter-spacing: 0.05em;
     text-transform: uppercase;
   }
-  .onglets {
-    display: flex;
-    gap: 4px;
-    padding: 14px 18px 0;
-    border-bottom: 1px solid rgba(255, 181, 71, 0.3);
-  }
-  .onglets button {
-    padding: 8px 14px;
-    background: transparent;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    color: #c9d8ea;
-    font: 700 14px/1 Rajdhani, sans-serif;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-  .onglets button.actif {
-    color: var(--vif);
-    border-bottom-color: var(--vif);
+  .onglets-page {
+    --trait-onglet: var(--vif);
+    margin: 6px 18px 0;
   }
   .tiki {
     display: grid;
@@ -290,14 +273,8 @@
     .cadeaux li {
       padding: 10px;
     }
-    .onglets {
-      padding: 10px 12px 0;
-      overflow-x: auto;
-    }
-    .onglets button {
-      min-height: 44px;
-      padding: 8px 10px;
-      white-space: nowrap;
+    .onglets-page {
+      margin-inline: 12px;
     }
     .cta {
       justify-self: stretch;
