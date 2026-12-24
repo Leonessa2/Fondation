@@ -1616,23 +1616,15 @@ pub(crate) async fn menaces_de(etat: &Etat, compte_id: Uuid) -> Resultat<Vec<Men
     .await?;
     let mut connexion = etat.base.acquire().await?;
     // D1827 : et les attaques en route vers une structure de l'État de ma planète.
-    let ma_planete: Option<String> =
-        sqlx::query_scalar("select planete from bases where compte_id = $1")
-            .bind(compte_id)
-            .fetch_optional(&mut *connexion)
-            .await?;
+    let ma_colonie = crate::etats_lus::du_joueur(&mut connexion, compte_id).await?;
+    let ma_planete = ma_colonie.as_ref().map(|c| c.planete.as_str());
     let mut lignes = lignes;
-    if let Some(p) = &ma_planete {
+    if let Some(p) = ma_planete {
         lignes.extend(crate::attaques::en_route(&mut connexion, p).await?);
         lignes.sort_by_key(|l| l.arrivee);
     }
     // D851 : mes flottes voient aussi les pillards qui passent près d'elles.
-    let mienne: Option<String> =
-        sqlx::query_scalar("select etat::text from bases where compte_id = $1")
-            .bind(compte_id)
-            .fetch_optional(&mut *connexion)
-            .await?;
-    let moi = mienne.and_then(|texte| lire_etat(&texte).ok());
+    let moi = ma_colonie.as_ref().map(|c| &c.etat);
     let mut menaces = Vec::new();
     // D826 : le sonar des Superviseurs, lu une fois pour la planète du joueur.
     let mut sonar: Option<Vec<moteur::superviseurs::EtatSuperviseur>> = None;

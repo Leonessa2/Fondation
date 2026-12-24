@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use moteur::etat::EtatBase;
 use uuid::Uuid;
 
-use crate::erreurs::Resultat;
+use crate::erreurs::{ErreurApi, Resultat};
 
 /// Une colonie de la planète, avec son état tel qu'il est enregistré.
 pub(crate) struct Colonie {
@@ -42,20 +42,62 @@ fn lus() -> &'static Mutex<HashMap<Uuid, Lu>> {
     LUS.get_or_init(Mutex::default)
 }
 
+/// Tout d'une colonie sauf son état, et la version de sa ligne.
+type Ligne = (Uuid, Uuid, String, String, i64, i16, i64, bool, String);
+
+macro_rules! lire_colonies {
+    ($suite:literal) => {
+        concat!(
+            "select id, compte_id, nom, planete, decalage_s, vitesse, vitesse_depuis, \
+             modifie_le > now() - interval '24 hours', xmin::text || ctid::text from bases ",
+            $suite
+        )
+    };
+}
+
 /// Les colonies d'une planète (`None` : de toutes), dans l'ordre d'arrivée. Un état illisible est passé.
 pub(crate) async fn colonies(
     connexion: &mut sqlx::PgConnection,
     planete: Option<&str>,
 ) -> Resultat<Vec<Colonie>> {
-    type Ligne = (Uuid, Uuid, String, String, i64, i16, i64, bool, String);
-    let lignes: Vec<Ligne> = sqlx::query_as(
-        "select id, compte_id, nom, planete, decalage_s, vitesse, vitesse_depuis, \
-         modifie_le > now() - interval '24 hours', xmin::text || ctid::text \
-         from bases where $1::text is null or planete = $1 order by cree_le",
-    )
+    let lignes: Vec<Ligne> = sqlx::query_as(lire_colonies!(
+        "where $1::text is null or planete = $1 order by cree_le"
+    ))
     .bind(planete)
     .fetch_all(&mut *connexion)
     .await?;
+    avec_etats(connexion, lignes).await
+}
+
+/// D1916 : la colonie de ce compte. Pour lire : une action verrouille et relit sa base elle-même.
+pub(crate) async fn du_joueur(
+    connexion: &mut sqlx::PgConnection,
+    compte_id: Uuid,
+) -> Resultat<Option<Colonie>> {
+    let lignes: Vec<Ligne> = sqlx::query_as(lire_colonies!("where compte_id = $1"))
+        .bind(compte_id)
+        .fetch_all(&mut *connexion)
+        .await?;
+    Ok(avec_etats(connexion, lignes).await?.pop())
+}
+
+/// D1916 : cette colonie.
+pub(crate) async fn de_la_base(connexion: &mut sqlx::PgConnection, id: Uuid) -> Resultat<Colonie> {
+    let lignes: Vec<Ligne> = sqlx::query_as(lire_colonies!("where id = $1"))
+        .bind(id)
+        .fetch_all(&mut *connexion)
+        .await?;
+    avec_etats(connexion, lignes)
+        .await?
+        .pop()
+        .ok_or(ErreurApi::Interne)
+}
+
+/// Les états de ces colonies : ceux de la mémoire quand la ligne n'a pas changé, les autres relus.
+async fn avec_etats(
+    connexion: &mut sqlx::PgConnection,
+    lignes: Vec<Ligne>,
+) -> Resultat<Vec<Colonie>> {
     let mut connus: HashMap<Uuid, Arc<EtatBase>> = HashMap::with_capacity(lignes.len());
     let mut a_lire: Vec<Uuid> = Vec::new();
     {

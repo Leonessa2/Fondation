@@ -85,3 +85,7 @@ Chez un Worker qui n'a encore rien fait de la journée, page ouverte sans touche
 - Temps de processeur, page ouverte sans toucher à rien, processeur ralenti quatre fois, 1024 × 768, moyenne de deux passages alternés : Fonderie 24 → 15 %, Façonneuse 30 → 17 %, Assembleuse 26 → 15 %, Constructeur 39 → 24 %.
 - Même rendu : cadence inchangée (34,8 ms entre deux images sur un écran à 144 Hz), et image identique au pixel près à la même heure sur la Fonderie, l'Assembleuse et le Constructeur.
 - Sans WebGL2, le dessin simple qui remplace la Fonderie passe lui aussi à trente images par seconde.
+
+**D1916 · 24/12/2026 · La base du joueur, elle aussi gardée en mémoire.** Tant qu'une page est ouverte, le jeu demande les menaces toutes les 15 secondes et le Tchat toutes les 45 : le serveur relisait la base entière du joueur deux fois pour l'un, trois fois pour l'autre. Elle se lit maintenant dans la mémoire de D1912 (`etats_lus::du_joueur`, `etats_lus::de_la_base`), relue dès que sa ligne a changé.
+- Processeur du serveur, 60 colonies, trois passages alternés sur un PC chargé (médiane) : menaces 9 → 4,2 ms, Tchat 9,9 → 4,5 ms, dépannages 2,2 → 1 ms. Mêmes réponses.
+- **À savoir** : lecture seule, comme D1912. Une action verrouille et relit sa base elle-même.
