@@ -49,7 +49,7 @@ export const STRUCTURES = {
   ruche: { m: 'ruche', k: 2.5, r: 3.5, h: 2.4, replat: { r: 6.4, bord: 5 }, nom: 'Couvée', a: Math.PI, ech: .82, enf: .01,
     // ses organes, reliés à elle par des conduits (D903) : o angle, d distance, a orientation, k taille, r emprise au sol
     organes: [{ m: 'bassin', o: 1.02, d: 6.5, a: -2.2, k: 1.62, r: 1.75 }, { m: 'extracteur', o: -1.02, d: 6.5, a: 1.02, k: 1.60, r: 1.7 }, { m: 'essaimoir', o: 0, d: 6.3, a: .4, k: 1.85, r: 1.4 }] },
-  bastion: { m: 'repaire', k: 4.7, r: 6.1, h: 2.3, sauvage: 1, replat: { r: 6.8, bord: 5 }, bouclier: 6.9, nom: 'Repaire', a: 0, ech: .54, enf: .015, peint: [.128, .108, .096], camp: [.62, .10, .06], chute: 'blocs' },
+  bastion: { m: 'repaire', k: 4.7, r: 6.1, h: 2.3, sauvage: 1, replat: { r: 6.8, bord: 5 }, bouclier: 6.9, nom: 'Marché noir', a: 0, ech: .54, enf: .015, peint: [.128, .108, .096], camp: [.62, .10, .06], chute: 'blocs' },
   // D1486 : les infrastructures de l'État, chacune son ouvrage (cinema-infras.js)
   fort: { m: 'fort', k: 4.6, r: 6.3, h: 2.2, replat: { r: 7.0, bord: 5 }, bouclier: 7.1, nom: 'Bastion', a: 0, ech: .56, enf: .006, peint: [.092, .106, .128], chute: 'blocs' },
   mine: { m: 'mine', k: 4.3, r: 6.0, h: 2.6, haut: 7.2, replat: { r: 6.7, bord: 5 }, bouclier: 7.0, nom: 'Mine', a: 0, ech: .56, enf: -.018, peint: [.150, .122, .080], chute: 'blocs' },

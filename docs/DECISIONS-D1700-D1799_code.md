@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1737.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1739.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -645,3 +645,16 @@ Réponse de Preda, le 24/12 : « tout es bon pour l'essaim, grand batiments et r
 - **Bouclier frappé de près** : l'image blanchit près d'une seconde à la Capitale. Preda aime l'effet : on le garde.
 - **À faire, dans une nouvelle conversation** : le mucus du replay, les plans où l'on voit surtout du sol nu (mine, usine, barrage), et le Marché Noir. Sa scène existe depuis D1490 sous le nom « Repaire » (`cinema.html#bastion`), mais elle est restée en dessous des autres ouvrages.
 - **Mucus** : cela ne concerne que celui du replay. Celui de la carte (colonie v17) reste la référence.
+
+## D1738 — Replay 3D : le Marché noir refait, au niveau des grands ouvrages (24/12)
+
+**Demande de Preda** : « Il faudra aussi ajouté le Marché Noir. » La scène existait depuis D1490 sous le nom « Repaire », en dessous des autres ouvrages. Elle s'appelle maintenant « Marché noir » dans la liste ; son adresse ne change pas (`cinema.html#bastion`).
+
+- **Le camp** : un cargo blindé posé au pied d’une falaise, soute ouverte, prêt à repartir ; un seul grand filet de camouflage accroché à la roche et tendu par-dessus, une allée d'échoppes sous toiles rapiécées, un second rang contre le rempart. Autour : conteneurs dépareillés, brouilleur, guet, navette de contrebande, groupe électrogène.
+- **Ce qui le distingue de l'État** : ni emblème, ni fleur de lys, ni esplanade bétonnée. Il est sombre, de récupération, monté pour quelques jours : le camp temporaire et caché voulu par Preda.
+- **La falaise** : taillée en vrais blocs (cassures, bancs, éboulis au pied). Elle reste debout quand le camp tombe : seul le camp s'effondre.
+- **Les fumées**, dans toutes les scènes : le bord est déchiré et chaque bouffée a sa propre forme. L'ovale parfait que l'on voyait vers 20 s a disparu.
+- **Mesures** : 24 scènes sans erreur d'affichage ; sur cette scène, 773 tirs, aucun à travers un mur ni à travers le bouclier ; personne dans les murs ; les six tourelles tirent. Même poids à recevoir (1,4 Mo), 1,6 Mo de mémoire vidéo en plus. Une image : 16,9 ms contre 14,6 en qualité haute, 10,7 contre 11,6 en qualité basse.
+- **Regardé** en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse. Pas d'essai sur un vrai téléphone.
+- **Fichiers** : `cinema-marche.js` (le camp) et `cinema-roche.js` (la falaise, réutilisable).
+- **État** : enregistrée sur la branche `rendu-3d`, pas envoyée sur le site de test ; aspect à valider par Preda.
