@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1744.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1745.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -710,7 +710,7 @@ Demande de Preda, le 24/12 : « Je veut que tu intègre au jeu les badges qui on
 - **Mesures** : 24 scènes sans erreur d'affichage ; sur cette scène, 773 tirs, aucun à travers un mur ni à travers le bouclier ; personne dans les murs ; les six tourelles tirent. Même poids à recevoir (1,4 Mo), 1,6 Mo de mémoire vidéo en plus. Une image : 16,9 ms contre 14,6 en qualité haute, 10,7 contre 11,6 en qualité basse.
 - **Regardé** en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse. Pas d'essai sur un vrai téléphone.
 - **Fichiers** : `cinema-marche.js` (le camp) et `cinema-roche.js` (la falaise, réutilisable).
-- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement) ; aspect à valider par Preda.
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement ; b0d8c8e5) ; **validée par Preda** le 24/12 (D1742).
 
 ## D1739 — Replay 3D : fini les plans trop vides, la caméra cherche son cadre (24/12)
 
@@ -723,7 +723,7 @@ Demande de Preda, le 24/12 : « Je veut que tu intègre au jeu les badges qui on
 - **Ce qui ne change pas** : la caméra reste fixe pendant un plan, et la bataille elle-même est la même.
 - **Mesures** : 24 scènes sans erreur d'affichage ; 14 scènes avec un ouvrage, aucun tir à travers un mur ni le bouclier ; décor gardé en mémoire : 1,47 % de pixels différents au pire. Une image, en qualité haute : 16 à 20 ms à la mine contre 12 à 14 (elle montre maintenant les engins au premier plan), 15 ms à la mêlée d'unités contre 15 à 20. Mesuré sur un PC occupé par ailleurs. La recherche du cadre prend 15 à 35 ms, une seule fois par coupe.
 - **Regardé** : 18 scènes plan par plan, puis en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse.
-- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement) ; à valider par Preda.
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement ; b0d8c8e5) ; **validée par Preda** le 24/12 (D1742).
 
 ## D1741 — Replay 3D : le mucus de l'Essaim refait, plus vivant (24/12)
 
@@ -738,7 +738,15 @@ Demande de Preda, le 24/12 : « Je veut que tu intègre au jeu les badges qui on
 - **Mesures** : 24 scènes sans erreur d'affichage ; 14 scènes avec un ouvrage, 11 782 tirs, aucun à travers un mur ni le bouclier. Une image de la Couvée : 12,5 ms contre 14,4 en qualité haute, 8,4 contre 9,5 en qualité basse (même vitesse, aux écarts de mesure près). Même poids à recevoir (7,4 Mo), 1,6 Mo de mémoire vidéo en plus. La Couvée se prépare en 0,44 s contre 0,31.
 - **Regardé** en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse. Pas d'essai sur un vrai téléphone.
 - **Fichiers** : `cinema-mucus.js` (le relief), `cinema-programmes.js` (la peau), `cinema-nature.js` (les pousses), `cinema.js` (leur placement).
-- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement) ; aspect à valider par Preda.
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement ; b0d8c8e5) ; **validée par Preda** le 24/12 (D1742).
+
+## D1742 — Replay 3D : Marché noir, plans et mucus validés par Preda (24/12)
+
+Réponse de Preda, le 24/12, sur ces trois chantiers : « mon avis es que c'est tres bien je valide ».
+
+- **Validés** : le Marché noir (D1738), les plans mieux remplis (D1739) et le mucus du replay (D1741). Ne plus les refaire sans demande.
+- **Pas d'essai sur un vrai téléphone** : Preda n'en a pas. La vue téléphone n'est contrôlée que sur PC, à la taille d'un téléphone.
+- **Reste possible, non demandé** : la mine est un peu plus lente depuis D1739 (16 à 20 ms par image contre 12 à 14, en qualité haute).
 
 ## D1743 — Finitions : plus d'IA dans les textes, NNN partout, images trop proches d'autres univers (24/12/2026)
 
@@ -750,3 +758,19 @@ Suite d'une proposition de Claude, acceptée par Preda (« ok tu peut tout faire
 - **Prédaciens** : la Caserne d'un bastion et le châssis « Escouade » montrent les Marines du replay, au lieu d'armures trop proches de Warhammer.
 - **Charge de brèche** : le texte anglais de l'image devient « Ce côté vers eux ».
 - **État** : envoyée sur `main` (site de test) le 24/12 avec l’accord de Preda (« Envoie sur le test », pour cet envoi seulement).
+
+## D1744 — Replay 3D allégé : même image, moins de travail pour l'ordinateur du joueur (24/12)
+
+Demande de Preda, le 24/12 : « tu peut travailler sur l'allégement des scene, ou leur optimisation, enfin tout ce qui peut nous permettre de demander moins de ressource au server et joueur ». Le serveur et le temps de chargement sont traités à part (branche `vitesse`, D1900 et suite) ; ici, seulement le replay 3D, dont tout le calcul se fait chez le joueur.
+
+- **Modèles vus de loin** : chaque gros modèle reçoit au chargement deux versions plus légères (`cinema-allege.js`). Elles ne servent que si une case tient dans un pixel : l'œil n'y perd rien. Les ombres en profitent le plus (deux fois moins de triangles).
+- **Faces cachées** : le dos des pièces fermées n'est plus dessiné. Filets, toiles et feuillages gardent leurs deux côtés.
+- **Une étape de moins sous Windows** : `WEBGL_provoking_vertex`, 7 à 12 % de gagnés à lui seul.
+- **Calcul par image** : décor gardé d'une image à l'autre, tri des effets plus court, textures posées une seule fois, envois à la taille exacte.
+- **Cadence** : sur un écran rapide (plus de 108 images par seconde environ), le replay s'affiche une image sur deux ou trois, jamais moins de 60 par seconde (72 sur un écran à 144). En pause, plus rien ne se calcule. Le résultat lu, 30 par seconde.
+- **Mesuré** (RTX 2080 Super, 1366 × 768, ancienne et nouvelle version tour à tour dans la même page) : en qualité haute, carte graphique 15 à 20 % de moins (chars contre chars 8,6 → 6,9 ms ; mine 6,7 → 5,6 ms), processeur environ 30 % de moins ; en qualité basse, processeur environ 25 à 35 % de moins, carte graphique de 0 à 11 % de moins. La cadence limitée divise encore le tout par deux sur un écran à 144.
+- **Ne change pas** : le poids téléchargé et la mémoire vidéo (485 Mo en haute, 115 Mo en basse).
+- **Contrôles** : 24 scènes comparées image par image, au plus 0,25 % de points nettement différents en 1366 × 768 (0,46 % à la taille d'un téléphone) et aucune erreur ; aucun tir à travers un mur ou un bouclier sur 11 327 ; 1024 × 768 et taille d'un téléphone vues sur PC. Pas d'essai sur un petit ordinateur réel.
+- **Essayé et laissé** : dessiner du plus près au plus loin (gain non prouvé) ; alléger la dernière passe (0,3 à 0,6 ms, ne vaut pas le risque de changer l'image).
+- **Outils** : `outils/modeles3d/profil.mjs` (ce que coûte chaque passe), `outils/modeles3d/dos.mjs` (aucune pièce ne disparaît avec les faces cachées).
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement), réunie avec `vitesse` (D1900 à D1910) ; à valider par Preda.

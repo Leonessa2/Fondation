@@ -12,6 +12,7 @@ import { Champ, bord, contour, normale, passe, point, situe } from './cinema-bou
 /** Un exemplaire à l'écran vaut une partie de l'unité (n par unité). k : taille ; v : vitesse (créatures et gardes : cycles de
  * pas par seconde ; foulee : chemin d'un cycle, mesuré sur le modèle, pour qu'aucun pied ne glisse) ; p : portée ; y : hauteur du corps. */
 const plus = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const CD_ = { uPeint: [.36, .225, .155], uCamp: [.78, .09, .07], uLueur: [1.6, .55, .30] };
 const SANS = { sansOmbre: 1 }, NUL = [0, 0, 0, 0], eclate = (d) => { const q = d.pl || 0, plat = (v) => v + (Math.round(v / Math.PI) * Math.PI - v) * q * .92; return mat(d.p[0], d.p[1] + d.s * .12 * q, d.p[2], d.a, d.s * (d.pose ? 1 : Math.min(1, (d.vie - d.t) * 3)) * (.45 + d.m * .28), plat(d.a * 1.3), plat(d.a * .7)); };
 const BRULEE = { uPeint: [.16, .13, .11] }; // l'herbe au bord d'un cratère
 export const GENRES = {
@@ -138,14 +139,14 @@ export class Bataille {
   creuse(x, z, r, f, creux) {
     const s = this.s, R = r * .82, q = this.rc; if (this.sol.gue(x, z) > .3 || this.mucus?.ep(x, z) > .003 || (this.sol.lac && this.sol.mouille(x, z))) return; if ((s && !s.tombe && Math.hypot(x - s.x, z - s.z) < s.r * 1.02) || (this.tr && Math.abs(z - this.cz) < 1.4)) creux = 0;
     this.crat.pose(x, z, R, R * creux, { suie: f, terre: creux > .2 ? 1 : creux > .12 ? .6 : .15, t: this.t }); if (creux < .12) return; if (R > .24 && R * creux > .035) (this.trous ||= []).push({ x, z, r: R, trou: 1 });
-    for (const d of this.decor || []) { if (d.net || d.mort) continue; const X = d.M[3] - x, Z = d.M[11] - z, l = X * X + Z * Z; if (l > R * R * 4) continue; if (d.o) { if (d.o === 'balise') this.couche(d, Math.atan2(-Z, X)); continue; } const k = Math.hypot(d.M[0], d.M[4], d.M[8]); if (d.u) { if (l < R * R * 1.3) d.mort = 1; else d.brule = 1; } else if (l < R * R * 1.4) { if (k < R * .5) d.mort = 1; else d.M[7] = this.h(d.M[3], d.M[11]) - k * .25; } }
+    this.vd = (this.vd || 0) + 1; for (const d of this.decor || []) { if (d.net || d.mort) continue; const X = d.M[3] - x, Z = d.M[11] - z, l = X * X + Z * Z; if (l > R * R * 4) continue; if (d.o) { if (d.o === 'balise') this.couche(d, Math.atan2(-Z, X)); continue; } const k = Math.hypot(d.M[0], d.M[4], d.M[8]); if (d.u) { if (l < R * R * 1.3) d.mort = 1; else d.brule = 1; } else if (l < R * R * 1.4) { if (k < R * .5) d.mort = 1; else d.M[7] = this.h(d.M[3], d.M[11]) - k * .25; } }
     const n = Math.round((creux > .2 ? 5 : 2) + R * 9); for (let i = 0; i < n; i++) { const a = q() * 6.283, l = R * (.95 + q() ** 1.6 * 1.5), X = x + Math.cos(a) * l, Z = z + Math.sin(a) * l, k = (.016 + q() ** 2 * .055) * (.4 + R); this.reste({ n: 'rocher' + ((q() * 3) | 0), M: mat(X, this.h(X, Z) - k * .15, Z, q() * 6.3, k, (q() - .5) * .8, (q() - .5) * .8) }); }
   }
   /** D1732 : une borne couchée, par un char ou par un souffle ; a : le sens de la chute. */
-  couche(d, a) { if (d.bas) return; d.bas = 1; d.M = mat(d.M[3], this.h(d.M[3], d.M[11]) + d.k * .07, d.M[11], a, d.k, -1.42); this.e.poussiere([d.M[3], d.M[7], d.M[11]], .20, .5); }
+  couche(d, a) { if (d.bas) return; d.bas = 1; this.vd = (this.vd || 0) + 1; d.M = mat(d.M[3], this.h(d.M[3], d.M[11]) + d.k * .07, d.M[11], a, d.k, -1.42); this.e.poussiere([d.M[3], d.M[7], d.M[11]], .20, .5); }
   passages() { const L = (this.bornes ||= (this.decor || []).filter((d) => d.o === 'balise')); for (const d of L) if (!d.bas) for (const e of this.mobiles) { if (e.air || e.mort || e.u.g.m === 'inf' || e.u.g.m === 'gru' || !(e.vit > .1)) continue; const X = d.M[3] - e.x, Z = d.M[11] - e.z; if (X * X + Z * Z < (e.k * .85) ** 2) { this.couche(d, e.a); break; } } }
   /** Ce qui reste au sol jusqu'à la fin ; passé la limite, le plus ancien cède sa place. */
-  reste(o) { const n = this.m.niveau > 2 ? 90 : 220; if (this.restes.length < n) this.restes.push(o); else this.restes[(this.nr = ((this.nr ?? -1) + 1) % n)] = o; }
+  reste(o) { this.vd = (this.vd || 0) + 1; const n = this.m.niveau > 2 ? 90 : 220; if (this.restes.length < n) this.restes.push(o); else this.restes[(this.nr = ((this.nr ?? -1) + 1) % n)] = o; }
   /** La ligne du train : un trait droit entre les têtes de deux Superviseurs, assez hauts pour que rien du relief ne l'approche. */
   tend(sol, loin) { const z = this.cz, X = [-60, Math.round(Math.max(57, loin))]; sol.long = [X[0] - 100, X[1] + 100]; const Y = X.map((x) => sol.forme({ x, z, r: 5.8, bord: 5 }) - .04); sol.trace(z, sol.long[0], sol.long[1]); let k = 4, tetes, pente, haut; for (; ; k += .1) { tetes = X.map((x, i) => [x + (i ? -1 : 1) * .28 * k, Y[i] + 1.85 * k, z]); const [a, b] = tetes; pente = (b[1] - a[1]) / (b[0] - a[0]); haut = (x) => a[1] + (x - a[0]) * pente; let m = 99; for (let x = X[0] + 15; x < X[1] - 9; x += 1.5) m = Math.min(m, haut(x) - sol.h(x, z)); if (m > 5.4 || k > 5) break; } sol.voie.H = sol.voie.H.map((y, i) => { const x = i + sol.voie.a; return x < X[0] + 12 || x > X[1] - 12 ? y : Math.min(y, haut(x) - 5.4 + .25 * Math.sin(x * .31)); }); return { k, tetes, pente: Math.atan(pente), haut, tours: X.map((x, i) => [x, Y[i], z]) }; }
   cadre() {
@@ -754,7 +755,7 @@ export class Bataille {
   /** La structure ne bouge pas : debout, ou déjà à terre. Elle fait alors partie du décor. */
   calme() { const s = this.s; return !s || !s.tombe || this.t - s.tombe > 9; }
   montre(rochers) {
-    const { m, s, t, e: E } = this; m.vide_(); if (this.mucus) this.pouls(); const CA = { uPeint: [.27, .32, .355], uCamp: [.05, .34, .80], uLueur: [.65, 1.05, 1.5] }, CD = { uPeint: [.36, .225, .155], uCamp: [.78, .09, .07], uLueur: [1.6, .55, .30] }, ess = this.R.essaim;
+    const { m, s, t, e: E } = this; m.vide_(); if (this.mucus) this.pouls(); const CA = { uPeint: [.27, .32, .355], uCamp: [.05, .34, .80], uLueur: [.65, 1.05, 1.5] }, CD = CD_, ess = this.R.essaim;
     if (s) { const mo = s.m, q = s.tombe ? Math.min(1, (t - s.tombe) / 3.6) : 0, M = mat(s.x, s.y, s.z, s.a, s.k), os = m.modeles[s.m].os; let D = [0, 0, 0, s.genre === 'ruche' ? Math.max(q * .75, (1 - s.sante) * .35) : 0];
       if (os) { const f = 0; D = [os.marche + Math.floor(f), os.marche + ((Math.floor(f) + 1) % os.pose), f % 1, q * .9]; if (q > 0) { D[1] = os.marche + os.pose; D[2] = lisse(0, 1, q); } }
       const age = t - s.tombe; if (s.blocs) { D = [60, s.coupe, Math.max(0, 1 - age / 9), .55]; for (const b of s.blocs) { const c = Math.cos(b.a), z = Math.sin(b.a); m.ajoute(mo, 's', posee(b.p, b.l, s.a, s.k, -b.tb * c, b.tb * z), [61 + b.i, s.coupe, Math.max(0, 1 - age / 9), .5], [0, 0, 0, 0]); } }
@@ -767,8 +768,14 @@ export class Bataille {
     this.parades?.montre(m, s?.livree || { ...CD, uPeint: [.185, .205, .23] });
     for (const e of this.libres) { if (s.tombe && t - s.tombe > 1.2) continue; e.M = mat(e.x, e.y, e.z, e.a, e.k); m.ajoute(e.m || 'tourelle', 'libres' + (e.m || ''), e.M, [0, 0, 0, s.tombe ? .8 : 0], [e.t, e.pi, 0, e.rec]).u = s.livree; }
     if (this.tr) { const X = this.oeil?.[0] ?? 0, L = rochers, tri = (v) => { let a = 0, b = L.length; while (a < b) { const c = (a + b) >> 1; L[c].M[3] < v ? (a = c + 1) : (b = c); } return a; }; rochers = [...L.slice(tri(X - 62), tri(X + 62)), ...L.filter((q) => q.net)]; }
-    for (const L of [rochers, this.restes]) for (const r of L) { if (r.mort) continue; if (r.u && (r.M[3] - (this.oeil?.[0] ?? 99)) ** 2 + (r.M[7] - (this.oeil?.[1] ?? 0)) ** 2 + (r.M[11] - (this.oeil?.[2] ?? 0)) ** 2 < 1.1) continue; const l = m.ajoute(r.n, r.brule ? r.n + 'b' : r.n, r.M, (r.D ||= [r.net || r.noir || r.v ? 0 : r.M[3], 0, 0, r.noir || 0]), NUL); if (r.v) l.u = s?.livree || CD; else if (r.u) l.u = r.brule ? BRULEE : r.u; else if (r.noir) l.u = SANS; l.fixe = !(r.u && this.pres); }
+    this.semis(rochers);
     const o = E.oeil || [0, 99, 0]; for (const d of E.debris) { if ((d.p[0] - o[0]) ** 2 + (d.p[1] - o[1]) ** 2 + (d.p[2] - o[2]) ** 2 < 5 + d.s * 90) continue; const l = m.ajoute('eclat', d.chair ? 'dc' : 'd', eclate(d), d.chair ? [0, 0, 0, 0] : [0, 0, Math.max(0, 1 - d.t / 1.5), .52], [0, 0, 0, 0]); l.u = d.chair ? { sansOmbre: 1, uPeint: [.11, .016, .030], uCamp: [.11, .016, .030], uJoint: 0 } : { sansOmbre: 1 }; }
+  }
+  /** Les pierres, l'herbe et les restes. D1744 : leurs listes ne se refont que si le sol a changé (vd), pas à chaque image ; seule l'herbe sous l'œil s'écarte. */
+  semis(rochers) {
+    const { m, s } = this, [x, y, z] = this.oeil || [99, 0, 0]; let Z = this.sem; if (!Z || this.tr || Z.L !== rochers || Z.vd !== this.vd) { Z = this.sem = { L: rochers, vd: this.vd, lots: new Map() };
+      for (const L of [rochers, this.restes]) for (const r of L) { if (r.mort) continue; const c = r.brule ? r.n + 'b' : r.n; let l = Z.lots.get(c); if (!l) Z.lots.set(c, (l = { nom: r.n, u: {}, T: [], v: 0, p: 0 })); l.T.push([r.M, (r.D ||= [r.net || r.noir || r.v ? 0 : r.M[3], 0, 0, r.noir || 0]), NUL, r.u ? 1 : 0]); if (r.v) l.v = 1; else if (r.u || r.noir) { l.v = 0; l.u = r.noir && !r.u ? SANS : r.brule ? BRULEE : r.u; } l.p = r.u ? 1 : 0; } }
+    for (const [c, l] of Z.lots) { const T = l.T; l.L = T; if (T[0][3] || l.p) for (let i = 0; i < T.length; i++) { const M = T[i][0], a = M[3] - x, b = M[7] - y, d = M[11] - z; if (a * a + b * b + d * d < 1.1) { l.L = T.filter(([M, , , h]) => !h || (M[3] - x) ** 2 + (M[7] - y) ** 2 + (M[11] - z) ** 2 >= 1.1); break; } } if (l.v) l.u = s?.livree || CD_; l.fixe = !(l.p && this.pres); m.lots.set('§' + c, l); }
   }
   poseMembre(e, C) {
     const { m, t } = this, g = e.u.g, mo = m.modeles[e.m || g.m], os = mo.os; let M = this.corps(e), D = [0, 0, 0, 0]; const age = e.mort ? t - e.mort : 0;
