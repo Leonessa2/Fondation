@@ -635,4 +635,4 @@ Demande de Preda (« Oui, corrige ») : quelques tirs traversaient encore un mur
 - **Au Superviseur** : un rayon parti au tout début de l'écroulement passait à travers la tour, que le jeu croyait déjà disparue. Les murs comptent encore une demi-seconde (`arret`, `cinema-bataille.js`).
 - **Ce qui ne change pas** : la façon de viser et de tirer sur des troupes.
 - **Mesures** : 14 scènes avec un ouvrage, plus de 12 800 tirs, aucun à travers un mur ni à travers le bouclier (quatre sur 7 385 avant) ; 24 scènes sans erreur d'affichage ; aucun tir au sol hors de l'axe du canon à la Couvée et au train en lecture normale ; vitesse identique au fort (15,7 à 16,1 ms, contre 15,6 à 16,1).
-- En local, pas envoyé.
+- Envoyé sur `main` (site de test) le 24/12 avec l'accord de Preda (« Oui, envoie », pour cet envoi seulement).
