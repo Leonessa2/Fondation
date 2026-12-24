@@ -102,7 +102,7 @@ Simulation entière, dix jours, trois tirages : le métier rapporte 4 600 à 9 2
 
 Les pompes trouvées en explorant, vues en passant, sont réglées : décision D1826.
 
-## La nuit du 24/12 : le face-à-face (D1827 à D1846, en local, pas envoyé)
+## La nuit du 24/12 : le face-à-face (D1827 à D1847, en local, pas envoyé)
 
 Demande de Preda : « fonctionne en totale autonomie, améliore pour que ce soit digne d'un triple A ». Choix provisoires, à valider par Preda.
 

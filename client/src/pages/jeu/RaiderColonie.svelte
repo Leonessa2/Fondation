@@ -9,7 +9,7 @@
   import { nomFlotte } from '../../lib/flottes';
   import { de, duree, nombre, remplir } from '../../lib/format';
   import { gen } from '../../lib/missiles';
-  import { ouvrirSalve, seRejoue } from '../../lib/salves';
+  import { abriRenforts, ouvrirSalve, seRejoue } from '../../lib/salves';
   import textes from '../../textes/fr.json';
   import type { Colonie } from '../../types/Colonie';
   import type { VueBase } from '../../types/VueBase';
@@ -71,6 +71,7 @@
       i: derniere.issue.interceptes,
       pv: nombre(derniere.issue.bouclier_pv),
       pct: nombre(derniere.issue.renforts_pct),
+      abri: abriRenforts(derniere),
     })}
     {#if seRejoue(derniere)}<button class="btn sm ghost" onclick={() => ouvrirSalve(vue, derniere)}>{t.salve.revoir}</button>{/if}
   </p>

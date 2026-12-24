@@ -262,3 +262,9 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 - **Une couvée frappée par des missiles** perd maintenant des points fixes, comme une structure de l'État : 0,4 point par missile Gen I, 0,7 par Gen II, jamais sous 25 % (il faut alors des troupes). Avant, un missile n'ôtait presque rien. Essai `des_missiles_frappent_une_couvee`. PROVISOIRE (Q-K358).
 - « Voir » centre la carte sur ce qui bouge (pillard, horde, salve). Une horde encore debout après un tir reste dans la liste. Pendant le tracé d'une route, la liste des cibles se replie.
 - **Règle pour la suite** : tout nouvel écran suit ce minimum. Pas de phrase qui répète un titre, un chiffre ou un bouton.
+
+**D1847 · 24/12/2026 · Le bouclier abrite aussi les renforts contre les missiles** (suite de la règle de Preda, D1728 : la garnison au sol « ne prend pas de dégâts tant que le bouclier est actif »).
+- Une salve longue distance tirée sur les renforts d'une colonie frappe le **bouclier** tant qu'il tient, si ces renforts sont au sol. Bouclier tombé, les missiles suivants les touchent. Ce qui vole reste atteignable. Sans bouclier, rien ne change.
+- Le journal et la fiche disent ce que le bouclier a pris ; le replay montre ces missiles sur le bouclier.
+- Conséquence : pour affaiblir des renforts au sol, le Raider doit d'abord faire tomber le bouclier (3 à 5 missiles pour 60 PV). Aucun chiffre changé.
+- Essai `le_bouclier_abrite_les_renforts_au_sol`. Aucune migration.
