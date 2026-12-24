@@ -672,7 +672,7 @@ Demande de Preda, le 24/12 : « Je veut que tu intègre au jeu les badges qui on
 - **Mesures** : 24 scènes sans erreur d'affichage ; sur cette scène, 773 tirs, aucun à travers un mur ni à travers le bouclier ; personne dans les murs ; les six tourelles tirent. Même poids à recevoir (1,4 Mo), 1,6 Mo de mémoire vidéo en plus. Une image : 16,9 ms contre 14,6 en qualité haute, 10,7 contre 11,6 en qualité basse.
 - **Regardé** en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse. Pas d'essai sur un vrai téléphone.
 - **Fichiers** : `cinema-marche.js` (le camp) et `cinema-roche.js` (la falaise, réutilisable).
-- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement) ; aspect à valider par Preda.
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement ; b0d8c8e5) ; **validée par Preda** le 24/12 (D1742).
 
 ## D1739 — Replay 3D : fini les plans trop vides, la caméra cherche son cadre (24/12)
 
@@ -685,7 +685,7 @@ Demande de Preda, le 24/12 : « Je veut que tu intègre au jeu les badges qui on
 - **Ce qui ne change pas** : la caméra reste fixe pendant un plan, et la bataille elle-même est la même.
 - **Mesures** : 24 scènes sans erreur d'affichage ; 14 scènes avec un ouvrage, aucun tir à travers un mur ni le bouclier ; décor gardé en mémoire : 1,47 % de pixels différents au pire. Une image, en qualité haute : 16 à 20 ms à la mine contre 12 à 14 (elle montre maintenant les engins au premier plan), 15 ms à la mêlée d'unités contre 15 à 20. Mesuré sur un PC occupé par ailleurs. La recherche du cadre prend 15 à 35 ms, une seule fois par coupe.
 - **Regardé** : 18 scènes plan par plan, puis en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse.
-- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement) ; à valider par Preda.
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement ; b0d8c8e5) ; **validée par Preda** le 24/12 (D1742).
 
 ## D1741 — Replay 3D : le mucus de l'Essaim refait, plus vivant (24/12)
 
@@ -700,4 +700,12 @@ Demande de Preda, le 24/12 : « Je veut que tu intègre au jeu les badges qui on
 - **Mesures** : 24 scènes sans erreur d'affichage ; 14 scènes avec un ouvrage, 11 782 tirs, aucun à travers un mur ni le bouclier. Une image de la Couvée : 12,5 ms contre 14,4 en qualité haute, 8,4 contre 9,5 en qualité basse (même vitesse, aux écarts de mesure près). Même poids à recevoir (7,4 Mo), 1,6 Mo de mémoire vidéo en plus. La Couvée se prépare en 0,44 s contre 0,31.
 - **Regardé** en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse. Pas d'essai sur un vrai téléphone.
 - **Fichiers** : `cinema-mucus.js` (le relief), `cinema-programmes.js` (la peau), `cinema-nature.js` (les pousses), `cinema.js` (leur placement).
-- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement) ; aspect à valider par Preda.
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement ; b0d8c8e5) ; **validée par Preda** le 24/12 (D1742).
+
+## D1742 — Replay 3D : Marché noir, plans et mucus validés par Preda (24/12)
+
+Réponse de Preda, le 24/12, sur ces trois chantiers : « mon avis es que c'est tres bien je valide ».
+
+- **Validés** : le Marché noir (D1738), les plans mieux remplis (D1739) et le mucus du replay (D1741). Ne plus les refaire sans demande.
+- **Pas d'essai sur un vrai téléphone** : Preda n'en a pas. La vue téléphone n'est contrôlée que sur PC, à la taille d'un téléphone.
+- **Reste possible, non demandé** : la mine est un peu plus lente depuis D1739 (16 à 20 ms par image contre 12 à 14, en qualité haute).
