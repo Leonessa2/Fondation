@@ -230,6 +230,12 @@ export class TerrainGL {
     this.recomposer();
   }
 
+  /** Essai : où sont les marais (surface-gl.ts). */
+  poserMarais(cases: Uint8Array | null): void {
+    this.surface?.poserMarais(cases);
+    this.recomposer();
+  }
+
   animer(oui: boolean): void {
     this.anime = oui;
     this.recomposer();

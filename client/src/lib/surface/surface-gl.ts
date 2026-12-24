@@ -74,6 +74,7 @@ export class SurfaceGL {
   eclairage: Eclairage | null = null;
   private lumieres: Programme | null = null;
   private arriveeNuit = 0;
+  private marais: WebGLTexture | null = null;
 
   constructor(
     private gl: WebGL2RenderingContext,
@@ -219,6 +220,24 @@ export class SurfaceGL {
     this.arriveeMatiere = 0;
   }
 
+  /** Essai : où sont les marais, case par case de 10 unités (255 : marais) ; nul : ils ne se dessinent pas. */
+  poserMarais(cases: Uint8Array | null): void {
+    const gl = this.gl;
+    if (this.marais !== null) gl.deleteTexture(this.marais);
+    this.marais = null;
+    if (cases === null) return;
+    this.marais = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.marais);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 480, 300, 0, gl.RED, gl.UNSIGNED_BYTE, adoucir(cases, 480, 300));
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  }
+
   /** Vrai s'il y a de quoi animer. */
   get vivante(): boolean {
     return this.matiere !== null && this.pret(this.decor) && this.fabriquer();
@@ -245,7 +264,7 @@ export class SurfaceGL {
   private lier(x: Programme): void {
     const gl = this.gl;
     gl.useProgram(x.p);
-    for (const [i, nom, tex] of [[0, 'uTerrain', this.terrain], [1, 'uMatiere', this.matiere], [2, 'uBruit', this.bruit], [3, 'uVagues', this.vagues]] as const) {
+    for (const [i, nom, tex] of [[0, 'uTerrain', this.terrain], [1, 'uMatiere', this.matiere], [2, 'uBruit', this.bruit], [3, 'uVagues', this.vagues], [4, 'uMarais', this.marais ?? this.matiere]] as const) {
       const l = this.u(x, nom);
       if (l === null) continue;
       gl.activeTexture(gl.TEXTURE0 + i);
@@ -283,6 +302,7 @@ export class SurfaceGL {
     if (this.arriveeMatiere === 0) this.arriveeMatiere = performance.now();
     gl.uniform1f(this.u(x, 'uForce'), Math.min(1, (performance.now() - this.arriveeMatiere) / 900) * (calme > 0 ? calme : 1));
     this.uniSoleil(x);
+    gl.uniform1f(this.u(x, 'uBourbe'), this.marais === null ? 0 : 1);
     gl.uniform1i(this.u(x, 'uMer'), MERS[this.mer]);
     gl.uniform3f(this.u(x, 'uNuage'), ...this.ciel.nuages);
     gl.uniform1f(this.u(x, 'uPart'), nuages ? this.ciel.part : 0);
@@ -393,9 +413,21 @@ export class SurfaceGL {
 
   detruire(): void {
     const gl = this.gl;
-    for (const t of [this.bruit, this.vagues, this.terrain, this.matiere]) if (t !== null) gl.deleteTexture(t);
+    for (const t of [this.bruit, this.vagues, this.terrain, this.matiere, this.marais]) if (t !== null) gl.deleteTexture(t);
     gl.deleteFramebuffer(this.cadre);
   }
+}
+
+/** Un flou 1-2-1 dans chaque sens, deux fois : le contour n'a plus de marches. La planète boucle. */
+function adoucir(cases: Uint8Array, l: number, h: number): Uint8Array {
+  let a = Float32Array.from(cases);
+  for (let tour = 0; tour < 2; tour++) {
+    const b = new Float32Array(a.length), c = new Float32Array(a.length);
+    for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) b[y * l + x] = (a[y * l + ((x + l - 1) % l)] + 2 * a[y * l + x] + a[y * l + ((x + 1) % l)]) / 4;
+    for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) c[y * l + x] = (b[((y + h - 1) % h) * l + x] + 2 * b[y * l + x] + b[((y + 1) % h) * l + x]) / 4;
+    a = c;
+  }
+  return Uint8Array.from(a);
 }
 
 /** Deux dangers de la même sorte ne se ressemblent pas : chacun a son tirage, tiré de son nom. */
