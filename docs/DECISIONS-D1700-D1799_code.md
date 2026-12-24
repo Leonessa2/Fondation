@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1727.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1728.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -507,4 +507,13 @@ Demande de Preda : « tu te focalisera sur l'amelioration des units zerg ensuite
 - **Défaut corrigé pour tous les modèles** : sur une arête très fine, une couleur sortait de ses bornes et faisait une tache vive.
 - **Outils** : `outils/modeles3d/betes.mjs` (nouveau) remplace `unites.mjs` (retiré) ; les détails suivent leur membre sans os à eux (Grouillant : 53 os au lieu de 143, Béhémoth : 74 au lieu de 194).
 - **Contrôles** : aucun tir à travers un mur ou un bouclier sur 1 760 (base, déferlante, aérien) ; aucun modèle invalide ; même poids à charger ou un peu moins ; temps par image égal dans la Couvée (19,4 ms contre 19,6 à 1920 × 1080), pas plus lent dans la mêlée (mesures très variables, machine occupée).
-- **Reste à faire** : aspect à valider par Preda ; essai sur un vrai petit PC et un vrai téléphone. En local, pas envoyé.
+- **Reste à faire** : aspect à valider par Preda ; essai sur un vrai petit PC et un vrai téléphone.
+- **Envoyé sur le site de test** le 24/12 (« Envoie sur le test », valable pour cet envoi seulement) : aa448ff8, en ligne dans 5215bc4 (`/api/sante` lu, 20 fichiers du replay identiques, scène « Unités contre unités » jouée en ligne). Première construction en échec : l'essai `une_mine_tombee_ralentit_la_capitale` dépendait de l'heure ; corrigé par la conversation de l'Excavation dans son envoi.
+
+## D1727 — Replay 3D : les Marines d'un combat sans véhicule (24/12)
+
+- **Défaut** : depuis D1725, en ligne, les Marines sont invisibles (ombres et tirs seulement) quand aucun véhicule n'est dans le combat, et la pastille « Infanterie » du tableau est vide quand l'Infanterie est la première unité.
+- **Cause** : deux images en volume (ciel et lueurs autour des engins) n'étaient branchées que par les véhicules ; laissées à la place du bruit, la carte graphique refusait le dessin (erreur 1282).
+- **Correction** : `cinema-moteur.js`, `releve` : chaque image reçoit sa place dès que le programme est prêt.
+- **Contrôles** : 10 combats d'unités isolées et les 23 scènes, 0 erreur de la carte graphique ; le même contrôle voit bien le défaut dans la version d'avant.
+- En local, pas envoyé.
