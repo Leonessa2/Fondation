@@ -10,7 +10,7 @@
 //! D1853, D1854 (Preda, 24/12) : certaines compagnies ont un caractère, une règle qui les fait monter ou baisser d'une séance
 //! à l'autre sur toutes les planètes, et ce que les colons font à l'État peut toucher une compagnie, tirée au hasard.
 //!
-//! Tous les écarts sont des logarithmes : 0,04 est « 4 % plus cher ».
+//! Tous les écarts sont des logarithmes : 0,04 est « 4 % plus cher ». Le poids des ordres, lui, s'ajoute tel quel (D1855).
 
 use std::collections::BTreeMap;
 
@@ -417,7 +417,8 @@ impl Marche {
         t.a_venir += x * (1.0 - r.nouvelle_choc);
     }
 
-    /// Le poids d'un ordre (part de `poids_tx`, négatif pour une vente) s'ajoute à celui des autres.
+    /// Le poids d'un ordre (part de `poids_tx`, négatif pour une vente, le même quel que soit le niveau de la Bourse qui le
+    /// passe : D1855) s'ajoute à celui des autres.
     pub fn peser(&mut self, planete: &str, compagnie: &str, poids: f64) {
         self.titres
             .entry(cle(planete, compagnie))
@@ -433,19 +434,23 @@ impl Marche {
     /// Toutes les cotations du moment, rapportées à leur référence.
     pub fn cotes(&self, d: &Donnees) -> BTreeMap<String, f64> {
         let part = self.part(d);
-        let arrondi = |x: f64| (libm::exp(x) * 1e5).round() / 1e5;
+        let arrondi = |x: f64| (x * 1e5).round() / 1e5;
         let mut cotes = BTreeMap::new();
         for c in &d.ligues.bourse.compagnies {
             let commun = self.commune(d, c);
             for p in PLANETES_OUVERTES {
                 let k = cle(p, &c.id);
                 let t = self.titres.get(&k).copied().unwrap_or_default();
-                cotes.insert(k, arrondi(commun + t.ecart + t.nouvelle + part * t.poids));
+                // D1855 : le poids des ordres s'ajoute, il ne multiplie pas.
+                cotes.insert(
+                    k,
+                    arrondi(libm::exp(commun + t.ecart + t.nouvelle) + part * t.poids),
+                );
             }
         }
         for p in PLANETES_OUVERTES {
             let x = self.monnaies.get(p).copied().unwrap_or(0.0);
-            cotes.insert(cle(p, MONNAIE), arrondi(x));
+            cotes.insert(cle(p, MONNAIE), arrondi(libm::exp(x)));
         }
         cotes
     }

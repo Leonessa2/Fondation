@@ -88,7 +88,8 @@
   /** Le prix moyen d'un ordre de `n` actions (négatif : une vente) : le cours glisse à mesure (comme le moteur). */
   function prixMoyen(c: CoursVu, n: number): number {
     const pente = c.glisse * n;
-    return Math.abs(pente) < 1e-9 ? c.prix : (c.prix * Math.expm1(pente)) / pente;
+    const propre = Math.abs(pente) < 1e-9 ? 0 : Math.expm1(pente) / pente - 1;
+    return c.prix + c.propre * propre + (c.commune * n) / 2;
   }
   const coursDe = (p: string, co: string) => bourse?.cours.find((c) => c.planete === p && c.compagnie === co) ?? null;
   function quantite(compagnie: string): number {

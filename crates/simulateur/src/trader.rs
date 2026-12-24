@@ -60,7 +60,7 @@ impl Place {
     }
 
     /// D1854 : ce que les autres ligues font à l'État, au hasard : `par_jour` attaques, étalées sur la journée.
-    fn attaquer(&mut self, d: &Donnees, t: i64, chance: f64) {
+    pub fn attaquer(&mut self, d: &Donnees, t: i64, chance: f64) {
         const FAITS: [(&str, &str); 8] = [
             ("sabotage", "infra:mine_ferrifere"),
             ("missiles", "infra:raffinerie_petroliere"),
@@ -83,7 +83,7 @@ impl Place {
     }
 
     /// D1853 : ce que tous les Traders tiennent, que le serveur compte à chaque cloche.
-    fn tenir<'a>(&mut self, d: &Donnees, bases: impl Iterator<Item = &'a EtatBase>) {
+    pub fn tenir<'a>(&mut self, d: &Donnees, bases: impl Iterator<Item = &'a EtatBase>) {
         self.marche.tenus.clear();
         for (k, p) in bases.flat_map(|e| &e.portefeuille) {
             let id = k.split_once(':').map_or("", |x| x.1);
@@ -119,6 +119,11 @@ impl Place {
             );
         }
         secrets
+    }
+
+    /// Le marché du serveur, que nul colon ne voit.
+    pub fn marche(&self) -> &Marche {
+        &self.marche
     }
 
     /// Les ordres que la base vient de passer pèsent sur le marché.
@@ -168,7 +173,7 @@ fn a_venir(d: &Donnees, etat: &EtatBase, planete: &str, compagnie: &str) -> f64 
 }
 
 /// Change ce qu'il faut pour pouvoir payer `cout` dans la monnaie de la planète, en gardant `reserve` chez soi.
-fn financer(d: &Donnees, etat: &mut EtatBase, planete: &str, cout: f64, reserve: i64, t: i64) {
+pub fn financer(d: &Donnees, etat: &mut EtatBase, planete: &str, cout: f64, reserve: i64, t: i64) {
     for autre in PLANETES_OUVERTES.iter().filter(|p| **p != planete) {
         let manque = cout - change::solde(etat, planete) as f64;
         let garde = if *autre == etat.planete { reserve } else { 0 };
@@ -305,7 +310,7 @@ fn connexion(
 }
 
 /// Ce que vaut tout ce que tient le Trader à la Bourse, en Px.
-fn fortune(d: &Donnees, etat: &EtatBase, t: i64) -> f64 {
+pub fn fortune(d: &Donnees, etat: &EtatBase, t: i64) -> f64 {
     let action = |p: &str, c: &str, n: u32| {
         bourse::cours(d, etat, p, c, t).unwrap_or(0.0) * f64::from(n) * change::taux(etat, p)
     };
@@ -423,7 +428,7 @@ fn justesse(d: &Donnees) {
 }
 
 /// Un Trader neuf, sa Bourse à ce niveau, de quoi remplir son portefeuille.
-fn trader(d: &Donnees, niveau: u32) -> EtatBase {
+pub fn trader(d: &Donnees, niveau: u32) -> EtatBase {
     let mut e = EtatBase::neuve(DEBUT);
     e.tutoriel = moteur::etat::TUTO_LIBRE;
     e.ligue = Some(Ligue::Trader);

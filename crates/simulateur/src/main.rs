@@ -20,6 +20,7 @@ mod raids;
 mod rapport;
 mod regles;
 mod trader;
+mod tricheurs;
 mod trouvailles;
 mod vagues;
 mod worker;
@@ -49,6 +50,7 @@ struct Options {
     worker: bool,
     metiers: bool,
     trader: bool,
+    tricheurs: bool,
     trouvailles: bool,
 }
 
@@ -64,6 +66,7 @@ fn options() -> Options {
         worker: false,
         metiers: false,
         trader: false,
+        tricheurs: false,
         trouvailles: false,
     };
     let mut args = std::env::args().skip(1);
@@ -86,10 +89,11 @@ fn options() -> Options {
             "--worker" => o.worker = true,
             "--metiers" => o.metiers = true,
             "--trader" => o.trader = true,
+            "--tricheurs" => o.tricheurs = true,
             "--trouvailles" => o.trouvailles = true,
             "--regle" => o.regles.push(valeur()),
             "--aide" | "-h" | "--help" => {
-                println!("simuler [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml] [--regle fichier.chemin=valeur]… [--vagues] [--chaine] [--worker] [--metiers] [--trader] [--trouvailles]");
+                println!("simuler [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml] [--regle fichier.chemin=valeur]… [--vagues] [--chaine] [--worker] [--metiers] [--trader] [--tricheurs] [--trouvailles]");
                 std::process::exit(0);
             }
             autre => arreter(&format!("option inconnue : {autre}")),
@@ -188,6 +192,10 @@ fn main() {
     }
     if o.metiers {
         metiers::tableau(d);
+        return;
+    }
+    if o.tricheurs {
+        tricheurs::tableau(d);
         return;
     }
     if o.trader {

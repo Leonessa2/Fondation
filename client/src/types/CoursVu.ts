@@ -13,6 +13,7 @@ variation_pct: number,
  */
 ecart_pct: number, 
 /**
- * Combien chaque action d'un ordre déplace ce cours (logarithme).
+ * Combien chaque action d'un ordre déplace la part du cours que font ses propres ordres (logarithme), ce que vaut cette
+ * part (dans la monnaie de la planète), et ce que chaque action ajoute au cours de tous.
  */
-glisse: number, };
+glisse: number, propre: number, commune: number, };

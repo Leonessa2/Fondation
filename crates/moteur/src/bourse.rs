@@ -309,7 +309,12 @@ fn poids_propre(d: &Donnees, etat: &EtatBase, cle: &str, instant: i64) -> f64 {
     })
 }
 
-/// Le cours d'une action pour ce colon, dans la monnaie de la planète (None : compagnie non cotée).
+/// Une action ne tombe jamais plus bas que cette part de sa référence.
+const COTE_MIN: f64 = 0.05;
+
+/// Le cours d'une action pour ce colon : la cotation de tous, plus ce que pèsent ses propres ordres. D1855 : les deux
+/// s'ajoutent, jamais ne se multiplient, et une somme pèse autant sur les autres quel que soit le niveau de la Bourse qui la
+/// place : ce que A prend à B en gonflant un cours, B le reprend à A, si bien que des complices n'y gagnent rien. Dans la monnaie de la planète (None : compagnie non cotée).
 pub fn cours(
     d: &Donnees,
     etat: &EtatBase,
@@ -318,8 +323,8 @@ pub fn cours(
     instant: i64,
 ) -> Option<f64> {
     let k = cle(planete, compagnie);
-    let propre = libm::exp(poids_propre(d, etat, &k, instant));
-    Some(reference(d, compagnie)? * cote(etat, &k) * propre)
+    let propre = libm::expm1(poids_propre(d, etat, &k, instant));
+    Some(reference(d, compagnie)? * (cote(etat, &k) + propre).max(COTE_MIN))
 }
 
 /// Les actions (au prix de référence) qui déplacent le cours de 100 % pour ce colon : plus à chaque niveau de sa Bourse.
@@ -337,20 +342,26 @@ fn prix_moyen(
     nombre: f64,
     instant: i64,
 ) -> Option<(f64, f64)> {
-    let poids = nombre * reference(d, compagnie)? / profondeur_tx(d, etat);
-    let pente = poids * (1.0 + etat.marche.part);
-    let glisse = if pente.abs() < 1e-9 {
-        1.0
+    let reference = reference(d, compagnie)?;
+    let poids = nombre * reference / profondeur_tx(d, etat);
+    let glisse = if poids.abs() < 1e-9 {
+        0.0
     } else {
-        libm::expm1(pente) / pente
+        libm::expm1(poids) / poids - 1.0
     };
-    Some((cours(d, etat, planete, compagnie, instant)? * glisse, poids))
+    let k = cle(planete, compagnie);
+    let propre = libm::exp(poids_propre(d, etat, &k, instant));
+    let pour_tous = etat.marche.part * nombre * reference / d.ligues.bourse.poids_tx;
+    let prix = cours(d, etat, planete, compagnie, instant)?
+        + reference * (propre * glisse + pour_tous / 2.0);
+    Some((prix.max(reference * COTE_MIN), poids))
 }
 
 /// Un ordre passé : son poids reste sur le cours de son auteur, et une part sur celui de tous.
 fn peser(d: &Donnees, etat: &mut EtatBase, (planete, compagnie): (&str, &str), poids: f64, t: i64) {
     let k = cle(planete, compagnie);
     let total = poids_propre(d, etat, &k, t) + poids;
+    let pour_tous = poids * profondeur_tx(d, etat) / d.ligues.bourse.poids_tx;
     etat.poids_bourse
         .retain(|_, p| t - p.le < 7 * JOUR_S && p.poids != 0.0);
     etat.poids_bourse.insert(
@@ -361,9 +372,9 @@ fn peser(d: &Donnees, etat: &mut EtatBase, (planete, compagnie): (&str, &str), p
         },
     );
     if let Some(c) = etat.marche.cotes.get_mut(&k) {
-        *c *= libm::exp(etat.marche.part * poids);
+        *c += etat.marche.part * pour_tous;
     }
-    etat.mouvements_bourse.push((k, poids));
+    etat.mouvements_bourse.push((k, pour_tous));
 }
 
 /// L'indice d'une planète (le « S&NP ») : la moyenne de ses actions rapportées à leur prix de référence, base 1 000.
@@ -572,13 +583,17 @@ pub fn faire_passer(
 }
 
 /// D1850 : le temps passe : les actions gardées gagnent leur dividende, versé une fois par jour, et celles en route
-/// arrivent.
+/// arrivent. D1855 : seule une Bourse en service touche des dividendes ; hors de la ligue ou coupée, ses actions dorment.
 pub fn avancer(d: &Donnees, etat: &mut EtatBase, depuis: i64, maintenant: i64) {
     if etat.portefeuille.is_empty() && etat.passages_bourse.is_empty() && etat.dividendes.is_empty()
     {
         return;
     }
+    let ouverte = etat.installe(IdBatiment::Bourse) && etat.connecte(IdBatiment::Bourse);
     let verse = |compagnie: &str, nombre: u32, duree: i64| {
+        if !ouverte {
+            return 0.0;
+        }
         let c = d.ligues.bourse.compagnies.iter();
         c.clone().find(|c| c.id == compagnie).map_or(0.0, |c| {
             c.prix * c.dividende_pct / 100.0 * f64::from(nombre) * duree.max(0) as f64
@@ -701,8 +716,11 @@ pub struct CoursVu {
     pub variation_pct: f64,
     /// D1850 : l'écart avec la moyenne des planètes, monnaies comprises, en %.
     pub ecart_pct: f64,
-    /// Combien chaque action d'un ordre déplace ce cours (logarithme).
+    /// Combien chaque action d'un ordre déplace la part du cours que font ses propres ordres (logarithme), ce que vaut cette
+    /// part (dans la monnaie de la planète), et ce que chaque action ajoute au cours de tous.
     pub glisse: f64,
+    pub propre: f64,
+    pub commune: f64,
 }
 
 /// Ce que montre la Bourse : les cours de chaque planète, les indices et les frais.
@@ -753,7 +771,9 @@ pub fn vue(d: &Donnees, etat: &EtatBase, instant: i64) -> Option<VueBourse> {
                 prix: prix(p),
                 variation_pct: ecart_24(cote(etat, &k), hier.get(&k).copied().unwrap_or(1.0)),
                 ecart_pct: ecart_24(en_px(p), moyenne),
-                glisse: c.prix / profondeur_tx(d, etat) * (1.0 + etat.marche.part),
+                glisse: c.prix / profondeur_tx(d, etat),
+                propre: c.prix * libm::exp(poids_propre(d, etat, &k, instant)),
+                commune: c.prix * etat.marche.part * c.prix / d.ligues.bourse.poids_tx,
             });
         }
     }
@@ -916,6 +936,74 @@ mod tests {
         assert!((verse + reste - attendu).abs() < 1e-6, "{verse} + {reste}");
         vendre(d, &mut etat, "aliare", "sellr", 15, arrivee + JOUR_S / 2).unwrap();
         assert!(etat.historique_bourse.last().unwrap().gain_tx.unwrap() > 0);
+    }
+
+    /// D1855 : quitter la ligue, ou couper sa Bourse, n'est pas un placement : ses actions dorment.
+    #[test]
+    fn une_bourse_endormie_ne_verse_rien() {
+        let d = donnees();
+        let mut etat = trader();
+        acheter(d, &mut etat, "teide", "sellr", 15, T).unwrap();
+        etat.installes.retain(|b| *b != IdBatiment::Bourse);
+        let avant = etat.tx;
+        avancer(d, &mut etat, T, T + 10 * JOUR_S);
+        assert_eq!(etat.tx, avant);
+        assert!(etat.dividendes.values().all(|x| *x == 0.0));
+        assert_eq!(etat.portefeuille[&cle("teide", "sellr")].nombre, 15);
+        etat.installes.push(IdBatiment::Bourse);
+        avancer(d, &mut etat, T + 10 * JOUR_S, T + 11 * JOUR_S);
+        assert!(etat.tx > avant);
+    }
+
+    /// D1855 : deux complices qui se renvoient un cours y perdent toujours, quels que soient leurs niveaux et leurs ordres.
+    #[test]
+    fn deux_complices_n_y_gagnent_rien() {
+        let d = donnees();
+        let r = &d.ligues.bourse;
+        for (haut, bas) in [
+            (1, 1),
+            (10, 10),
+            (50, 10),
+            (50, 20),
+            (100, 20),
+            (100, 50),
+            (20, 100),
+        ] {
+            for (depart, fin) in [(0.0, 1.0), (0.3, 1.0), (0.5, 1.0), (0.7, 1.0)] {
+                let mut bases = [haut, bas].map(|niveau| {
+                    let mut e = trader();
+                    let modele = e.batiments[&IdBatiment::Commandement].clone();
+                    e.batiments.insert(
+                        IdBatiment::Bourse,
+                        crate::etat::EtatBatiment { niveau, ..modele },
+                    );
+                    e.marche.part = r.poids_commun / 4.0;
+                    e.tx = 10_000_000;
+                    e
+                });
+                // Chacun voit ce que pèse l'autre, comme sur le serveur.
+                let mut commun = 0.0;
+                let mut ordre = |e: &mut EtatBase, achat: bool, part: f64| {
+                    let part_vue = 1.0 + e.marche.part * commun;
+                    e.marche.cotes.insert(cle("teide", "sellr"), part_vue);
+                    let n = (plafond_tx(d, e) * part / 80.0) as u32;
+                    if n > 0 {
+                        let geste = if achat { acheter } else { vendre };
+                        geste(d, e, "teide", "sellr", n, T).unwrap();
+                        commun += std::mem::take(&mut e.mouvements_bourse)[0].1;
+                    }
+                };
+                let [gros, petit] = &mut bases;
+                ordre(gros, true, depart);
+                let avant = gros.tx + petit.tx;
+                ordre(gros, true, fin - depart);
+                ordre(petit, true, 1.0);
+                ordre(gros, false, fin - depart);
+                ordre(petit, false, 1.0);
+                let gain = gros.tx + petit.tx - avant;
+                assert!(gain < 0, "{haut} et {bas}, de {depart} à {fin} : {gain}");
+            }
+        }
     }
 
     #[test]
