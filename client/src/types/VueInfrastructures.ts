@@ -4,4 +4,8 @@ import type { MineVue } from "./MineVue";
 /**
  * Les infrastructures de la Capitale sur la carte de la planète.
  */
-export type VueInfrastructures = { iris: [number, number], mines: Array<MineVue>, };
+export type VueInfrastructures = { 
+/**
+ * D1849 : aucune tant que l'Iris est fermée.
+ */
+iris?: [number, number], mines: Array<MineVue>, };

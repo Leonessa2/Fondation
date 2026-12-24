@@ -86,6 +86,29 @@
   const noms: Record<string, { nom: string; role?: string; ordre?: string }> = textes.jeu.batiments;
   const categories: Record<string, string> = textes.jeu.categories;
   const compagnies: Record<string, { nom: string; metier: string }> = textes.jeu.compagnies;
+  const nomCompagnie = (id: string) => compagnies[id]?.nom ?? id;
+  // D1853, D1854 : ce que l’équipe sait de la Bourse, et que les joueurs devinent.
+  const FAITS_BOURSE: Record<string, string> = {
+    mine: 'Mine de l’État touchée',
+    raffinerie: 'Raffinerie touchée',
+    usine_munitions: 'Usine de munitions touchée',
+    arsenal: 'Arsenal touché',
+    habitation: 'Résidence touchée',
+    barrage: 'Barrage touché',
+    attaque: 'Superviseur, fort ou bastion attaqué',
+    defense: 'Attaque repoussée',
+    bastion: 'Bastion tombé',
+    raid: 'Colonie pillée',
+  };
+  const CARACTERES: Record<string, string> = {
+    contraire: 'baisse quand les Traders en achètent, monte quand ils en vendent.',
+    suiveuse: 'fait ce que {autre} a fait à la séance d’avant.',
+    mesure: 'monte si les Traders y ont mis ni trop, ni trop peu de leur argent (la moitié à une fois et demie la part moyenne), baisse sinon.',
+    rivale: 'monte si les Traders y ont mis plus que dans {autre}, baisse moitié moins fort sinon.',
+    desordre: 'monte si des colons ont attaqué quelque chose depuis la dernière séance, baisse moitié moins fort sinon.',
+    tendance: 'monte quand six compagnies sur dix viennent de monter, baisse moitié moins fort quand six sur dix viennent de baisser.',
+    semaine: 'la même courbe chaque semaine, au plus haut le vendredi à 17 h UTC, quoi que fassent les Traders.',
+  };
   const refus: Record<string, string> = textes.jeu.refus;
   const planetesNoms: Record<string, string> = textes.jeu.planetes;
   const classes: Record<string, string> = textes.jeu.classes_vaisseaux;
@@ -275,7 +298,7 @@
         ['missions', 'Missions de Preum’s'],
         ['mines', 'Mines industrielles'],
         ['fermes', 'Fermes hydroponiques'],
-        ['iris', 'L’Iris'],
+        ['iris', 'Hyperespace'],
         ['bourse', 'Bourse'],
         ['monnaies', 'Monnaies et change'],
         ['prets', 'Prêts'],
@@ -1068,7 +1091,7 @@
             </tbody>
           </table>
           <p><b>Rations</b> : le carburant des escouades. Une ration ({nombre(c.flottes.unites.repas.achat)} TX chez Defense Steel) fait marcher une escouade {nombre(c.flottes.unites.repas.km)} km à pleine vitesse ; elle la prend dans sa flotte (dans son seul sac si « Équilibrer le chargement » est coupé). Sans ration, elle avance quand même : à {nombre(c.flottes.unites.repas.allure_sans_pct)} % de sa vitesse, en perdant {nombre(c.flottes.unites.repas.perte_pct_km, 1)} point d’état par km, puis, à {nombre(c.flottes.unites.repas.etat_min_pct)} % d’état, à {nombre(c.flottes.unites.repas.allure_epuise_pct)} % de sa vitesse. Dans une flotte qui vole, elle ne marche pas.</p>
-          <p><b>État et guérison</b> : les tirs d’une escouade suivent son état ; à 100 % de dégâts, elle meurt. Arrêtée, elle guérit seule de {nombre(c.flottes.unites.repas.repos_pct_h, 1)} point par heure réelle, ou de {nombre(c.flottes.unites.repas.ration_pct_h, 1)} avec des rations (une ration rend {nombre(c.flottes.unites.repas.ration_pct)} points). À la colonie, au Spatioport et près d’un Superviseur, d’une Métropole, de la Capitale, de l’Iris, d’une infrastructure de la carte ou d’un bastion debout, elle est soignée : {nombre(c.flottes.unites.repas.soin_pct_h, 1)} points par heure, sans ration.</p>
+          <p><b>État et guérison</b> : les tirs d’une escouade suivent son état ; à 100 % de dégâts, elle meurt. Arrêtée, elle guérit seule de {nombre(c.flottes.unites.repas.repos_pct_h, 1)} point par heure réelle, ou de {nombre(c.flottes.unites.repas.ration_pct_h, 1)} avec des rations (une ration rend {nombre(c.flottes.unites.repas.ration_pct)} points). À la colonie, au Spatioport et près d’un Superviseur, d’une Métropole, de la Capitale, d’une infrastructure de la carte ou d’un bastion debout, elle est soignée : {nombre(c.flottes.unites.repas.soin_pct_h, 1)} points par heure, sans ration.</p>
           <p>Les escouades de l’État (Casernes des villes et des bastions) gardent aussi leurs blessures d’un combat à l’autre et guérissent au même rythme.</p>
           <p><b>Mort</b> : une unité dont l’état tombe à 0 % <b>meurt</b>. Elle quitte sa flotte avec son équipement, et le journal le dit ; une flotte qui n’a plus rien redevient un emplacement vide. Un véhicule, lui, est rapatrié à 0 % et se répare. Les escouades de la Caserne d’un bastion meurent aussi : elles manquent aux combats suivants, jusqu’à ce que la Caserne de la Capitale lui en renvoie.</p>
         </article>
@@ -1363,20 +1386,43 @@
           </table>
         </article>
         <article id="wiki-iris">
-          <h4>L’Iris</h4>
-          <p><b>Hyperespace</b> : sur la page d’une flotte, ce bouton est à côté de « Voir sur la carte ». Il ouvre les destinations. Grisé, il dit pourquoi quand on le touche : rien à bord ne vole, un Logistique (il passe l’Iris), une station, ou la flotte est en route.</p>
+          <h4>Hyperespace<small>D1563 · D1849</small></h4>
+          <p><b>Hyperespace</b> : sur la page d’une flotte, ce bouton est à côté de « Voir sur la carte ». Il ouvre les destinations. Grisé, il dit pourquoi quand on le touche : rien à bord ne vole, un Logistique, une station, ou la flotte est en route.</p>
           <p><b>Saut court</b> (D1563) : les planètes tournent autour d’Hélia, et la vue Espace les montre à leur vraie place. La durée d’un saut est la distance entre les deux planètes au moment du départ. Quand elles se croisent, le saut est court : {duree(fenetreSaut('aliare', 0)?.mini ?? fenetreSaut('teide', 0)?.mini ?? 0)} au plus près, contre 2 à 3 h quand l’étoile les sépare. Teide croise Aliare toutes les 22 h et Celean toutes les 26 h ; Aliare et Celean se croisent toutes les 12 h, d’un peu plus loin. La fenêtre dure 3 à 4 h et se décale chaque jour : c’est le moment de partir piller, ou de se méfier. Le bouton Hyperespace de la flotte passe alors au vert. Dans la vue Espace, rien ne paraît d’avance (D1566) : le bouton « Sauts courts », à côté des systèmes, ouvre la liste des planètes voisines avec leur prochaine fenêtre et trace l’arc vert vers celles qui passent tout près.</p>
-          <p>L’<b>Iris</b>, porte de la Capitale (pictogramme doré à lames, visible seulement de tout près, en K42) : une flotte faite <b>seulement de véhicules Logistique</b>, arrêtée devant, passe vers une Métropole d’une autre planète en {duree(c.capitale.iris.duree_s)}, sans voler ni carburant, pour {nombre(c.capitale.iris.peage_tx)} TX. Passage officiel : pas d’alerte, pas d’interception. Le Logistique ne saute pas dans l’hyperespace : c’est sa seule route vers les autres planètes.</p>
-          <p>Retour par l’Iris depuis l’escale, péage payé dans la monnaie de cette planète (bureau de change).</p>
+          <p>L’<b>Iris</b> de la Capitale est fermée (Preda, 24/12) : elle n’est plus sur la carte. Un véhicule Logistique ne quitte donc pas sa planète.</p>
         </article>
         <article id="wiki-bourse">
-          <h4>Bourse<small>D983 · D996</small></h4>
-          <p>Un bâtiment en kit, vendu chez Agency aux seuls Traders. Chaque compagnie des Métropoles ({c.ligues.bourse.compagnie.length} cotées) a une action sur chaque planète. Son cours bouge chaque jour d’au plus {nombre(c.ligues.bourse.volatilite_pct)} % autour de sa tendance, et revient peu à peu vers son prix de référence ; d’heure en heure, il frémit d’au plus {nombre(c.ligues.bourse.horaire_pct, 1)} %. L’<b>indice</b> d’une planète (le « S&amp;NP ») est la moyenne de ses actions, en base 1 000.</p>
-          <p>Un achat se paie au cours plus les frais ({nombre(c.ligues.bourse.frais_pct)} %, moins {nombre(c.ligues.bourse.frais_par_niveau, 2)} par niveau de la Bourse, jamais sous {nombre(c.ligues.bourse.frais_min_pct, 1)} %) ; une vente rapporte le cours moins les frais.</p>
+          <h4>Bourse<small>D983 · D996 · D1850 à D1854</small></h4>
+          <p>Le métier du <b>Trader</b>. Un bâtiment en kit, vendu chez Agency aux seuls Traders. Chaque compagnie des Métropoles ({c.ligues.bourse.compagnie.length} cotées) a une action sur chaque planète, dans la monnaie de celle-ci.</p>
+          <p><b>Les cours</b> : le serveur les change toutes les {duree(c.ligues.bourse.cloche_s)}, au hasard ; rien ne se calcule d’avance. Une compagnie a une valeur commune, dont chaque planète s’écarte de quelques pour cent (réglage : {nombre(c.ligues.bourse.ecart_pct)} %, plus l’effet des nouvelles) ; cet écart perd sa moitié en {nombre(c.ligues.bourse.ecart_demi_h)} h. Le tableau du Marché montre l’écart de chaque planète avec la moyenne des trois, monnaies comprises. L’<b>indice</b> d’une planète (le « S&amp;NP ») est la moyenne de ses actions, en base 1 000.</p>
+          <p><b>Les nouvelles</b> : environ {nombre(c.ligues.bourse.nouvelles_jour)} par jour et par planète ; {nombre(c.ligues.bourse.nouvelle_pct, 1)} % d’effet, {nombre(c.ligues.bourse.nouvelle_forte_pct, 1)} % pour une forte (deux flèches), dont {nombre(100 * c.ligues.bourse.nouvelle_choc)} % tout de suite et le reste en quelques heures.</p>
+          <p><b>Les attaques</b> (D1854) : toucher une infrastructure de l’État, un Superviseur, un bastion ou une colonie peut faire bouger <b>une</b> compagnie sur cette planète, tirée au hasard, de {nombre(c.ligues.bourse.fait_min_pct, 1)} à {nombre(c.ligues.bourse.fait_max_pct, 1)} %. Par planète, le même genre de fait ne compte qu’une fois toutes les {nombre(c.ligues.bourse.fait_repos_h)} h, et une compagnie n’est touchée qu’une fois toutes les {nombre(c.ligues.bourse.fait_compagnie_repos_h)} h. Sur cent faits :</p>
+          <table>
+            <thead><tr><th>Fait</th><th>Effets possibles</th><th>Rien</th></tr></thead>
+            <tbody>
+              {#each c.ligues.bourse.fait as f (f.famille)}
+                <tr>
+                  <td>{FAITS_BOURSE[f.famille] ?? f.famille}</td>
+                  <td>{f.suites.map((x) => `${nomCompagnie(x.compagnie)} ${x.hausse ? '▲' : '▼'} ${nombre(100 * x.chance)}`).join(' · ')}</td>
+                  <td>{nombre(100 * (1 - f.suites.reduce((s, x) => s + x.chance, 0)))}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+          <p><b>Les caractères</b> (D1853), que les joueurs doivent deviner ; une rumeur en trahit un de temps en temps. Toutes les {nombre(c.ligues.bourse.seance_h)} h (0 h, 8 h, 16 h UTC), {nombre(100 * c.ligues.bourse.caractere_chance)} fois sur 100, la compagnie suit sa règle sur toutes les planètes, d’environ {nombre(c.ligues.bourse.caractere_pct, 1)} %, {nombre(c.ligues.bourse.caractere_max_pct, 1)} % au plus en tout (un tiers de plus pour les plus vives) :</p>
+          <ul>
+            {#each c.ligues.bourse.compagnie.filter((x) => x.caractere) as x (x.id)}
+              <li><b>{nomCompagnie(x.id)}</b> : {(CARACTERES[x.caractere!] ?? '').replace('{autre}', nomCompagnie(x.regarde ?? ''))}</li>
+            {/each}
+          </ul>
+          <p><b>Acheter et vendre</b> : au cours, plus ou moins les frais ({nombre(c.ligues.bourse.frais_pct, 1)} %, moins {nombre(10 * c.ligues.bourse.frais_par_niveau, 1)} tous les dix niveaux de la Bourse, jamais sous {nombre(c.ligues.bourse.frais_min_pct, 1)} %). Un gros ordre déplace le cours de son auteur (moins si sa Bourse est haute), et un peu celui des autres ; cet effet perd sa moitié en {nombre(c.ligues.bourse.poids_demi_h)} h. Le couper en morceaux n’y change rien.</p>
+          <p><b>Faire passer</b> des actions sur une autre planète prend le temps d’un saut qui part à cet instant, et coûte {nombre(c.ligues.bourse.passage_pct, 1)} % de leur valeur.</p>
+          <p><b>Portefeuille</b> : {nombre(c.ligues.bourse.plafond_base_tx)} TX au prix de référence, plus {nombre(c.ligues.bourse.plafond_par_niveau_tx)} par niveau de la Bourse (la moitié passé le niveau {c.ligues.bourse.plafond_niveau_plein}). <b>Dividendes</b> : une action gardée 24 h verse {nombre(Math.min(...c.ligues.bourse.compagnie.map((x) => x.dividende_pct)), 1)} à {nombre(Math.max(...c.ligues.bourse.compagnie.map((x) => x.dividende_pct)), 1)} % de son prix de référence selon la compagnie, une fois par jour, à minuit UTC ; les plus calmes versent le plus.</p>
+          <p><b>Ordres en attente</b> : {c.ligues.bourse.ordres_base}, plus un tous les {c.ligues.bourse.ordres_tous_les} niveaux. Le serveur les passe dès que le prix est atteint, même en l’absence du colon ; un achat impossible à payer attend encore.</p>
         </article>
         <article id="wiki-monnaies">
           <h4>Monnaies et change<small>D987 · D1446</small></h4>
-          <p>Chaque planète a sa <b>monnaie</b>, au nom fait de sa première lettre et d’un x : {Object.entries(textes.jeu.monnaies).filter(([p]) => p !== 'px').map(([p, nom]) => `${nom} (${(textes.jeu.planetes as Record<string, string>)[p] ?? p})`).join(', ')} ; Thalys prend sa deuxième lettre, le T étant à Teide. Partout dans ce Wiki, « TX » est la monnaie de la planète du colon. Une monnaie vaut chaque jour un peu plus ou un peu moins d’un <b>Px</b>, la monnaie fixe de référence (au plus {nombre(c.capitale.change.volatilite_pct)} % d’écart en un jour, ramené peu à peu vers 1 Px). Le <b>Bureau de change</b> de la Capitale change la monnaie d’une planète contre celle d’une autre ou contre des Px, avec {nombre(c.capitale.change.frais_pct)} % de frais ; un Trader change à {nombre(c.capitale.change.frais_bourse_pct)} % dans sa Bourse. Les actions d’une autre planète se paient dans sa monnaie.</p>
+          <p>Chaque planète a sa <b>monnaie</b>, au nom fait de sa première lettre et d’un x : {Object.entries(textes.jeu.monnaies).filter(([p]) => p !== 'px').map(([p, nom]) => `${nom} (${(textes.jeu.planetes as Record<string, string>)[p] ?? p})`).join(', ')} ; Thalys prend sa deuxième lettre, le T étant à Teide. Partout dans ce Wiki, « TX » est la monnaie de la planète du colon. Une monnaie vaut chaque jour un peu plus ou un peu moins d’un <b>Px</b>, la monnaie fixe de référence (environ {nombre(c.capitale.change.ecart_pct, 1)} % d’écart, qui perd sa moitié en {nombre(c.capitale.change.demi_h / 24)} jours). Le <b>Bureau de change</b> de la Capitale change la monnaie d’une planète contre celle d’une autre ou contre des Px, avec {nombre(c.capitale.change.frais_pct)} % de frais ; un Trader change à {nombre(c.capitale.change.frais_bourse_pct)} % dans sa Bourse. Les actions d’une autre planète se paient dans sa monnaie.</p>
         </article>
         <article id="wiki-prets">
           <h4>Prêts<small>D985 · D1191 · D1362 · D1419 · D1447 · D1714</small></h4>

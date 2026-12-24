@@ -42,10 +42,14 @@ import type { Location } from "./Location";
 import type { Lois } from "./Lois";
 import type { MagasinEtat } from "./MagasinEtat";
 import type { ManqueMine } from "./ManqueMine";
+import type { MarcheVu } from "./MarcheVu";
 import type { Message } from "./Message";
+import type { OrdreBourse } from "./OrdreBourse";
+import type { Passage } from "./Passage";
 import type { PlanMontage } from "./PlanMontage";
 import type { PlanetePerdue } from "./PlanetePerdue";
 import type { Plateforme } from "./Plateforme";
+import type { Poids } from "./Poids";
 import type { PointInteret } from "./PointInteret";
 import type { Position } from "./Position";
 import type { Preparation } from "./Preparation";
@@ -556,6 +560,15 @@ portefeuille: { [key in string]: Position },
  * D996 : les derniers gestes à la Bourse (ordres, prêts, remboursements, changes), le plus récent à la fin.
  */
 historique_bourse: Array<GesteBourse>, 
+/**
+ * D1850 : ses actions en route vers une autre planète, ses dividendes gagnés mais pas encore versés (par planète), ce
+ * que ses ordres pèsent encore sur ses cours, et (D1851) ses ordres en attente.
+ */
+passages_bourse?: Array<Passage>, dividendes?: { [key in string]: number }, poids_bourse?: { [key in string]: Poids }, ordres_bourse?: Array<OrdreBourse>, 
+/**
+ * D1850 : le marché commun des actions et des monnaies ; le serveur l'écrit à chaque lecture et avant chaque action.
+ */
+marche: MarcheVu, 
 /**
  * Depuis quand (secondes) : on ne change qu'une fois tous les 7 jours.
  */

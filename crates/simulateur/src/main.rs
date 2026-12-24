@@ -19,6 +19,7 @@ mod profils;
 mod raids;
 mod rapport;
 mod regles;
+mod trader;
 mod trouvailles;
 mod vagues;
 mod worker;
@@ -47,6 +48,7 @@ struct Options {
     chaine: bool,
     worker: bool,
     metiers: bool,
+    trader: bool,
     trouvailles: bool,
 }
 
@@ -61,6 +63,7 @@ fn options() -> Options {
         chaine: false,
         worker: false,
         metiers: false,
+        trader: false,
         trouvailles: false,
     };
     let mut args = std::env::args().skip(1);
@@ -82,10 +85,11 @@ fn options() -> Options {
             "--chaine" => o.chaine = true,
             "--worker" => o.worker = true,
             "--metiers" => o.metiers = true,
+            "--trader" => o.trader = true,
             "--trouvailles" => o.trouvailles = true,
             "--regle" => o.regles.push(valeur()),
             "--aide" | "-h" | "--help" => {
-                println!("simuler [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml] [--regle fichier.chemin=valeur]… [--vagues] [--chaine] [--worker] [--metiers] [--trouvailles]");
+                println!("simuler [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml] [--regle fichier.chemin=valeur]… [--vagues] [--chaine] [--worker] [--metiers] [--trader] [--trouvailles]");
                 std::process::exit(0);
             }
             autre => arreter(&format!("option inconnue : {autre}")),
@@ -186,6 +190,10 @@ fn main() {
         metiers::tableau(d);
         return;
     }
+    if o.trader {
+        trader::tableau(d);
+        return;
+    }
     if o.trouvailles {
         trouvailles::tableau(d);
         return;
@@ -242,6 +250,8 @@ fn main() {
     let mut securisee = vec![i64::MIN; joueurs.len()];
     let mut metiers: Vec<metiers::Metier> =
         joueurs.iter().map(|_| metiers::Metier::nouveau()).collect();
+    // D1850 : le marché des actions, commun à tous.
+    let mut place = trader::Place::ouvrir(&planetes[&o.planete], DEBUT, 1, 1);
     for (t, i) in agenda {
         {
             let d = &planetes[&joueurs[i].3];
@@ -285,6 +295,8 @@ fn main() {
             etat.vu_le = *libre;
             // D1825 : un Raider ou un Support vit aussi de sa flotte.
             metiers::jouer(d, joueur, etat, &mut metiers[i], *libre);
+            // D1850 : un Trader vit de sa Bourse.
+            trader::jouer(d, etat, &mut place, *libre);
             suivi.mesurer(d, etat, *libre, DEBUT, true);
         }
         // D1319 : en fin de connexion, le pillard part raider une autre planète ; sa flotte est prise le temps du saut.
@@ -314,6 +326,14 @@ fn main() {
             .map(|(quoi, t)| format!("{quoi} j{:.1}", (*t - DEBUT) as f64 / 86_400.0))
             .collect();
         eprintln!("  premières fois : {}", premieres.join(" · "));
+        if etat.installe(moteur::types::IdBatiment::Bourse) {
+            place.montrer(d, etat);
+            eprintln!(
+                "  Bourse niveau {} : {:.0} TX d’actions et d’autres monnaies",
+                etat.niveau(moteur::types::IdBatiment::Bourse),
+                trader::valeur(d, etat, fin)
+            );
+        }
         if metiers[i].depense > 0.0 {
             eprintln!("  {}", metiers[i].resume());
         }

@@ -269,3 +269,56 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 - **Raids** : les tirs et les missiles de la flotte qui attaque peuvent viser les renforts, même quand la garnison est à l'abri.
 - **Replay** : le jeu marque ces véhicules `dehors: true` dans les données. Le film les range devant le bouclier depuis D1731 (conversation du replay 3D).
 - Essai `les_renforts_sont_hors_du_bouclier`. Aucun chiffre changé, aucune migration.
+
+**D1848 · 24/12/2026 · Trader et Logistic : le plan, PROPOSÉ, attend l'accord de Preda** (Preda : « travailler sur l'élaboration du gameplay Trader et Logistique, puis que tu notes »). Le plan : `PLAN-TRADER-LOGISTIC.md`. Rien n'est codé.
+- **Constats mesurés.** Aucun des 90 objets qui s'achètent et se revendent en Métropole ne laisse de bénéfice d'une ville à l'autre. Un seul Logistique par l'Iris gagne 13 000 à 16 500 TX de plus par aller-retour en vendant de l'exotique étranger : sans risque, ouvert à toutes les ligues. Un Logistic seul sur sa planète n'a aucune course.
+- **Trader** : marché de gros à prix vivants, tournée composée avant le départ, contrats de Leviathan Logistics, Cargo affecté, bon de commande aux Workers.
+- **Logistic** : carnet de demandes de l'État, train à plusieurs charges, ordre des wagons, ligne régulière, contrat d'entretien.
+- **Entre ligues** : l'escorte du Support, payée par une part de la course ; les Cargos de tournée deviennent pillables.
+- **Exotique** : 600 kg par jour et par colon au cours plein, le reste au plancher ; douane de 50 % à l'Iris (25 % pour un Trader).
+- **Notes de Claude, sur 10** : Worker 8, Raider 7, Support 6, Trader 3, Logistic 4 ; visées après le plan : 8, 8, 7,5, 7,5, 7,5.
+- Remplace, une fois accordé, « une course à la fois » (D950).
+
+**D1849 · 24/12/2026 · Réponse de Preda au plan D1848 : pas d'Iris pour l'instant, et le Trader vit de la Bourse** (Preda : « l'iris je suis pas sur de l'implanter il faudrai faire sans pour l'instant. et le coté trader j'aimerai le develloper avec la bourse / actions des entreprise de la metropole et des cours qui fluctue legerement d'une planete a l'autre, ainsi que des monnaie differente »).
+- **L'Iris est fermée**, pas effacée : `[iris] ouverte = false` dans `donnees/capitale.toml`. Elle n'est plus sur la carte ni dans les ordres. Une flotte déjà partie par l'Iris peut encore rentrer. Un véhicule Logistique ne quitte donc plus sa planète.
+- Le trou de l'exotique mesuré dans D1848 (13 000 à 16 500 TX par aller-retour) est bouché du même coup : la douane de 50 % et la règle des 600 kg ne servent plus et sont **retirées du plan**.
+- Le badge « Suivant ! » (passer par l'Iris) ne peut plus se gagner tant qu'elle est fermée. La pub « SUIVANT » de `PUBS.md` en parle : à ne pas produire pour l'instant.
+- La tournée de marchandises du Trader (marché de gros, contrats, Cargo affecté) est **abandonnée** : son métier est la Bourse (D1850 à D1852).
+
+**D1850 · 24/12/2026 · La Bourse des trois planètes.** Sur le site de test depuis le 24/12. Remplace les cours calculés d'avance (D996).
+- **Un marché commun à tous**, tenu par le serveur : une cloche tous les quarts d'heure, des mouvements tirés au hasard. Avant, la formule était publique et l'avenir se calculait.
+- **Chaque compagnie est cotée sur Teide, Aliare et Celean, dans la monnaie de la planète.** Une valeur commune, et un écart propre à chaque planète, qui perd sa moitié en 16 h. Écart affiché avec la moyenne des trois : 3,5 % en moyenne, sous 7,5 % neuf fois sur dix (mesuré sur une semaine du vrai marché). C'est cet écart que le Trader joue : le Marché montre les trois prix côte à côte, en bleu moins cher que la moyenne, en orange plus cher.
+- **Faire passer des actions** sur une autre planète : la durée d'un saut à cet instant (1 h 40 à 2 h 30 aujourd'hui) et 0,5 % de leur valeur.
+- **Les monnaies bougent aussi** (environ 1,5 %, moitié en cinq jours). Depuis la fiche d'une action, un bouton change juste ce qui manque.
+- **Des nouvelles** : environ quatre par jour et par planète, qui montent ou baissent une action de 4 à 7 %, un tiers tout de suite et le reste en quelques heures : le premier qui lit y gagne.
+- **Dividendes**, la voie facile : une action gardée 24 h verse chaque jour une part de son prix, plus pour les compagnies calmes.
+- **Deux freins** : un portefeuille plafonné selon le niveau (1 500 + 3 800 par niveau, moitié moins après le niveau 10), et un gros ordre qui déplace le cours de son auteur, le couper n'y change rien. Les achats des autres Traders comptent aussi, peu (D1122, demandé le 16/12).
+- Frais : 0,7 %, moins 0,02 par niveau, jamais sous 0,3 %.
+- À la mise en route, les actions déjà possédées par des testeurs prennent le cours du nouveau marché. Il ouvre avec une semaine de cotations, pour que les courbes ne soient pas vides.
+- Migration `0096` (`marche`, `cotations`, `nouvelles_bourse`). Tous les chiffres PROVISOIRES (Q-K182), mesurés avec `simuler --trader`.
+
+**D1851 · 24/12/2026 · Les ordres en attente.** « Acheter 10 à 140 ou moins », « vendre 10 à 160 ou plus » : le serveur passe l'ordre quand le prix est atteint, même joueur absent. Deux, plus un tous les trois niveaux (la règle de la Bible, jamais codée). Ainsi on peut jouer la Bourse sans rester devant.
+
+**D1852 · 24/12/2026 · Ce que font les colons touche les compagnies.** Sur la planète où cela arrive : mine de l'État sabotée, la Coop Minière baisse ; raffinerie, LePlein baisse ; usine de munitions, Defense Steel baisse ; ferme, Sellr baisse ; État attaqué ou bastion tombé, Defense Steel monte ; attaque repoussée, Agency monte ; colonie pillée, OreBay monte. Un seul effet par compagnie et par planète toutes les 12 h. Le Raider et le Support font donc bouger les cours du Trader. **Remplacé par D1854** : les effets fixes étaient trop prévisibles.
+
+**D1853 · 24/12/2026 · Des compagnies à caractère.** Preda : s'inspirer, si possible, des sept règles d'entreprises d'un autre jeu. Sur le site de test depuis le 24/12. Trois séances par jour (0 h, 8 h, 16 h UTC) ; à chacune, trois fois sur quatre, sept compagnies sur dix suivent leur règle sur toutes les planètes, d'environ 3 %, 6 % au plus en tout (un tiers de plus pour les compagnies les plus vives).
+
+| Compagnie | Règle | Dans l'autre jeu |
+|---|---|---|
+| Defense Steel | baisse quand les Traders en achètent, monte quand ils en vendent | Defense Steel |
+| AstroCasse | refait ce que Defense Steel a fait à la séance d'avant | Airtight |
+| Latter Electronics | monte si les Traders y ont mis ni trop, ni trop peu, baisse sinon | Latter Electronics |
+| CoyoTech | monte si les Traders y ont mis plus que dans Latter, baisse sinon | CoyoTech |
+| CashCaillou | monte quand des colons ont attaqué, baisse quand tout est calme | Security (il n'y a pas de pouvoir « Secret » chez nous) |
+| Sellr | monte quand la plupart des actions viennent de monter, baisse quand elles viennent de baisser | Seasonal |
+| LePlein | la même courbe chaque semaine, au plus haut le vendredi à 17 h UTC, quoi que fassent les joueurs | Alt Ent |
+
+- Agency, la Coop Minière et OreBay n'ont pas de règle : seuls les nouvelles et les attaques les touchent.
+- En parts de l'argent placé, pas en nombre d'actions : une règle « par action » se tromperait avec trois Traders comme avec trois cents.
+- **Les joueurs ne voient pas les règles.** De temps en temps, une **rumeur** paraît parmi les nouvelles (« On dit que Sellr suit la foule. »). Tout est dans le Wiki de l'équipe.
+- Mesuré : une règle se vérifie de 57 à 73 fois sur 100 selon la compagnie ; un joueur qui les connaît toutes gagne de 0 à 10 % de plus qu'un bon Trader qui les ignore. Chiffres PROVISOIRES.
+
+**D1854 · 24/12/2026 · Attaquer l'État touche des compagnies, sans certitude.** Preda : une conséquence sur certaines entreprises, « sans que ce soit trop prédictible et trop impactant ». Sur le site de test depuis le 24/12. Chaque attaque annoncée par PNN tire au sort **une compagnie au plus**, parmi deux à quatre possibles, et rien ne bouge dans 30 à 50 % des cas. Effet de 1,5 à 4,5 % (plus ou moins selon la compagnie), sur cette planète seulement, un tiers tout de suite et le reste en quelques heures. Par planète, le même genre d'attaque ne compte qu'une fois toutes les 12 h, et une compagnie n'est touchée qu'une fois par jour : même sous des attaques sans fin, l'écart reste borné.
+- Une mine touchée : la Coop Minière baisse (35 %), CashCaillou monte (15 %), AstroCasse baisse (10 %), OreBay monte (10 %), ou rien (30 %). De même pour la raffinerie, l'usine de munitions, l'Arsenal, les Résidences, les barrages, les Superviseurs, un bastion tombé, une attaque repoussée, une colonie pillée.
+- L'effet sur la production de la Capitale ne change pas.
+- Un Raider complice d'un Trader ne peut rien garantir : au mieux 35 % de chances pour la compagnie visée, et on ne parie pas à la baisse.

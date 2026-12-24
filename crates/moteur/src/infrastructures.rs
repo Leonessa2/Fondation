@@ -24,6 +24,8 @@ use crate::etat::{EtatBase, TUTO_LIBRE};
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesIris {
+    /// D1849 : fermée, elle n'est plus sur la carte et aucune flotte n'y entre ; une flotte déjà passée peut rentrer.
+    pub ouverte: bool,
     /// Sa place, par rapport à la Capitale (unités de carte).
     pub decalage_u: [f64; 2],
     /// Le péage d'un passage, dans la monnaie de la planète d'où l'on part.
@@ -738,6 +740,9 @@ pub fn franchir(
         return Err(Refus::HorsDePortee);
     }
     let r = &d.capitale.iris;
+    if !r.ouverte {
+        return Err(Refus::IrisFermee);
+    }
     if etat.tx < r.peage_tx {
         return Err(Refus::TxInsuffisants);
     }
@@ -823,13 +828,15 @@ pub struct MineVue {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct VueInfrastructures {
-    pub iris: Point,
+    /// D1849 : aucune tant que l'Iris est fermée.
+    #[ts(optional)]
+    pub iris: Option<Point>,
     pub mines: Vec<MineVue>,
 }
 
 pub fn vue(d: &Donnees) -> VueInfrastructures {
     VueInfrastructures {
-        iris: point_iris(d),
+        iris: d.capitale.iris.ouverte.then(|| point_iris(d)),
         mines: d
             .capitale
             .mines
@@ -1001,7 +1008,20 @@ mod tests {
 
     #[test]
     fn une_flotte_passe_l_iris_et_revient_en_payant_sur_place() {
-        let d = crate::donnees::donnees();
+        // D1849 : fermée, personne ne passe et la carte ne la montre pas.
+        let ferme = crate::donnees::donnees();
+        assert!(!ferme.capitale.iris.ouverte && vue(ferme).iris.is_none());
+        let mut etat = avec(ferme, "logistique");
+        let n = etat.flottes.len() - 1;
+        etat.flottes[n].position = point_iris(ferme);
+        let ailleurs = &ferme.metropole.planetes[1].villes[0];
+        assert_eq!(
+            franchir(ferme, &mut etat, n, ailleurs, T),
+            Err(Refus::IrisFermee)
+        );
+        let mut ouvert = ferme.clone();
+        ouvert.capitale.iris.ouverte = true;
+        let d = &ouvert;
         // D993 : un buggy ne passe pas l'Iris ; un Logistique, si.
         let mut etat = avec(d, "buggy");
         let n = etat.flottes.len() - 1;

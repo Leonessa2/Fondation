@@ -41,6 +41,7 @@ pub mod compact;
 pub mod comptoir;
 pub mod contremesures;
 pub mod contremesures_etat;
+pub mod cotations;
 pub mod couvees;
 pub mod couvertures;
 pub mod cuisine;

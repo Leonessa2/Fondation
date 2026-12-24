@@ -7,4 +7,12 @@ export type CoursVu = { planete: string, compagnie: string, prix: number,
 /**
  * L'écart avec il y a 24 h, en %.
  */
-variation_pct: number, };
+variation_pct: number, 
+/**
+ * D1850 : l'écart avec la moyenne des planètes, monnaies comprises, en %.
+ */
+ecart_pct: number, 
+/**
+ * Combien chaque action d'un ordre déplace ce cours (logarithme).
+ */
+glisse: number, };

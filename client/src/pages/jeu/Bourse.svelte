@@ -2,13 +2,15 @@
   import { monnaie, nomMonnaie } from '../../lib/monnaie.svelte';
   // La Bourse des Traders (D983), en sous-pages (D996 ; Preda : « il faut améliorer le bâtiment Bourse avec des
   // sous-pages car sinon trop compliqué, il faut pouvoir voir les graphiques des compagnies ainsi qu'un historique des
-  // actions entreprises ») : Marché, Compagnie (graphique et ordre), Portefeuille, Historique, Prêts, Change. Les cours
-  // et les courbes viennent du moteur (vue.bourse, serieBourse), les mêmes partout.
+  // actions entreprises ») : Marché, Compagnie (graphique et ordre), Portefeuille, Historique, Prêts, Change. D1850 : les
+  // trois planètes côte à côte, les nouvelles, le passage d'une planète à l'autre et (D1851) les ordres en attente.
   import { api } from '../../lib/api';
-  import { agir, demander, jeu, serieBourse } from '../../lib/base.svelte';
-  import { nombre, remplir } from '../../lib/format';
+  import { agir, demander, jeu } from '../../lib/base.svelte';
+  import { duree, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
+  import type { CoursVu } from '../../types/CoursVu';
   import type { GesteBourse } from '../../types/GesteBourse';
+  import type { NouvelleBourse } from '../../types/NouvelleBourse';
   import type { Prets } from '../../types/Prets';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
@@ -49,15 +51,29 @@
   /** Le nombre d'actions de chaque ordre, par compagnie. */
   let quantites = $state<Record<string, number>>({});
 
-  // Les courbes suivent l'heure du jeu (une nouvelle vue, une courbe à jour).
-  const courbeIndice = $derived.by(() => {
-    void vue.maintenant;
-    return planete ? serieBourse(planete, '', dureePeriode) : [];
+  // D1850 : les courbes viennent du serveur, une nouvelle à chaque cloche. Elles se lisent au prix de référence de l'action
+  // (1 000 pour l'indice).
+  let series = $state<Record<string, [number, number][]>>({});
+  const quoi = $derived(onglet === 'marche' ? 'indice' : onglet === 'compagnie' ? compagnie : '');
+  const cloche = $derived(vue.etat.marche.le);
+  $effect(() => {
+    void cloche;
+    const [q, heures] = [quoi, dureePeriode / 3600];
+    if (!q) return;
+    let perime = false;
+    api.courbesBourse(q, heures).then(
+      (c) => {
+        if (!perime) series = c.planetes;
+      },
+      () => {
+        if (!perime) series = {};
+      },
+    );
+    return () => (perime = true);
   });
-  const courbeCompagnie = $derived.by(() => {
-    void vue.maintenant;
-    return planete && compagnie ? serieBourse(planete, compagnie, dureePeriode) : [];
-  });
+  const echelle = $derived(quoi === 'indice' ? 1000 : (jeu.catalogue!.ligues.bourse.compagnie.find((c) => c.id === quoi)?.prix ?? 1));
+  const serie = (p: string) => (series[p] ?? []).map(([le, v]): [number, number] => [le, v * echelle]);
+  const autres = $derived(listees.filter((p) => p !== planete).map(serie));
 
   function signe(pct: number): string {
     return `${pct >= 0 ? '+' : ''}${nombre(pct, 2)} %`;
@@ -69,11 +85,18 @@
   function position(compagnie: string) {
     return vue.etat.portefeuille[`${planete}:${compagnie}`] ?? null;
   }
+  /** Le prix moyen d'un ordre de `n` actions (négatif : une vente) : le cours glisse à mesure (comme le moteur). */
+  function prixMoyen(c: CoursVu, n: number): number {
+    const pente = c.glisse * n;
+    return Math.abs(pente) < 1e-9 ? c.prix : (c.prix * Math.expm1(pente)) / pente;
+  }
+  const coursDe = (p: string, co: string) => bourse?.cours.find((c) => c.planete === p && c.compagnie === co) ?? null;
   function quantite(compagnie: string): number {
     return Math.max(1, Math.floor(quantites[compagnie] ?? 10));
   }
-  function ouvrir(c: string) {
+  function ouvrir(c: string, p = planete) {
     compagnieChoisie = c;
+    choisie = p;
     onglet = 'compagnie';
   }
 
@@ -81,10 +104,26 @@
   const positions = $derived(
     Object.entries(vue.etat.portefeuille).map(([cle, p]) => {
       const [pl, co] = cle.split(':');
-      const prix = bourse?.cours.find((c) => c.planete === pl && c.compagnie === co)?.prix ?? 0;
+      const prix = coursDe(pl, co)?.prix ?? 0;
       return { cle, planete: pl, compagnie: co, nombre: p.nombre, cout: p.cout_tx, valeur: p.nombre * prix };
     }),
   );
+
+  const dividendes = $derived(Object.entries(vue.etat.dividendes ?? {}).filter(([, tx]) => tx >= 1));
+  const passages = $derived(vue.etat.passages_bourse ?? []);
+  const attente = $derived(vue.etat.ordres_bourse ?? []);
+
+  // Les nouvelles : une affaire de la compagnie (un numéro), un fait de la planète (D1854), ou une rumeur (D1853).
+  function texteNouvelle(n: NouvelleBourse): string {
+    if (n.sujet === 'rumeur') return (t.rumeurs as Record<string, string>)[n.compagnie] ?? '';
+    const fait = (t.faits as Record<string, Record<string, string>>)[n.sujet]?.[`${n.compagnie}_${n.hausse ? 'hausse' : 'baisse'}`];
+    const affaires = (t.nouvelles as Record<string, { hausse: string[]; baisse: string[] }>)[n.compagnie];
+    return fait ?? affaires?.[n.hausse ? 'hausse' : 'baisse'][Number(n.sujet)] ?? '';
+  }
+  function age(le: number): string {
+    const s = Date.now() / 1000 - le;
+    return s < 60 ? t.a_l_instant : remplir(t.il_y_a, { temps: duree(s) });
+  }
 
   // L'historique, le plus récent d'abord.
   const historique = $derived([...(vue.etat.historique_bourse ?? [])].reverse());
@@ -98,14 +137,20 @@
         return remplir(h.ordre, { n: nombre(g.nombre), nom: nomCompagnie(g.compagnie), planete: nomPlanete(g.planete), prix: nombre(g.prix, 2) });
       case 'pret_offert':
         return remplir(h.offre, { taux: nombre(g.taux_pct ?? 0, 1), jours: g.jours ?? 0 });
+      case 'passage': {
+        const [compagnie, vers] = g.compagnie.split(':');
+        return remplir(h.passage, { n: nombre(g.nombre), nom: nomCompagnie(compagnie), de: nomPlanete(g.planete), vers: nomPlanete(vers) });
+      }
+      case 'dividende':
+        return nomPlanete(g.planete);
       case 'change':
         return remplir(h.change, { de: nomMonnaie(g.planete), recu: nombre(g.nombre), vers: nomMonnaie(g.compagnie) });
       default:
         return '';
     }
   }
-  const sortant = (g: GesteBourse) => g.genre === 'achat' || g.genre === 'pret_offert' || g.genre === 'change';
-  const uniteGeste = (g: GesteBourse) => (['change', 'achat', 'vente'].includes(g.genre) ? nomMonnaie(g.planete) : monnaie.sigle);
+  const sortant = (g: GesteBourse) => g.genre === 'achat' || g.genre === 'pret_offert' || g.genre === 'change' || g.genre === 'passage';
+  const uniteGeste = (g: GesteBourse) => (['change', 'achat', 'vente', 'passage', 'dividende'].includes(g.genre) ? nomMonnaie(g.planete) : monnaie.sigle);
 
   // D985 : le Trader prête ses TX ; ses offres paraissent chez Floresance.
   const tp = textes.jeu.prets_trader;
@@ -141,6 +186,26 @@
       { type: achat ? 'acheter_actions' : 'vendre_actions', planete, compagnie, nombre: n },
       remplir(achat ? t.achete : t.vendu, { n, nom: nomCompagnie(compagnie) }),
     );
+  }
+  function passer(vers: string) {
+    const n = quantite(compagnie);
+    void agir(
+      { type: 'passer_actions', planete, vers, compagnie, nombre: n },
+      remplir(t.passe, { n, nom: nomCompagnie(compagnie), planete: nomPlanete(vers) }),
+    );
+  }
+  /** Ce qu'il faut changer de sa monnaie pour payer `cout` dans celle de la planète (0 : rien ne manque). */
+  function manque(cout: number): number {
+    const c = vue.change;
+    if (!etrangere || caisse >= cout || c.frais_bourse_pct == null) return 0;
+    const taux = (c.taux[planete] ?? 1) / (c.taux[vue.etat.planete] ?? 1);
+    return Math.ceil(((cout - caisse) * taux) / (1 - c.frais_bourse_pct / 100)) + 1;
+  }
+  /** D1851 : le prix d'un ordre en attente, par action ; au départ, le cours arrondi. */
+  let limites = $state<Record<string, number>>({});
+  const limite = $derived(Math.round((limites[`${planete}:${compagnie}`] ?? coursChoisi?.prix ?? 0) * 10) / 10);
+  function attendre(achat: boolean) {
+    void agir({ type: 'poser_ordre', achat, planete, compagnie, nombre: quantite(compagnie), limite }, t.ordre_pose);
   }
 </script>
 
@@ -178,31 +243,60 @@
     </div>
 
     {#if onglet === 'marche'}
-      {@render indices()}
-      <table>
+      <table class="marche">
         <thead>
-          <tr><th>{t.compagnie}</th><th>{t.cours}</th><th>{t.jour}</th><th>{t.detenues}</th><th></th></tr>
+          <tr><th>{t.compagnie}</th>{#each listees as p (p)}<th>{nomPlanete(p)} · {nomMonnaie(p)}</th>{/each}</tr>
         </thead>
         <tbody>
-          {#each lignes as c (c.compagnie)}
-            {@const p = position(c.compagnie)}
-            <tr class="cliquable" onclick={() => ouvrir(c.compagnie)}>
-              <td><b>{nomCompagnie(c.compagnie)}</b></td>
-              <td class="nb">{nombre(c.prix, 2)} {unite}</td>
-              <td class="nb" class:hausse={c.variation_pct >= 0} class:baisse={c.variation_pct < 0}>{signe(c.variation_pct)}</td>
-              <td class="nb">{p ? nombre(p.nombre) : '—'}</td>
-              <td><button class="btn sm ghost" onclick={(e) => { e.stopPropagation(); ouvrir(c.compagnie); }}>{t.voir}</button></td>
+          {#each jeu.catalogue!.ligues.bourse.compagnie as { id } (id)}
+            <tr>
+              <td><b>{nomCompagnie(id)}</b></td>
+              {#each listees as p (p)}
+                {@const c = coursDe(p, id)}
+                {@const n = vue.etat.portefeuille[`${p}:${id}`]?.nombre ?? 0}
+                <td>
+                  {#if c}
+                    <button class="cours" class:tenue={n > 0} onclick={() => ouvrir(id, p)}>
+                      <span>{nombre(c.prix, 2)}</span>
+                      <em class:bas={c.ecart_pct < 0} class:cher={c.ecart_pct >= 0}>{signe(c.ecart_pct)}</em>
+                      {#if n > 0}<small>× {nombre(n)}</small>{/if}
+                    </button>
+                  {/if}
+                </td>
+              {/each}
             </tr>
           {/each}
         </tbody>
       </table>
+      <p class="note">{t.ecart}</p>
+      <h4>{t.nouvelles_titre}</h4>
+      {#if vue.etat.marche.nouvelles.length === 0}
+        <p class="note">{t.sans_nouvelle}</p>
+      {:else}
+        <ul class="nouvelles">
+          {#each vue.etat.marche.nouvelles as n, i (i)}
+            <li>
+              <button onclick={() => ouvrir(n.compagnie, n.planete)}>
+                {#if n.sujet === 'rumeur'}
+                  <b>?</b>
+                  <span><strong>{t.rumeur}</strong> {texteNouvelle(n)}</span>
+                {:else}
+                  <b class:hausse={n.hausse} class:baisse={!n.hausse}>{(n.hausse ? '▲' : '▼').repeat(n.forte ? 2 : 1)}</b>
+                  <span><strong>{nomCompagnie(n.compagnie)} · {nomPlanete(n.planete)}</strong> {texteNouvelle(n)}</span>
+                {/if}
+                <small>{age(n.le)}</small>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
       <div class="tete">
         <h4>{remplir(t.courbe_indice, { planete: nomPlanete(planete), periode: nomPeriode })}</h4>
         {@render periodes()}
       </div>
-      <Courbe points={courbeIndice} />
-    {:else if onglet === 'compagnie'}
       {@render indices()}
+      <Courbe points={serie(planete)} {autres} />
+    {:else if onglet === 'compagnie'}
       <div class="compagnies" role="tablist">
         {#each lignes as c (c.compagnie)}
           <button role="tab" aria-selected={c.compagnie === compagnie} class="btn sm ghost" class:choisi={c.compagnie === compagnie} onclick={() => (compagnieChoisie = c.compagnie)}>
@@ -213,8 +307,26 @@
       {#if coursChoisi}
         {@const p = position(compagnie)}
         {@const valeur = p ? p.nombre * coursChoisi.prix : 0}
+        {@const n = quantite(compagnie)}
+        {@const cout = Math.ceil(prixMoyen(coursChoisi, n) * n * (1 + bourse.frais_pct / 100))}
+        {@const change = manque(cout)}
+        {@const passage = Math.ceil((coursChoisi.prix * n * jeu.catalogue!.ligues.bourse.passage_pct) / 100 - 1e-9)}
+        <div class="planetes" role="tablist">
+          {#each listees as pl (pl)}
+            {@const c = coursDe(pl, compagnie)}
+            {#if c}
+              <button role="tab" aria-selected={pl === planete} class="indice" class:choisi={pl === planete} onclick={() => (choisie = pl)}>
+                <span>{nomPlanete(pl)}</span>
+                <b>{nombre(c.prix, 2)} {nomMonnaie(pl)}</b>
+                <em class:bas={c.ecart_pct < 0} class:cher={c.ecart_pct >= 0}>{signe(c.ecart_pct)}</em>
+              </button>
+            {/if}
+          {/each}
+        </div>
+        <div class="deux">
+        <div>
         <div class="tete">
-          <h4>{remplir(t.courbe_compagnie, { nom: nomCompagnie(compagnie), planete: nomPlanete(planete), periode: nomPeriode })}</h4>
+          <h4>{nomCompagnie(compagnie)} · {nomPlanete(planete)}</h4>
           <span><b>{nombre(coursChoisi.prix, 2)}</b> {unite} <em class:hausse={coursChoisi.variation_pct >= 0} class:baisse={coursChoisi.variation_pct < 0}>{signe(coursChoisi.variation_pct)} · {t.jour}</em></span>
         </div>
         <div class="chiffres">
@@ -232,19 +344,60 @@
             value={quantite(compagnie)}
             oninput={(e) => (quantites[compagnie] = Number((e.currentTarget as HTMLInputElement).value))}
           />
-          <button class="btn sm" disabled={jeu.occupe || caisse < coursChoisi.prix * quantite(compagnie)} onclick={() => ordre(true, compagnie)}>
-            {remplir(t.acheter_pour, { tx: nombre(Math.ceil(coursChoisi.prix * quantite(compagnie) * (1 + bourse.frais_pct / 100))), unite })}
+          <button class="btn sm" disabled={jeu.occupe || caisse < cout} onclick={() => ordre(true, compagnie)}>
+            {remplir(t.acheter_pour, { tx: nombre(cout), unite })}
           </button>
-          <button class="btn sm" disabled={jeu.occupe || !p || p.nombre < quantite(compagnie)} onclick={() => ordre(false, compagnie)}>
-            {remplir(t.vendre_pour, { tx: nombre(Math.floor(coursChoisi.prix * quantite(compagnie) * (1 - bourse.frais_pct / 100))), unite })}
+          <button class="btn sm" disabled={jeu.occupe || !p || p.nombre < n} onclick={() => ordre(false, compagnie)}>
+            {remplir(t.vendre_pour, { tx: nombre(Math.floor(prixMoyen(coursChoisi, -n) * n * (1 - bourse.frais_pct / 100))), unite })}
           </button>
         </div>
-        {#if etrangere}<p class="note">{remplir(t.caisse_etrangere, { tx: nombre(caisse), unite })}</p>{/if}
-        {@render periodes()}
-        <Courbe points={courbeCompagnie} {unite} />
-        <p class="note">{t.note}</p>
+        {#if etrangere}
+          <div class="ordre grand">
+            <span>{remplir(t.caisse_etrangere, { tx: nombre(caisse), unite })}</span>
+            {#if change > 0}
+              <button class="btn sm ghost" disabled={jeu.occupe || vue.etat.tx < change} onclick={() => void agir({ type: 'changer', de: vue.etat.planete, vers: planete, montant: change, bourse: true }, textes.jeu.change.change)}>
+                {remplir(t.changer, { tx: nombre(change), unite: monnaie.sigle })}
+              </button>
+            {/if}
+          </div>
+        {/if}
+        <div class="ordre grand">
+          <span>{t.faire_passer}</span>
+          {#each listees.filter((x) => x !== planete) as vers (vers)}
+            <button class="btn sm ghost" disabled={jeu.occupe || !p || p.nombre < n || caisse < passage} onclick={() => passer(vers)}>
+              {remplir(t.vers, { planete: nomPlanete(vers), temps: duree(bourse.passages_s[`${planete}:${vers}`] ?? 0), tx: nombre(passage), unite })}
+            </button>
+          {/each}
+        </div>
+        <div class="ordre grand">
+          <span>{t.a_ce_prix}</span>
+          <input
+            type="number"
+            min="0"
+            step="0.1"
+            aria-label={t.a_ce_prix}
+            value={limite}
+            oninput={(e) => (limites[`${planete}:${compagnie}`] = Number((e.currentTarget as HTMLInputElement).value))}
+          />
+          <button class="btn sm ghost" disabled={jeu.occupe || limite <= 0 || attente.length >= bourse.ordres_max} onclick={() => attendre(true)}>{t.acheter}</button>
+          <button class="btn sm ghost" disabled={jeu.occupe || limite <= 0 || attente.length >= bourse.ordres_max} onclick={() => attendre(false)}>{t.vendre}</button>
+          <small>{remplir(t.attente, { n: attente.length, max: bourse.ordres_max })}</small>
+        </div>
+        </div>
+        <div>
+          {@render periodes()}
+          <Courbe points={serie(planete)} {autres} {unite} />
+        </div>
+        </div>
       {/if}
     {:else if onglet === 'portefeuille'}
+      <div class="tete">
+        <span class="nb">{remplir(t.portefeuille_plein, { pct: nombre((100 * bourse.engage_tx) / Math.max(1, bourse.plafond_tx)), n: nombre(bourse.engage_tx), max: nombre(bourse.plafond_tx), unite: monnaie.sigle })}</span>
+        {#if dividendes.length > 0}
+          <span class="nb">{t.dividendes} : {dividendes.map(([p, tx]) => `${nombre(tx)} ${nomMonnaie(p)}`).join(' · ')}</span>
+        {/if}
+      </div>
+      <div class="jauge"><i style:width="{Math.min(100, (100 * bourse.engage_tx) / Math.max(1, bourse.plafond_tx))}%"></i></div>
       {#if positions.length === 0}
         <p class="note">{t.portefeuille_vide}</p>
       {:else}
@@ -268,7 +421,27 @@
             {/each}
           </tbody>
         </table>
-        <p class="note">{t.note_portefeuille}</p>
+      {/if}
+      {#if passages.length > 0}
+        <h4>{t.en_route}</h4>
+        <ul class="liste">
+          {#each passages as x, i (i)}
+            <li>
+              {remplir(t.ligne_route, { n: nombre(x.nombre), nom: nomCompagnie(x.compagnie), de: nomPlanete(x.planete), vers: nomPlanete(x.vers), temps: duree(x.arrivee - vue.maintenant) })}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      {#if attente.length > 0}
+        <h4>{remplir(t.attente, { n: attente.length, max: bourse.ordres_max })}</h4>
+        <ul class="liste">
+          {#each attente as o (o.numero)}
+            <li>
+              {remplir(o.achat ? t.ordre_achat : t.ordre_vente, { n: nombre(o.nombre), nom: nomCompagnie(o.compagnie), planete: nomPlanete(o.planete), prix: nombre(o.limite, 2), unite: nomMonnaie(o.planete) })}
+              <button class="btn sm ghost" disabled={jeu.occupe} onclick={() => void agir({ type: 'retirer_ordre', numero: o.numero }, t.ordre_retire)}>{t.retirer}</button>
+            </li>
+          {/each}
+        </ul>
       {/if}
     {:else if onglet === 'historique'}
       {#if historique.length === 0}
@@ -293,7 +466,6 @@
             {/each}
           </tbody>
         </table>
-        <p class="note">{remplir(t.historique.note, { n: jeu.catalogue!.ligues.bourse.historique_max })}</p>
       {/if}
     {:else if onglet === 'prets'}
       <p class="note">{tp.aide}</p>
@@ -414,6 +586,97 @@
   .baisse {
     color: #ff6b6b;
   }
+  /* L'écart avec les autres planètes : bleu, c'est là qu'on achète ; orange, là qu'on vend. */
+  .bas {
+    color: #6cc7ff;
+  }
+  .cher {
+    color: #ffb45e;
+  }
+  .marche td {
+    padding: 3px 4px;
+  }
+  .cours {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    align-items: baseline;
+    width: 100%;
+    padding: 5px 8px;
+    text-align: left;
+    color: inherit;
+    font: 13px var(--mono);
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .cours:hover {
+    background: rgba(67, 209, 255, 0.08);
+  }
+  .cours.tenue {
+    border-color: rgba(67, 209, 255, 0.45);
+  }
+  .cours em {
+    font-style: normal;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  @media (max-width: 700px) {
+    .marche td {
+      padding: 3px 0;
+    }
+    .cours {
+      padding: 5px 4px;
+    }
+  }
+  .cours small {
+    margin-left: auto;
+    opacity: 0.8;
+  }
+  .nouvelles {
+    display: grid;
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+  }
+  .nouvelles button {
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    gap: 10px;
+    align-items: baseline;
+    width: 100%;
+    padding: 6px 8px;
+    text-align: left;
+    color: inherit;
+    font-size: 13px;
+    background: none;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    cursor: pointer;
+  }
+  .nouvelles button:hover {
+    background: rgba(67, 209, 255, 0.05);
+  }
+  .nouvelles b {
+    font-size: 11px;
+  }
+  .nouvelles small {
+    opacity: 0.7;
+    white-space: nowrap;
+  }
+  .jauge {
+    height: 4px;
+    margin-bottom: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .jauge i {
+    display: block;
+    height: 100%;
+    background: #43d1ff;
+  }
   .ordre {
     display: flex;
     gap: 6px;
@@ -512,9 +775,22 @@
   tr.cliquable:hover td {
     background: rgba(67, 209, 255, 0.05);
   }
+  .deux {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+    gap: 24px;
+  }
   .ordre.grand {
     margin-top: 12px;
     flex-wrap: wrap;
+  }
+  .ordre.grand span {
+    min-width: 90px;
+    font-size: 13px;
+    opacity: 0.8;
+  }
+  .ordre.grand small {
+    opacity: 0.7;
   }
   .chiffres {
     display: flex;

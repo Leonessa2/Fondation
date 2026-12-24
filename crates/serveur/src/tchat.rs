@@ -118,11 +118,8 @@ fn nom_ligue(ligue: moteur::types::Ligue) -> String {
 
 /// D967 : la ligue d'une base, lue dans son état.
 async fn ligue_de(connexion: &mut sqlx::PgConnection, base_id: Uuid) -> Resultat<Option<String>> {
-    let texte: String = sqlx::query_scalar("select etat::text from bases where id = $1")
-        .bind(base_id)
-        .fetch_one(&mut *connexion)
-        .await?;
-    Ok(crate::bases::lire_etat(&texte)?.ligue.map(nom_ligue))
+    let base = crate::etats_lus::de_la_base(connexion, base_id).await?;
+    Ok(base.etat.ligue.map(nom_ligue))
 }
 
 /// Le texte d'un message : sans espaces au bord, les retours à la ligne et caractères de contrôle
@@ -206,11 +203,9 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
         });
     let coupe = hors_service.is_some();
     let (point, ligue) = {
-        let texte: String = sqlx::query_scalar("select etat::text from bases where id = $1")
-            .bind(base_id)
-            .fetch_one(&mut *connexion)
-            .await?;
-        let e = crate::bases::lire_etat(&texte)?;
+        let e = crate::etats_lus::de_la_base(&mut connexion, base_id)
+            .await?
+            .etat;
         (
             e.position(moteur::donnees::donnees_de(planete)),
             e.ligue.map(nom_ligue),

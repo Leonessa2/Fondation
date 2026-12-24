@@ -32,6 +32,7 @@
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let fini = false;
     let image = 0;
+    let pause: ReturnType<typeof setTimeout> | undefined;
     const scene = cle;
     import('../../lib/scenes/moteur').then((m) => {
       if (fini) return;
@@ -41,15 +42,24 @@
       const cyc = new URLSearchParams(location.search).get('cyc');
       m.figer(cyc === null ? null : Number(cyc));
       hote.replaceChildren(m.creer(scene, IMAGES[scene] ?? ''));
+      // D1915 : le moteur dessine trente images par seconde. Entre deux, la page dort au lieu de se réveiller à chaque
+      // rafraîchissement de l'écran pour rien.
+      let dernier = 0;
       const boucle = (t: number) => {
+        if (t - dernier < 31) {
+          image = requestAnimationFrame(boucle);
+          return;
+        }
+        dernier = t;
         m.dessiner(scene, t);
-        image = requestAnimationFrame(boucle);
+        pause = setTimeout(() => (image = requestAnimationFrame(boucle)), 18);
       };
       image = requestAnimationFrame(boucle);
     });
     return () => {
       fini = true;
       cancelAnimationFrame(image);
+      clearTimeout(pause);
       moteur?.liberer(scene);
     };
   });

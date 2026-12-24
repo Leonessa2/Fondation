@@ -280,6 +280,16 @@ pub(crate) async fn niveaux_chantiers(
         .collect())
 }
 
+/// D1917 : ces deux états d'un bastion se gardent pareil (sa chaîne coupée et ses Réparateurs ne se gardent pas).
+fn garde_pareil(garde: &EtatBastion, b: &EtatBastion) -> bool {
+    let garde = EtatBastion {
+        coupe: b.coupe,
+        renfort: b.renfort.clone(),
+        ..garde.clone()
+    };
+    garde == *b
+}
+
 /// Le front de la planète au passage d'un colon (D861) : ses livraisons, l'avancée des bastions jusqu'à `instant`, les
 /// hordes arrivées (des vrais combats, D1113), puis l'état des bastions dans sa base.
 pub(crate) async fn synchroniser(
@@ -371,6 +381,8 @@ pub(crate) async fn synchroniser(
     .fetch_all(&mut *connexion)
     .await?;
     let mut bastions: BTreeMap<usize, EtatBastion> = BTreeMap::new();
+    // D1917 : les bastions tels que la base de données les garde : seuls ceux qui en diffèrent s'écrivent.
+    let mut gardes: BTreeMap<usize, EtatBastion> = BTreeMap::new();
     let coupes = chaine(&mut *connexion, planete).await?;
     for (
         rang,
@@ -391,36 +403,38 @@ pub(crate) async fn synchroniser(
     {
         if let Ok(rang) = usize::try_from(rang) {
             // D1158 : sans valeur, sa garnison entière (les bastions d'avant le lot T4) ; tombé, aucune.
+            let garde = tourelles.is_some();
             let tourelles = tourelles.unwrap_or(if tombe_le.is_some() {
                 0.0
             } else {
                 f64::from(r.bastion(rang).garnison.emplacements)
             });
-            bastions.insert(
-                rang,
-                EtatBastion {
-                    munitions_kg,
-                    carburant_kg,
-                    plaques,
-                    etat_pct,
-                    maj_le,
-                    tombe_le,
-                    nettoye_le,
-                    coupe: coupes.get(rang).copied().unwrap_or(false),
-                    escouades_perdues,
-                    combats_escouades,
-                    tourelles,
-                    // D1167, D1168 : ses robots ouvriers (aucun dit : ceux de départ).
-                    robots: robots.and_then(|n: i32| u32::try_from(n).ok()),
-                    renfort: None,
-                    // D1198 : son Dépôt et son gérant.
-                    gestion: serde_json::from_str(&gestion).unwrap_or_default(),
-                    // D1322 : la horde restée en garnison.
-                    garnison: garnison
-                        .and_then(|g| serde_json::from_str(&g).ok())
-                        .unwrap_or_default(),
-                },
-            );
+            let b = EtatBastion {
+                munitions_kg,
+                carburant_kg,
+                plaques,
+                etat_pct,
+                maj_le,
+                tombe_le,
+                nettoye_le,
+                coupe: coupes.get(rang).copied().unwrap_or(false),
+                escouades_perdues,
+                combats_escouades,
+                tourelles,
+                // D1167, D1168 : ses robots ouvriers (aucun dit : ceux de départ).
+                robots: robots.and_then(|n: i32| u32::try_from(n).ok()),
+                renfort: None,
+                // D1198 : son Dépôt et son gérant.
+                gestion: serde_json::from_str(&gestion).unwrap_or_default(),
+                // D1322 : la horde restée en garnison.
+                garnison: garnison
+                    .and_then(|g| serde_json::from_str(&g).ok())
+                    .unwrap_or_default(),
+            };
+            if garde {
+                gardes.insert(rang, b.clone());
+            }
+            bastions.insert(rang, b);
         }
     }
     // D864 : la production de la Capitale partagée ; D1155 : ses envois et les dépôts des colons dans ses trains
@@ -431,7 +445,8 @@ pub(crate) async fn synchroniser(
     let structures = moteur::superviseurs::structures(d);
     // D847 : une structure prise par l'Essaim est hors service.
     let prises = crate::essaims::prises(&mut *connexion, planete).await?;
-    let mut res = crate::trains_etat::lire(&mut *connexion, planete, instant, true).await?;
+    let (mut res, mut garde) =
+        crate::trains_etat::lire_pour_ecrire(&mut *connexion, planete, instant).await?;
     // D1160 (lot T6) : les Superviseurs posent les plaques de leur gare pour se réparer, jusqu'à maintenant.
     {
         let (soins, lignes) = moteur::trains_etat::reparer_superviseurs(
@@ -798,7 +813,7 @@ pub(crate) async fn synchroniser(
     res.nourrir_villes(d, instant);
     let rations = res.distribuer_rations(d, &mut bastions, &en_service, instant);
     crate::trains_etat::inscrire(&mut *connexion, planete, &rations).await?;
-    crate::trains_etat::ecrire(&mut *connexion, planete, &res).await?;
+    crate::trains_etat::ecrire_changes(&mut *connexion, planete, &res, &mut garde).await?;
     // Le délestage des réseaux : le Canal Radio de l'abonné le dit quand il commence.
     for (id, &p) in &production.parts {
         let avant = moteur::reseaux::part(base, id);
@@ -1107,7 +1122,7 @@ pub(crate) async fn synchroniser(
             &mut res, compte_id, base, instant,
         ));
         crate::trains_etat::inscrire(&mut *connexion, planete, &bilan.registre).await?;
-        crate::trains_etat::ecrire(&mut *connexion, planete, &res).await?;
+        crate::trains_etat::ecrire_changes(&mut *connexion, planete, &res, &mut garde).await?;
     }
 
     // D1198 : sans gérant (ou abandonné), ce que garde le Dépôt s'installe.
@@ -1119,9 +1134,14 @@ pub(crate) async fn synchroniser(
         );
     }
     // D1911 : tous les bastions d'un coup, et seulement ceux qui ont changé.
-    let etats: Vec<&EtatBastion> = bastions.values().collect();
-    let nombres = |f: fn(&EtatBastion) -> f64| etats.iter().map(|b| f(b)).collect::<Vec<_>>();
-    sqlx::query(
+    let (rangs, etats): (Vec<i32>, Vec<&EtatBastion>) = bastions
+        .iter()
+        .filter(|(rang, b)| !gardes.get(rang).is_some_and(|g| garde_pareil(g, b)))
+        .map(|(&rang, b)| (i32::try_from(rang).unwrap_or(i32::MAX), b))
+        .unzip();
+    if !rangs.is_empty() {
+        let nombres = |f: fn(&EtatBastion) -> f64| etats.iter().map(|b| f(b)).collect::<Vec<_>>();
+        sqlx::query(
         "update bastions b set munitions_kg = t.munitions_kg, carburant_kg = t.carburant_kg, plaques = t.plaques, \
          etat_pct = t.etat_pct, maj_le = t.maj_le, tombe_le = t.tombe_le, nettoye_le = t.nettoye_le, \
          escouades_perdues = t.escouades_perdues, combats_escouades = t.combats_escouades, tourelles = t.tourelles, \
@@ -1137,12 +1157,7 @@ pub(crate) async fn synchroniser(
          t.gestion::jsonb, t.garnison::jsonb)",
     )
     .bind(planete)
-    .bind(
-        bastions
-            .keys()
-            .map(|&rang| i32::try_from(rang).unwrap_or(i32::MAX))
-            .collect::<Vec<_>>(),
-    )
+    .bind(&rangs)
     .bind(nombres(|b| b.munitions_kg))
     .bind(nombres(|b| b.carburant_kg))
     .bind(nombres(|b| b.plaques))
@@ -1176,6 +1191,7 @@ pub(crate) async fn synchroniser(
     )
     .execute(&mut *connexion)
     .await?;
+    }
     for (&rang, b) in &bastions {
         // Un bastion qui vient de tomber : le Canal Radio de la planète l'annonce (PNN).
         if b.tombe_le.is_some() && avant.get(&rang) == Some(&false) {

@@ -644,12 +644,6 @@ export function commandesVille(ville: string): CommandeVille[] {
   return moteur === null ? [] : moteur.commandes(ville, maintenant());
 }
 
-/** D996 : la courbe d'une action (ou de l'indice de la planète, sans compagnie) sur les `duree` dernières secondes. */
-export function serieBourse(planete: string, compagnie: string, duree: number, points = 97): [number, number][] {
-  const fin = maintenant();
-  return moteur === null ? [] : moteur.serieBourse(planete, compagnie, fin - duree, fin, points);
-}
-
 /** D1112 : le résumé de combat d'une structure : sa sorte, son niveau, ses tourelles (aucune : celles de sa fiche), son
  *  état. Le même que celui des véhicules : toutes les fiches le montrent. */
 export function resumeStructure(sorte: string, niveau: number, tourelles: string[] = [], etatPct = 100): ResumeCombat | null {
