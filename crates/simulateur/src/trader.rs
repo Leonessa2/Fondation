@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use moteur::actions::{jouer_avec, Action};
 use moteur::bourse;
 use moteur::change;
-use moteur::cotations::{cle, Marche, NouvelleBourse};
+use moteur::cotations::{cle, Marche, NouvelleBourse, RUMEUR};
 use moteur::donnees::{Donnees, PLANETES_OUVERTES};
 use moteur::etat::{EtatBase, EtatBatiment};
 use moteur::types::{IdBatiment, Ligue};
@@ -59,10 +59,66 @@ impl Place {
         }
     }
 
+    /// D1854 : ce que les autres ligues font à l'État, au hasard : `par_jour` attaques, étalées sur la journée.
+    fn attaquer(&mut self, d: &Donnees, t: i64, chance: f64) {
+        const FAITS: [(&str, &str); 8] = [
+            ("sabotage", "infra:mine_ferrifere"),
+            ("missiles", "infra:raffinerie_petroliere"),
+            ("sabotage", "infra:usine_munitions"),
+            ("missiles", "infra:arsenal_capitale"),
+            ("sabotage", "infra:habitations_nord"),
+            ("sabotage", "superviseur:3"),
+            ("defense", ""),
+            ("raid", ""),
+        ];
+        let graine = &mut self.graine;
+        if hasard(graine) >= chance {
+            return;
+        }
+        let (genre, cible) = FAITS[(hasard(graine) * FAITS.len() as f64) as usize];
+        let planete = PLANETES_OUVERTES[(hasard(graine) * 3.0) as usize];
+        let fait = (planete, genre, Some(cible));
+        let nouvelle = self.marche.reagir(d, fait, t, &mut || hasard(graine));
+        self.nouvelles.splice(0..0, nouvelle);
+    }
+
+    /// D1853 : ce que tous les Traders tiennent, que le serveur compte à chaque cloche.
+    fn tenir<'a>(&mut self, d: &Donnees, bases: impl Iterator<Item = &'a EtatBase>) {
+        self.marche.tenus.clear();
+        for (k, p) in bases.flat_map(|e| &e.portefeuille) {
+            let id = k.split_once(':').map_or("", |x| x.1);
+            if let Some(c) = d.ligues.bourse.compagnies.iter().find(|c| c.id == id) {
+                *self.marche.tenus.entry(id.to_string()).or_default() +=
+                    c.prix * f64::from(p.nombre);
+            }
+        }
+    }
+
     /// Le marché, tel que la base le voit.
     pub fn montrer(&self, d: &Donnees, etat: &mut EtatBase) {
         let hier = self.hier.first().cloned().unwrap_or_default();
         etat.marche = self.marche.vu(d, hier, self.nouvelles.clone(), true);
+    }
+
+    /// D1853 : ce que les caractères auront ajouté à chaque compagnie dans huit heures, en moyenne.
+    fn secrets(&self, d: &Donnees) -> BTreeMap<String, f64> {
+        let r = &d.ligues.bourse;
+        let heures = (self.marche.cloche * r.cloche_s) as f64 / 3600.0;
+        let depuis = heures % r.seance_h;
+        let passe = |h: f64| 1.0 - 0.5f64.powf(h / r.nouvelle_demi_h);
+        let mut secrets = BTreeMap::new();
+        for (id, force) in self.marche.caracteres(d) {
+            let compagnie = r.compagnies.iter().find(|c| c.id == id);
+            let vivacite = compagnie.map_or(1.0, |c| c.vivacite);
+            let humeur = self.marche.humeurs.get(&id).copied().unwrap_or_default();
+            let prochain = force * r.caractere_chance * vivacite * r.caractere_pct / 100.0;
+            let oubli = 1.0 - 0.5f64.powf(8.0 / r.caractere_oubli_h);
+            secrets.insert(
+                id,
+                humeur.a_venir * passe(8.0) + prochain * passe(depuis) - humeur.fait * oubli,
+            );
+        }
+        secrets
     }
 
     /// Les ordres que la base vient de passer pèsent sur le marché.
@@ -78,6 +134,9 @@ impl Place {
 #[derive(Clone, Copy, PartialEq)]
 enum Jeu {
     Habile,
+    /// D1853 : l'habile qui a tout deviné : il sait ce que chaque caractère fera à la prochaine séance. Personne n'en sait
+    /// autant ; c'est le plus qu'on puisse en tirer.
+    Initie,
     Epargne,
     Hasard,
 }
@@ -90,9 +149,11 @@ fn a_venir(d: &Donnees, etat: &EtatBase, planete: &str, compagnie: &str) -> f64 
     let r = &d.ligues.bourse;
     let toutes = etat.marche.nouvelles.iter();
     toutes
-        .filter(|n| n.planete == planete && n.compagnie == compagnie)
+        .filter(|n| n.planete == planete && n.compagnie == compagnie && n.sujet != RUMEUR)
         .map(|n| {
-            let taille = if n.forte {
+            let taille = if n.sujet.parse::<u32>().is_err() {
+                (r.fait_min_pct + r.fait_max_pct) / 2.0
+            } else if n.forte {
                 r.nouvelle_forte_pct
             } else {
                 r.nouvelle_pct
@@ -121,8 +182,15 @@ fn financer(d: &Donnees, etat: &mut EtatBase, planete: &str, cout: f64, reserve:
     }
 }
 
-/// Une connexion à la Bourse.
-fn connexion(d: &Donnees, etat: &mut EtatBase, jeu: Jeu, reserve: i64, tirage: &mut u64, t: i64) {
+/// Une connexion à la Bourse ; `secrets` : ce que l'initié sait de chaque compagnie.
+fn connexion(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    (jeu, secrets): (Jeu, &BTreeMap<String, f64>),
+    reserve: i64,
+    tirage: &mut u64,
+    t: i64,
+) {
     let r = &d.ligues.bourse;
     let compagnies = &r.compagnies;
     let plafond = bourse::plafond_tx(d, etat);
@@ -192,6 +260,7 @@ fn connexion(d: &Donnees, etat: &mut EtatBase, jeu: Jeu, reserve: i64, tirage: &
             + (k(p) - juste) * 0.6
             + poids * 0.5
             + a_venir(d, etat, p, c)
+            + secrets.get(c).copied().unwrap_or(0.0)
             + reference
             + change::taux(etat, p).ln()
     };
@@ -264,16 +333,7 @@ fn essai(d: &Donnees, jeu: Jeu, niveau: u32, n: usize, par_jour: i64, graine: u6
     let mut tirage = graine.wrapping_mul(77_777) | 1;
     let mut bases: Vec<EtatBase> = (0..n)
         .map(|_| {
-            let mut e = EtatBase::neuve(DEBUT);
-            e.tutoriel = moteur::etat::TUTO_LIBRE;
-            e.ligue = Some(Ligue::Trader);
-            e.installes.push(IdBatiment::Bourse);
-            let modele = EtatBatiment {
-                niveau,
-                ..e.batiments[&IdBatiment::Commandement].clone()
-            };
-            e.batiments.insert(IdBatiment::Bourse, modele);
-            e.tx = (1.3 * bourse::plafond_tx(d, &e)) as i64;
+            let mut e = trader(d, niveau);
             place.montrer(d, &mut e);
             e
         })
@@ -285,12 +345,20 @@ fn essai(d: &Donnees, jeu: Jeu, niveau: u32, n: usize, par_jour: i64, graine: u6
         for (i, e) in bases.iter_mut().enumerate() {
             let t = DEBUT + k * pas + pas * i as i64 / n as i64;
             place.avancer(d, t);
+            // Trois attaques par jour, toutes planètes ensemble, comme sur un serveur calme.
+            place.attaquer(d, t, 3.0 / par_jour as f64 / n as f64);
             place.montrer(d, e);
             bourse::avancer(d, e, vus[i], t);
             vus[i] = t;
-            connexion(d, e, jeu, 0, &mut tirage, t);
+            let secrets = if jeu == Jeu::Initie {
+                place.secrets(d)
+            } else {
+                BTreeMap::new()
+            };
+            connexion(d, e, (jeu, &secrets), 0, &mut tirage, t);
             place.peser(e);
         }
+        place.tenir(d, bases.iter());
     }
     let fin = DEBUT + JOURS * JOUR;
     place.avancer(d, fin);
@@ -304,6 +372,69 @@ fn essai(d: &Donnees, jeu: Jeu, niveau: u32, n: usize, par_jour: i64, graine: u6
         })
         .sum();
     (apres - avant) / n as f64 / JOURS as f64
+}
+
+/// D1853 : sur les séances où une règle dit « monte » ou « baisse », combien de fois le cours l'a vraiment fait avant la
+/// suivante, et de combien il a bougé dans ce sens, en moyenne. Huit Traders habiles, une année.
+fn justesse(d: &Donnees) {
+    let r = &d.ligues.bourse;
+    let (mut place, mut bases) = (Place::ouvrir(d, DEBUT, 5, 8), Vec::new());
+    for _ in 0..8 {
+        bases.push(trader(d, 10));
+    }
+    let seance = (r.seance_h * 3600.0) as i64;
+    let mut mesures: BTreeMap<String, (u32, u32, f64)> = BTreeMap::new();
+    let mut t = (DEBUT / seance + 1) * seance - r.cloche_s;
+    for _ in 0..365 * 3 {
+        // Juste avant la séance : ce que chaque règle annonce, puis huit heures de jeu.
+        place.avancer(d, t);
+        place.tenir(d, bases.iter());
+        let forces = place.marche.caracteres(d);
+        let valeur = |place: &Place| -> BTreeMap<String, f64> {
+            let toutes = r.compagnies.iter();
+            toutes
+                .map(|c| (c.id.clone(), place.marche.valeur(d, c)))
+                .collect()
+        };
+        let avant = valeur(&place);
+        for e in &mut bases {
+            t += seance / 8;
+            place.avancer(d, t);
+            place.attaquer(d, t, 1.0 / 8.0);
+            place.montrer(d, e);
+            bourse::avancer(d, e, t - seance, t);
+            connexion(d, e, (Jeu::Habile, &BTreeMap::new()), 0, &mut 1, t);
+            place.peser(e);
+        }
+        let apres = valeur(&place);
+        for (id, force) in forces.into_iter().filter(|(_, f)| f.abs() > 0.3) {
+            let sens = (apres[&id] - avant[&id]) * force.signum();
+            let m = mesures.entry(id).or_default();
+            *m = (m.0 + 1, m.1 + u32::from(sens > 0.0), m.2 + sens);
+        }
+    }
+    for (id, (n, juste, somme)) in mesures {
+        println!(
+            "{id:<19} {n:>4} séances · la règle se vérifie {:.0} fois sur 100 · {:+.1} % en moyenne",
+            100.0 * f64::from(juste) / f64::from(n),
+            100.0 * somme / f64::from(n)
+        );
+    }
+}
+
+/// Un Trader neuf, sa Bourse à ce niveau, de quoi remplir son portefeuille.
+fn trader(d: &Donnees, niveau: u32) -> EtatBase {
+    let mut e = EtatBase::neuve(DEBUT);
+    e.tutoriel = moteur::etat::TUTO_LIBRE;
+    e.ligue = Some(Ligue::Trader);
+    e.installes.push(IdBatiment::Bourse);
+    let modele = EtatBatiment {
+        niveau,
+        ..e.batiments[&IdBatiment::Commandement].clone()
+    };
+    e.batiments.insert(IdBatiment::Bourse, modele);
+    e.tx = (1.3 * bourse::plafond_tx(d, &e)) as i64;
+    e
 }
 
 /// Moyenne et pire partie de plusieurs essais.
@@ -320,11 +451,13 @@ fn mesurer(d: &Donnees, jeu: Jeu, niveau: u32, n: usize, par_jour: i64) -> Strin
 }
 
 pub fn tableau(d: &Donnees) {
+    justesse(d);
     println!("Px par jour du métier seul, trois connexions par jour, 8 parties de 40 jours");
     for niveau in [1, 5, 10, 20, 30, 50] {
         println!(
-            "niveau {niveau:>2} : habile {} · dividendes {} · au hasard {}",
+            "niveau {niveau:>2} : habile {} · initié {} · dividendes {} · au hasard {}",
             mesurer(d, Jeu::Habile, niveau, 1, 3),
+            mesurer(d, Jeu::Initie, niveau, 1, 3),
             mesurer(d, Jeu::Epargne, niveau, 1, 3),
             mesurer(d, Jeu::Hasard, niveau, 1, 3)
         );
@@ -373,7 +506,8 @@ pub fn jouer(d: &Donnees, etat: &mut EtatBase, place: &mut Place, t: i64) {
     }
     place.avancer(d, t);
     place.montrer(d, etat);
-    connexion(d, etat, Jeu::Habile, RESERVE_TX, &mut 1, t);
+    let secrets = BTreeMap::new();
+    connexion(d, etat, (Jeu::Habile, &secrets), RESERVE_TX, &mut 1, t);
     // Il ramène chez lui ce que sa Bourse n'emploie pas.
     let mut garde = bourse::plafond_tx(d, etat) - bourse::engage_tx(d, etat);
     let ici = etat.planete.clone();
@@ -386,6 +520,7 @@ pub fn jouer(d: &Donnees, etat: &mut EtatBase, place: &mut Place, t: i64) {
         }
     }
     place.peser(etat);
+    place.tenir(d, std::iter::once(&*etat));
 }
 
 /// Ce que vaut sa Bourse : ses actions et ses monnaies d'ailleurs.

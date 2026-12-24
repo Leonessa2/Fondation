@@ -31,6 +31,52 @@ pub struct Cotee {
     pub vivacite: f64,
     /// Ce qu'une action gardée 24 h verse, en % du prix de référence.
     pub dividende_pct: f64,
+    /// D1853 : sa règle à elle, que les Traders ont à deviner, et la compagnie qu'elle regarde.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub caractere: Option<Caractere>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub regarde: Option<String>,
+}
+
+/// D1853 (Preda, 24/12, d'après les règles d'un autre jeu) : ce qui fait monter une compagnie d'une séance à l'autre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum Caractere {
+    /// Monte quand les Traders la vendent, baisse quand ils l'achètent.
+    Contraire,
+    /// Fait ce que la compagnie qu'elle regarde a fait à la séance d'avant.
+    Suiveuse,
+    /// Monte si les Traders y ont mis ni trop, ni trop peu de leur argent.
+    Mesure,
+    /// Monte si les Traders ont plus d'elle que de la compagnie qu'elle regarde.
+    Rivale,
+    /// Monte quand des colons ont semé le désordre, baisse quand tout est calme.
+    Desordre,
+    /// Monte quand la plupart des autres viennent de monter, baisse quand elles viennent de baisser.
+    Tendance,
+    /// La même courbe chaque semaine, quoi que fassent les Traders.
+    Semaine,
+}
+
+/// D1854 : ce qu'un genre de fait peut faire à la Bourse : au plus une de ces suites, tirée au hasard (parfois aucune).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FaitBourse {
+    pub famille: String,
+    pub suites: Vec<SuiteBourse>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct SuiteBourse {
+    pub compagnie: String,
+    pub hausse: bool,
+    pub chance: f64,
 }
 
 /// Les règles de la Bourse. PROVISOIRE (Q-K182) : tous les chiffres.
@@ -56,8 +102,25 @@ pub struct ReglesBourse {
     pub nouvelle_demi_h: f64,
     pub nouvelle_oubli_h: f64,
     pub sujets: usize,
-    /// D1852 : après un fait de la planète, une compagnie n'en ressent pas d'autre avant tant d'heures.
+    /// D1852 : le même genre de fait sur la même planète ne compte pas deux fois en tant d'heures ; D1854 : son effet (en
+    /// %), tiré entre ces deux bornes.
     pub fait_repos_h: f64,
+    /// D1854 : une compagnie qu'un fait vient de toucher sur une planète n'en ressent pas d'autre avant tant d'heures.
+    pub fait_compagnie_repos_h: f64,
+    pub fait_min_pct: f64,
+    pub fait_max_pct: f64,
+    #[serde(rename = "fait")]
+    pub faits: Vec<FaitBourse>,
+    /// D1853 : la durée d'une séance (heures) ; l'effet d'un caractère à chaque séance (en %), la part des séances où il
+    /// joue, le temps où son effet s'oublie ; la courbe de la semaine ; la chance qu'une séance s'ouvre sur une rumeur.
+    pub seance_h: f64,
+    pub caractere_pct: f64,
+    pub caractere_chance: f64,
+    pub caractere_oubli_h: f64,
+    /// Au plus, tout ce qu'un caractère fait à sa compagnie, même s'il joue des jours de suite dans le même sens (en %).
+    pub caractere_max_pct: f64,
+    pub semaine_pct: f64,
+    pub rumeur_chance: f64,
     /// Un ordre de `poids_tx` (au prix de référence) déplace le cours de 100 % pour son auteur ; ce poids perd sa moitié
     /// en `poids_demi_h` heures. Tous les Traders ensemble ressentent `poids_commun` de ce que pèsent les ordres.
     pub poids_tx: f64,

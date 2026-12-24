@@ -8104,7 +8104,7 @@ async fn la_bourse_sonne_et_passe_les_ordres(base: PgPool) {
         .execute(&base)
         .await
         .unwrap();
-    // Un bastion de Teide vient de tomber : Defense Steel en profite, une seule fois.
+    // Un bastion de Teide vient de tomber (D1854 : la Bourse n'y réagit pas toujours, et jamais deux fois).
     for _ in 0..2 {
         sqlx::query("insert into nouvelles (planete, genre, pillard, origine) values ('teide', 'bastion_tombe', '', '')")
             .execute(&base)
@@ -8120,13 +8120,17 @@ async fn la_bourse_sonne_et_passe_les_ordres(base: PgPool) {
         .unwrap();
     // Il ouvre avec une semaine de cotations.
     assert_eq!(cotations, 672);
-    let faits: i64 = sqlx::query_scalar(
-        "select count(*) from nouvelles_bourse where compagnie = 'defense_steel' and sujet = 'bastion'",
-    )
-    .fetch_one(&base)
-    .await
-    .unwrap();
-    assert_eq!(faits, 1);
+    let faits: i64 =
+        sqlx::query_scalar("select count(*) from nouvelles_bourse where sujet = 'bastion'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert!(faits <= 1, "{faits}");
+    let entendu: bool = sqlx::query_scalar("select etat->'faits' ? 'teide:bastion' from marche")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert!(entendu);
     let lue = banc
         .appel(Method::GET, "/api/base", None, Some(&helia))
         .await;
@@ -8180,6 +8184,12 @@ async fn la_bourse_sonne_et_passe_les_ordres(base: PgPool) {
         .await
         .unwrap();
     serveur::marche::avancer(&base).await.unwrap();
+    // D1853 : le marché sait ce que les Traders tiennent (six Sellr à 80 TX, les quatre autres voyagent).
+    let tenus: Value = sqlx::query_scalar("select etat->'tenus' from marche")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(tenus, json!({ "sellr": 480.0 }));
     let texte: String = sqlx::query_scalar("select etat::text from bases where nom like '%Varek'")
         .fetch_one(&base)
         .await

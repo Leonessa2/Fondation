@@ -187,7 +187,23 @@ nouvelle_choc = 0.3
 nouvelle_demi_h = 4.0
 nouvelle_oubli_h = 48.0
 sujets = 2
+# D1852, D1854 (Preda, 24/12 : attaquer les infrastructures de l'État doit nuire à certaines entreprises, « sans que ce soit
+# trop prédictible et trop impactant ») : un fait touche au plus une compagnie, tirée au hasard dans sa liste ([[bourse.fait]]),
+# parfois aucune, d'un effet entre les deux bornes ; le même genre de fait ne compte qu'une fois en fait_repos_h par planète,
+# et une compagnie n'y est touchée qu'une fois en fait_compagnie_repos_h : même sous des attaques sans fin, l'effet reste borné.
 fait_repos_h = 12.0
+fait_compagnie_repos_h = 24.0
+fait_min_pct = 1.5
+fait_max_pct = 4.5
+# D1853 : trois séances par jour (0 h, 8 h, 16 h UTC). À chacune, une compagnie qui a un caractère suit sa règle, avec
+# caractere_chance, d'un effet de caractere_pct à moitié près (fois sa vivacité) ; jamais plus de caractere_max_pct en tout.
+seance_h = 8.0
+caractere_pct = 3.0
+caractere_chance = 0.75
+caractere_oubli_h = 24.0
+caractere_max_pct = 6.0
+semaine_pct = 3.0
+rumeur_chance = 0.25
 # Le poids d'un ordre : poids_tx d'actions (plus tant par niveau de la Bourse) déplacent le cours de 100 % pour leur auteur,
 # et beaucoup moins pour les autres.
 poids_tx = 110000.0
@@ -215,12 +231,15 @@ id = "astrocasse"
 prix = 120.0
 vivacite = 1.2
 dividende_pct = 2.6
+caractere = "suiveuse"
+regarde = "defense_steel"
 
 [[bourse.compagnie]]
 id = "sellr"
 prix = 80.0
 vivacite = 0.7
 dividende_pct = 3.6
+caractere = "tendance"
 
 [[bourse.compagnie]]
 id = "agency"
@@ -233,24 +252,29 @@ id = "coyotech"
 prix = 45.0
 vivacite = 1.3
 dividende_pct = 2.4
+caractere = "rivale"
+regarde = "latter_electronics"
 
 [[bourse.compagnie]]
 id = "defense_steel"
 prix = 150.0
 vivacite = 1.0
 dividende_pct = 3.0
+caractere = "contraire"
 
 [[bourse.compagnie]]
 id = "latter_electronics"
 prix = 95.0
 vivacite = 1.3
 dividende_pct = 2.4
+caractere = "mesure"
 
 [[bourse.compagnie]]
 id = "total"
 prix = 70.0
 vivacite = 0.7
 dividende_pct = 3.6
+caractere = "semaine"
 
 [[bourse.compagnie]]
 id = "coop_miniere"
@@ -269,3 +293,84 @@ id = "cashcaillou"
 prix = 25.0
 vivacite = 0.8
 dividende_pct = 3.4
+caractere = "desordre"
+
+# D1854 : ce qu'un fait de la planète peut faire à la Bourse. La somme des chances reste sous 1 : le reste, rien ne bouge.
+[[bourse.fait]]
+famille = "mine"
+suites = [
+  { compagnie = "coop_miniere", hausse = false, chance = 0.35 },
+  { compagnie = "astrocasse", hausse = false, chance = 0.1 },
+  { compagnie = "cashcaillou", hausse = true, chance = 0.15 },
+  { compagnie = "orebay", hausse = true, chance = 0.1 },
+]
+
+[[bourse.fait]]
+famille = "raffinerie"
+suites = [
+  { compagnie = "total", hausse = false, chance = 0.3 },
+  { compagnie = "total", hausse = true, chance = 0.15 },
+  { compagnie = "coyotech", hausse = false, chance = 0.2 },
+]
+
+[[bourse.fait]]
+famille = "usine_munitions"
+suites = [
+  { compagnie = "defense_steel", hausse = false, chance = 0.35 },
+  { compagnie = "latter_electronics", hausse = true, chance = 0.15 },
+  { compagnie = "agency", hausse = true, chance = 0.15 },
+]
+
+[[bourse.fait]]
+famille = "arsenal"
+suites = [
+  { compagnie = "defense_steel", hausse = true, chance = 0.35 },
+  { compagnie = "coyotech", hausse = true, chance = 0.15 },
+  { compagnie = "astrocasse", hausse = false, chance = 0.15 },
+]
+
+[[bourse.fait]]
+famille = "habitation"
+suites = [
+  { compagnie = "agency", hausse = true, chance = 0.35 },
+  { compagnie = "sellr", hausse = false, chance = 0.2 },
+  { compagnie = "latter_electronics", hausse = true, chance = 0.1 },
+]
+
+[[bourse.fait]]
+famille = "barrage"
+suites = [
+  { compagnie = "latter_electronics", hausse = false, chance = 0.3 },
+  { compagnie = "agency", hausse = true, chance = 0.2 },
+  { compagnie = "total", hausse = true, chance = 0.15 },
+]
+
+[[bourse.fait]]
+famille = "attaque"
+suites = [
+  { compagnie = "defense_steel", hausse = true, chance = 0.3 },
+  { compagnie = "agency", hausse = true, chance = 0.15 },
+  { compagnie = "sellr", hausse = false, chance = 0.15 },
+]
+
+[[bourse.fait]]
+famille = "defense"
+suites = [
+  { compagnie = "agency", hausse = true, chance = 0.3 },
+  { compagnie = "defense_steel", hausse = true, chance = 0.2 },
+]
+
+[[bourse.fait]]
+famille = "bastion"
+suites = [
+  { compagnie = "defense_steel", hausse = true, chance = 0.35 },
+  { compagnie = "sellr", hausse = false, chance = 0.2 },
+  { compagnie = "orebay", hausse = false, chance = 0.1 },
+]
+
+[[bourse.fait]]
+famille = "raid"
+suites = [
+  { compagnie = "orebay", hausse = true, chance = 0.3 },
+  { compagnie = "cashcaillou", hausse = true, chance = 0.2 },
+]

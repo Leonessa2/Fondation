@@ -9,6 +9,6 @@ export type NouvelleBourse = {
  */
 le: number, planete: string, compagnie: string, hausse: boolean, forte: boolean, 
 /**
- * Une affaire de la compagnie (« 0 », « 1 »…) ou un fait de la planète (« mine », « bastion »…).
+ * Une affaire de la compagnie (« 0 », « 1 »…), un fait de la planète (« mine », « bastion »…) ou une [`RUMEUR`].
  */
 sujet: string, };

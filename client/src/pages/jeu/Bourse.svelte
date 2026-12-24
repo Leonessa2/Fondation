@@ -113,9 +113,10 @@
   const passages = $derived(vue.etat.passages_bourse ?? []);
   const attente = $derived(vue.etat.ordres_bourse ?? []);
 
-  // Les nouvelles : une affaire de la compagnie (un numéro), ou un fait de la planète.
+  // Les nouvelles : une affaire de la compagnie (un numéro), un fait de la planète (D1854), ou une rumeur (D1853).
   function texteNouvelle(n: NouvelleBourse): string {
-    const fait = (t.faits as Record<string, string>)[n.sujet];
+    if (n.sujet === 'rumeur') return (t.rumeurs as Record<string, string>)[n.compagnie] ?? '';
+    const fait = (t.faits as Record<string, Record<string, string>>)[n.sujet]?.[`${n.compagnie}_${n.hausse ? 'hausse' : 'baisse'}`];
     const affaires = (t.nouvelles as Record<string, { hausse: string[]; baisse: string[] }>)[n.compagnie];
     return fait ?? affaires?.[n.hausse ? 'hausse' : 'baisse'][Number(n.sujet)] ?? '';
   }
@@ -276,8 +277,13 @@
           {#each vue.etat.marche.nouvelles as n, i (i)}
             <li>
               <button onclick={() => ouvrir(n.compagnie, n.planete)}>
-                <b class:hausse={n.hausse} class:baisse={!n.hausse}>{(n.hausse ? '▲' : '▼').repeat(n.forte ? 2 : 1)}</b>
-                <span><strong>{nomCompagnie(n.compagnie)} · {nomPlanete(n.planete)}</strong> {texteNouvelle(n)}</span>
+                {#if n.sujet === 'rumeur'}
+                  <b>?</b>
+                  <span><strong>{t.rumeur}</strong> {texteNouvelle(n)}</span>
+                {:else}
+                  <b class:hausse={n.hausse} class:baisse={!n.hausse}>{(n.hausse ? '▲' : '▼').repeat(n.forte ? 2 : 1)}</b>
+                  <span><strong>{nomCompagnie(n.compagnie)} · {nomPlanete(n.planete)}</strong> {texteNouvelle(n)}</span>
+                {/if}
                 <small>{age(n.le)}</small>
               </button>
             </li>

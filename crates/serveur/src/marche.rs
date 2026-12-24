@@ -119,11 +119,9 @@ async fn noter(c: &mut PgConnection, n: &NouvelleBourse) -> Resultat<()> {
     Ok(())
 }
 
-/// D1852 : ce que les colons viennent de faire (sabotages, missiles, raids, bastions tombés, que PNN annonce) touche les
-/// compagnies ; un même fait sur une planète ne compte qu'une fois toutes les `fait_repos_h` heures.
+/// D1852, D1854 : ce que les colons viennent de faire (sabotages, missiles, raids, bastions tombés, que PNN annonce) touche
+/// parfois une compagnie.
 async fn faits(c: &mut PgConnection, marche: &mut Marche, maintenant: i64) -> Resultat<()> {
-    let d = donnees();
-    let r = &d.ligues.bourse;
     let recents: Vec<(String, String, Option<String>)> = sqlx::query_as(
         "select planete, genre, cible from nouvelles \
          where paru_le <= now() and paru_le > now() - make_interval(hours => $1) order by paru_le",
@@ -132,37 +130,30 @@ async fn faits(c: &mut PgConnection, marche: &mut Marche, maintenant: i64) -> Re
     .fetch_all(&mut *c)
     .await?;
     for (planete, genre, cible) in recents {
-        let Some((compagnie, hausse, sujet)) = moteur::cotations::fait(&genre, cible.as_deref())
-        else {
-            continue;
-        };
-        if !PLANETES_OUVERTES.contains(&planete.as_str()) {
-            continue;
+        let fait = (planete.as_str(), genre.as_str(), cible.as_deref());
+        if let Some(n) = marche.reagir(donnees(), fait, maintenant, &mut hasard) {
+            noter(c, &n).await?;
         }
-        let deja: bool = sqlx::query_scalar(
-            "select exists (select 1 from nouvelles_bourse \
-             where planete = $1 and compagnie = $2 and sujet !~ '^[0-9]+$' and le > $3)",
-        )
-        .bind(&planete)
-        .bind(compagnie)
-        .bind(maintenant - (r.fait_repos_h * HEURE_S as f64) as i64)
-        .fetch_one(&mut *c)
-        .await?;
-        if deja {
-            continue;
-        }
-        let nouvelle = NouvelleBourse {
-            le: marche.cloche * r.cloche_s,
-            planete,
-            compagnie: compagnie.to_string(),
-            hausse,
-            forte: false,
-            sujet: sujet.to_string(),
-        };
-        marche.annoncer(d, &nouvelle);
-        noter(c, &nouvelle).await?;
     }
     Ok(())
+}
+
+/// D1853 : ce que tous les Traders tiennent de chaque compagnie, au prix de référence.
+async fn tenus(c: &mut PgConnection) -> Resultat<BTreeMap<String, f64>> {
+    let nombres: Vec<(String, f64)> = sqlx::query_as(
+        "select split_part(k, ':', 2), sum((v->>'nombre')::float8) \
+         from bases, jsonb_each(etat->'portefeuille') as p(k, v) where etat->>'ligue' = 'trader' group by 1",
+    )
+    .fetch_all(&mut *c)
+    .await?;
+    let compagnies = &donnees().ligues.bourse.compagnies;
+    Ok(nombres
+        .into_iter()
+        .filter_map(|(id, n)| {
+            let prix = compagnies.iter().find(|c| c.id == id)?.prix;
+            Some((id, n * prix))
+        })
+        .collect())
 }
 
 /// Sonne les cloches en retard ; rend vrai s'il y en avait. Deux serveurs en même temps n'en sonnent qu'une.
@@ -194,6 +185,7 @@ async fn sonner(base: &PgPool, maintenant: i64) -> Resultat<bool> {
     )
     .fetch_one(&mut *transaction)
     .await? as u32;
+    marche.tenus = tenus(&mut transaction).await?;
     let retard = marche.retard(cloche);
     for _ in 0..retard {
         if let Some(n) = marche.sonner(d, &mut hasard) {
