@@ -1,7 +1,7 @@
 // D1750 (vue Surface vivante) : le décor de la carte, animé d'une seule passe sur tout l'écran.
 // Le terrain (les tuiles validées) est d'abord posé dans une image cachée ; ce programme la relit en la faisant onduler là
-// où il y a de l'eau, de la forêt ou du mucus (carte des matières), et y passe la lumière : houle, éclats, écume, rafales,
-// ombres des nuages. À vent nul, l'image est celle des tuiles, au point près.
+// où il y a de l'eau ou du mucus (carte des matières), et y passe la lumière : houle, éclats, écume, ombres des nuages. La
+// végétation ne bouge pas (D1758). Animations coupées, l'image est celle des tuiles, au point près.
 
 import { OMBRE_GLSL } from './eclipse-gl';
 
@@ -86,7 +86,6 @@ void main() {
   vec4 v = vec4(0.5);
   vec2 n = vec2(0.0);
   float eau = smoothstep(0.50, 0.95, ma.r) * uForce;
-  float foret = ma.g * (1.0 - eau) * uForce;
   float mucus = ma.b * uForce;
   float rive = ma.a * 60.0;
   float large = 0.0, calme = 1.0;
@@ -98,18 +97,6 @@ void main() {
     v = mix(houle(a1, t, uNiveau.x), houle(a2, t, uNiveau.y), uOctave);
     n = (v.xy - 0.5) * 2.0 * calme;
     if (uMer == 0) dep += n * eau * min(1.1, 2.6 * px);
-  }
-  // Le vent dans les arbres : de grandes rafales traversent la planète, les cimes suivent.
-  float rafale = 0.0, feuilles = 0.0;
-  float vert = foret;
-  if (uForce > 0.0) {
-    float g1 = bruit(m / 600.0 - VENT * t * 0.024, 600.0).r;
-    float g2 = bruit(m / vec2(300.0, 250.0) - VENT * t * 0.060 + 0.4, 250.0).r;
-    rafale = smoothstep(0.44, 0.72, g1 * 0.55 + g2 * 0.45);
-  }
-  if (foret > 0.01) {
-    feuilles = mix(textureLod(uVagues, a1 * 2.0 - VENT * t * 0.075, uNiveau.x + 1.0).b, textureLod(uVagues, a2 * 2.0 - VENT * t * 0.075, uNiveau.y + 1.0).b, uOctave) - 0.5;
-    dep += VENT * (feuilles * (0.5 + 1.6 * rafale)) * foret * min(1.0, 2.4 * px);
   }
   float battement = 0.0;
   if (mucus > 0.01) {
@@ -173,14 +160,6 @@ void main() {
       c *= 1.0 + pente * 0.10 * eau;
     }
   }
-  if (vert > 0.01) {
-    c *= 1.0 + vert * ((rafale - 0.30) * 0.30 + feuilles * (0.35 + 1.1 * rafale) * 0.55);
-  }
-  if (uForce > 0.0 && eau < 1.0) {
-    // L'herbe suit aussi, plus discrètement.
-    float herbe = smoothstep(0.03, 0.14, c.g - max(c.r, c.b)) * (1.0 - vert) * (1.0 - eau) * (1.0 - mucus);
-    c *= 1.0 + herbe * (rafale - 0.35) * 0.16 * uForce;
-  }
   if (mucus > 0.01) c *= 1.0 + mucus * battement * 0.09;
 
   // D1756, les marais : on n'y passe pas, et cela se voit. Une prairie noyée : des chenaux qui serpentent, du sable
@@ -211,17 +190,15 @@ void main() {
           vec2 rid = (mix(textureLod(uVagues, a1 * 2.0 + t * vec2(0.010, 0.006), uNiveau.x + 1.6).xy, textureLod(uVagues, a2 * 2.0 + t * vec2(0.010, 0.006), uNiveau.y + 1.6).xy, uOctave) - 0.5) * 2.0;
           vec3 onde = mix(mix(c, min(uFlaque * 1.60, vec3(0.80)), 0.60), uFlaque * 1.10, profond) * (1.0 + 0.11 * dot(rid, L)) + vec3(0.05, 0.07, 0.07) * smoothstep(0.45, 0.65, bord);
           c = mix(c, onde, mouille);
-          // Les touffes : boursouflées, éclairées du nord-ouest, serrées loin de l'eau, clairsemées sur ses bords.
-          vec2 pen = VENT * rafale * sin(t * 1.4 + nB * 40.0) * 0.30;
-          vec2 q = m + pen;
+          // Les touffes, immobiles comme toute la végétation (D1758) : boursouflées, éclairées du nord-ouest, serrées loin de l'eau, clairsemées sur ses bords.
           float dense = clamp((canal - 0.9) * 0.55, 0.0, 0.36) - (1.0 - mar) * 0.55;
-          float p0 = herbier(q), p1 = herbier(q + L * 0.9), p2 = herbier(q + L * 1.5);
+          float p0 = herbier(m), p1 = herbier(m + L * 0.9), p2 = herbier(m + L * 1.5);
           float touffe = smoothstep(0.50, 0.57, p0 * 0.62 + dense + 0.10);
           float voisine = smoothstep(0.50, 0.57, p2 * 0.62 + dense + 0.10);
           c *= 1.0 - voisine * (1.0 - touffe) * 0.34;
           float relief = clamp(0.52 + (p0 - p1) * 4.2, 0.0, 1.0);
           float varie = textureLod(uBruit, m / 60.0 + 0.6, detail(60.0) + 0.5).r;
-          vec3 herbe = mix(uVase * 0.62, mix(uHerbe, uHerbe * vec3(1.12, 1.08, 0.86), smoothstep(0.40, 0.62, varie)), relief) * (0.88 + 0.34 * relief) * (1.0 + rafale * 0.10);
+          vec3 herbe = mix(uVase * 0.62, mix(uHerbe, uHerbe * vec3(1.12, 1.08, 0.86), smoothstep(0.40, 0.62, varie)), relief) * (0.88 + 0.34 * relief);
           c = mix(c, herbe, touffe);
         }
       }

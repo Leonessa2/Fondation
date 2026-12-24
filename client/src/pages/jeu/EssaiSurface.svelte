@@ -87,10 +87,26 @@
   let ombre = $state<number | null>(null);
   let joue = $state(false);
 
+  /** La visite : un effet après l'autre, six secondes chacun ; ouverte d'elle-même avec `?essai=visite`. */
+  let visite = $state(new URLSearchParams(location.search).get('essai') === 'visite');
+  $effect(() => {
+    if (!visite) return;
+    let i = 0;
+    const suivant = () => effet(i++ % EFFETS.length);
+    const debut = setTimeout(suivant, 1500);
+    const minuteur = setInterval(suivant, 6000);
+    return () => {
+      clearTimeout(debut);
+      clearInterval(minuteur);
+    };
+  });
+
   function effet(i: number): void {
     choisi = i;
     montre = true;
     const [sorte, p] = EFFETS[i];
+    // Les effets se jugent de jour, même si une éclipse est en cours dans le jeu.
+    if (ombre === null) regler(-1);
     ici = p;
     afficher(sorte, p);
     viser(p, zoom);
@@ -178,7 +194,7 @@
     const minuteur = setInterval(() => {
       const a = (performance.now() - depart) / 12_000 - 1;
       if (a >= 1) joue = false;
-      regler(a >= 1 ? null : a);
+      regler(a >= 1 ? 1 : a);
     }, 60);
     return () => clearInterval(minuteur);
   });
@@ -197,11 +213,12 @@
     </nav>
     {#if onglet === 'effets'}
       <div class="grille">
-        {#each EFFETS as [sorte], i (sorte)}<button class:actif={choisi === i} onclick={() => effet(i)}>{nomEffet(sorte)}</button>{/each}
+        {#each EFFETS as [sorte], i (sorte)}<button class:actif={choisi === i} onclick={() => { visite = false; effet(i); }}>{nomEffet(sorte)}</button>{/each}
       </div>
       <div class="ligne">
+        <button class:actif={visite} onclick={() => (visite = !visite)}>{visite ? 'Arrêter la visite' : 'Tout voir, un par un'}</button>
         <button disabled={choisi === null} onclick={basculer}>{montre ? 'Sans l’effet' : 'Avec l’effet'}</button>
-        <button onclick={tous}>Tous à la fois</button>
+        <button onclick={() => { visite = false; tous(); }}>Tous à la fois</button>
       </div>
     {:else if onglet === 'hordes'}
       <div class="ligne">
@@ -217,7 +234,8 @@
       <div class="ligne">
         <button class:actif={joue} onclick={() => { if (!joue && ombre !== null && ombre > 0.98) regler(-1); joue = !joue; }}>{joue ? 'Pause' : 'Jouer l’éclipse'}</button>
         <button class:actif={ombre === 0} onclick={() => { joue = false; regler(0); }}>Totale</button>
-        <button onclick={() => { joue = false; regler(null); }}>Plein jour</button>
+        <button class:actif={ombre === -1} onclick={() => { joue = false; regler(-1); }}>Plein jour</button>
+        <button class:actif={ombre === null} onclick={() => { joue = false; regler(null); }}>En ce moment</button>
       </div>
       <input type="range" min="-1" max="1" step="0.01" value={ombre ?? -1} oninput={(e) => { joue = false; regler(Number(e.currentTarget.value)); }} aria-label="Avancement de l’éclipse" />
     {/if}

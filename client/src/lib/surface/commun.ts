@@ -1,5 +1,5 @@
 // D1750 (vue Surface vivante) : ce que partagent les programmes de la carte graphique de la vue Surface.
-// Deux textures de bruit, fabriquées une fois par la carte graphique (rien à télécharger), servent à tout : l'eau, la forêt,
+// Deux textures de bruit, fabriquées une fois par la carte graphique (rien à télécharger), servent à tout : l'eau,
 // les nuages et les dangers. Elles se répètent sans couture, et leurs versions réduites évitent tout scintillement de loin.
 
 export const COTE_BRUIT = 512;

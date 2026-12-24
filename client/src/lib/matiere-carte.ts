@@ -1,4 +1,4 @@
-// D1750 (vue Surface vivante) : où sont l'eau, la forêt et le mucus d'une planète (matiere.worker.ts), et de quoi est faite sa
+// D1750 (vue Surface vivante) : où sont l'eau et le mucus d'une planète (matiere.worker.ts), et de quoi est faite sa
 // mer. Le moteur du terrain (terrain-gl.ts) s'en sert pour animer chaque matière à sa façon.
 
 import { adresseFond, etatEau } from './tuiles';
@@ -79,7 +79,7 @@ function lancer(): Worker | null {
 export function chargerMatiere(planete: string, saison: Saison, maree: Maree, fine: boolean): Promise<Matiere | null> {
   const [largeur, hauteur] = fine ? [2400, 1500] : [1600, 1000];
   const etat = etatEau(saison, maree);
-  const adresses = [adresseFond(planete, 'eau', etat), adresseFond(planete, 'foret', saison), adresseFond(planete, 'mucus', saison)].map((a) =>
+  const adresses = [adresseFond(planete, 'eau', etat), adresseFond(planete, 'mucus', saison)].map((a) =>
     a === null ? null : new URL(a, location.href).href,
   );
   const w = adresses.some((a) => a !== null) ? lancer() : null;
@@ -88,6 +88,6 @@ export function chargerMatiere(planete: string, saison: Saison, maree: Maree, fi
   const id = numero;
   return new Promise((rendre) => {
     attentes.set(id, (donnees) => rendre(donnees === null ? null : { cle: `${planete}/${etat}/${largeur}`, donnees, largeur, hauteur }));
-    w.postMessage({ id, eau: adresses[0], foret: adresses[1], mucus: adresses[2], largeur, hauteur, uParPoint: 4800 / largeur, riveU: RIVE_U });
+    w.postMessage({ id, eau: adresses[0], mucus: adresses[1], largeur, hauteur, uParPoint: 4800 / largeur, riveU: RIVE_U });
   });
 }

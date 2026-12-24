@@ -39,7 +39,7 @@ côte à côte, et mesure du coût (fil du jeu, images par seconde) carte immobi
 | Sujet | Avant | Après | Pourquoi, et ce qui manque encore |
 |---|---|---|---|
 | Décor à l'arrêt | 7,5 | 8 | Les images des cartes n'ont pas changé ; nuages et ombres leur donnent de la profondeur. De loin, le mucus reste une tache rose plate. |
-| Décor vivant | 2 | 8 | Houle, écume, reflets, rafales dans les arbres, mucus qui respire ; sable mouvant, lave et boue ont chacun leur mouvement. Il manque l'heure qu'il est : ni jour, ni nuit. |
+| Décor vivant | 2 | 8 | Houle, écume, reflets, mucus qui respire ; sable mouvant, lave et boue ont chacun leur mouvement. Il manque l'heure qu'il est : ni jour, ni nuit. |
 | Effets (dangers) | 4 | 8 | Les 19 effets sont refaits et posés sur le terrain : ils l'éclairent, le brûlent, lui font de l'ombre, s'arrêtent au rivage. L'inondation reste un peu grenue. |
 | Symboles | 6 | 7 | Un halo les détache du relief et la grille s'efface en K. Mais en K les petits se valent encore tous. |
 | Ergonomie, maniabilité | 5 | 8 | Zoom qui glisse, élan, clavier, double-clic. Pas essayée au doigt sur un vrai téléphone. |
@@ -52,7 +52,7 @@ côte à côte, et mesure du coût (fil du jeu, images par seconde) carte immobi
 - Carte graphique : 0,14 à 0,24 ms par image, dangers compris.
 - Gestes : molette, glissé, élan, clavier et voyage ont une médiane de 7 ms (95 % sous 11,3 ms). L'endroit sous le curseur ne bouge pas pendant le zoom.
 - Mémoire du processus graphique, même parcours : 2 728 → 2 010 Mo.
-- Serveur : aucun code, aucun calcul et aucun fichier de plus. Les cartes d'eau et de forêt sont tirées des images déjà téléchargées.
+- Serveur : aucun code, aucun calcul et aucun fichier de plus. Les cartes d’eau et de mucus sont tirées des images déjà téléchargées.
 - Animations réduites (réglage du système) : image fixe, vérifié (écart nul en 1,5 s, contre 2,03 en temps normal).
 
 ### Reste ouvert

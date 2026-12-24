@@ -1,13 +1,12 @@
 // D1750 (vue Surface vivante) : la carte des matières d'une planète, calculée hors du fil du jeu à partir des fonds des
 // calques que la carte charge déjà (`/fond/`) : rien de plus à calculer ni à garder pour le serveur. Quatre valeurs par point :
-//   rouge : liquide (eau, sable mouvant ou lave ; la glace n'en est pas) ; vert : forêt ; bleu : mucus ;
+//   rouge : liquide (eau, sable mouvant ou lave ; la glace n'en est pas) ; vert : libre (la forêt ne bouge pas, D1758) ; bleu : mucus ;
 //   alpha : la distance au rivage, dans le liquide (255 = `RIVE_U` unités et plus).
 // La planète boucle : la distance passe d'un bord à l'autre.
 
 interface Demande {
   id: number;
   eau: string | null;
-  foret: string | null;
   mucus: string | null;
   largeur: number;
   hauteur: number;
@@ -83,8 +82,8 @@ self.onmessage = async (e: MessageEvent<Demande>) => {
   try {
     const sortie = new Uint8Array(w * h * 4);
     const liquide = new Uint8Array(w * h);
-    // Les trois calques se téléchargent et se décodent ensemble, déjà réduits.
-    const images = [e.data.eau, e.data.foret, e.data.mucus].map((a) => ouvrir(a, w, h));
+    // Les deux calques se téléchargent et se décodent ensemble, déjà réduits.
+    const images = [e.data.eau, e.data.mucus].map((a) => ouvrir(a, w, h));
     const eau = pixels(await images[0], w, h);
     if (eau !== null) {
       for (let i = 0, j = 0; i < liquide.length; i++, j += 4) if (eau[j + 3] > 0) liquide[i] = eau[j + 3] * fonte(eau[j], eau[j + 1], eau[j + 2]);
@@ -95,10 +94,8 @@ self.onmessage = async (e: MessageEvent<Demande>) => {
       sortie[j] = liquide[i];
       sortie[j + 3] = Math.min(255, d[i] * k);
     }
-    for (const calque of [1, 2]) {
-      const p = pixels(await images[calque], w, h);
-      if (p !== null) for (let j = calque, a = 3; a < p.length; j += 4, a += 4) sortie[j] = p[a];
-    }
+    const mucus = pixels(await images[1], w, h);
+    if (mucus !== null) for (let j = 2, a = 3; a < mucus.length; j += 4, a += 4) sortie[j] = mucus[a];
     (self as unknown as Worker).postMessage({ id, donnees: sortie }, [sortie.buffer]);
   } catch (erreur) {
     (self as unknown as Worker).postMessage({ id, erreur: String(erreur) });

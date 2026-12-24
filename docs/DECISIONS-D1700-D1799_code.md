@@ -830,10 +830,10 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - **État** : en local, branche `surface`, avec D1750 à D1753.
 
 **D1755 · 24/12/2026 · Vue Surface : pas de nuit ordinaire, une éclipse qui annonce le saut court** — Preda : « la nuit garde la pour les jours ou la planete es aligner avec une autre, sa cachera l'astre et sa sera un signal de jump hyperespace court ». Remplace l'essai du jour et de la nuit.
-- L'ombre suit la fenêtre de saut court de D1563 : elle entre à l'ouverture, couvre toute la planète au moment du saut le plus court, ressort à la fermeture. Contrôlé : 8 000 instants comparés dans le jeu, aucun désaccord avec la durée des sauts.
+- L'ombre suit la fenêtre de saut court de D1563 : elle entre à l'ouverture en une dizaine de minutes, couvre la planète pendant tout l'alignement, ressort à la fermeture (accord de Preda le 24/12 : « elle doit duréer le temps de l'alignement »). Contrôlé : 8 000 instants comparés dans le jeu, aucun désaccord avec la durée des sauts.
 - La barre de la carte l'écrit (« Éclipse · saut court vers Aliare 1 h 12 ») ; un clic mène à la vue Espace. Pas d'éclipse pendant la prise en main, ni sur les planètes sans orbite de saut.
 - Fréquence : sur Teide, deux par jour environ, de 3 à 4 h (28 % du temps) ; Aliare 45 %, Celean 40 %. Rien que du dessin. Le repli 2D garde seulement le texte.
-- **État** : en local, branche `surface-nuit` ; aspect à juger par Preda.
+- **État** : en local, branche `surface-nuit` ; acceptée par Preda le 24/12.
 
 **D1756 · 24/12/2026 · PROPOSITION, à valider par Preda : marais visibles, seconde version** — les marais (code 8 des grilles, D166) bloquent les flottes au sol, mais les images des cartes ne les montrent pas. Première version refusée (« le marais roseaux je trouve sa degeulasse »). Nouvelle version : chenaux qui serpentent, touffes en relief, sable mouillé, aux couleurs de chaque planète ; sable mouvant sur Aliare.
 - **Reste à faire si c'est oui** : donner leur emplacement à la carte. Le moteur ne retient que « bloqué », sans distinguer un marais d'une montagne ; l'essai lit les grilles d'origine. Un petit fichier par planète suffit.
@@ -842,3 +842,7 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - Une case dans les réglages du joueur (smartphone sur PC, menu du compte au téléphone), propre à l'appareil. Coupée : une image fixe, plus aucun calcul d'animation à l'arrêt ; l'éclipse avance d'une image par minute.
 - 30 images animées par seconde au lieu de 60 quand la carte est arrêtée ; en mouvement, rien ne change. La carte ralentit aussi d'elle-même si le processeur ne suit pas (avant : la carte graphique seulement).
 - **Mesures** (1920 × 1080). Processeur ralenti 6 fois : 69 → 35 % d'un cœur avec animations, 14 % sans. Carte graphique (RTX 2080 Super) : 0,15 ms par image, 0,18 avec les marais, 0,21 avec l'éclipse en plus. Sans carte graphique : la page reste fluide, la carte descend d'elle-même à 18 images par seconde. Pas essayé sur un vrai petit PC ni un vrai téléphone.
+
+**D1758 · 24/12/2026 · Vue Surface : l'eau bouge, la forêt non** — Preda : « ok pour l'animation de l'eau, mais pas la foret. ok pour l'eclipse, elle doit duréer le temps de l'alignement avec l'autre planete ».
+- Plus aucun mouvement dans la végétation : arbres, herbe, touffes des marais. Contrôlé : aucun écart entre des images espacées sur la forêt. Le calque de la forêt n'est plus lu pour l'animation.
+- Les effets (dangers) attendent encore l'avis de Preda : dix-neuf films numérotés dans `maquettes/surface-effets`.

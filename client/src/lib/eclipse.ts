@@ -1,6 +1,6 @@
 // D1755 (Preda, 24/12) : pas de nuit ordinaire sur la vue Surface. La nuit ne tombe que lorsque la planète s'aligne avec une
 // autre, qui cache l'astre : une éclipse, et le signal d'un saut hyperespace court (fenêtre de D1563). L'ombre entre quand la
-// fenêtre s'ouvre, couvre toute la planète au moment du saut le plus court, et ressort quand elle se ferme.
+// fenêtre s'ouvre, couvre la planète pendant tout l'alignement, et ressort quand elle se ferme.
 // Rien que du dessin : aucune règle n'en dépend, et le serveur n'en sait rien.
 import type { ReglesSaut } from '../types/ReglesSaut';
 import { fenetreEntre } from './flottes';
@@ -26,9 +26,10 @@ export function eclipses(planete: string, instant: number, saut: ReglesSaut): Ec
     .sort((a, b) => Math.abs(a.avance) - Math.abs(b.avance));
 }
 
-/** La part de la planète dans l'ombre (0 à 1) : totale pendant le quart de la fenêtre où le saut est le plus court. */
+/** La part de la planète dans l'ombre (0 à 1). Preda, 24/12 : « elle doit durer le temps de l'alignement » : totale pendant toute la
+ *  fenêtre ; l'ombre ne met qu'une dizaine de minutes à entrer et à ressortir. */
 export function ombre(avance: number): number {
-  const x = Math.min(1, Math.max(0, (1 - Math.abs(avance)) / 0.75));
+  const x = Math.min(1, Math.max(0, (1 - Math.abs(avance)) / 0.09));
   return x * x * (3 - 2 * x);
 }
 
