@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1741.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1742.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -671,3 +671,18 @@ Réponse de Preda, le 24/12 : « tout es bon pour l'essaim, grand batiments et r
 - **Mesures** : 24 scènes sans erreur d'affichage ; 14 scènes avec un ouvrage, aucun tir à travers un mur ni le bouclier ; décor gardé en mémoire : 1,47 % de pixels différents au pire. Une image, en qualité haute : 16 à 20 ms à la mine contre 12 à 14 (elle montre maintenant les engins au premier plan), 15 ms à la mêlée d'unités contre 15 à 20. Mesuré sur un PC occupé par ailleurs. La recherche du cadre prend 15 à 35 ms, une seule fois par coupe.
 - **Regardé** : 18 scènes plan par plan, puis en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse.
 - **État** : enregistrée sur la branche `rendu-3d`, pas envoyée sur le site de test ; à valider par Preda.
+
+## D1741 — Replay 3D : le mucus de l'Essaim refait, plus vivant (24/12)
+
+**Demande de Preda** : « y a que le mucus qu'on pourrai peut etre encore ameliorer ». Cela ne concerne que le mucus du replay (`cinema.html#couvee` et `#deferlante`) ; celui de la carte (colonie v17) n'a pas été touché. La forme de la Couvée et celle des créatures n'ont pas changé.
+
+- **Les racines** : elles se divisent, plongent sous la peau, ressortent et s'amincissent, de toutes les épaisseurs. Les grosses sont faites de brins tordus. Avant, elles étaient lisses et toutes pareilles.
+- **La peau** : presque noire au creux, sang sombre sur les brins, lisse par endroits et fripée ailleurs. Un pouls lumineux part du cœur et suit les racines.
+- **Le bord** : ici une lèvre qui surplombe la terre, là une pellicule trouée qui laisse voir le sol. Il n'est plus rose uni.
+- **À contre-jour** : plus de mouchetis ni de grandes taches blanches.
+- **Ce qui pousse** : cinq espèces au lieu d'une (crosses, bouches, épines, voiles, cloques), en plus des œufs. Elles vivent en colonies d'une seule espèce, avec de la peau nue entre elles. Les grandes pousses restent basses devant la Couvée, pour ne pas cacher la bataille.
+- **La colonie infestée** : le mucus perce à plusieurs endroits, s'écoule par la porte, et des filets grimpent sur les murs avant la peau. Le métal reste visible par plaques.
+- **Mesures** : 24 scènes sans erreur d'affichage ; 14 scènes avec un ouvrage, 11 782 tirs, aucun à travers un mur ni le bouclier. Une image de la Couvée : 12,5 ms contre 14,4 en qualité haute, 8,4 contre 9,5 en qualité basse (même vitesse, aux écarts de mesure près). Même poids à recevoir (7,4 Mo), 1,6 Mo de mémoire vidéo en plus. La Couvée se prépare en 0,44 s contre 0,31.
+- **Regardé** en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse. Pas d'essai sur un vrai téléphone.
+- **Fichiers** : `cinema-mucus.js` (le relief), `cinema-programmes.js` (la peau), `cinema-nature.js` (les pousses), `cinema.js` (leur placement).
+- **État** : enregistrée sur la branche `rendu-3d`, pas envoyée sur le site de test ; aspect à valider par Preda.
