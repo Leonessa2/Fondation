@@ -444,3 +444,26 @@ Demande de Preda : « montre moi l'animation du debut, puis autocritique toi (pe
 - **Où** : `client/public/excavation/envol.js` (le relief), `envol-vues.js` et `images/envol-*` (faits par outil, 555 Ko en tout), les plans dans `cale.js`, le frein dans `mine.js`.
 - **Mesuré** sur le banc en 1366 × 768 : le survol coûte 2 à 4 ms par image (6 à 13 avant) ; les autres plans 8 à 13 ms en haute, 7 à 12 en moyenne, 5 à 9 en basse, à peu près comme avant. Dans le vrai jeu : 16,7 ms par image (60 par seconde), 95 % sous 17,3 ms.
 - **Vérifié dans le vrai jeu** en 1366 × 768, 1024 × 768 et 390 × 844, sans erreur ; scène passée d'un clic à onze moments, retour compris. Règles, équilibrage et aspect de la roche inchangés.
+
+## D1658 (24/12/2026) : l'entrée en un seul plan, sans coupe
+
+Demande de Preda : « fait une auto critique de ton animation puis ameliroe la car elle a des souci et elle n'es pas encore digne d'un jeu triple A »
+
+**Autocritique de D1657** : montée comme une bande-annonce (cinq coupes, on fonce, on s'arrête, on repart) ; un vol qui finit contre un mur, un puits qu'on ne comprend pas ; une révélation grise ; 0,8 s où rien ne se passe ; un mécha raide comme une figurine ; une image noire et illisible sous le sas ; une chute sans poids, avec de la poussière blanche venue de nulle part ; un zoom brusque quand on rend la main.
+
+**Ce qui a changé** :
+
+1. *Un seul plan, 6,8 s au lieu de 7,5.* L'œil passe l'enceinte, plonge dans le puits, longe la benne, croise un ROBX au travail, entre dans la cale, s'approche du casque, recule devant le mécha, descend sous le sas, le regarde tomber et devient la vue du jeu. Aucune coupe, aucun arrêt.
+2. *Le puits se lit de loin.* Le chevalet enjambe un vrai puits ouvert, à margelle rayée ; le chemin de ronde a ses plaques. Neuf photos en relief au lieu de six.
+3. *Le mécha a un poids.* Le chariot le soulève puis l'emporte : il pend aux deux pinces, ses jambes ballent. Une pince cède, il s'affaisse, l'autre lâche. Il tombe à la vitesse de la pesanteur, plie les genoux, et ses tuyères l'arrêtent.
+4. *La lumière monte sans marche.* Chaque source passe le relais à la suivante ; un liseré détache la foreuse et le casque dès l'arrivée dans la cale.
+5. *Étincelles et vapeur.* Étincelles fines, orange, qui retombent ; la vapeur du sas reste derrière lui ; la poussière de l'atterrissage est sombre, à la couleur de la roche.
+6. *On rend la main sans rupture.* Il s'arrête 2 m plus bas : sa tête se détache sur la roche, plus sur le bord du sas. La vue du jeu s'élargit pendant la première seconde.
+
+**Deux relectures à part**, sans rien savoir des intentions : huit défauts relevés dans la première version de ce plan, puis quatre encore ; tous repris. La dernière version n'a pas été relue par un regard neuf.
+
+- **Défauts corrigés en passant** : au téléphone, une grande facette orange barrait le puits ; les flammes des tuyères ne s'affichaient plus pendant le jeu depuis D1657 ; le trait rouge des tourelles finissait dans le vide, il s'arrête maintenant sur la roche.
+- **Durée** : 6,8 s, passée d'un clic à tout moment ; le survol ne se joue qu'une fois par visite, et jamais avec les animations réduites.
+- **Où** : le chemin de l'œil, la lumière et les horaires dans `cale.js` (`VOL`, `chemin`, `eclairage`, `ACTES`) ; la chute dans `mine.js` (`exo.jet` : la poussée des tuyères) ; le jeu du mécha dans `acteurs.js` ; le relief dans `envol.js`, `envol-vues.js` et `images/envol-v0` à `v8` (826 Ko en tout).
+- **Mesuré** sur le banc en 1366 × 768, par image : survol 2 à 4 ms dans les trois qualités, les autres moments 5 à 10 ms en haute, 4 à 10 en moyenne, 3 à 9 en basse (selon la charge de la machine, partagée). Dans le vrai jeu : 16,7 ms par image (60 par seconde), 95 % sous 19,8 ms sur les trois écrans.
+- **Vérifié dans le vrai jeu** en 1366 × 768, 1024 × 768 et 390 × 844, sans erreur ; scène passée d'un clic à onze moments ; sol tout proche ; retour compris. Règles, équilibrage et aspect de la roche inchangés.

@@ -14,8 +14,8 @@ export async function prise(E, n) {
   g.pixelStorei(g.UNPACK_ALIGNMENT, 4); const re = E.texture(GW, GH, g.R32F, g.RED, g.FLOAT, q.map((e) => e / 4095), { filtre: g.NEAREST }), z = norme(v.vise.map((a, i) => a - v.oeil[i])), x = norme(croix(z, [0, 1, 0])), y = croix(x, z), t = Math.tan(v.f / 2);
   return { im, re, U: { uImg: im, uRel: re, uO: v.oeil, uX: x.map((a) => (a * t * 16) / 9), uY: y.map((a) => a * t), uZv: z, uPres: v.pres } };
 }
-/** Dessine des photos en relief : la première bouche les trous, étirée ; puis chacune, coupée là où la profondeur saute. pas : la maille, en points du relief. */
-export function voler(E, VP, P, pas) {
-  const g = E.g, nx = Math.floor((GW - 1) / pas), ny = Math.floor((GH - 1) / pas), trace = (p, coupe) => { E.use('envol', { ...p.U, uVP: VP, uPas: pas, uCoupe: coupe, uDevant: coupe && p === P[0] ? 0.03 : 0 }); g.bindVertexArray(E.vide); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 2 * (nx + 1), ny); };
+/** Dessine des photos en relief : la première bouche les trous, étirée ; puis chacune, coupée là où la profondeur saute. pas : la maille, en points du relief ; devant : l'avance donnée à la première, qui prime tant qu'on est près de l'endroit où elle a été prise. */
+export function voler(E, VP, P, pas, devant = 0.03) {
+  const g = E.g, nx = Math.floor((GW - 1) / pas), ny = Math.floor((GH - 1) / pas), trace = (p, coupe) => { E.use('envol', { ...p.U, uVP: VP, uPas: pas, uCoupe: coupe, uDevant: coupe && p === P[0] ? devant : 0 }); g.bindVertexArray(E.vide); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 2 * (nx + 1), ny); };
   g.enable(g.DEPTH_TEST); g.depthFunc(g.LESS); g.depthMask(true); for (const p of [...P].reverse()) { trace(p, 0); g.clear(g.DEPTH_BUFFER_BIT); } g.clear(g.DEPTH_BUFFER_BIT); for (const p of P) trace(p, 1); g.disable(g.DEPTH_TEST);
 }

@@ -176,13 +176,15 @@ export const VOL_V = V + `layout(location=0)in vec4 iP;layout(location=1)in vec4
   else if(k==3||k==4||k==6||k==7){p.xy+=q*iP.w;}
   else{float c=cos(iX.x),s=sin(iX.x);vec2 r=vec2(q.x*c-q.y*s,q.x*s+q.y*c);p+=(D*r.x+H*r.y)*iP.w;}
   vP=p;vZ=-(uV*vec4(p,1.)).z;gl_Position=uVP*vec4(p,1.);}`;
-export const VOL_F = F + COMMUN + CERCLE + `in vec2 vU;in vec4 vC;flat in vec4 vK;in vec3 vP;in float vZ;uniform sampler2D uZ;uniform vec2 uNF;float prof(vec2 u){float z=texture(uZ,u).r;return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
+export const VOL_F = F + COMMUN + CERCLE + `/* L'ombre portée dans la vapeur n'a pas de bord : on la cherche tout autour. */
+float voile(vec3 P){if(uQ<1)return .34;vec3 a=vec3(.42,.18,-.2),b=vec3(-.24,.62,.2),e=vec3(.85,-.30,.3);float s=cache2(P)+cache2(P+a)+cache2(P-a)+cache2(P+b)+cache2(P-b);if(uQ<2)return .24+.76*s/5.;return .24+.76*(s*1.4+cache2(P+e)+cache2(P-e)+cache2(P+b+a*1.4)+cache2(P-b-a*1.4))/11.;}
+in vec2 vU;in vec4 vC;flat in vec4 vK;in vec3 vP;in float vZ;uniform sampler2D uZ;uniform vec2 uNF;float prof(vec2 u){float z=texture(uZ,u).r;return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
 uniform vec2 uEcran;out vec4 o;
 void main(){float s=prof(gl_FragCoord.xy/uEcran)-vZ,d=length(vU);int k=int(vK.x);vec4 c;
   if(k==0){float g=exp(-d*d*4.5)-.011;c=vec4(vC.rgb*max(g,0.)*vC.a,0.)*smoothstep(-.05,.35,s);}
   else if(k==1){float x=abs(vU.x),y=vU.y*.5+.5;c=vec4((vC.rgb*exp(-x*x*7.)+vec3(exp(-x*x*60.))*dot(vC.rgb,vec3(.4)))*smoothstep(0.,.3,y)*smoothstep(1.,.7,y)*vC.a,0.)*smoothstep(-.02,.06,s);}
   else if(k==2){ // poussière et fumée : un nuage de bruit, éclairé par les lampes de la mine
-    vec2 u=vU*.16+vK.yz;float n=texture(uBruit,u+uTps*.004).r*.6+texture(uBruit,u*2.7-uTps*.006).r*.4,a=smoothstep(1.,.15,d+(.5-n)*1.25)*vC.a*smoothstep(0.,.55,s);if(a<.003)discard;vec3 lu=lux(vP.xy);float so=smoothstep(.10,-1.4,vP.y);a*=mix(1.,visi(vec2(vP.x+23.,3.-vP.y)),so);vec3 L=mix(JOUR*.8,lu/(1.+1.15*max(lu.r,max(lu.g,lu.b))),so)+vK.w;if(uPh.w>0.){vec3 d=vP-uPh.xyz;float l=length(d),q=smoothstep(uPhD.w,mix(uPhD.w,1.,.4),dot(d,uPhD.xyz)/l)*max(0.,1.-l/uPh.w);if(q>0.)L+=uPhC*q*(uQ>0?cache2(vP):.34)*.16;}c=vec4(vC.rgb*L*(.55+.75*n)*a,a);}
+    vec2 u=vU*.16+vK.yz;float n=texture(uBruit,u+uTps*.004).r*.6+texture(uBruit,u*2.7-uTps*.006).r*.4,a=smoothstep(1.,.15,d+(.5-n)*1.25)*vC.a*smoothstep(0.,.55,s);if(a<.003)discard;vec3 lu=lux(vP.xy);float so=smoothstep(.10,-1.4,vP.y);a*=mix(1.,visi(vec2(vP.x+23.,3.-vP.y)),so);vec3 L=mix(JOUR*.8,lu/(1.+1.15*max(lu.r,max(lu.g,lu.b))),so)+vK.w;if(uPh.w>0.){vec3 d=vP-uPh.xyz;float l=length(d),q=smoothstep(uPhD.w,mix(uPhD.w,1.,.4),dot(d,uPhD.xyz)/l)*max(0.,1.-l/uPh.w);if(q>0.)L+=uPhC*q*voile(vP)*.16;}c=vec4(vC.rgb*L*(.55+.75*n)*a,a);}
   else if(k==3){float g=exp(-pow((d-.84)*17.,2.))+.22*smoothstep(.1,.84,d)*smoothstep(.92,.84,d);c=vec4(vC.rgb*g*vC.a,0.);}
   else if(k==4){ // une marque : quatre équerres et un voile
     vec2 a=abs(vU);float m=max(a.x,a.y),b=smoothstep(.80,.84,m)*smoothstep(.97,.93,m)*step(.42,min(a.x,a.y)),h=step(.5,fract((vU.x+vU.y)*2.2-uTps*.35))*smoothstep(.80,.74,m);c=vec4(vC.rgb*(b*1.6+h*.13+.03*step(m,.9))*vC.a,0.);}

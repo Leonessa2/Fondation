@@ -33,7 +33,9 @@ export const BRUTE = { id: 'roche', nom: 'Roche brute', tx: 0.46, c: '#b9a48f' }
 /** Ce que l'équipe pose après avoir décaissé. poids : le temps d'une pose, en cases. */
 export const POSES = { etai: { nom: 'Étais', un: 'étai', poids: 4 }, dalle: { nom: 'Dalles de sol', un: 'dalle', poids: 3 }, lampe: { nom: 'Lumières', un: 'lumière', poids: 3 } };
 /** L'état et les dégâts. garde : la part d'un coup qui reste en dégâts. frein : ce qu'un mécha très abîmé perd en vitesse et en forage (le plancher des véhicules est 75 %). */
-export const MECHA = { garde: 0.34, frein: 0.25, usure: 0.045, soin: 34, heures: 5, txPoint: 3, sas: 1.96, lache: 2.52, eveil: 4.1, amarre: 2.0, actes: [[0.34, 'branche'], [0.66, 'yeux'], [1.08, 'debranche'], [1.20, 'foreuse'], [1.26, 'avance'], [1.86, 'mors'], [1.98, 'ouvre'], [2.32, 'cede'], [2.52, 'lache'], [3.44, 'lampe']], ranges: [[0.10, 'sasFerme'], [0.34, 'saisi'], [0.62, 'avance'], [1.42, 'eteint']], charge: 0.34, pose: 0.55 };
+/** L'entrée au-dessus d'un vide : où ses tuyères le retiennent, en cases sous le quai. */
+export const RETENUE = 6.1;
+export const MECHA = { garde: 0.34, frein: 0.25, usure: 0.045, soin: 34, heures: 5, txPoint: 3, sas: 1.96, lache: 2.26, eveil: 3.9, amarre: 2.0, actes: [[0.34, 'branche'], [0.66, 'yeux'], [1.08, 'debranche'], [1.20, 'foreuse'], [1.26, 'avance'], [1.86, 'mors'], [1.98, 'ouvre'], [2.10, 'cede'], [2.26, 'lache'], [3.16, 'lampe']], ranges: [[0.10, 'sasFerme'], [0.34, 'saisi'], [0.62, 'avance'], [1.42, 'eteint']], charge: 0.34, pose: 0.55 };
 /** Ce que chaque chose portée occupe en soute ; un cube de minerai en prend une. sceau : la porte blindée qui ferme une galerie. */
 export const PLACES = { etai: 2, lampe: 1, sceau: 2, caisse: 2 };
 /** La roche brute va dans la benne : tant de cubes par place de soute. Benne pleine, la roche creusée reste en bas ; elle sera donnée à la fin du chantier. */
