@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1733. D1731 est sur la branche `renforts-dehors`.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1734. D1731 est sur la branche `renforts-dehors`.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -565,4 +565,16 @@ Premier des quatre chantiers « amener le décor et la mise en scène au niveau 
 - **À bout portant** : un rayon pouvait repartir vers l'arrière quand une bête passait sous le canon. Le coup reste dans l'axe. `aBout`.
 - **Pièges** : tout ajout visuel tire son hasard à part, jamais dans celui de la bataille. Les tirs du `train` se mesurent en avançant image par image : après un saut dans le temps, leurs positions sont fausses.
 - **Mesures** : pentes fortes sous les troupes d'`unites`, 5 relevés sur 4 222 au lieu de 208 ; aucune erreur d'affichage sur les 23 scènes ; aucun tir à travers le bouclier et trois à travers un mur sur près de 14 000 (fort 1, mine 2), les mêmes qu'avant ; tirs de véhicules à plus de 20° de l'axe : un seul relevé à la Couvée (21°), aucun ailleurs ; personne dans un mur (raid, fort, mine, Superviseur) ; même vitesse et même poids à recevoir qu'avant (`raid` 4,7 Mo, 11,7 ms par image contre 11,6) ; vu en 1366 × 768, 1024 × 768 et au format téléphone.
+- En local, pas envoyé. Aspect à valider par Preda.
+
+## D1733 — Replay 3D : on voit ceux qui se battent (24/12)
+
+Deuxième des quatre chantiers : la lisibilité au milieu du combat.
+
+- **Ce qui n'allait pas** (mesuré, une image toutes les demi-secondes) : la fumée et la poussière cachaient la moitié des troupes ; à la Capitale, 27 images sur 45 ne montraient aucune unité assez grande pour être suivie.
+- **La fumée s'écarte** : une fumée ou une poussière qui passe devant une troupe vivante s'efface, elle seule, puis revient. Devant l'ouvrage, à moitié seulement, pour garder l'incendie. `ecarte` (`cinema-effets.js`), `montres` (`cinema.js`).
+- **Des plans à l'échelle** : devant une structure, les troupes sont plus petites ; `crete`, `maree`, `epaule` et `profil` s'approchent d'autant.
+- **Le réalisateur** se détourne d'un plan où personne n'est assez grand. La vue du sommet ne sert plus à l'assaut d'une colonie quand il y a des troupes au sol.
+- **Les éclairs** tout près de l'objectif n'aveuglent plus.
+- **Mesures** : part cachée des troupes, avant puis après : raid 35 % puis 15 %, Capitale 49 puis 19, Métropole 51 puis 24, mine 57 puis 25, fort 64 puis 23, blindés 61 puis 25. Troupes plus grandes à l'image de 11 à 35 %. Aucune erreur d'affichage sur les 23 scènes ; tirs inchangés (un seul à travers un mur, au fort, déjà connu) ; même poids. Vitesse : `unites` 11,9 ms par image contre 11,7, Métropole 10,1 contre 9,3, fort 13,2 contre 12,5 (les plans sont plus proches).
 - En local, pas envoyé. Aspect à valider par Preda.
