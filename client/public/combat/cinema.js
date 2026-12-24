@@ -417,13 +417,16 @@ const retiens = () => { try { localStorage.setItem(GARDE, JSON.stringify({ n: M.
 /** D1482 : avant de baisser la qualité, huit images sans rien dessiner donnent la cadence de l'écran lui-même. Un
     navigateur bridé à 30 images par seconde ne gagnerait rien à une image plus pauvre : on ne baisse que si c'est le replay qui traîne. Deux sondes au début :
     une seule, prise pendant un à-coup, ferait croire à un écran lent. */
-let sonde = null, coupe_ = -1, cadence = 0, lent = 0, sondes = 0;
+let sonde = null, coupe_ = -1, cadence = 0, lent = 0, sondes = 0, fige_ = 0, repos_ = 0, vue_ = null;
+/** D1744 : pas plus d'images que l'œil n'en demande. Un écran rapide (120, 144, 240 images par seconde) en reçoit une sur deux ou sur trois, jamais moins de 60 ;
+    une fois le résultat lu, 30 suffisent ; en pause, l'image reste et plus rien ne se calcule. */
+const attend = (ms) => { if (B !== vue_) { vue_ = B; fige_ = repos_ = 0; } if (window.__fixe || sonde) return false; if (pause) return ++fige_ > 40; fige_ = 0; return ms < (repos_ ? 30 : 9.2); };
 function image(now) {
-  requestAnimationFrame(image); if (!B || !B.plans) return; const brut = Math.min(.25, (now - der) / 1000); der = now; if (document.hidden) return;
+  requestAnimationFrame(image); if (!B || !B.plans) return; if (attend(now - der)) return; const brut = Math.min(.25, (now - der) / 1000); der = now; if (document.hidden) return;
   if (sonde) { sonde.push(brut * 1000); if (sonde.length < 8) return; const c = sonde.slice(3).sort((a, b) => a - b)[2]; cadence = sondes++ === 1 ? Math.min(cadence, c) : c; sonde = null; const m = lent; temps.length = 0; if (m > cadence * 1.25) { if (M.niveau < 4) { M.niveau++; taille(); retiens(); } else if (m > 62 && DU_JEU) repli('trop lent'); } return; }
-  if (!window.__fixe) { temps.push(brut); if (temps.length >= 45) { const m = temps.slice().sort((a, b) => a - b)[22] * 1000; temps.length = 0; if (m > Math.max(26, sondes > 1 ? cadence * 1.25 : 0)) { lent = m; sonde = []; return; } } }
+  if (!window.__fixe) { if (!repos_) temps.push(brut); if (temps.length >= 45) { const m = temps.slice().sort((a, b) => a - b)[22] * 1000; temps.length = 0; if (m > Math.max(26, sondes > 1 ? cadence * 1.25 : 0)) { lent = m; sonde = []; return; } } }
   if (window.__pas) return; let dt = pause ? 0 : Math.min(.05, brut) * vitesse; const m = B.moment; if (presse) /* « Passer » : pas de ralenti */; else if (m && m.genre === 'chute' && B.t - m.t < 1.6) dt *= .38; else if (m && m.genre === 'dome' && B.t - m.t < 1.0) dt *= .55; if (dt) { const n = Math.ceil(dt / .034); for (let i = 0; i < n; i++) avance(dt / n); }
-  camera(dt || 1e-3); dessine(); maj(); if (!fini && B.t > (presse ? B.fin + 1.2 : B.plans[B.plans.length - 1].t + (B.s?.tombe ? 2.6 : 3.0))) { fini = true; resultat(); } // D1713 : la dernière image a le temps d'être vue ; « Passer » mène vite au résultat
+  camera(dt || 1e-3); dessine(); maj(); if (!fini && B.t > (presse ? B.fin + 1.2 : B.plans[B.plans.length - 1].t + (B.s?.tombe ? 2.6 : 3.0))) { fini = true; resultat(); setTimeout((b) => { if (B === b && fini) repos_ = 1; }, 8000, B); } // D1713 : la dernière image a le temps d'être vue ; « Passer » mène vite au résultat
 }
 function repli(pourquoi) { console.warn('Replay 3D abandonné : ' + pourquoi); if (DU_JEU) location.replace('replay.html' + location.search + location.hash.replace(/%22(ail|cral|beha)%22/g, '%22gru%22')); else { $('voile').classList.add('on'); $('voile').textContent = 'La 3D n’est pas disponible sur cet appareil.'; } }
 
@@ -431,7 +434,8 @@ $('bRe').onclick = () => lance(R);
 $('bSkip').onclick = () => { presse = 1; saute = true; let g = 0; while (B.t < B.fin && g++ < 4000) B.pas(.04); saute = false; E.L.length = Math.min(E.L.length, 900); };
 $('bSpd').onclick = (e) => { vitesse = vitesse === 1 ? 2 : vitesse === 2 ? 4 : 1; e.currentTarget.textContent = '×' + vitesse; };
 addEventListener('keydown', (e) => { if (e.code === 'Space') { pause = !pause; e.preventDefault(); } });
-addEventListener('resize', () => B && taille());
+addEventListener('click', () => (fige_ = 0));
+addEventListener('resize', () => { fige_ = 0; if (B) taille(); });
 const cv = $('cv');
 if (DU_JEU && !INTEGRE) { const x = document.createElement('button'); x.className = 'sm'; x.id = 'bX'; x.title = 'Fermer [Échap]'; x.textContent = '✕'; const f = () => parent.postMessage({ type: 'fermer-replay' }, location.origin); x.onclick = f; document.querySelector('.ctl').appendChild(x); addEventListener('keydown', (e) => { if (e.code === 'Escape') f(); }); }
 
