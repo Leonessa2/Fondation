@@ -2,10 +2,11 @@
   // Ce qu'une flotte arrêtée peut faire là où elle est : charger, livrer, décharger (D544), prospecter
   // un gisement (D555). Les mêmes boutons sur la carte et sur la page de la flotte.
   import { arrivees, chargerEtLivrer } from '../../lib/arrivees';
-  import { agir, attaquerAbandonnee, fiche, jeu, nomObjet, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
+  import { agir, attaquerAbandonnee, fiche, jeu, lireColonies, nomObjet, objetCompte, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
+  import { cargaison, colonieIci, deposer, poidsDe } from '../../lib/depots';
   import { direBesoins, prixAu } from '../../lib/depannages.svelte';
   import { aPorteeDuFeu, cuves, estA, nomFlotte, vole } from '../../lib/flottes';
-  import { nombre, remplir } from '../../lib/format';
+  import { nombre, poids, remplir } from '../../lib/format';
   import { nomStructure, nomVille } from '../../lib/villes';
   import { avisToxine, doseAuNid } from '../../lib/toxine.svelte';
   import { lieuGarnison, rationsDe } from '../../lib/vivres';
@@ -27,7 +28,17 @@
 
   /** D1410 : le bouton dit le geste et son prix ; `note`, au-dessus, dit de quoi il s’agit (objet, stock, lieu).
    *  `faire` : un ordre qui ne passe pas par une action de la base (un point d'un autre colon, D631). */
-  type Ordre = { action?: Action; faire?: () => Promise<boolean>; libelle: string; note?: string; succes?: string; etape: number; court?: boolean; second?: boolean };
+  type Ordre = { action?: Action; faire?: () => Promise<boolean>; libelle: string; note?: string; succes?: string; etape: number; court?: boolean; second?: boolean; /** D1747 : ce qui serait perdu : le geste demande alors une confirmation. */ perte?: string };
+  /** L'ordre dont on attend la confirmation (son libellé). */
+  let aConfirmer = $state<string | null>(null);
+  // D1747 : arrêtée loin de la base, elle est peut-être chez un autre colon : la carte, elle, les connaît déjà.
+  const loin = $derived.by(() => {
+    const f = vue.etat.flottes[numero];
+    return !!f && etape >= TUTO.LIBRE && !f.trajet && !f.saut && !estA(f, vue.base);
+  });
+  $effect(() => {
+    if (loin) void lireColonies();
+  });
   /** D1588 : la dose à bord, au nid : ce qui en sortira se lit au-dessus du bouton. */
   const auNid = $derived(doseAuNid(vue, vue.etat.flottes[numero]));
   const ordres = $derived.by((): Ordre[] => {
@@ -136,6 +147,18 @@
         court: true,
       });
     }
+    // D1747 : chez un autre colon : lui laisser la cargaison ; il l'accepte ou la refuse à son Quai.
+    const colonie = colonieIci(flotte);
+    const don = colonie ? cargaison(flotte) : {};
+    if (colonie && Object.keys(don).length > 0) {
+      liste.push({
+        faire: () => deposer(numero, null, colonie, don),
+        libelle: remplir(textes.jeu.depots.deposer_tout, { kg: poids(poidsDe(don)), nom: colonie.nom }),
+        note: Object.entries(don).map(([o, q]) => objetCompte(o, q)).join(', '),
+        etape: TUTO.LIBRE,
+        court: true,
+      });
+    }
     // D1180 : une colonie abandonnée de la planète, sous la flotte : l'attaquer (il faut des armes).
     for (const v of publics.abandonnees.filter((v) => estA(flotte, v.point))) {
       liste.push({
@@ -197,7 +220,8 @@
     const carte = jeu.catalogue!.carte;
     const enVille = Object.values(carte.villes).some((p) => p && estA(flotte, p)) || estA(flotte, carte.capitale);
     if (!enVille && !estA(flotte, vue.base) && dechets.some((o) => (flotte.soute[o] ?? 0) > 0)) {
-      liste.push({ action: { type: 'jeter', flotte: numero }, libelle: t.jeter_dechets, succes: t.dechets_jetes, etape: TUTO.LIBRE });
+      const quoi = dechets.filter((o) => (flotte.soute[o] ?? 0) > 0).map((o) => objetCompte(o, flotte.soute[o] ?? 0)).join(', ');
+      liste.push({ action: { type: 'jeter', flotte: numero }, libelle: t.jeter_dechets, succes: t.dechets_jetes, etape: TUTO.LIBRE, second: true, perte: remplir(textes.jeu.vehicule.jeter_sur, { quoi }) });
     }
     // D827, D332 : dès qu'un feu brûle, la Métropole remplit les cuves ; une cuve pleine éteint un feu tout proche.
     const solaire = jeu.catalogue!.dangers.tempete_solaire;
@@ -304,6 +328,7 @@
     // Pendant la prise en main, un ordre n'est proposé qu'au moment où l'IA le demande.
     return etape >= TUTO.LIBRE ? liste : liste.filter((o) => o.etape === etape);
   });
+  const donner = (ordre: Ordre) => void (ordre.faire ? ordre.faire() : ordre.action && agir(ordre.action, ordre.succes));
 </script>
 
 {#if barre}
@@ -312,7 +337,7 @@
       class="btn sm plein"
       disabled={jeu.occupe}
       title={ordre.note}
-      onclick={() => void (ordre.faire ? ordre.faire() : ordre.action && agir(ordre.action, ordre.succes))}
+      onclick={() => donner(ordre)}
     >
       {ordre.libelle}
     </button>
@@ -321,16 +346,31 @@
 {#each ordres as ordre, i (`${i}:${ordre.note ?? ''}:${ordre.libelle}`)}
   <div class="geste">
     {#if ordre.note}<span class="note">{ordre.note}</span>{/if}
-    <button
-      class="btn bloc"
-      class:plein={!ordre.second}
-      class:ghost={ordre.second}
-      class:clignote={ordre.etape === etape && pret()}
-      disabled={jeu.occupe}
-      onclick={() => void (ordre.faire ? ordre.faire() : ordre.action && agir(ordre.action, ordre.succes))}
-    >
-      {ordre.libelle}
-    </button>
+    {#if ordre.perte && aConfirmer === ordre.libelle}
+      <span class="perte" role="alert">{ordre.perte}</span>
+      <div class="choix">
+        <button
+          class="btn warn"
+          disabled={jeu.occupe}
+          onclick={() => {
+            aConfirmer = null;
+            donner(ordre);
+          }}>{textes.jeu.vehicule.jeter_oui}</button
+        >
+        <button class="btn ghost" onclick={() => (aConfirmer = null)}>{textes.jeu.vehicule.jeter_non}</button>
+      </div>
+    {:else}
+      <button
+        class="btn bloc"
+        class:plein={!ordre.second}
+        class:ghost={ordre.second}
+        class:clignote={ordre.etape === etape && pret()}
+        disabled={jeu.occupe}
+        onclick={() => (ordre.perte ? (aConfirmer = ordre.libelle) : donner(ordre))}
+      >
+        {ordre.libelle}
+      </button>
+    {/if}
   </div>
 {/each}
 {/if}
@@ -348,6 +388,16 @@
     font-size: 13px;
     line-height: 1.35;
   }
+  .perte {
+    color: #ff9d8a;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .choix {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
   /* D1410 : un texte plus long que le bouton passe à la ligne, il ne sort jamais du cadre. */
   .geste .btn.bloc {
     height: auto;
@@ -358,7 +408,8 @@
     white-space: normal;
   }
   @media (max-width: 900px) {
-    .geste .btn.bloc {
+    .geste .btn.bloc,
+    .choix .btn {
       min-height: 44px;
     }
   }

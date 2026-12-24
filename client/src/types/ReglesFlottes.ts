@@ -4,7 +4,11 @@ export type ReglesFlottes = { km_par_u: number, vitesse_tutoriel_u_s: number, po
 /**
  * D1197, D1438 : la surcharge permise, en % de la soute ; surchargée, la flotte va moins vite.
  */
-surcharge_soute_pct: number, rayon_horde_u: number, 
+surcharge_soute_pct: number, 
+/**
+ * D1747 : un dépôt laissé au Quai d'un allié attend sa réponse jusque-là, puis rentre chez son donneur.
+ */
+depot_attente_s: number, rayon_horde_u: number, 
 /**
  * Remorquer jusqu'à la base une flotte prise par la marée (D695), en TX.
  */

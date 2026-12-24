@@ -10,7 +10,7 @@
     generationsEnStock,
     jeu,
     lot,
-    descriptionObjet, lireKit, nomObjet,
+    descriptionObjet, lireKit, nomObjet, objetCompte,
     quantiteCourte,
   } from '../../lib/base.svelte';
   import {
@@ -32,6 +32,8 @@
     RACINE,
     sorteDe,
   } from '../../lib/batiments';
+  import { aCharger } from '../../lib/a-charger.svelte';
+  import { colonieIci, deposer, imperdable } from '../../lib/depots';
   import { cheminBatiment, cheminFlotte } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { debit, duree, mw, nombre, poids, rebours, remplir } from '../../lib/format';
@@ -51,11 +53,11 @@
     SIGNES,
   } from '../../lib/icones';
   import {
-    chassisPorte,
     coutAmelioration,
     croissance,
     rechargeVers,
     estA,
+    flottesFormees,
     ficheEquipement,
     ficheVaisseau,
     manquants,
@@ -64,6 +66,7 @@
     nomFlotte,
     nomVaisseau,
     rangementDe,
+    refusMontage,
     souteVehicule,
     stockageKg,
   } from '../../lib/flottes';
@@ -72,7 +75,7 @@
   import { pret, TUTO, visio } from '../../lib/visio.svelte';
   import type { IdBatiment } from '../../types/IdBatiment';
   import Lien from '../../lib/Lien.svelte';
-  import { VIEUX_STOCK, generationTourelle } from '../../lib/tourelles';
+  import { VIEUX_STOCK, generationTourelle, lireTourelle } from '../../lib/tourelles';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
   import type { Combustible } from '../../types/Combustible';
@@ -249,6 +252,16 @@
       remplir(t.charge_dans_fait, { nom: fois(nomObjet(objet), quantite), batiment: noms[id].nom }),
     );
     if (fait && enStock(objet) < 1 - 1e-9) fermer();
+  }
+  /** D1746 : les munitions d'une famille de tourelles (pas celles des bastions du front). */
+  const estMunition = (objet: string) => catalogue.flottes.tourelles.famille.some((f) => objet === `munitions_${f.id}`);
+  /** D1746 : ce qui se monte sur un véhicule ou s'y tire : sa fiche mène au Quai, où il arrive coché (B-ENT3). */
+  const pourVehicule = (objet: string) => fiche(objet)?.categorie === 'vehicule' || lireTourelle(catalogue, objet) !== null || estMunition(objet);
+  const flotteIci = $derived(flottesFormees(vue).some((f) => estA(f.flotte, vue.base)));
+  function versQuai(objet: string) {
+    aCharger.objets = [objet];
+    fermer();
+    aller(cheminBatiment('quai'));
   }
   /** D572 : poser un module dans son bâtiment. */
   async function poserModule(id: IdBatiment, objet: string) {
@@ -515,6 +528,12 @@
     if (!f || !catalogue.recyclage.enleve.includes(objet)) return true;
     return ![vue.base, catalogue.carte.capitale, ...Object.values(catalogue.carte.villes)].some((l) => l && estA(f, l));
   }
+  /** D1747 (Preda, 24/12 : « jeter doit demander une confirmation ») : la quantité à confirmer, pour cette fiche seulement. */
+  let aJeter = $state<{ cle: string; quantite: number } | null>(null);
+  $effect(() => {
+    void s;
+    aJeter = null;
+  });
   async function jeterObjet(flotte: number, position: number | null, objet: string, quantite: number) {
     const fait = await agir(
       { type: 'jeter_objet', flotte, objet, quantite, ...(position === null ? {} : { position }) },
@@ -779,26 +798,58 @@
   const titreVu = $derived(visio.file.length > 0 && entete !== null ? entete.nom : titre);
 </script>
 
-{#snippet jeter(flotte: number, position: number | null, objet: string)}
+{#snippet donnerOuJeter(flotte: number, position: number | null, objet: string)}
   {@const f = vue.etat.flottes[flotte]}
   {@const n = aBord(flotte, position, objet)}
   {@const vrac = fiche(objet)?.vrac ?? false}
-  {@const garde = objet === 'humain' || objet === 'survivant' || fiche(objet)?.categorie === 'equipage'}
-  {#if etape >= TUTO.LIBRE && f && n > 0 && !garde}
+  {#if etape >= TUTO.LIBRE && f && n > 0 && !imperdable(objet)}
+    {@const cle = `${flotte}:${position}:${objet}`}
+    {@const colonie = colonieIci(f)}
     {@const pas = vrac ? (n > 5000 ? 500 : n > 500 ? 100 : 10) : 1}
-    {#key objet}
-      <Lot
-        max={vrac ? n : Math.floor(n + 1e-9)}
-        depart={pas}
-        {pas}
-        classe="ghost"
-        libelle={textes.jeu.vehicule.jeter}
-        disabled={f.trajet !== null || !!f.saut || !ouJeter(flotte, objet)}
-        format={(q) => quantiteCourte(objet, q)}
-        onvalide={(q) => void jeterObjet(flotte, position, objet, q)}
-      />
-    {/key}
-    <p class="note">{ouJeter(flotte, objet) ? textes.jeu.vehicule.jeter_aide : textes.jeu.vehicule.jeter_dechets_non}</p>
+    {#if colonie}
+      <!-- D1747 : arrêtée chez un autre colon : lui laisser cet objet. -->
+      {#key objet}
+        <Lot
+          max={vrac ? n : Math.floor(n + 1e-9)}
+          {pas}
+          libelle={remplir(textes.jeu.depots.deposer, { nom: colonie.nom })}
+          format={(q) => quantiteCourte(objet, q)}
+          onvalide={async (q) => {
+            if ((await deposer(flotte, position, colonie, { [objet]: q })) && aBord(flotte, position, objet) <= 0) fermer();
+          }}
+        />
+      {/key}
+    {/if}
+    {#if aJeter?.cle === cle}
+      {@const q = Math.min(aJeter.quantite, n)}
+      <p class="note ba" role="alert">{remplir(textes.jeu.vehicule.jeter_sur, { quoi: objetCompte(objet, q) })}</p>
+      <div class="choix-ligne">
+        <button
+          class="btn warn"
+          disabled={jeu.occupe}
+          onclick={() => {
+            // La quantité se lit avant de fermer la confirmation : `q` en dépend.
+            void jeterObjet(flotte, position, objet, q);
+            aJeter = null;
+          }}>{textes.jeu.vehicule.jeter_oui}</button
+        >
+        <button class="btn ghost" onclick={() => (aJeter = null)}>{textes.jeu.vehicule.jeter_non}</button>
+      </div>
+    {:else}
+      {#key objet}
+        <Lot
+          max={vrac ? n : Math.floor(n + 1e-9)}
+          depart={pas}
+          {pas}
+          classe="ghost"
+          libelle={textes.jeu.vehicule.jeter}
+          disabled={f.trajet !== null || !!f.saut || !ouJeter(flotte, objet)}
+          format={(q) => quantiteCourte(objet, q)}
+          onvalide={(quantite) => (aJeter = { cle, quantite })}
+        />
+      {/key}
+      {#if !ouJeter(flotte, objet)}<p class="note">{textes.jeu.vehicule.jeter_dechets_non}</p>{/if}
+    {/if}
   {/if}
 {/snippet}
 
@@ -823,6 +874,7 @@
         {@const place = sorteDe(s.objet)}
         {@const cible = destination(categorie)}
         {@const lieux = ouSUtilise(catalogue, s.objet)}
+        {@const sel = s}
         <div class="zone descr" data-titre={t.zone_description}>
         {#if descriptionObjet(s.objet)}<p class="humour">{descriptionObjet(s.objet)}</p>{/if}
         {#if effet(s.objet)}<p class="effet">{effet(s.objet)}</p>{/if}
@@ -886,6 +938,17 @@
             onvalide={(n) => void chargerDans(cibleCharge, s.objet, n)}
           />
           {#if !demande(catalogue, vue, cibleCharge, s.objet)}<p class="note wa">{textes.jeu.refus.plan_requis}</p>{:else if max < 1}<p class="note wa">{t.plus_de_place}</p>{/if}
+        {:else if !debut && estMunition(s.objet) && vue.batiments.some((b) => b.id === 'perimetre')}
+          <!-- D1746 : les munitions des tourelles de la base vont dans le stockage du Périmètre (D1435). -->
+          {@const place = Math.floor(Math.min(stock, placeDans('perimetre')) + 1e-9)}
+          <Lot
+            max={place}
+            libelle={remplir(t.mettre_dans, { nom: noms.perimetre.nom })}
+            pas={100}
+            format={poids}
+            onvalide={(n) => void chargerDans('perimetre', s.objet, n)}
+          />
+          {#if place < 1}<p class="note wa">{t.plus_de_place}</p>{/if}
         {:else if !debut && pieceDeLigne(s.objet)}
           <!-- D884 : une pompe, une chaudière ou une turbine de l'Entrepôt se pose dans le premier emplacement
                libre de la Centrale ; sans emplacement libre, on remplace depuis la salle des machines. -->
@@ -1075,6 +1138,9 @@
         {:else if cible === 'centrale'}
           <Lien vers={cheminBatiment('centrale')} classe="btn bloc">{t.ouvrir_centrale}</Lien>
           <p class="note">{t.choisir_case}</p>
+        {/if}
+        {#if !debut && stock >= 1 && flotteIci && pourVehicule(s.objet) && !(batiment !== null && (PRODUCTION.includes(batiment) || batiment === 'perimetre'))}
+          <button class="btn bloc" onclick={() => versQuai(sel.objet)}>{t.charger_vehicule}</button>
         {/if}
         </div>
       {:else if s.genre === 'libre'}
@@ -1692,7 +1758,7 @@
             <dt>{t.poids}</dt>
             <dd>{poids(fiche(s.objet)?.poids_kg ?? 0)}</dd>
           </dl>
-          {#if !possible}<p class="note wa">{piece ? tv.deja_monte : chassisPorte(v, s.objet) ? tv.pas_de_place : tv.chassis_refuse}</p>{/if}
+          {#if !possible}<p class="note wa">{refusMontage(v, s.objet) ?? tv.pas_de_place}</p>{/if}
         </div>
         <div class="zone actions" data-titre={t.zone_actions}>
           <button
@@ -1703,10 +1769,12 @@
           >
             {piece ? remplir(tv.installer_bouton, { vehicule: nomVaisseau(v) }) : remplir(tv.activer_bouton, { equipement: dans ? nomObjet(dans) : '—' })}
           </button>
-          {@render jeter(sel.flotte, sel.position, sel.objet)}
+          {@render donnerOuJeter(sel.flotte, sel.position, sel.objet)}
         </div>
       {:else if s.genre === 'soute'}
         {@const sel = s}
+        {@const porteur = s.position === null ? undefined : vue.etat.flottes[s.flotte]?.vaisseaux[s.position]}
+        {@const refus = porteur ? refusMontage(porteur, s.objet) : null}
         {#if effet(s.objet) || descriptionObjet(s.objet) || usageObjet(catalogue, s.objet)}
           <div class="zone descr" data-titre={t.zone_description}>
             {#if descriptionObjet(s.objet)}<p class="humour">{descriptionObjet(s.objet)}</p>{/if}
@@ -1721,8 +1789,10 @@
             <dt>{t.poids}</dt>
             <dd>{poids(aBord(s.flotte, s.position, s.objet) * (fiche(s.objet)?.poids_kg ?? 0))}</dd>
           </dl>
+          <!-- D1746 : une pièce qui ne se monte pas dit pourquoi, au lieu de ne proposer que « Jeter ». -->
+          {#if refus}<p class="note wa">{refus}</p>{/if}
         </div>
-        <div class="zone actions" data-titre={t.zone_actions}>{@render jeter(sel.flotte, sel.position, sel.objet)}</div>
+        <div class="zone actions" data-titre={t.zone_actions}>{@render donnerOuJeter(sel.flotte, sel.position, sel.objet)}</div>
       {:else if equipement && s.genre === 'equipement'}
         {@const v = equipement}
         {@const id = s.equipement}

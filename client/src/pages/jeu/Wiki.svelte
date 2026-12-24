@@ -296,6 +296,7 @@
         ['lignes', 'Lignes des Superviseurs'],
         ['courses', 'Courses'],
         ['colis', 'Colis'],
+        ['depot', 'Dépôt chez un allié'],
         ['pillage', 'Pillage des trains'],
         ['train-front', 'Le train ravitaille le front'],
       ],
@@ -1161,7 +1162,7 @@
         </article>
         <article id="wiki-munitions">
           <h4>Munitions des tourelles<small>D1435</small></h4>
-          <p>Toutes les tourelles tirent des munitions de leur famille : {c.flottes.tourelles.famille.map((f) => nomObjet(`munitions_${f.id}`)).join(', ')}. Une tourelle en prend {nombre(c.flottes.tourelles.munitions_kg)} kg par combat, dans le stockage du <b>Périmètre</b> (celles de l’Entrepôt ne servent pas ; un bouton du Périmètre y charge tout ce que l’Entrepôt en a) ou dans la soute de sa flotte (véhicule) ; sans, elle ne tire pas. Les <b>Workers</b> les fabriquent à l’Assembleuse ; Defense Steel en vend aussi à la Métropole, plus cher ({nombre(c.flottes.tourelles.munitions_achat, 1)} TX / kg).</p>
+          <p>Toutes les tourelles tirent des munitions de leur famille : {c.flottes.tourelles.famille.map((f) => nomObjet(`munitions_${f.id}`)).join(', ')}. Une tourelle en prend {nombre(c.flottes.tourelles.munitions_kg)} kg par combat, dans le stockage du <b>Périmètre</b> (celles de l’Entrepôt ne servent pas ; un bouton du Périmètre y charge tout ce que l’Entrepôt en a) ou dans la soute de sa flotte (véhicule) ; sans, elle ne tire pas. La fiche d’une munition ou d’une tourelle, à l’Entrepôt, mène au Quai pour la charger dans un véhicule ; sous le Poste de combat (ou l’Armement d’un Marine), la page du véhicule dit ce qu’il reste à bord et, à la base, charge de quoi tirer cinq combats (D1746). Les <b>Workers</b> les fabriquent à l’Assembleuse ; Defense Steel en vend aussi à la Métropole, plus cher ({nombre(c.flottes.tourelles.munitions_achat, 1)} TX / kg).</p>
           <p>Les tourelles Gen 0 trouvées à l’arrivée ont encore {nombre(c.depart.arrivee.munitions_magique_kg)} kg de M-Magique. Les munitions des bastions (« Munitions ») se fabriquent aussi chez les Workers.</p>
         </article>
         <article id="wiki-imprevus">
@@ -1469,6 +1470,10 @@
         <article id="wiki-colis">
           <h4>Colis<small>D949 · D978 · D1132 · D1196</small></h4>
           <p>On achète un paquet et on y met ce qu’on veut de l’Entrepôt (tout ou rien), avec un <b>Packageur</b> posé au Chantier (un module vendu par le Bazar) ; le paquet est le plus petit des trois qui contient tout ({c.ligues.colis.taille.map((p) => `${p.id} ${nombre(p.poids_max_kg / 1000)} t, ${p.objets_max} objets, ${nombre(p.prix_tx)} TX`).join(' ; ')}) ; il pèse la somme de son contenu, que seul son propriétaire connaît. Tant qu’il est à la base, on peut le défaire : tout revient, le paquet est perdu. Chaque colis garde un historique complet.</p>
+        </article>
+        <article id="wiki-depot">
+          <h4>Dépôt chez un allié<small>D1747</small></h4>
+          <p>Une flotte arrêtée sur la colonie d’un autre colon de sa planète y laisse sa cargaison, ou un objet choisi dans son stockage. Elle attend au Quai du colon, sans compter dans son Entrepôt ; il garde ou refuse objet par objet. Ce qu’il refuse, ou laisse {nombre(c.flottes.regles.depot_attente_s / 86400)} jours sans réponse, rentre à l’Entrepôt du donneur : un dépôt ne fait pas disparaître des déchets. L’équipage, le personnel et les survivants ne se donnent pas ; une colonie abandonnée ou en prise en main ne reçoit rien.</p>
         </article>
         <article id="wiki-pillage">
           <h4>Pillage des trains<small>D952 · D957 · D961 · D1479</small></h4>

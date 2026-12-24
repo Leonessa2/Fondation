@@ -292,6 +292,14 @@ pub enum Action {
         #[ts(optional)]
         position: Option<usize>,
     },
+    /// D1747 : garder ce qu'un allié a déposé au Quai : un objet, ou tout. Le refuser passe par le serveur.
+    GarderDepot {
+        /// La base du donneur (`Depot::base`).
+        base: String,
+        #[serde(default)]
+        #[ts(optional)]
+        objet: Option<String>,
+    },
     /// D989 : passer l'Iris vers une Métropole d'une autre planète.
     FranchirIris {
         flotte: usize,
@@ -1261,6 +1269,10 @@ pub enum Refus {
     TropDeColis,
     /// D949 : ce colis n'est pas à toi, ou il n'est plus à ta base.
     ColisAbsent,
+    /// D1747 : ce dépôt n'attend plus au Quai.
+    DepotAbsent,
+    /// D1747 : cette colonie ne reçoit pas de dépôt (prise en main, ou colon parti).
+    DepotFerme,
     /// D950 : le train ne livrerait pas ce colis dans le délai de sa course.
     CourseTropLongue,
     /// D950 : cette course n'est plus à prendre (prise, réservée à un autre, ou confiée au service public).
@@ -1830,7 +1842,7 @@ fn decharger_le_trop(d: &Donnees, etat: &mut EtatBase, flotte: usize) -> Result<
 }
 
 /// D1196, D1438 : retire cette quantité d'un objet de la soute d'une flotte arrêtée (d'un de ses véhicules, si `position`).
-fn sortir_de_soute(
+pub(crate) fn sortir_de_soute(
     d: &Donnees,
     etat: &mut EtatBase,
     flotte: usize,
@@ -4453,6 +4465,12 @@ fn appliquer(
                 return Err(Refus::FlotteOccupee);
             }
             choisie.passer(d, *de, *vers, objet, *quantite)
+        }
+        Action::GarderDepot { base, objet } => {
+            if etat.tutoriel < TUTO_LIBRE || !etat.connecte(IdBatiment::Quai) {
+                return Err(Refus::DemandeInvalide);
+            }
+            crate::depots::garder(d, etat, base, objet.as_deref())
         }
         Action::DechargerObjet {
             flotte,

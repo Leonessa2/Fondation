@@ -170,6 +170,10 @@ async fn servir() -> Result<(), String> {
             if let Err(erreur) = serveur::vers::menage(&base).await {
                 tracing::error!("ménage des vers : {erreur}");
             }
+            // D1747 : les dépôts restés sans réponse rentrent chez leur donneur.
+            if let Err(erreur) = serveur::depots::menage(&base).await {
+                tracing::error!("dépôts sans réponse : {erreur:?}");
+            }
             // La photo du jour des classements de la Capitale (D803).
             if let Err(erreur) = serveur::classements::photographier(&base).await {
                 tracing::error!("photo des classements : {erreur}");

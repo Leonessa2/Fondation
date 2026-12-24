@@ -169,7 +169,7 @@
     void api
       .voisins()
       .then((r) => {
-        voisins = r.voisins;
+        voisins = publics.colonies = r.voisins;
         publics.liste = r.interets;
         publics.pris = r.butins_pris;
         publics.raids = r.raids;
@@ -185,7 +185,7 @@
       void api
         .voisins()
         .then((r) => {
-          voisins = r.voisins;
+          voisins = publics.colonies = r.voisins;
           publics.liste = r.interets;
           publics.pris = r.butins_pris;
           publics.raids = r.raids;

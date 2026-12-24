@@ -1758,6 +1758,9 @@ pub struct ReglesFlottes {
     /// D1197, D1438 : la surcharge permise, en % de la soute ; surchargée, la flotte va moins vite.
     #[serde(default)]
     pub surcharge_soute_pct: f64,
+    /// D1747 : un dépôt laissé au Quai d'un allié attend sa réponse jusque-là, puis rentre chez son donneur.
+    #[ts(type = "number")]
+    pub depot_attente_s: i64,
     pub rayon_horde_u: f64,
     /// Remorquer jusqu'à la base une flotte prise par la marée (D695), en TX.
     #[ts(type = "number")]

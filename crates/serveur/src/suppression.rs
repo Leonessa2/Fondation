@@ -114,6 +114,8 @@ async fn tout_effacer(c: &mut PgConnection, compte_id: Uuid) -> Result<bool, Ech
             return Ok(false);
         };
         rendre_les_hordes(&mut *c, compte_id, instant).await?;
+        // D1747 : ce que des alliés lui avaient déposé, et qui attendait encore, rentre chez eux.
+        crate::depots::rendre(&mut *c, id, true).await?;
         rendre_les_biens(&mut *c, id, instant).await?;
         oublier(&mut *c, id, &nom).await?;
     }

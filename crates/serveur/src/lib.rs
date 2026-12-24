@@ -19,6 +19,7 @@ pub mod contremesures;
 pub mod courrier;
 pub mod courses;
 pub mod depannages;
+pub mod depots;
 pub mod effort;
 pub mod epreuves;
 pub mod erreurs;
@@ -169,6 +170,8 @@ pub fn application(etat: Etat) -> Router {
         .route("/butin/recuperer", post(bases::recuperer_butin))
         .route("/animation/haut-fait", post(bases::decerner))
         .route("/cadeau/offrir", post(bases::offrir_cadeau))
+        .route("/depot/deposer", post(depots::deposer))
+        .route("/depot/refuser", post(depots::refuser))
         .route("/loterie/ticket", post(loterie::jouer))
         .route("/prets/offrir", post(prets::offrir))
         .route("/prets/retirer", post(prets::retirer))

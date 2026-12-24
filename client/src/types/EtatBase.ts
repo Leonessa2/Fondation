@@ -9,6 +9,7 @@ import type { CommandesJour } from "./CommandesJour";
 import type { CompteReseau } from "./CompteReseau";
 import type { Coup } from "./Coup";
 import type { Couvee } from "./Couvee";
+import type { Depot } from "./Depot";
 import type { Don } from "./Don";
 import type { DonInfra } from "./DonInfra";
 import type { Engagement } from "./Engagement";
@@ -422,6 +423,10 @@ hauts_faits: Array<HautFait>,
  * Les cadeaux reçus d'autres colons, au Tiki Bar (D642).
  */
 cadeaux: Array<CadeauRecu>, 
+/**
+ * D1747 : ce que des alliés ont déposé au Quai et qui attend sa réponse ; ne compte pas dans l'Entrepôt.
+ */
+depots?: Array<Depot>, 
 /**
  * D990 : tous les cadeaux reçus depuis toujours (la liste n'en garde que 50), pour le haut fait Général.
  */

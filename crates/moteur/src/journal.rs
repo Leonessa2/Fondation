@@ -315,6 +315,10 @@ pub enum Evenement {
     CadeauOffert { cadeau: String, a: String },
     /// Un cadeau reçu d'un autre colon (D642).
     CadeauRecu { cadeau: String, de: String },
+    /// D1747 : un allié a laissé un dépôt au Quai.
+    DepotRecu { de: String, kg: f64 },
+    /// D1747 : ce que `par` n'a pas gardé de ton dépôt est rentré : refusé, ou resté sans réponse.
+    DepotRendu { par: String, kg: f64, refuse: bool },
     /// Un haut fait obtenu (D641). D1740 : `niveau`, le métal d'un badge à paliers (1 bronze, 2 argent, 3 or ; 0 : sans).
     HautFait {
         id: String,
