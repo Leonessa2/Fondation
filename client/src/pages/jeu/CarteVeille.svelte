@@ -13,6 +13,8 @@
   import { ui } from '../../lib/interface.svelte';
   import { chanceA, couverture, dessiner, garder, lireCases, poserVeille } from '../../lib/veille';
   import { nomStructure } from '../../lib/villes';
+  import { lireMenaces } from '../../lib/menaces.svelte';
+  import { enRonde } from '../../lib/ronde';
   import textes from '../../textes/fr.json';
   import type { Menace } from '../../types/Menace';
   import type { Veille } from '../../types/Veille';
@@ -34,22 +36,20 @@
         .then((r) => (veille = r.sol.length > 0 ? r : null))
         .catch(() => {});
     lire();
-    const minuteur = setInterval(lire, 30_000);
-    return () => clearInterval(minuteur);
+    return enRonde(lire, 30_000);
   });
   // Ce qui bouge : relu toutes les 10 s, comme sur la carte.
   let instant = $state(heure());
   $effect(() => {
     const lire = () =>
-      void api
-        .menaces()
-        .then((r) => (menaces = r.menaces))
+      void lireMenaces()
+        .then((liste) => (menaces = liste))
         .catch(() => {});
     lire();
-    const lecture = setInterval(lire, 10_000);
+    const arreter = enRonde(lire, 10_000);
     const avance = setInterval(() => (instant = heure()), 1000);
     return () => {
-      clearInterval(lecture);
+      arreter();
       clearInterval(avance);
     };
   });

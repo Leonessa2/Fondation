@@ -245,24 +245,16 @@ async fn demande_abonnes(
     instant: i64,
 ) -> Resultat<(usize, BTreeMap<String, f64>)> {
     let d = donnees_de(planete);
-    let textes: Vec<String> = sqlx::query_scalar(
-        "select etat::text from bases where planete = $1 and etat::text like '%reseau\\_%'",
-    )
-    .bind(planete)
-    .fetch_all(&mut *connexion)
-    .await?;
     let mut demande: BTreeMap<String, f64> = BTreeMap::new();
     let mut abonnes = 0;
-    for texte in textes {
-        let Ok(e) = crate::bases::lire_etat(&texte) else {
-            continue;
-        };
+    for c in crate::etats_lus::colonies(&mut *connexion, Some(planete)).await? {
+        let e = &c.etat;
         let mut abonne = false;
         for fiche in &d.capitale.reseaux {
-            if moteur::reseaux::actif(&e, &fiche.id, instant) {
+            if moteur::reseaux::actif(e, &fiche.id, instant) {
                 abonne = true;
                 *demande.entry(fiche.id.clone()).or_default() +=
-                    moteur::reseaux::capacite_h(d, &e, fiche);
+                    moteur::reseaux::capacite_h(d, e, fiche);
             }
         }
         if abonne {
@@ -1126,32 +1118,65 @@ pub(crate) async fn synchroniser(
             instant,
         );
     }
+    // D1911 : tous les bastions d'un coup, et seulement ceux qui ont changé.
+    let etats: Vec<&EtatBastion> = bastions.values().collect();
+    let nombres = |f: fn(&EtatBastion) -> f64| etats.iter().map(|b| f(b)).collect::<Vec<_>>();
+    sqlx::query(
+        "update bastions b set munitions_kg = t.munitions_kg, carburant_kg = t.carburant_kg, plaques = t.plaques, \
+         etat_pct = t.etat_pct, maj_le = t.maj_le, tombe_le = t.tombe_le, nettoye_le = t.nettoye_le, \
+         escouades_perdues = t.escouades_perdues, combats_escouades = t.combats_escouades, tourelles = t.tourelles, \
+         robots = t.robots, gestion = t.gestion::jsonb, garnison = t.garnison::jsonb \
+         from unnest($2::int[], $3::float8[], $4::float8[], $5::float8[], $6::float8[], $7::bigint[], $8::bigint[], \
+         $9::bigint[], $10::float8[], $11::float8[], $12::float8[], $13::int[], $14::text[], $15::text[]) \
+         as t(bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le, \
+         escouades_perdues, combats_escouades, tourelles, robots, gestion, garnison) \
+         where b.planete = $1 and b.bastion = t.bastion and (b.munitions_kg, b.carburant_kg, b.plaques, b.etat_pct, \
+         b.maj_le, b.tombe_le, b.nettoye_le, b.escouades_perdues, b.combats_escouades, b.tourelles, b.robots, \
+         b.gestion, b.garnison) is distinct from (t.munitions_kg, t.carburant_kg, t.plaques, t.etat_pct, t.maj_le, \
+         t.tombe_le, t.nettoye_le, t.escouades_perdues, t.combats_escouades, t.tourelles, t.robots, \
+         t.gestion::jsonb, t.garnison::jsonb)",
+    )
+    .bind(planete)
+    .bind(
+        bastions
+            .keys()
+            .map(|&rang| i32::try_from(rang).unwrap_or(i32::MAX))
+            .collect::<Vec<_>>(),
+    )
+    .bind(nombres(|b| b.munitions_kg))
+    .bind(nombres(|b| b.carburant_kg))
+    .bind(nombres(|b| b.plaques))
+    .bind(nombres(|b| b.etat_pct))
+    .bind(etats.iter().map(|b| b.maj_le).collect::<Vec<_>>())
+    .bind(etats.iter().map(|b| b.tombe_le).collect::<Vec<_>>())
+    .bind(etats.iter().map(|b| b.nettoye_le).collect::<Vec<_>>())
+    .bind(nombres(|b| b.escouades_perdues))
+    .bind(nombres(|b| b.combats_escouades))
+    .bind(nombres(|b| b.tourelles))
+    .bind(
+        etats
+            .iter()
+            .map(|b| b.robots.and_then(|n| i32::try_from(n).ok()))
+            .collect::<Vec<_>>(),
+    )
+    .bind(
+        etats
+            .iter()
+            .map(|b| serde_json::to_string(&b.gestion).unwrap_or_else(|_| "{}".into()))
+            .collect::<Vec<_>>(),
+    )
+    .bind(
+        etats
+            .iter()
+            .map(|b| {
+                (!b.garnison.is_empty())
+                    .then(|| serde_json::to_string(&b.garnison).unwrap_or_default())
+            })
+            .collect::<Vec<_>>(),
+    )
+    .execute(&mut *connexion)
+    .await?;
     for (&rang, b) in &bastions {
-        sqlx::query(
-            "update bastions set munitions_kg = $3, carburant_kg = $4, plaques = $5, etat_pct = $6, maj_le = $7, \
-             tombe_le = $8, nettoye_le = $9, escouades_perdues = $10, combats_escouades = $11, tourelles = $12, \
-             robots = $13, gestion = $14::jsonb, garnison = $15::jsonb where planete = $1 and bastion = $2",
-        )
-        .bind(planete)
-        .bind(i32::try_from(rang).unwrap_or(i32::MAX))
-        .bind(b.munitions_kg)
-        .bind(b.carburant_kg)
-        .bind(b.plaques)
-        .bind(b.etat_pct)
-        .bind(b.maj_le)
-        .bind(b.tombe_le)
-        .bind(b.nettoye_le)
-        .bind(b.escouades_perdues)
-        .bind(b.combats_escouades)
-        .bind(b.tourelles)
-        .bind(b.robots.and_then(|n| i32::try_from(n).ok()))
-        .bind(serde_json::to_string(&b.gestion).unwrap_or_else(|_| "{}".into()))
-        .bind(
-            (!b.garnison.is_empty())
-                .then(|| serde_json::to_string(&b.garnison).unwrap_or_default()),
-        )
-        .execute(&mut *connexion)
-        .await?;
         // Un bastion qui vient de tomber : le Canal Radio de la planète l'annonce (PNN).
         if b.tombe_le.is_some() && avant.get(&rang) == Some(&false) {
             let nom = d.carte.bastions.get(rang).map_or("", |f| f.nom.as_str());

@@ -16,6 +16,7 @@
   import textes from '../../textes/fr.json';
   import { ui } from '../../lib/interface.svelte';
   import { voirStructureSurCarte } from '../../lib/lieu-carte';
+  import { enRonde } from '../../lib/ronde';
   import type { ChantierEtat } from '../../types/ChantierEtat';
   import type { GestionStructure } from '../../types/GestionStructure';
   import type { OrdresGouvernement } from '../../types/OrdresGouvernement';
@@ -75,8 +76,7 @@
   $effect(() => {
     const p = planete;
     void lire(p);
-    const minuteur = setInterval(() => void lire(p), 60_000);
-    return () => clearInterval(minuteur);
+    return enRonde(() => lire(p), 60_000);
   });
 
   // D1432 (audit, O5) : les Chantiers de ses structures ; « Gérer » ouvre le lieu sur sa ligne.

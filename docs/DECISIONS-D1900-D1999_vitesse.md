@@ -48,3 +48,35 @@ La plus longue pause de la page d'accueil : 5,1 s → 0,07 s sur la petite confi
 **D1910 · 24/12/2026 · La carte Planète ne se fige plus à l'ouverture.** Après chaque image envoyée, la page demandait à la carte graphique sa finesse maximale en biais, et attendait la réponse : 0,7 s d'arrêt à l'ouverture. La question se pose une seule fois, avant le premier envoi (`client/src/lib/terrain-gl.ts`). Même image.
 - **À savoir** : jamais de question à la carte graphique (`getParameter`, `getError`, `readPixels`) juste après un envoi d'image.
 
+
+## Second tour (24/12) : la charge du serveur, et ce qui pesait encore chez le joueur
+
+**Demande de Preda (24/12)** : « relance une verification general pour essayer de trouver de nouveau de quoi optimiser afin de diminuer la charge server ainsi que le client ». Le premier lot (D1900 à D1910) est sur le site de test depuis le 24/12 (`8980cd87`).
+
+**Mesures** (60 colonies d'essai sur la même planète, l'ancien serveur et le nouveau l'un après l'autre ; pour une lecture, travail du processeur en millièmes de seconde, jeu + base de données) :
+
+| Lecture | Avant | Après |
+|---|---|---|
+| La base du joueur | 19 + 57 | 9 + 15 |
+| L'effort de guerre | 20 + 42 | 1 + 3 |
+| Les voisins | 5 + 16 | 1 + 1 |
+| Les colonies de la planète | 8 + 23 | 4 + 6 |
+| Les rapports | 7 + 14 | 2 + 3 |
+| Les trains | 5 + 12 | 1 + 1 |
+
+Ouvrir sa base : réponse en 79 → 26 ms, 303 demandes à la base de données → 96, 174 lignes réécrites → 1. Mémoire du serveur : la même (42 Mo).
+
+Chez un Worker qui n'a encore rien fait de la journée, page ouverte sans toucher à rien : calcul de fond 24,5 → 4,2 ms par seconde sur ce PC. Sur une petite machine simulée (processeur ralenti quatre fois, 1024 × 768), les 67 pages du jeu occupent en moyenne 9,9 → 4,5 % du processeur. Restent la Fonderie, la Façonneuse, l'Assembleuse et le Constructeur (22 à 30 %) : c'est leur scène animée, validée, qui baisse déjà sa qualité toute seule et s'arrête hors de l'écran.
+
+**D1911 · 24/12/2026 · Écrire ensemble, et seulement ce qui change.** Trains, stocks, hordes, couvées et bastions s'enregistraient ligne par ligne, même sans changement. Une seule écriture par sorte, limitée aux lignes qui ont changé.
+- **À savoir** : dans le serveur, jamais une requête par ligne dans une boucle ; `unnest` pour écrire en une fois, `is distinct from` pour ne rien réécrire à l'identique.
+
+**D1912 · 24/12/2026 · Les colonies déjà lues restent en mémoire.** La carte, les rapports, les hordes, les raids et les trains relisaient l'état entier de toutes les colonies à chaque fois. `crates/serveur/src/etats_lus.rs` les garde tant que leur ligne n'a pas changé dans la base de données (la version donnée par PostgreSQL fait foi) ; dix minutes sans demande, et elles s'en vont ; 800 au plus.
+- **À savoir** : lire les colonies d'une planète = `etats_lus::colonies`, en lecture seule ; écrire passe toujours par la base de données.
+
+**D1913 · 24/12/2026 · Une page cachée ne demande rien.** Les écrans qui se relisent régulièrement s'arrêtent quand l'onglet est caché et se remettent à jour au retour (`enRonde`, `client/src/lib/ronde.ts`). Le Tchat garde son rythme (D1434).
+
+**D1914 · 24/12/2026 · Les commandes du jour, tirées une seule fois.** Chez un Worker, dès que le jour changeait, tout le tirage se refaisait à chaque lecture, et à chaque seconde dans la page du joueur, jusqu'à sa prochaine action : sur une petite machine, c'était presque tout le travail de fond du jeu. Le serveur les tire maintenant à la première lecture du jour et les garde (une écriture par Worker et par jour, qui ne compte pas pour une action) ; une page laissée affichée au changement de jour relit sa base une fois, dans la minute. Le tirage lui-même va deux fois plus vite.
+- Mêmes commandes : 900 tirages comparés avant et après, 1 800 commandes identiques ; deux essais gardent la règle (`gardees_d_avance`, `les_commandes_du_jour_se_tirent_une_fois`).
+- Cette écriture se fait une fois les couvées relâchées : une action verrouille la base du joueur, puis les couvées ; l'ordre inverse bloquerait les deux (trouvé à la relecture, avant tout envoi ; essai `la_premiere_lecture_du_jour_laisse_passer_une_action`).
+- **À savoir** : `GET /api/base` rend la base telle qu'à la dernière action, et la page la fait avancer elle-même chaque seconde. Un calcul cher placé dans `temps::avancer` se paie donc à chaque seconde, chez tout le monde.

@@ -19,7 +19,7 @@ use moteur::rapports::{
 use serde::Deserialize;
 use uuid::Uuid;
 
-use crate::bases::{lire_etat, maintenant_ms, temps_reglable};
+use crate::bases::{maintenant_ms, temps_reglable};
 use crate::erreurs::{ErreurApi, Resultat};
 use crate::etat::Etat;
 
@@ -535,13 +535,7 @@ impl Faits {
             .count() as u32;
 
         // Les colons, en agrégé par zone.
-        type LigneBase = (Uuid, String, bool);
-        let bases: Vec<LigneBase> = sqlx::query_as(
-            "select compte_id, etat::text, modifie_le > now() - interval '24 hours' from bases where planete = $1",
-        )
-        .bind(planete)
-        .fetch_all(&mut *c)
-        .await?;
+        let bases = crate::etats_lus::colonies(&mut *c, Some(planete)).await?;
         let livreurs: BTreeSet<Uuid> = livraisons.iter().filter_map(|l| l.1).collect();
         let mut zones: BTreeMap<String, (ZoneColons, f64)> = moteur::regions::regions(d)
             .into_iter()
@@ -562,8 +556,8 @@ impl Faits {
                 )
             })
             .collect();
-        for (compte, texte, active) in &bases {
-            let Ok(base) = lire_etat(texte) else { continue };
+        for colonie in &bases {
+            let (compte, active, base) = (&colonie.compte_id, colonie.du_jour, &colonie.etat);
             // D1180 : une colonie détruite n'est plus sur la planète.
             if base.detruite_le.is_some() {
                 continue;
@@ -577,7 +571,7 @@ impl Faits {
                 continue;
             };
             z.bases += 1;
-            z.actives_24h += u32::from(*active);
+            z.actives_24h += u32::from(active);
             z.livreurs_24h += u32::from(livreurs.contains(compte));
             // Le niveau de la base (D750) : la somme des niveaux de ses bâtiments.
             *somme += f64::from(base.niveau_base());

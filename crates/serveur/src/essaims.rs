@@ -381,12 +381,7 @@ pub async fn perdre(
             annoncer(&mut *connexion, autre, "invasion", &essaim, planete).await?;
         }
     }
-    for v in &sources {
-        if let Some(s) = &v.stock {
-            crate::hordes::ecrire_stock(&mut *connexion, planete, v.ruche, s).await?;
-        }
-    }
-    Ok(())
+    crate::hordes::ecrire_stocks(&mut *connexion, planete, &sources).await
 }
 
 /// Panneau d'essai (D830) : la planète redevient jouable. Ses bastions repartent neufs, ses structures sont rendues,
