@@ -4,8 +4,10 @@
 // Rien ne passe par Svelte ni par le serveur.
 
 import type { Matiere, Mer, Ciel } from '../matiere-carte';
-import { BRUIT, COTE_BRUIT, SOMMETS_PLEIN, VAGUES } from './commun';
+import type { Eclairage } from '../nuit';
+import { BRUIT, COTE_BRUIT, HASARD_GLSL, SOMMETS_PLEIN, VAGUES } from './commun';
 import { DECOR } from './decor';
+import { LUMIERES, SOMMETS_LUMIERES } from './nuit-gl';
 
 /** Où est la planète à l'écran : l'unité au coin haut gauche, et les pixels CSS par unité. */
 export interface Vue {
@@ -24,10 +26,13 @@ export interface DangerPose {
 const MONDE: [number, number] = [4800, 3000];
 const MERS: Record<Mer, number> = { eau: 0, sable: 1, lave: 2, boue: 3 };
 /** Les programmes des dangers (dangers.ts), chargés au premier danger ; et ce que chacun déborde de son rayon. */
+const SANS_LUEUR = [0, 0, 0, 0] as const;
+
 export interface Effets {
   sources: Record<string, string>;
   marges: Record<string, number>;
   marge: number;
+  lueurs: Record<string, [number, number, number, number]>;
 }
 
 interface Programme {
@@ -65,6 +70,10 @@ export class SurfaceGL {
   private ciel: Ciel = { nuages: [1, 1, 1], part: 1 };
   private parallele: { COMPLETION_STATUS_KHR: number } | null;
   effets: Effets | null = null;
+  /** D1754 : le soleil et ce qui s'allume la nuit ; nul : plein jour partout. */
+  eclairage: Eclairage | null = null;
+  private lumieres: Programme | null = null;
+  private arriveeNuit = 0;
 
   constructor(
     private gl: WebGL2RenderingContext,
@@ -79,10 +88,10 @@ export class SurfaceGL {
     this.cadre = gl.createFramebuffer()!;
   }
 
-  private compiler(pixels: string): Programme {
+  private compiler(pixels: string, sommets = SOMMETS_PLEIN): Programme {
     const gl = this.gl;
     const p = gl.createProgram()!;
-    for (const [sorte, code] of [[gl.VERTEX_SHADER, SOMMETS_PLEIN], [gl.FRAGMENT_SHADER, pixels]] as const) {
+    for (const [sorte, code] of [[gl.VERTEX_SHADER, sommets], [gl.FRAGMENT_SHADER, pixels]] as const) {
       const s = gl.createShader(sorte)!;
       gl.shaderSource(s, code);
       gl.compileShader(s);
@@ -117,12 +126,13 @@ export class SurfaceGL {
     return l;
   }
 
-  private rectangle(): void {
+  private rectangle(combien = 1): void {
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.coins);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (combien === 1) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    else gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, combien);
   }
 
   /** Une texture de bruit, calculée une fois par la carte graphique (`fabriquer`). */
@@ -272,6 +282,7 @@ export class SurfaceGL {
     gl.uniform2f(this.u(x, 'uNiveau'), niveau(ax), niveau(bx));
     if (this.arriveeMatiere === 0) this.arriveeMatiere = performance.now();
     gl.uniform1f(this.u(x, 'uForce'), Math.min(1, (performance.now() - this.arriveeMatiere) / 900) * (calme > 0 ? calme : 1));
+    this.uniSoleil(x);
     gl.uniform1i(this.u(x, 'uMer'), MERS[this.mer]);
     gl.uniform3f(this.u(x, 'uNuage'), ...this.ciel.nuages);
     gl.uniform1f(this.u(x, 'uPart'), nuages ? this.ciel.part : 0);
@@ -279,6 +290,50 @@ export class SurfaceGL {
     gl.uniform1f(this.u(x, 'uVoile'), Math.max(0, Math.min(1, (0.62 - vue.echelle) / 0.3)));
     this.rectangle();
     gl.enable(gl.BLEND);
+  }
+
+  private uniSoleil(x: Programme): void {
+    const e = this.eclairage;
+    // Le reste de la division garde toute sa précision à la carte graphique.
+    const midi = e === null ? 0 : ((e.midi() % 1) + 1) % 1;
+    // Elle vient en fondu : la carte montre d'abord le terrain simple, le temps que les programmes soient prêts.
+    if (e === null) this.arriveeNuit = 0;
+    else if (this.arriveeNuit === 0) this.arriveeNuit = performance.now();
+    this.gl.uniform2f(this.u(x, 'uSoleil'), midi, e === null ? 0 : Math.min(1, (performance.now() - this.arriveeNuit) / 1200));
+  }
+
+  /** Les lumières des lieux habités, toutes en un seul dessin. Elles s'ajoutent au terrain : la nuit seulement. */
+  poserLumieres(vue: Vue, finesse: number): void {
+    const e = this.eclairage;
+    if (e === null || e.lumieres.length === 0) return;
+    this.lumieres ??= this.compiler(LUMIERES(HASARD_GLSL), SOMMETS_LUMIERES);
+    const x = this.lumieres;
+    if (!this.pret(x)) return;
+    const gl = this.gl;
+    const [w, h] = this.taille;
+    const echelle = vue.echelle * finesse;
+    const place = (v: number, coin: number, cote: number, monde: number) => {
+      const milieu = coin + cote / echelle / 2;
+      return (((((v - milieu + monde / 2) % monde) + monde) % monde) - monde / 2 + milieu - coin) * echelle;
+    };
+    const lieux: number[] = [];
+    for (const l of e.lumieres) {
+      const cx = place(l.point[0], vue.x, w, MONDE[0]);
+      const cy = place(l.point[1], vue.y, h, MONDE[1]);
+      const demi = l.rayon * 1.7 * echelle;
+      if (cx < -demi || cy < -demi || cx > w + demi || cy > h + demi) continue;
+      lieux.push(cx, cy, l.rayon, l.sorte + (((l.point[0] * 0.0137 + l.point[1] * 0.0291) % 1) * 0.98 + 0.01));
+      if (lieux.length === 96 * 4) break;
+    }
+    if (lieux.length === 0) return;
+    this.lier(x);
+    gl.uniform4fv(this.u(x, 'uLieux[0]'), lieux);
+    gl.uniform2f(this.u(x, 'uToile'), w, h);
+    gl.uniform1f(this.u(x, 'uFin'), finesse);
+    gl.uniform3f(this.u(x, 'uVue'), vue.x, vue.y, echelle);
+    this.uniSoleil(x);
+    gl.enable(gl.BLEND);
+    this.rectangle(lieux.length / 4);
   }
 
   /** Les dangers visibles, chacun dans son carré. */
@@ -319,8 +374,10 @@ export class SurfaceGL {
       gl.uniform3f(this.u(x, 'uVue'), vue.x, vue.y, echelle);
       gl.uniform1f(this.u(x, 'uTemps'), temps);
       gl.uniform1f(this.u(x, 'uGraine'), graineDe(d.id));
+      this.uniSoleil(x);
       gl.uniform1i(this.u(x, 'uMer'), MERS[this.mer]);
       gl.uniform1f(this.u(x, 'uMarge'), marge);
+      gl.uniform4f(this.u(x, 'uLueur'), ...(effets.lueurs[d.sorte] ?? SANS_LUEUR));
       this.rectangle();
     }
     gl.viewport(0, 0, w, h);

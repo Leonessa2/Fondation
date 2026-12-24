@@ -8,6 +8,7 @@ import { quandUneFusionArrive, quiALesTextures } from './tuiles';
 import { chrono } from './diagnostic-carte';
 import { SurfaceGL, type DangerPose, type Vue } from './surface/surface-gl';
 import type { Ciel, Matiere, Mer } from './matiere-carte';
+import type { Eclairage } from './nuit';
 
 /** Un morceau de carte à poser : son image, sa place en pixels CSS, son opacité. */
 /** Une image de carte : fusionnée par le worker (ImageBitmap), au fil du jeu (toile) ou embarquée (image). */
@@ -90,6 +91,7 @@ export class TerrainGL {
   private derniereActivite = performance.now();
   private readonly naissance = performance.now();
   private dangers: DangerPose[] = [];
+  private eclairage: Eclairage | null = null;
   private reglage: { mer: Mer; ciel: Ciel; matiere: Matiere | null } | null = null;
   /** Faux : l'image reste fixe (le système demande moins de mouvement). */
   private anime = true;
@@ -194,6 +196,7 @@ export class TerrainGL {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     this.surface = new SurfaceGL(gl, this.tampon, this.aniso);
     if (this.reglage !== null) this.regler(this.reglage.mer, this.reglage.ciel, this.reglage.matiere);
+    if (this.surface !== null) this.surface.eclairage = this.eclairage;
     void this.chargerDangers();
     const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') as { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
     this.chrono = ext === null ? null : { ext, enCours: null };
@@ -215,8 +218,15 @@ export class TerrainGL {
   }
   private async chargerDangers(): Promise<void> {
     if (this.dangers.length === 0 || this.surface === null || this.surface.effets !== null) return;
-    const { DANGERS, MARGES, MARGE } = await import('./surface/dangers');
-    if (this.surface !== null) this.surface.effets = { sources: DANGERS, marges: MARGES, marge: MARGE };
+    const { DANGERS, LUEURS, MARGES, MARGE } = await import('./surface/dangers');
+    if (this.surface !== null) this.surface.effets = { sources: DANGERS, marges: MARGES, marge: MARGE, lueurs: LUEURS };
+    this.recomposer();
+  }
+
+  /** D1754 : le jour et la nuit ; nul : plein jour. */
+  eclairer(e: Eclairage | null): void {
+    this.eclairage = e;
+    if (this.surface !== null) this.surface.eclairage = e;
     this.recomposer();
   }
 
@@ -410,6 +420,7 @@ export class TerrainGL {
     const temps = this.anime ? (maintenant - this.naissance) / 1000 + 40 : 40;
     this.mesurer(() => {
       this.surface!.composer(this.vue!, temps, finesse, this.palier < 2 && this.qualite !== 'basse');
+      this.surface!.poserLumieres(this.vue!, finesse);
       this.surface!.poserDangers(this.dangers, this.vue!, temps, finesse);
     });
     if (this.anime && this.trame === 0) this.trame = requestAnimationFrame(this.boucle);

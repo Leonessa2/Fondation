@@ -3,6 +3,8 @@
 // où il y a de l'eau, de la forêt ou du mucus (carte des matières), et y passe la lumière : houle, éclats, écume, rafales,
 // ombres des nuages. À vent nul, l'image est celle des tuiles, au point près.
 
+import { NUIT_GLSL } from './nuit-gl';
+
 export const DECOR = `#version 300 es
 precision highp float;
 in vec2 vUv;
@@ -27,6 +29,7 @@ uniform float uVoile;
 const vec2 MONDE = vec2(4800.0, 3000.0);
 const vec2 VENT = vec2(0.90, 0.43);
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
+${NUIT_GLSL}
 
 vec3 sol(vec2 d) {
   vec2 uv = vUv + d * uEchelle * uPixel;
@@ -185,6 +188,23 @@ void main() {
         float relief = clamp(0.62 + (d - dl) * 9.0, 0.0, 1.0);
         vec3 nuee = uNuage * mix(vec3(0.46, 0.51, 0.60), vec3(0.98), relief);
         c = mix(c, nuee, nu * 0.66 * uVoile * uForce);
+      }
+    }
+  }
+  if (uSoleil.y > 0.0) {
+    // Les sommets clairs gardent le soleil un peu plus longtemps que les vallées.
+    float h = soleil(mu) + smoothstep(0.50, 0.92, dot(c, LUMA)) * (1.0 - eau) * 0.13;
+    float nuit = nuitA(h), soir = crepuscule(h);
+    vec3 plein = c;
+    c = mix(c * mix(vec3(1.0), vec3(1.22, 0.90, 0.66), soir * 0.62), sousLaLune(c) + vec3(0.004, 0.008, 0.020), nuit);
+    c *= 1.0 - soir * (1.0 - nuit) * 0.10;
+    if (nuit > 0.0) {
+      // Le mucus luit dans le noir, ses filaments surtout.
+      if (mucus > 0.01) c += max(plein - vec3(min(plein.r, min(plein.g, plein.b))), 0.0) * plein * mucus * nuit * (0.50 + 0.18 * battement);
+      // La lave s'éclaire elle-même, et rougit ses rives.
+      if (uMer == 2) {
+        c = mix(c, plein, eau * nuit * 0.94);
+        c += plein * vec3(1.5, 0.42, 0.08) * (textureLod(uMatiere, mu, 5.0).r * 0.8 + textureLod(uMatiere, mu, 3.0).r * 0.5) * (1.0 - eau) * nuit;
       }
     }
   }

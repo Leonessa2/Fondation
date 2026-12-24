@@ -92,6 +92,7 @@
   import { dessinerZone } from '../../lib/masque-carte';
   import { TerrainGL, type Pose, type Source } from '../../lib/terrain-gl';
   import { chargerMatiere, cielDe, merDe } from '../../lib/matiere-carte';
+  import { heureJeu, midiA, type Lumiere } from '../../lib/nuit';
   import { choisir as choisirQualite, choix as choixQualite, descendre, FENETRE_IMAGES, qualite as qualiteDepart, REGLAGES, SEUIL_LENT_MS, type Choix, type Qualite } from '../../lib/qualite-carte';
   import { session } from '../../lib/etat.svelte';
   import { activerChronos, cause as causeImage, chrono, pris as causesPrises, suivre as suivreImagesLentes } from '../../lib/diagnostic-carte';
@@ -1751,6 +1752,22 @@
       ...versSurgis.map((v) => ({ id: `ver-${v.id}`, sorte: 'ver_surgi', point: v.point, rayon: jeu.catalogue!.dangers.ver?.rayon_surgi_u ?? 90 })),
     ]);
   });
+  // D1754 (essai, éteint : attend l'avis de Preda) : le jour et la nuit. Développement seulement : __carte.nuit('jeu') suit
+  // l'heure du jeu, __carte.nuit(22) la fixe, __carte.nuit(null) rend le plein jour.
+  let nuitEssai = $state<'jeu' | number | null>(null);
+  const LUEURS: Partial<Record<Lieu['couche'], [number, Lumiere['sorte']]>> = { capitale: [62, 0], metropole: [40, 0], superviseur: [13, 2], front: [13, 2], colon: [9, 1], base: [11, 1] };
+  $effect(() => {
+    if (!glActif) return;
+    const choix = nuitEssai;
+    if (choix === null) return moteur?.eclairer(null);
+    const p = planete;
+    const x = (autre?.capitale ?? carte.capitale)[0];
+    const lumieres = lieux.flatMap((l): Lumiere[] => {
+      const lueur = 'infra' in l && l.infra ? ([10, 2] as const) : LUEURS[l.couche];
+      return lueur === undefined ? [] : [{ point: l.point, rayon: lueur[0], sorte: lueur[1] }];
+    });
+    moteur?.eclairer({ midi: () => midiA(p, choix === 'jeu' ? heureJeu(Date.now() / 1000) : choix, x), lumieres });
+  });
   // W5 : en « auto », si la carte reste lente pendant le mouvement (médiane des images au-dessus de 34 ms sur 90 images),
   // un cran plus bas, retenu pour la suite. Fenêtre sans focus ou cachée : rien n'est compté (le navigateur y bride la page).
   $effect(() => {
@@ -1845,7 +1862,7 @@
     };
   });
   // Essais (développement seulement) : comparer l'image WebGL à celle du canevas 2D.
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__carte = { moteur: () => moteur, instantane: () => moteur?.instantane() ?? null, toile: () => toile, imposer: (c: Choix) => imposerQualite(c), viser: (p: Point, zoom: number) => (arreter(), (z = zoom), (centre = boucler(p))), ou: () => ({ centre, z, echelle, bouge }), dangers: (l?: Danger[] | null) => (l === undefined ? $state.snapshot(dangersCarte) : (dangersEssai = l)) };
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__carte = { moteur: () => moteur, instantane: () => moteur?.instantane() ?? null, toile: () => toile, imposer: (c: Choix) => imposerQualite(c), viser: (p: Point, zoom: number) => (arreter(), (z = zoom), (centre = boucler(p))), ou: () => ({ centre, z, echelle, bouge }), nuit: (n: 'jeu' | number | null) => (nuitEssai = n), dangers: (l?: Danger[] | null) => (l === undefined ? $state.snapshot(dangersCarte) : (dangersEssai = l)) };
   function imposerQualite(c: Choix): void {
     choisirQualite(c);
     choixCarte = c;
