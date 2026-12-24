@@ -402,7 +402,7 @@
                   <!-- D886 : d'abord ce que l'étage donne (le chiffre en grand, à la couleur de l'eau, de la vapeur ou
                        du courant), puis sa charge sur sa capacité, puis ce qu'il reçoit. -->
                   <span class="texte" style:--flux={FLUX[piece]}>
-                    <span class="titre-etage">{t.etages[piece]}</span>
+                    <span class="titre-etage">{t.etages[piece]} <small>{etage.filter((g) => g != null).length} / {places}</small></span>
                     <span class="donne" class:arret>
                       <span class="gros">{nombre(flux.donne, 1)}</span>
                       <span class="unite">{t.unites_flux[piece]}</span>
@@ -450,14 +450,8 @@
                   {#each { length: places } as _, place (place)}
                     {@const generation = etage[place] ?? null}
                     {@const choisie = estSelection({ genre: 'piece', ligne: i, piece, place })}
-                    {#if generation === null}
-                      <!-- D885 : un emplacement libre n'ouvre rien ; on pose une pièce depuis sa fiche, dans l'inventaire. -->
-                      <span class="case libre" title={remplir(t.emplacement_k, { n: place + 1 })}>
-                        <span class="num">{place + 1}</span>
-                        <Icone trace={SIGNES.plus} taille={16} />
-                        <span class="cl">{t.case_libre}</span>
-                      </span>
-                    {:else}
+                    <!-- D885, D1551 : un emplacement libre ne se dessine pas ; on pose une pièce depuis l'inventaire. -->
+                    {#if generation !== null}
                       <button
                         class="case"
                         class:choisie
@@ -880,10 +874,6 @@
     position: relative;
     z-index: 1;
   }
-  .case.libre {
-    cursor: default;
-  }
-  .case.libre,
   .case.ferme {
     justify-content: center;
     gap: 6px;
@@ -891,7 +881,6 @@
     background: rgba(4, 10, 22, 0.45);
     color: #9fb6d3;
   }
-  .case.libre::after,
   .case.ferme::after {
     content: none;
   }

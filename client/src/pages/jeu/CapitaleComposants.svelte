@@ -11,7 +11,7 @@
   import LignesBatiments, { type LigneBatiment } from './LignesBatiments.svelte';
   import { COMPOSANTS, composant as fiche, familles, rangStock } from '../../lib/composantsCapitale';
   import { CHEMIN_CAPITALE, cheminComposantCapitale, cheminInfrastructure } from '../../lib/ecrans';
-  import { duree, nombre, remplir } from '../../lib/format';
+  import { duree, nombre, poids, remplir } from '../../lib/format';
   import { bastions } from '../../lib/front';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -106,6 +106,9 @@
   const nomInfra = (f: FicheInfrastructure) => nomsInfra[f.id] ?? f.id;
   const nomsAteliers = (ids: string[]) => ids.map((a) => ateliers[a]?.nom ?? a).join(', ');
 
+  const abonnements = $derived(vue.reseaux.filter((r) => r.fin != null));
+  const servi = $derived(Math.min(1, ...abonnements.map((r) => vue.etat.parts_reseaux?.[r.id] ?? 1)));
+
   // « Ce qui lui manque » : ses besoins du jour, ses infrastructures abîmées, sa réserve la plus basse.
   type Manque = { texte: string; bouton: string; vers: string; grave: boolean };
   const manques = $derived.by((): Manque[] => {
@@ -113,6 +116,8 @@
     for (const b of vue.etat.besoins_capitale ?? []) {
       liste.push({ texte: remplir(t.manque_besoin, { objet: nomObjet(b.objet), q: quantiteCourte(b.objet, b.quantite) }), bouton: t.bouton_besoins, vers: '/capitale/commandes', grave: false });
     }
+    // Les abonnements du colon à la Régie ne sont plus servis en entier.
+    if (abonnements.length > 0 && servi < 0.999) liste.push({ texte: remplir(tu.pour_toi_deleste, { pct: pct(servi) }), bouton: t.bouton_regie, vers: '/capitale/reseaux', grave: true });
     for (const f of abimees) {
       liste.push({
         texte: remplir(t.manque_infra, { nom: nomInfra(f), etat: nombre(f.etat_pct), ateliers: nomsAteliers(f.ateliers), perte: nombre(f.perte_pct) }),
@@ -172,6 +177,7 @@
   const tco = textes.jeu.capitale.commande;
   const besoinsJour = $derived((vue.etat.besoins_capitale ?? []).filter((b) => b.debut <= vue.maintenant && vue.maintenant < b.fin));
   const rrep = jeu.catalogue!.capitale.ateliers_capitale.reparateurs;
+  const rc = jeu.catalogue!.capitale.ateliers_capitale.constructeur;
   const sonChantier = $derived(chantiers.find((c) => c.id === 'capitale') ?? null);
   // D1303 : après un geste, la gestion rendue (les Chantiers relus ensuite à l'heure suivante).
   const rendu = (r: { gestion: GestionStructure; robots: number }) => {
@@ -397,7 +403,7 @@
           <h2>{t.titre}</h2>
           <p class="etat-base">{remplir(t.sous, { n: niveauCapitale, b: lignesInfra.length + (lignesProduction.length || COMPOSANTS.length - 4) })}</p>
         </header>
-        <nav class="onglets-cap" aria-label={t.onglets_aide}>
+        <nav class="onglets-page" aria-label={t.onglets_aide}>
           <Lien vers={CHEMIN_CAPITALE} classe="onglet">{t.onglets.services}</Lien>
           <span class="onglet choisi" aria-current="page">{t.onglets.composants}</span>
         </nav>
@@ -432,6 +438,10 @@
                 <li><span class="lab">{t.cles.habitants}</span><span class="valeur">{nombre(prod.stock.habitant ?? 0)} / {nombre(prod.capitale.population.habitants_max)}</span></li>
                 <li><span class="lab">{t.cles.escouades}</span><span class="valeur">{nombre(prod.stock.escouade ?? 0)}</span></li>
                 <li><span class="lab">{t.cles.envois}</span><span class="valeur">{nombre(prod.en_route.length)}</span></li>
+                <!-- Ce que montrait la page Usines : les bastions servis, le courant des Relais, les abonnés de la Régie. -->
+                <li><span class="lab">{tu.bastions}</span><span class="valeur">{prod.en_service}<small> {remplir(tu.bastions_val, { m: pct(prod.part_munitions), c: pct(prod.part_carburant) })}</small></span></li>
+                <li><span class="lab">{tu.relais}</span><span class="valeur">{pct(prod.part_relais)}<small> %</small></span></li>
+                <li><span class="lab">{tu.abonnes}</span><span class="valeur">{nombre(prod.abonnes)}</span></li>
               </ul>
             </div>
             <div class="rangee">
@@ -491,7 +501,7 @@
                 </div>
               {/if}
             </div>
-            <div class="onglets" role="tablist">
+            <div class="onglets-page sous" role="tablist">
               {#each onglets as o (o.id)}
                 <button role="tab" aria-selected={onglet === o.id} class:choisi={onglet === o.id} onclick={() => (onglet = o.id)}>{o.nom}</button>
               {/each}
@@ -520,6 +530,7 @@
                       <div><dt>{t.faut}</dt><dd>{nombre(atelier.besoin_h)} {unites[atelier.unite] ?? ''}</dd></div>
                       <div><dt>{t.allure}</dt><dd>{pct(atelier.allure)} %</dd></div>
                       <div><dt>{t.productivite}</dt><dd>{pct(atelier.productivite)} %</dd></div>
+                      {#if atelier.id === 'foreuse'}<div><dt>{tu.chaine_brut}</dt><dd>{remplir(tu.chaine_brut_val, { r: poids(prod.capitale.besoins.roche_kg_h), p: poids(prod.capitale.besoins.petrole_kg_h), c: poids(prod.capitale.besoins.charbon_kg_h) })}</dd></div>{/if}
                       {#if atelier.id === 'faconneuse'}<div><dt></dt><dd>{remplir(t.faconneuse_lignes, { p: nombre(prod.capitale.lignes_plaques, 1), v: nombre(prod.capitale.lignes_vis, 1) })}</dd></div>{/if}
                     </dl>
                     {#if prod.capitale.prochain === atelier.id}
@@ -607,7 +618,6 @@
                       <li><span>{(tu.fiches as Record<string, { nom: string }>)[u.id]?.nom ?? u.id}</span><span class="mono">{tu.capacite} {nombre(u.capacite_h)} {(tu.unites as Record<string, string>)[u.produit] ?? ''}</span></li>
                     {/each}
                   </ul>
-                  <p class="discret"><Lien vers="/capitale/usines">{textes.jeu.capitale.services.usines.nom}</Lien></p>
                 </section>
               {:else if (ouvert.id === 'eaux' || ouvert.id === 'usine_gaz') && usine(ouvert.id)}
                 {@const u = usine(ouvert.id)!}
@@ -618,7 +628,6 @@
                     <div><dt>{t.demande}</dt><dd>{nombre(u.demande_h)} {unite}</dd></div>
                     <div><dt>{t.mesures.servis}</dt><dd>{pct(servis(ouvert.id))} %</dd></div>
                   </dl>
-                  <p class="discret"><Lien vers="/capitale/usines">{textes.jeu.capitale.services.usines.nom}</Lien></p>
                 </section>
               {:else if ouvert.id === 'caserne'}
                 <div class="grille">
@@ -629,6 +638,9 @@
                         {@const v = prod.reserves[o] ?? 0}
                         <li><span>{nomObjet(o)}</span><span class="mono">{quantiteCourte(o, prod.stock[o] ?? 0)}{#if v > 0} / {quantiteCourte(o, v)}{/if}</span></li>
                       {/each}
+                      <!-- D1159, D1402 : ses habitants naissent dans les Résidences de la carte. -->
+                      <li><span>{tu.residence}</span><span class="mono">{remplir(tu.residence_val, { n: nombre(prod.capitale.population.residence), max: nombre(prod.capitale.population.habitants_max) })}</span></li>
+                      <li><span>{tu.naissances}</span><span class="mono">{remplir(tu.naissances_val, { q: nombre(prod.capitale.population.naissances_h, 1), p: nombre(prod.capitale.population.productivite * 100) })}</span></li>
                     </ul>
                   </section>
                   <section class="cadre">
@@ -664,6 +676,14 @@
                   {/if}
                   <!-- D1170 : les Réparateurs du colon, au Chantier de la Capitale. -->
                   <ReparerAvecFlotte {vue} cible="capitale" point={jeu.catalogue!.carte.capitale as [number, number]} abimee={(sonChantier?.etat_pct ?? 100) < 99.95} />
+                </section>
+                <!-- D1168 : ce que son Constructeur fait pour les Chantiers de l'État. -->
+                <section class="cadre">
+                  <h3 class="lab">{tu.constructeur}</h3>
+                  <ul class="rangs">
+                    <li><span>{nomObjet('robot_ouvrier')}</span><span class="mono">{remplir(tu.constructeur_val, { q: nombre(rc.robots_h, 2), p: nombre(rc.robot_plaques), v: nombre(rc.robot_vis), r: nombre(rc.reserve) })}</span></li>
+                    <li><span>{nomObjet('reparateur')}</span><span class="mono">{remplir(tu.constructeur_val, { q: nombre(rrep.vaisseaux_h, 2), p: nombre(rrep.vaisseau_plaques), v: nombre(rrep.vaisseau_vis), r: nombre(rrep.reserve) })}</span></li>
+                  </ul>
                 </section>
                 <!-- D1169 : ses flottes de Réparateurs en mission. -->
                 <section class="cadre">
@@ -841,23 +861,8 @@
     font-size: 13px;
     color: #8fb0d3;
   }
-  .onglets-cap {
-    display: flex;
-    gap: 26px;
-    border-bottom: 1px solid rgba(120, 190, 255, 0.2);
-  }
-  .onglets-cap :global(.onglet) {
-    padding: 0 2px 9px;
-    font: 600 17px/1 var(--titre);
-    color: #8fb0d3;
-    text-decoration: none;
-  }
-  .onglets-cap :global(.onglet:hover) {
-    color: #e8f3ff;
-  }
-  .onglets-cap .choisi {
-    color: #fff;
-    box-shadow: inset 0 -2px 0 #43d1ff;
+  .onglets-page.sous {
+    margin-top: 14px;
   }
   .resume {
     display: flex;
@@ -972,6 +977,7 @@
     overflow-wrap: anywhere;
   }
   .valeur small {
+    margin-left: 5px;
     font-size: 12px;
     color: #8fb0d3;
   }
@@ -1114,29 +1120,6 @@
   .chiffre .pied {
     font-size: 13px;
     color: #c9dbef;
-  }
-  .onglets {
-    display: flex;
-    gap: 4px;
-    margin-top: 14px;
-    border-bottom: 1px solid rgba(120, 190, 255, 0.2);
-  }
-  .onglets button {
-    min-height: 44px;
-    padding: 0 18px;
-    border: none;
-    border-bottom: 2px solid transparent;
-    background: none;
-    font: 600 16px var(--corps);
-    color: #a9bcd3;
-    cursor: pointer;
-  }
-  .onglets button:hover {
-    color: #e8f3ff;
-  }
-  .onglets button.choisi {
-    color: #fff;
-    border-bottom-color: #e8f3ff;
   }
   .partie {
     display: flex;
@@ -1304,13 +1287,6 @@
       flex: 1;
       padding: 0 12px;
     }
-    .onglets {
-      overflow-x: auto;
-    }
-    .onglets button {
-      padding: 0 12px;
-      white-space: nowrap;
-    }
     .contenu :global(.btn.sm),
     .tete-base .sur {
       font-size: 12px;
@@ -1323,13 +1299,6 @@
     .rangee,
     .grille {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .onglets-cap :global(.onglet),
-    .onglets-cap .onglet {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      box-sizing: border-box;
     }
   }
 </style>

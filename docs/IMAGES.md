@@ -421,3 +421,6 @@ Seize images `mecha_*.webp` (quatre châssis, douze équipements) : notre propre
 
 ## Images tirées du replay 3D (24/12/2026, D1743) — aucune source extérieure
 `essaim_gru`, `essaim_cra`, `essaim_beh`, leurs formes `_aile`, `essaim_ruche`, `bastion_predaciens` et `nef_predaciens` (`.webp`) : rendus des modèles 3D du projet. Elles remplacent sept photos d'insectes et deux images Pixabay ; les originaux de ces dernières restent dans `maquettes/images_provisoires/sources_d888/`. `obj_charge_breche` garde sa source, texte anglais remplacé par « Ce côté vers eux ».
+
+## Photos d'objets au fond remplacé (24/12/2026, D1762) — mêmes photos, mêmes sources, mêmes licences
+Le fond clair est devenu le bleu nuit des autres photos (calcul fait sur le PC, aucune image ajoutée) : `obj_androide`, `argent`, `asperges`, `cable_r`, `disque`, `ferrite`, `fixation`, `hematite`, `ilmenite`, `jademium`, `kimberlite`, `lingot_cuivre`, `ma_bras`, `ma_empileuse`, `moteur_m4`, `poireaux`, `polymetallique_argentifere`, `raisins`, `roche_carbonee`, `roche_titanifere`, `sulfure_aurifere`, `sulfure_polymetallique`, `terres_rares_complexe`, `titane`, `tourelle_mitrailleuse_sol`, `veyrium`. Les originaux sont dans git (`c2a0b3b9`). Pas touchées, le détourage les abîmait : `petrole`, `minerai_platinifere`, `cuprite`, `proteine`, `chalcopyrite`, `bras_chargeur`.

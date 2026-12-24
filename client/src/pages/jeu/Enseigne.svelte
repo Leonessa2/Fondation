@@ -387,7 +387,7 @@
   {/if}
 
   {#if onglets}
-    <div class="onglets" role="tablist">
+    <div class="onglets-page" role="tablist">
       <button
         role="tab"
         aria-selected={onglet === 'catalogue'}
@@ -895,7 +895,8 @@
     padding: 0 14px;
     border: 0;
     background: var(--b-clair);
-    color: #fff;
+    /* Les couleurs claires des marques veulent un texte sombre (contraste 6 au moins ; en blanc, 1,2 chez Latter). */
+    color: #03101c;
     font: 700 12px/1 var(--corps);
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -952,31 +953,9 @@
   }
 
   /* --- 36 · Les onglets ----------------------------------------------------------------------- */
-  .onglets {
-    display: flex;
-    gap: 4px;
-    margin: 16px 18px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  }
-  .onglets button {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: -1px;
-    padding: 10px 14px;
-    background: none;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    color: #a9bfdc;
-    font: 600 15px/1 var(--corps);
-    cursor: pointer;
-  }
-  .onglets button:hover {
-    color: #fff;
-  }
-  .onglets button.actif {
-    color: #fff;
-    border-bottom-color: var(--b-clair);
+  .onglets-page {
+    --trait-onglet: var(--b-clair);
+    margin: 10px 18px 0;
   }
   .compte {
     min-width: 20px;
@@ -1193,10 +1172,9 @@
       margin-inline: 12px;
       padding: 14px;
     }
-    .onglets {
+    .onglets-page {
       margin-inline: 12px;
     }
-    .onglets button,
     .cta,
     .garder,
     .vers-flottes :global(.vers-flotte) {

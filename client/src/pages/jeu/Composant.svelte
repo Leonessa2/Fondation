@@ -11,6 +11,7 @@
   import { aller } from '../../lib/etat.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { pages } from '../../lib/pages.svelte';
+  import { cadre } from '../../lib/principal.svelte';
   import { batimentCache, batimentVise, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
@@ -78,7 +79,7 @@
          chaque bâtiment (raccourci s'il manque de place), un trait entre les familles. Rien ne se déplie. -->
     {#snippet barreNoms()}
     <!-- D621 : sur un petit écran, les symboles seuls, dans des cases toutes de la même largeur. -->
-    <div class="barre-cadre" class:peu>
+    <div class="barre-cadre" class:peu class:suivie={cadre.colle} bind:offsetHeight={cadre.haut}>
     <nav class="barre-noms" aria-label={t.batiments}>
       {#each groupes as groupe (groupe.famille)}
         <div class="fam-noms" role="group" aria-label={groupe.nom} title={groupe.nom} style:--n={groupe.batiments.length}>
@@ -222,6 +223,13 @@
     height: 40px;
     background: linear-gradient(180deg, rgba(2, 6, 14, 0.95), rgba(2, 6, 14, 0.6) 45%, rgba(2, 6, 14, 0));
     pointer-events: none;
+  }
+  /* Les onglets du bâtiment sont collés dessous : le fondu les assombrirait. */
+  .barre-cadre.suivie {
+    background: #02060e;
+  }
+  .barre-cadre.suivie::after {
+    display: none;
   }
   .barre-noms {
     position: relative;

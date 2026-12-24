@@ -6,6 +6,7 @@ import hAvis from '../../images/h_avis.webp';
 import hPreums from '../../images/h_preums.webp';
 import sEffort from '../../images/s_effort.webp';
 import sRegie from '../../images/s_regie.webp';
+import { CHEMIN_COMPOSANTS } from '../../lib/ecrans';
 import { SIGNES_ENSEIGNES } from '../../lib/enseignes';
 import type { Dessin } from '../../lib/icones';
 
@@ -34,8 +35,8 @@ export const INSTITUTIONS: Institution[] = [
   // Politique.
   { id: 'parlement', section: 'politique', image: IMAGES.capitale, vers: '/capitale/parlement' },
   { id: 'decrets', section: 'politique', image: BANNIERES.commandement, vers: '/capitale/decrets' },
-  // D864 : les usines qui produisent l'électricité, l'eau, le gaz, les munitions et le carburant du front.
-  { id: 'usines', section: 'batiments', image: BANNIERES.centrale, petite: 'ban_centrale', vers: '/capitale/usines' },
+  // D864, D1163 : ses bâtiments (électricité, eau, gaz, ateliers du front). Sur l'accueil, l'onglet Composants y mène déjà.
+  { id: 'usines', section: 'batiments', image: BANNIERES.centrale, petite: 'ban_centrale', vers: CHEMIN_COMPOSANTS },
 ];
 
 /** D1568 (Preda, 23/12) : le symbole de couleur de chaque institution, à côté de son nom (menu rapide, cartes), comme les

@@ -10,6 +10,7 @@
   import { jeu } from '../../lib/base.svelte';
   import { A_LIGNES, enMaintenance, type Portrait, PRODUCTION, TEINTES } from '../../lib/batiments';
   import { nombre, poids } from '../../lib/format';
+  import { coulee, SCENES } from '../../lib/scenes/choix';
   import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import { remplir } from '../../lib/format';
@@ -92,11 +93,8 @@
   );
   const machine = $derived(vue.bilan.machines[id]);
   /** D1142 (Lot 21, D1220) : la scène animée en tête du Fonctionnement, pour les bâtiments de la chaîne qui en ont une. */
-  // D1149 : l'Assembleuse et sa scène (cellule de trois bras), portée avec les autres (D1142).
-  const SCENES: Partial<Record<string, 'o' | 'sf' | 'sa' | 'sc'>> = { fonderie: 'o', faconneuse: 'sf', assembleuse: 'sa', constructeur: 'sc' };
-  const scene = $derived(seule === null && poste === null && onglet !== 'moules' ? SCENES[id] : undefined);
-  /** D1144 : le moule et le métal de la coulée en cours à la Fonderie. */
-  const coulee = $derived(jeu.catalogue!.production.fonderie.recette.find((r) => r.id === vue.etat.fonderie?.recette) ?? null);
+  // Sur PC, elle est derrière le titre (Batiment.svelte) ; ici, seulement au téléphone, qui n'a pas de bannière.
+  const scene = $derived(compact && seule === null && poste === null && onglet !== 'moules' ? SCENES[id] : undefined);
   /** Le mot d'état, dans le titre de la partie État. */
   const statut = $derived(
     machine && machine.debit_h <= 0 && portrait.statut === 'ok'
@@ -167,9 +165,9 @@
         {#if (id === 'centrale' || id === 'labo') && vue.etat.tutoriel >= TUTO.LIBRE}<Recherches {vue} batiment={id} />{/if}
         {#if id === 'spatioport'}<Hangar {vue} />{/if}
         {#if id === 'quai'}<Depots {vue} /><Chargement {vue} />{#if vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} />{/if}{/if}
-        {#if id === 'caserne' || id === 'radar' || id === 'gare'}<BatimentDeLigue {vue} batiment={id} planete={jeu.planete} />{/if}
+        {#if id === 'caserne' || id === 'radar' || (id === 'gare' && vue.etat.ligue !== 'logistic')}<BatimentDeLigue {vue} batiment={id} planete={jeu.planete} />{/if}
         <!-- D1403 : le train du Logisticien et ses commandes, à sa Gare. -->
-        {#if id === 'gare' && vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} lieu="gare" />{/if}
+        {#if id === 'gare' && vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} lieu="gare" partie={onglet} />{/if}
         <!-- D1432 (B-PER) : d'abord la prochaine vague et si la base est prête, puis les tourelles et le bouclier. -->
         {#if id === 'perimetre'}<Vague {vue} /><Defense {vue} />{#if onglet === null}<Rapports {vue} subis />{/if}{/if}
         {#if id === 'raffinerie' && !resume}<Raffinage {vue} />{/if}
@@ -182,7 +180,7 @@
              ouverte depuis la Fonderie en gardait la coulée (B-ASS). -->
         {#if scene}
           {#key scene}
-            <SceneFonctionnement cle={scene} coule={scene === 'o' && (machine?.debit_h ?? 0) > 0} moule={coulee?.moule ?? 'lingot'} metal={coulee?.sortie.endsWith('cuivre') ? 'cuivre' : 'fer'} />
+            <SceneFonctionnement cle={scene} coule={scene === 'o' && (machine?.debit_h ?? 0) > 0} moule={coulee(vue).moule} metal={coulee(vue).metal} />
           {/key}
         {/if}
       </div>
@@ -203,6 +201,7 @@
         {#if id === 'foreuse'}<Lignes {vue} {seule} />{:else if id === 'raffinerie'}<Raffinage {vue} {seule} />{:else if id === 'chantier'}<LignesChantier {vue} {seule} />{:else if id === 'faconneuse'}<LigneFaconneuse {vue} {seule} />{:else if id === 'cuisine'}<Cuisine {vue} partie={seule} {ouvrir} />{/if}
       </div>
     {/if}
+    {#if id === 'gare' && (onglet === 'ravitailler' || onglet === 'fret')}<div class="seule"><Fret {vue} lieu="gare" partie={onglet} /></div>{/if}
     {#if id === 'cuisine' && (onglet === 'livre' || onglet === 'denrees')}<div class="seule sous-parties"><Cuisine {vue} partie={onglet === 'livre' ? 'livre' : 'stockage'} {ouvrir} /></div>{/if}
     <!-- D1651 : le sous-sol de la colonie : l'étage en chantier et le mécha. -->
     {#if id === 'foreuse' && voir('etages') && vue.etat.tutoriel >= TUTO.LIBRE}<div class="seule"><Etages {vue} {ouvrir} /></div>{/if}

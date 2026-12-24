@@ -263,6 +263,8 @@ export function lieuDe(chemin: string): Lieu | null {
   if (chemin === CHEMIN_CAPITALE) return { vue: 'capitale', service: null };
   const composant = /^\/capitale\/composants\/([a-z_]+)$/.exec(chemin);
   if (composant) return { vue: 'capitale', service: 'composants', composant: composant[1] };
+  // La page Usines est fondue dans les Composants : son ancienne adresse y mène.
+  if (chemin === '/capitale/usines') return { vue: 'capitale', service: 'composants', composant: null };
   const service = /^\/capitale\/([a-z_]+)$/.exec(chemin);
   if (service) return { vue: 'capitale', service: service[1] };
   if (chemin === CHEMIN_METROPOLE) return { vue: 'metropole', ville: null, compagnie: null };

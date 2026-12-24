@@ -169,7 +169,7 @@
 
 {#if bourse}
   <Panneau titre={t.titre} badge={remplir(t.frais, { pct: nombre(bourse.frais_pct, 2) })}>
-    <div class="onglets" role="tablist" aria-label={t.titre}>
+    <div class="onglets-page" role="tablist" aria-label={t.titre}>
       {#each ONGLETS as o (o)}
         <button role="tab" aria-selected={o === onglet} class:choisi={o === onglet} onclick={() => (onglet = o)}>
           {(t.onglets as Record<string, string>)[o]}
@@ -470,28 +470,8 @@
     font-size: 12px;
     opacity: 0.75;
   }
-  .onglets {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
+  .onglets-page {
     margin-bottom: 14px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  }
-  .onglets button {
-    padding: 8px 14px;
-    color: inherit;
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    font: 600 12px var(--titre);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    opacity: 0.7;
-    cursor: pointer;
-  }
-  .onglets button.choisi {
-    opacity: 1;
-    border-bottom-color: #43d1ff;
   }
   .periodes {
     display: flex;
@@ -558,7 +538,7 @@
     display: block;
     overflow-x: auto;
   }
-  :global(.fd.etroit) :is(.onglets button, .btn) {
+  :global(.fd.etroit) .btn {
     min-height: 44px;
   }
   :global(.fd.etroit) :is(.ordre, .offre) input {

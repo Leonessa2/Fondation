@@ -81,7 +81,7 @@
     </Lien>
     <p class="surtitre">{remplir(tm.surtitre_planete, { de, planete })}{sousVille(ville.id) ? ` · ${sousVille(ville.id)}` : ''}</p>
     <h1>{nomVille(ville.id)}</h1>
-    <nav class="onglets-cap" aria-label={t.titre}>
+    <nav class="onglets-page" aria-label={t.titre}>
       <Lien vers={cheminVille(ville.id)} classe="onglet">{t.onglet_enseignes}</Lien>
       <span class="onglet choisi" aria-current="page">{t.onglet_composants}</span>
     </nav>
@@ -158,22 +158,8 @@
     letter-spacing: 2px;
     color: #e8f3ff;
   }
-  .onglets-cap {
-    display: flex;
-    gap: 26px;
-    margin: 6px 0 10px;
-  }
-  .onglets-cap :global(.onglet),
-  .onglets-cap .onglet {
-    padding-bottom: 4px;
-    font: 700 13px var(--titre);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #8fb3d6;
-  }
-  .onglets-cap .choisi {
-    color: #e8f3ff;
-    border-bottom: 2px solid #43d1ff;
+  .onglets-page {
+    margin: 4px 0 10px;
   }
   .sous {
     margin: 0 0 10px;
@@ -201,13 +187,6 @@
     }
     .corps :global(.btn.sm) {
       font-size: 12px;
-    }
-    .onglets-cap :global(.onglet),
-    .onglets-cap .onglet {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      box-sizing: border-box;
     }
   }
 </style>

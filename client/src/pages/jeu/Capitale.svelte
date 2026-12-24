@@ -28,7 +28,6 @@
   import BatimentCapitale from './BatimentCapitale.svelte';
   import { aller } from '../../lib/etat.svelte';
   import Reseaux from './Reseaux.svelte';
-  import Usines from './Usines.svelte';
   import Annonces from './Annonces.svelte';
   import AvisRecherche from './AvisRecherche.svelte';
   import Floresance from './Floresance.svelte';
@@ -138,7 +137,7 @@
 {:else if (service === 'preums' || service === 'commandes') && preums}
   <BatimentCapitale {vue} id="preums">
     {#if libre}
-      <div class="onglets-preums" role="tablist">
+      <div class="onglets-page sous-onglets" role="tablist">
         <button role="tab" aria-selected={!commandes} class:choisi={!commandes} onclick={() => (commandes = false)}>{t.preums.missions}</button>
         <button role="tab" aria-selected={commandes} class:choisi={commandes} onclick={() => (commandes = true)}>{t.preums.commande}</button>
       </div>
@@ -159,7 +158,7 @@
   <!-- D1550 (Preda : « l'épreuve de ligue ne doit pas remplacer la guerre des drapeaux, elle doit être en plus ») : l'EDG, ses deux
        compétitions de la semaine. D1829 : l'opération de la semaine, en premier. -->
   <BatimentCapitale {vue} id="effort">
-    <div class="onglets-preums" role="tablist">
+    <div class="onglets-page sous-onglets" role="tablist">
       <button role="tab" aria-selected={service === 'operation'} class:choisi={service === 'operation'} onclick={() => aller(CHEMIN_OPERATION)}>{textes.jeu.operation.onglet}</button>
       <button role="tab" aria-selected={service === 'epreuves'} class:choisi={service === 'epreuves'} onclick={() => aller('/capitale/epreuves')}>{t.services.effort.epreuves}</button>
       <button role="tab" aria-selected={service === 'effort'} class:choisi={service === 'effort'} onclick={() => aller('/capitale/effort')}>{t.services.effort.drapeaux}</button>
@@ -172,8 +171,6 @@
   <BatimentCapitale {vue} id="chantiers"><Chantiers {vue} /></BatimentCapitale>
 {:else if service === 'reseaux' && regieOuverte(vue) && ouverte('reseaux', '/capitale/reseaux')}
   <BatimentCapitale {vue} id="reseaux"><Reseaux {vue} /></BatimentCapitale>
-{:else if service === 'usines' && libre}
-  <BatimentCapitale {vue} id="usines"><Usines {vue} /></BatimentCapitale>
 {:else}
   <div class="ville">
     <img class="decor" src={IMAGES.capitale} alt="" />
@@ -205,7 +202,7 @@
     <!-- D984 (I20) : les institutions rangées en menus. -->
     <!-- D1163, D1165 : ses deux sous-pages, Services (ici) et Composants ; les onglets remplacent le titre « Services ». -->
     {#if libre}
-      <nav class="onglets-cap" aria-label={tc.onglets_aide}>
+      <nav class="onglets-page" aria-label={tc.onglets_aide}>
         <span class="onglet choisi" aria-current="page">{tc.onglets.services}</span>
         <Lien vers={CHEMIN_COMPOSANTS} classe="onglet">{tc.onglets.composants}</Lien>
       </nav>
@@ -226,7 +223,8 @@
         </ul>
       </section>
     {/if}
-    {#each SECTIONS.filter((section) => libre || INSTITUTIONS.some((i) => i.section === section && ouverte(i.id, i.vers))) as section, rang (section)}
+    <!-- Ses bâtiments sont dans l'onglet Composants. -->
+    {#each SECTIONS.filter((section) => section !== 'batiments' && (libre || INSTITUTIONS.some((i) => i.section === section && ouverte(i.id, i.vers)))) as section, rang (section)}
       {#if !(libre && rang === 0)}<h2 class="section">{sections[section]}</h2>{/if}
       <div class="cartes">
         <!-- D1191 (Preda, 18/12) : pendant la prise en main, seulement les institutions où l'IA envoie le joueur ;
@@ -257,25 +255,11 @@
 {/if}
 
 <style>
-  .onglets-cap {
-    display: flex;
-    gap: 26px;
+  .onglets-page {
     margin: 6px 0 14px;
-    border-bottom: 1px solid rgba(120, 190, 255, 0.2);
   }
-  .onglets-cap .onglet,
-  .onglets-cap :global(.onglet) {
-    padding: 0 2px 9px;
-    font: 600 17px/1 var(--titre);
-    color: #8fb0d3;
-    text-decoration: none;
-  }
-  .onglets-cap :global(.onglet:hover) {
-    color: #e8f3ff;
-  }
-  .onglets-cap .choisi {
-    color: #fff;
-    box-shadow: inset 0 -2px 0 #43d1ff;
+  .sous-onglets {
+    margin: 0 14px 14px 18px;
   }
   /* Le dessin de la rue d'une Métropole (Quartiers.svelte), dans les couleurs du jeu (D743). */
   .ville {
@@ -416,26 +400,6 @@
   .faire :global(.tache svg) {
     grid-column: 2;
     grid-row: 1 / span 2;
-  }
-  .onglets-preums {
-    display: flex;
-    gap: 8px;
-    /* La marge du titre, comme les autres services. */
-    margin: 0 14px 14px 18px;
-  }
-  .onglets-preums button {
-    padding: 8px 14px;
-    font: 700 12px/1 var(--corps);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #c9d6ea;
-    background: rgba(4, 10, 22, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    cursor: pointer;
-  }
-  .onglets-preums button.choisi {
-    color: #b48cff;
-    border-color: #b48cff;
   }
   .cartes {
     clear: both;
@@ -614,21 +578,6 @@
     }
     .faire li {
       flex: 1 1 100%;
-    }
-    .onglets-cap .onglet,
-    .onglets-cap :global(.onglet),
-    .onglets-preums button {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      box-sizing: border-box;
-    }
-    .onglets-preums {
-      margin-inline: 12px;
-    }
-    .onglets-preums button {
-      flex: 1;
-      justify-content: center;
     }
     .bas {
       padding: 9px 10px 11px;

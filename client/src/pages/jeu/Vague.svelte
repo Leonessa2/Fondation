@@ -96,7 +96,7 @@
     </p>
     <div class="boutons">
       <button class="btn sm ghost" onclick={() => ouvrirReplay(vue, derniere)}>{t.revoir}</button>
-      <Lien vers={cheminRapport(derniere.instant)} classe="btn sm ghost">{textes.jeu.combat.rapport}{#if nouveau(derniere)} · {textes.jeu.rapport.nouveau}{/if}</Lien>
+      <Lien vers={cheminRapport(derniere.instant)} classe="btn sm ghost">{nouveau(derniere) ? `${textes.jeu.combat.rapport} · ${textes.jeu.rapport.nouveau}` : textes.jeu.combat.rapport}</Lien>
     </div>
   {/if}
 </Panneau>

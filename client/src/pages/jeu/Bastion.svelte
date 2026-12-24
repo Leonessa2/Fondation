@@ -321,14 +321,13 @@
             {:else if c.id === 'enceinte'}
               <!-- D890 : comme le Périmètre d'une base : les emplacements de tourelles, puis le stockage des munitions. -->
               <div class="cases" class:tombe={b.tombe_le != null}>
+                <!-- D1551 : les tourelles posées seulement ; le compte dit la place qui reste. -->
                 {#each emplacements as tourelle, k (k)}
                   {#if tourelle}
                     <span class="case" title={nomObjet(tourelle)}>
                       <img src={photoObjet(tourelle)} alt="" />
                       <small>{ROMAINS[generationTourelle(tourelle)] ?? ''}</small>
                     </span>
-                  {:else}
-                    <span class="case libre" title={t.emplacement_libre}></span>
                   {/if}
                 {/each}
               </div>
@@ -750,10 +749,6 @@
     background: rgba(2, 6, 14, 0.85);
     font: 700 9px var(--mono);
     color: #e8f3ff;
-  }
-  .case.libre {
-    border-style: dashed;
-    background: transparent;
   }
   .case.grande {
     width: 56px;

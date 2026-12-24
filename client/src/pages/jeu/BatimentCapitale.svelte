@@ -128,15 +128,17 @@
 
   /* --- Barre des institutions (D742, D743) ------------------------------------------------ */
   .barre {
-    position: relative;
-    z-index: 2;
+    /* Elle reste en haut quand la page défile, comme celle des enseignes. */
+    position: sticky;
+    top: 0;
+    z-index: 5;
     display: flex;
     align-items: stretch;
     height: 46px;
     /* D1521 : jusqu’au bord quand le visiophone est replié. */
     margin-right: min(14px, var(--haut-visio, 0px));
     padding: 0 12px;
-    background: rgba(4, 10, 22, 0.78);
+    background: rgba(4, 10, 22, 0.94);
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);

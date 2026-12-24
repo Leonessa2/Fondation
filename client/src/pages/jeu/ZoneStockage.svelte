@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Une zone de stockage (D547) : petite, toujours de la même taille, avec ses cases. Une case vide
-  // dit qu'on peut encore y ranger quelque chose ; une case pleine montre l'objet et sa quantité.
+  // Une zone de stockage (D547) : petite, toujours de la même taille, avec ses cases : une par objet et sa quantité.
+  // D1551 : la place libre ne se dessine pas ; la jauge la dit.
   import { fiche, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { nombre, poids } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -27,7 +27,7 @@
     capacite: number;
     /** Afficher le titre, la jauge et le poids (pas dans une partie qui les montre déjà, D551). */
     titre?: boolean;
-    /** Ce qu'on peut y ranger (bulle des cases vides). */
+    /** Ce qu'on peut y ranger (bulle de la zone vide). */
     aide?: string;
     encadre?: boolean;
     /** Un clic sur une case pleine ouvre sa fiche (D575 ; aucun : les cases ne se cliquent pas). */
@@ -37,7 +37,7 @@
   } = $props();
 
   const t = textes.jeu.stockage;
-  /** Toujours le même nombre de cases, quel que soit le bâtiment. */
+  /** Au plus tant de cases, quel que soit le bâtiment. */
   const CASES = 6;
   const pct = $derived(capacite > 0 ? (charge / capacite) * 100 : 0);
   const couleur = $derived(pct > 100 ? '#ff6b6b' : pct > 90 ? '#ffb547' : '#43d1ff');
@@ -54,11 +54,9 @@
   </p>
   {/if}
   <ul class="cases" aria-label="{t.titre} · {poids(charge)} / {poids(capacite)}">
-    {#each { length: CASES }, i (i)}
-      {@const objet = montres[i]}
+    {#each montres as objet (objet[0])}
+      {@const dessin = dessinObjet(objet[0], fiche(objet[0])?.categorie ?? '')}
       <li>
-        {#if objet}
-          {@const dessin = dessinObjet(objet[0], fiche(objet[0])?.categorie ?? '')}
           <button
             class="case pleine"
             class:choisie={choisi === objet[0]}
@@ -76,13 +74,11 @@
             {/if}
             <small>{etiquette?.(objet[0]) ?? quantiteCourte(objet[0], objet[1])}</small>
           </button>
-        {:else if surplus > 0 && i === CASES - 1}
-          <span class="case plus" title={contenu.slice(CASES - 1).map(([o]) => nomObjet(o)).join(', ')}>+{surplus + 1}</span>
-        {:else}
-          <span class="case vide" title={aide ? `${t.libre} · ${aide}` : t.libre}></span>
-        {/if}
       </li>
+    {:else}
+      <li class="rien" title={aide}>{t.vide}</li>
     {/each}
+    {#if surplus > 0}<li><span class="case plus" title={contenu.slice(CASES - 1).map(([o]) => nomObjet(o)).join(', ')}>+{surplus + 1}</span></li>{/if}
   </ul>
   {#if titre}<p class="poids mono">{poids(charge)} / {poids(capacite)}</p>{/if}
 </div>
@@ -138,9 +134,10 @@
     background: rgba(2, 6, 14, 0.7);
     color: #c9dbef;
   }
-  .vide {
-    border-style: dashed;
-    background: rgba(120, 190, 255, 0.03);
+  .rien {
+    grid-column: 1 / -1;
+    font-size: 13px;
+    color: #8fb0d3;
   }
   .pleine {
     border-color: rgba(67, 209, 255, 0.5);

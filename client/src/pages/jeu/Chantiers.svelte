@@ -12,10 +12,11 @@
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { chanceReperage, niveauRadar, niveauRegion, RADAR } from '../../lib/batimentsEtat';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
-  import { chantierDe, nomRegion, rangRegion, regionDe, regions } from '../../lib/regions';
+  import { CAPITALE, chantierDe, nomRegion, rangRegion, regionDe, regions } from '../../lib/regions';
   import type { Point } from '../../lib/carte';
   import sRadars from '../../images/s_radars_sup.webp';
   import sVers from '../../images/s_sup_vers.webp';
+  import residence from '../../images/infra_residence_capitale.webp';
   import { BANNIERES, IMAGES as IMG } from '../../lib/images';
   import imagePompe from '../../images/cen_pompe.webp';
   import imageGaz from '../../images/obj_gaz.jpg';
@@ -33,6 +34,9 @@
   const ORDRE = ['superviseur', 'bastion', 'capitale', 'metropole', 'planete'];
   function categorie(c: ChantierVue): string {
     const famille = chantierDe(c.id).split('_')[0];
+    if (famille === RADAR) return 'superviseur';
+    // Ce qui se fait dans une ville est rangé chez elle : la Capitale, ou sa Métropole.
+    if (c.region != null && rangRegion(c.region) == null) return c.region === CAPITALE ? 'capitale' : 'metropole';
     return ORDRE.includes(famille) ? famille : 'planete';
   }
   const fiches: Record<string, { nom: string; tag: string; texte: string; effet: string; effets?: string[] }> = t.fiches;
@@ -53,6 +57,7 @@
     capitale_usine_gaz: imageGaz,
     capitale_arsenal: imageMunitions,
     capitale_raffinerie: BANNIERES.raffinerie,
+    capitale_residence: residence,
     metropole_port: BANNIERES.spatioport,
     rempart: BANNIERES.chantier,
     etat_enceinte: BANNIERES.perimetre,
@@ -70,12 +75,24 @@
   const regionChoisie = $derived(choisie ?? maRegion);
   const groupes = $derived.by(() => {
     const tous = (donnees?.chantiers ?? []).filter((c) => c.region == null || rangRegion(c.region) == null || c.region === regionChoisie);
-    return ORDRE.map((k) => ({
-          k,
-          liste: tous
-            .filter((c) => categorie(c) === k)
-            .sort((a, b) => (a.region ?? '').localeCompare(b.region ?? '', 'fr', { numeric: true })),
-        })).filter((g) => g.liste.length > 0);
+    // La région se choisit en haut : on ne la répète pas ; une ville par groupe pour les Métropoles.
+    return ORDRE.flatMap((k) => {
+      const ici = tous.filter((c) => categorie(c) === k);
+      return [...new Set(ici.map((c) => (k === 'metropole' ? c.region! : '')))]
+        .sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }))
+        .map((region) => ({
+          cle: `${k}@${region}`,
+          nom: k === 'metropole' ? `${categories[k]} · ${nomRegion(region)}` : categories[k],
+          liste: k === 'metropole' ? ici.filter((c) => c.region === region) : ici,
+        }));
+    });
+  });
+  /** Sur PC, un seul chantier est ouvert, à droite de la liste : celui qu'on a choisi, sinon le plus près d'être financé. */
+  const avance = (c: ChantierVue) => (fini(c) || c.travaux_reste_s ? -1 : pct(c.tx, c.besoin_tx) + pct(c.quantite, c.besoin_quantite));
+  const vu = $derived.by(() => {
+    if (ui.etroit) return null;
+    const tous = groupes.flatMap((g) => g.liste);
+    return tous.find((c) => c.id === ouvert) ?? tous.reduce<ChantierVue | null>((m, c) => (m === null || avance(c) > avance(m) ? c : m), null);
   });
   let erreur = $state(false);
   // Le don en cours de saisie, par chantier.
@@ -157,7 +174,7 @@
       <span class="chiffre"><span class="lbl">{t.mon_civisme}</span><b class="mono or">{remplir(t.points, { n: nombre(donnees.civisme) })}</b></span>
       <span class="chiffre">
         <span class="lbl">{remplir(t.rang, { planete })}</span>
-        <b class="mono">{donnees.rang ? remplir(t.rang_n, { n: donnees.rang }) : '—'}</b>
+        <b class="mono">{donnees.rang ? (donnees.rang === 1 ? t.rang_1 : remplir(t.rang_n, { n: donnees.rang })) : '—'}</b>
       </span>
       <span class="intro">{t.intro}</span>
       <label class="choix-region">
@@ -170,16 +187,20 @@
       </label>
     </section>
 
-    {#each groupes as g (g.k)}
-    <h3 class="categorie">{categories[g.k]}</h3>
+    <div class="page">
+    <div class="listes">
+    {#each groupes as g (g.cle)}
+    <h3 class="categorie">{g.nom}</h3>
     <div class="grille">
       {#each g.liste as c (c.id)}
-        {@const don = dons[c.id]}
-        {@const stock = vue.etat.entrepot[c.objet] ?? 0}
-        {@const deplie = !ui.etroit || ouvert === c.id}
-        {#if !deplie}
-          <!-- D1437 : au téléphone, une ligne par chantier : son nom, son niveau, ses jauges ; un toucher le déplie. -->
-          <button class="glass rangee" aria-expanded="false" onclick={() => (ouvert = c.id)}>
+        {#if ui.etroit && ouvert === c.id}
+          {@render detail(c)}
+        {:else}
+          <!-- D1437, puis le PC : une ligne par chantier (son image, son nom, son niveau, ses jauges) ; un clic l'ouvre. -->
+          <button class="glass rangee" class:fini={fini(c)} aria-expanded={vu?.id === c.id} onclick={() => (ouvert = c.id)}>
+            {#if !ui.etroit}
+              <span class="photo-r">{#if IMAGES[chantierDe(c.id)]}<img src={IMAGES[chantierDe(c.id)]} alt="" loading="lazy" />{/if}</span>
+            {/if}
             <span class="nom-r">{fiche(c)?.nom ?? titre(c)}</span>
             <span class="mono niv-r">{c.projet ? (c.actif_reste_s ? remplir(t.projet_actif, { temps: dureeJeuReel(c.actif_reste_s) }) : t.projet_repos) : niveau(c)}</span>
             {#if c.travaux_reste_s}
@@ -189,15 +210,27 @@
                 <span class="jauge"><span class="or" style:width="{pct(c.tx, c.besoin_tx)}%"></span></span>
                 <span class="jauge"><span style:width="{pct(c.quantite, c.besoin_quantite)}%"></span></span>
               </span>
-              <span class="mono suite-r">{monnaie.sigle} {pct(c.tx, c.besoin_tx)} % · {nomObjet(c.objet)} {pct(c.quantite, c.besoin_quantite)} %</span>
+              <span class="mono suite-r">{#if ui.etroit}{monnaie.sigle} {pct(c.tx, c.besoin_tx)} % · {nomObjet(c.objet)} {pct(c.quantite, c.besoin_quantite)} %{:else}{pct(c.tx, c.besoin_tx)} % · {pct(c.quantite, c.besoin_quantite)} %{/if}</span>
             {/if}
           </button>
-        {:else}
+        {/if}
+      {/each}
+    </div>
+    {/each}
+    </div>
+    {#if vu}<aside class="ouverte">{#key vu.id}{@render detail(vu)}{/key}</aside>{/if}
+    </div>
+  </div>
+{/if}
+
+{#snippet detail(c: ChantierVue)}
+        {@const don = dons[c.id]}
+        {@const stock = vue.etat.entrepot[c.objet] ?? 0}
         <article class="glass carte deplie">
           <div class="visuel">
             {#if IMAGES[chantierDe(c.id)]}<img src={IMAGES[chantierDe(c.id)]} alt="" />{/if}
             <span class="voile" aria-hidden="true"></span>
-            <span class="tag">{fiche(c)?.tag ?? ''}</span>
+            <span class="tag">{c.region ? nomRegion(c.region) : (fiche(c)?.tag ?? '')}</span>
             <span class="mono niveau">
               {#if c.projet}
                 {c.actif_reste_s ? remplir(t.projet_actif, { temps: dureeJeuReel(c.actif_reste_s) }) : t.projet_repos}
@@ -205,7 +238,7 @@
                 {niveau(c)}
               {/if}
             </span>
-            <h3>{titre(c)}</h3>
+            <h3>{fiche(c)?.nom ?? titre(c)}</h3>
           </div>
           <div class="corps">
             <span class="texte">{fiche(c)?.texte ?? ''}</span>
@@ -269,12 +302,7 @@
             </div>
           </div>
         </article>
-        {/if}
-      {/each}
-    </div>
-    {/each}
-  </div>
-{/if}
+{/snippet}
 
 <style>
   .travaux {
@@ -353,10 +381,26 @@
     font-size: 13px;
     color: #c9dbef;
   }
+  /* Sur PC : la liste à gauche, le chantier ouvert à droite, qui reste en vue. */
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    align-items: start;
+    gap: 18px;
+  }
+  .listes {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+  .ouverte {
+    position: sticky;
+    top: 60px;
+  }
   .grille {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 8px;
   }
   .rangee {
     display: grid;
@@ -368,6 +412,32 @@
     color: #e8f3ff;
     text-align: left;
     cursor: pointer;
+  }
+  .rangee:hover {
+    border-color: rgba(67, 209, 255, 0.5);
+  }
+  .rangee[aria-expanded='true'] {
+    border-color: #f0b429;
+    background: rgba(62, 44, 12, 0.6);
+  }
+  .rangee.fini:not([aria-expanded='true']) {
+    opacity: 0.6;
+  }
+  .rangee:has(.photo-r) {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    padding: 6px 12px 6px 6px;
+  }
+  .photo-r {
+    grid-row: span 2;
+    width: 56px;
+    height: 48px;
+    background: #0a1424;
+  }
+  .photo-r img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
   .nom-r {
     font: 700 15px/1.2 var(--titre);
@@ -522,7 +592,8 @@
     gap: 4px;
   }
   label .mono {
-    font-size: 11px;
+    font-size: 12px;
+    white-space: nowrap;
   }
   input {
     padding: 6px 8px;
@@ -540,7 +611,7 @@
   .note {
     flex: 1;
     font-size: 12px;
-    color: #6f88ad;
+    color: #8fb0d3;
   }
   .donner {
     height: 36px;
@@ -566,6 +637,7 @@
     .chantiers {
       padding: 0 12px 18px;
     }
+    .page,
     .grille,
     .don {
       grid-template-columns: minmax(0, 1fr);

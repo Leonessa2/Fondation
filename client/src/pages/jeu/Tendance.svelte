@@ -31,10 +31,11 @@
     color: #8fb0d3;
     white-space: nowrap;
   }
+  /* Les couleurs du Bureau de change et de la Bourse. */
   .monte {
-    color: #e8c37a;
+    color: #5fe0a0;
   }
   .baisse {
-    color: #7cc7e8;
+    color: #ff8a8a;
   }
 </style>
