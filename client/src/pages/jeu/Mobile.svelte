@@ -12,12 +12,12 @@
   import { BATIMENTS, SIGNES } from '../../lib/icones';
   import { BANNIERES, IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
+  import { pages } from '../../lib/pages.svelte';
   import { ongletVisible, resume } from '../../lib/onglets.svelte';
   import { batimentCache, batimentVise, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
-  import Batiment from './Batiment.svelte';
   import BatimentAbsent from './BatimentAbsent.svelte';
   import ActionDebut from './ActionDebut.svelte';
   import Debut from './Debut.svelte';
@@ -168,7 +168,7 @@
                 <Debut {vue} batiment={p.id} compact />
               {:else}
                 <!-- D1429, D1432 : les onglets du PC, dans l'accordéon. -->
-                <Batiment {vue} portrait={p} compact />
+                <pages.batiment {vue} portrait={p} compact />
               {/if}
             </div>
           {/if}

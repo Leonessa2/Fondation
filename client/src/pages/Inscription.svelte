@@ -101,7 +101,7 @@
     {#if illisible}
       <p class="message erreur" role="status">
         {t.sans_peuplement}
-        <button class="lien-bouton" type="button" disabled={lecture} onclick={lirePeuplement}>{textes.jeu.reessayer}</button>
+        <button class="lien-bouton" type="button" disabled={lecture} onclick={lirePeuplement}>{textes.commun.reessayer}</button>
       </p>
     {/if}
     <form class="pile" onsubmit={valider}>

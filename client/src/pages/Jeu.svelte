@@ -7,6 +7,7 @@
   import Lien from '../lib/Lien.svelte';
   import { conseils } from '../lib/conseils';
   import { fermerSession, panneau, route } from '../lib/etat.svelte';
+  import { dejaConnu } from '../lib/depart';
   import { IMAGES } from '../lib/images';
   import { replierColonne, selectionner, suivreLien, ui } from '../lib/interface.svelte';
   import { reglages } from '../lib/reglages.svelte';
@@ -40,35 +41,15 @@
   import type { Moi } from '../types/Moi';
   import BarreBas from './jeu/BarreBas.svelte';
   import BarreHaut from './jeu/BarreHaut.svelte';
-  import Composant from './jeu/Composant.svelte';
-  import Dossier from './jeu/Dossier.svelte';
-  import Rapport from './jeu/Rapport.svelte';
-  import Bastion from './jeu/Bastion.svelte';
-  import Superviseur from './jeu/Superviseur.svelte';
-  import Couvee from './jeu/Couvee.svelte';
-  import MarcheNoir from './jeu/MarcheNoir.svelte';
-  import Distribution from './jeu/Distribution.svelte';
-  import Infrastructures from './jeu/Infrastructures.svelte';
-  import Infrastructure from './jeu/Infrastructure.svelte';
-  import Fiche from './jeu/Fiche.svelte';
   import AnnonceComptoir from './jeu/AnnonceComptoir.svelte';
-  import Flotte from './jeu/Flotte.svelte';
-  import Metropole from './jeu/Metropole.svelte';
-  import Mobile from './jeu/Mobile.svelte';
-  import Planete from './jeu/Planete.svelte';
-  import Espace from './jeu/Espace.svelte';
-  import Galaxie from './jeu/Galaxie.svelte';
   import Carnet from './jeu/Carnet.svelte';
   import Reinstaller from './jeu/Reinstaller.svelte';
   import Radio from './jeu/Radio.svelte';
   import Rail from './jeu/Rail.svelte';
   import Lieux from './jeu/Lieux.svelte';
-  import Gouvernement from './jeu/Gouvernement.svelte';
   import Replay from './jeu/Replay.svelte';
   import Visio from './jeu/Visio.svelte';
-  import Capitale from './jeu/Capitale.svelte';
   import Livraisons from './jeu/Livraisons.svelte';
-  import Admin from './jeu/Admin.svelte';
   import Arrivee from './jeu/Arrivee.svelte';
   import Prologue from './jeu/Prologue.svelte';
   import { api } from '../lib/api';
@@ -81,6 +62,7 @@
   import { deplierBarres, tasser } from '../lib/tasser.svelte';
   import Alerte from './jeu/Alerte.svelte';
   import { preparerCarte } from '../lib/images-carte';
+  import { avancerPages, demanderFiche, demanderPage, pageDe, pagePrete, pages, telechargement } from '../lib/pages.svelte';
   import { cleToxine, doseAuNid, lireToxine } from '../lib/toxine.svelte';
 
   let { moi, lieu: demande }: { moi: Moi; lieu: Lieu } = $props();
@@ -132,7 +114,9 @@
     lirePaniers(moi.pseudo);
     lireVisio(moi.pseudo);
     // D1352 : un compte sans base ni fiche signée joue d’abord le prologue ; la base est créée après.
-    api.prologue().then(
+    // D1903 : ce joueur-ci a déjà ouvert sa base sur cet appareil : on n'attend pas la réponse.
+    if (dejaConnu()) void ouvrirBase();
+    else api.prologue().then(
       (p) => {
         if (p.a_faire) prologue = p;
         else void ouvrirBase();
@@ -199,7 +183,7 @@
 
   // Pendant la prise en main, on ne va que là où l'IA a déjà rouvert le passage (D529) : ni page
   // de l'avant-poste, ni bâtiment débranché ; la Métropole et le dossier du joueur viennent à leur heure.
-  const lieu = $derived.by((): Lieu => {
+  const voulu = $derived.by((): Lieu => {
     const vue = jeu.vue;
     if (vue === null) return demande;
     const etape = vue.etat.tutoriel;
@@ -217,6 +201,18 @@
     if (demande.vue !== 'composant') return repli;
     const connu = vue.batiments.some((b) => b.id === demande.batiment && b.connecte);
     return connu && demande.batiment !== batimentCache(etape) ? demande : repli;
+  });
+  // D1901 : la page demandée se télécharge ; celle qu'on quitte reste à l'écran jusque-là.
+  let affiche: Lieu | null = null;
+  const lieu = $derived.by((): Lieu => (pagePrete(pageDe(voulu, ui.etroit)) ? (affiche = voulu) : (affiche ?? voulu)));
+  const page = $derived(pageDe(voulu, ui.etroit));
+  $effect(() => demanderPage(page));
+  const ouverte = $derived(jeu.phase === 'pret' && pagePrete(pageDe(lieu, ui.etroit)));
+  $effect(() => {
+    if (ouverte) return untrack(() => avancerPages(ui.etroit));
+  });
+  $effect(() => {
+    if (ui.selection !== null) demanderFiche();
   });
 
   // La possession choisie dans la colonne : les vues Espace, Planète et Composant sont les siennes (D569).
@@ -505,7 +501,14 @@
   <div class="voile"></div>
   {#if prologue}<Prologue pseudo={moi.pseudo} planeteProposee={prologue.planete} fin={finirPrologue} passer={passerPrologue} />{/if}
 
-  {#if jeu.phase === 'charge'}
+  {#if telechargement.panne}
+    <!-- D1901 : la page n'a pas pu se télécharger (coupure, ou nouvelle version en ligne) : tout se relit. -->
+    <div class="panne">
+      <h1>{textes.commun.panne_titre}</h1>
+      <p class="note">{textes.erreurs.reseau}</p>
+      <button class="btn plein" onclick={() => window.location.reload()}>{t.reessayer}</button>
+    </div>
+  {:else if jeu.phase === 'charge' || (jeu.vue !== null && !pagePrete(pageDe(lieu, ui.etroit)))}
     <p class="lab attente" role="status">{t.ouverture}</p>
   {:else if jeu.phase === 'panne' || jeu.vue === null}
     <div class="panne">
@@ -550,58 +553,58 @@
       >
         {#if lieu.vue === 'composant'}
           {#if ui.etroit}
-            <Mobile {vue} batiment={lieu.batiment} />
+            <pages.mobile {vue} batiment={lieu.batiment} />
           {:else}
-            <Composant {vue} batiment={lieu.batiment} />
+            <pages.composant {vue} batiment={lieu.batiment} />
           {/if}
         {:else if lieu.vue === 'metropole'}
-          <Metropole {vue} ville={villeOuverte(vue, lieu.ville, lieu.compagnie)} compagnie={lieu.compagnie} />
+          <pages.metropole {vue} ville={villeOuverte(vue, lieu.ville, lieu.compagnie)} compagnie={lieu.compagnie} />
         {:else if lieu.vue === 'planete'}
-          <Planete {vue} sujet={lieu.sujet} />
+          <pages.planete {vue} sujet={lieu.sujet} />
         {:else if lieu.vue === 'surface'}
-          <Planete {vue} sujet={ui.sujet} planete={lieu.planete} />
+          <pages.planete {vue} sujet={ui.sujet} planete={lieu.planete} />
         {:else if lieu.vue === 'espace'}
-          <Espace {vue} sujet={lieu.sujet} />
+          <pages.espace {vue} sujet={lieu.sujet} />
         {:else if lieu.vue === 'galaxie'}
-          <Galaxie sujet={lieu.sujet} />
+          <pages.galaxie sujet={lieu.sujet} />
         {:else if lieu.vue === 'flotte'}
-          <Flotte {vue} numero={lieu.numero} vehicule={lieu.vehicule} />
+          <pages.flotte {vue} numero={lieu.numero} vehicule={lieu.vehicule} />
         {:else if lieu.vue === 'capitale'}
-          <Capitale {vue} service={lieu.service} composant={lieu.composant ?? null} />
+          <pages.capitale {vue} service={lieu.service} composant={lieu.composant ?? null} />
         {:else if lieu.vue === 'admin'}
-          <Admin />
+          <pages.admin />
         {:else if lieu.vue === 'wiki' && moi.admin}
           <!-- Le wiki technique (D549) : D1325, réservé au compte de Preda. -->
           {#await import('./jeu/Wiki.svelte') then { default: Wiki }}<Wiki />{/await}
         {:else if lieu.vue === 'wiki'}
           <p class="note">{t.reserve_admin}</p>
         {:else if lieu.vue === 'rapport'}
-          <Rapport {vue} instant={lieu.instant} />
+          <pages.rapport {vue} instant={lieu.instant} />
         {:else if lieu.vue === 'bastion'}
           <!-- D1407 : ses gestes, aussi pour qui mène le Gouvernement de la planète. -->
-          <Bastion {vue} numero={lieu.numero} admin={moi.admin || moi.gouvernement.includes(jeu.planete)} />
+          <pages.bastion {vue} numero={lieu.numero} admin={moi.admin || moi.gouvernement.includes(jeu.planete)} />
         {:else if lieu.vue === 'superviseur'}
-          <Superviseur {vue} numero={lieu.numero} />
+          <pages.superviseur {vue} numero={lieu.numero} />
         {:else if (lieu.vue === 'couvee' || lieu.vue === 'marchenoir' || (lieu.vue === 'reseau' && lieu.sorte === 'couvees')) && !moi.admin}
           <!-- Le camp de marché noir et les couvées : des outils de suivi réservés au compte de Preda. -->
           <p class="note">{t.reserve_admin}</p>
         {:else if lieu.vue === 'couvee'}
-          <Couvee {vue} ruche={lieu.numero} />
+          <pages.couvee {vue} ruche={lieu.numero} />
         {:else if lieu.vue === 'marchenoir'}
-          <MarcheNoir {vue} />
+          <pages.marchenoir {vue} />
         {:else if lieu.vue === 'reseau'}
-          <Distribution {vue} sorte={lieu.sorte} />
+          <pages.distribution {vue} sorte={lieu.sorte} />
         {:else if lieu.vue === 'infrastructures'}
-          <Infrastructures {vue} />
+          <pages.infrastructures {vue} />
         {:else if lieu.vue === 'gouvernement' && moi.gouvernement.length > 0}
           <!-- D1405 : la page de qui mène le Gouvernement ; D1412 : la planète s'y choisit. -->
-          <Gouvernement {vue} />
+          <pages.gouvernement {vue} />
         {:else if lieu.vue === 'gouvernement'}
           <p class="note">{textes.jeu.gouvernement.reserve}</p>
         {:else if lieu.vue === 'infrastructure'}
-          <Infrastructure {vue} id={lieu.id} />
+          <pages.infrastructure {vue} id={lieu.id} />
         {:else}
-          <Dossier {vue} {moi} page={lieu.vue === 'dossier' ? lieu.page : undefined} />
+          <pages.dossier {vue} {moi} page={lieu.vue === 'dossier' ? lieu.page : undefined} />
         {/if}
       </main>
 
@@ -631,9 +634,9 @@
           {/if}
           <!-- Ce que le joueur examine s'ouvre dans le visiophone, jamais ailleurs (D531). -->
           {#if lieu.vue === 'composant' && ui.selection && !(ui.selection.genre === 'objet' && ui.selection.objet === 'hexatag')}
-            <Visio {vue} replier={replier}><Fiche {vue} batiment={lieu.batiment} /></Visio>
+            <Visio {vue} replier={replier}>{#if pages.fiche}<pages.fiche {vue} batiment={lieu.batiment} />{/if}</Visio>
           {:else if lieu.vue === 'flotte' && (ui.selection?.genre === 'equipement' || ui.selection?.genre === 'contenu' || ui.selection?.genre === 'installer' || ui.selection?.genre === 'soute' || ui.selection?.genre === 'vaisseau')}
-            <Visio {vue} replier={replier}><Fiche {vue} /></Visio>
+            <Visio {vue} replier={replier}>{#if pages.fiche}<pages.fiche {vue} />{/if}</Visio>
           {:else if lieu.vue === 'metropole' && lieu.compagnie === 'comptoir' && !ui.selection}
             <!-- D748 (48) : au Comptoir, l'annonce se prépare dans le visiophone. -->
             <Visio {vue} replier={replier}><AnnonceComptoir {vue} /></Visio>
@@ -653,7 +656,7 @@
           <button class="poser" onclick={() => selectionner(null)}>{t.cadre.reposer}</button>
         </div>
       {:else if ui.selection && !(ui.selection.genre === 'objet' && ui.selection.objet === 'hexatag')}
-        <Visio {vue} compact><Fiche {vue} batiment={lieu.vue === 'composant' ? lieu.batiment : null} /></Visio>
+        <Visio {vue} compact>{#if pages.fiche}<pages.fiche {vue} batiment={lieu.vue === 'composant' ? lieu.batiment : null} />{/if}</Visio>
       {:else}
         <!-- D1509 : le résumé de la base montre déjà le combat à voir. -->
         <Visio {vue} compact sansRapports={lieu.vue === 'composant' && lieu.batiment === null} />
@@ -1140,5 +1143,9 @@
     transform: translateX(-50%);
     width: max-content;
     max-width: min(92vw, 520px);
+  }
+  /* Au téléphone, un bouton se touche du doigt, sur toutes les pages (D1432) ; la classe en double passe avant leurs styles. */
+  :global(.fd.etroit.etroit) :global(.btn) {
+    min-height: 44px;
   }
 </style>

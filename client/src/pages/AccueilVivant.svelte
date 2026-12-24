@@ -3,6 +3,7 @@
   // quand elle finit. Une image du jeu la précède, et la remplace au téléphone, en économie de données, en mouvement réduit
   // ou sans 3D. Le bastion, la Métropole et la Capitale n'y sont pas : leur dessin attend la validation de Preda.
   import affiche from '../images/accueil_combat.webp';
+  import { aDeLaReserve } from '../lib/puissance';
   import { prendre } from '../lib/scene3d';
 
   let { vivant = true }: { vivant?: boolean } = $props();
@@ -52,10 +53,11 @@
 
   $effect(() => {
     if (!vivant || !possible) return;
-    // La page d'abord, le décor ensuite.
-    const minuterie = setTimeout(() => (partie = true), 700);
+    // La page d'abord, le décor ensuite, et seulement si l'appareil a de la réserve (D1908).
+    let quitte = false;
+    void aDeLaReserve().then((oui) => (partie = oui && !quitte));
     return () => {
-      clearTimeout(minuterie);
+      quitte = true;
       partie = visible = false;
     };
   });

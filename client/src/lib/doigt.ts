@@ -1,6 +1,5 @@
 // D1367, D1478 : sur un écran tactile, on touche, on ne clique pas. Les textes du jeu sont écrits pour la souris ;
-// ce module, importé en premier par main.ts, les met au doigt une fois pour toutes, avant qu'une page les lise.
-import textes from '../textes/fr.json';
+// ce module les met au doigt une fois pour toutes, dès leur chargement (outils/textes-separes.mjs), avant qu'une page les lise.
 
 /** Une phrase écrite pour la souris, dite pour le doigt. */
 export function auDoigt(texte: string): string {
@@ -23,4 +22,8 @@ function mettreAuDoigt(noeud: Record<string, unknown>): void {
   }
 }
 
-if (window.matchMedia('(pointer: coarse)').matches) mettreAuDoigt(textes);
+/** Les textes tels qu'ils se lisent sur cet appareil. */
+export function pourCetAppareil<T extends Record<string, unknown>>(textes: T): T {
+  if (window.matchMedia('(pointer: coarse)').matches) mettreAuDoigt(textes);
+  return textes;
+}

@@ -1,5 +1,9 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
+// @ts-expect-error — des outils en JavaScript, sans types.
+import { policesDevant } from './outils/polices-devant.mjs';
+// @ts-expect-error — des outils en JavaScript, sans types.
+import { textesSepares } from './outils/textes-separes.mjs';
 
 // Construction de l'interface. Le résultat (dist/) est servi par le serveur Rust.
 // `FONDATION_API` : un autre serveur Rust que celui du port 8080 (une copie de travail à part).
@@ -18,22 +22,8 @@ const texteMinimal = {
   },
 };
 
-// D1518 : la typographie française des textes du jeu. Un « : », un « ? », un guillemet fermant ou une unité (« 60 TX »)
-// ne passe jamais seul à la ligne : son espace devient insécable. Fait ici, une fois, pour écrire fr.json au naturel.
-const typographie = {
-  name: 'typographie',
-  enforce: 'pre' as const,
-  transform(source: string, id: string) {
-    if (!id.endsWith('/textes/fr.json')) return null;
-    return source
-      .replace(/(?<=\S) (?=[:;!?»])/g, '\u00a0')
-      .replace(/« /g, '«\u00a0')
-      .replace(/(?<=[\d}]) (?=(?:TX|Ax|kg|MW|km|CPU|%)(?![\wÀ-ÿ]))/g, '\u00a0');
-  },
-};
-
 export default defineConfig({
-  plugins: [typographie, svelte()],
+  plugins: [textesSepares, svelte(), policesDevant],
   css: { postcss: { plugins: [texteMinimal] } },
   build: {
     target: 'es2022',

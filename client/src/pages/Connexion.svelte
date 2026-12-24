@@ -1,6 +1,8 @@
 <script lang="ts">
   import { api, ErreurApi, texteErreur } from '../lib/api';
   import Champ from '../lib/Champ.svelte';
+  import { onMount } from 'svelte';
+  import { preparerJeu, seSouvenir } from '../lib/depart';
   import { aller, session } from '../lib/etat.svelte';
   import Lien from '../lib/Lien.svelte';
   import Panneau from '../lib/Panneau.svelte';
@@ -10,6 +12,7 @@
   let { reprise = '' }: { reprise?: string } = $props();
 
   const t = textes.connexion;
+  onMount(preparerJeu);
 
   let email = $state('');
   let motDePasse = $state('');
@@ -24,7 +27,9 @@
     nonConfirme = false;
     envoi = true;
     try {
-      session.moi = await api.connexion({ email, mot_de_passe: motDePasse });
+      const moi = await api.connexion({ email, mot_de_passe: motDePasse });
+      seSouvenir(false);
+      session.moi = moi;
       if (!reprise) aller('/');
     } catch (e) {
       if (e instanceof ErreurApi && e.code === 'email_non_confirme') {
