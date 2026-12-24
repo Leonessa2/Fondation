@@ -11007,7 +11007,7 @@ async fn un_raider_frappe_un_bouclier_puis_part(base: PgPool) {
         e.flottes.clear();
         e.dome = vec!["gen_bouclier_1".into()];
         e.bouclier = true;
-        e.bouclier_pv = 1e9;
+        e.bouclier_pv = moteur::dome::pv_max(e.donnees(), e);
         // D1817 : deux contre-mesures dans le Périmètre.
         e.contremesures = [("contremesure_2".to_string(), 2.0)].into();
     })
@@ -11150,7 +11150,7 @@ async fn un_support_tire_ses_courtes_distances(base: PgPool) {
         major(e);
         e.dome = vec!["gen_bouclier_1".into()];
         e.bouclier = true;
-        e.bouclier_pv = 1e9;
+        e.bouclier_pv = moteur::dome::pv_max(e.donnees(), e);
     })
     .await;
     charger().await;
