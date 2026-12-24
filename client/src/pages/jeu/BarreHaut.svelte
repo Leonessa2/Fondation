@@ -38,6 +38,7 @@
   import { vibrer } from '../../lib/vibration';
   import { favoris, garderFavoris } from '../../lib/favoris.svelte';
   import Reglages from './Reglages.svelte';
+  import SuppressionCompte from './SuppressionCompte.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { avatarDe } from '../../lib/avatar';
   import { musique } from '../../lib/musique.svelte';
@@ -441,6 +442,10 @@
       {/if}
       <!-- D1432 : se déconnecter demande un second toucher ; les outils d'essai viennent après. -->
       <button class="btn ghost bloc" onclick={() => (sortirSur ? quitter() : (sortirSur = true))}>{sortirSur ? t.quitter_sur : t.quitter}</button>
+      {#if vue.etat.tutoriel < TUTO.LIBRE}
+        <!-- D1714 : pendant la prise en main, les réglages ne sont pas encore là. -->
+        <SuppressionCompte />
+      {/if}
       {#if session.infos && session.infos.environnement !== 'prod'}
         <!-- Outil de développement (D528) : deux clics, pour ne pas tout effacer par erreur. -->
         <button class="btn warn bloc" disabled={remise} onclick={() => recommencer('debut')}>
@@ -1167,6 +1172,9 @@
     right: 12px;
     z-index: 2;
     width: 280px;
+    /* D1714 : Réglages ouverts, le menu dépasse l'écran : il défile. */
+    max-height: calc(100dvh - 86px);
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -1271,7 +1279,6 @@
   }
   .mobile .menu {
     max-height: calc(100dvh - 130px);
-    overflow-y: auto;
   }
   .bande .fil {
     bottom: 2px;

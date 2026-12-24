@@ -119,7 +119,7 @@
         <button class="retour" aria-label={t.retour} title={t.retour} onclick={() => (ecran = 'accueil')}>‹</button>
         <h2>{t.apps[ecran]}</h2>
       </div>
-      {#if ecran === 'reglages'}<Reglages />{:else}<textarea class="notes" aria-label={t.apps.bloc_note} bind:value={notes} oninput={garderNotes}></textarea>{/if}
+      {#if ecran === 'reglages'}<div class="defile"><Reglages /></div>{:else}<textarea class="notes" aria-label={t.apps.bloc_note} bind:value={notes} oninput={garderNotes}></textarea>{/if}
     </div>
   {:else}
     <div class="playlist">
@@ -368,6 +368,12 @@
     gap: 10px;
     padding: 8px 14px 6px;
     background: #0a0a1c;
+  }
+  /* D1714 : les Réglages dépassent l'écran quand on supprime son compte. */
+  .defile {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
   }
   .tete {
     display: flex;

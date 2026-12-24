@@ -30,6 +30,7 @@ use crate::etat::Etat;
 #[ts(export)]
 pub struct EnvoiFret {
     pub id: String,
+    /// Vide si l’expéditeur a supprimé son compte (D1714).
     pub expediteur: String,
     /// Vide pour un envoi à un bastion.
     pub destinataire: String,
@@ -196,7 +197,7 @@ pub async fn fret(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
     echoir(&mut transaction, d, &planete, instant).await?;
     type Ligne = (
         Uuid,
-        String,
+        Option<String>,
         Option<String>,
         String,
         f64,
@@ -208,7 +209,7 @@ pub async fn fret(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
         Option<String>,
         Option<i64>,
         bool,
-        Uuid,
+        Option<Uuid>,
         Option<Uuid>,
         Option<Uuid>,
         Option<i32>,
@@ -216,7 +217,7 @@ pub async fn fret(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
     let lignes: Vec<Ligne> = sqlx::query_as(
         "select f.id, e.nom, r.nom, f.objet, f.quantite, f.poids_kg, f.prix_tx, f.limite, \
          f.gare_depart || ' ' || f.gare_arrivee, t.nom, f.arrivee, f.par_etat, f.expediteur, f.destinataire, f.transporteur, f.bastion \
-         from fret_envois f join bases e on e.id = f.expediteur left join bases r on r.id = f.destinataire \
+         from fret_envois f left join bases e on e.id = f.expediteur left join bases r on r.id = f.destinataire \
          left join bases t on t.id = f.transporteur \
          where f.planete = $1 and (f.arrivee is null or f.expediteur = $2 or f.destinataire = $2 \
          or (f.transporteur = $2 and f.arrivee > $3)) \
@@ -247,7 +248,7 @@ pub async fn fret(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
         })
         .map(|(l, gare_depart, gare_arrivee)| EnvoiFret {
             id: l.0.to_string(),
-            expediteur: l.1,
+            expediteur: l.1.unwrap_or_default(),
             destinataire: l.2.unwrap_or_default(),
             bastion: l.15.and_then(|b| usize::try_from(b).ok()),
             objet: l.3,
@@ -260,7 +261,7 @@ pub async fn fret(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
             transporteur: l.9,
             arrivee: l.10,
             par_etat: l.11,
-            de_moi: l.12 == id,
+            de_moi: l.12 == Some(id),
             pour_moi: l.13 == Some(id),
             par_moi: l.14 == Some(id),
         })

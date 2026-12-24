@@ -126,3 +126,15 @@ export async function fermerSession(): Promise<void> {
     aller('/');
   }
 }
+
+/** D1714 : supprime le compte. Ce que le jeu gardait sur cet appareil (bloc-note, réglages…) part avec lui. */
+export async function supprimerCompte(motDePasse: string): Promise<void> {
+  await api.supprimerCompte({ mot_de_passe: motDePasse });
+  try {
+    for (const cle of Object.keys(localStorage)) if (cle.startsWith('fondation')) localStorage.removeItem(cle);
+  } catch {
+    // Stockage refusé par le navigateur : il n'y avait rien à effacer.
+  }
+  session.moi = null;
+  aller('/');
+}

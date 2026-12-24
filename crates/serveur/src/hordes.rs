@@ -17,7 +17,7 @@ use crate::erreurs::Resultat;
 /// Une horde arrivée sur un bastion, pas encore comptée : id, bastion, arrivée, unités ; D1320 : sa couvée et son départ.
 pub(crate) type FrappeBastion = (i64, usize, i64, Vec<(String, usize)>, i32, i64);
 
-fn lire_unites(texte: &str) -> Vec<(String, usize)> {
+pub(crate) fn lire_unites(texte: &str) -> Vec<(String, usize)> {
     serde_json::from_str(texte).unwrap_or_default()
 }
 
