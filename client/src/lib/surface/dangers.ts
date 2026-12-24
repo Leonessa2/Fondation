@@ -1230,7 +1230,9 @@ vec4 effet(vec2 p, float r, float t, float g) {
   float rafale = smoothstep(1.0, 0.93, x0) * smoothstep(0.05, 0.93, x0) * (0.55 + 0.45 * hasard(vec2(n0, 4.0))) + 0.22;
   // Le sol tremble sous le souffle, la poussière se lève et file en nappes.
   vec3 s = sol(-dir * rafale * 0.022 * (0.5 + 0.5 * sin(t * 8.0 + q.y * 14.0 + q.x * 5.0)));
-  vec3 poudre = terroir(vec2(0.0), 12.0).rgb * 0.62 + vec3(0.38, 0.345, 0.275);
+  vec3 pays = terroir(vec2(0.0), 12.0).rgb;
+  pays = vec3(max(pays.r, pays.g * 0.92), min(pays.g, pays.r * 0.92 + 0.02), min(pays.b, pays.r * 0.95 + 0.06));
+  vec3 poudre = pays * 0.62 + vec3(0.37, 0.340, 0.285);
   sur(c, s * (0.90 + 0.12 * rafale), zone * 0.85);
   float nappe = textureLod(uBruit, vec2(q.x * 0.20 - t * 0.125, q.y * 0.52 + g), niveau(0.45) + 0.9).r * 0.62
               + textureLod(uBruit, vec2(q.x * 0.42 - t * 0.260, q.y * 1.15 + g * 2.0), niveau(0.9) + 0.9).g * 0.38;
