@@ -1794,6 +1794,11 @@
           <h4>Coordonnées<small>D1137 · D1191</small></h4>
           <p>La carte est quadrillée en cases K de 30 km, une lettre de colonne (A à P) et une lettre de ligne (A à J) : « K / C ». De près, chaque case K se divise en 10 × 10 cases de 3 km (« G6 »). Les coordonnées sous le curseur se précisent avec le zoom : K / C, K4 / C2, K42 / C22. Les noms des infrastructures de l’État (mines, usines…) ne s’écrivent qu’en K42.</p>
         </article>
+        <article id="wiki-carte-vivante">
+          <h4>Carte animée<small>D1750 · D1751 · D1752 · D1753</small></h4>
+          <p>L’eau, les arbres, le mucus, les nuages et les dangers sont animés par la carte graphique du joueur, à partir des images des planètes : le serveur n’envoie rien de plus. Trois qualités et une version fixe, choisies toutes seules ou avec [F3].</p>
+          <p>Code : client/src/lib/surface ; ce qui est eau, forêt ou mucus : client/src/lib/matiere.worker.ts ; un effet par sorte de danger : client/src/lib/surface/dangers.ts.</p>
+        </article>
         <article id="wiki-vue">
           <h4>Portée de vue<small>D851 · D1189 · D1300 · D1329</small></h4>
           <p>Sans radar, la colonie voit à {nombre(c.production.perimetre.vue_u / 10)} km, et un pillard qui passe dans ce cercle a {nombre(c.production.perimetre.vue_chance_pct)} % de chance d’être vu (tiré une fois par pillard) ; un radar du Périmètre qui marche porte plus loin et voit tout ce qui y passe. Le cercle autour d’une flotte est sa zone radar : là où elle voit passer une flotte ennemie (le rayon de son meilleur véhicule, doublé par un Radar).</p>

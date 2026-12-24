@@ -295,6 +295,7 @@ Pour une sortie en boutique, il faudra aussi une page de confidentialité : le j
 
 **État** : envoyée sur `main` (site de test) le 24/12 avec l’accord de Preda (« Envoie sur le test », pour cet envoi seulement), branche `finitions` (dossier `code-badges`). L'ancienne branche `suppression-compte` (dossier `code-compte`) ne sert plus.
 
+
 ## D1715 — Replay 3D : une image nette en qualité basse (23/12/2026)
 
 **Demande de Preda** : « fait d'abord la mise en scene puis on fera l'image nette ». Dans les deux qualités les plus basses (petits PC, téléphones), les chars et les unités avaient des contours en gros carrés et des éclats blancs qui grésillaient.
@@ -697,7 +698,7 @@ Demande de Preda, le 24/12 : « Je veut que tu intègre au jeu les badges qui on
 - **Défaut corrigé** : une action ordinaire ne notait pas la visite du colon (`vu_le`) et ne regardait pas les badges ; seuls certains comptoirs le faisaient. Un joueur actif pouvait donc passer pour absent dans la règle des colonies abandonnées (D1180).
 - **Légende** était marquée « équipe » alors que la loterie la décerne : elle passe chez les badges du jeu.
 - **PROVISOIRE** : tous les seuils (Q-BAD1, Q-BAD6), à régler en jouant.
-- Envoyé sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement).
+- Envoyé sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement ; f83e292d, construction 326), en ligne à 13:53 UTC.
 
 ## D1738 — Replay 3D : le Marché noir refait, au niveau des grands ouvrages (24/12)
 
@@ -773,7 +774,7 @@ Demande de Preda, le 24/12 : « tu peut travailler sur l'allégement des scene, 
 - **Contrôles** : 24 scènes comparées image par image, au plus 0,25 % de points nettement différents en 1366 × 768 (0,46 % à la taille d'un téléphone) et aucune erreur ; aucun tir à travers un mur ou un bouclier sur 11 327 ; 1024 × 768 et taille d'un téléphone vues sur PC. Pas d'essai sur un petit ordinateur réel.
 - **Essayé et laissé** : dessiner du plus près au plus loin (gain non prouvé) ; alléger la dernière passe (0,3 à 0,6 ms, ne vaut pas le risque de changer l'image).
 - **Outils** : `outils/modeles3d/profil.mjs` (ce que coûte chaque passe), `outils/modeles3d/dos.mjs` (aucune pièce ne disparaît avec les faces cachées).
-- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement), réunie avec `vitesse` (D1900 à D1910) ; à valider par Preda.
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement ; c64131c1), réunie avec `vitesse` (D1900 à D1910) et `finitions` (D1743, D1714) ; à valider par Preda.
 
 ## D1746 — Tourelles et munitions d'un véhicule : le jeu dit pourquoi, et où (24/12/2026)
 
@@ -799,13 +800,27 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - **Garder** : l'Entrepôt prend toujours, en surcharge s'il le faut (D1450) ; un liquide s'arrête à la Cuve pleine, le reste attend.
 - **Refuser** : tout rentre à l'Entrepôt du donneur. Un dépôt ne fait donc pas disparaître des déchets et ne sert pas d'entrepôt gratuit.
 
-**Choix de Code, à confirmer par Preda** :
-- « allié » = tout autre colon de la même planète, pas seulement la même ligue (comme la couverture, D689) : le jeu n'a pas d'alliances ;
+**Choix de Code** (le premier est confirmé, les autres restent à confirmer par Preda) :
+- « allié » = tout autre colon de la même planète, pas seulement la même ligue (comme la couverture, D689) : **confirmé par Preda le 24/12** (« Même planète ») ;
 - sans réponse, le dépôt rentre chez le donneur au bout de 7 jours (`depot_attente_s`, `flottes.toml`) ;
 - un seul dépôt en attente par donneur : un nouvel envoi s'y ajoute et repousse l'échéance ;
 - l'équipage, le personnel et les survivants ne se donnent pas ; une colonie abandonnée ou encore en prise en main ne reçoit rien ;
 - compte supprimé : ce qu'il n'avait pas encore gardé rentre chez les donneurs ; ce qui devait rentrer chez un compte supprimé est perdu.
 
 - **Technique** : `moteur/src/depots.rs`, `serveur/src/depots.rs` (`/api/depot/deposer`, `/api/depot/refuser`, ménage horaire), `EtatBase.depots` (absent s'il est vide) : aucune migration. Écrans : `lib/depots.ts`, `Depots.svelte`, `Fiche.svelte`, `Ordres.svelte`. Wiki : « Dépôt chez un allié ».
-- **Vérifié** : moteur 1 253 essais, serveur 286 (dont le parcours `un_depot_chez_un_allie_attend_sa_reponse`), clippy et mise en forme, contrôle des écrans après réunion avec `main` (f263f9b5). Joué à deux colonies : jeter, déposer, garder, refuser, retour chez le donneur ; vu sur téléphone simulé et en 1366 × 768, le Quai aussi en 1024 × 768. Pas fait : vrai téléphone, construction de la copie propre du commit exact, attente réelle des 7 jours (jouée en essai seulement).
-- **État** : branche `tourelles`, dossier `code-tourelles`, en local ; pas envoyée. D1746 est partie dans l'envoi groupé de `raider-support` ; D1747 suit à part.
+- **Vérifié** : moteur 1 253 essais, serveur 286 (dont le parcours `un_depot_chez_un_allie_attend_sa_reponse`), clippy et mise en forme, contrôle des écrans après réunion avec `main` (f263f9b5). Joué à deux colonies : jeter, déposer, garder, refuser, retour chez le donneur ; vu sur téléphone simulé et en 1366 × 768, le Quai aussi en 1024 × 768. Copie propre du commit exact construite avant l'envoi. Pas fait : vrai téléphone, attente réelle des 7 jours (jouée en essai seulement).
+- **État** : envoyée sur le site de test le 24/12 (c0da8212), avec l'accord de Preda ; repartir de `main`. Aspect et autres choix ci-dessus à confirmer par Preda.
+
+**D1750 · 24/12/2026 · Vue Surface vivante (branche `surface`, dossier `code-surface`)** — demande de Preda : critique sévère, effets, eau et forêt animées sans coût, « au rang d'un jeu triple A ». Critique et mesures : `AUDIT-SURFACE.md`.
+- **Le décor bouge** : houle, écume sur les côtes, reflets, rafales dans les arbres, mucus qui respire, nuages et leurs ombres. Le sable d'Aliare, la lave de Méride et la boue de Lazuria coulent. La glace ne bouge pas.
+- **Les 19 effets de danger sont refaits** sur la carte graphique, posés sur le terrain (ombre, lueur, sol brûlé). Un feu, sa fumée et ses étincelles s'arrêtent au rivage. Les pictogrammes n'ont pas changé.
+- **Comment** : `TerrainGL` pose les tuiles dans une image cachée, refaite seulement quand la carte bouge ; `lib/surface` anime le tout en une passe. L'eau, la forêt et le mucus sont reconnus dans les images déjà chargées (`matiere.worker.ts`, hors du fil du jeu) : rien de plus pour le serveur.
+- **Garde-fous** : qualités Haute, Moyenne et Basse (le décor s'anime à environ 60, 30 et 20 images par seconde), allègement automatique si la carte graphique peine, 20 images par seconde après 90 s sans geste, image fixe si le système demande moins de mouvement, repli 2D avec les anciens dessins.
+
+**D1751 · 24/12/2026 · Vue Surface : tuiles allégées** — une tuile n'est plus gardée deux fois : l'image du navigateur est rendue dès l'envoi à la carte graphique (−718 Mo sur le même parcours). Les tuiles du centre passent d'abord, et chacune arrive en fondu. Les effets se préparent un par un, sans bloquer le jeu.
+
+**D1752 · 24/12/2026 · Vue Surface : maniabilité et symboles** — le zoom glisse et garde l'endroit sous le curseur, la carte lancée continue sur son élan, le double-clic approche. Clavier : flèches ou ZQSD, [+], [−], [Origine] pour la base. La molette marche aussi au-dessus d'un repère. Un halo détache les repères du relief ; la grille s'efface en K. PROVISOIRE : vitesses et force de l'élan.
+
+**D1753 · 24/12/2026 · Vue Surface : zones aux contours lissés, double-clic sûr** — la zone grisée de « Se déplacer » (D966) et la crue des barrages (D1458) n'ont plus de marches d'escalier ; leur frontière bouge d'une demi-case au plus, et les règles ne changent pas. En « Se déplacer », un double-clic garde la destination choisie au lieu de la perdre et de zoomer.
+- **Vérifié (D1750 à D1753)** : neuf planètes visitables, printemps ; carte des matières aussi en hiver ; 1024 × 768, 1366 × 768, 1920 × 1080 et téléphone simulé ; trois qualités, repli 2D, mouvement réduit ; tracé d'un déplacement ; contrôle des écrans sans erreur. Pas fait : vrai téléphone, petit PC, jour et nuit.
+- **État** : en local, réunie avec `main` `c2a0b3b9`. Accord de Preda à demander pour l'envoi sur le test ; aspect à valider.
