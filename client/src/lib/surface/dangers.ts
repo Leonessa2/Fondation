@@ -274,56 +274,6 @@ vec4 effet(vec2 p, float r, float t, float g) {
   return c;
 }`;
 
-const FUMEES = `
-/** Un panache : sa densité, et la place du point en travers. Il sort serré, s'ouvre et s'effiloche sous le vent. */
-vec3 file(vec2 e, vec2 dir, float t, vec3 h, float gros) {
-  float le = dot(e, dir), tr = dot(e, vec2(-dir.y, dir.x));
-  if (le < -0.03) return vec3(0.0);
-  float l = max(le, 0.0);
-  tr += (D(vec2(l * 0.55 - t * 0.050, h.y), 0.35, h.xy, 1.0).r - 0.5) * 0.70 * l;
-  float la = (0.040 + 0.185 * pow(l, 0.80)) * gros;
-  float v = tr / la;
-  vec2 q = vec2(pow(l + 0.02, 0.62) * 3.3 - t * 0.215, v * 0.27 + h.y * 7.0);
-  float flou = 1.25 + max(0.0, log2(0.27 / la));
-  float n = D(q, 0.62, h.yx, flou).g * 0.62 + D(q, 1.50, h.xy, flou).g * 0.38;
-  float d = max(0.0, 1.0 - v * v * 0.62 + (n - 0.5) * 2.7) * smoothstep(-0.03, 0.015, le) * exp(-l * 0.72) * smoothstep(2.5, 1.3, l);
-  return vec3(d, v, l);
-}
-vec4 effet(vec2 p, float r, float t, float g) {
-  vec4 c = vec4(0.0);
-  vec2 dir = normalize(VENT);
-  // L'air vicié : le pays se ternit et jaunit, sans bord, plus loin sous le vent.
-  vec2 pv = p - dir * 0.38;
-  float n0 = volute(pv, VENT * t * 0.0060, g);
-  float smog = (n0 - 0.5) * 1.7 + 0.96 - length(pv * vec2(0.82, 1.0)) * 0.56;
-  float na = (volute(pv + JOUR * 0.10, VENT * t * 0.0060, g) - 0.5) * 1.7 + 0.96 - length((pv + JOUR * 0.10) * vec2(0.82, 1.0)) * 0.56;
-  vec3 s = sol(vec2(0.0));
-  float ma = smoothstep(0.0, 0.55, smog);
-  sur(c, mix(vec3(dot(s, LUM)), s, 0.25) * vec3(0.88, 0.82, 0.60), ma * 0.80);
-  sur(c, mix(vec3(0.25, 0.235, 0.165), vec3(0.78, 0.735, 0.520), clamp(0.46 + (smog - na) * 1.35, 0.0, 1.0)), (1.0 - exp(-max(0.0, smog - 0.06) * 1.25)) * 0.80);
-  // Quatre cheminées ; chaque panache porte son ombre sur le sol.
-  for (int k = 0; k < 4; k++) {
-    vec3 h = alea(float(k) + 3.0);
-    // Une grande cheminée, trois plus petites autour : leurs panaches se rejoignent.
-    float gros = k == 1 ? 1.45 : 0.62 + h.z * 0.40;
-    float an = float(k) * 2.2 + g * 6.0;
-    vec2 s0 = vec2(-0.52, 0.0) + (k == 1 ? vec2(0.0) : vec2(cos(an), sin(an)) * vec2(0.34, 0.46)) + (h.xy - 0.5) * 0.16;
-    vec2 e = p - s0;
-    vec3 om = file(e - vec2(0.05, 0.13), dir, t, h, gros);
-    sur(c, vec3(0.03, 0.025, 0.015), (1.0 - exp(-om.x * 1.4)) * 0.42 * smoothstep(0.0, 0.25, om.z));
-    vec3 f = file(e, dir, t, h, gros);
-    if (f.x > 0.0) {
-      float dl = file(e + JOUR * (0.030 + 0.045 * f.z), dir, t, h, gros).x;
-      float jour = clamp(0.44 - f.y * 0.24 + (f.x - dl) * 0.75, 0.0, 1.0);
-      float vieux = smoothstep(0.02, 1.05, f.z);
-      vec3 suie = mix(mix(vec3(0.035, 0.034, 0.036), vec3(0.40, 0.385, 0.37), jour), mix(vec3(0.21, 0.20, 0.175), vec3(0.80, 0.765, 0.66), jour), vieux);
-      sur(c, suie, (1.0 - exp(-f.x * 3.4)) * 0.96);
-    }
-    c.rgb += vec3(1.0, 0.44, 0.10) * (exp(-dot(e, e) * 2600.0) * 0.9 + exp(-dot(e, e) * 240.0) * 0.20) * (0.8 + 0.2 * sin(t * 6.0 + h.x * 30.0));
-  }
-  return c;
-}`;
-
 const BOUFFEE = `
 /** Une bouffée ronde qui roule sur elle-même. u : la place dans la bouffée (1 = son bord) ; rayon : sa taille. */
 float bouffee(vec2 u, float rayon, vec2 o) {
@@ -342,6 +292,65 @@ void rouler(inout vec4 c, vec2 e, float rayon, float force, vec2 o, vec3 sombre,
   sur(c, mix(sombre, clair, jour) + vec3(1.0, 0.34, 0.06) * chaud * (0.30 + 0.75 * smoothstep(0.55, 0.05, d)), (1.0 - exp(-d * 3.4)) * force);
 }
 `;
+
+const FUMEES = BOUFFEE + `
+/** Un panache : sa densité, et la place du point en travers. Il sort serré, s'ouvre et s'effiloche sous le vent. */
+vec3 file(vec2 e, vec2 dir, float t, vec3 h, float gros) {
+  float le = dot(e, dir), tr = dot(e, vec2(-dir.y, dir.x));
+  if (le < -0.03) return vec3(0.0);
+  float l = max(le, 0.0);
+  tr += (D(vec2(l * 0.55 - t * 0.050, h.y), 0.35, h.xy, 1.0).r - 0.5) * 0.70 * l;
+  float la = (0.040 + 0.185 * pow(l, 0.80)) * gros;
+  float v = tr / la;
+  vec2 q = vec2(pow(l + 0.02, 0.62) * 3.3 - t * 0.215, v * 0.27 + h.y * 7.0);
+  float flou = 1.25 + max(0.0, log2(0.27 / la));
+  float n = D(q, 0.62, h.yx, flou).g * 0.62 + D(q, 1.50, h.xy, flou).g * 0.38;
+  float d = max(0.0, 1.0 - v * v * 0.62 + (n - 0.5) * 2.7) * smoothstep(-0.03, 0.015, le) * exp(-l * 0.72) * smoothstep(0.95, 0.30, l);
+  return vec3(d, v, l);
+}
+vec4 effet(vec2 p, float r, float t, float g) {
+  vec4 c = vec4(0.0);
+  vec2 dir = normalize(VENT);
+  // L'air vicié : le pays se ternit et jaunit, sans bord, plus loin sous le vent.
+  vec2 pv = p - dir * 0.38;
+  float n0 = volute(pv, VENT * t * 0.0060, g);
+  float smog = (n0 - 0.5) * 1.7 + 0.96 - length(pv * vec2(0.82, 1.0)) * 0.56;
+  float na = (volute(pv + JOUR * 0.10, VENT * t * 0.0060, g) - 0.5) * 1.7 + 0.96 - length((pv + JOUR * 0.10) * vec2(0.82, 1.0)) * 0.56;
+  vec3 s = sol(vec2(0.0));
+  float ma = smoothstep(0.0, 0.55, smog);
+  sur(c, mix(vec3(dot(s, LUM)), s, 0.25) * vec3(0.88, 0.82, 0.60), ma * 0.80);
+  sur(c, mix(vec3(0.25, 0.235, 0.165), vec3(0.78, 0.735, 0.520), clamp(0.46 + (smog - na) * 1.35, 0.0, 1.0)), (1.0 - exp(-max(0.0, smog - 0.06) * 1.25)) * 0.80);
+  // Quatre cheminées ; chaque panache porte son ombre sur le sol.
+  for (int k = 0; k < 4; k++) {
+    vec3 h = alea(float(k) + 3.0);
+    // Une grande cheminée, trois plus petites autour : leurs panaches se rejoignent.
+    float gros = k == 1 ? 1.75 : 0.80 + h.z * 0.45;
+    float an = float(k) * 2.2 + g * 6.0;
+    vec2 s0 = vec2(-0.52, 0.0) + (k == 1 ? vec2(0.0) : vec2(cos(an), sin(an)) * vec2(0.34, 0.46)) + (h.xy - 0.5) * 0.16;
+    vec2 e = p - s0;
+    vec3 om = file(e - vec2(0.05, 0.13), dir, t, h, gros);
+    sur(c, vec3(0.03, 0.025, 0.015), (1.0 - exp(-om.x * 1.4)) * 0.42 * smoothstep(0.0, 0.25, om.z));
+    vec3 f = file(e, dir, t, h, gros);
+    if (f.x > 0.0) {
+      float dl = file(e + JOUR * (0.030 + 0.045 * f.z), dir, t, h, gros).x;
+      float jour = clamp(0.44 - f.y * 0.24 + (f.x - dl) * 0.75, 0.0, 1.0);
+      float vieux = smoothstep(0.02, 1.05, f.z);
+      vec3 suie = mix(mix(vec3(0.035, 0.034, 0.036), vec3(0.40, 0.385, 0.37), jour), mix(vec3(0.21, 0.20, 0.175), vec3(0.80, 0.765, 0.66), jour), vieux);
+      sur(c, suie, (1.0 - exp(-f.x * 3.4)) * 0.96);
+    }
+    // Plus loin, le panache se défait en grosses bouffées qui roulent, pâlissent et se perdent.
+    vec2 cote = vec2(-dir.y, dir.x);
+    for (int j = 0; j < 5; j++) {
+      float tt = t / 10.5 + float(j) * 0.2 + h.y;
+      float vie = fract(tt);
+      vec2 hj = hasard2(vec2(float(j) + 9.0 * float(k), floor(tt) + floor(g * 900.0)));
+      vec2 ej = e - dir * (0.20 + vie * 1.55) - cote * (hj.x - 0.5) * 0.34 * vie;
+      rouler(c, ej, (0.085 + 0.235 * pow(vie, 0.75)) * gros, smoothstep(0.0, 0.14, vie) * smoothstep(1.0, 0.38, vie) * 0.88, hj + vec2(0.0, vie * 0.05), mix(vec3(0.080, 0.077, 0.074), vec3(0.27, 0.255, 0.215), vie), mix(vec3(0.43, 0.415, 0.39), vec3(0.78, 0.745, 0.64), vie), 0.0);
+    }
+    c.rgb += vec3(1.0, 0.44, 0.10) * (exp(-dot(e, e) * 2600.0) * 0.9 + exp(-dot(e, e) * 240.0) * 0.20) * (0.8 + 0.2 * sin(t * 6.0 + h.x * 30.0));
+  }
+  return c;
+}`;
 
 const INCENDIE = BOUFFEE + `
 float front(vec2 p, float g) {
@@ -1070,11 +1079,11 @@ vec4 effet(vec2 p, float r, float t, float g) {
 const RADIATION = `
 float bassin(vec2 p, float g) {
   float m = (D(p, 0.42, vec2(g, g * 2.0), 1.2).r - 0.5) * 0.62 + (B(p, 1.30, vec2(g * 3.0, g)).a - 0.5) * 0.10;
-  float d = 0.37 - length(p * vec2(1.0, 1.15)) + m * 0.85;
+  float d = 0.46 - length(p * vec2(1.0, 1.15)) + m * 0.95;
   for (int k = 0; k < 4; k++) {
     vec3 h = alea(float(k) + 21.0);
     float an = (float(k) + h.x * 0.7) * 1.57;
-    d = max(d, 0.095 + h.z * 0.095 - length(p - vec2(cos(an), sin(an)) * (0.62 + h.y * 0.30)) + m * 0.46);
+    d = max(d, 0.115 + h.z * 0.110 - length(p - vec2(cos(an), sin(an)) * (0.74 + h.y * 0.28)) + m * 0.46);
   }
   return d;
 }
@@ -1087,7 +1096,7 @@ vec4 effet(vec2 p, float r, float t, float g) {
   // La terre morte : l'herbe grise, les arbres noircissent, plus rien de vif ; le relief reste.
   vec3 s = sol(vec2(0.0));
   float lum = dot(s, LUM);
-  vec3 cendre = vec3(lum) * vec3(1.02, 0.98, 0.80) + vec3(0.050, 0.047, 0.025);
+  vec3 cendre = vec3(lum) * vec3(1.10, 1.08, 0.80) + vec3(0.085, 0.085, 0.035);
   float mort = D(tour(0.6) * p, 0.95, vec2(g, g * 3.0), 1.3).r * 0.55 + D(p, 0.42, vec2(g * 2.0, g), 1.4).r * 0.45;
   cendre *= mix(1.0, 0.60, smoothstep(0.42, 0.66, mort) * smoothstep(0.15, 0.75, zone));
   // Sur l'eau, une nappe huileuse verdâtre qui luit par plaques.
