@@ -6,9 +6,10 @@ import { plaque, verin, insigne } from './cine-blindage.js';
 import { PI, cl, mel, lis, h1, pose, fois, point, moins, plus, coude, os, etire } from './gestes.js';
 import { norme } from './moteur.js';
 import { AXE, SOL, CALE, MECHA } from './regles.js';
+import { VUES } from './envol-vues.js';
 const fait = (f) => () => { const m = new Atelier(); f(m); return m.fini(); }, X = (x) => x - AXE, Y = (y) => SOL - y, ZP = -3.2;
 /** Les temps forts du réveil, en secondes : tout ce qui bouge, sonne ou s'éclaire les lit ici. */
-export const ACTES = { branche: 0.34, yeux: 0.66, debranche: 1.08, foreuse: 1.20, avance: 1.26, arrete: MECHA.sas, lache: MECHA.lache, coupes: [0.52, 1.20, 1.84] };
+export const ACTES = { branche: 0.34, yeux: 0.66, debranche: 1.08, foreuse: 1.20, avance: 1.26, arrete: MECHA.sas, cede: MECHA.lache - 0.20, lache: MECHA.lache, freine: MECHA.lache + 0.40, lampe: 3.44, coupes: [0.52, 1.20, 2.06, MECHA.lache + 0.40] };
 /** Les cotes : demi-largeur, plafond, fond ; les rails, et les deux places du chariot en profondeur (à quai, prêt à tomber). */
 const LX = 2.86, HB = 3.62, ZF = -2.80, RAIL = 0.92, DOCK = -4.72, SORTIE = -3.30;
 /** Où se tient le chariot, en profondeur : au fond quand il charge, à l'aplomb du sas quand il lâche. */
@@ -146,12 +147,12 @@ export function cale(R, m, dt) {
   const w = R.w, s = m.sol(), yb = Y(s + CALE), E = R.M, T_ = R.T; if (s + CALE + 2 < w[1] || s - 1 > w[3]) return;
   const e = m.exo, M = m.mode, dort = M === 'repos' || M === 'ouvre', reveil = M === 'eveil', range = M === 'amarre', ev = reveil || range ? m.temps : dort ? -9 : 9, chez = e.base && Math.abs(e.y - m.quai()) < 0.3 && Math.abs(e.x - AXE) < 0.3, A = (R.cal ??= { z: SORTIE, br: 1, perche: 0, bras: 0, neuf: true });
   // où en est chacun : le chariot, les pinces, la perche, le bras
-  const but = zQuai(R, m), ferme = (reveil && ev < ACTES.lache) || dort || (range && ev > 0.24) ? 0 : 1, k = 1 - Math.exp(-dt * 15), service = range ? lis(1.30, 1.65, ev) : reveil || dort ? 1 - lis(ACTES.debranche, ACTES.debranche + 0.45, ev) : 0;
-  if (A.neuf || reveil || dort || range) A.z = but; else A.z += (but - A.z) * k; A.br = A.neuf ? ferme : A.br + (ferme - A.br) * k; A.neuf = false; R.quaiZ = A.z; const secoue = reveil && ev > ACTES.avance && ev < ACTES.arrete + 0.25 ? 0.006 * Math.sin(T_ * 61) : 0;
+  const but = zQuai(R, m), ferme = (reveil && ev < ACTES.lache) || dort || (range && ev > 0.24) ? 0 : 1, fermeG = reveil && ev > ACTES.cede ? 1 : ferme, k = 1 - Math.exp(-dt * 15), service = range ? lis(1.30, 1.65, ev) : reveil || dort ? 1 - lis(ACTES.debranche, ACTES.debranche + 0.45, ev) : 0;
+  if (A.neuf || reveil || dort || range) A.z = but; else A.z += (but - A.z) * k; A.br = A.neuf ? ferme : A.br + (ferme - A.br) * k; A.bg = A.neuf ? fermeG : A.bg + (fermeG - A.bg) * k; A.neuf = false; R.quaiZ = A.z; const secoue = reveil && ev > ACTES.avance && ev < ACTES.arrete + 0.25 ? 0.006 * Math.sin(T_ * 61) : 0;
   E.ajoute('chambre', pose(0, yb, ZP)); const c = etat(R, m), u = { uLueur: c.c }; E.ajoute('portique', pose(0, yb, ZP), u, 'portique' + c.k);
   // les rampes : du fond vers l'avant, l'une après l'autre ; hors service, une veilleuse
   const plein = (i) => { const h = ev - 1.24 - i * 0.13; return reveil ? cl(lis(0, 0.05, h) * (h > 0.09 && h < 0.15 ? 0.35 : 1), 0, 1) : range ? 0.8 * (1 - lis(0, 0.06, ev - 1.30 - (3 - i) * 0.10)) : dort ? 0 : 0.8; }; [-2.30, -0.70, 0.80, 2.30].forEach((z, i) => { const v = 0.05 + 1.0 * plein(i); E.ajoute('membrure', pose(0, yb, ZP + z), { uLueur: FROID.map((q) => q * v) }, 'membrure' + i); });
-  E.ajoute('chariot', pose(0, yb + secoue, A.z)); for (const q of [-1, 1]) E.ajoute('pince', fois(pose(q * 1.24, yb + 3.10 + secoue, A.z - 0.14, 0, q < 0 ? PI : 0, 0), pose(0, 0, 0, 0, 0, 0.62 * A.br)), { uLueur: A.br > 0.5 ? [0.20, 1.1, 0.45] : [1.7, 0.62, 0.08] }, 'pince' + (A.br > 0.5 ? 'o' : 'f'));
+  E.ajoute('chariot', pose(0, yb + secoue, A.z)); for (const q of [-1, 1]) { const o = q < 0 ? A.bg : A.br; E.ajoute('pince', fois(pose(q * 1.24, yb + 3.10 + secoue, A.z - 0.14, 0, q < 0 ? PI : 0, 0), pose(0, 0, 0, 0, 0, 0.62 * o)), { uLueur: o > 0.5 ? [0.20, 1.1, 0.45] : [1.7, 0.62, 0.08] }, 'pince' + (o > 0.5 ? 'o' : 'f')); }
   // la perche tient jusqu'au décrochage ; le bras pousse sa batterie, puis se replie contre le mur
   const pe = service; E.ajoute('perche', pose(1.90 - 0.16 * pe + 0.66 * (1 - pe), yb + 1.42, ZP - 0.43 - (reveil || dort || range ? 0.60 * pe : 0)), { uLueur: pe > 0.96 ? [1.7, 0.62, 0.08] : [0.20, 1.1, 0.45] }, 'perche' + (pe > 0.96 ? 'b' : 'l'));
   const pousse = dort ? 0 : reveil ? lis(0.02, ACTES.branche, ev) : 1, rep = reveil ? lis(ACTES.branche + 0.12, ACTES.debranche + 0.35, ev) : dort ? 0 : 1, S = [-2.42, yb + 2.46, ZP - 0.92], cible = [-0.98 + 0.20 * pousse, yb + 2.02, DOCK + 0.10], plie = [-2.18, yb + 1.20, ZP - 0.60], G = [0, 1, 2].map((i) => mel(cible[i], plie[i], rep)), C = coude(S, G, BRAS[0], BRAS[1], [-0.3, 1, 0.35]), av = norme(moins(G, C)); E.ajoute('brasA', os(S, C, 1, [0, 0, 1])); const K = os(C, G, 1, [0, 0, 1]); E.ajoute('brasB', K); if (rep < 0.02) E.ajoute('pile', fois(K, pose(BRAS[1] - 0.02, 0, 0)));
@@ -167,7 +168,7 @@ function lumieres(R, m, dt, o) {
   if (!reveil && !dort) { if (R.np < 7) R.point([0, yb + 3.1, 0.9], 4.6, [0.85, 0.95, 1.05].map((v) => v * (range ? nb : 1))); return; } if (!reveil) return;
   // le poste travaille : l'arc de la batterie qu'on enclenche, puis le jet de la perche qui lâche
   if (ev > ACTES.branche - 0.02 && ev < ACTES.branche + 0.34) { const f = (1 - (ev - ACTES.branche) / 0.34) * (0.55 + 0.6 * Math.random()); R.grain(0, tete, 0.34, [0.6, 1.1, 1.8], 1.5 * f); if (R.np < 8) R.point([tete[0] - 0.2, tete[1] + 0.2, tete[2] + 0.7], 6.5, [7 * f, 11 * f, 17 * f]); if (ev < ACTES.branche + 0.16) for (let i = 0; i < 4; i++) un(2, ...tete, al() * 5 - 1, 1 + al() * 4, 1.5 + al() * 3, 0.3 + Math.random() * 0.4, 0.022, [1.4, 2.4, 3.4]); }
-  if (ev > ACTES.debranche - 0.02 && ev < ACTES.debranche + 0.65) { const f = 1 - (ev - ACTES.debranche) / 0.67; for (let i = 0; i < 2; i++) if (sort(60 * f)) un(1, 0.88, yb + 1.42, DOCK + 0.55, 1.2 + Math.random() * 1.8, 0.5 + al() * 1.6, 1.0 + al(), 0.6 + Math.random() * 0.5, 0.15 + Math.random() * 0.16, [0.40, 0.47, 0.52]); for (const q of [-1, 1]) if (sort(40 * f)) un(1, q * 0.9, yb + 0.12, DOCK + 0.6, q * (0.7 + Math.random() * 1.4), 0.12 + Math.random() * 0.5, 0.7 + Math.random(), 0.8 + Math.random() * 0.6, 0.20 + Math.random() * 0.20, [0.24, 0.29, 0.34]); }
+  if (ev > ACTES.debranche - 0.02 && ev < ACTES.debranche + 0.65) { const f = 1 - (ev - ACTES.debranche) / 0.67; for (let i = 0; i < 2; i++) if (sort(90 * f)) un(1, 0.88, yb + 1.42, DOCK + 0.55, 2.2 + Math.random() * 2.6, -0.3 + al() * 1.8, 1.4 + al() * 1.6, 0.25 + Math.random() * 0.30, 0.06 + Math.random() * 0.09, [0.20, 0.24, 0.27]); for (const q of [-1, 1]) if (sort(40 * f)) un(1, q * 0.9, yb + 0.12, DOCK + 0.6, q * (0.7 + Math.random() * 1.4), 0.12 + Math.random() * 0.5, 0.7 + Math.random(), 0.8 + Math.random() * 0.6, 0.20 + Math.random() * 0.20, [0.24, 0.29, 0.34]); }
   // les galets du chariot mordent les rails
   if (ev > ACTES.avance && ev < ACTES.arrete) for (const q of [-1, 1]) if (sort(16)) un(2, q * RAIL, yb + 3.30, (R.quaiZ ?? DOCK) - 0.4, al() * 1.4, 0.4 - Math.random(), -1 - Math.random() * 2, 0.35, 0.018, [2.8, 1.6, 0.6]);
   // les mâchoires s'écartent : l'air s'échappe du joint, la poussière et les gravats tombent des lèvres
@@ -181,15 +182,16 @@ const colline = (t, a, b, c, d) => lis(a, b, t) * (1 - lis(c, d, t));
 export function eclairage(R, m) {
   const reveil = m.mode === 'eveil', range = m.mode === 'amarre'; if (!reveil && !range) return; const t = m.temps, yb = Y(m.sol() + CALE), z = zQuai(R, m), [c1, c2, c3] = ACTES.coupes, spot = (p, v, r, bord, c, k) => { if (k > 0.02) R.phare = { p, d: norme(moins(v, p)), r, bord, c: c.map((q) => q * k) }; };
   if (range) { const k = 1 - lis(1.25, 1.75, t); R.vol = 0.008; spot([1.5, yb + 3.35, -1.2], [0, yb + 1.6, z], 8, 0.72, [5.0, 4.7, 4.2], k); R.point([0, yb + 2.5, -5.75], 4.6, [2.2, 3.6, 5.2].map((q) => q * (0.35 + 0.65 * k))); return; }
-  if (t < -0.9) return;
+  if (t < -0.9) { if (t > -CHUTE[0]) { const y = vueChute(t, m).oeil[1]; R.point([0.5, y - 4, ZP + 0.6], 7, [3.4, 3.0, 2.4]); R.point([0, Y(m.sol()) + 4.5, ZP + 0.4], 7, [5.0, 2.9, 1.2]); } return; }
   if (t < c1) { // endormi : seul le fond de la cale est éclairé, il s'y découpe
-    const k = lis(-0.9, -0.3, t); R.point([0, yb + 2.3, -5.55], 4.2, [2.6 * k, 5.2 * k, 8.4 * k]); R.point([-2.3, yb + 0.5, -2.6], 2.8, [4.2 * k, 1.5 * k, 0.25 * k]); spot([1.7, yb + 3.4, -5.7], [-0.1, yb + 1.7, DOCK + 0.1], 7, 0.66, [4.4, 6.6, 9.2], k); R.vol = 0.022;
+    const k = lis(-0.9, -0.3, t); const q = lis(0.0, 0.40, t); R.point([0, yb + 2.3, -5.55], 4.2, [1.6 * k, 3.3 * k, 5.4 * k]); R.point([-2.3, yb + 0.5, -2.6], 2.8, [4.2 * k, 1.5 * k, 0.25 * k]); R.point([1.7, yb + 1.7, -2.35], 4.4, [3.6 * q, 2.35 * q, 1.35 * q]); spot([1.7, yb + 3.4, -5.7], [-0.1, yb + 1.7, DOCK + 0.1], 7, 0.66, [5.6, 8.2, 11.4], k); R.vol = 0.014;
   } else if (t < c2) { // de près : un liseré froid derrière, puis ses propres phares
-    const k = lis(ACTES.yeux, ACTES.yeux + 0.22, t); spot([1.9, yb + 3.35, -5.75], [0, yb + 2.45, DOCK + 0.1], 7, 0.62, [6.2, 8.8, 12], 1); R.vol = 0.0055; R.point([-1.9, yb + 1.2, -3.0], 4.0, [2.4, 1.15, 0.40]); R.point([0.05, yb + 2.35, DOCK + 1.55], 3.4, [3.2 * k, 3.1 * k, 2.8 * k]);
+    const k = lis(ACTES.yeux, ACTES.yeux + 0.22, t); spot([1.9, yb + 3.35, -5.75], [0, yb + 2.35, DOCK + 0.1], 7, 0.80, [7.4, 10.4, 14], 1); R.vol = 0.0040; R.point([-1.9, yb + 1.2, -3.0], 4.0, [2.4, 1.15, 0.40]); R.point([0.05, yb + 2.35, DOCK + 1.55], 3.4, [3.2 * k, 3.1 * k, 2.8 * k]);
   } else if (t < c3) { // la foreuse : une lumière rase qui court sur les hélices
-    spot([1.9, yb + 2.9, z + 2.0], [-0.7, yb + 1.2, z + 0.2], 8, 0.70, [11, 8.8, 6.4], 1); R.vol = 0.0010; R.point([-2.4, yb + 2.4, z - 0.7], 4.6, [3.4, 7.4, 12]);
+    spot([1.9, yb + 2.9, z + 2.0], [-0.7, yb + 1.2, z + 0.2], 8, 0.70, [11, 8.8, 6.4], 1); R.vol = 0.0010; R.point([-1.7, yb + 3.0, z - 1.0], 3.6, [2.6, 5.6, 9.2]);
   } else { // d'en dessous : tout vient de la cale
-    const k = lis(0.05, 0.75, m.trappe) * (1 - lis(3.4, 4.05, t)); R.vol = 0.011 * (1 - lis(3.15, 3.6, t)); spot([0.35, yb + 3.4, -5.3], [0, yb - 3.0, -1.6], 14, 0.70, [15, 18, 22], k); R.point([0, yb + 0.9, -5.0], 5.4, [2.6, 4.2, 6.0].map((q) => q * k)); const f = m.fond(); if (f !== null) R.point([0.2, Y(f) - 0.7, 0.9], 4.4, [1.1, 1.3, 1.6].map((q) => q * k));
+    const ye = Y(m.exo.y), k = lis(0.03, 0.45, m.trappe), h = 1 - lis(ACTES.lampe + 0.05, 4.05, t); if (t < ACTES.coupes[3]) { spot([0.1, yb + 3.0, -4.3], [0, yb - 2.0, -2.5], 13, 0.74, [15, 18.5, 23], k); R.vol = 0.0016; R.point([0, yb - 3.2, 0.2], 8.5, [4.0, 6.2, 8.8]); R.point([1.4, yb - 1.9, -0.2], 7.5, [9.0 * k, 5.6 * k, 3.0 * k]); } else { spot([-0.5, yb + 3.0, -4.9], [0, ye - 0.2, -1.6], 15, 0.86, [9, 11.5, 14.5], h); R.vol = 0.0011 * h; R.point([1.7, ye + 0.9, 0.9], 5.4, [6.4 * h, 4.3 * h, 2.5 * h]); }
+    const po = m.exo.pousse ?? 0; if (po > 0.02) { const q = po * (0.85 + 0.15 * Math.sin(R.T * 47)); R.point([0, ye - 1.9, -1.2], 7.5, [2.2 * q, 5.0 * q, 10 * q]); }
   }
 }
 
@@ -201,18 +203,33 @@ export function optique(c) {
 }
 /** Le sol sous la cale, à la hauteur du monde ; sur un vide trop profond, on filme d'où ses tuyères le retiennent. */
 const bas = (m) => { const f = m.fond(); return f === null ? Y(m.quai()) - 5.4 : Y(f) - 1.44; };
+/** La chute dans le puits, vue du dedans : elle dure de −CHUTE[0] à −CHUTE[1] ; avant, la colonie ; après, la cale éteinte. */
+export const CHUTE = [1.72, 0.80];
+/** Le vol d'approche : par-dessus l'enceinte jusqu'au derrick, puis la bouche du puits. Le chemin passe par les prises de vue. */
+const ENVOL = [3.4, 1.98], VOL = [[-50, 26, 66], [-22, 30, 34], [-6, 22, 13]], BUT = [[-1, 12, -16], [0, 1, -4]], M3 = (a, b, k) => a.map((q, i) => mel(q, b[i], k));
+export function vueEnvol(t, r) {
+  const cadre = (f, v) => 2 * Math.atan(Math.min(Math.tan(f / 2), (Math.tan(v.f / 2) * 0.96 * Math.min(1, 1.7778 / r)))), commun = { brut: 1, bande: 1 };
+  if (t < -ENVOL[1]) { const p = cl((t + ENVOL[0]) / (ENVOL[0] - ENVOL[1]), 0, 1), q = 0.20 * p + 0.80 * p * p * p, V = ['v0', 'v1', 'v2', 'v3'], i = q < VUES.v1.q ? 0 : q < VUES.v2.q ? 1 : 2, A = VUES[V[i]], B = VUES[V[i + 1]], k = (q - A.q) / (B.q - A.q); return { ...commun, n: -2, envol: k < 0.12 ? [V[i]] : k < 0.5 ? [V[i], V[i + 1]] : k > 0.94 ? [V[i + 1]] : [V[i + 1], V[i]], oeil: VOL[0].map((a, j) => (1 - q) ** 2 * a + 2 * q * (1 - q) * VOL[1][j] + q * q * VOL[2][j]), vise: M3(BUT[0], BUT[1], Math.sqrt(q) * 0.3 + q * 0.7), f: cadre(mel(0.88, 0.94, q), k < 0.5 ? A : B), roulis: 0.12 * q, bande: lis(0, 0.2, p), noir: 1 - lis(0, 0.22, p), fonce: 0.05 * q }; }
+  const p = cl((t + ENVOL[1]) / (ENVOL[1] - CHUTE[0]), 0, 1), A = VUES.b0, B = VUES.b1, q = p * (0.7 + 0.3 * p); return { ...commun, n: -1, envol: q < 0.5 ? ['b0', 'b1'] : ['b1', 'b0'], oeil: M3(A.oeil, B.oeil, q), vise: M3(A.vise, B.vise, q), f: cadre(1.05, A), roulis: 0.12 + 0.12 * p, fonce: 0.04 };
+}
+const chute = (t) => cl((t + CHUTE[0]) / (CHUTE[0] - CHUTE[1]), 0, 1);
+export function vueChute(t, m) {
+  const p = chute(t), s = m.sol(), y1 = Y(s) + 8.2, y0 = Math.min(-1.5, y1 + 21), q = 0.35 * p + 0.65 * p * p, y = mel(y0, y1, q), a = mel(0.5, -0.16, p);
+  return { n: 0, oeil: [mel(0.9, -0.5, p), y, ZP + 2.05 - 0.3 * p], vise: [-0.12, y - 9, ZP + mel(-1.2, 0.1, p)], f: mel(1.05, 1.22, p), roulis: mel(0.42, -0.10, lis(0, 1, p)), amb: 0.55, bande: 1, fonce: 0.05 * mel(0.5, 1, p), noir: lis(0.965, 1, p) * 0.6, zone: [AXE - 16, Math.max(SOL + 1, SOL - y - 2), AXE + 16, s + 2] };
+}
 /** t : l'heure du réveil ; r : le format de l'image. n : le numéro du plan, la vue saute quand il change ; jeu : la part déjà rendue au jeu. */
 export function vueReveil(t, m, r) {
   const [c1, c2, c3] = ACTES.coupes, s = m.sol(), yb = Y(s + CALE), z = zQuai(null, m), u = (a, b) => cl((t - a) / (b - a), 0, 1);
   // 1 : la fin de la plongée, sans coupure ; il dort, à contre-jour ; l'arc de la batterie le montre un instant
-  if (t < c1) { const O = optique({ x: AXE, y: s + CALE - 1.75, h: Math.max(6.4, 9.4 / Math.max(r, 0.8)) * mel(1, 0.80, lis(-0.1, 1.0, t)), r: 0.30, lat: -0.10, z: -3.6 }); /* l'œil descend sous le linteau */ O.oeil[1] -= 0.21 * O.d * lis(-0.45, 0.42, t); return { n: 1, oeil: O.oeil, vise: O.vise, f: O.fov, brut: 1, amb: 0.20, bande: 1 }; }
+  if (t < c1) { const O = optique({ x: AXE, y: s + CALE - 1.75, h: Math.max(6.4, 9.4 / Math.max(r, 0.8)) * mel(0.94, 0.56, lis(-0.75, 0.75, t)), r: 0.30, lat: -0.10, z: -3.6 }); /* l'œil descend sous le linteau */ O.oeil[1] -= 0.21 * O.d * lis(-0.95, -0.05, t); return { n: 1, oeil: O.oeil, vise: O.vise, f: O.fov, brut: 1, amb: 0.20, bande: 1 }; }
   // 2 : au ras du casque ; il relève la tête, ses yeux s'allument
   if (t < c2) { const a = u(c1, c2), q = lis(0, 1, a); return { n: 2, oeil: [mel(-1.16, -0.92, a), yb + mel(1.60, 1.86, q), DOCK + mel(2.35, 2.10, a)], vise: [0.08, yb + mel(2.12, 2.22, q), DOCK + 0.36], f: 0.66, max: 0.98, roulis: mel(0.07, 0.02, a), amb: 0.20, bande: 1 }; }
   // 3 : la foreuse, au premier plan, prend ses tours pendant que la cale s'allume derrière lui
   if (t < c3) { const a = u(c2, c3); return { n: 3, oeil: [mel(-1.72, -1.52, a), yb + mel(0.44, 0.34, a), z + 2.05], vise: [mel(-0.46, -0.36, a), yb + mel(1.36, 1.52, a), z + 0.1], f: 0.98, roulis: mel(-0.12, -0.05, a), amb: mel(0.24, 0.46, a), bande: 1 }; }
-  // 4 : du fond de la mine ; le sas s'ouvre au-dessus de nous, il tombe devant l'œil ; puis on lui prend les commandes
-  const yl = bas(m), e = m.exo, a = u(c3, 4.1), suit = lis(ACTES.lache + 0.02, ACTES.lache + 0.30, t), ze = mel(SORTIE, -1.5, lis(0.2, 2.6, e.y - m.quai())), T0 = [0, mel(yb - 0.7, yb - 0.2, lis(c3, ACTES.lache, t)), -2.5], T1 = [0, Y(e.y) - 0.05, ze];
-  return { n: 4, oeil: [mel(1.70, 2.15, a), yl + mel(0.42, 1.10, lis(ACTES.lache, 3.6, t)), mel(2.5, 3.3, lis(ACTES.lache, 3.0, t)) + 0.6 * lis(3.0, 4.1, t)], vise: T0.map((q, i) => mel(q, T1[i], suit)), f: mel(0.98, 0.86, a), roulis: mel(0.10, 0, lis(2.4, 3.2, t)), amb: mel(0.30, 1, lis(3.1, 4.0, t)), bande: 1 - lis(3.5, 4.05, t), jeu: lis(3.28, 4.08, t) };
+  // 4 : à l'aplomb du joint ; une fente de lumière, sa silhouette ; une pince cède, l'autre s'ouvre, il nous tombe dessus
+  const e = m.exo; if (t < ACTES.coupes[3]) { const yl = Math.max(bas(m) + 0.30, yb - 3.35), a = u(c3, ACTES.coupes[3]); return { n: 4, oeil: [mel(0.22, 0.06, a), yl - 0.25 * a, mel(-1.25, -1.45, a)], vise: [0, yb + 0.9, -3.0], f: mel(1.02, 0.80, lis(0, 0.7, a)), roulis: mel(0.06, 0, a), amb: 0.17, bande: 1 }; }
+  // 5 : de face, au ras du choc ; il s'arrête, sa lampe s'allume, on lui prend les commandes
+  const yc = m.fond() === null ? Y(m.quai() + 4.1) : Y(m.fond()), w = lis(ACTES.lampe + 0.06, 4.08, t); return { n: 5, oeil: [1.9, yc - 1.05, 3.9 - 0.35 * lis(ACTES.coupes[3], ACTES.lampe, t)], vise: [0.0, mel(yc - 0.05, Y(e.y) + 0.1, 0.45), -1.5], f: 0.80, roulis: -0.045 * (1 - w), amb: mel(0.24, 1, lis(3.4, 4.0, t)), bande: 1 - lis(3.55, 4.05, t), jeu: w };
 }
 /** Le retour : le sas se referme sous lui, les pinces le reprennent, le chariot recule, tout s'éteint. */
 export function vueRetour(t, m) {

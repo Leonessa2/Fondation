@@ -421,3 +421,26 @@ Demande de Preda : « poursuit encore l'amelioration de mise en scene ce n'es pa
 - **Où** : l'œil a son fichier, `client/public/excavation/camera.js` ; les plans, la lumière de scène et les horaires sont dans `cale.js` et `regles.js` (`MECHA.actes`, `MECHA.ranges`). Les rayons sont calculés en demi-taille, dans la même passe que les ombres de contact.
 - **Mesuré** : dans le vrai jeu en 1366 × 768, 16,7 ms par image (60 par seconde), 95 % sous 18,3 ms. Sur le banc : haute 4,8 à 10,2 ms, moyenne 5 à 9,7, basse 3,9 à 7,4. La qualité basse garde les plans, sans les rayons calculés.
 - **Vérifié dans le vrai jeu** en 1366 × 768 (entrée), 1024 × 768 et 390 × 844 (entrée, forage, retour, page rendue), sans erreur. Règles, équilibrage et aspect de la roche inchangés.
+
+## D1657 (24/12/2026) : l'entrée filmée pour de vrai, de la colonie au frein
+
+Demande de Preda : « montre moi l'animation du debut, puis autocritique toi (peut etre dans une nouvelle converse ?) et applique et ameliore les rendue visuelle. »
+
+**Méthode** : l'entrée de D1656 a été filmée en entier, puis critiquée image par image par un regard neuf (une relecture à part, sans rien savoir des intentions). Douze défauts relevés, regroupés ici ; ce qui a été fait :
+
+1. *La colonie de la plongée se déchire, plate et floue.* On survole maintenant le vrai modèle complet. Il est photographié d'avance sous six angles avec sa profondeur, et le jeu redresse ces photos en relief pendant le vol : l'image d'un grand décor, pour le prix de deux photos.
+2. *Le puits est vide et trop long.* L'œil passe la margelle puis tombe à l'intérieur, au milieu des anneaux et des câbles, vers la benne éclairée. 0,9 s.
+3. *Le mécha tient en l'air par magie avant de tomber.* Les deux mâchoires d'épaule le portent : l'une cède, il s'affaisse, l'autre lâche, il tombe.
+4. *On ne lit pas l'ouverture du sas.* L'œil est juste sous le joint, face vers le haut : un trait noir, une fente de lumière, la silhouette, puis les semelles qui foncent sur nous.
+5. *Ni chute ni arrivée.* Il plonge et ses tuyères l'arrêtent face à l'œil, le souffle chasse la poussière, la caméra encaisse. Si le sol est tout proche, il s'y pose, genoux pliés.
+6. *Un brouillard brûlé.* Les rayons sont divisés par trois ; une lumière chaude de face garde le rouge du blindage.
+7. *La révélation tombe à plat.* Plan plus proche et plus rapide, mur du fond assombri, contre-jour franc.
+8. *La lampe s'allume trop tard.* C'est son dernier geste, à 6,85 s ; la vue et la lumière sont stables quand on prend les commandes.
+9. *Traits d'éclat des phares trop longs, allumés ensemble.* Raccourcis, l'un après l'autre.
+
+- **Un vieux défaut corrigé** : la brume se calculait mal quand l'œil est dans la cale ou regarde vers le haut, d'où un pointillé et un voile de trop, au retour aussi.
+- **Durée** : toujours 7,5 s, passée d'un clic à tout moment ; la plongée ne se joue qu'une fois par visite, et jamais avec les animations réduites.
+- **Sons** : trois gestes nouveaux (mâchoire qui cède, frein, lampe), uniquement avec les enregistrements déjà choisis.
+- **Où** : `client/public/excavation/envol.js` (le relief), `envol-vues.js` et `images/envol-*` (faits par outil, 555 Ko en tout), les plans dans `cale.js`, le frein dans `mine.js`.
+- **Mesuré** sur le banc en 1366 × 768 : le survol coûte 2 à 4 ms par image (6 à 13 avant) ; les autres plans 8 à 13 ms en haute, 7 à 12 en moyenne, 5 à 9 en basse, à peu près comme avant. Dans le vrai jeu : 16,7 ms par image (60 par seconde), 95 % sous 17,3 ms.
+- **Vérifié dans le vrai jeu** en 1366 × 768, 1024 × 768 et 390 × 844, sans erreur ; scène passée d'un clic à onze moments, retour compris. Règles, équilibrage et aspect de la roche inchangés.
