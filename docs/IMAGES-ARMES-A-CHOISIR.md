@@ -1,5 +1,7 @@
 # Images d'armes et d'armures : à choisir
 
+**Fait le 24/12/2026 (D1765)** : Preda a donné son accord pour les images libres, dix-neuf sont dans le jeu. Proposition A : M-Normal, M-Siège, M-Chaos, M-Perçante, M-Héros, Plaque lourde, Plaque fortifiée, Armure moyenne, Armure lourde, Arme Normale, Arme de Siège, Sac à dos, Réacteur dorsal. Proposition B : M-Magique, Plaque moyenne, Arme Perçante, Arme Magique, T-Chaos, T-Héros. Photo d'avant gardée : Plaque légère, Armure légère. Le reste de cette page est la liste d'origine, pour changer d'avis.
+
 24/12/2026. Chez Defense Steel, 21 objets partagent encore quelques photos. Voici deux propositions libres de droits pour chacun, toutes sur Wikimedia Commons.
 
 - **Rien n'est téléchargé.** Les images ont été choisies sur leur titre et leur légende : ouvrir le lien pour les voir.
