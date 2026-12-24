@@ -118,11 +118,11 @@ function commande() { let x = 0, y = 0; for (const t of touches) { x += SENS[t][
 // ——— La boucle ———
 function evenements() {
   for (const e of m.ev) {
-    fx.evenement(e); sons.evenement(e, m); ui.evenement(e, m);
+    fx.evenement(e, m); sons.evenement(e, m); ui.evenement(e, m);
     if (e.t === 'entrees') entres++; else if (e.t === 'assaut') entres += e.entres; else if (e.t === 'remonte') { envoyer(e.cubes, e.caisses, false); garder(); } else if (e.t === 'garde') sortir();
   } m.ev.length = 0;
 }
-function pas(dt, c) { m.pas(dt, c); evenements(); fx.continu(m, dt, rendu?.pointe); fx.pas(dt, m); }
+function pas(dt, c) { m.pas(dt, c); evenements(); fx.continu(m, dt, rendu?.pointe); fx.milieu(m, dt, rendu?.posee); fx.pas(dt, m); }
 /** Un seul œil, sans coupure : la colonie, le puits, l'étage, la cale, puis le mécha. */
 function camera(dt, W, H) {
   const e = m.exo, r = W / H, s = m.sol(), D = m.mode, tel = innerWidth < 700; let x = AXE, y = s, h = 12, pose = 1, z = -2.6, lat = 0, k = 3.2, noir = 0, kh = 2.8; const pl = 0.6;
@@ -134,15 +134,15 @@ function camera(dt, W, H) {
   } else if (D === 'ouvre') { const t = m.ouvre ?? 9; h = Math.max(16 / r, mel(15.5, 10.4, lis(1.5, 8.5, t))); y = s - 2.0; lat = mel(-0.16, 0, lis(0.6, 8, t)); noir = Math.max(1 - lis(0.35, 1.7, t), lis(8.5, 9, t)); k = 9; kh = 9; }
   if (cam.neuf === undefined || noir > 0.98) Object.assign(cam, { x, y, h, r: pose, z, lat, plan: pl, neuf: 0 });
   const q = 1 - Math.exp(-dt * k), q2 = 1 - Math.exp(-dt * 3); cam.x += (x - cam.x) * q; cam.y += (y - cam.y) * q; cam.h *= Math.pow(h / cam.h, 1 - Math.exp(-dt * kh)); cam.r += (pose - cam.r) * q2; cam.z += (z - cam.z) * q2; cam.lat += (lat - cam.lat) * q2; cam.plan += (pl - cam.plan) * q2;
-  return { ...cam, noir, secousse: fx.choc * fx.choc * 0.20 * Math.min(1, cam.h / 9) };
+  const K = LENT ? [0, 0] : fx.recul; return { ...cam, x: cam.x + K[0], y: cam.y + K[1], noir, secousse: fx.choc * fx.choc * 0.20 * Math.min(1, cam.h / 9) };
 }
 function image(dt) {
   T += dt; $('#attente').hidden = pret && !sans; if (!pret && !sans) $('#attente').style.setProperty('--part', Math.round((attendu?.part || (attendu?.M?.fait ?? 0) * 0.7) * 100) + '%');
-  const W = innerWidth, H = innerHeight, jeu = ['pilote', 'rentre', 'panne'].includes(m.mode); if (m.mode !== 'repos' && W > 2 && H > 2 && rendu) { const c = camera(dt, W, H); rendu.taille(Math.min(devicePixelRatio || 1, 1.5)); rendu.image(m, c, fx, T, dt); } sons.suivre(m, rendu?.poses); ui.pas(dt);
+  const W = innerWidth, H = innerHeight, jeu = ['pilote', 'rentre', 'panne'].includes(m.mode); if (m.mode !== 'repos' && W > 2 && H > 2 && rendu) { const c = camera(dt, W, H); rendu.taille(Math.min(devicePixelRatio || 1, 1.5)); rendu.image(m, c, fx, T, dt); } sons.suivre(m, rendu?.poses, rendu?.posee); ui.pas(dt);
   $('#jeu').hidden = !jeu || !rendu || ferme; document.body.classList.toggle('arme', jeu && !!m.S.tir);
   if (jeu && rendu) ui.pilote(m, (x, y) => { const [u, v] = rendu.proj(x, y, -0.9); return [u * W, v * H]; }, W, H); else $('#voile').style.opacity = 0;
 }
-function tic(t) { requestAnimationFrame(tic); const brut = avant ? (t - avant) / 1000 : 0, dt = Math.min(0.1, brut); avant = t; if (gele) return; if (!pret || m.mode === 'repos') return image(0); surveiller(brut); reste = Math.min(0.1, reste + dt); while (reste >= 1 / 60 && m.mode !== 'repos') { pas(1 / 60, commande()); reste -= 1 / 60; } image(dt); }
+function tic(t) { requestAnimationFrame(tic); const brut = avant ? (t - avant) / 1000 : 0, dt = Math.min(0.1, brut); avant = t; if (gele) return; if (!pret || m.mode === 'repos') return image(0); surveiller(brut); /* un Broyeur qui tombe, une panne : le temps se retient un instant */ fx.ralenti = Math.max(0, fx.ralenti - dt); const vif = fx.ralenti > 0 && !LENT ? dt * 0.35 : dt; reste = Math.min(0.1, reste + vif); while (reste >= 1 / 60 && m.mode !== 'repos') { pas(1 / 60, commande()); reste -= 1 / 60; } image(vif); }
 addEventListener('pagehide', garder);
 
 /** L'image d'abord, puis le serveur, puis la descente. La première fois de la visite, on plonge depuis la colonie. */

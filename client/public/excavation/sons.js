@@ -20,7 +20,7 @@ export class Sons {
   constructor() { this.muet = false; this.c = null; this.banque = new Map(); this.der = {}; this.pose = 0; }
   reveiller() {
     if (this.c) { if (this.c.state === 'suspended') this.c.resume(); return; } if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; const K = window.AudioContext || window.webkitAudioContext; if (!K) return; const c = (this.c = new K());
-    this.m = c.createGain(); this.m.gain.value = this.muet ? 0 : 0.8; const p = c.createDynamicsCompressor(); p.threshold.value = -16; p.ratio.value = 5; p.attack.value = 0.004; p.release.value = 0.22; this.m.connect(p).connect(c.destination);
+    this.m = c.createGain(); this.m.gain.value = this.muet ? 0 : 0.8; const p = c.createDynamicsCompressor(); p.threshold.value = -16; p.ratio.value = 5; p.attack.value = 0.004; p.release.value = 0.22; this.f = c.createBiquadFilter(); this.f.type = 'lowpass'; this.f.frequency.value = 20000; this.f.Q.value = 0.4; this.m.connect(this.f).connect(p).connect(c.destination);
     this.e = c.createGain(); this.e.gain.value = 0.9; this.tenues = {}; const L = [...ORDRE];
     const suite = () => { const n = L.shift(); if (n) { this.prendre(n); setTimeout(suite, 24); } }; setTimeout(suite, 30);
     setTimeout(() => { const E = echo(c.sampleRate), b = c.createBuffer(2, E[0].length, c.sampleRate), v = c.createConvolver(); E.forEach((d, i) => b.copyToChannel(d, i)); v.buffer = b; this.e.connect(v).connect(this.m); }, 120);
@@ -42,12 +42,24 @@ export class Sons {
   forer(mord, t = 1) { this.tenir('foret', mord ? 0.17 : 0, mord ? (mord < 0.5 ? 1.3 : 1.08 - t * 0.04) : 0.55, mord ? 0.09 : 0.2, 0.15); this.tenir('mord1', mord * 0.42, 1.06 - t * 0.05, mord ? 0.04 : 0.07, 0.22); }
   evenement(e, m) {
     if (!this.c) return; const t = e.t, o = m?.exo, x = o && e.x !== undefined ? e.x - o.x : 0, y = o && e.y !== undefined ? e.y - o.y : 0, J = (n, v, h, ec, r = 0) => this.jouer(n, v, h, ec, r, x, y);
+    if (t === 'heurt' && (e.d ?? 0) > 6) this.sonner();
     if (t === 'perce') { if (e.muet) return; if (e.q >= 1 && e.q <= 5) J('minerai', 0.6, 1, 0.35); else if ((e.m ?? 1) >= 3) J('rocdur', 0.6, 1, 0.35); else J('roc', 0.55, 1, 0.35); }
-    else if (t === 'tir') J(e.laser ? 'laser' : 'tir', 0.42, 1, 0.4); else if (t === 'caverne') { J('eboulement', 0.6, 0.9, 0.7); if (e.nb) J(e.gros ? 'grogne' : 'cri', 0.36, 0.9, 0.9, 0.4); } else if (t === 'tue') { J(e.g === 'beh' ? 'grogne' : 'cri', 0.45, e.g === 'beh' ? 0.8 : 1.15, 0.5); J('chair', 0.4, 0.8, 0.3); } else for (const [n, v, h, ec, r] of A[t] ?? []) J(n, v, h, ec, r);
+    else if (t === 'tir') J(e.laser ? 'laser' : 'tir', 0.42, 1, 0.4); else if (t === 'caverne') { J('eboulement', 0.6, 0.9, 0.7); if (e.nb) J(e.gros ? 'grogne' : 'cri', 0.36, 0.9, 0.9, 0.4); } else if (t === 'tue') { J(e.g === 'beh' ? 'grogne' : 'cri', 0.45, e.g === 'beh' ? 0.8 : 1.15, 0.5); J('chair', 0.4, 0.8, 0.3); /* la masse qui touche terre, après le ralenti */ if (e.g === 'beh') { J('choc', 0.8, 0.5, 0.6, 0.98); J('eboulement', 0.5, 0.85, 0.6, 1.0); } } else for (const [n, v, h, ec, r] of A[t] ?? []) J(n, v, h, ec, r);
   }
+  /** Un gros coup : les oreilles bourdonnent, le son revient en une seconde. */
+  sonner() { const f = this.f?.frequency, t = this.c?.currentTime; if (!f) return; f.cancelScheduledValues(t); f.setValueAtTime(520, t); f.exponentialRampToValueAtTime(20000, t + 1.1); }
+  /** La mine vit au loin : des gravats qui roulent, une paroi qui travaille, et la bête endormie la plus proche, du côté où elle est. */
+  lointain(m) {
+    const c = this.c, o = m.exo; if (c.currentTime < (this.loin ?? 0)) return; const neuf = this.loin === undefined; this.loin = c.currentTime + 4 + Math.random() * 9; if (neuf) return; let b = null, d = 15; for (const q of m.betes) { if (q.pv <= 0 || (q.etat !== 'dort' && q.etat !== 'veille')) continue; const l = Math.hypot(q.x - o.x, q.y - o.y); if (l < d) { d = l; b = q; } }
+    if (b && Math.random() < 0.6) return this.jouer(b.g === 'beh' ? 'grogne' : 'cri', b.g === 'beh' ? 0.24 : 0.13, b.g === 'beh' ? 0.62 : 0.55, 1, 0, b.x - o.x, b.y - o.y); const x = (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 12), y = -4 + Math.random() * 10; if (Math.random() < 0.72) { this.jouer('gravats', 0.20, 0.6 + Math.random() * 0.3, 1, 0, x, y); this.jouer('gravats', 0.12, 0.8, 1, 0.4 + Math.random() * 0.5, x, y); } else this.jouer('eboulement', 0.15, 0.55, 1, 0, x * 1.2, y);
+  }
+  /** L'écho suit la place : sec dans une galerie, long dans une caverne. */
+  salle(m) { const o = m.exo, X = Math.floor(o.x), Y = Math.floor(o.y); let n = 0; for (const [u, v] of [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1]]) for (let k = 2; k < 10 && !m.plein(X + u * k, Y + v * k); k++) n++; this.e.gain.setTargetAtTime(0.55 + 0.75 * Math.min(1, n / 26), this.c.currentTime, 0.5); }
   /** Ce qui s'entend en continu. Sur les pages, rien : le silence. */
-  suivre(m, pose = 0) {
-    if (pose !== this.pose) { this.pose = pose; if (m.mode === 'pilote') this.jouer('pas', 0.34, 1, 0.3); } if (!this.c) return; const la = m.mode !== 'repos', jeu = m.mode === 'pilote', e = m.exo, f = jeu ? e.fore[0] : null, v = Math.hypot(e.vx, e.vy);
+  suivre(m, pose = 0, chute = null) {
+    const va = m.mode === 'pilote' ? Math.min(1, Math.abs(m.exo.vx) / 6) : 0; if (pose !== this.pose) { this.pose = pose; if (m.mode === 'pilote') { this.jouer('pas', 0.26 + 0.14 * va, pose & 1 ? 0.96 : 1.05, 0.3); this.jouer('gravats', 0.035 + 0.05 * va, 1.35, 0.2, 0.03); } }
+    if (chute && chute[0] !== this.chute) { this.chute = chute[0]; const f = chute[1]; if (m.mode === 'pilote') { this.jouer('pas', 0.3 + 0.3 * f, 0.78, 0.4); this.jouer('choc', 0.45 * f, 0.62, 0.45); this.jouer('gravats', 0.22 * f, 0.9, 0.3, 0.06); } }
+    if (!this.c) return; if (m.mode === 'pilote' && this.c.state === 'running') { this.lointain(m); if ((this.tour = (this.tour ?? 0) + 1) % 20 === 0) this.salle(m); } const la = m.mode !== 'repos', jeu = m.mode === 'pilote', e = m.exo, f = jeu ? e.fore[0] : null, v = Math.hypot(e.vx, e.vy);
     this.tenir('caverne', la ? 0.13 : 0, 1, 0.6, 0.25); this.forer(f ? (f.bloque ? 0.12 : 1) : 0, f ? Math.min(4, f.t ?? 1) : 0); this.tenir('poussee', jeu && !e.base ? 0.03 + Math.min(1, v / 5) * 0.10 : 0, 0.85 + Math.min(1, v / 6) * 0.35, 0.12, 0.1); this.tenir('gronde', la && (m.laveVif || m.tremble > 0.05) ? 0.45 : 0, 1, 0.25);
   }
 }
