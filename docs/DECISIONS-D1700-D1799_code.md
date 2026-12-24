@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1734. D1731 est sur la branche `renforts-dehors`.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1735. D1731 est sur la branche `renforts-dehors`.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -577,4 +577,17 @@ Deuxième des quatre chantiers : la lisibilité au milieu du combat.
 - **Le réalisateur** se détourne d'un plan où personne n'est assez grand. La vue du sommet ne sert plus à l'assaut d'une colonie quand il y a des troupes au sol.
 - **Les éclairs** tout près de l'objectif n'aveuglent plus.
 - **Mesures** : part cachée des troupes, avant puis après : raid 35 % puis 15 %, Capitale 49 puis 19, Métropole 51 puis 24, mine 57 puis 25, fort 64 puis 23, blindés 61 puis 25. Troupes plus grandes à l'image de 11 à 35 %. Aucune erreur d'affichage sur les 23 scènes ; tirs inchangés (un seul à travers un mur, au fort, déjà connu) ; même poids. Vitesse : `unites` 11,9 ms par image contre 11,7, Métropole 10,1 contre 9,3, fort 13,2 contre 12,5 (les plans sont plus proches).
+- En local, pas envoyé. Aspect à valider par Preda.
+
+## D1734 — Replay 3D : les Marines se battent comme des soldats (24/12)
+
+Troisième des quatre chantiers : l'infanterie. La forme du Marine (validée) ne change pas ; seuls ses gestes et sa conduite changent.
+
+- **Ses tenues** : l'arme basse tant qu'il n'y a rien à viser, puis debout, un genou à terre ou à plat ventre ; ramassé sur lui-même quand un obus tombe à côté ; il recharge de temps en temps. Dans une garnison, le premier rang est à genoux, le second tire par-dessus.
+- **À couvert** : il cherche un abri près de son poste : un bloc, un cratère, une épave. Derrière un bloc bas il tire par-dessus, derrière un haut il tire du coin. Quelques blocs bas sont posés devant chaque escouade qui n'est pas en garnison, jamais sur la route ni devant un engin.
+- **Il avance ou il tire** : entre deux places il court, plié en avant ; un tir qui doit partir pendant la marche part l'arme à l'épaule, et non plus à la hanche. À pied, on contourne les blocs.
+- **Six façons de tomber** au lieu de deux : plaqué sur le dos, en avant, sur le flanc, à genoux d'abord, soulevé par un souffle ; celui qui était couché s'affaisse sur son arme. La chute part de la tenue où il était.
+- **Les tirs** partent de la bouche du fusil dans chaque tenue. Un char qui tire de près reste dans l'axe de son canon, même en cloche.
+- **Où** : gestes dans `outils/modeles3d/gestes.mjs` (`node outils/modeles3d/modeles3d.mjs inf` les cuit dans `m3/inf.bin`, 312 images en tout) ; conduite dans `cinema-bataille.js` (`tenue`, `abri`, `passe`, `tombeInf`) ; blocs dans `cinema-abords.js`. Rien ne puise dans le hasard de la bataille.
+- **Mesures** : 23 scènes sans erreur d'affichage ; aucun relevé de Marine dans un bloc ou dans un mur ; aucun tir à travers le bouclier, trois à travers un mur au fort (un avion, déjà connus) ; aucun tir au sol à plus de 20 degrés du canon en lecture normale ; vitesse identique (`unites` 14,0 ms contre 14,5, `raid` 16,5 contre 16,8 ce jour-là) ; 36 Ko de plus à recevoir.
 - En local, pas envoyé. Aspect à valider par Preda.
