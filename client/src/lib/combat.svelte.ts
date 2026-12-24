@@ -133,7 +133,7 @@ export function repousse(vue: VueBase, ruche: number): number | null {
   return vue.etat.couvees?.[ruche]?.detruite ? 0 : null;
 }
 
-/** D1322 : quand une ruche détruite repoussera : « dans … », ou quand un essaimage l'aura refondée. */
+/** D1322 : quand une voisine pourra refonder une ruche détruite : « dans … », ou « à tout moment » une fois le délai passé. */
 export function quandRepousse(reste: number): string {
   const t = textes.jeu.combat;
   return reste > 0 ? remplir(t.repousse_dans, { duree: dureeJeuReel(reste) }) : t.repousse_essaimage;
