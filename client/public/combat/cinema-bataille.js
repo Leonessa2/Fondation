@@ -78,7 +78,7 @@ const D_OFFICE = { inf: 'normale', fox: 'percante', char: 'siege', ravageur: 'si
 const TIR = { A: [.9, 4.4, 13], D: [14, 1.7, 1.0] }, lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Les gestes : durée en secondes, et le moment où le coup porte (part de la durée). */
 /** D1703 : l'armure des Marines, des blindés et des vaisseaux, aux couleurs sombres de leur camp ; joncs et insignes restent clairs. */
-const ARMURE = { A: [.064, .118, .212], D: [.205, .036, .030] };
+const ARMURE = { A: [.064, .118, .212], D: [.158, .030, .026] };
 const GESTES = { gru: { coup: [.60, .43], saut: [.42, 1], mort: .85, mort2: 1.1 }, cra: { coup: [1.05, .48], mort: 1.1, mort2: 1.4 }, beh: { coup: [1.30, .49], coup2: [1.55, .55], mort: 2.0, mort2: 2.3 }, ail: { coup: [.80, .50], mort: .5 }, cral: { coup: [1.15, .50], mort: .6 }, beha: { coup: [2.1, .50], mort: 1.1 }, inf: { tir: [.42, 0], tirg: [.42, 0], touche: [.55, 0], mort: 1.15, mort2: 1.45 } };
 const mel = (a, b, t) => a + (b - a) * t;
 const angle = (d) => { d = (d + Math.PI) % (2 * Math.PI); return (d < 0 ? d + 2 * Math.PI : d) - Math.PI; };
