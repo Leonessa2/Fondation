@@ -10,6 +10,11 @@ export const quat = (x, y, z, a) => { const s = Math.sin(a / 2); return [x * s, 
 export const moins = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], plus = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), vers = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 /** Où plie un membre de S à T, os de longueurs a et b ; il plie vers `pole`. */
 export function coude(S, T, a, b, pole) { const v = moins(T, S), l = Math.hypot(...v) || 1e-4, D = cl(l, Math.abs(a - b) + 1e-3, a + b - 1e-3), e = v.map((q) => q / l), c = (a * a + D * D - b * b) / (2 * a * D), s = Math.sqrt(Math.max(0, 1 - c * c)), k = pole[0] * e[0] + pole[1] * e[1] + pole[2] * e[2], p = norme([pole[0] - e[0] * k, pole[1] - e[1] * k, pole[2] - e[2] * k]); return [0, 1, 2].map((i) => S[i] + e[i] * a * c + p[i] * a * s); }
+/** Un rail : K = [[heure, …valeurs]], des passages que l'on relie sans jamais changer brusquement de vitesse. */
+export function rail(K, t) {
+  const n = K.length - 1; let i = 0; while (i < n - 1 && t > K[i + 1][0]) i++; const A = K[i], B = K[i + 1], h = B[0] - A[0], u = cl((t - A[0]) / h, 0, 1), u2 = u * u, u3 = u2 * u, a = K[i - 1], b = K[i + 2];
+  return A.slice(1).map((p, k) => { const q = B[k + 1], d = (q - p) / h, da = a ? (p - a[k + 1]) / (A[0] - a[0]) : d, db = b ? (b[k + 1] - q) / (b[0] - B[0]) : d, pente = (v, w, l, m) => (v * m + w * l) / (l + m), s = a ? pente(da, d, A[0] - a[0], h) : d, e = b ? pente(d, db, h, b[0] - B[0]) : d; return (2 * u3 - 3 * u2 + 1) * p + (u3 - 2 * u2 + u) * h * s + (3 * u2 - 2 * u3) * q + (u3 - u2) * h * e; });
+}
 /** Un ressort : o = [valeur, élan] rejoint `but` à f battements par seconde ; z sous 1, il dépasse et revient. Toujours stable. */
 export function ressort(o, but, f, z, dt) { const w = 2 * PI * f, a = 1 + 2 * dt * z * w, b = dt * w * w, q = 1 / (a + dt * b), x = o[0], v = o[1]; o[0] = (a * x + dt * v + dt * b * but) * q; o[1] = (v + b * (but - x)) * q; return o[0]; }
 /** Un os de A vers B : x le long de l'os, y au plus près de `haut`. */
