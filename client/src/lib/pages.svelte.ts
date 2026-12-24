@@ -75,10 +75,26 @@ export function pagePrete(page: string): boolean {
   return cles(page).every((c) => pages[c] !== undefined);
 }
 
+/** Une nouvelle version mise en ligne pendant la partie : l'ancienne page n'existe plus sur le serveur. Le jeu se relit, au même
+ *  endroit ; une seule fois par minute, pour ne pas tourner en rond si le serveur ne répond plus. */
+function relire(): boolean {
+  const CLE = 'fondation.relu';
+  try {
+    if (!navigator.onLine || Date.now() - Number(sessionStorage.getItem(CLE) ?? 0) < 60_000) return false;
+    sessionStorage.setItem(CLE, String(Date.now()));
+  } catch {
+    return false;
+  }
+  window.location.reload();
+  return true;
+}
+
 /** Télécharge cette page, si ce n'est pas déjà fait. */
 export function demanderPage(page: string): void {
   telechargement.panne = false;
-  Promise.all(cles(page).map(demander)).catch(() => (telechargement.panne = true));
+  Promise.all(cles(page).map(demander)).catch(() => {
+    if (!relire()) telechargement.panne = true;
+  });
 }
 
 /** La fiche d'un objet choisi (elle s'ouvre dans le visiophone de toutes les pages). */
