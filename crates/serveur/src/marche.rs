@@ -120,6 +120,24 @@ async fn noter(c: &mut PgConnection, n: &NouvelleBourse) -> Resultat<()> {
     Ok(())
 }
 
+/// D1857 : PNN annonce à toute la planète la fin d'une petite compagnie, rachetée ou en faillite.
+async fn fin_annoncee(c: &mut PgConnection, n: &NouvelleBourse, maintenant: i64) -> Resultat<()> {
+    if !matches!(n.sujet.as_str(), "rachat" | "faillite") {
+        return Ok(());
+    }
+    let nouvelle = crate::superviseurs::Nouvelle {
+        planete: &n.planete,
+        genre: &n.sujet,
+        pillard: "",
+        origine: &n.planete,
+        superviseur: None,
+        cible: Some(&n.compagnie),
+        defenseur: None,
+        dans_s: (n.le - maintenant).min(0) as f64,
+    };
+    crate::superviseurs::annoncer(c, &nouvelle).await
+}
+
 /// D1852, D1854 : ce que les colons viennent de faire (sabotages, missiles, raids, bastions tombés, que PNN annonce) touche
 /// parfois une compagnie.
 async fn faits(c: &mut PgConnection, marche: &mut Marche, maintenant: i64) -> Resultat<()> {
@@ -195,6 +213,7 @@ async fn sonner(base: &PgPool, maintenant: i64) -> Resultat<bool> {
     for _ in 0..retard {
         for n in marche.sonner(d, &mut hasard) {
             noter(&mut transaction, &n).await?;
+            fin_annoncee(&mut transaction, &n, maintenant).await?;
         }
         sqlx::query(
             "insert into cotations (cloche, cotes) values ($1, $2::jsonb) on conflict do nothing",

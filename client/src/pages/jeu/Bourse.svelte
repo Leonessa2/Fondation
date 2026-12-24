@@ -16,6 +16,7 @@
   import Panneau from './circuit/Panneau.svelte';
   import Change from './Change.svelte';
   import Courbe from './Courbe.svelte';
+  import { nomPetite, villeDeCompagnie } from '../../lib/villes';
 
   let { vue }: { vue: VueBase } = $props();
 
@@ -25,11 +26,10 @@
   // D1856 : le fonds « S&NP », et les petites compagnies (« ville.numéro »), cotées sur leur seule planète.
   const FONDS = 'snp';
   const villes: Record<string, { nom: string }> = textes.jeu.villes;
-  const villeDe = (id: string) => (id.includes('.') ? id.split('.')[0] : '');
+  const villeDe = villeDeCompagnie;
   function nomCompagnie(id: string): string {
     if (id === FONDS) return t.fonds;
-    const noms = (t.locales as Record<string, string[]>)[villeDe(id)];
-    return noms?.[Number(id.split('.')[1]) % noms.length] ?? compagnies[id]?.nom ?? id;
+    return nomPetite(id) ?? compagnies[id]?.nom ?? id;
   }
   /** Où elle est cotée : sa Métropole, ou la planète. */
   const lieu = (id: string, p: string) => villes[villeDe(id)]?.nom ?? nomPlanete(p);

@@ -325,7 +325,7 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 
 **D1855 · 24/12/2026 · Chercher à braquer la Bourse.** Preda : « cherche à braquer le système ». Deux failles trouvées et fermées.
 - **Quitter la ligue gardait les dividendes** (environ 1 340 TX par jour au niveau 10, sans rien faire) : une Bourse endormie ou coupée ne verse plus rien ; ses actions l'attendent.
-- **Deux complices** dont les Bourses n'ont pas le même niveau se renvoyaient un cours et gagnaient jusqu'à 3 171 Px par tour, sans attendre. Le poids de chaque ordre s'ajoute maintenant au cours au lieu de le multiplier : ils perdent dans tous les cas essayés.
+- **Deux complices** dont les Bourses n'ont pas le même niveau se renvoyaient un cours et gagnaient jusqu'à 3 171 Px par tour, sans attendre. Le poids de chaque ordre s'ajoute maintenant au cours au lieu de le multiplier : ils perdent dans tous les cas essayés, petites compagnies comprises.
 - Ce qui ne marche pas : un robot connecté toutes les quinze minutes et qui lit tout le marché (15 % de plus qu'un bon joueur) ; provoquer soi-même les règles des compagnies ; attaquer l'État avec un complice ; jouer sur le change ; pousser une petite compagnie jusqu'au rachat (le poids des ordres ne compte pas pour le seuil).
 - Outil : `simuler --tricheurs`, à relancer après tout changement de la Bourse.
 
@@ -334,3 +334,5 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 - **Le S&NP** : une action, une part égale des dix grandes ; dividende de 1,8 % par jour. La voie la plus simple.
 - **Dividendes des grandes baissés d'un tiers** (1,6 à 2,4 %) : garder sans jouer rapportait presque autant que jouer aux hauts niveaux.
 - PROVISOIRE (Q-K362) : les chiffres et les noms des vingt-sept petites compagnies.
+
+**D1857 · 24/12/2026 · NNN annonce les faillites et les rachats.** Quand une petite compagnie finit, tous les colons de sa planète le lisent dans le Canal Radio, pas seulement les Traders. Moins d'une annonce par jour et par planète. Premier pas pour que les autres ligues sentent la Bourse.

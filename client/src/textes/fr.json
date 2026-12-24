@@ -702,6 +702,8 @@
       "pnn_operation_tenue": "Opération de la semaine : {visee} a tenu son {cible} face à {attaquante}.",
       "pnn_defense": "{defenseur} a arrêté {pillard}, un pillard {de_planete} qui visait {cible}.",
       "pnn_reprise": "{defenseur} a rattrapé {pillard}, un pillard {de_planete} chargé de {cible}.",
+      "pnn_rachat": "{nom} ({ville}) est rachetée. Ses actionnaires sourient, ses employés attendent.",
+      "pnn_faillite": "{nom} ({ville}) fait faillite. Le liquidateur a déjà pris les chaises.",
       "pnn_bastion": "Le bastion {cible} est tombé : l’Essaim l’a pris.",
       "pnn_structure_prise": "L’Essaim {de_planete} a pris {cible}.",
       "pnn_structure_reprise": "L’Essaim a perdu {cible} : de nouveau en service.",
