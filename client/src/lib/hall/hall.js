@@ -36,9 +36,9 @@ const mat = (o, u, v, w) => new Float32Array([u[0], u[1], u[2], 0, v[0], v[1], v
 
 export class Hall {
   constructor(toile, ombre) { this.r = new Rendu(toile, ombre); this.pret = !!this.r.gl; if (!this.pret) return; const p = piecesBras(); this.B = Object.fromEntries(Object.entries(p).map(([k, m]) => [k, this.r.charger(m)])); this.HP = 2.50; this.cam = { a: .62, h: .40, d: 5.2, cible: [0, .55, 0] }; }
-  /** L'objet à monter. gabarit : sa famille ; etapes : { id, outil } ; bras : combien de postes. */
-  charger(gabarit, etapes, bras) {
-    const at = modele(gabarit); if (!at) return false;
+  /** L'objet à monter. gabarit : sa famille ; objet : lui-même ; etapes : { id, outil } ; bras : combien de postes. */
+  charger(gabarit, objet, etapes, bras) {
+    const at = modele(gabarit, objet); if (!at) return false;
     if (this.veh) this.r.liberer(this.veh);
     const R = mesurer(at), larg = Math.max(...R.map((r) => r.b[2])), av = Math.max(...R.map((r) => r.b[0])), ar = Math.min(...R.map((r) => r.a[0]));
     this.cle = gabarit; this.nb = bras; this.R = R; this.dim = { larg, av, ar, haut: Math.max(...R.map((r) => r.b[1])) }; this.etapes = Object.fromEntries(etapes.map((e) => [e.id, { ...e, lots: [] }]));

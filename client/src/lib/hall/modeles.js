@@ -6,6 +6,7 @@
 // 15 bronze, 17 orange, 18 câble, 19 acier.
 import { Atelier, T, cycle } from './pieces.js';
 import * as VEH from './vehicules.js';
+import { mecha } from './mecha.js';
 
 const mel = (a, b, k) => a + (b - a) * k;
 
@@ -14,7 +15,8 @@ function parEtapes(f) {
   const m = new Atelier(), etape = [], lots = [];
   let lot = 0;
   f(m, (nom, ...L) => L.forEach((g) => { lot++; const a = m.morceau + 1; g(); for (let i = a; i <= m.morceau; i++) { etape[i] = nom; lots[i] = lot; } }));
-  const x = m.fini(); return { P: x.P, N: x.N, E: x.E, K: x.K, I: x.I, morceaux: x.morceaux, etape, lots };
+  // Un volume sans épaisseur ne laisse aucun sommet : son numéro disparaît.
+  const x = m.fini(), garde = [...new Set(x.K)], rang = new Map(garde.map((k, i) => [k, i])); return { P: x.P, N: x.N, E: x.E, K: x.K.map((k) => rang.get(k)), I: x.I, morceaux: garde.length, etape: garde.map((k) => etape[k]), lots: garde.map((k) => lots[k]) };
 }
 const chandelle = (m, x, z, h) => { m.boite([x, .015, z], [.10, .015, .10], 6, { b: .005 }); m.cyl([x, .03, z], [x, h - .03, z], .026, .020, 14, 17, { bi: 0 }); m.boite([x, h - .015, z], [.05, .015, .05], 19, { b: .004 }); };
 const boulons = (m, L, h = .02, r = .016) => L.forEach(([x, y, z]) => m.cyl([x, y, z], [x, y + h, z], r, r, 6, 19));
@@ -222,8 +224,9 @@ const REPLAY = {
       if (x > .5) return 'cabine'; return Z > .2 ? 'flancs' : 'caisse'; } },
 };
 
-/** Le modèle d'une famille d'objets, chaque morceau avec son étape et son lot (les lots d'une étape se posent un par un). */
-export function modele(gabarit) {
+/** Le modèle d'une famille d'objets (un mécha : celui de son châssis), chaque morceau avec son étape et son lot (les lots d'une étape se posent un par un). */
+export function modele(gabarit, objet) {
+  if (gabarit === 'mecha') return parEtapes(mecha(objet.slice(6)));
   if (DESSINS[gabarit]) return DESSINS[gabarit]();
   const V = REPLAY[gabarit]; if (!V) return null;
   const v = VEH[V.modele](), a = new Atelier(), k = V.k ?? 1, y = V.y ?? 0, P = v.P.map((p, i) => p * k + (i % 3 === 1 ? y : 0)), etape = [], lots = [];
@@ -234,4 +237,4 @@ export function modele(gabarit) {
   let n = 0; V.plus?.(a, (nom, ...L) => L.forEach((f) => { n++; const d = a.morceau + 1; f(); for (let i = d; i <= a.morceau; i++) { etape[i] = nom; lots[i] = `p${n}`; } }));
   const x = a.fini(); return { P: x.P, N: x.N, E: x.E, K: x.K, I: x.I, morceaux: x.morceaux, etape, lots };
 }
-export const FAMILLES = [...Object.keys(DESSINS), ...Object.keys(REPLAY)];
+export const FAMILLES = [...Object.keys(DESSINS), ...Object.keys(REPLAY), 'mecha'];

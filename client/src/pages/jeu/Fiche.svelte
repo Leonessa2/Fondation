@@ -35,6 +35,7 @@
   import { cheminBatiment, cheminFlotte } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { debit, duree, mw, nombre, poids, rebours, remplir } from '../../lib/format';
+  import { OBJET as MECHA, ouMonter } from '../../lib/excavation';
   import { arret, chargerMagasin, chargerSilo, gen, magasin, placeMagasin, placeSilo } from '../../lib/missiles';
   import Icone from '../../lib/Icone.svelte';
   import {
@@ -934,6 +935,23 @@
             <p class="note" class:wa={plein}>
               {plein ? t.plus_de_place_batiment : remplir(t.places_batiments, { pris: vue.places.batiments_pris, total: vue.places.batiments })}
             </p>
+          {/if}
+        {:else if categorie === 'mecha' && !debut}
+          <!-- D1652 : un châssis prend la place de l'ancien ; un équipement va à son emplacement, ou au premier qui est libre. -->
+          {@const mecha = vue.etat.excavation?.mecha}
+          {@const chassis = catalogue.excavation.chassis.some((x) => `${MECHA}${x.id}` === s.objet)}
+          {@const place = mecha && !chassis ? ouMonter(catalogue.excavation, mecha, s.objet) : undefined}
+          {#if !mecha}<p class="note wa">{textes.jeu.refus.pas_de_mecha}</p>
+          {:else if chassis}
+            <button class="btn plein bloc" disabled={jeu.occupe || stock < 1 || `${MECHA}${mecha.chassis}` === s.objet} onclick={() => void agir({ type: 'changer_chassis', objet: s.objet }, remplir(textes.jeu.excavation.change_chassis, { nom: nomObjet(s.objet) }))}>
+              {textes.jeu.excavation.changer_chassis}
+            </button>
+            <p class="note">{remplir(t.radar_remplace, { nom: nomObjet(`${MECHA}${mecha.chassis}`) })}</p>
+          {:else}
+            <button class="btn plein bloc" disabled={jeu.occupe || stock < 1 || !place} onclick={() => void agir({ type: 'equiper_mecha', objet: s.objet }, remplir(textes.jeu.excavation.monte, { nom: nomObjet(s.objet) }))}>
+              {textes.jeu.excavation.monter}
+            </button>
+            {#if !place}<p class="note wa">{textes.jeu.excavation.sans_place}</p>{/if}
           {/if}
         {:else if s.objet.startsWith('radar_perimetre_')}
           <!-- D1189 : un seul radar dans le Périmètre ; un autre prend sa place. -->

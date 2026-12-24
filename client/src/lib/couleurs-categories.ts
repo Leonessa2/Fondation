@@ -10,6 +10,7 @@ const TEINTES: Record<string, string> = {
   munition: '#e05555',
   equipement: '#43d1ff',
   robot: '#5fe0a0',
+  mecha: '#5fe0a0',
   baie: '#6f8cff',
   personnel: '#b48cff',
   equipage: '#f08cc0',

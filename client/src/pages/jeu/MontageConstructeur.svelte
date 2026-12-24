@@ -236,7 +236,7 @@
       if (!vivant) return;
       h = new m.Hall(c, q.ombre);
       const g = famille;
-      if (!h.pret || !g || !h.charger(g, untrack(() => d.etapes), untrack(() => bras.length))) {
+      if (!h.pret || !g || !h.charger(g, sortie, untrack(() => d.etapes), untrack(() => bras.length))) {
         qualite = 'image';
         return;
       }

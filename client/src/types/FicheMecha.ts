@@ -7,7 +7,7 @@ export type FicheMecha = { id: string, famille: string, generation: number,
 /**
  * Son effet au niveau 1 (le générateur : les MW qu'il donne).
  */
-effet: number, mw: number, prix_tx: number, frein: number, portee: number, cadence: number, vitesse_balle: number, coups: number, laser: boolean, sonar: boolean, 
+effet: number, mw: number, frein: number, portee: number, cadence: number, vitesse_balle: number, coups: number, laser: boolean, sonar: boolean, 
 /**
  * Monté sur le mécha offert.
  */

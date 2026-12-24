@@ -40,6 +40,22 @@ import obj_androide from '../images/obj_androide.jpg';
 import obj_economiseur from '../images/obj_economiseur.jpg';
 import banFusionneur from '../images/bat_fusionneur.jpg';
 import banRecycleur from '../images/bat_recycleur.jpg';
+import mecha_polyvalent from '../images/mecha_polyvalent.webp';
+import mecha_porteur from '../images/mecha_porteur.webp';
+import mecha_eclaireur from '../images/mecha_eclaireur.webp';
+import mecha_foreur from '../images/mecha_foreur.webp';
+import mecha_stock1 from '../images/mecha_stock1.webp';
+import mecha_stock2 from '../images/mecha_stock2.webp';
+import mecha_tir1 from '../images/mecha_tir1.webp';
+import mecha_tir2 from '../images/mecha_tir2.webp';
+import mecha_plaque1 from '../images/mecha_plaque1.webp';
+import mecha_plaque2 from '../images/mecha_plaque2.webp';
+import mecha_sonar from '../images/mecha_sonar.webp';
+import mecha_soudeur from '../images/mecha_soudeur.webp';
+import mecha_phare2 from '../images/mecha_phare2.webp';
+import mecha_prop2 from '../images/mecha_prop2.webp';
+import mecha_gene2 from '../images/mecha_gene2.webp';
+import mecha_fore2 from '../images/mecha_fore2.webp';
 import robx from '../images/obj_robx.webp';
 import vehBuggy from '../images/veh_buggy.webp';
 import vehGenerateur from '../images/veh_generateur.webp';
@@ -547,6 +563,23 @@ const PHOTOS_OBJETS: Record<string, string> = {
   veh_structure: obj_veh_structure,
   wagon: obj_wagon,
   missile_assaut: obj_missile,
+  // D1652 : le mécha, photographié dans la descente (nos modèles).
+  mecha_polyvalent,
+  mecha_porteur,
+  mecha_eclaireur,
+  mecha_foreur,
+  mecha_stock1,
+  mecha_stock2,
+  mecha_tir1,
+  mecha_tir2,
+  mecha_plaque1,
+  mecha_plaque2,
+  mecha_sonar,
+  mecha_soudeur,
+  mecha_phare2,
+  mecha_prop2,
+  mecha_gene2,
+  mecha_fore2,
   moule_etoile: obj_moule_carre,
   moule_moulin: obj_moule_carre,
   epluchures: obj_compost,

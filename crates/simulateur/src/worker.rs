@@ -814,7 +814,8 @@ fn se_procurer(d: &Donnees, e: &mut EtatBase, objet: &str, n: u32, t: i64, c: &m
 /// D1624 : des robots plein l'Excavation, et la recherche suivante quand elle bute sur son plafond.
 fn creuser(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
     // D1651 : pendant le chantier d'un étage, il descend avec son mécha.
-    crate::excavation::descendre(e, |e, action| agir(d, e, action, t, c));
+    crate::excavation::equiper(d, e, |e, action| agir(d, e, action, t, c));
+    crate::excavation::descendre(d, e, |e, action| agir(d, e, action, t, c));
     while e.stock("robx_1") >= 1.0 && agir(d, e, Action::PoserRobot { generation: 1 }, t, c) {}
     let places = d
         .production

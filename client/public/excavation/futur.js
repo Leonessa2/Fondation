@@ -26,11 +26,7 @@ export const sceau = () => fait((m) => {
   for (const [r, w, z] of [[.955, .014, .030], [.70, .010, .076]]) m.peau([r - w, r + w].map((q) => ngone(64, R * q).map(([x, y]) => [x, y, z])), 7, { vif: .9 }); cycle(8, (i, a) => { const b = a + PI / 8, c = Math.cos(b), s = Math.sin(b); m.dans({ p: [0, 0, 0] }, () => m.profil([[c * R * .74 - s * .10, s * R * .74 + c * .10], [c * R * .92 - s * .12, s * R * .92 + c * .12], [c * R * .92 + s * .12, s * R * .92 - c * .12], [c * R * .74 + s * .10, s * R * .74 - c * .10]], .06, .10, i % 2 ? 6 : 13, { b: .012 })); });
   cycle(4, (i, a) => { const c = Math.cos(a), s = Math.sin(a); m.cyl([c * R * .55, s * R * .55, .10], [c * R * 1.10, s * R * 1.10, .06], .095, .11, 18, 6, { bi: .1 }); m.cyl([c * R * .72, s * R * .72, .10], [c * R * .84, s * R * .84, .09], .125, .125, 18, 7, { bi: 0 }); m.cyl([c * R * 1.02, s * R * 1.02, .10], [c * R * 1.18, s * R * 1.18, .05], .15, .17, 18, 9, { bi: .1 }); }); lys(m, .40, .14, 9);
 });
-/** La bouche d'une galerie : un trou noir bordé de crocs de pierre. Elle fait face à z. */
-export const gueule = () => fait((m) => {
-  const h = hasard(91), N = 26, L = (r, z, k) => Array.from({ length: N }, (_, i) => { const a = (i / N) * PI * 2, q = r * (1 + k * (Math.sin(a * 3 + 1.1) * .5 + Math.sin(a * 7 + 2.3) * .32)); return [Math.cos(a) * q, Math.sin(a) * q, z]; }); m.peau([L(1.62, -.35, .10), L(1.42, .05, .12), L(1.16, .16, .16), L(.98, -.10, .15), L(.92, -.70, .12)], 16, { vif: .4 }); m.profil(ngone(24, 1.02), -.74, -.70, 8, { b: 0 });
-  cycle(17, (i, a) => { const r = 1.30 + h() * .22, l = .30 + h() * .42, w = .10 + h() * .09, c = Math.cos(a + h() * .2), s = Math.sin(a + h() * .2); m.cyl([c * r, s * r, .02], [c * (r - l * .75), s * (r - l * .75), .18 + h() * .30], w, .012, 7, 16, { bi: 0 }); });
-  cycle(9, (i, a) => { const c = Math.cos(a + .3), s = Math.sin(a + .3); m.boite([c * 1.06, s * 1.06, .13], [.05, .05, .02], 14, { b: 0 }); });
-});
+/** La bouche d'une galerie : un trou rond et irrégulier ; son boyau se calcule à l'image, ses pierres se posent autour. Elle fait face à z. */
+export const gueule = () => fait((m) => m.profil(Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * PI * 2, q = 1.36 * (1 + .07 * Math.sin(a * 3 + 1.1) + .05 * Math.sin(a * 7 + 2.3)); return [Math.cos(a) * q, Math.sin(a) * q]; }), -.10, -.06, 31, { b: 0 }));
 /** Le mur d'écrans au-dessus d'un poste : trois dalles de verre et leur bras. */
 export const ecran = () => fait((m) => { m.boite([0, 0, -.05], [.95, .52, .04], 6, { b: .02 }); m.boite([0, 0, -.005], [.90, .47, .006], 8, { b: 0 }); T.forEach((s) => m.boite([s * .955, 0, .0], [.012, .44, .012], 7, { b: 0 })); });

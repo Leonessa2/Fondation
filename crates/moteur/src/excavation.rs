@@ -23,6 +23,8 @@ use crate::types::IdBatiment;
 const MINES: &str = include_str!("../../../donnees/mines.json");
 /// Ce que donne un cube sans minerai.
 pub const ROCHE: &str = "roche_brute";
+/// D1652 : un châssis ou un équipement du mécha, à l'Entrepôt : « mecha_ » et son nom ici.
+pub const OBJET: &str = "mecha_";
 /// Entre deux remontées, on ne compte pas plus de temps que cela.
 const TEMPS_MAX_S: i64 = 3_600;
 /// Une remontée n'annonce pas plus de créatures entrées que cela.
@@ -86,8 +88,6 @@ pub struct FicheEtage {
 #[serde(deny_unknown_fields)]
 pub struct ChassisMecha {
     pub id: String,
-    #[ts(type = "number")]
-    pub prix_tx: i64,
     pub libres: u32,
     pub vitesse: f64,
     pub forage: f64,
@@ -118,8 +118,6 @@ pub struct FicheMecha {
     /// Son effet au niveau 1 (le générateur : les MW qu'il donne).
     pub effet: f64,
     pub mw: f64,
-    #[ts(type = "number")]
-    pub prix_tx: i64,
     #[serde(default)]
     pub frein: f64,
     #[serde(default)]
@@ -482,7 +480,8 @@ impl Mecha {
         }
     }
 
-    fn ajouter(&mut self, objet: &str) {
+    /// En réserve, au niveau 1 ; rend son numéro.
+    fn ajouter(&mut self, objet: &str) -> u32 {
         let id = self.equipements.iter().map(|e| e.id).max().unwrap_or(0) + 1;
         self.equipements.push(EquipementMecha {
             id,
@@ -490,6 +489,7 @@ impl Mecha {
             niveau: 1,
             monte: false,
         });
+        id
     }
 }
 
@@ -502,10 +502,74 @@ pub fn prix_niveau(d: &Donnees, niveau: u32) -> Option<i64> {
     })
 }
 
-/// Monter ou démonter un équipement. Une famille obligatoire en échange un contre l'autre.
-pub fn monter(d: &Donnees, etat: &mut EtatBase, id: u32, oui: bool) -> Result<(), Refus> {
+/// Monter ou démonter un équipement. `remplace` : celui qui lui laisse sa place, et retourne en réserve.
+pub fn monter(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    id: u32,
+    oui: bool,
+    remplace: Option<u32>,
+) -> Result<(), Refus> {
     ranger(etat);
     let mecha = etat.excavation.mecha.as_mut().ok_or(Refus::PasDeMecha)?;
+    if let Some(ancien) = remplace {
+        placer(d, mecha, ancien, false)?;
+    }
+    placer(d, mecha, id, oui)
+}
+
+/// D1652 : monter un équipement de l'Entrepôt, acheté à la Métropole ou sorti du Constructeur.
+pub fn equiper(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    objet: &str,
+    remplace: Option<u32>,
+) -> Result<(), Refus> {
+    let id = objet.strip_prefix(OBJET).ok_or(Refus::DemandeInvalide)?;
+    equipement(d, id).ok_or(Refus::DemandeInvalide)?;
+    if etat.excavation.mecha.is_none() {
+        return Err(Refus::PasDeMecha);
+    }
+    crate::actions::prendre(etat, objet, 1.0)?;
+    let mecha = etat.excavation.mecha.as_mut().ok_or(Refus::PasDeMecha)?;
+    let nouveau = mecha.ajouter(id);
+    monter(d, etat, nouveau, true, remplace)
+}
+
+/// D1652 : passer le mécha sur un autre châssis de l'Entrepôt ; l'ancien y retourne. Ce que le nouveau refuse, ou n'a pas la
+/// place de porter, va en réserve.
+pub fn changer_chassis(d: &Donnees, etat: &mut EtatBase, objet: &str) -> Result<(), Refus> {
+    let id = objet.strip_prefix(OBJET).ok_or(Refus::DemandeInvalide)?;
+    let nouveau = d
+        .excavation
+        .chassis
+        .iter()
+        .find(|c| c.id == id)
+        .ok_or(Refus::DemandeInvalide)?;
+    if etat.excavation.mecha.is_none() {
+        return Err(Refus::PasDeMecha);
+    }
+    crate::actions::prendre(etat, objet, 1.0)?;
+    ranger(etat);
+    let mecha = etat.excavation.mecha.as_mut().ok_or(Refus::PasDeMecha)?;
+    let ancien = std::mem::replace(&mut mecha.chassis, id.to_string());
+    let mut libres = nouveau.libres;
+    for e in mecha.equipements.iter_mut().filter(|e| e.monte) {
+        let Some(f) = equipement(d, &e.objet).and_then(|x| famille(d, &x.famille)) else {
+            continue;
+        };
+        if f.fixe {
+            continue;
+        }
+        e.monte = libres > 0 && !nouveau.refuse.contains(&f.id);
+        libres -= u32::from(e.monte);
+    }
+    etat.ajouter(&format!("{OBJET}{ancien}"), 1.0);
+    Ok(())
+}
+
+/// Une famille obligatoire échange un équipement contre l'autre ; les autres prennent les emplacements libres du châssis.
+fn placer(d: &Donnees, mecha: &mut Mecha, id: u32, oui: bool) -> Result<(), Refus> {
     let rang = mecha
         .equipements
         .iter()
@@ -976,6 +1040,27 @@ mod tests {
         for e in &x.equipements {
             assert!(famille(d, &e.famille).is_some());
         }
+        // D1652 : ce qui n'est pas monté sur le mécha offert s'achète à la Métropole et se fabrique au Constructeur ; le
+        // châssis offert, une fois changé, reste un objet de l'Entrepôt.
+        for o in d.objets.objets.iter().filter(|o| o.categorie == "mecha") {
+            let id = o.id.strip_prefix(OBJET).unwrap();
+            assert!(equipement(d, id).is_some() || x.chassis.iter().any(|c| c.id == id));
+        }
+        for c in &x.chassis {
+            assert!(d.objet(&format!("{OBJET}{}", c.id)).is_some(), "{}", c.id);
+        }
+        let en_vente = x.chassis.iter().skip(1).map(|c| &c.id).chain(
+            x.equipements
+                .iter()
+                .filter(|e| e.generation > 1 || !famille(d, &e.famille).unwrap().fixe)
+                .map(|e| &e.id),
+        );
+        for id in en_vente {
+            let objet = format!("{OBJET}{id}");
+            assert!(d.article(&objet).is_some_and(|a| a.achat.is_some()), "{id}");
+            let recettes = &d.production.constructeur.recettes;
+            assert!(recettes.iter().any(|r| r.sortie == objet), "{id}");
+        }
         assert!(d.objet(&x.munition).is_some());
         let b = offert(d, T).bilan(d);
         assert!(b.mw <= b.mw_max);
@@ -1162,6 +1247,7 @@ mod tests {
         let monter = |id, monte| Action::MonterMecha {
             equipement: id,
             monte,
+            remplace: None,
         };
         jouer(&mut etat, monter(tourelle, true), f + 1).unwrap();
         let b = etat.excavation.mecha.as_ref().unwrap().bilan(donnees());
@@ -1182,6 +1268,88 @@ mod tests {
         )
         .unwrap();
         assert_eq!(etat.tx, tx - 120);
+    }
+
+    fn montes(etat: &EtatBase) -> Vec<&str> {
+        let mecha = etat.excavation.mecha.as_ref().unwrap();
+        mecha
+            .equipements
+            .iter()
+            .filter(|e| e.monte)
+            .map(|e| e.objet.as_str())
+            .collect()
+    }
+
+    /// D1652 : acheté ou fabriqué, un équipement se prend à l'Entrepôt ; celui qu'il remplace va en réserve.
+    #[test]
+    fn un_equipement_de_l_entrepot_se_monte() {
+        let mut etat = colon();
+        let equiper = |objet: &str, remplace| Action::EquiperMecha {
+            objet: objet.into(),
+            remplace,
+        };
+        assert_eq!(
+            jouer(&mut etat, equiper("mecha_gene2", None), T + 1),
+            Err(Refus::ObjetAbsent)
+        );
+        for o in ["mecha_gene2", "mecha_tir2", "mecha_sonar", "mecha_porteur"] {
+            etat.ajouter(o, 1.0);
+        }
+        // Le canon demande plus que la pile à carbure : refusé, il reste à l'Entrepôt.
+        assert_eq!(
+            jouer(&mut etat, equiper("mecha_tir2", None), T + 2),
+            Err(Refus::MechaSansEnergie)
+        );
+        assert_eq!(etat.stock("mecha_tir2"), 1.0);
+        jouer(&mut etat, equiper("mecha_gene2", None), T + 3).unwrap();
+        assert!(montes(&etat).contains(&"gene2") && !montes(&etat).contains(&"gene1"));
+        assert_eq!(etat.stock("mecha_gene2"), 0.0);
+        jouer(&mut etat, equiper("mecha_tir2", None), T + 4).unwrap();
+        // Benne, plaques, canon : le Polyvalent est plein, il faut dire ce qui sort.
+        assert_eq!(
+            jouer(&mut etat, equiper("mecha_sonar", None), T + 5),
+            Err(Refus::PlusDePlace)
+        );
+        let mecha = etat.excavation.mecha.as_ref().unwrap();
+        let plaques = mecha.equipements.iter().find(|e| e.objet == "plaque1");
+        let plaques = plaques.unwrap().id;
+        jouer(&mut etat, equiper("mecha_sonar", Some(plaques)), T + 6).unwrap();
+        assert!(montes(&etat).contains(&"sonar") && !montes(&etat).contains(&"plaque1"));
+        // Un châssis n'est pas un équipement.
+        assert_eq!(
+            jouer(&mut etat, equiper("mecha_porteur", None), T + 7),
+            Err(Refus::DemandeInvalide)
+        );
+    }
+
+    /// D1652 : l'ancien châssis retourne à l'Entrepôt, ce que le nouveau refuse va en réserve avec ses niveaux.
+    #[test]
+    fn le_mecha_change_de_chassis() {
+        let mut etat = colon();
+        let changer = |objet: &str| Action::ChangerChassis {
+            objet: objet.into(),
+        };
+        assert_eq!(
+            jouer(&mut etat, changer("mecha_eclaireur"), T + 1),
+            Err(Refus::ObjetAbsent)
+        );
+        etat.ajouter("mecha_eclaireur", 1.0);
+        jouer(&mut etat, Action::AmeliorerMecha { equipement: 6 }, T + 2).unwrap();
+        jouer(&mut etat, changer("mecha_eclaireur"), T + 3).unwrap();
+        // L'Éclaireur refuse les plaques.
+        assert!(!montes(&etat).contains(&"plaque1") && montes(&etat).contains(&"stock1"));
+        assert_eq!(etat.stock("mecha_eclaireur"), 0.0);
+        assert_eq!(etat.stock("mecha_polyvalent"), 1.0);
+        let mecha = etat.excavation.mecha.as_ref().unwrap();
+        assert_eq!(mecha.chassis, "eclaireur");
+        let plaques = mecha.equipements.iter().find(|e| e.objet == "plaque1");
+        assert_eq!(plaques.unwrap().niveau, 2);
+        jouer(&mut etat, changer("mecha_polyvalent"), T + 4).unwrap();
+        assert_eq!(etat.stock("mecha_eclaireur"), 1.0);
+        assert_eq!(
+            jouer(&mut etat, changer("mecha_sonar"), T + 5),
+            Err(Refus::DemandeInvalide)
+        );
     }
 
     #[test]

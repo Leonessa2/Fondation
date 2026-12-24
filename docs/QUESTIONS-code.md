@@ -69,3 +69,5 @@ Lesquels garder ou changer ?
 **Q-K353 · 24/12 · L'opération de la semaine vise-t-elle autre chose que des Superviseurs ?** (D1829) Aujourd'hui, seulement eux : chaque planète en a assez, et aucun colon n'est privé de sa Métropole. Proposition : garder les Superviseurs, et ajouter mines et barrages quand il y aura plus de joueurs.
 
 **Q-K354 · 24/12 · Le doute sur l'éclaireur.** (D1830) En route, un éclaireur ressemble à un raid : le Support qui l'arrête touche sa prime, et celui qui se déplace pour rien perd son carburant. Proposition : garder ce doute, c'est lui qui donne un choix aux deux camps.
+
+**Q-K360 · 23/12 · Les prix du mécha (D1652).** Prix, recettes et niveaux requis des quinze pièces, dans `metropole.toml` et `production.toml`. Ils reviennent à Claude, mesurés au simulateur ; à revoir quand de vrais joueurs auront équipé leur mécha.

@@ -1,4 +1,4 @@
-// La roche taillée : un maillage à facettes, dans l'esprit des décors Synty. Chaque face est plane et porte une seule couleur ; la mine est rangée par blocs de 8 × 8 cases, refaits seulement quand on y creuse.
+// La roche taillée : un maillage à facettes, dans l'esprit d'un décor low-poly. Chaque face est plane et porte une seule couleur ; la mine est rangée par blocs de 8 × 8 cases, refaits seulement quand on y creuse.
 import { L, H, SOL, AXE, ETAGES, PUITS, CALE } from './regles.js';
 /** Sous chaque cale, la roche est décaissée d'un tiers de case : le sas y prend place, sans rocher par-dessus. */
 const SEUILS = new Set(ETAGES.map((e) => (e.sol + CALE) * 2));
