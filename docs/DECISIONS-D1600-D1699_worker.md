@@ -400,3 +400,24 @@ Demande de Preda : « tu peut drastiquement ameliorer la qualité graphique et l
 - **Allégé** : huit anciens modèles inutilisés retirés. Les bêtes ont moins de triangles qu'avant. 12 Ko de plus à télécharger.
 - **Mesuré** : dans le vrai jeu en 1366 × 768, toute l'entrée à 16,7 ms par image (60 par seconde), 95 % des images sous 21 ms. Sur le banc, haute 7,6 à 11,6 ms par image selon la scène (5,3 à 7,8 avant), basse 4,1 à 7,1 (5,0 à 8,5 avant) : écarts en partie dus au PC partagé.
 - **Vérifié dans le vrai jeu** en 1366 × 768, 1024 × 768 et 390 × 844 : entrée, forage, retour par [Échap], sans erreur. Règles et équilibrage inchangés.
+
+## D1656 (24/12/2026) : l'entrée remise en scène, image par image
+
+Demande de Preda : « poursuit encore l'amelioration de mise en scene ce n'es pas encore digne d'un triple A, fait une auto critique avant puis applique les recommandation et fait les points a ameliroer ».
+
+**Autocritique de l'entrée de D1655**, revue sur vingt-quatre images, et ce qui a été fait :
+
+1. *La plongée part arrêtée, puis reste une seconde figée devant la benne, puis fond au noir.* Un seul mouvement de 3,4 s, de la colonie à la cale éteinte, sans arrêt ni coupure.
+2. *Une lumière plate, bleu-gris, partout pareille.* Peu de sources, chacune a son rôle : contre-jour froid, veilleuse orange, puis les rampes. De vrais rayons traversent l'air et les mâchoires du sas les coupent.
+3. *Le mécha ne joue pas.* Il dort, buste affaissé ; l'arc de la pile le réveille, la tête se relève, les yeux puis les phares s'allument ; il lance sa foreuse ; il regarde le vide avant de tomber.
+4. *Le deuxième plan ne raconte rien.* Deux plans courts à la place : au ras du casque, puis la foreuse au premier plan qui prend ses tours pendant que la cale s'allume.
+5. *Le sas s'ouvre à plat, sans poids.* On le voit du fond de la mine, au-dessus de nous : engrenages, gravats, lumière qui tombe.
+6. *La chute : une attente, pas d'arrivée, pas de choc.* Il tombe jusqu'au sol devant l'œil : poussière, étincelles, secousse, un court ralenti. Les ROBX sursautent, celui du milieu s'écarte avant. Sur un puits déjà creusé trop profond, ses tuyères le retiennent.
+7. *L'image : contours en pointillé, bras flou et brûlé devant, éclat des phares de travers.* Flou de mise au point refait, traînée des phares à plat, flou de vitesse léger, ce que l'œil suit reste net.
+8. *Le retour coupe dès qu'il touche la cale.* Un plan de 2 s : le sas se referme sous lui, les pinces le reprennent, le chariot recule, la perche se rebranche, tout s'éteint.
+
+- **Rythme** : 3,4 s de plongée et 4,1 s de réveil, soit 7,5 s (7,6 avant). Un clic, [Entrée] ou, au retour, [Échap] passe la scène. Deux bandes noires encadrent les plans et s'ouvrent quand le joueur prend les commandes ; aucune sur téléphone.
+- **Sons** : accordés aux gestes, uniquement avec les enregistrements déjà choisis.
+- **Où** : l'œil a son fichier, `client/public/excavation/camera.js` ; les plans, la lumière de scène et les horaires sont dans `cale.js` et `regles.js` (`MECHA.actes`, `MECHA.ranges`). Les rayons sont calculés en demi-taille, dans la même passe que les ombres de contact.
+- **Mesuré** : dans le vrai jeu en 1366 × 768, 16,7 ms par image (60 par seconde), 95 % sous 18,3 ms. Sur le banc : haute 4,8 à 10,2 ms, moyenne 5 à 9,7, basse 3,9 à 7,4. La qualité basse garde les plans, sans les rayons calculés.
+- **Vérifié dans le vrai jeu** en 1366 × 768 (entrée), 1024 × 768 et 390 × 844 (entrée, forage, retour, page rendue), sans erreur. Règles, équilibrage et aspect de la roche inchangés.
