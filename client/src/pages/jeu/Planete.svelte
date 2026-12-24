@@ -52,9 +52,9 @@
     vole,
   } from '../../lib/flottes';
   import CiblesRaid from './CiblesRaid.svelte';
-  import { couloir, type RouteTracee } from '../../lib/couloir.svelte';
   import { dessiner as dessinerCases, garder, lireCases, poserVeille, type Champ, type Dessin } from '../../lib/veille';
   import type { Veille } from '../../types/Veille';
+  import { trace, type RouteTracee } from '../../lib/trace.svelte';
   import RaiderColonie from './RaiderColonie.svelte';
   import RoutesRaider from './RoutesRaider.svelte';
   import type { Colonie } from '../../types/Colonie';
@@ -382,14 +382,14 @@
   }
   async function saboter(numero: number, rang: number, par: ParOu): Promise<void> {
     await demander(
-      () => api.saboter({ flotte: numero, planete, superviseur: rang, ...par }),
+      () => api.saboter({ flotte: numero, planete, superviseur: rang, etapes: par.map((p): [number, number] => [p[0], p[1]]) }),
       remplir(tr.sabote, { nom: nomFlotte(vue, numero), n: rang + 1 }),
     );
   }
   /** D829 : saboter une Métropole ou la Capitale de la planète visitée. */
   async function saboterStructure(numero: number, cible: string, par: ParOu): Promise<void> {
     await demander(
-      () => api.saboter({ flotte: numero, planete, superviseur: 0, cible, ...par }),
+      () => api.saboter({ flotte: numero, planete, superviseur: 0, cible, etapes: par.map((p): [number, number] => [p[0], p[1]]) }),
       remplir(tr.sabote_structure, { nom: nomFlotte(vue, numero), cible: nomStructure(cible, planete) }),
     );
   }
@@ -411,21 +411,20 @@
   const enRaid = $derived(visite ? flottesFormees(vue).filter((f) => f.flotte.saut?.raid && villesIci.includes(f.flotte.saut.ville)) : []);
   /** D1452 : les colonies qu'on peut raider maintenant : cerclées de rouge sur la carte, et nommées dans le bandeau. */
   const raidables = $derived(visite && raideuses.length > 0 && vue.grade === 'major' ? colonies.filter((c) => !c.abri) : []);
-  /** Par où part une attaque : tout droit, par la route discrète, ou par un couloir choisi (D1837). */
-  type ParOu = { discrete: boolean; par?: Point };
+  /** Les étapes de la route tracée par un Raider ; aucune : tout droit (D1840). */
+  type ParOu = Point[];
   /** La Métropole où attend cette flotte, sur la planète visitée. */
   const escaleDe = (numero: number): Point | null => placeEscale(vue.etat.flottes[numero]);
   const placeEscale = (flotte: Flotte): Point | null => (autre?.metropoles[villesAutre.indexOf(escale(flotte, vue.maintenant) ?? '')] as Point | undefined) ?? null;
-  /** D1452 : la route de son escale à la colonie, en ligne droite, comme le moteur (`raids::partir`). */
-  function secondesRaid(flotte: Flotte, point: Point): number | null {
+  /** D1452, D1840 : le temps de route de son escale à la cible, par ces étapes, comme le moteur (`raids::partir`). */
+  function secondesRaid(flotte: Flotte, point: Point, etapes: Point[] = []): number | null {
     const depuis = placeEscale(flotte);
     const uS = (vitesseRoute(flotte) * JEU_PAR_REEL) / jeu.catalogue!.flottes.regles.km_par_u / 3600;
-    return depuis && uS > 0 ? Math.ceil(Math.hypot(depuis[0] - point[0], depuis[1] - point[1]) / uS) : null;
+    if (!depuis || !(uS > 0)) return null;
+    const lieux = [depuis, ...etapes, point];
+    return Math.ceil(lieux.slice(1).reduce((long, p, i) => long + Math.hypot(...ecart(lieux[i], p)), 0) / uS);
   }
-  function dureeRaid(flotte: Flotte, point: Point): string {
-    const s = secondesRaid(flotte, point);
-    return !s ? '' : ` · ${rebours(s)}`;
-  }
+  const dureeVers = (point: Point) => (numero: number, etapes: Point[]) => secondesRaid(vue.etat.flottes[numero], point, etapes);
   // D1834 : la liste des cibles : ouverte d'elle-même quand une de mes flottes y attend un ordre (pas au téléphone, où elle
   // couvrirait la carte) ; choisir une cible la ferme.
   let listeCibles = $state(false);
@@ -494,11 +493,6 @@
       if (!depuis) return [];
       return [{ point: raid ? placeRaid(depuis, raid as Parameters<typeof placeRaid>[1], lent) : depuis, rayon: d.portee_u }];
     });
-  });
-  /** Un clic hors du cercle du détecteur, pendant qu'on choisit un couloir. */
-  let horsPortee = $state(false);
-  $effect(() => {
-    if (!couloir.choix) horsPortee = false;
   });
   /** D952 : mes flottes parties piller un train de cette planète. */
   const enPillage = $derived(visite ? flottesFormees(vue).filter((f) => f.flotte.saut?.pillage && villesIci.includes(f.flotte.saut.ville)) : []);
@@ -1246,7 +1240,7 @@
     enRaid.flatMap(({ flotte }) => {
       const { raid, ville } = flotte.saut!;
       const depuis = autre?.metropoles[villesAutre.indexOf(ville)] as Point | undefined;
-      return raid && depuis ? [{ sorte: raid.discret ? ('discrete' as const) : ('directe' as const), points: [depuis, ...((raid.detour ?? []) as Point[]), raid.point as Point] }] : [];
+      return raid && depuis ? [{ sorte: 'raid' as const, points: [depuis, ...((raid.detour ?? []) as Point[]), raid.point as Point] }] : [];
     }),
   );
   /** Le sonar (D826) : un Superviseur en service (pas à 0 %) dont le rayon couvre ce point. */
@@ -1818,7 +1812,7 @@
     // Ce qui se dessine par-dessus le terrain.
     const missionVue = mission !== null && !chargee && coucheVisible('mission');
     const trajets = flottes.some(({ flotte }) => flotte.trajet !== null) || apercu !== null || survol !== null;
-    const dessus = masqueTerre !== null || masqueCrue !== null || dessinVeille !== null || couloir.routes.length > 0 || routesRaid.length > 0 || missionVue || trajets;
+    const dessus = masqueTerre !== null || masqueCrue !== null || dessinVeille !== null || trace.routes.length > 0 || routesRaid.length > 0 || missionVue || trajets;
     // En WebGL, la toile du dessus reste vide (et n'est pas retouchée) tant qu'il n'y a rien à y mettre.
     if (gl && !dessus && !dessusAvant) return;
     // En 2D, la toile porte tout le terrain : elle devra être effacée au retour du WebGL.
@@ -1860,7 +1854,7 @@
       const [dx, dy] = ecart(centre, c.centre);
       ctx.drawImage(c.toile, largeur / 2 + dx * echelle - (c.largeur * k) / 2, hauteur / 2 + dy * echelle - (c.hauteur * k) / 2, c.largeur * k, c.hauteur * k);
     }
-    for (const r of [...routesRaid, ...couloir.routes]) tracerRoute(ctx, r);
+    for (const r of [...routesRaid, ...trace.routes]) tracerRoute(ctx, r);
     // Le trajet de la mission : du retrait à la livraison.
     if (missionVue) {
       const [ax, ay] = ecran(mission.retrait);
@@ -1917,39 +1911,70 @@
       for (let iy = Math.floor(-y0 / th); iy < Math.ceil((h - y0) / th); iy++) poserVeille(ctx, dessin, regard, x0 + ix * tw, y0 + iy * th, tw, th, finesse, champs);
     return c;
   }
-  const TEINTES_ROUTE = { directe: '#ffffff', discrete: '#48e8a0', par: '#ffd25a' };
-  /** D1837 : une route d'attaque ; celle que montre la souris ressort, les autres s'effacent. */
+  /** Une route à l'écran, d'un seul tenant, même quand elle fait le tour de la planète. */
+  function routeEcran(points: Point[]): Point[] {
+    let [x, y] = ecran(points[0]);
+    return points.map((p, i): Point => {
+      if (i > 0) {
+        const [dx, dy] = ecart(points[i - 1], p);
+        x += dx * echelle;
+        y += dy * echelle;
+      }
+      return [x, y];
+    });
+  }
+  /** D1840 : une route d'attaque : la ligne droite en pointillé, celle que trace le Raider avec ses étapes. */
   function tracerRoute(ctx: CanvasRenderingContext2D, r: RouteTracee) {
-    let [x, y] = ecran(r.points[0]);
-    const dessine: Point[] = [[x, y]];
-    for (let i = 1; i < r.points.length; i++) {
-      const [dx, dy] = ecart(r.points[i - 1], r.points[i]);
-      dessine.push([(x += dx * echelle), (y += dy * echelle)]);
-    }
-    const seule = couloir.montree === r.sorte;
+    const dessine = routeEcran(r.points);
+    const pleine = r.sorte !== 'directe';
     ctx.save();
-    ctx.globalAlpha = couloir.montree === null || seule ? 1 : 0.3;
+    ctx.globalAlpha = pleine || trace.etapes.length === 0 ? 1 : 0.45;
     ctx.lineJoin = ctx.lineCap = 'round';
     ctx.beginPath();
     for (const p of dessine) ctx.lineTo(p[0], p[1]);
-    ctx.lineWidth = seule ? 8 : 6;
+    ctx.lineWidth = 6;
     ctx.strokeStyle = 'rgba(2, 8, 18, 0.6)';
     ctx.stroke();
-    ctx.setLineDash(r.sorte === 'directe' ? [2, 8] : []);
-    ctx.lineWidth = seule ? 4 : 2.5;
-    ctx.strokeStyle = TEINTES_ROUTE[r.sorte];
+    ctx.setLineDash(pleine ? [] : [2, 8]);
+    ctx.lineWidth = pleine ? 3 : 2.5;
+    ctx.strokeStyle = r.sorte === 'tracee' ? '#ffd25a' : '#ffffff';
     ctx.stroke();
+    if (r.sorte === 'tracee') {
+      ctx.setLineDash([]);
+      dessine.slice(1, -1).forEach(([px, py], i) => {
+        ctx.beginPath();
+        ctx.arc(px, py, trace.tenue === i ? 10 : trace.enCours ? 8 : 5, 0, 2 * Math.PI);
+        ctx.fillStyle = trace.tenue === i ? '#ffd25a' : 'rgba(2, 8, 18, 0.85)';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#ffd25a';
+        ctx.stroke();
+      });
+    }
     ctx.restore();
-    if (r.sorte !== 'par' || couloir.point === null) return;
-    const [px, py] = ecran(couloir.point);
-    ctx.beginPath();
-    ctx.arc(px, py, 7, 0, 2 * Math.PI);
-    ctx.fillStyle = 'rgba(2, 8, 18, 0.75)';
-    ctx.fill();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = TEINTES_ROUTE.par;
-    ctx.stroke();
   }
+  /** L'étape sous le doigt ; sur le trait, une nouvelle étape qu'on tient aussitôt ; nul : rien à cet endroit. */
+  function prendreEtape([x, y]: Point, doigt: boolean): number | null {
+    const route = trace.routes.at(-1);
+    if (!trace.enCours || !route) return null;
+    const lieux = routeEcran(route.points);
+    const prise = doigt ? 24 : 14;
+    const i = lieux.slice(1, -1).findIndex((p) => Math.hypot(p[0] - x, p[1] - y) <= prise);
+    if (i >= 0) return i;
+    if (trace.etapes.length >= trace.max) return null;
+    for (let k = 0; k + 1 < lieux.length; k++) {
+      const [a, b] = [lieux[k], lieux[k + 1]];
+      const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+      const part = ((x - a[0]) * dx + (y - a[1]) * dy) / Math.max(1, dx * dx + dy * dy);
+      if (part <= 0 || part >= 1 || Math.hypot(a[0] + dx * part - x, a[1] + dy * part - y) > prise / 2) continue;
+      trace.etapes = [...trace.etapes.slice(0, k), surCarte([x, y]), ...trace.etapes.slice(k)];
+      nouvelleEtape = true;
+      return k;
+    }
+    return null;
+  }
+  let nouvelleEtape = false;
+  const surCarte = (ici: Point): Point => boucler([centre[0] + (ici[0] - largeur / 2) / echelle, centre[1] + (ici[1] - hauteur / 2) / echelle]);
   function tracer(ctx: CanvasRenderingContext2D, trajet: Trajet, propose: boolean) {
     const [premier] = trajet.points;
     const [x, y] = ecran([premier[0], premier[1]]);
@@ -1995,6 +2020,8 @@
     arreter();
     doigts[e.pointerId] = position(e);
     toile!.setPointerCapture(e.pointerId);
+    nouvelleEtape = false;
+    trace.tenue = Object.keys(doigts).length === 1 ? prendreEtape(position(e), e.pointerType !== 'mouse') : null;
     parcouru = 0;
     glisse = true;
     ecartement = distance();
@@ -2026,6 +2053,10 @@
       return;
     }
     parcouru += Math.abs(ici[0] - avant[0]) + Math.abs(ici[1] - avant[1]);
+    if (trace.tenue !== null) {
+      if (parcouru >= 6) trace.etapes[trace.tenue] = curseur;
+      return;
+    }
     if (parcouru >= 6) enMouvement = true;
     centre = boucler([centre[0] - (ici[0] - avant[0]) / echelle, centre[1] - (ici[1] - avant[1]) / echelle]);
   }
@@ -2066,13 +2097,11 @@
     if (e.type === 'pointerup' && parcouru < 6) {
       const ici = position(e);
       const point = boucler([centre[0] + (ici[0] - largeur / 2) / echelle, centre[1] + (ici[1] - hauteur / 2) / echelle]);
-      if (couloir.choix) {
-        // D1837 : par où passer ; hors du cercle, le détecteur n'en sait rien.
-        horsPortee = !champs?.some((c) => Math.hypot(...ecart(c.point, point)) <= c.rayon);
-        if (!horsPortee) {
-          couloir.point = point;
-          couloir.choix = false;
-        }
+      if (trace.enCours) {
+        // D1840 : une étape touchée s'enlève ; ailleurs, la route passe par ici.
+        if (trace.tenue !== null) {
+          if (!nouvelleEtape) trace.etapes = trace.etapes.filter((_, i) => i !== trace.tenue);
+        } else if (trace.etapes.length < trace.max) trace.etapes = [...trace.etapes, point];
       } else if (deplacement && menee !== null) {
         pointLibre = point;
         deplacement = false;
@@ -2080,6 +2109,7 @@
       } else ui.lieuCarte = couveeSous(point);
     }
     if (parcouru > 60 && attente() === 'glisser') repliqueSuivante();
+    trace.tenue = null;
     delete doigts[e.pointerId];
     ecartement = 0;
     glisse = Object.keys(doigts).length > 0;
@@ -2415,7 +2445,7 @@
   /** [Échap] : annule « Se déplacer », sinon relâche la flotte. */
   function touche(e: KeyboardEvent) {
     if (e.key !== 'Escape' || guide || e.defaultPrevented || (e.target as HTMLElement).closest?.('input, select, textarea, dialog')) return;
-    if (couloir.choix) couloir.choix = false;
+    if (trace.enCours) trace.enCours = false;
     else if (deplacement) deplacement = false;
     else if (menee !== null) lacherFlotte();
   }
@@ -2744,7 +2774,7 @@
 
 <svelte:window onkeydown={touche} />
 
-<div class="planete" class:etroit={ui.etroit} class:vise={deplacement || couloir.choix} bind:clientWidth={largeur} bind:clientHeight={hauteur}>
+<div class="planete" class:etroit={ui.etroit} class:vise={deplacement || trace.enCours} class:trace={trace.enCours} bind:clientWidth={largeur} bind:clientHeight={hauteur}>
   {#if qualiteCarte !== '2d'}
     <canvas class="terrain" bind:this={toileGl} aria-hidden="true"></canvas>
   {/if}
@@ -3192,7 +3222,7 @@
   </div>
 
   {#if fiche}
-    <aside class="fiche" class:haute={flottes.length > 0} class:rangee={couloir.choix} style={ancre} use:mesurerFiche>
+    <aside class="fiche" class:haute={flottes.length > 0} class:rangee={trace.enCours} style={ancre} use:mesurerFiche>
       <header>
         <strong>{fiche.nom}</strong>
         <span>
@@ -3705,7 +3735,7 @@
             <span class="flotte">{remplir(tr.pas_major, { points: nombre(rr.points_major) })}</span>
           {:else}
             <!-- D1802 à D1804 : tout droit, par la route discrète du Raider, et la salve de son Lance-missiles. -->
-            <RaiderColonie {vue} colonie={c} flottes={raideuses.map((f) => f.numero)} {detecteurs} depuis={escaleDe} dureeDroite={(n) => dureeRaid(vue.etat.flottes[n], c.point)} oncadrer={cadrerRoute} />
+            <RaiderColonie {vue} colonie={c} flottes={raideuses.map((f) => f.numero)} {detecteurs} depuis={escaleDe} duree={dureeVers(c.point as Point)} oncadrer={cadrerRoute} />
             <!-- D1452 : pas quand ma flotte est justement en route vers elle. -->
             {#if raideuses.length === 0 && !enRaid.some((f) => f.flotte.saut?.raid?.nom === c.nom)}
               <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
@@ -3876,10 +3906,11 @@
   {#if visite && listeCibles && raideuses.length > 0}
     <CiblesRaid {vue} {planete} {lieux} {cibles} infras={fichesInfra} cleDe={(l) => cleStructure(l as Lieu)} secondes={versPoint} onvoir={versCible} onfermer={() => (listeCibles = false)} />
   {/if}
-  {#if visite && couloir.choix}
+  {#if visite && trace.enCours}
     <div class="visite">
-      <span class="mots"><b>{horsPortee ? tr.couloir_loin : tr.couloir_titre}</b>{ui.etroit ? tr.couloir_aide_tel : tr.couloir_aide}</span>
-      <button class="btn sm" onclick={() => (couloir.choix = false)}>{t.annuler}</button>
+      <span class="mots"><b>{trace.temps}{trace.risque ? ` · ${remplir(trace.risque.entier ? tr.route_vue : tr.route_vue_min, { pct: nombre(trace.risque.chance_pct) })}` : ''}</b>{trace.etapes.length > 0 ? remplir(tr.route_etapes, { n: trace.etapes.length, max: trace.max }) : tr.route_aide}</span>
+      {#if trace.etapes.length > 0}<button class="btn sm ghost" onclick={() => (trace.etapes = [])}>{tr.route_effacer}</button>{/if}
+      <button class="btn sm plein" onclick={() => (trace.enCours = false)}>{tr.route_ok}</button>
     </div>
   {:else if visite}
     <div class="visite" style:left={aDroite ? `${rangee / 2}px` : null} style:max-width={aDroite ? `${rangee - 24}px` : null}>
@@ -3891,9 +3922,9 @@
     </div>
   {/if}
 
-  <!-- D1837 : attaquer une structure de l'État : tout droit, par la route discrète du Raider, ou par le couloir qu'il choisit. -->
+  <!-- D1840 : attaquer une structure de l'État : tout droit, ou par la route que trace le Raider. -->
   {#snippet attaquer(cible: string, arrivee: Point, onpartir: (numero: number, par: ParOu) => void)}
-    <RoutesRaider {vue} cible={{ planete, cible }} {arrivee} flottes={raideuses.map((f) => f.numero)} {detecteurs} libelle={tr.saboter} depuis={escaleDe} dureeDroite={(n) => dureeRaid(vue.etat.flottes[n], arrivee)} {onpartir} oncadrer={cadrerRoute} />
+    <RoutesRaider {vue} cible={{ planete, cible }} {arrivee} flottes={raideuses.map((f) => f.numero)} {detecteurs} libelle={tr.saboter} depuis={escaleDe} duree={dureeVers(arrivee)} {onpartir} oncadrer={cadrerRoute} />
   {/snippet}
   <!-- D1833 : ce que paie sa ligue à cet endroit, une ligne par geste. -->
   {#snippet bareme(titre: string, lignes: [string, string][])}
@@ -5416,6 +5447,10 @@
   }
   .planete.vise canvas {
     cursor: crosshair;
+  }
+  /* D1840 : pendant qu'on trace, un clic sur un repère pose une étape : il n'ouvre pas une autre cible. */
+  .planete.trace .repere {
+    pointer-events: none;
   }
   .illustration {
     display: block;

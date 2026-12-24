@@ -30,18 +30,14 @@ pub struct DemandeRaid {
     pub flotte: usize,
     /// Le nom de la base visée.
     pub base: String,
-    /// D1803 : par la route discrète (les Raiders).
+    /// D1840 : les points de passage de la route qu'il a tracée (les Raiders) ; aucun : tout droit.
     #[serde(default)]
-    #[ts(optional, as = "Option<bool>")]
-    pub discrete: bool,
+    #[ts(optional, type = "Array<[number, number]>")]
+    pub etapes: Vec<moteur::donnees::Point>,
     /// D1830 : seulement l'observer, puis rentrer (les Raiders).
     #[serde(default)]
     #[ts(optional, as = "Option<bool>")]
     pub eclaireur: bool,
-    /// D1837 : par ce couloir, choisi sur la carte d'un détecteur de radar (avec `discrete`).
-    #[serde(default)]
-    #[ts(optional, type = "[number, number]")]
-    pub par: Option<moteur::donnees::Point>,
 }
 
 /// Une colonie d'une autre planète, vue de sa surface (D685).
@@ -361,21 +357,7 @@ pub async fn raider(
     let ici = donnees_de(&cible.3);
     let point = base_cible.position(ici);
     let d = base.donnees();
-    // D1803 : la route discrète du Raider.
-    let discrete = if demande.discrete {
-        let detour = crate::metiers::en_silence(
-            &mut transaction,
-            &base,
-            demande.flotte,
-            &cible.3,
-            (point, demande.par),
-            instant,
-        )
-        .await?;
-        Some(detour)
-    } else {
-        None
-    };
+    let etapes = crate::metiers::etapes(&base, &demande.etapes)?;
     let arrivee = moteur::raids::partir_par(
         d,
         ici,
@@ -383,7 +365,7 @@ pub async fn raider(
         demande.flotte,
         (&cible.0.to_string(), &cible.2),
         point,
-        (discrete, demande.eclaireur),
+        (etapes, demande.eclaireur),
         instant,
     )
     .map_err(regle)?;
@@ -1538,22 +1520,35 @@ pub(crate) fn sur_le_sonar(
     if let Some(pct) = forcee {
         r.reperage_pct = pct;
         r.reperage_par_rang.clear();
+        r.pleine_vue_u = 0.0;
     }
-    // D1803 : une flotte qui roule en silence se fait moins repérer.
-    if raid.discret && forcee.is_none() {
-        r = r.attenue(d.metiers.raider.route.reperage_pct);
-    }
+    // D1841 : le temps qu'il fait la cache peut-être.
+    let couverts = if forcee.is_none() {
+        moteur::dangers::couverts(d, raid.depart, instant)
+    } else {
+        Vec::new()
+    };
     let r = &r;
     let ou = raid.position(depuis, instant);
-    if !moteur::superviseurs::detecte(d, r, ou, vole, instant, etats) {
+    if !moteur::superviseurs::detecte(d, r, ou, vole, instant, etats, &couverts) {
         return false;
     }
     let longueur = moteur::trajets::longueur(&raid.chemin(depuis)).max(10.0);
     let pas_s = ((raid.arrivee - raid.depart) as f64 * 10.0 / longueur).ceil() as i64;
     let fin = instant.min(raid.fin());
-    moteur::superviseurs::reperage(d, r, raid.depart, fin, pas_s, vole, graine, etats, |t| {
-        raid.position(depuis, t)
-    })
+    let ou = |t: i64| raid.position(depuis, t);
+    moteur::superviseurs::reperage(
+        d,
+        r,
+        raid.depart,
+        fin,
+        pas_s,
+        vole,
+        graine,
+        etats,
+        &couverts,
+        ou,
+    )
     .is_some()
 }
 

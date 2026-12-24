@@ -101,6 +101,12 @@ pub struct SorteDanger {
     pub degats_air_pct: f64,
     #[serde(default)]
     pub cache: bool,
+    /// D1841 (Preda, 24/12 : « le brouillard et d'autres événements peuvent offrir de la couverture ») : jusqu'à cette distance de
+    /// son centre, les Superviseurs ne voient pas une flotte au sol, ou une flotte en vol (0 : ils la voient).
+    #[serde(default)]
+    pub couvert_sol_u: f64,
+    #[serde(default)]
+    pub couvert_air_u: f64,
     /// La précision perdue par les tirs d'un combat joué dedans (BIBLE §11.2, D810) : l'orage.
     #[serde(default)]
     pub tirs_pct: f64,
@@ -232,6 +238,44 @@ pub fn entre(d: &Donnees, de: i64, a: i64) -> Vec<Danger> {
 /// Les dangers présents à l'instant `t`.
 pub fn actifs(d: &Donnees, t: i64) -> Vec<Danger> {
     tires(d, t, t, |debut, fin| debut <= t && t < fin)
+}
+
+/// D1841 : un danger qui cache les flottes aux radars, le temps qu'il dure.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Couvert {
+    point: Point,
+    sol_u: f64,
+    air_u: f64,
+    debut: i64,
+    fin: i64,
+}
+
+impl Couvert {
+    /// Vrai s'il cache une flotte à ce point, à cet instant.
+    pub fn cache(&self, point: Point, vole: bool, t: i64) -> bool {
+        let rayon = if vole { self.air_u } else { self.sol_u };
+        rayon > 0.0
+            && self.debut <= t
+            && t < self.fin
+            && trajets::distance(self.point, point) <= rayon
+    }
+}
+
+/// Les couverts présents à un moment de [`de`, `a`].
+pub fn couverts(d: &Donnees, de: i64, a: i64) -> Vec<Couvert> {
+    entre(d, de, a)
+        .into_iter()
+        .filter_map(|g| {
+            let s = d.dangers.sorte(&g.sorte)?;
+            (s.couvert_sol_u > 0.0 || s.couvert_air_u > 0.0).then_some(Couvert {
+                point: g.point,
+                sol_u: s.couvert_sol_u,
+                air_u: s.couvert_air_u,
+                debut: g.debut,
+                fin: g.fin,
+            })
+        })
+        .collect()
 }
 
 /// Les zones qu'un danger a balayées et qui laissent voir un trésor (D813) à un moment de [`de`, `a`] :

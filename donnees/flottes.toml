@@ -511,6 +511,10 @@ radar_depart = 10
 radar_par_projet = 10
 radar_max = 100
 reperage_max_pct = 85.0
+# D1842 : la chance d'un Superviseur monte avec le chemin qu'une flotte fait sous ses yeux : elle est entière au bout de
+# pleine_vue_u (30 km). Raser le bord de son rayon, sortir vite d'une vallée ou passer sous un brouillard (D1841) paie donc
+# même quand on ne peut pas l'éviter tout à fait. PROVISOIRE (Q-K357).
+pleine_vue_u = 300.0
 # D851 : un radar de bord (D692) qui marche multiplie le rayon de détection de la flotte. PROVISOIRE (Q-K107).
 detection_radar_x = 2.0
 

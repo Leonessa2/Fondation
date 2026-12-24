@@ -55,19 +55,13 @@ pub struct MetierRaider {
     pub detecteurs: Vec<crate::veille::DetecteurRadar>,
 }
 
-/// D1803 : la route discrète.
+/// D1840 : la route qu'un Raider trace lui-même.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesRoute {
-    /// Au plus tant de fois la route directe.
-    pub detour_max: f64,
-    /// Ce que coûte en longueur chaque unité sous les yeux d'un Superviseur.
-    pub en_vue: f64,
-    /// Ce qu'il reste de la chance de repérage de chaque Superviseur (%).
-    pub reperage_pct: f64,
-    /// Son allure (% de l'allure de la flotte).
-    pub allure_pct: f64,
+    /// Au plus tant de points de passage.
+    pub etapes_max: usize,
 }
 
 /// D1804 : la frappe du Lance-missiles sur une colonie d'une autre planète.
@@ -162,11 +156,6 @@ pub fn vehicules_max(d: &Donnees, etat: &EtatBase, places: usize) -> usize {
     } else {
         places
     }
-}
-
-/// D1803 : la part de son allure que garde une flotte sur la route discrète.
-pub fn allure_discrete(d: &Donnees) -> f64 {
-    (d.metiers.raider.route.allure_pct / 100.0).clamp(0.05, 1.0)
 }
 
 /// L'allure de sa flotte `numero` (unités de carte par seconde).

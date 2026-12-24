@@ -13,15 +13,10 @@ vehicules_pct = 25.0
 # D1802 : pillard, il charge d'abord l'exotique de la planète, puis les autres minerais.
 exotique_d_abord = true
 
-# D1803 : la route discrète évite les Superviseurs qui voient ; elle fait au plus detour_max fois la route directe.
+# D1840 (Preda, 24/12 : « pas d'automatisme », « qu'il ajuste lui-même sa navigation ») : le Raider pose lui-même les points de
+# passage de sa route, etapes_max au plus. Le module détecteur lui montre où on le verrait ; sans lui, il navigue à l'aveugle.
 [raider.route]
-detour_max = 2.5
-# Ce que coûte, en longueur, chaque unité de route sous les yeux d'un Superviseur (en plus d'elle-même).
-en_vue = 12.0
-# Elle roule aussi en silence : chaque Superviseur qui la voit n'a plus que reperage_pct % de sa chance habituelle, et la
-# flotte avance à allure_pct % de son allure.
-reperage_pct = 50.0
-allure_pct = 75.0
+etapes_max = 8
 
 # D1804 : le Lance-missiles frappe une colonie d'une autre planète qu'une flotte du Raider, en escale là-bas, lui désigne.
 # Une salve part d'un coup : salve missiles, plus un tous les salve_tous_les niveaux ; puis il recharge recharge_s.

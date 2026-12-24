@@ -619,7 +619,6 @@ mod tests_embuscade {
             charge: false,
             pille: Default::default(),
             detour: Vec::new(),
-            discret: false,
             eclaireur: false,
         }
     }
@@ -763,7 +762,6 @@ mod tests {
             charge: false,
             pille: Default::default(),
             detour: Vec::new(),
-            discret: false,
             eclaireur: false,
         };
         (etat, depuis, raid)

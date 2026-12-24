@@ -261,13 +261,9 @@ mod tests {
     #[test]
     fn la_grille_suit_les_superviseurs() {
         let ici = donnees_de("aliare");
-        let regards = Regards {
-            ici,
-            radar: &ici.flottes.combat.sabotage,
-            etats: &[],
-            vole: false,
-            instant: 1_797_206_400,
-        };
+        let regards =
+            Regards::nouveau(ici, &ici.flottes.combat.sabotage, &[], false, 1_797_206_400);
+        let couverts = crate::dangers::couverts(ici, 1_797_206_400, 1_797_206_400);
         let centre = ici.carte.superviseurs[0];
         let zone = [(centre, 700.0)];
         let grille = cases(&regards, &|p| a_portee(&zone, p));
@@ -287,6 +283,7 @@ mod tests {
                 false,
                 1_797_206_400,
                 &[],
+                &couverts,
             );
             assert_eq!(v > 0, vue, "{p:?}");
             if vue {

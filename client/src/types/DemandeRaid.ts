@@ -9,14 +9,10 @@ export type DemandeRaid = { flotte: number,
  */
 base: string, 
 /**
- * D1803 : par la route discrète (les Raiders).
+ * D1840 : les points de passage de la route qu'il a tracée (les Raiders) ; aucun : tout droit.
  */
-discrete?: boolean, 
+etapes?: Array<[number, number]>, 
 /**
  * D1830 : seulement l'observer, puis rentrer (les Raiders).
  */
-eclaireur?: boolean, 
-/**
- * D1837 : par ce couloir, choisi sur la carte d'un détecteur de radar (avec `discrete`).
- */
-par?: [number, number], };
+eclaireur?: boolean, };

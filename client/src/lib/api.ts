@@ -19,7 +19,7 @@ import type { CibleVue } from '../types/CibleVue';
 import type { DemandeFrappe } from '../types/DemandeFrappe';
 import type { DemandeFrappeStructure } from '../types/DemandeFrappeStructure';
 import type { ReponseFrappe } from '../types/ReponseFrappe';
-import type { RoutesRaid } from '../types/RoutesRaid';
+import type { RisqueRoute } from '../types/RisqueRoute';
 import type { DemandeAbandonnee } from '../types/DemandeAbandonnee';
 import type { DemandeReinstallation } from '../types/DemandeReinstallation';
 import type { EmplacementLibre } from '../types/EmplacementLibre';
@@ -85,7 +85,7 @@ import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
 import type { Colonies } from '../types/Colonies';
 import type { DemandeRaid } from '../types/DemandeRaid';
-import type { DemandeRoutes } from '../types/DemandeRoutes';
+import type { DemandeRisque } from '../types/DemandeRisque';
 import type { Veille } from '../types/Veille';
 import type { DemandeSabotage } from '../types/DemandeSabotage';
 import type { Superviseurs } from '../types/Superviseurs';
@@ -299,8 +299,8 @@ export const api = {
   pillards: () => appel<Pillards>('GET', '/pillards'),
   /** Envoyer une flotte en escale raider une colonie de cette planète (D685). */
   raid: (demande: DemandeRaid) => appel<ReponseBase>('POST', '/raid', demande),
-  /** D1803, D1837 : les routes d'une attaque, avant de partir (les Raiders). */
-  routesRaid: (demande: DemandeRoutes) => appel<RoutesRaid>('POST', '/raid/routes', demande),
+  /** D1840 : ce que risque la route qu'un Raider vient de tracer (avec un détecteur de radar). */
+  risqueRoute: (demande: DemandeRisque) => appel<RisqueRoute>('POST', '/raid/risque', demande),
   /** D1837, D1838 : ce que voient les radars d'une planète : autour des détecteurs d'un Raider, ou partout pour un Support. */
   veille: (planete: string) => appel<Veille>('GET', `/veille/${planete}`),
   /** D1804 : une salve du Lance-missiles sur une colonie d'une autre planète (les Raiders). */

@@ -1034,7 +1034,6 @@ fn vu(
         charge: false,
         pille: Default::default(),
         detour: Vec::new(),
-        discret: false,
         eclaireur: false,
     };
     if moi.is_some_and(|m| {

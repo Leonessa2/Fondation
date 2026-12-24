@@ -10,6 +10,6 @@ export type DemandeSabotage = { flotte: number, planete: string, superviseur: nu
  */
 cible?: string, 
 /**
- * D1837 : par la route discrète (les Raiders), ou par le couloir `par`, choisi sur la carte d'un détecteur de radar.
+ * D1840 : les points de passage de la route qu'il a tracée (les Raiders) ; aucun : tout droit.
  */
-discrete?: boolean, par?: [number, number], };
+etapes?: Array<[number, number]>, };

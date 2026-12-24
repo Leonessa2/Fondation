@@ -147,7 +147,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/base/recommencer", post(bases::recommencer))
         .route("/base/vitesse", post(bases::vitesse))
         .route("/raid", post(raids::raider))
-        .route("/raid/routes", post(metiers::routes_raid))
+        .route("/raid/risque", post(metiers::risque_route))
         .route("/frapper", post(metiers::frapper))
         .route("/frapper-structure", post(contremesures::frapper))
         .route("/cibles/{planete}", get(contremesures::cibles))

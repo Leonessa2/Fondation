@@ -10726,10 +10726,10 @@ async fn des_contre_mesures_gardent_une_structure_de_l_etat(base: PgPool) {
     assert_eq!(contrees, 2, "{combat}");
 }
 
-/// D1837 : un Raider en escale voit, avec un détecteur de radar, ce que les Superviseurs voient autour de lui, choisit un couloir
-/// et y passe, vers une colonie comme vers une structure de l'État. Sans détecteur, sans ligue ou trop loin : rien.
+/// D1837, D1840 : un Raider en escale voit, avec un détecteur de radar, ce que les Superviseurs voient autour de lui ; il trace sa
+/// route, apprend ce qu'elle risque, et la suit, vers une colonie comme vers une structure de l'État. Sans détecteur : rien.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
-async fn un_detecteur_montre_les_couloirs(base: PgPool) {
+async fn un_raider_trace_sa_route(base: PgPool) {
     use moteur::types::Ligue;
     let banc = banc(base.clone());
     colon_de(&banc, "Vera", "teide").await;
@@ -10749,7 +10749,7 @@ async fn un_detecteur_montre_les_couloirs(base: PgPool) {
         let (banc, ilsa) = (&banc, &ilsa);
         async move { banc.appel(methode, &chemin, corps, Some(ilsa)).await }
     };
-    // Sans détecteur : rien à montrer, et pas de couloir à choisir.
+    // Sans détecteur : rien à montrer.
     let r = appel(Method::GET, "/api/veille/teide", None).await;
     assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
     assert_eq!(r.corps["sol"], json!([]));
@@ -10759,8 +10759,9 @@ async fn un_detecteur_montre_les_couloirs(base: PgPool) {
     let ici = moteur::donnees::donnees_de("teide");
     let depuis = ici.carte.villes[&ville];
     let par = moteur::trajets::ramener([depuis[0] + 260.0, depuis[1] + 180.0]);
-    let voulu = json!({ "flotte": 0, "base": "Avant-poste de Vera", "par": par });
-    let r = appel(Method::POST, "/api/raid/routes", Some(voulu.clone())).await;
+    let vers_vera =
+        |etapes: Value| json!({ "flotte": 0, "base": "Avant-poste de Vera", "etapes": etapes });
+    let r = appel(Method::POST, "/api/raid/risque", Some(vers_vera(json!([])))).await;
     assert_eq!(r.corps["erreur"], "detecteur_requis");
 
     modifier(&base, "Avant-poste d’Ilsa", |e| {
@@ -10800,19 +10801,37 @@ async fn un_detecteur_montre_les_couloirs(base: PgPool) {
     let r = appel(Method::GET, "/api/veille/aliare", None).await;
     assert_eq!(r.corps["sol"], json!([]));
 
-    let r = appel(Method::POST, "/api/raid/routes", Some(voulu)).await;
+    // Une étape tout près : la même demande dit ce que risque la route, sur ce que le détecteur en connaît.
+    let r = appel(
+        Method::POST,
+        "/api/raid/risque",
+        Some(vers_vera(json!([par]))),
+    )
+    .await;
     assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
-    let dedans = |points: &Value| points.as_array().unwrap().iter().any(|p| p == &json!(par));
-    if !r.corps["par"].is_null() {
-        assert!(dedans(&r.corps["par"]["detour"]));
-        assert!(r.corps["par_s"].as_i64() >= r.corps["directe_s"].as_i64());
-    }
+    let pct = r.corps["chance_pct"].as_f64().unwrap();
+    assert!((0.0..100.0).contains(&pct));
     let loin = moteur::trajets::ramener([depuis[0] + portee + 50.0, depuis[1]]);
-    let trop = json!({ "flotte": 0, "base": "Avant-poste de Vera", "par": loin });
-    let r = appel(Method::POST, "/api/raid/routes", Some(trop)).await;
-    assert_eq!(r.corps["erreur"], "couloir_hors_portee");
+    let r = appel(
+        Method::POST,
+        "/api/raid/risque",
+        Some(vers_vera(json!([loin]))),
+    )
+    .await;
+    assert_eq!(
+        r.corps["entier"], false,
+        "il ne sait rien au-delà de son champ"
+    );
+    let trop = vec![par; 9];
+    let r = appel(
+        Method::POST,
+        "/api/raid/risque",
+        Some(vers_vera(json!(trop))),
+    )
+    .await;
+    assert!(r.statut.is_client_error());
 
-    // Vers un Superviseur : les mêmes routes, et le départ en silence par le couloir.
+    // Vers un Superviseur : la même route tracée, et le départ par ses étapes.
     let (rang, _) = ici
         .carte
         .superviseurs
@@ -10824,18 +10843,15 @@ async fn un_detecteur_montre_les_couloirs(base: PgPool) {
         })
         .unwrap();
     let cible = format!("superviseur:{rang}");
-    let vers = json!({ "flotte": 0, "planete": "teide", "cible": cible, "par": par });
-    let r = appel(Method::POST, "/api/raid/routes", Some(vers)).await;
+    let vers = json!({ "flotte": 0, "planete": "teide", "cible": cible, "etapes": [par] });
+    let r = appel(Method::POST, "/api/raid/risque", Some(vers)).await;
     assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
-    let duree = r.corps["par_s"].as_i64().unwrap();
-    let depart = json!({ "flotte": 0, "planete": "teide", "superviseur": rang, "cible": cible, "discrete": true, "par": par });
+    let depart = json!({ "flotte": 0, "planete": "teide", "superviseur": rang, "cible": cible, "etapes": [par] });
     let r = appel(Method::POST, "/api/saboter", Some(depart)).await;
     assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
     let raid = &r.corps["etat"]["flottes"][0]["saut"]["raid"];
-    assert_eq!(raid["discret"], true);
-    assert!(dedans(&raid["detour"]), "{raid}");
-    let roule = raid["arrivee"].as_i64().unwrap() - raid["depart"].as_i64().unwrap();
-    assert!((roule - duree).abs() <= 1, "{roule} contre {duree}");
+    assert_eq!(raid["detour"], json!([par]), "{raid}");
+    let duree = raid["arrivee"].as_i64().unwrap() - raid["depart"].as_i64().unwrap();
     let (arrivee, reste): (i64, i64) = sqlx::query_as(
         "select arrivee, extract(epoch from arrivee_le - now())::bigint from sabotages",
     )
@@ -10919,10 +10935,10 @@ async fn un_support_veille_sur_toute_sa_planete(base: PgPool) {
     assert_eq!(lire().await["air"], json!([]), "pas un Logistic");
 }
 
-/// D1803, D1804 : un Raider en escale compare ses deux routes, tire une salve sur le bouclier de la colonie visée, puis part par
-/// la route discrète. Un colon d'une autre ligue n'a ni la salve ni la route.
+/// D1804, D1840 : un Raider en escale tire une salve sur le bouclier de la colonie visée, puis part par la route qu'il a tracée.
+/// Un colon d'une autre ligue n'a ni la salve ni la route.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
-async fn un_raider_frappe_un_bouclier_puis_part_en_silence(base: PgPool) {
+async fn un_raider_frappe_un_bouclier_puis_part(base: PgPool) {
     use moteur::types::Ligue;
     let banc = banc(base.clone());
     colon_de(&banc, "Vera", "teide").await;
@@ -10946,10 +10962,11 @@ async fn un_raider_frappe_un_bouclier_puis_part_en_silence(base: PgPool) {
                 .await
         }
     };
-    let raid = json!({ "flotte": 0, "base": "Avant-poste de Vera", "discrete": true });
+    let etape = [1_200.0, 900.0];
+    let raid = json!({ "flotte": 0, "base": "Avant-poste de Vera", "etapes": [etape] });
     let salve = json!({ "base": "Avant-poste de Vera", "sur": "bouclier" });
     for (chemin, corps) in [
-        ("/api/raid/routes", &raid),
+        ("/api/raid/risque", &raid),
         ("/api/frapper", &salve),
         ("/api/raid", &raid),
     ] {
@@ -10969,14 +10986,6 @@ async fn un_raider_frappe_un_bouclier_puis_part_en_silence(base: PgPool) {
     let plein = vus[0].as_f64().unwrap();
     assert!(plein > 0.0, "{:?}", r.corps);
     assert_eq!(r.corps["colonies"][0]["defense"]["contremesures"], true);
-
-    let r = agir("/api/raid/routes", raid.clone()).await;
-    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
-    let lire = |route: &str, quoi: &str| r.corps[route][quoi].as_f64().unwrap();
-    if lire("directe", "superviseurs") > 0.0 {
-        assert!(lire("discrete", "chance_pct") < lire("directe", "chance_pct"));
-    }
-    assert!(r.corps["discrete_s"].as_i64() > r.corps["directe_s"].as_i64());
 
     let r = agir("/api/frapper", salve.clone()).await;
     assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
@@ -11007,8 +11016,8 @@ async fn un_raider_frappe_un_bouclier_puis_part_en_silence(base: PgPool) {
     let r = agir("/api/raid", raid).await;
     assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
     assert_eq!(
-        r.corps["etat"]["flottes"][0]["saut"]["raid"]["discret"],
-        true
+        r.corps["etat"]["flottes"][0]["saut"]["raid"]["detour"],
+        json!([etape])
     );
 }
 
@@ -11595,7 +11604,7 @@ async fn un_eclaireur_observe_une_colonie_sans_combattre(base: PgPool) {
         async move { banc.appel(Method::GET, "/api/base", None, Some(&qui)).await }
     };
     let partir = |eclaireur: bool| {
-        let corps = json!({ "flotte": 0, "base": "Avant-poste de Vera", "discrete": eclaireur, "eclaireur": eclaireur });
+        let corps = json!({ "flotte": 0, "base": "Avant-poste de Vera", "eclaireur": eclaireur });
         let (banc, ilsa) = (&banc, &ilsa);
         async move {
             banc.appel(Method::POST, "/api/raid", Some(corps), Some(ilsa))

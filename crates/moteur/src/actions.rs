@@ -1920,9 +1920,20 @@ fn approche_reperee(
     let mut r = d.flottes.combat.sabotage.au_niveau(0);
     r.reperage_pct *= facteur;
     let r = &r;
-    crate::superviseurs::reperage(ici, r, debut, arrivee, pas_s, true, graine, &[], |t| {
-        trajets::point_a(&chemin, longueur * (t - debut) as f64 / approche as f64)
-    })
+    let couverts = crate::dangers::couverts(ici, debut, arrivee);
+    let ou = |t: i64| trajets::point_a(&chemin, longueur * (t - debut) as f64 / approche as f64);
+    crate::superviseurs::reperage(
+        ici,
+        r,
+        debut,
+        arrivee,
+        pas_s,
+        true,
+        graine,
+        &[],
+        &couverts,
+        ou,
+    )
     .is_some()
 }
 

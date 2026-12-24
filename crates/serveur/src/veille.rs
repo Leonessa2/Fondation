@@ -128,13 +128,7 @@ pub async fn veille(
     let vue = tokio::task::spawn_blocking(move || {
         let dans = |p: Point| chez_moi || a_portee(&centres, p);
         let grille = |vole: bool| {
-            let regards = Regards {
-                ici,
-                radar: &radar,
-                etats: &etats,
-                vole,
-                instant,
-            };
+            let regards = Regards::nouveau(ici, &radar, &etats, vole, instant);
             plages(&cases(&regards, &dans))
         };
         let chances = ici

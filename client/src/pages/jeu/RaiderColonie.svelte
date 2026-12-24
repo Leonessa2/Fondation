@@ -1,6 +1,6 @@
 <script lang="ts">
   // D1802 à D1804 : raider une colonie d'une autre planète, dans sa fiche. Tout colon y envoie une flotte tout droit ; un
-  // Raider choisit aussi la route discrète, qui contourne les Superviseurs, et tire une salve de son Lance-missiles sur le
+  // Raider peut tracer sa route sur la carte (D1840), et tire une salve de son Lance-missiles sur le
   // bouclier ou sur les flottes en renfort que sa flotte voit de là-bas ; D1816 : de la génération qu'il choisit. D1830 : il
   // peut d'abord y envoyer un éclaireur : ce qu'il a vu reste une journée sur la fiche.
   import { api } from '../../lib/api';
@@ -23,16 +23,16 @@
     flottes,
     detecteurs,
     depuis,
-    dureeDroite,
+    duree: dureeRoute,
     oncadrer,
-  }: { vue: VueBase; colonie: Colonie; flottes: number[]; detecteurs: number[]; depuis: (numero: number) => Point | null; dureeDroite: (numero: number) => string; oncadrer: (points: Point[], aCote: boolean) => void } = $props();
+  }: { vue: VueBase; colonie: Colonie; flottes: number[]; detecteurs: number[]; depuis: (numero: number) => Point | null; duree: (numero: number, etapes: Point[]) => number | null; oncadrer: (points: Point[], aCote: boolean) => void } = $props();
 
   const t = textes.jeu.raid;
-  const partir = (flotte: number, par: { discrete: boolean; par?: Point }) =>
-    void demander(() => api.raid({ flotte, base: colonie.nom, ...par }), remplir(t.parti, { nom: nomFlotte(vue, flotte), cible: colonie.nom }));
-  /** D1830 : l'éclaireur prend toujours la route discrète. */
-  const observer = (flotte: number) =>
-    void demander(() => api.raid({ flotte, base: colonie.nom, discrete: true, eclaireur: true }), remplir(t.eclaireur.parti, { nom: nomFlotte(vue, flotte), cible: colonie.nom }));
+  const lieux = (etapes: Point[]) => etapes.map((p): [number, number] => [p[0], p[1]]);
+  const partir = (flotte: number, etapes: Point[]) =>
+    void demander(() => api.raid({ flotte, base: colonie.nom, etapes: lieux(etapes) }), remplir(t.parti, { nom: nomFlotte(vue, flotte), cible: colonie.nom }));
+  const observer = (flotte: number, etapes: Point[]) =>
+    void demander(() => api.raid({ flotte, base: colonie.nom, etapes: lieux(etapes), eclaireur: true }), remplir(t.eclaireur.parti, { nom: nomFlotte(vue, flotte), cible: colonie.nom }));
   const vu = $derived(vue.etat.reconnaissances?.find((r) => r.nom === colonie.nom && vue.maintenant - r.instant < jeu.catalogue!.metiers.raider.eclaireur.garde_s) ?? null);
   const exotique = $derived(jeu.catalogue!.metropole.planete.find((p) => p.id === vu?.planete)?.exotique ?? '');
   /** Un stock vu de loin : le chiffre rond du moteur, sans fausse décimale. */
@@ -90,9 +90,9 @@
     </dl>
   </section>
 {/if}
-<RoutesRaider {vue} cible={{ base: colonie.nom }} arrivee={colonie.point as Point} {flottes} {detecteurs} libelle={t.raider} {depuis} {dureeDroite} {oncadrer} onpartir={partir}>
-  {#snippet plus(f, detail)}
-    <button class="btn large" disabled={jeu.occupe} onclick={() => observer(f)}>{vu ? t.eclaireur.encore : t.eclaireur.bouton}<small>{detail}</small></button>
+<RoutesRaider {vue} cible={{ base: colonie.nom }} arrivee={colonie.point as Point} {flottes} {detecteurs} libelle={t.raider} {depuis} duree={dureeRoute} {oncadrer} onpartir={partir}>
+  {#snippet plus(f, etapes)}
+    <button class="btn" disabled={jeu.occupe} onclick={() => observer(f, etapes)}>{vu ? t.eclaireur.encore : t.eclaireur.bouton}</button>
   {/snippet}
 </RoutesRaider>
 

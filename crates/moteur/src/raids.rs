@@ -46,14 +46,10 @@ pub struct RaidEnRoute {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
     pub pille: BTreeMap<String, f64>,
-    /// D1803 : les points de passage de sa route discrète, de l'escale à la colonie ; aucun : tout droit.
+    /// D1840 : les points de passage de la route qu'il a tracée, de l'escale à la colonie ; aucun : tout droit.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<[f64; 2]>>", optional)]
     pub detour: Vec<Point>,
-    /// D1803 : elle roule en silence (la route discrète du Raider) : les Superviseurs la repèrent moins.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[ts(as = "Option<bool>", optional)]
-    pub discret: bool,
     /// D1830 : un éclaireur : arrivé, il observe la colonie sans combattre, puis rentre.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(as = "Option<bool>", optional)]
@@ -155,7 +151,6 @@ impl RaidEnRoute {
             charge: false,
             pille: BTreeMap::new(),
             detour: Vec::new(),
-            discret: false,
             eclaireur: false,
         }
     }
@@ -312,13 +307,12 @@ pub fn partir(
         numero,
         (base, nom),
         point,
-        (None, false),
+        (Vec::new(), false),
         maintenant,
     )
 }
 
-/// D1803 : le même départ, tout droit (aucune route `discrete`) ou en silence par ces points de passage (la route discrète
-/// du Raider, moins vite). D1830 : `eclaireur` : elle va seulement observer la colonie.
+/// D1840 : le même départ, par la route qu'a tracée un Raider (ses points de passage ; aucun : tout droit). D1830 : `eclaireur` : elle va seulement observer la colonie.
 #[allow(clippy::too_many_arguments)]
 pub fn partir_par(
     d: &Donnees,
@@ -327,7 +321,7 @@ pub fn partir_par(
     numero: usize,
     (base, nom): (&str, &str),
     point: Point,
-    (discrete, eclaireur): (Option<Vec<Point>>, bool),
+    (etapes, eclaireur): (Vec<Point>, bool),
     maintenant: i64,
 ) -> Result<i64, Refus> {
     if etat.tutoriel < TUTO_LIBRE {
@@ -350,14 +344,10 @@ pub fn partir_par(
         return Err(Refus::SansArme);
     }
     let depuis = ici.carte.villes.get(&ville).copied().unwrap_or(point);
-    let discret = discrete.is_some();
-    let mut vitesse = flotte.vitesse_u_s(d, tutoriel).max(1e-6);
-    if discret {
-        vitesse *= crate::metiers::allure_discrete(d);
-    }
+    let vitesse = flotte.vitesse_u_s(d, tutoriel).max(1e-6);
     let route = RaidEnRoute {
         point,
-        detour: discrete.unwrap_or_default(),
+        detour: etapes,
         ..RaidEnRoute::vide()
     };
     let arrivee = maintenant + (trajets::longueur(&route.chemin(depuis)) / vitesse).ceil() as i64;
@@ -373,15 +363,14 @@ pub fn partir_par(
         charge: false,
         pille: Default::default(),
         detour,
-        discret,
         eclaireur,
     });
     Ok(arrivee)
 }
 
-/// D1837 : une flotte qui vient de partir attaquer une structure de l'État prend plutôt la route discrète (un Raider) : ces points
-/// de passage, en silence. Rend sa nouvelle heure d'arrivée.
-pub fn en_silence(
+/// D1840 : une flotte qui vient de partir attaquer une structure de l'État prend la route qu'a tracée un Raider. Rend sa nouvelle
+/// heure d'arrivée.
+pub fn passer_par(
     d: &Donnees,
     ici: &Donnees,
     etat: &mut EtatBase,
@@ -390,12 +379,11 @@ pub fn en_silence(
 ) -> Result<i64, Refus> {
     let tutoriel = etat.tutoriel;
     let flotte = etat.flottes.get_mut(numero).ok_or(Refus::EmplacementVide)?;
-    let vitesse = flotte.vitesse_u_s(d, tutoriel).max(1e-6) * crate::metiers::allure_discrete(d);
+    let vitesse = flotte.vitesse_u_s(d, tutoriel).max(1e-6);
     let saut = flotte.saut.as_mut().ok_or(Refus::PasSurPlace)?;
     let depuis = ici.carte.villes.get(&saut.ville).copied();
     let raid = saut.raid.as_mut().ok_or(Refus::PasSurPlace)?;
     raid.detour = detour;
-    raid.discret = true;
     let depuis = depuis.unwrap_or(raid.point);
     raid.arrivee = raid.depart + (trajets::longueur(&raid.chemin(depuis)) / vitesse).ceil() as i64;
     Ok(raid.arrivee)
@@ -1065,7 +1053,6 @@ mod tests {
             charge: false,
             pille: Default::default(),
             detour: Vec::new(),
-            discret: false,
             eclaireur: false,
         });
         charge.flottes.push(f);
@@ -1335,7 +1322,6 @@ mod tests {
             charge: false,
             pille: Default::default(),
             detour: Vec::new(),
-            discret: false,
             eclaireur: false,
         };
         let depuis = |dy: f64| [ici[0] - 1000.0, ici[1] + dy];
@@ -1383,7 +1369,6 @@ mod tests {
             charge: false,
             pille: Default::default(),
             detour: Vec::new(),
-            discret: false,
             eclaireur: false,
         };
         assert!(
@@ -1456,7 +1441,6 @@ mod tests {
             charge: false,
             pille: Default::default(),
             detour: Vec::new(),
-            discret: false,
             eclaireur: false,
         };
         let buggy = |position| {
