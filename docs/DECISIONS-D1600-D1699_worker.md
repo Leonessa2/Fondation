@@ -373,3 +373,17 @@ Joueur « Commandes », 42 jours simulés, moyenne de 5 parties, avec puis sans 
 - **Lisibilité** : les coins s'assombrissent doucement sous les chiffres, sans cadre.
 - **Mesuré** (banc, 1366 × 768, un seul PC partagé, quatre passes avant et quatre après, dont deux avant les dernières retouches ; millisecondes par image, bruit d'environ 0,5) : qualité haute, cale 4,9 → 5,8, étage 5,3 → 5,5, forage 4,0 → 4,1, combat 3,5 → 3,6 ; moyenne, cale 3,1 → 3,6, forage 3,1 → 3,5 ; basse, cale 2,6 → 2,7, forage 2,7 → 2,4 (dans le bruit). Aucun modèle ni aucune image en plus à télécharger. Le projecteur n'a pas d'ombre portée en qualité basse.
 - **Vérifié dans le vrai jeu** en 1366 × 768, 1024 × 768 et 390 × 844, sans erreur.
+
+**D1654 · 24/12/2026 · La descente : le poids, les coups, la matière (Preda).** « fonctionne en total autonomie ensuite, améliore pour que ce soit digne d'un triple A ». Codé dans `code-excavation`. L'aspect de la roche n'est pas touché, aucun prix ni aucun temps ne change.
+- **Mécha** : il pèse. Le bassin tourne avant le torse, la tête part la première, la foulée s'allonge avec la vitesse sans que le pied glisse, il plie à l'atterrissage et recule sous un coup. Il s'arc-boute quand il mord une bête. Une ombre de contact sous chaque pied et sous chaque bête.
+- **Contact avec les bêtes (petite règle)** : avant, le mécha passait à travers. Les petites reculent et le ralentissent, le Broyeur l'arrête. Pousser vers une bête la mord même quand elle attend ou frappe ; avant, seulement quand elle marchait. Force de la foreuse inchangée.
+- **Bêtes** : mordues, elles se cabrent et tremblent, et seule la partie mordue chauffe. Tuées, les petites sont projetées et se retournent ; le Broyeur se cabre, s'écroule et bascule sur le flanc, avec un court ralenti.
+- **Bêtes dans la lave** : elles y mouraient déjà, sans que rien ne se voie. Elles prennent feu, noircissent, fument, puis le corps s'y enfonce.
+- **Roche qui cède** : gros éclats, nuage qui déborde vers le mécha, étincelles, petite secousse de la caméra dans le sens du coup. Les gravats roulent sous les pas. Le plafond s'effrite au-dessus de la foreuse. Les tuyères soufflent la poussière du sol, puis le sol est propre.
+- **Sons** (seulement les enregistrements déjà dans le jeu) : pas plus lourds à la course, atterrissage, mine qui vit au loin, bête endormie entendue du côté où elle est, écho selon la taille de la salle, oreilles qui bourdonnent après un gros coup. Au sol, on n'entend plus les tuyères.
+- **Jauge d'état** : ce qu'un coup vient d'ôter reste blanc une demi-seconde, puis s'efface.
+- **Étage** : les feux tournants sont posés au bout des tapis ; les halos orange et le rond bleu sous le plateau ont disparu.
+- **Moins d'animations** : ce réglage du système coupe le recul de la caméra et le ralenti.
+- **Mesuré** (banc, 1366 × 768, PC partagé, meilleure de cinq passes avant et après, millisecondes par image) : haute, étage 6,4 → 6,0, cale 6,4 → 6,1, forage 5,3 → 4,9, combat 5,5 → 4,5 ; moyenne, forage 4,1 → 4,0, combat 3,9 → 3,9 ; basse, étage 3,1 → 3,9, cale 3,3 → 3,9, forage 3,0 → 3,1, combat 2,9 → 3,1. Écarts dans le bruit : pas de surcoût net. Rien de plus à télécharger.
+- **Équilibrage** (joueur automatique, étage de −100 m, trois mines) : 21,3 → 21,0 minutes de forage, 16,3 → 15,7 coups reçus, aucune panne dans les deux cas.
+- **Vérifié dans le vrai jeu** en 1366 × 768, 1024 × 768 et 390 × 844 : descente, forage, retour par [Échap], sans erreur.
