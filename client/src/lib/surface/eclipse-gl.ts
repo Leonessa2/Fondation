@@ -1,19 +1,20 @@
-// D1755 (essai) : la nuit de la vue Surface, partagée par le décor et les dangers, et les lumières des villes.
+// D1755 : l'ombre d'une éclipse sur la vue Surface, partagée par le décor et les dangers, et les lumières des villes.
 
-/** À mettre dans un programme : où est le soleil, et la couleur des choses la nuit. */
-export const NUIT_GLSL = `
-/** x : la longitude où il est midi (0 à 1) ; y : la force de la nuit (0 : il fait jour partout). */
-uniform vec2 uSoleil;
-/** La hauteur du soleil : 1 à midi, 0 à l'horizon. L'ombre est un peu courbée, et le jour un peu plus long que la nuit. */
-float soleil(vec2 mu) { return cos(6.2831853 * (mu.x - uSoleil.x)) + 0.17 * sin(6.2831853 * mu.y + 0.9) + 0.22; }
-float nuitA(float h) { return (1.0 - smoothstep(-0.34, 0.16, h)) * uSoleil.y; }
-float crepuscule(float h) { float x = (h - 0.12) / 0.26; return exp(-x * x) * uSoleil.y; }
-/** Sous la lune : bleuté, presque sans couleur, mais le relief se lit toujours. */
-vec3 sousLaLune(vec3 c) {
+/** À mettre dans un programme : où est l'ombre, et la couleur des choses dedans. */
+export const OMBRE_GLSL = `
+/** x : la longitude du milieu de l'ombre (0 à 1) ; y : la part de la planète qu'elle couvre ; z : son arrivée en fondu. */
+uniform vec3 uOmbre;
+/** La hauteur au-dessus de l'ombre : positive en plein jour, négative dedans. Son bord est courbe, comme celui d'un astre. */
+float hauteur(vec2 mu) { return 1.15 - 2.30 * uOmbre.y - 0.66 * cos(6.2831853 * (mu.x - uOmbre.x)) - 0.13 * cos(6.2831853 * (mu.y - 0.5)); }
+float nuitA(float h) { return (1.0 - smoothstep(-0.34, 0.30, h)) * uOmbre.z; }
+/** La pénombre : un liseré d'or pâle, la couronne de l'astre caché. */
+float couronne(float h) { float x = (h - 0.24) / 0.15; return exp(-x * x) * uOmbre.z; }
+/** Dans l'ombre : une lumière d'acier, presque sans couleur, mais le relief se lit toujours. */
+vec3 dansLOmbre(vec3 c) {
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   // La neige et les glaciers restent pâles : au-dessus d'une certaine clarté, le bleu cède.
-  vec3 teinte = mix(vec3(0.27, 0.37, 0.60), vec3(0.34, 0.41, 0.52), smoothstep(0.35, 0.85, l));
-  return mix(vec3(l), c, 0.40) * teinte * (1.0 - 0.22 * smoothstep(0.55, 1.0, l));
+  vec3 teinte = mix(vec3(0.33, 0.41, 0.64), vec3(0.38, 0.43, 0.55), smoothstep(0.35, 0.85, l));
+  return mix(vec3(l), c, 0.38) * teinte * (1.0 - 0.22 * smoothstep(0.55, 1.0, l));
 }
 `;
 
@@ -26,7 +27,7 @@ uniform vec4 uLieux[LIEUX];
 uniform vec2 uToile;
 uniform vec3 uVue;
 uniform float uFin;
-${NUIT_GLSL}
+${OMBRE_GLSL}
 out vec2 vP;
 out vec2 vMu;
 flat out vec3 vLieu;
@@ -40,7 +41,7 @@ void main() {
   vec2 monde = uVue.xy + l.xy / uVue.z;
   vP = e;
   vMu = (monde + e) / vec2(4800.0, 3000.0);
-  vLieu = vec3(R, l.w, nuitA(soleil(monde / vec2(4800.0, 3000.0)) - 0.10));
+  vLieu = vec3(R, l.w, nuitA(hauteur(monde / vec2(4800.0, 3000.0)) - 0.10));
 }`;
 
 export const LUMIERES = (hasard: string) => `#version 300 es

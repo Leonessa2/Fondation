@@ -3,7 +3,7 @@
 // où il y a de l'eau, de la forêt ou du mucus (carte des matières), et y passe la lumière : houle, éclats, écume, rafales,
 // ombres des nuages. À vent nul, l'image est celle des tuiles, au point près.
 
-import { NUIT_GLSL } from './nuit-gl';
+import { OMBRE_GLSL } from './eclipse-gl';
 
 export const DECOR = `#version 300 es
 precision highp float;
@@ -26,12 +26,21 @@ uniform vec3 uNuage;
 uniform float uPart;
 uniform float uVoile;
 uniform sampler2D uMarais;
-uniform float uBourbe;
+uniform bool uBourbe;
+uniform vec3 uVase;
+uniform vec3 uHerbe;
+uniform vec3 uFlaque;
+/** Des touffes : deux couches tournées par des matrices entières (sans couture au bord du monde), pour qu'aucune rangée ne se voie. */
+float herbier(vec2 m) {
+  vec2 w = m / vec2(4800.0, 3000.0);
+  return textureLod(uBruit, vec2(128.0 * w.x - 60.0 * w.y, 96.0 * w.x + 80.0 * w.y), max(0.0, log2(512.0 / (uEchelle * 30.0)))).g * 0.52
+    + textureLod(uBruit, vec2(144.0 * w.x + 120.0 * w.y, -192.0 * w.x + 90.0 * w.y) + 0.37, max(0.0, log2(512.0 / (uEchelle * 20.0)))).g * 0.48;
+}
 
 const vec2 MONDE = vec2(4800.0, 3000.0);
 const vec2 VENT = vec2(0.90, 0.43);
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
-${NUIT_GLSL}
+${OMBRE_GLSL}
 
 vec3 sol(vec2 d) {
   vec2 uv = vUv + d * uEchelle * uPixel;
@@ -174,46 +183,46 @@ void main() {
   }
   if (mucus > 0.01) c *= 1.0 + mucus * battement * 0.09;
 
-  // D1756, les marais (essai) : on n'y passe pas, et cela se voit. Une vase sombre, des flaques qui prennent le ciel, des roseaux
-  // couchés par le vent, une brume basse. Sur la planète des sables, c'est du sable mouvant : il tourne et s'enfonce.
-  if (uBourbe > 0.0) {
+  // D1756, les marais : on n'y passe pas, et cela se voit. Une prairie noyée : des chenaux qui serpentent, du sable
+  // mouillé, des touffes d'herbe en relief, aux couleurs de la planète. Sur celle des sables, du sable mouvant.
+  if (uBourbe) {
     float brut = textureLod(uMarais, mu, 0.0).r;
-    if (brut > 0.05) {
-      // Deux bruits doux : l'un dessine le contour, l'autre les mares.
-      float bord = textureLod(uBruit, m / 200.0, detail(200.0) + 1.5).r, creux = textureLod(uBruit, m / vec2(96.0, 100.0) + 0.3, detail(96.0) + 0.6).r;
-      float grain = bruit(m / vec2(48.0, 50.0) + 0.3, 48.0).a;
-      float mar = smoothstep(0.17, 0.44, brut + (bord - 0.5) * 0.55) * (1.0 - smoothstep(0.15, 0.6, ma.r)) * uBourbe;
-      if (mar > 0.01) {
+    if (brut > 0.02) {
+      float bord = textureLod(uBruit, m / 200.0, detail(200.0) + 1.5).r;
+      float mar = smoothstep(0.10, 0.46, brut + (bord - 0.5) * 0.45) * (1.0 - smoothstep(0.15, 0.6, ma.r));
+      if (mar > 0.005) {
         float l0 = dot(c, LUMA);
         if (uMer == 1) {
-          // Du sable mouvant : des entonnoirs lents, à la teinte des mers de sable, qui tournent et s'enfoncent.
           float s = textureLod(uBruit, m / vec2(120.0, 125.0) + (bord - 0.5) * 0.3, detail(120.0) + 1.6).r;
           float onde = sin(s * 44.0 + t * 0.55);
           float fond = smoothstep(0.56, 0.72, s);
-          c = mix(c, vec3(0.70, 0.45, 0.39) * (0.40 + l0 * 0.80) * (1.0 + onde * 0.085 * pres) * (1.0 - fond * 0.28), mar * 0.86);
+          c = mix(c, vec3(0.70, 0.45, 0.39) * (0.40 + l0 * 0.80) * (1.0 + onde * 0.085 * pres) * (1.0 - fond * 0.28), smoothstep(0.1, 0.7, mar) * 0.86);
         } else {
-          // La vase, plus sombre et luisante que le sol sec, bosselée.
-          vec3 vase = mix(vec3(l0), c, 0.65) * vec3(0.60, 0.57, 0.42) * (0.86 + (grain - 0.5) * 0.55);
-          float flaque = smoothstep(0.485, 0.505, creux + (grain - 0.5) * 0.05);
-          float fond = smoothstep(0.49, 0.62, creux);
+          const vec2 L = vec2(-0.6, -0.8);
+          // Les chenaux suivent les lignes de niveau d'un bruit doux : ils serpentent et se rejoignent.
+          vec2 mt = m + (vec2(textureLod(uBruit, m / 100.0 + 0.2, detail(100.0) + 1.8).r, textureLod(uBruit, m / 100.0 + 0.7, detail(100.0) + 1.8).r) - 0.5) * 18.0;
+          float nA = textureLod(uBruit, mt / vec2(240.0, 250.0) + 0.11, detail(240.0) + 2.2).r;
+          float nB = textureLod(uBruit, mt / vec2(120.0, 125.0) + 0.47, detail(120.0) + 1.8).r;
+          float canal = min(abs(nA - 0.5) / 0.085, abs(nB - 0.5) / 0.045) + (1.0 - mar) * 1.1;
+          // Le sable mouillé d'abord, plus sombre et plus froid.
+          c = mix(c, mix(c, uVase, 0.45) * 0.80, mar * 0.85);
+          // L'eau des chenaux : claire au bord, plus profonde au milieu ; elle frémit à peine.
+          float mouille = (1.0 - smoothstep(0.80, 1.10, canal)) * smoothstep(0.42, 0.62, mar), profond = 1.0 - smoothstep(0.0, 0.85, canal);
           vec2 rid = (mix(textureLod(uVagues, a1 * 2.0 + t * vec2(0.010, 0.006), uNiveau.x + 1.6).xy, textureLod(uVagues, a2 * 2.0 + t * vec2(0.010, 0.006), uNiveau.y + 1.6).xy, uOctave) - 0.5) * 2.0;
-          float miroir = clamp(0.44 + 0.20 * dot(rid, vec2(-0.6, -0.8)) + (bord - 0.5) * 1.3, 0.0, 1.0);
-          vec3 stagne = mix(vec3(0.24, 0.27, 0.17), vec3(0.10, 0.17, 0.15), fond) + vec3(0.34, 0.42, 0.42) * miroir * miroir;
-          // Une lisière de mousse vive borde l'eau.
-          vase = mix(vase, vec3(0.36, 0.42, 0.15) * (0.55 + l0), smoothstep(0.440, 0.485, creux) * (1.0 - flaque) * 0.62);
-          c = mix(c, mix(vase, stagne, flaque * 0.94), mar);
-          // Les roseaux, de près : des touffes blondes au bord des mares, couchées par les rafales, avec leur ombre.
-          float ici = mar * smoothstep(0.41, 0.46, creux) * (1.0 - smoothstep(0.50, 0.535, creux)) * smoothstep(1.0, 2.4, uEchelle);
-          if (ici > 0.0) {
-            vec2 pen = VENT * (0.4 + 2.2 * rafale) * sin(t * 1.3 + bord * 30.0) * 0.4;
-            float touffe = smoothstep(0.60, 0.70, bruit((m + pen) / vec2(24.0, 25.0), 24.0).a);
-            float ombre = smoothstep(0.60, 0.70, bruit((m + vec2(-0.7, -0.9)) / vec2(24.0, 25.0), 24.0).a);
-            c *= 1.0 - ombre * ici * 0.38;
-            c = mix(c, vec3(0.66, 0.60, 0.32) * (0.72 + 0.5 * rafale), touffe * ici * 0.85);
-          }
-          // La brume rase dérive lentement.
-          float brume = smoothstep(0.46, 0.76, bruit(m / 300.0 - VENT * t * 0.010, 300.0).g * 0.7 + bruit(m / 150.0 - VENT * t * 0.016 + 0.4, 150.0).r * 0.3);
-          c = mix(c, vec3(0.66, 0.72, 0.70), brume * mar * 0.26);
+          vec3 onde = mix(mix(c, min(uFlaque * 1.60, vec3(0.80)), 0.60), uFlaque * 1.10, profond) * (1.0 + 0.11 * dot(rid, L)) + vec3(0.05, 0.07, 0.07) * smoothstep(0.45, 0.65, bord);
+          c = mix(c, onde, mouille);
+          // Les touffes : boursouflées, éclairées du nord-ouest, serrées loin de l'eau, clairsemées sur ses bords.
+          vec2 pen = VENT * rafale * sin(t * 1.4 + nB * 40.0) * 0.30;
+          vec2 q = m + pen;
+          float dense = clamp((canal - 0.9) * 0.55, 0.0, 0.36) - (1.0 - mar) * 0.55;
+          float p0 = herbier(q), p1 = herbier(q + L * 0.9), p2 = herbier(q + L * 1.5);
+          float touffe = smoothstep(0.50, 0.57, p0 * 0.62 + dense + 0.10);
+          float voisine = smoothstep(0.50, 0.57, p2 * 0.62 + dense + 0.10);
+          c *= 1.0 - voisine * (1.0 - touffe) * 0.34;
+          float relief = clamp(0.52 + (p0 - p1) * 4.2, 0.0, 1.0);
+          float varie = textureLod(uBruit, m / 60.0 + 0.6, detail(60.0) + 0.5).r;
+          vec3 herbe = mix(uVase * 0.62, mix(uHerbe, uHerbe * vec3(1.12, 1.08, 0.86), smoothstep(0.40, 0.62, varie)), relief) * (0.88 + 0.34 * relief) * (1.0 + rafale * 0.10);
+          c = mix(c, herbe, touffe);
         }
       }
     }
@@ -238,13 +247,16 @@ void main() {
       }
     }
   }
-  if (uSoleil.y > 0.0) {
-    // Les sommets clairs gardent le soleil un peu plus longtemps que les vallées.
-    float h = soleil(mu) + smoothstep(0.50, 0.92, dot(c, LUMA)) * (1.0 - eau) * 0.13;
-    float nuit = nuitA(h), soir = crepuscule(h);
+  if (uOmbre.y * uOmbre.z > 0.0) {
+    // Les sommets clairs gardent la lumière un peu plus longtemps que les vallées.
+    float h = hauteur(mu) + smoothstep(0.50, 0.92, dot(c, LUMA)) * (1.0 - eau) * 0.10;
+    float nuit = nuitA(h), or = couronne(h) * (1.0 - nuit * 0.6);
+    // L'astre est déjà entamé : hors de l'ombre, le jour pâlit et tire vers l'argent.
+    float pale = smoothstep(0.0, 0.7, uOmbre.y) * uOmbre.z;
     vec3 plein = c;
-    c = mix(c * mix(vec3(1.0), vec3(1.22, 0.90, 0.66), soir * 0.62), sousLaLune(c) + vec3(0.004, 0.008, 0.020), nuit);
-    c *= 1.0 - soir * (1.0 - nuit) * 0.10;
+    vec3 jour = mix(c, mix(vec3(dot(c, LUMA)), c, 0.78) * vec3(0.86, 0.87, 0.90), pale);
+    c = mix(jour, dansLOmbre(c) + vec3(0.006, 0.008, 0.020), nuit);
+    c += plein * vec3(0.36, 0.27, 0.12) * or;
     if (nuit > 0.0) {
       // Le mucus luit dans le noir, ses filaments surtout.
       if (mucus > 0.01) c += max(plein - vec3(min(plein.r, min(plein.g, plein.b))), 0.0) * plein * mucus * nuit * (0.50 + 0.18 * battement);

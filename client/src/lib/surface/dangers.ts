@@ -3,7 +3,7 @@
 // Un danger ne se déplace pas (règle du jeu) : il bout, tourne, brûle ou tremble sur place. `p` va de -1,6 à 1,6 (1 = le rayon).
 
 import { HASARD_GLSL } from './commun';
-import { NUIT_GLSL } from './nuit-gl';
+import { OMBRE_GLSL } from './eclipse-gl';
 
 const TETE = `#version 300 es
 precision highp float;
@@ -23,7 +23,7 @@ uniform float uGraine;
 uniform int uMer;
 uniform float uMarge;
 uniform vec4 uLueur;
-${NUIT_GLSL}
+${OMBRE_GLSL}
 const vec2 VENT = vec2(0.90, 0.43);
 const vec2 JOUR = vec2(-0.60, -0.80);
 float R = 1.0;
@@ -66,12 +66,12 @@ void main() {
   float r = length(p);
   if (r > uMarge) discard;
   vec4 c = effet(p, r, uTemps + uGraine * 91.0, uGraine);
-  // La nuit : la fumée et les nuages s'assombrissent ; ce qui brûle, luit ou foudroie garde son éclat.
-  float nuit = nuitA(soleil((uVue.xy + ecran / uVue.z) / vec2(4800.0, 3000.0)));
+  // Pendant une éclipse : la fumée et les nuages s'assombrissent ; ce qui brûle, luit ou foudroie garde son éclat.
+  float nuit = nuitA(hauteur((uVue.xy + ecran / uVue.z) / vec2(4800.0, 3000.0)));
   if (nuit > 0.0) {
     float haut = max(c.r, max(c.g, c.b));
     float eclat = clamp(max(max((c.r - c.b * 1.25) * 2.2 - 0.25, (c.g - max(c.r, c.b)) * 3.0), (haut - c.a) * 3.0), 0.0, 1.0) * smoothstep(0.12, 0.45, haut);
-    c.rgb = mix(c.rgb, mix(sousLaLune(c.rgb), c.rgb, eclat), nuit);
+    c.rgb = mix(c.rgb, mix(dansLOmbre(c.rgb), c.rgb, eclat), nuit);
     // Le feu éclaire le terrain qui l'entoure, en tremblant un peu.
     if (uLueur.a > 0.0) {
       float tremble = 0.86 + 0.14 * sin(uTemps * 5.3 + uGraine * 40.0) * sin(uTemps * 3.1 + uGraine * 9.0);
@@ -935,7 +935,7 @@ vec4 effet(vec2 p, float r, float t, float g) {
 /** Jusqu'où le dessin déborde de son rayon : ombres et lueurs partout, et la fumée d'un incendie loin sous le vent. */
 export const MARGES: Record<string, number> = { incendie: 2.7 };
 export const MARGE = 1.6;
-/** La nuit, la lumière que donnent ces dangers sur le sol, et sa portée (plus grand : plus court). */
+/** Dans l'ombre, la lumière que donnent ces dangers sur le sol, et sa portée (plus grand : plus court). */
 export const LUEURS: Record<string, [number, number, number, number]> = {
   incendie: [1.5, 0.62, 0.18, 0.75],
   coulee: [1.5, 0.45, 0.1, 1.3],

@@ -27,7 +27,7 @@
   import { lireMenaces as lireRadars, menaces as radars } from '../../lib/menaces.svelte';
   import { silo, total } from '../../lib/missiles';
   import { mesVols, placeVol, rencontreHorde, rencontrePillard, volsVus, type Vol } from '../../lib/tirs';
-  import { CHEMIN_CAPITALE, CHEMIN_RESUME, cheminBastion, cheminCouvee, cheminInfrastructure, cheminSuperviseur, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
+  import { CHEMIN_CAPITALE, CHEMIN_ESPACE, CHEMIN_RESUME, cheminBastion, cheminCouvee, cheminInfrastructure, cheminSuperviseur, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
   import { bastions as bastionsCarte, COULEURS_FRONT, etatBastion, infecte, ravitaillement, statutBastion } from '../../lib/front';
     import AUTRES from '../../lib/planetes-carte.json';
   import {
@@ -92,7 +92,8 @@
   import { dessinerZone } from '../../lib/masque-carte';
   import { TerrainGL, type Pose, type Source } from '../../lib/terrain-gl';
   import { chargerMatiere, cielDe, merDe } from '../../lib/matiere-carte';
-  import { heureJeu, midiA, type Lumiere } from '../../lib/nuit';
+  import { eclipses, ombre, type Lumiere } from '../../lib/eclipse';
+  import { reglages } from '../../lib/reglages.svelte';
   import { choisir as choisirQualite, choix as choixQualite, descendre, FENETRE_IMAGES, qualite as qualiteDepart, REGLAGES, SEUIL_LENT_MS, type Choix, type Qualite } from '../../lib/qualite-carte';
   import { session } from '../../lib/etat.svelte';
   import { activerChronos, cause as causeImage, chrono, pris as causesPrises, suivre as suivreImagesLentes } from '../../lib/diagnostic-carte';
@@ -663,7 +664,8 @@
   let dangersEssai = $state<Danger[] | null>(null);
   const dangersCarte = $derived(dangersEssai ?? vue.dangers ?? []);
   /** Les vers des sables (D820) : sous terre, seulement des vibrations vues en K42 ; sortis, une grande zone. */
-  const versSurgis = $derived((vue.vers ?? []).filter((v) => v.surgi));
+  let versEssai = $state<Point | null>(null);
+  const versSurgis = $derived(versEssai !== null ? [{ id: 'essai', point: versEssai, surgi: true } as unknown as NonNullable<typeof vue.vers>[number]] : (vue.vers ?? []).filter((v) => v.surgi));
   const versSousTerre = $derived((vue.vers ?? []).filter((v) => !v.surgi));
   /** Le ver sorti soulève une zone bien plus grande que le danger « Vers » dessiné (D820). */
   const grandeurSurgi = $derived.by(() => {
@@ -1738,7 +1740,8 @@
   $effect(() => {
     if (!glActif) return;
     const moins = matchMedia('(prefers-reduced-motion: reduce)');
-    const suivre = () => moteur?.animer(!moins.matches);
+    const oui = reglages.animations;
+    const suivre = () => moteur?.animer(oui && !moins.matches);
     suivre();
     moins.addEventListener('change', suivre);
     return () => moins.removeEventListener('change', suivre);
@@ -1752,21 +1755,33 @@
       ...versSurgis.map((v) => ({ id: `ver-${v.id}`, sorte: 'ver_surgi', point: v.point, rayon: jeu.catalogue!.dangers.ver?.rayon_surgi_u ?? 90 })),
     ]);
   });
-  // D1755 (essai, éteint : attend l'avis de Preda) : le jour et la nuit. Développement seulement : __carte.nuit('jeu') suit
-  // l'heure du jeu, __carte.nuit(22) la fixe, __carte.nuit(null) rend le plein jour.
-  let nuitEssai = $state<'jeu' | number | null>(null);
+  // D1755 (Preda, 24/12) : la nuit ne tombe que lorsqu'une autre planète passe devant l'astre : l'éclipse, signal d'un saut
+  // court (D1563). Développement : __carte.eclipse(0) la fixe (−1 à l'ouverture, 0 au plus sombre, 1 à la fermeture), null rend l'heure du jeu.
+  let eclipseEssai = $state<number | null>(null);
+  const eclipsesIci = $derived(
+    eclipseEssai !== null ? [{ avec: 'aliare', avance: eclipseEssai, ferme: 4320, mini: 1764 }] : guide ? [] : eclipses(planete, vue.maintenant, jeu.catalogue!.flottes.saut),
+  );
+  const eclipse = $derived(eclipsesIci.length > 0);
   const LUEURS: Partial<Record<Lieu['couche'], [number, Lumiere['sorte']]>> = { capitale: [62, 0], metropole: [40, 0], superviseur: [13, 2], front: [13, 2], colon: [9, 1], base: [11, 1] };
   $effect(() => {
     if (!glActif) return;
-    const choix = nuitEssai;
-    if (choix === null) return moteur?.eclairer(null);
-    const p = planete;
-    const x = (autre?.capitale ?? carte.capitale)[0];
+    if (!eclipse) return moteur?.eclairer(null);
+    const [p, saut, essai] = [planete, jeu.catalogue!.flottes.saut, eclipseEssai];
     const lumieres = lieux.flatMap((l): Lumiere[] => {
       const lueur = 'infra' in l && l.infra ? ([10, 2] as const) : LUEURS[l.couche];
       return lueur === undefined ? [] : [{ point: l.point, rayon: lueur[0], sorte: lueur[1] }];
     });
-    moteur?.eclairer({ midi: () => midiA(p, choix === 'jeu' ? heureJeu(Date.now() / 1000) : choix, x), lumieres });
+    // L'ombre traverse la planète d'est en ouest. Deux alignements à la fois : la plus sombre l'emporte, sans à-coup de l'une à l'autre.
+    const lire = (): readonly [number, number] => {
+      const parts = (essai === null ? eclipses(p, heure(), saut).map((e) => e.avance) : [essai]).map((a) => [0.5 - a * 0.45, ombre(a)] as const);
+      const poids = parts.reduce((n, [, o]) => n + o ** 4, 0);
+      return poids === 0 ? [0.5, 0] : [parts.reduce((n, [m, o]) => n + m * o ** 4, 0) / poids, Math.max(...parts.map(([, o]) => o))];
+    };
+    const e = { ombre: lire, lumieres };
+    moteur?.eclairer(e);
+    // Animations coupées : l'ombre avance quand même, une image par minute.
+    const minuteur = window.setInterval(() => moteur?.eclairer(e), 60_000);
+    return () => clearInterval(minuteur);
   });
   // W5 : en « auto », si la carte reste lente pendant le mouvement (médiane des images au-dessus de 34 ms sur 90 images),
   // un cran plus bas, retenu pour la suite. Fenêtre sans focus ou cachée : rien n'est compté (le navigateur y bride la page).
@@ -1862,7 +1877,15 @@
     };
   });
   // Essais (développement seulement) : comparer l'image WebGL à celle du canevas 2D.
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__carte = { moteur: () => moteur, instantane: () => moteur?.instantane() ?? null, toile: () => toile, imposer: (c: Choix) => imposerQualite(c), viser: (p: Point, zoom: number) => (arreter(), (z = zoom), (centre = boucler(p))), ou: () => ({ centre, z, echelle, bouge }), nuit: (n: 'jeu' | number | null) => (nuitEssai = n), dangers: (l?: Danger[] | null) => (l === undefined ? $state.snapshot(dangersCarte) : (dangersEssai = l)) };
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__carte = { moteur: () => moteur, instantane: () => moteur?.instantane() ?? null, toile: () => toile, imposer: (c: Choix) => imposerQualite(c), viser: (p: Point, zoom: number) => (arreter(), (z = zoom), (centre = boucler(p))), ou: () => ({ centre, z, echelle, bouge }), eclipse: (a: number | null) => (eclipseEssai = a), dangers: (l?: Danger[] | null) => (l === undefined ? $state.snapshot(dangersCarte) : (dangersEssai = l)) };
+  // Le panneau d'essai (développement seulement, /planete?essai) : Preda y juge les effets, les marais et l'éclipse.
+  let haloHordes = $state(true);
+  let essai = $state<Promise<typeof import('./EssaiSurface.svelte')> | null>(null);
+  if (import.meta.env.DEV) {
+    // Retenu pour l'onglet : le panneau reste là en passant d'une planète à l'autre.
+    if (new URLSearchParams(location.search).has('essai')) sessionStorage.setItem('essai-surface', '1');
+    if (sessionStorage.getItem('essai-surface') === '1') essai = import('./EssaiSurface.svelte');
+  }
   function imposerQualite(c: Choix): void {
     choisirQualite(c);
     choixCarte = c;
@@ -2351,9 +2374,9 @@
     const y = z.y + decalage[1];
     return x < -marge || y < -marge || x > largeur + marge || y > hauteur + marge;
   }
-  /** Si le système demande moins de mouvement, les animations SVG s'arrêtent aussi (D713). */
+  /** Si le système demande moins de mouvement, ou si le joueur a coupé les animations (D1757), celles des SVG s'arrêtent aussi (D713). */
   function immobile(noeud: HTMLElement) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!reglages.animations || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       noeud.querySelectorAll('svg').forEach((svg) => svg.pauseAnimations());
     }
   }
@@ -3188,6 +3211,22 @@
     </button>
   {/each}
 
+  {#if essai !== null}
+    {#await essai then { default: EssaiSurface }}
+      <EssaiSurface
+        {planete}
+        hordes={hordesCarte.map((l) => l.point as [number, number])}
+        etat={`${saisonMatiere}_${{ a: 'A', b: 'B', mi: 'mi' }[mareeMatiere as string] ?? mareeMatiere}`}
+        moteur={() => moteur}
+        viser={(p, zoom) => (arreter(), (z = borneZ(zoom)), (centre = boucler(p)))}
+        poser={(l) => (dangersEssai = l)}
+        vers={(p) => (versEssai = p)}
+        eclipse={(a) => (eclipseEssai = a)}
+        halo={(oui) => (haloHordes = oui)}
+      />
+    {/await}
+  {/if}
+
   <!-- D896 : les hordes de l'Essaim en marche, et ce qui leur reste de chemin. -->
   {#if hordesCarte.length > 0}
     <svg class="fils routes-hordes" aria-hidden="true">
@@ -3215,6 +3254,7 @@
     {/if}
     <button
       class="horde-marche"
+      class:sans-halo={!haloHordes}
       class:moi={l.horde!.vers_moi}
       class:choisi={choisi === l.id}
       aria-label={l.nom}
@@ -3373,6 +3413,10 @@
       {#if !visite && !guide}
         <!-- La saison (D632) et la marée en 3 temps (D299), sans compte à rebours (D821) ; les barrages endommagés (D893). -->
         <span class="saison" class:haute={vue.maree} title={mer.aide}>{mer.nom}</span>
+        <!-- D1755 : l'éclipse dit qu'un saut court est ouvert ; un clic mène à la vue Espace. -->
+        {#if eclipse}
+          <Lien vers={CHEMIN_ESPACE} classe="saison eclipse">{remplir(t.eclipse, { planetes: eclipsesIci.map((e) => `${(textes.jeu.planetes as Record<string, string>)[e.avec] ?? e.avec} ${duree(Math.ceil(e.ferme / 60) * 60)}`.replaceAll(' ', '\u00a0')).join(', ') })}</Lien>
+        {/if}
         {#each vue.ruptures as r (r.barrage)}
           <!-- D1458 : un clic montre le barrage et sa fiche. -->
           <button class="saison haute rompu" title={t.barrage_rompu_aide} onclick={() => (ui.ouvrirLieu = `barrage_${r.barrage}`)}>{remplir(t.barrage_rompu, { n: r.barrage })}</button>
@@ -4777,6 +4821,9 @@
     background: radial-gradient(circle, rgba(255, 77, 94, 0.2), rgba(255, 77, 94, 0.04) 70%, rgba(255, 77, 94, 0.08));
     pointer-events: none;
   }
+  .sans-halo :global(.disque) {
+    filter: drop-shadow(0 2px 3px #000);
+  }
   .zone-horde::before {
     content: '';
     position: absolute;
@@ -4993,6 +5040,36 @@
   }
   .saison.haute {
     color: #6fd0ff;
+  }
+  /* D1755 : l'or de la couronne ; le lien vient de Lien.svelte. */
+  .barre :global(.saison.eclipse) {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
+    border-left: 1px solid rgba(120, 190, 255, 0.2);
+    color: #f0d08a;
+    font: 600 11px var(--titre);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  /* Deux alignements à la fois, sur un petit écran : l'éclipse passe à la ligne au lieu de glisser sous le visiophone. */
+  @media (min-width: 900px) and (max-width: 1100px) {
+    .barre {
+      flex-wrap: wrap;
+      height: auto;
+      min-height: 38px;
+      max-width: 800px;
+    }
+    .barre :global(.saison) {
+      min-height: 30px;
+      align-items: center;
+    }
+  }
+  .barre :global(.saison.eclipse:hover),
+  .barre :global(.saison.eclipse:focus-visible) {
+    color: #fff0c8;
   }
   /* D1432 : « Aller à… ». */
   .aller {
@@ -5563,8 +5640,19 @@
     height: 44px;
   }
   .etroit .barre.mer {
-    height: 28px;
+    height: auto;
+    min-height: 28px;
     flex-wrap: wrap;
+  }
+  .etroit .barre.mer :global(.saison) {
+    align-items: center;
+    min-height: 28px;
+  }
+  .etroit .barre.mer :global(.saison.eclipse) {
+    min-height: 36px;
+    border-left: 0;
+    font-size: 12px;
+    white-space: normal;
   }
   .etroit .barre.mer .saison:first-child {
     border-left: 0;

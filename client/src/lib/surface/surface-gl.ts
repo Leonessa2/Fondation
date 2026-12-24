@@ -3,11 +3,11 @@
 // chaque image animée ne coûte qu'un rectangle plein écran (decor.ts) et un petit carré par danger visible (dangers.ts).
 // Rien ne passe par Svelte ni par le serveur.
 
-import type { Matiere, Mer, Ciel } from '../matiere-carte';
-import type { Eclairage } from '../nuit';
+import { BOURBES, type Bourbe, type Ciel, type Matiere, type Mer } from '../matiere-carte';
+import type { Eclairage } from '../eclipse';
 import { BRUIT, COTE_BRUIT, HASARD_GLSL, SOMMETS_PLEIN, VAGUES } from './commun';
 import { DECOR } from './decor';
-import { LUMIERES, SOMMETS_LUMIERES } from './nuit-gl';
+import { LUMIERES, SOMMETS_LUMIERES } from './eclipse-gl';
 
 /** Où est la planète à l'écran : l'unité au coin haut gauche, et les pixels CSS par unité. */
 export interface Vue {
@@ -70,11 +70,15 @@ export class SurfaceGL {
   private ciel: Ciel = { nuages: [1, 1, 1], part: 1 };
   private parallele: { COMPLETION_STATUS_KHR: number } | null;
   effets: Effets | null = null;
-  /** D1755 : le soleil et ce qui s'allume la nuit ; nul : plein jour partout. */
+  /** D1755 : l'ombre d'une éclipse et ce qui s'allume dedans ; nul : plein jour partout. */
   eclairage: Eclairage | null = null;
+  /** D1757 : les animations sont coupées : aucun fondu, et l'image sera redemandée si un programme se préparait encore. */
+  fixe = false;
+  attend = false;
   private lumieres: Programme | null = null;
-  private arriveeNuit = 0;
+  private arriveeOmbre = 0;
   private marais: WebGLTexture | null = null;
+  bourbe: Bourbe = BOURBES.teide;
 
   constructor(
     private gl: WebGL2RenderingContext,
@@ -198,7 +202,7 @@ export class SurfaceGL {
     }
     // Une autre marée ou une autre saison de la même planète : l'eau se calme, la carte change, l'eau repart (l'image de l'eau
     // se fond en 2,5 s, Planete.svelte). Changer d'un coup faisait sauter l'écume et les reflets.
-    if (!releve && this.matiere !== null && this.cleMatiere.split('/')[0] === m.cle.split('/')[0]) {
+    if (!releve && !this.fixe && this.matiere !== null && this.cleMatiere.split('/')[0] === m.cle.split('/')[0]) {
       if (this.suivante === null) this.releve = performance.now();
       this.suivante = m;
       return;
@@ -299,10 +303,12 @@ export class SurfaceGL {
     gl.uniform1f(this.u(x, 'uOctave'), n - k);
     const niveau = (rep: number) => Math.max(0, Math.log2((512 * rep) / (echelle * MONDE[0])));
     gl.uniform2f(this.u(x, 'uNiveau'), niveau(ax), niveau(bx));
-    if (this.arriveeMatiere === 0) this.arriveeMatiere = performance.now();
-    gl.uniform1f(this.u(x, 'uForce'), Math.min(1, (performance.now() - this.arriveeMatiere) / 900) * (calme > 0 ? calme : 1));
-    this.uniSoleil(x);
-    gl.uniform1f(this.u(x, 'uBourbe'), this.marais === null ? 0 : 1);
+    this.attend = false;
+    if (this.arriveeMatiere === 0) this.arriveeMatiere = this.fixe ? 1 : performance.now();
+    gl.uniform1f(this.u(x, 'uForce'), this.fixe ? 1 : Math.min(1, (performance.now() - this.arriveeMatiere) / 900) * (calme > 0 ? calme : 1));
+    this.uniOmbre(x);
+    gl.uniform1i(this.u(x, 'uBourbe'), this.marais === null ? 0 : 1);
+    for (const [i, nom] of (['uVase', 'uHerbe', 'uFlaque'] as const).entries()) gl.uniform3f(this.u(x, nom), this.bourbe[i][0] / 255, this.bourbe[i][1] / 255, this.bourbe[i][2] / 255);
     gl.uniform1i(this.u(x, 'uMer'), MERS[this.mer]);
     gl.uniform3f(this.u(x, 'uNuage'), ...this.ciel.nuages);
     gl.uniform1f(this.u(x, 'uPart'), nuages ? this.ciel.part : 0);
@@ -312,23 +318,25 @@ export class SurfaceGL {
     gl.enable(gl.BLEND);
   }
 
-  private uniSoleil(x: Programme): void {
+  private uniOmbre(x: Programme): void {
     const e = this.eclairage;
-    // Le reste de la division garde toute sa précision à la carte graphique.
-    const midi = e === null ? 0 : ((e.midi() % 1) + 1) % 1;
+    const [milieu, part] = e === null ? [0, 0] : e.ombre();
     // Elle vient en fondu : la carte montre d'abord le terrain simple, le temps que les programmes soient prêts.
-    if (e === null) this.arriveeNuit = 0;
-    else if (this.arriveeNuit === 0) this.arriveeNuit = performance.now();
-    this.gl.uniform2f(this.u(x, 'uSoleil'), midi, e === null ? 0 : Math.min(1, (performance.now() - this.arriveeNuit) / 1200));
+    if (e === null) this.arriveeOmbre = 0;
+    else if (this.arriveeOmbre === 0) this.arriveeOmbre = performance.now();
+    this.gl.uniform3f(this.u(x, 'uOmbre'), ((milieu % 1) + 1) % 1, part, e === null ? 0 : this.fixe ? 1 : Math.min(1, (performance.now() - this.arriveeOmbre) / 1200));
   }
 
-  /** Les lumières des lieux habités, toutes en un seul dessin. Elles s'ajoutent au terrain : la nuit seulement. */
+  /** Les lumières des lieux habités, toutes en un seul dessin. Elles s'ajoutent au terrain, dans l'ombre seulement. */
   poserLumieres(vue: Vue, finesse: number): void {
     const e = this.eclairage;
-    if (e === null || e.lumieres.length === 0) return;
+    if (e === null || e.lumieres.length === 0 || e.ombre()[1] <= 0) return;
     this.lumieres ??= this.compiler(LUMIERES(HASARD_GLSL), SOMMETS_LUMIERES);
     const x = this.lumieres;
-    if (!this.pret(x)) return;
+    if (!this.pret(x)) {
+      this.attend = true;
+      return;
+    }
     const gl = this.gl;
     const [w, h] = this.taille;
     const echelle = vue.echelle * finesse;
@@ -351,7 +359,7 @@ export class SurfaceGL {
     gl.uniform2f(this.u(x, 'uToile'), w, h);
     gl.uniform1f(this.u(x, 'uFin'), finesse);
     gl.uniform3f(this.u(x, 'uVue'), vue.x, vue.y, echelle);
-    this.uniSoleil(x);
+    this.uniOmbre(x);
     gl.enable(gl.BLEND);
     this.rectangle(lieux.length / 4);
   }
@@ -381,10 +389,16 @@ export class SurfaceGL {
       let x = this.dangers.get(d.sorte);
       if (x === undefined) {
         // Une seule sorte se prépare à la fois : tout préparer d'un coup retardait les images.
-        if (this.enPreparation !== null && !this.enPreparation.rate && !this.pret(this.enPreparation)) continue;
+        if (this.enPreparation !== null && !this.enPreparation.rate && !this.pret(this.enPreparation)) {
+          this.attend = true;
+          continue;
+        }
         this.dangers.set(d.sorte, (x = this.enPreparation = this.compiler(code)));
       }
-      if (!this.pret(x)) continue;
+      if (!this.pret(x)) {
+        this.attend ||= !x.rate;
+        continue;
+      }
       const x0 = Math.floor(cx - demi), y0 = Math.floor(cy - demi), cote = Math.ceil(demi * 2);
       gl.viewport(x0, h - y0 - cote, cote, cote);
       this.lier(x);
@@ -394,7 +408,7 @@ export class SurfaceGL {
       gl.uniform3f(this.u(x, 'uVue'), vue.x, vue.y, echelle);
       gl.uniform1f(this.u(x, 'uTemps'), temps);
       gl.uniform1f(this.u(x, 'uGraine'), graineDe(d.id));
-      this.uniSoleil(x);
+      this.uniOmbre(x);
       gl.uniform1i(this.u(x, 'uMer'), MERS[this.mer]);
       gl.uniform1f(this.u(x, 'uMarge'), marge);
       gl.uniform4f(this.u(x, 'uLueur'), ...(effets.lueurs[d.sorte] ?? SANS_LUEUR));

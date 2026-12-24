@@ -7,8 +7,8 @@ import { REGLAGES, type Qualite } from './qualite-carte';
 import { quandUneFusionArrive, quiALesTextures } from './tuiles';
 import { chrono } from './diagnostic-carte';
 import { SurfaceGL, type DangerPose, type Vue } from './surface/surface-gl';
-import type { Ciel, Matiere, Mer } from './matiere-carte';
-import type { Eclairage } from './nuit';
+import { BOURBES, type Ciel, type Matiere, type Mer } from './matiere-carte';
+import type { Eclairage } from './eclipse';
 
 /** Un morceau de carte à poser : son image, sa place en pixels CSS, son opacité. */
 /** Une image de carte : fusionnée par le worker (ImageBitmap), au fil du jeu (toile) ou embarquée (image). */
@@ -196,7 +196,8 @@ export class TerrainGL {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     this.surface = new SurfaceGL(gl, this.tampon, this.aniso);
     if (this.reglage !== null) this.regler(this.reglage.mer, this.reglage.ciel, this.reglage.matiere);
-    if (this.surface !== null) this.surface.eclairage = this.eclairage;
+    this.surface.eclairage = this.eclairage;
+    this.surface.fixe = !this.anime;
     void this.chargerDangers();
     const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') as { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
     this.chrono = ext === null ? null : { ext, enCours: null };
@@ -212,6 +213,7 @@ export class TerrainGL {
 
   /** Les dangers à dessiner, avec leur place et leur rayon en unités. */
   poserDangers(liste: DangerPose[]): void {
+    if (!this.anime && JSON.stringify(liste) === JSON.stringify(this.dangers)) return;
     this.dangers = liste;
     void this.chargerDangers();
     this.recomposer();
@@ -223,7 +225,7 @@ export class TerrainGL {
     this.recomposer();
   }
 
-  /** D1755 : le jour et la nuit ; nul : plein jour. */
+  /** D1755 : l'éclipse en cours ; nul : plein jour. */
   eclairer(e: Eclairage | null): void {
     this.eclairage = e;
     if (this.surface !== null) this.surface.eclairage = e;
@@ -231,13 +233,17 @@ export class TerrainGL {
   }
 
   /** Essai : où sont les marais (surface-gl.ts). */
-  poserMarais(cases: Uint8Array | null): void {
+  poserMarais(cases: Uint8Array | null, planete = 'teide'): void {
+    if (this.surface !== null) this.surface.bourbe = BOURBES[planete] ?? BOURBES.teide;
     this.surface?.poserMarais(cases);
     this.recomposer();
   }
 
+  /** D1757 : le réglage du joueur (ou celui de son système). Coupées, la carte montre une image fixe et ne calcule plus rien à l'arrêt. */
   animer(oui: boolean): void {
     this.anime = oui;
+    if (this.surface !== null) this.surface.fixe = !oui;
+    if (!oui) this.coutMs = 0;
     this.recomposer();
   }
 
@@ -397,23 +403,52 @@ export class TerrainGL {
     chrono('dessin WebGL', () => this.poserTout(poses, largeur, hauteur, finesse));
   }
 
-  /** Le temps entre deux images animées : selon la qualité, plus long sans joueur devant ou si la carte graphique peine. */
+  /** Le temps entre deux images animées : selon la qualité, plus long sans joueur devant ou si la machine peine. D1757 : 30 images
+   *  par seconde au plus à l'arrêt (chaque image oblige le navigateur à recomposer toute la page, bien plus cher que le dessin) ;
+   *  en mouvement, la carte se redessine à chaque image de l'écran, comme avant. */
   private get pas(): number {
-    const base = this.qualite === 'haute' ? 16 : this.qualite === 'moyenne' ? 33 : 50;
-    const lent = [0, 33, 50, 66][this.palier];
+    const base = this.qualite === 'basse' ? 50 : 33;
+    const lent = [0, 50, 66, 100][this.palier];
     const endormie = performance.now() - this.derniereActivite > 90_000 || !document.hasFocus() ? 50 : 0;
     return Math.max(base, lent, endormie);
   }
 
-  private boucle = (t: number): void => {
-    this.trame = requestAnimationFrame(this.boucle);
-    if (t - this.derniereTrame < this.pas - 3) return;
+  /** Entre deux images, rien ne tourne : le navigateur n'est réveillé que pour dessiner. */
+  private prevoir(): void {
+    if (this.trame !== 0 || this.attente !== 0) return;
+    const reste = this.pas - (performance.now() - this.derniereTrame) - 10;
+    if (reste < 4) this.trame = requestAnimationFrame(this.boucle);
+    else {
+      this.attente = window.setTimeout(() => {
+        this.attente = 0;
+        this.trame = requestAnimationFrame(this.boucle);
+      }, reste);
+    }
+  }
+  private boucle = (): void => {
+    this.trame = 0;
+    this.surveiller(performance.now() - this.derniereTrame);
     this.recomposer();
   };
   private arreterBoucle(): void {
     cancelAnimationFrame(this.trame);
+    clearTimeout(this.attente);
     this.trame = 0;
+    this.attente = 0;
   }
+
+  /** D1757 : le processeur ne suit pas (la plupart des images arrivent bien après l'heure) : les animations ralentissent d'un cran. */
+  private surveiller(ecart: number): void {
+    const pas = this.pas;
+    if (this.palier >= 3 || document.hidden || !document.hasFocus() || ecart > 1000) return;
+    this.rythme[0] += 1;
+    if (ecart > pas * 1.7) this.rythme[1] += 1;
+    if (this.rythme[0] < 90) return;
+    if (this.rythme[1] > 45) this.palier += 1;
+    this.rythme = [0, 0];
+  }
+  private rythme: [number, number] = [0, 0];
+  private attente = 0;
 
   /** Une image animée de plus, sur le terrain déjà posé. */
   private recomposer(): void {
@@ -425,15 +460,16 @@ export class TerrainGL {
     this.derniereTrame = maintenant;
     const temps = this.anime ? (maintenant - this.naissance) / 1000 + 40 : 40;
     this.mesurer(() => {
-      this.surface!.composer(this.vue!, temps, finesse, this.palier < 2 && this.qualite !== 'basse');
+      this.surface!.composer(this.vue!, temps, finesse, this.anime && this.palier < 2 && this.qualite !== 'basse');
       this.surface!.poserLumieres(this.vue!, finesse);
       this.surface!.poserDangers(this.dangers, this.vue!, temps, finesse);
     });
-    if (this.anime && this.trame === 0) this.trame = requestAnimationFrame(this.boucle);
-    if (!this.anime) this.arreterBoucle();
+    if (this.anime) this.prevoir();
+    else this.arreterBoucle();
+    if (!this.anime && this.surface.attend) this.relancerApres(150);
   }
 
-  /** Une image sur dix est chronométrée par la carte graphique elle-même ; trop lente, la carte s'allège toute seule. */
+  /** Une image sur cinq est chronométrée par la carte graphique elle-même ; trop lente, la carte s'allège toute seule. */
   private mesurer(dessin: () => void): void {
     const gl = this.gl;
     const c = this.chrono;
@@ -454,7 +490,7 @@ export class TerrainGL {
       }
       return dessin();
     }
-    if (this.numeroTrame % 10 !== 0) return dessin();
+    if (this.numeroTrame % 5 !== 0) return dessin();
     c.enCours = gl.createQuery();
     if (c.enCours === null) return dessin();
     gl.beginQuery(c.ext.TIME_ELAPSED_EXT, c.enCours);
