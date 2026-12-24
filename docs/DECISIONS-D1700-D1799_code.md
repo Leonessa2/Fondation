@@ -507,7 +507,7 @@ Demande de Preda : « tu te focalisera sur l'amelioration des units zerg ensuite
 - **Défaut corrigé pour tous les modèles** : sur une arête très fine, une couleur sortait de ses bornes et faisait une tache vive.
 - **Outils** : `outils/modeles3d/betes.mjs` (nouveau) remplace `unites.mjs` (retiré) ; les détails suivent leur membre sans os à eux (Grouillant : 53 os au lieu de 143, Béhémoth : 74 au lieu de 194).
 - **Contrôles** : aucun tir à travers un mur ou un bouclier sur 1 760 (base, déferlante, aérien) ; aucun modèle invalide ; même poids à charger ou un peu moins ; temps par image égal dans la Couvée (19,4 ms contre 19,6 à 1920 × 1080), pas plus lent dans la mêlée (mesures très variables, machine occupée).
-- **Reste à faire** : aspect à valider par Preda ; essai sur un vrai petit PC et un vrai téléphone.
+- **Reste à faire** : aspect validé par Preda le 24/12 (« tout est bon », D1737) ; essai sur un vrai petit PC et un vrai téléphone.
 - **Envoyé sur le site de test** le 24/12 (« Envoie sur le test », valable pour cet envoi seulement) : aa448ff8, en ligne dans 5215bc4 (`/api/sante` lu, 20 fichiers du replay identiques, scène « Unités contre unités » jouée en ligne). Première construction en échec : l'essai `une_mine_tombee_ralentit_la_capitale` dépendait de l'heure ; corrigé par la conversation de l'Excavation dans son envoi.
 
 ## D1727 — Replay 3D : les Marines d'un combat sans véhicule (24/12)
@@ -636,3 +636,12 @@ Demande de Preda (« Oui, corrige ») : quelques tirs traversaient encore un mur
 - **Ce qui ne change pas** : la façon de viser et de tirer sur des troupes.
 - **Mesures** : 14 scènes avec un ouvrage, plus de 12 800 tirs, aucun à travers un mur ni à travers le bouclier (quatre sur 7 385 avant) ; 24 scènes sans erreur d'affichage ; aucun tir au sol hors de l'axe du canon à la Couvée et au train en lecture normale ; vitesse identique au fort (15,7 à 16,1 ms, contre 15,6 à 16,1).
 - Envoyé sur `main` (site de test) le 24/12 avec l'accord de Preda (« Oui, envoie », pour cet envoi seulement ; d77bed5a), en ligne à 11:53 UTC.
+
+## D1737 — Replay 3D : ce que Preda valide, et la suite (24/12)
+
+Réponse de Preda, le 24/12 : « tout es bon pour l'essaim, grand batiments et renfort, y a que le mucus qu'on pourrai peut etre encore ameliorer. le bouclier sa a un petit coté sympas on peut laisser. plans trop vide ok », puis « Il faudra aussi ajouté le Marché Noir ».
+
+- **Validés** : l'Essaim (D1726), les grands bâtiments (Métropole, Capitale, Superviseur, barrage) et les renforts devant le bouclier (D1731). Ne plus les refaire sans demande.
+- **Bouclier frappé de près** : l'image blanchit près d'une seconde à la Capitale. Preda aime l'effet : on le garde.
+- **À faire, dans une nouvelle conversation** : le mucus du replay, les plans où l'on voit surtout du sol nu (mine, usine, barrage), et le Marché Noir. Sa scène existe depuis D1490 sous le nom « Repaire » (`cinema.html#bastion`), mais elle est restée en dessous des autres ouvrages.
+- **Mucus** : cela ne concerne que celui du replay. Celui de la carte (colonie v17) reste la référence.
