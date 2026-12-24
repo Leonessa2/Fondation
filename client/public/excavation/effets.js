@@ -18,6 +18,7 @@ export class Effets {
   gerbe(x, y, c, n, v, k = 3.5) { this.jet(n, () => this.un(2, x, y, -0.4, h(v), h(v), h(v * 0.4), 0.6 + r() * 0.8, 0.034, c.map((q) => q * k))); }
   evenement(e, m) {
     const { x, y } = e, t = e.t, o = m?.exo;
+    if (t === 'acte') { this.secoue({ branche: 0.14, avance: 0.12, mors: 0.24, ouvre: 0.26, butee: 0.40, lache: 0.36 }[e.n] ?? 0); return; }
     if (t === 'perce') {
       const c = ROCHES[e.m] ?? ROCHES[2], s = Math.min(3, Math.max(1, e.m === 6 ? 2 : e.m)); if (!e.muet) { this.secoue(0.10 + e.m * 0.03); if (o) this.pousse(x - o.x, y - o.y, 0.55); }
       this.jet(e.muet ? 7 : 15, () => this.un(0, x + h(0.4), y + h(0.4), -r() * 0.9, h(2.8), h(2.4) - 1.5, h(1.2), 2 + r() * 2.4, 0.05 + r() * r() * 0.16, c, s));

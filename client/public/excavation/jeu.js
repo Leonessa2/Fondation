@@ -5,6 +5,7 @@ import { Effets } from './effets.js';
 import { Rendu3D, QUALITES } from './rendu3d.js';
 import { Sons } from './sons.js';
 import { Affichage } from './affichage.js';
+import { vueReveil } from './cale.js';
 import { ETAGES, EQUIPEMENTS, CHASSIS, FAMILLES, MINERAIS, VIDE, RIEN, AXE, SOL, L } from './regles.js';
 
 const lien = window.parent.__excavation;
@@ -62,7 +63,7 @@ function compter(i) { const M = MINERAIS[contenu[i]]; bilan.cubes++; if (M?.kg) 
 async function sortir() { if (ferme) return; ferme = true; $('#jeu').hidden = true; envoyer([], [], true); garder(); await file; if (!m.chantier) ecrire(CLE, null); lien.fermer(bilan); }
 
 // ——— L'image : la qualité suit la machine ———
-const LENT = matchMedia('(prefers-reduced-motion: reduce)').matches, PLONGEE = 5.4, HAUTEUR = 10.4;
+const LENT = matchMedia('(prefers-reduced-motion: reduce)').matches, PLONGEE = 3.8, HAUTEUR = 10.4;
 const fx = new Effets(), sons = new Sons(), cam = { x: AXE, y: 27, h: 12, r: 1, z: -2.6, lat: 0, plan: 0.6 };
 let gele = false, avant = 0, reste = 0, T = 0, loupe = 1, demandes = {}; const touches = new Set(), tenus = new Set();
 const MARCHES = [['haute', 1], ['haute', 0.8], ['moyenne', 1], ['moyenne', 0.8], ['basse', 1], ['basse', 0.8], ['basse', 0.62]]; let marche = 0, toile = $('#mine'), rendu = null, qualite = 'haute', images = [], tour = 0, pret = false, perdu = 0, attendu = null, sans = false;
@@ -128,12 +129,12 @@ function camera(dt, W, H) {
   const e = m.exo, r = W / H, s = m.sol(), D = m.mode, tel = innerWidth < 700; let x = AXE, y = s, h = 12, pose = 1, z = -2.6, lat = 0, k = 3.2, noir = 0, kh = 2.8; const pl = 0.6;
   if (D === 'pilote' || D === 'rentre' || D === 'panne') { const f = e.fore?.[0], v = Math.min(1, Math.hypot(e.vx, e.vy) / 9), k1 = 1 - Math.exp(-dt * 1.6); cam.av = (cam.av ?? 0) + ((D === 'pilote' && !e.base ? e.dir * 0.95 : 0) - (cam.av ?? 0)) * k1; cam.fo = (cam.fo ?? 0) + ((f ? 1 : 0) - (cam.fo ?? 0)) * k1; h = cl(HAUTEUR / Math.max(r, 0.66), HAUTEUR, 18) * (D === 'panne' ? 0.66 : 1) * loupe * (1 + 0.07 * v - 0.06 * cam.fo); x = e.x + e.vx * 0.22 + cam.av + (LENT ? 0 : 0.05 * Math.sin(T * 0.43)); y = e.y + e.vy * (e.vy > 0 ? 0.26 : 0.16) - 0.25 + (LENT ? 0 : 0.04 * Math.sin(T * 0.61 + 1)); if (f) { x += cl(f.x + 0.5 - e.x, -1, 1) * 0.35; y += cl(f.y + 0.5 - e.y, -1, 1) * 0.45; } pose = 0; z = -0.9; k = 4.5; }
   else if (D === 'eveil') {
-    const t = m.temps, a = lis(-PLONGEE + 0.5, -2.7, t), b = lis(-1.5, 0.5, t), c = lis(0.2, 3.4, t); h = mel(5.8, 6.8, c); y = s + 2.75; pose = -1.15; z = -3.0; lat = mel(0.36, -0.06, c); if (tel) h *= 1.5;
-    // la plongée : la colonie, puis l'étage au travail, puis la cale
-    if (t < 0.5) { const h1 = Math.max(9.4, 15 / r), H0 = Math.min(78, 150 / r); h = Math.exp(mel(mel(Math.log(H0), Math.log(h1), a), Math.log(h), b)); y = mel(mel(SOL - 6, s - 2.5, a), y, b); pose = 1; lat = mel(0.10 * a, lat, b); z = -2.8; } k = t < 0.6 ? 30 : 6; kh = k;
+    // la plongée : la colonie, puis l'étage au travail ; ensuite les plans du réveil
+    const t = m.temps, V = vueReveil(t, r, s, tel); if (t < -0.15) { const a = lis(-PLONGEE + 0.3, -1.3, t), h1 = Math.max(9.4, 15 / r), H0 = Math.min(78, 150 / r); h = Math.exp(mel(Math.log(H0), Math.log(h1), a)) * mel(1, 0.90, lis(-1.4, -0.15, t)); y = mel(SOL - 6, s - 2.5, a); pose = 1; lat = 0.10 * a; z = -2.8; noir = lis(-0.40, -0.17, t); V.n = 0; } else { ({ x, y, h, pose, lat, z } = V); noir = 1 - lis(-0.13, 0.12, t); }
+    if (V.n !== cam.plans) { cam.plans = V.n; cam.neuf = undefined; } cam.f = V.n ? V.f : 0; k = 30; kh = 30;
   } else if (D === 'ouvre') { const t = m.ouvre ?? 9; h = Math.max(16 / r, mel(15.5, 10.4, lis(1.5, 8.5, t))); y = s - 2.0; lat = mel(-0.16, 0, lis(0.6, 8, t)); noir = Math.max(1 - lis(0.35, 1.7, t), lis(8.5, 9, t)); k = 9; kh = 9; }
   if (cam.neuf === undefined || noir > 0.98) Object.assign(cam, { x, y, h, r: pose, z, lat, plan: pl, neuf: 0 });
-  const q = 1 - Math.exp(-dt * k), q2 = 1 - Math.exp(-dt * 3); cam.x += (x - cam.x) * q; cam.y += (y - cam.y) * q; cam.h *= Math.pow(h / cam.h, 1 - Math.exp(-dt * kh)); cam.r += (pose - cam.r) * q2; cam.z += (z - cam.z) * q2; cam.lat += (lat - cam.lat) * q2; cam.plan += (pl - cam.plan) * q2;
+  const q = 1 - Math.exp(-dt * k), q2 = 1 - Math.exp(-dt * (D === 'eveil' ? 30 : 3)); cam.x += (x - cam.x) * q; cam.y += (y - cam.y) * q; cam.h *= Math.pow(h / cam.h, 1 - Math.exp(-dt * kh)); cam.r += (pose - cam.r) * q2; cam.z += (z - cam.z) * q2; cam.lat += (lat - cam.lat) * q2; cam.plan += (pl - cam.plan) * q2;
   const K = LENT ? [0, 0] : fx.recul; return { ...cam, x: cam.x + K[0], y: cam.y + K[1], noir, secousse: fx.choc * fx.choc * 0.20 * Math.min(1, cam.h / 9) };
 }
 function image(dt) {

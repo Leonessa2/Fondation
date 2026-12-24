@@ -14,7 +14,7 @@ export function inverse(m) {
   const o = new Float32Array(16), [a, b, c, d, e, f, g, h, i, j, k, l, p, q, r, s] = m, A = a * f - b * e, B = a * g - c * e, C = a * h - d * e, D = b * g - c * f, E = b * h - d * f, F = c * h - d * g, G = i * q - j * p, H = i * r - k * p, I = i * s - l * p, J = j * r - k * q, K = j * s - l * q, L = k * s - l * r, t = 1 / (A * L - B * K + C * J + D * I - E * H + F * G);
   o.set([(f * L - g * K + h * J) * t, (c * K - b * L - d * J) * t, (q * F - r * E + s * D) * t, (k * E - j * F - l * D) * t, (g * I - e * L - h * H) * t, (a * L - c * I + d * H) * t, (r * C - p * F - s * B) * t, (i * F - k * C + l * B) * t, (e * K - f * I + h * G) * t, (b * I - a * K - d * G) * t, (p * E - q * C + s * A) * t, (j * C - i * E - l * A) * t, (f * H - e * J - g * G) * t, (a * J - b * H + c * G) * t, (q * B - p * D - r * A) * t, (i * D - j * B + k * A) * t]); return o;
 }
-const MAXI = 400, PAS = 16, DEFAUT = { uSale: 0.35, uCamp: [0.1, 0.5, 0.7], uPeint: [0.2, 0.22, 0.24], uLueur: [0.6, 0.9, 1], uHolo: 0, uLis: 0, uEmis: [0, 0, 0] };
+const MAXI = 400, PAS = 16, DEFAUT = { uTache: [0.6, 0.5, 0.4], uNet: 0, uSale: 0.35, uCamp: [0.1, 0.5, 0.7], uPeint: [0.2, 0.22, 0.24], uLueur: [0.6, 0.9, 1], uHolo: 0, uLis: 0, uEmis: [0, 0, 0] };
 /** Les mailles des niveaux de détail, en cases : les machines, puis les pierres (à leur taille). */
 const MAILLES = [0.04, 0.12], MAILLES_P = [0.10, 0.22];
 export class Moteur {

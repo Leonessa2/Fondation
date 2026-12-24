@@ -1,8 +1,7 @@
-// Le matériel du chantier, dessiné maison, à facettes : le sas, le plateau, l'arceau de la cale, et ce que les ROBX laissent traîner entre deux postes.
+// Le matériel du chantier, dessiné maison, à facettes : le sas, le plateau, et ce que les ROBX laissent traîner entre deux postes.
 // Origine d'un objet : au sol, au milieu. Matières : 5 jaune de chantier, 6 métal sombre, 7 lumière, 9 gris d'accent, 10 caoutchouc, 11 acier brossé, 13 acier clair, 15 bronze, 22 bandes de danger, 23 grille.
 import { Atelier, T, cycle, ngone, sur } from './cine-atelier.js';
 import { tuyau } from './cine-pieces.js';
-import { verin } from './cine-blindage.js';
 const PI = Math.PI, fait = (f) => () => { const m = new Atelier(); f(m); return m.fini(); };
 /** Une dalle à coins coupés, posée à plat. */
 const pave = (m, [x, y, z], [w, h, d], c, mat, o = {}) => m.dans({ p: [x, y, z] }, () => m.dalle([[-w + c, -d], [w - c, -d], [w, -d + c], [w, d - c], [w - c, d], [-w + c, d], [-w, d - c], [-w, -d + c]], -h, h, mat, { b: Math.min(h * 0.5, 0.012), ...o }));
@@ -19,7 +18,7 @@ const vantail = (s) => fait((m) => {
   const L = 2.76, Z = 2.60, c = s * L / 2; m.boite([c, -0.012, 0], [L / 2 - 0.004, 0.020, Z], 6, { b: 0.006 });
   // les quatre tôles des coins, puis le demi-octogone, ses deux anneaux et son cœur
   T.forEach((t) => { m.dalle([[0.06, 2.10], [0.92, 2.10], [2.10, 0.92], [2.10, 0.06], [L - 0.10, 0.06], [L - 0.10, Z - 0.10], [0.06, Z - 0.10]].map(([x, z]) => [s * x, t * z]), 0.004, 0.020, 11, { b: 0.006 }); m.dalle([[1.72, 2.02], [2.02, 1.72], [2.40, 1.72], [2.40, 2.26], [1.72, 2.26]].map(([x, z]) => [s * x, t * z]), 0.018, 0.032, 5, { b: 0.005 }); m.boite([s * 0.78, 0.024, t * 2.34], [0.50, 0.006, 0.055], 22, { b: 0 }); T.forEach((q) => m.boite([s * (2.06 + q * 0.24), 0.034, t * 2.14], [0.030, 0.006, 0.030], 6, { b: 0 })); });
-  m.dalle(demi(s, 2.02, 0.02), 0.004, 0.026, 5, { b: 0.008 }); m.dalle(demi(s, 1.78, 0.02), 0.024, 0.030, 6, { b: 0 }); m.dalle(demi(s, 1.70, 0.02), 0.026, 0.036, 7, { b: 0 }); m.dalle(demi(s, 1.64, 0.02), 0.026, 0.040, 11, { b: 0.006 }); m.dalle(demi(s, 0.86, 0.02), 0.038, 0.050, 9, { b: 0.006 }); m.dalle(demi(s, 0.62, 0.02), 0.048, 0.056, 6, { b: 0 });
+  m.dalle(demi(s, 2.02, 0.02), 0.004, 0.026, 5, { b: 0.008 }); m.dalle(demi(s, 1.78, 0.02), 0.024, 0.030, 6, { b: 0 }); m.dalle(demi(s, 1.70, 0.02), 0.026, 0.036, 9, { b: 0 }); m.dalle(demi(s, 1.64, 0.02), 0.026, 0.040, 11, { b: 0.006 }); m.dalle(demi(s, 0.86, 0.02), 0.038, 0.050, 9, { b: 0.006 }); m.dalle(demi(s, 0.62, 0.02), 0.048, 0.056, 6, { b: 0 });
   // les nervures antidérapantes, en éventail
   for (const [x, z, a] of [[1.24, 0, 0], [1.02, 0.78, -PI / 4], [1.02, -0.78, PI / 4]]) m.dans({ p: [s * x, 0.044, z], a: s * a }, () => { for (let i = -2; i <= 2; i++) m.boite([i * 0.090, 0, 0], [0.026, 0.007, 0.24], 6, { b: 0 }); });
   // le joint : une lèvre de caoutchouc et ses clavettes
@@ -41,15 +40,6 @@ export const plateau = fait((m) => {
   T.forEach((s) => m.boite([0, -0.200, s * 0.86], [2.30, 0.085, 0.060], 6, { b: 0.010 })); for (let i = -2; i <= 2; i++) m.boite([i * 0.98, -0.165, 0], [0.055, 0.050, 1.34], 9, { b: 0.008 });
 });
 
-/* ——— L'arceau de la cale : il se tient sur ses pieds, derrière le mécha ——— */
-export const arceau = fait((m) => {
-  const R = 2.18, A = Array.from({ length: 10 }, (_, i) => -0.86 + (i / 9) * (PI + 1.72)), P = A.map((a) => [Math.cos(a) * R, Math.sin(a) * R]);
-  for (let i = 0; i < 9; i++) { const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, f = Math.atan2(b[1] - a[1], b[0] - a[0]); m.dans({ p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -0.88], i: f }, () => {
-    m.boite([0, 0, 0], [l * 0.985, 0.170, 0.56], 6, { b: 0.030 }); T.forEach((s) => m.boite([0, 0, s * 0.53], [l * 0.86, 0.215, 0.085], i % 3 === 1 ? 5 : 11, { b: 0.018 })); m.boite([0, 0.176, 0], [l * 0.70, 0.012, 0.30], 9, { b: 0.006 }); m.boite([0, 0.190, 0], [l * 0.56, 0.006, 0.030], 7, { b: 0 }); m.boite([0, 0.02, 0.622], [l * 0.42, 0.060, 0.010], 6, { b: 0.004 }); }); }
-  // chaque nœud est bridé ; en bas, deux pieds larges
-  P.forEach(([x, y], i) => { if (i === 0 || i === 9) return; m.dans({ p: [x, y, -0.88], i: A[i] }, () => { m.boite([0, 0, 0], [0.250, 0.075, 0.640], 13, { b: 0.016 }); T.forEach((s) => m.cyl([s * 0.16, 0, 0.630], [s * 0.16, 0, 0.672], 0.038, 0.032, 6, 6, { bi: 0.1 })); }); });
-  T.forEach((s) => { const x = s * Math.cos(0.86) * R, y = -Math.sin(0.86) * R; m.boite([x, y - 0.28, -0.88], [0.20, 0.36, 0.50], 6, { b: 0.030 }); m.boite([x, -2.32, -0.88], [0.44, 0.11, 0.70], 5, { b: 0.024, t: [0.20, 0.10] }); T.forEach((t) => verin(m, [x + s * 0.30, -2.20, -0.88 + t * 0.36], [x + s * 0.12, y + 0.10, -0.88 + t * 0.36], 0.050)); m.boite([x, -2.30, -0.176], [0.36, 0.045, 0.010], 22, { b: 0 }); });
-});
 
 /* ——— Le matériel posé dans les salles ——— */
 /** Le groupe électrogène : un bloc à ailettes sur son châssis, le radiateur au bout, l'échappement coudé. Long en z. */

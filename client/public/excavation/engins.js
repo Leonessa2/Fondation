@@ -1,7 +1,7 @@
 // Les engins, modelés pièce par pièce. Repère : x devant, y haut, z côté ; une unité vaut une case (2 m).
 // Matières : 5 peinture, 6 métal sombre, 7 lumière, 8 verre, 9 couleur d'accent, 10 chenille, 11 béton, 13 coque claire, 14 lueur orange, 15 bronze, 22 visière.
-import { Atelier, T, cycle, ngone, sur, bombe, add, nrm } from './cine-atelier.js';
-import { tuyau, boule, treillis } from './cine-pieces.js';
+import { Atelier, T, sur, bombe, add, nrm } from './cine-atelier.js';
+import { tuyau, boule } from './cine-pieces.js';
 import { lys } from './cine-blindage.js';
 /** Une bande de métal qui suit un tracé, de z0 à z1, large de e vers le dehors. */
 const nervure = (m, P, e, z0, z1, mat, ferme = 0) => { const l = P.length, R = P.map(([x, y], i) => { const a = ferme ? P[(i + l - 1) % l] : P[Math.max(0, i - 1)], b = ferme ? P[(i + 1) % l] : P[Math.min(l - 1, i + 1)], u = nrm([x - a[0], y - a[1], 0]), v = nrm([b[0] - x, b[1] - y, 0]), t = nrm(add(u, v)), k = 1 / Math.max(.45, Math.abs(t[0] * (Math.hypot(...u) ? u[0] : v[0]) + t[1] * (Math.hypot(...u) ? u[1] : v[1]))), n = [t[1] * e * k, -t[0] * e * k]; return [[x, y, z0], [x, y, z1], [x + n[0], y + n[1], z1 - (z1 - z0) * .35], [x + n[0], y + n[1], z0]]; }); if (ferme) R.push(R[0]); m.peau(R, mat, { vif: .9, bouts: ferme ? [0, 0] : [1, 1] }); };
@@ -57,19 +57,6 @@ export const soudeur = () => fait((m) => { m.boite([0, -.02, 0], [.10, .08, .11]
 export const plaques = (id, lourd) => () => fait((m) => { const { w, h, l } = CORPS[id], E = TAILLE[id].epaule, k = lourd ? 1.35 : 1; T.forEach((s) => { m.boite([.0, .43, s * (E + .165)], [.21, .15 * k * .8, .020 * k], 13, { b: .012, i: 0 }); m.boite([.0, .43, s * (E + .165 + .021 * k)], [.13, .012, .004], 9, { b: 0 }); m.boite([.30 * l, .02, s * .30 * w], [.028 * k, .17, .10 * w], 13, { b: .012, a: s * .45, i: -.18 }); m.boite([-.10, .54 * h + .02, s * .22 * w], [.20 * l, .018 * k, .11 * w], 13, { b: .010 }); if (lourd) m.boite([.20, -.36, s * .22 * w], [.030, .13, .10], 13, { b: .012, i: .15 }); }); m.boite([.46 * l, .10, 0], [.022 * k, .14, .16 * w], 13, { b: .014, i: -.12 }); sur(m, [.485 * l + .012 * k, .115, 0], [1, .12, 0], () => lys(m, .060, .012, 9)); });
 
 /* ——— La plateforme ronde de l'étage ——— */
-export const RP = 2.86;
-export const plateforme = () => fait((m) => {
-  m.cyl([0, -.26, 0], [0, 0, 0], RP - .10, RP, 72, 6, { bi: .03 }); m.anneau([0, -.06, 0], RP - .02, .075, .095, 9, 9, 84); cycle(28, (i, a) => m.dans({ p: [Math.cos(a) * (RP - .02), .038, Math.sin(a) * (RP - .02)], a: -a }, () => m.boite([0, 0, 0], [.072, .008, .16], 6, { b: 0, a: .35 }))); m.anneau([0, .012, 0], RP - .22, .016, .008, 7, 7, 84);
-  // tôles rouillées, cannelures, quatre rails de roulement
-  for (let i = -4; i <= 4; i++) { const x = i * .60, z = Math.sqrt(Math.max(0, (RP - .34) ** 2 - x * x)); m.boite([x, .008, 0], [.275, .010, z], i % 3 ? 11 : 6, { b: .004 }); } T.forEach((s) => m.boite([s * .62, .024, 0], [.030, .010, RP - .7], 13, { b: 0 }));
-  // dessous : la couronne et ses raidisseurs
-  cycle(12, (i, a) => m.dans({ a: -a }, () => m.profil([[.5, -.26], [RP - .15, -.26], [RP - .30, -.40], [.5, -.62]], -.035, .035, 6, { b: .008 }))); m.cyl([0, -.72, 0], [0, -.24, 0], .52, .60, 36, 5, { bi: .08 }); m.anneau([0, -.60, 0], .62, .03, .03, 7, 7, 40); cycle(6, (i, a) => { m.boite([Math.cos(a + .26) * 1.75, -.30, Math.sin(a + .26) * 1.75], [.20, .035, .09], 6, { b: .010, a: -a }); m.boite([Math.cos(a + .26) * 1.75, -.338, Math.sin(a + .26) * 1.75], [.17, .008, .065], 7, { b: 0, a: -a }); });
-  // les deux chariots qui mordent la crémaillère, et leurs gyrophares
-  T.forEach((s) => m.dans({ a: PI / 2 - s * .72 }, () => { m.boite([RP - .16, .30, 0], [.22, .34, .30], 5, { b: .04 }); T.forEach((t) => m.cyl([RP + .02, .10 + (t > 0 ? .40 : 0), -.20], [RP + .02, .10 + (t > 0 ? .40 : 0), .20], .125, .125, 18, 6, { bi: .1 })); bandes(m, [RP - .16, .642, 0], .19, .26, 5, [0, 1, 0]); m.cyl([RP - .30, .64, 0], [RP - .30, .78, 0], .065, .055, 16, 14, { bi: .2 }); }));
-});
-/** Le conteneur : ouvert, bosselé, marqué de la fleur de lys. */
-export const CONT = [1.30, .56, .78];
-export const conteneur = () => fait((m) => { const [X, Yh, Z] = CONT; T.forEach((s) => { m.boite([0, Yh, s * Z], [X, Yh, .035], 5, { b: .012 }); for (let i = -4; i <= 4; i++) m.boite([i * .29, Yh, s * (Z + .045)], [.045, Yh * .92, .022], 6, { b: .008 }); m.boite([s * X, Yh, 0], [.035, Yh, Z], 5, { b: .012 }); }); m.boite([0, .03, 0], [X, .03, Z], 6, { b: .01 }); T.forEach((s) => { m.boite([0, 2 * Yh, s * Z], [X + .06, .045, .055], 6, { b: .012 }); m.boite([s * X, 2 * Yh, 0], [.055, .045, Z + .05], 6, { b: .012 }); T.forEach((t) => m.boite([s * X, Yh, t * Z], [.065, Yh + .05, .065], 9, { b: .014 })); }); bandes(m, [0, 2 * Yh - .13, Z + .069], 1.15, .055, 12, [0, 0, 1]); m.boite([0, .62, Z + .072], [.20, .22, .010], 6, { b: .005 }); sur(m, [0, .61, Z + .085], [0, 0, 1], () => lys(m, .13, .012, 13)); T.forEach((s) => m.boite([s * .72, .30, Z + .070], [.16, .012, .006], 7, { b: 0 })); });
 
 /* ——— Le puits rond, tranché par la coupe ——— */
 /** Cinq cases de puits : un demi-cylindre de panneaux, deux crémaillères, des liserés froids. Origine : au bas, à l'axe du puits. */
@@ -81,31 +68,6 @@ export const tubage = () => fait((m) => {
   T.forEach((s) => m.dans({ a: PI / 2 - s * .72 }, () => { m.boite([RS - .08, 2.5, 0], [.075, 2.5, .17], 6, { b: .01 }); m.boite([RS - .17, 2.5, 0], [.03, 2.5, .10], 13, { b: 0 }); for (let i = 0; i < 25; i++) m.boite([RS - .205, .10 + i * .2, 0], [.030, .045, .095], 6, { b: .006 }); }));
   [-.10, .02, .14].forEach((a, i) => { const t = 3 * PI / 2 + a; m.cyl([Math.cos(t) * (RS - .08), 0, Math.sin(t) * (RS - .08)], [Math.cos(t) * (RS - .08), 5, Math.sin(t) * (RS - .08)], .045, .045, 10, i === 1 ? 15 : 6, { bi: 0 }); });
 });
-/** La cale du mécha, sous la plateforme : quatre cases. Berceau, bras de maintien, console. Origine : au bas, à l'axe. */
-export const cale = () => fait((m) => {
-  for (let k = 0; k < 4; k++) demi(m, RS, k + .008, k + .992, 14, (i) => ((i + k) % 5 === 2 ? 13 : 11), .12); for (let i = 0; i < 24; i++) { const a = PI + ((i + .5) / 24) * PI; m.dans({ p: [Math.cos(a) * (RS - .04), 3.90, Math.sin(a) * (RS - .04)], a: -a }, () => m.boite([0, 0, 0], [.06, .10, .205], 9, { b: .012 })); }
-  T.forEach((s) => m.dans({ a: PI / 2 - s * .72 }, () => { m.boite([RS - .08, 2, 0], [.075, 2, .17], 6, { b: .01 }); for (let i = 0; i < 20; i++) m.boite([RS - .205, .10 + i * .2, 0], [.030, .045, .095], 6, { b: .006 }); }));
-  // le dossier du berceau, ses nappes de câbles, ses lumières
-  m.boite([0, 1.55, -2.62], [.95, 1.30, .16], 6, { b: .05 }); m.boite([0, 1.55, -2.44], [.62, 1.12, .05], 5, { b: .03 }); T.forEach((s) => { m.boite([s * .80, 1.55, -2.44], [.035, 1.05, .02], 7, { b: 0 }); m.boite([s * 1.35, 2.35, -2.2], [.30, .16, .22], 6, { b: .03 }); for (let i = 0; i < 4; i++) tuyau(m, [[s * (1.2 + i * .10), 3.9, -2.2], [s * (1.25 + i * .10), 3.0 - i * .08, -2.05], [s * (1.02 + i * .05), 2.5, -2.35]], .032, i % 2 ? 6 : 15, 8); }); m.boite([0, 2.92, -2.42], [.55, .05, .03], 7, { b: 0 });
-  T.forEach((s) => { m.boite([s * 2.35, .52, -1.75], [.30, .52, .34], 5, { b: .04 }); m.boite([s * 2.32, 1.10, -1.62], [.26, .09, .22], 8, { b: .02 }); m.boite([s * 2.32, 1.12, -1.392], [.20, .055, .008], 7, { b: 0 }); });
-});
-/** Le bras de maintien : il s'ouvre au réveil. Origine : la paroi ; il pointe vers x. */
-export const etreinte = () => fait((m) => { const X = 1.20; m.cyl([-.10, 0, 0], [.07, 0, 0], .30, .27, 24, 6, { bi: .1 }); for (let k = 0; k < 6; k++) { const a = k * PI / 3; m.cyl([.06, Math.cos(a) * .22, Math.sin(a) * .22], [.095, Math.cos(a) * .22, Math.sin(a) * .22], .030, .026, 8, 13, { bi: .2 }); } m.cyl([.05, 0, 0], [1.24, 0, 0], .140, .140, 18, 9, { bi: .08 }); m.cyl([1.18, 0, 0], [1.28, 0, 0], .170, .170, 18, 6, { bi: .1 }); m.cyl([1.20, 0, 0], [X + .72, 0, 0], .095, .085, 18, 6, { bi: .1 }); m.cyl([X + .62, 0, -.14], [X + .62, 0, .14], .10, .10, 16, 6, { bi: .1 }); m.profil([[.60, -.13], [.86, -.24], [1.0, -.24], [.90, -.10], [.90, .10], [1.0, .24], [.86, .24], [.60, .13]].map(([x, y]) => [X + x, y]), -.11, .11, 5, { b: .02 }); m.boite([X + .80, 0, .115], [.05, .07, .006], 7, { b: 0 }); });
-/** Une mâchoire du sas, vue de tranche : le nez à x = 0, le dessus à y = 0, l'avant vers z. s = 1 : la droite, à une dent ; s = -1 : la gauche, à deux dents. */
-export const machoire = (s) => () => fait((m) => {
-  const L = s > 0 ? [[3.3, 0], [.10, 0], [.10, -.36], [-.30, -.44], [-.30, -.78], [.10, -.86], [.10, -1.22], [3.3, -1.22]] : [[-3.3, 0], [-.02, 0], [-.02, -.34], [-.36, -.42], [-.36, -.80], [-.02, -.88], [-.02, -1.22], [-3.3, -1.22]], P = s > 0 ? L : L.map((p) => p).reverse(), Z = 2.72;
-  m.profil(P, -2.75, Z, 6, { b: .035 }); m.boite([s * 1.72, -.61, Z], [1.28, .43, .06], 5, { b: .035 }); m.boite([s * 1.72, -.61, Z + .055], [1.02, .17, .02], 6, { b: .012 });
-  for (let i = 0; i < 7; i++) m.boite([s * (.86 + i * .285), -.61, Z + .08], [.085, .11, .016], 13, { b: .008 });
-  // les chants : bande jaune et noire en haut et en bas, un joint qui luit au nez
-  for (const y of [-.115, -1.105]) { m.boite([s * 1.72, y, Z + .030], [1.36, .075, .035], 9, { b: .008 }); bandes(m, [s * 1.72, y, Z + .066], 1.34, .068, 13, [0, 0, 1], .003); }
-  m.boite([s * .30, -.61, Z + .015], [.024, .40, .022], 7, { b: 0 }); [[.62, -.30], [.62, -.92], [2.82, -.30], [2.82, -.92]].forEach(([x, y]) => { m.cyl([s * x, y, Z + .03], [s * x, y, Z + .115], .062, .054, 10, 13, { bi: .2 }); });
-  // les vérins du dessus, couchés dans leur gorge
-  for (const z of [-1.7, 1.75]) { m.cyl([s * .8, .045, z], [s * 2.2, .045, z], .055, .055, 14, 15, { bi: 0 }); m.cyl([s * 1.9, .05, z], [s * 3.1, .05, z], .095, .095, 16, 6, { bi: .1 }); }
-});
-/** Le verrou rond, à l'avant du joint : il tourne d'un quart de tour. Il tourne autour de z. */
-export const verrou = () => fait((m) => { m.cyl([0, 0, 0], [0, 0, .10], .50, .47, 36, 6, { bi: .06 }); m.cyl([0, 0, .10], [0, 0, .16], .40, .37, 36, 5, { bi: .1 }); m.cyl([0, 0, .16], [0, 0, .24], .15, .12, 24, 13, { bi: .2 }); for (let i = 0; i < 3; i++) { const a = i * 2 * PI / 3 + PI / 2, c = Math.cos(a), s = Math.sin(a); m.dans({ i: a }, () => { m.boite([.27, 0, .18], [.17, .055, .035], 9, { b: .015 }); m.boite([.455, 0, .06], [.07, .085, .05], 13, { b: .012 }); }); m.cyl([c * -.29, s * -.29, .15], [c * -.29, s * -.29, .19], .040, .034, 10, 7, { bi: 0 }); } });
-/** Un vantail de la trappe : un demi-disque. */
-export const vantail = () => fait((m) => { const P = Array.from({ length: 17 }, (_, i) => { const a = -PI / 2 + (i / 16) * PI; return [Math.cos(a) * (RS - .06), Math.sin(a) * (RS - .06)]; }); m.dalle(P, -.22, -.02, 6, { b: .02 }); m.dalle(P.map(([x, z]) => [x * .90 + .10, z * .90]), -.03, .02, 5, { b: .01 }); for (let i = 0; i < 4; i++) m.boite([.55 + i * .55, .028, 0], [.035, .010, 2.4 - i * .42], 6, { b: 0 }); m.boite([.09, .024, 0], [.055, .008, 2.7], 9, { b: 0 }); bandes(m, [.09, .034, 0], .055, 2.6, 1, [0, 1, 0]); m.boite([1.4, -.23, 0], [1.1, .010, .05], 14, { b: 0 }); });
 
 /* ——— La salle : ce qu'une recherche fait poser ——— */
 const HT = 6;

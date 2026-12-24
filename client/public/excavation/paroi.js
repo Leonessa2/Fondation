@@ -1,12 +1,8 @@
 // La roche à facettes : une couleur unie par face, l'ombre des creux dans les sommets, aucune photo.
-import { F, COMMUN, CERCLE, V } from './programmes.js';
+import { F, COMMUN, CERCLE, LAMPE, V } from './programmes.js';
 export const PAROI_V = V + `layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec4 aC;layout(location=3)in vec4 aK;uniform mat4 uVP;out vec3 vP,vB;out float vO;flat out vec3 vN,vA;flat out vec4 vK;
 void main(){vP=aP;vN=aN.xyz;vO=aN.w;vA=aC.rgb*aC.rgb;vK=vec4(aK.x-64.,aK.yz,aC.a);int k=gl_VertexID%3;vB=vec3(k==0,k==1,k==2);gl_Position=uVP*vec4(aP,1.);}`;
 export const PAROIO_V = V + `layout(location=0)in vec3 aP;uniform mat4 uVP;void main(){gl_Position=uVP*vec4(aP,1.);}`;
-/** La lampe du mécha devant la coupe : elle rase la roche, et rend son relief. uLampe : place et portée. */
-const LAMPE = `const vec3 NUIT=vec3(.0026,.0038,.0060);uniform vec4 uLampe;uniform vec3 uLampeC;
-vec3 rasante(vec3 P,vec3 N,vec3 A,float O){vec3 v=uLampe.xyz-P;float q=dot(v,v),l=sqrt(q);v/=l;float a=clamp(1.-pow(length(v.xy*l)/uLampe.w,4.),0.,1.);a*=a/(1.+q*.085);return uLampeC*a*O*A*max(dot(N,v),0.);}
-`;
 export const PAROI_F = F + COMMUN + CERCLE + LAMPE + `in vec3 vP,vB;in float vO;flat in vec3 vN,vA;flat in vec4 vK;uniform vec3 uOre[11];uniform sampler2D uCase,uCase2;uniform float uPlan,uSolY;uniform vec4 uPointe;uniform int uNPi;uniform vec4 uPi[12];out vec4 o;
 /* Les bords de la facette, sur une largeur donnée en cases. */
 float bord(float l){vec3 k=vB/max(fwidth(vB),vec3(1e-5))*max(fwidth(vP.x),fwidth(vP.y))*.7;return smoothstep(l,l*.35,min(k.x,min(k.y,k.z)));}

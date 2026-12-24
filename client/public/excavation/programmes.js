@@ -112,7 +112,7 @@ uniform vec3 uMil;uniform float uDem;uniform mat4 uVP;out vec3 vP,vN,vL;out vec3
 void main(){vec3 p=aP*uDem+uMil,n=aN.xyz;vec4 h=vec4(p,1.);vP=vec3(dot(iA,h),dot(iB,h),dot(iC,h));vN=vec3(dot(iA.xyz,n),dot(iB.xyz,n),dot(iC.xyz,n));vL=p;vLN=normalize(n);vA=vec3(clamp(aN.w,0.,1.),aE,aC.y*aC.y);vM=int(aM.x);vD=iD;gl_Position=uVP*vec4(vP,1.);}`;
 export const MODO_V = V + `layout(location=0)in vec3 aP;layout(location=5)in vec4 iA;layout(location=6)in vec4 iB;layout(location=7)in vec4 iC;uniform vec3 uMil;uniform float uDem;uniform mat4 uVP;void main(){vec4 h=vec4(aP*uDem+uMil,1.);gl_Position=uVP*vec4(dot(iA,h),dot(iB,h),dot(iC,h),1.);}`;
 /** 5 peinture, 6 métal sombre, 7 lumière, 8 verre, 9 accent, 10 chenille, 11 sol, 13 coque claire, 14 lueur orange, 15 bronze, 16 roche, 22 bande de danger, 30 bulle. */
-export const MACHINE_F = F + COMMUN + CERCLE + `in vec3 vP,vN,vL,vA;flat in vec3 vLN;flat in int vM;flat in vec4 vD;uniform float uEch,uSale,uLis;uniform vec3 uPeint,uCamp,uLueur,uTerre,uEmis;out vec4 o;
+export const MACHINE_F = F + COMMUN + CERCLE + `in vec3 vP,vN,vL,vA;flat in vec3 vLN;flat in int vM;flat in vec4 vD;uniform float uEch,uSale,uLis,uNet;uniform vec3 uPeint,uCamp,uLueur,uTerre,uEmis;out vec4 o;
 float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){vec3 N=normalize(vN),Vv=normalize(uOeil-vP);if(!gl_FrontFacing)N=-N;Ng=N;
   if(vM==7){o=vec4(uLueur*2.35*(.62+.38*max(dot(N,Vv),0.))+uEmis,1.);return;}if(vM==14){o=vec4(vec3(3.2,.75,.12)+uEmis,1.);return;}
@@ -129,7 +129,7 @@ void main(){vec3 N=normalize(vN),Vv=normalize(uOeil-vP);if(!gl_FrontFacing)N=-N;
   else if(vM==22){float s=(u.x+u.y)/uEch*9.,w=max(fwidth(s),1e-4),z=mix(smoothstep(.5-w,.5+w,fract(s))*smoothstep(1.,1.-w,fract(s)),.5,smoothstep(.4,1.2,w));a=mix(vec3(.022),vec3(.56,.35,.035),z);}
   a*=mix(.42,1.,p);if(vM!=8){
     // la crasse : elle descend en coulures sur ce qui est debout, se pose sur ce qui est à plat, et monte du bas
-    float co=mur&&uQ>0?texture(uBruit,vec2(u.x*1.9,u.y*.16+vLN.x)).g:b.g;a*=1.-(.16+.30*uSale)*smoothstep(.46,.72,co)*(.55+.45*b.r);a*=.90+.22*b.r;
+    float co=mur&&uQ>0?texture(uBruit,vec2(u.x*1.9,u.y*.16+vLN.x)).g:b.g;a*=1.-(.16+.30*uSale)*(1.-uNet*(.45+.50*smoothstep(.0,.55,abs(u.y/uEch*3.1-floor(u.y/uEch*3.1)-.5)*2.)))*smoothstep(.46,.72,co)*(.55+.45*b.r);a*=.90+.22*b.r;
     float cre=(1.-O)*(1.-O);a=mix(a,vec3(.060,.040,.028),clamp(cre*(.35+.5*b.g)*uSale,0.,.55));
     // l'arête : la peinture y est partie, le métal y brille
     float ar=clamp(use*smoothstep(.30,.56,b.g+.10*use),0.,1.)*(vM==6||vM==11?.45:.85);a=mix(a,vec3(.40,.395,.39)*(.75+.5*b.r),ar);M=mix(M,.45,ar);R=mix(R,.40,ar);
@@ -141,12 +141,30 @@ export const HOLO_F = F + `in vec3 vP,vN,vL,vA;uniform vec3 uOeil;uniform float 
 const ROCHE_T = `layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in float aU;layout(location=3)in vec4 iA;layout(location=4)in vec4 iB;layout(location=5)in vec4 iC;vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}`;
 export const ROCHE_V = V + ROCHE_T + `uniform mat4 uVP;uniform sampler2D uCase,uCase2;out vec3 vP,vN,vL;out float vE;flat out vec4 vC,vS,vS2;void main(){vec3 l=aP*iA.w;vL=qr(iB,l);vP=vL+iA.xyz;vN=qr(iB,aN);vE=aU;vC=iC;ivec2 k=ivec2(iC.xy);ivec2 G=textureSize(uCase,0);bool d=k.x<0||k.x>=G.x||k.y<0||k.y>=G.y;vS=d?vec4(k.x==-9?1.:.18,0.,0.,0.):texelFetch(uCase,k,0);vS2=d?vec4(0.):texelFetch(uCase2,k,0);gl_Position=uVP*vec4(vP,1.);}`;
 export const ROCHEO_V = V + ROCHE_T + `uniform mat4 uVP;void main(){gl_Position=uVP*vec4(qr(iB,aP*iA.w)+iA.xyz,1.);}`;
-/** Les minerais : cristaux translucides, nodules et cubes de métal. iC.z : sorte ; iC.w : part visible. */
-export const GEMME_V = V + ROCHE_T + `uniform mat4 uVP;out vec3 vP,vN,vL;out float vE;flat out vec4 vC;void main(){vC=iC;vec3 l=aP*iA.w;vP=qr(iB,l)+iA.xyz;vN=qr(iB,aN);vL=aP+iC.w*3.;vE=aU;gl_Position=uVP*vec4(vP,1.);}`;
-export const GEMME_F = F + COMMUN + CERCLE + `in vec3 vP,vN,vL;in float vE;flat in vec4 vC;uniform vec3 uOre[11];out vec4 o;
-void main(){vec3 Vv=normalize(uOeil-vP),N=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(N,Vv)<0.)N=-N;Ng=N;int t=int(vC.z+.5);vec3 K=uOre[t],l=normalize(cross(dFdx(vL),dFdy(vL)));float h=fract(sin(dot(floor(l*5.+.5),vec3(12.9,78.2,37.7)))*4375.5),nv=max(dot(N,Vv),0.),fa=.5+.5*dot(N,normalize(vec3(-.35,.75,.45)));bool cr=t==1||t==4;
-  K=pow(K,vec3(1.25));vec3 a=K*mix(.34,.95,fa*fa)*(.82+.36*h);a=mix(a,a*1.4+.05,vE*.7);float R=cr?.18:.34;vec3 e=cr?K*(.10+.26*fa*fa+.20*pow(1.-nv,3.)):K*.05;
-  vec3 c=eclaire(vP,N,Vv,a,R,cr?0.:.35,1.,cr?K*.25:vec3(0.))+a*vec3(.06,.065,.085)+e;vec3 L=lux(vP.xy);c+=(L*1.3+.02)*min(ggx(N,Vv,normalize(uCle+vec3(0.,.2,.3)),.05),12.)*.05;
+/** La lampe du mécha devant la coupe : elle rase la roche, et rend son relief. uLampe : place et portée. */
+export const LAMPE = `const vec3 NUIT=vec3(.0026,.0038,.0060);uniform vec4 uLampe;uniform vec3 uLampeC;
+vec3 rasante(vec3 P,vec3 N,vec3 A,float O){vec3 v=uLampe.xyz-P;float q=dot(v,v),l=sqrt(q);v/=l;float a=clamp(1.-pow(length(v.xy*l)/uLampe.w,4.),0.,1.);a*=a/(1.+q*.085);return uLampeC*a*O*A*max(dot(N,v),0.);}
+`;
+export const SALLE = `/* La pièce où tout se reflète : le projecteur du mécha devant, un panneau froid au-dessus, le noir de la galerie. */
+vec3 salle(vec3 r){float y=r.y*.5+.5;vec3 c=mix(vec3(.030,.034,.050),vec3(.34,.42,.56),smoothstep(.40,.95,y));c+=vec3(1.75,1.60,1.35)*smoothstep(.16,.10,abs(r.y-.42-.25*r.x))*step(-.2,r.z);c+=vec3(.75,.55,.34)*smoothstep(.13,.07,abs(r.x+.48))*smoothstep(-.7,.1,r.y);return c+vec3(.05,.10,.20)*smoothstep(.10,.05,abs(r.x-.62));}
+`;
+/** Les minerais. vE : 0 à 1 sur l'arête, plus 2 pour la gangue, plus 4 pour le métal natif ; iC.z : sorte ; iC.w : tirage. Un cristal se lit en quatre couches : son fond saturé, ses plans de clivage vus par réfraction, sa pointe claire, et le reflet posé dessus. */
+export const GEMME_V = V + ROCHE_T + `uniform mat4 uVP;out vec3 vP,vL;out float vE;flat out vec4 vC,vQ;void main(){vC=iC;vQ=iB;vP=qr(iB,aP*iA.w)+iA.xyz;vL=aP;vE=aU;gl_Position=uVP*vec4(vP,1.);}`;
+export const GEMME_F = F + COMMUN + CERCLE + LAMPE + SALLE + `in vec3 vP,vL;in float vE;flat in vec4 vC,vQ;uniform vec3 uOre[11];out vec4 o;
+float al(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*4375.5);}
+void main(){vec3 Vv=normalize(uOeil-vP),N=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(N,Vv)<0.)N=-N;Ng=N;int t=int(vC.z+.5);float k=floor(vE*.5+.01),ar=vE-2.*k,nv=max(dot(N,Vv),0.),h=al(floor(normalize(cross(dFdx(vL),dFdy(vL)))*5.+.5)+vC.w*17.),fr=pow(1.-nv,5.);
+  vec3 K=uOre[t],L=lux(vP.xy),R=reflect(-Vv,N),c;
+  if(k>.5&&k<1.5){vec3 a=vec3(.225,.200,.245)*(.84+.32*h)*(.55+.45*smoothstep(.12,.30,vL.z));if(h>.84)a=mix(a,K*.45,.7);a*=1.+.30*ar;c=eclaire(vP,N,Vv,a,.85,0.,1.,vec3(0.))+rasante(vP,N,a,1.)+a*vec3(.05,.055,.075);}
+  else if(t==1){vec4 q=vec4(-vQ.xyz,vQ.w);vec3 d=refract(-Vv,N,.64);d+=2.*cross(q.xyz,cross(q.xyz,d)+q.w*d);float g=smoothstep(.10,.95,max(vL.z,length(vL)*.9-.05)),f=0.,li=0.;
+    for(int i=0;i<(uQ==0?1:3);i++){vec3 n=i==0?vec3(.81,.33,.48):i==1?vec3(-.52,.79,.32):vec3(-.22,-.74,.63);float s=dot(vL,n)*5.2+dot(d,n)*1.35+vC.w*9.,b=fract(s);f+=al(vec3(floor(s),float(i),vC.w));li+=smoothstep(.955,.995,b);}f/=uQ==0?1.:3.;li*=uQ==0?1.:.5;
+    vec3 fo=pow(K,vec3(2.6)),cl=mix(K,vec3(1.,.93,.97),.34),co=mix(fo*.80,cl,clamp(g*g*.62+(f-.42)*1.25,0.,1.));co=mix(co,cl,ar*.55);
+    c=eclaire(vP,N,Vv,co*.62,.16,0.,1.,vec3(0.))+rasante(vP,N,co,1.)*.7+co*(L*(.42+.50*f)+.045)+cl*li*(L*.55+.01);c+=L*salle(R)*(.20+.95*fr)+L*vec3(.30,.42,1.)*pow(1.-nv,3.)*.20+cl*ar*(L*.30+.008)+K*K*(.030+.05*f)*(1.-g*.5);}
+  else{float M=0.,Ru=.30,rf=.10+.9*fr,O=mix(.34,1.,smoothstep(.22,.46,max(vL.z,vC.x<-5.?1.:0.)));vec3 a;
+    if(k>1.5){a=vec3(.93,.42,.21)*(.75+.4*h);M=1.;rf=.85;Ru=.24;}
+    else if(t==2){float z=length(vL-vec3(0.,0.,.18))*17.+h*.9+.35*sin(vL.x*21.+vL.y*17.),b=fract(z);b=smoothstep(.0,.12,b)*smoothstep(1.,.72,b);a=mix(vec3(.010,.115,.080),vec3(.070,.540,.360),b);a=mix(a,vec3(.42,.86,.66),smoothstep(.80,1.,b)*step(.6,fract(floor(z)*.37)))*(.82+.3*h);Ru=.20;}
+    else if(t==3){a=mix(vec3(.74,.235,.060),vec3(1.,.60,.27),h);a=mix(a,vec3(.62,.20,.26),step(.86,h)*.5);M=.88;rf=.80;Ru=.27;}
+    else{float x=nv*.85+vL.z*.55+h*.30;vec3 ir=.5+.5*cos(6.283*(x+vec3(.02,.30,.58)));a=mix(vec3(.70,.81,1.),ir,.30)*(.80+.36*h);M=.92;rf=.90;Ru=.20;}
+    a=mix(a,a*1.35+.05,ar*.8);c=eclaire(vP,N,Vv,a,Ru,M,O,vec3(0.))+rasante(vP,N,a,O)*mix(1.,.8,M)+a*vec3(.045,.050,.066)*O;c+=(L*1.15+uLampeC*.010)*salle(R)*mix(vec3(1.),a,M)*rf*O;}
   if(vC.x>-5.){float vz=visi(vec2(vP.x+23.,3.-vP.y));c=c*vz+vec3(.0040,.0056,.0088)*(.45+1.1*max(dot(N,uCle),0.)+.35*h)*(1.-vz)*uPhare.w;}o=vec4(c,1.);}`;
 /* ——— Ce qui vole. ——— iP place et rayon ; iX axe et longueur ; iC couleur et opacité ; iK genre, tirage. */
 export const VOL_V = V + `layout(location=0)in vec4 iP;layout(location=1)in vec4 iX;layout(location=2)in vec4 iC;layout(location=3)in vec4 iK;uniform mat4 uVP,uV;uniform vec3 uOeil;out vec2 vU;out vec4 vC;flat out vec4 vK;out vec3 vP;out float vZ;void main(){vec2 q=vec2[4](vec2(-1.,-1.),vec2(1.,-1.),vec2(-1.,1.),vec2(1.,1.))[gl_VertexID];vU=q;vC=iC;vK=iK;vec3 D=vec3(uV[0][0],uV[1][0],uV[2][0]),H=vec3(uV[0][1],uV[1][1],uV[2][1]),p=iP.xyz;int k=int(iK.x);
