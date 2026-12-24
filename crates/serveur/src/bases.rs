@@ -749,8 +749,10 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
         maintenant,
     )
     .await?;
+    transaction.commit().await?;
     // D1914 : le jour a changé depuis la dernière action : ses commandes se tirent ici, une fois. Une action arrivée
-    // entre-temps a déjà gardé les siennes.
+    // entre-temps a déjà gardé les siennes. Hors de la transaction : une action verrouille la base, puis les couvées ; tenir
+    // les couvées en attendant la base les bloquerait l'une l'autre.
     if let Some(c) = moteur::commandes_jour::du_jour(base.donnees(), &base, maintenant) {
         sqlx::query(
             "update bases set etat = jsonb_set(etat, '{commandes_jour}', $2::jsonb) \
@@ -759,11 +761,10 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
         .bind(connecte.compte_id)
         .bind(serde_json::to_string(&c).map_err(|_| ErreurApi::Interne)?)
         .bind(c.jour.to_string())
-        .execute(&mut *transaction)
+        .execute(&mut *connexion)
         .await?;
         base.commandes_jour = c;
     }
-    transaction.commit().await?;
     Ok(Json(ReponseBase {
         nom,
         planete,

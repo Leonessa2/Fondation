@@ -4934,17 +4934,10 @@ async fn la_guerre_des_drapeaux_paie_les_tresors(base: PgPool) {
     );
 }
 
-/// D1914 : la première lecture du jour tire les commandes du jour d'un Worker et les garde, sans compter pour une action ;
-/// les suivantes ne changent plus rien.
-#[sqlx::test(migrator = "serveur::MIGRATIONS")]
-async fn les_commandes_du_jour_se_tirent_une_fois(base: PgPool) {
+/// Un Worker sorti de la prise en main, ses quatre ateliers posés.
+async fn equiper_worker(base: &PgPool, id: uuid::Uuid) {
     use moteur::types::{IdBatiment, Ligue};
-    let banc = banc(base.clone());
-    let mira = banc.joueur_confirme("mira@exemple.fr", "Mira", MDP).await;
-    let lire = || banc.appel(Method::GET, "/api/base", None, Some(&mira));
-    assert_eq!(lire().await.statut, StatusCode::OK);
-    let (_, id) = numeros(&base, "Mira").await;
-    regler_base(&base, id, |e| {
+    regler_base(base, id, |e| {
         e.ligue = Some(Ligue::Worker);
         e.tutoriel = moteur::etat::TUTO_LIBRE;
         for b in [
@@ -4960,6 +4953,18 @@ async fn les_commandes_du_jour_se_tirent_une_fois(base: PgPool) {
         }
     })
     .await;
+}
+
+/// D1914 : la première lecture du jour tire les commandes du jour d'un Worker et les garde, sans compter pour une action ;
+/// les suivantes ne changent plus rien.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn les_commandes_du_jour_se_tirent_une_fois(base: PgPool) {
+    let banc = banc(base.clone());
+    let mira = banc.joueur_confirme("mira@exemple.fr", "Mira", MDP).await;
+    let lire = || banc.appel(Method::GET, "/api/base", None, Some(&mira));
+    assert_eq!(lire().await.statut, StatusCode::OK);
+    let (_, id) = numeros(&base, "Mira").await;
+    equiper_worker(&base, id).await;
     let garde = || {
         sqlx::query_as::<_, (String, Option<String>, String, String)>(
             "select xmin::text || ctid::text, etat->>'commandes_jour', etat->>'calcule_le', modifie_le::text \
@@ -4980,6 +4985,38 @@ async fn les_commandes_du_jour_se_tirent_une_fois(base: PgPool) {
     assert_eq!((&avant.2, &avant.3), (&apres.2, &apres.3), "pas une action");
     assert_eq!(lire().await.corps["etat"]["commandes_jour"]["liste"], liste);
     assert_eq!(garde().await.unwrap(), apres, "plus rien ne s'écrit");
+}
+
+/// D1914 : elle ne tient pas les couvées en attendant la base : une action en cours, qui prend la base puis les couvées, et
+/// elle se bloqueraient l'une l'autre.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn la_premiere_lecture_du_jour_laisse_passer_une_action(base: PgPool) {
+    let banc = banc(base.clone());
+    let mira = banc.joueur_confirme("mira@exemple.fr", "Mira", MDP).await;
+    let lire = || banc.appel(Method::GET, "/api/base", None, Some(&mira));
+    assert_eq!(lire().await.statut, StatusCode::OK);
+    let (_, id) = numeros(&base, "Mira").await;
+    equiper_worker(&base, id).await;
+    let mut action = base.begin().await.unwrap();
+    sqlx::query("select 1 from bases where id = $1 for update")
+        .bind(id)
+        .execute(&mut *action)
+        .await
+        .unwrap();
+    let agir = async {
+        tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+        let couvees = sqlx::query("select 1 from couvees where planete = 'teide' for update")
+            .execute(&mut *action)
+            .await?
+            .rows_affected();
+        action.commit().await?;
+        Ok::<u64, sqlx::Error>(couvees)
+    };
+    let (lu, fait) = tokio::join!(lire(), agir);
+    assert!(fait.expect("l'action n'est pas bloquée") > 0);
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    let liste = lu.corps["etat"]["commandes_jour"]["liste"].as_array();
+    assert!(liste.is_some_and(|l| !l.is_empty()), "{:?}", lu.corps);
 }
 
 /// D1549 : un colon gagne des étoiles à l'épreuve de sa ligue ; elles comptent pour sa planète, et la semaine close verse une
