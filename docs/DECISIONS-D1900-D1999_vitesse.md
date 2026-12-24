@@ -66,6 +66,8 @@ La plus longue pause de la page d'accueil : 5,1 s → 0,07 s sur la petite confi
 
 Ouvrir sa base : réponse en 79 → 26 ms, 303 demandes à la base de données → 96, 174 lignes réécrites → 1. Mémoire du serveur : la même (42 Mo).
 
+Chez un Worker qui n'a encore rien fait de la journée, page ouverte sans toucher à rien : calcul de fond 24,5 → 4,2 ms par seconde sur ce PC. Sur une petite machine simulée (processeur ralenti quatre fois, 1024 × 768), les 67 pages du jeu occupent en moyenne 9,9 → 4,5 % du processeur. Restent la Fonderie, la Façonneuse, l'Assembleuse et le Constructeur (22 à 30 %) : c'est leur scène animée, validée, qui baisse déjà sa qualité toute seule et s'arrête hors de l'écran.
+
 **D1911 · 24/12/2026 · Écrire ensemble, et seulement ce qui change.** Trains, stocks, hordes, couvées et bastions s'enregistraient ligne par ligne, même sans changement. Une seule écriture par sorte, limitée aux lignes qui ont changé.
 - **À savoir** : dans le serveur, jamais une requête par ligne dans une boucle ; `unnest` pour écrire en une fois, `is distinct from` pour ne rien réécrire à l'identique.
 
