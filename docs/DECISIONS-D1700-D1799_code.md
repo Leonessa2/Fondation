@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1736. D1731 est sur la branche `renforts-dehors`.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1736.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -552,6 +552,17 @@ Preda, après l'envoi de D1729 : « la taille c'est bon mais les unités et véh
 - **Bug trouvé** : depuis D1719, une seconde fonction `degage` effaçait celle de D1703 qui écarte les coins d'un engin des murs. Renommée `decolle`, elle sert de nouveau.
 - **Mesures après** : aucun tir de véhicule à plus de 20° de l'axe dans le raid, l'Essaim, les blindés et le Superviseur ; tourelles des assaillants à 35° en moyenne ; sur dix scènes et plus de 10 600 tirs, un seul à travers un mur (une rafale de chasseur au fort) et aucun à travers le bouclier ; personne hors du bouclier ni dans un mur ; aucune erreur d'affichage sur les 23 scènes ; le calcul du combat ne coûte pas plus qu'avant (raid 1,47 ms par image contre 1,67, unités contre unités 1,57 contre 1,50).
 - Envoyé sur `main` (site de test) le 24/12 avec l’accord de Preda (b6de34e7), en ligne à 09:23 UTC.
+
+## D1731 — Replay 3D : les renforts d'un autre joueur sont hors du bouclier (24/12)
+
+Preda, à la conversation Raider : « une flotte placée en support sur une colonie, qu'elle soit terrestre ou aérienne, par un autre joueur, peut être prise pour cible par les missiles ; celle-ci n'est pas dans le bouclier mais à l'extérieur ».
+
+- **La règle dans le film** : l'abri de D1728 ne vaut que pour la garnison de la colonie. Les unités marquées `dehors` par le jeu (D1847, branche Raider) se rangent en arc devant le bouclier, de part et d'autre de la porte ; elles prennent les missiles et les tirs, et ne tirent jamais par-dessus la colonie.
+- **Le bouclier garde sa taille** : seule la garnison le fait s'agrandir, pas les renforts. L'assaillant s'arrête un peu plus loin pour leur laisser la place.
+- **Piège** : `lireCombat` (`cinema.js`) ne garde des données du jeu que les champs connus. Il jetait `dehors` : la scène d'essai était juste, le vrai jeu non. Tout nouveau champ d'unité doit y être ajouté.
+- **Pour essayer** : scène `renforts`, et la lettre `E` dans un combat décrit (`A.char.6-D.inf.2-E.char.3-s.colonie-b.900`).
+- **Mesures** : sept combats, dont une salve et un raid au format du jeu : aucun renfort sous le bouclier, aucune garnison dehors ; sur 5 388 tirs, aucun à travers un mur ni à travers le bouclier ; aucune erreur d'affichage sur les 24 scènes.
+- Envoyé sur `main` (site de test) le 24/12 avec l’accord de Preda (83770bbc puis bdc7685e, par la conversation Raider), en ligne à 10:36 UTC. La première construction avait échoué sur un essai qui dépendait du temps (bouclier posé à un milliard de PV), corrigé dans bdc7685e.
 
 ## D1732 — Replay 3D : le sol de la bataille vu de près (24/12)
 
