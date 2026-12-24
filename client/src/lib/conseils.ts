@@ -6,12 +6,13 @@
 
 import type { Action } from '../types/Action';
 import type { VueBase } from '../types/VueBase';
-import { nomCible } from './villes';
+import { nomCible, nomVille } from './villes';
 import textes from '../textes/fr.json';
 import { jeu } from './base.svelte';
 import { alertes } from './batiments';
-import { CHEMIN_PLANETE, cheminFlotte } from './ecrans';
-import { allures, aSec, estA, finRaid, nomFlotte, nomLieu } from './flottes';
+import { combattants } from './combat.svelte';
+import { CHEMIN_PLANETE, cheminFlotte, cheminSurface } from './ecrans';
+import { allures, aSec, escale, estA, finRaid, nomFlotte, nomLieu } from './flottes';
 import { nombre, rebours, remplir } from './format';
 import { appels, cleAppel, direBesoins, peutAider, prixAu } from './depannages.svelte';
 import { bastions, etatBastion } from './front';
@@ -72,6 +73,21 @@ export function conseils(vue: VueBase): Conseil[] {
         grave: false,
         solutions: [{ libelle: t.voir_bastion, vers: CHEMIN_PLANETE, lieu: `bastion${appel.bastion}` }],
       });
+  }
+  // D1834 : un Raider dont une flotte armée attend dans une Métropole ennemie : ses cibles.
+  if (vue.etat.ligue === 'raider' && vue.grade === 'major') {
+    const planetes = jeu.catalogue!.metropole.planete;
+    for (const [numero, f] of vue.etat.flottes.entries()) {
+      const ville = f && f.vaisseaux.length > 0 && combattants(f) > 0 ? escale(f, vue.maintenant) : null;
+      const la = ville ? planetes.find((p) => p.villes.includes(ville)) : undefined;
+      if (!ville || !la || la.id === jeu.planete) continue;
+      liste.push({
+        id: `cibles:${numero}:${ville}`,
+        texte: remplir(t.raider_cibles, { nom: nomFlotte(vue, numero), ville: nomVille(ville) }),
+        grave: false,
+        solutions: [{ libelle: t.voir_cibles, vers: cheminSurface(la.id) }],
+      });
+    }
   }
   // D1814 : un Logistic est prévenu des flottes qui l'appellent.
   for (const a of appels.liste) {

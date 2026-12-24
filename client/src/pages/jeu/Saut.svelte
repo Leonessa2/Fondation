@@ -288,13 +288,10 @@
       {#if planeteIci && planeteIci !== chezSoi.id}
         <h4>{t.groupe_raider}</h4>
         <div class="boutons">
-          {#if cibles === 0}
-            <p class="note">{remplir(t.raider_aucune, { de_planete: de(planetes[planeteIci] ?? '') })}</p>
-          {:else}
-            <Lien vers={cheminSurface(planeteIci)} classe="btn ghost rouge">
-              {remplir(t.raider_ici, { de_planete: de(planetes[planeteIci] ?? '') })}{cibles ? ` · ${remplir(cibles > 1 ? t.cibles_n : t.cible_1, { n: cibles })}` : ''}
-            </Lien>
-          {/if}
+          <!-- D1834 : la liste des cibles s'y ouvre d'elle-même ; sans colonie à raider, il reste les mines et l'État. -->
+          <Lien vers={cheminSurface(planeteIci)} classe="btn ghost rouge">
+            {remplir(t.raider_ici, { de_planete: de(planetes[planeteIci] ?? '') })}{cibles ? ` · ${remplir(cibles > 1 ? t.cibles_n : t.cible_1, { n: cibles })}` : ''}
+          </Lien>
         </div>
       {/if}
       <h4>{t.groupe_rentrer}</h4>

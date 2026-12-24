@@ -50,6 +50,7 @@
     vitesseRoute,
     vole,
   } from '../../lib/flottes';
+  import CiblesRaid from './CiblesRaid.svelte';
   import RaiderColonie from './RaiderColonie.svelte';
   import type { Colonie } from '../../types/Colonie';
   import type { EtatSuperviseur } from '../../types/EtatSuperviseur';
@@ -406,18 +407,36 @@
   /** D1452 : les colonies qu'on peut raider maintenant : cerclées de rouge sur la carte, et nommées dans le bandeau. */
   const raidables = $derived(visite && raideuses.length > 0 && vue.grade === 'major' ? colonies.filter((c) => !c.abri) : []);
   /** D1452 : la route de son escale à la colonie, en ligne droite, comme le moteur (`raids::partir`). */
-  function dureeRaid(flotte: Flotte, c: Colonie): string {
+  function secondesRaid(flotte: Flotte, point: Point): number | null {
     const i = villesAutre.indexOf(escale(flotte, vue.maintenant) ?? '');
     const depuis = autre?.metropoles[i];
     const uS = (vitesseRoute(flotte) * JEU_PAR_REEL) / jeu.catalogue!.flottes.regles.km_par_u / 3600;
-    if (!depuis || uS <= 0) return '';
-    return ` · ${rebours(Math.ceil(Math.hypot(depuis[0] - c.point[0], depuis[1] - c.point[1]) / uS))}`;
+    return depuis && uS > 0 ? Math.ceil(Math.hypot(depuis[0] - point[0], depuis[1] - point[1]) / uS) : null;
   }
-  function voirColonie(c: Colonie) {
-    voyager(c.point, Math.max(z, NIVEAUX[1].z));
-    const lieu = lieux.find((l) => l.colonie === c);
-    if (lieu) choisir(lieu);
+  function dureeRaid(flotte: Flotte, point: Point): string {
+    const s = secondesRaid(flotte, point);
+    return !s ? '' : ` · ${rebours(s)}`;
   }
+  // D1834 : la liste des cibles : ouverte d'elle-même quand une de mes flottes y attend un ordre (pas au téléphone, où elle
+  // couvrirait la carte) ; choisir une cible la ferme.
+  let listeCibles = $state(false);
+  let cibleDemandee = '';
+  $effect(() => {
+    if (!visite || raideuses.length === 0 || vue.grade !== 'major' || cibleDemandee === planete) return;
+    cibleDemandee = planete;
+    listeCibles = !ui.etroit && fiche === null && ui.ouvrirPoint === null;
+  });
+  function versCible(id: string) {
+    const lieu = lieux.find((l) => l.id === id);
+    if (!lieu) return;
+    listeCibles = false;
+    voyager(lieu.point, Math.max(z, NIVEAUX[1].z));
+    choisir(lieu);
+  }
+  const versPoint = (point: Point): number | null => {
+    const temps = raideuses.map((f) => secondesRaid(f.flotte, point)).filter((x) => x !== null);
+    return temps.length > 0 ? Math.min(...temps) : null;
+  };
   /** D952 : mes flottes parties piller un train de cette planète. */
   const enPillage = $derived(visite ? flottesFormees(vue).filter((f) => f.flotte.saut?.pillage && villesIci.includes(f.flotte.saut.ville)) : []);
   // Les pillards en route vers une base de la planète (D688) : le sonar des Superviseurs ne les montre
@@ -2305,6 +2324,8 @@
     if (cleBilan === null) return null;
     return untrack(() => bilanCarburant(menee!.numero, fiche!.point));
   });
+  /** D1834 : l'exotique que tient la mine ouverte (kg) ; rien dans une raffinerie, une usine ou des habitations. */
+  const exotiqueFiche = $derived((fiche && fichesInfra[fiche.id]?.exotique_kg) || 0);
   /** Les rations de la garnison du lieu ouvert (D1460). */
   const vivresFiche = $derived.by(() => {
     if (fiche === null || visite) return null;
@@ -3479,7 +3500,7 @@
             <span class="flotte">{remplir(tr.pas_major, { points: nombre(rr.points_major) })}</span>
           {:else}
             <!-- D1802 à D1804 : tout droit, par la route discrète du Raider, et la salve de son Lance-missiles. -->
-            <RaiderColonie {vue} colonie={c} flottes={raideuses.map((f) => f.numero)} dureeDroite={(n) => dureeRaid(vue.etat.flottes[n], c)} />
+            <RaiderColonie {vue} colonie={c} flottes={raideuses.map((f) => f.numero)} dureeDroite={(n) => dureeRaid(vue.etat.flottes[n], c.point)} />
             <!-- D1452 : pas quand ma flotte est justement en route vers elle. -->
             {#if raideuses.length === 0 && !enRaid.some((f) => f.flotte.saut?.raid?.nom === c.nom)}
               <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
@@ -3535,7 +3556,7 @@
           {:else}
             {#each raideuses as f (f.numero)}
               <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void saboterStructure(f.numero, `bastion:${fiche.bastion}`)}>
-                {remplir(tr.saboter, { nom: nomFlotte(vue, f.numero) })}
+                {remplir(tr.saboter, { nom: nomFlotte(vue, f.numero) })}{dureeRaid(f.flotte, fiche.point)}
               </button>
             {:else}
               <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
@@ -3555,7 +3576,7 @@
           {:else}
             {#each raideuses as f (f.numero)}
               <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void saboter(f.numero, rang)}>
-                {remplir(tr.saboter, { nom: nomFlotte(vue, f.numero) })}
+                {remplir(tr.saboter, { nom: nomFlotte(vue, f.numero) })}{dureeRaid(f.flotte, fiche.point)}
               </button>
             {:else}
               <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
@@ -3573,16 +3594,17 @@
           {:else}
             {#each raideuses as f (f.numero)}
               <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void saboterStructure(f.numero, `infra:${fiche.id}`)}>
-                {remplir(tr.saboter, { nom: nomFlotte(vue, f.numero) })}
+                {remplir(tr.saboter, { nom: nomFlotte(vue, f.numero) })}{dureeRaid(f.flotte, fiche.point)}
               </button>
             {:else}
               <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
             {/each}
-            {#if fiche.infra === 'mine' && vue.etat.ligue === 'raider'}
+            {#if exotiqueFiche >= 1 && vue.etat.ligue === 'raider'}
               {@render bareme(tr.piller_titre, [
                 ...(fait.points >= 0.1 ? [[tr.piller_deja, nombre(fait.points, 1)] as [string, string]] : []),
-                [tr.piller_un, `${nombre(butinMine(jeu.catalogue!, 1, fait.points))} kg`],
-                [tr.piller_cinq, `${nombre(butinMine(jeu.catalogue!, 5, fait.points))} kg`],
+                [tr.piller_stock, `${nombre(exotiqueFiche)} kg`],
+                [tr.piller_un, `${nombre(Math.min(exotiqueFiche, butinMine(jeu.catalogue!, 1, fait.points)))} kg`],
+                [tr.piller_cinq, `${nombre(Math.min(exotiqueFiche, butinMine(jeu.catalogue!, 5, fait.points)))} kg`],
               ])}
               <p class="aide">{tr.piller_mine}</p>
             {/if}
@@ -3600,7 +3622,7 @@
             {:else}
               {#each raideuses as f (f.numero)}
                 <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void saboterStructure(f.numero, cible)}>
-                  {remplir(tr.saboter, { nom: nomFlotte(vue, f.numero) })}
+                  {remplir(tr.saboter, { nom: nomFlotte(vue, f.numero) })}{dureeRaid(f.flotte, fiche.point)}
                 </button>
               {:else}
                 <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
@@ -3654,12 +3676,15 @@
     </aside>
   {/if}
 
+  {#if visite && listeCibles && raideuses.length > 0}
+    <CiblesRaid {vue} {planete} {lieux} {cibles} infras={fichesInfra} cleDe={(l) => cleStructure(l as Lieu)} secondes={versPoint} onvoir={versCible} onfermer={() => (listeCibles = false)} />
+  {/if}
   {#if visite}
     <div class="visite">
-      <span class="mots"><b>{remplir(t.visite, { planete: nomPlanete })}</b>{raidables.length > 0 ? remplir(raidables.length > 1 ? tr.cibles_n : tr.cible_1, { n: raidables.length }) : t.visite_aide}</span>
-      {#each raidables.slice(0, 3) as c (c.nom)}
-        <button class="btn sm a-raider" onclick={() => voirColonie(c)}>{c.nom}</button>
-      {/each}
+      <span class="mots"><b>{remplir(t.visite, { planete: nomPlanete })}</b>{raidables.length > 0 ? remplir(raidables.length > 1 ? tr.cibles_n : tr.cible_1, { n: raidables.length }) : raideuses.length > 0 ? remplir(tr.liste.prete, { nom: nomFlotte(vue, raideuses[0].numero), ville: nomVille(escale(raideuses[0].flotte, vue.maintenant) ?? '') }) : t.visite_aide}</span>
+      {#if raideuses.length > 0 && vue.grade === 'major' && !listeCibles}
+        <button class="btn sm a-raider" onclick={() => (listeCibles = true)}>{tr.liste.titre}</button>
+      {/if}
       <Lien vers={cheminVue('planete', sujet)} classe="btn sm">{t.visite_retour}</Lien>
     </div>
   {/if}

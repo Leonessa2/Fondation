@@ -180,3 +180,11 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 - **Défaut trouvé par cet essai, en ligne depuis D1813** : quand le Support ouvrait le jeu avant l'horloge des planètes (toutes les dix minutes), le combat se jouait pendant sa lecture, qui n'enregistre rien. Sa prime, sa réputation et ses dégâts s'affichaient, puis disparaissaient. La planète avance maintenant d'abord, et sa base est enregistrée.
 - **Vu au passage** : un bastion porte son nom partout où sa planète est connue (« le Bastion Ferro », plus « le bastion n° 2 du front »). Dans le bilan d'un combat, le camp qu'on défend n'a plus la couleur de l'adversaire. Sur la carte, ce que paie la ligue Support et ce que rapporte une mine au Raider tiennent en lignes chiffrées, au lieu d'un paragraphe. Une flotte qui ne peut pas partir dit si c'est le carburant ou le chemin qui manque.
 - Essais `des_flottes_en_soutien_defendent_le_bastion`, `un_bastion_garde_se_revoit`. Aucune migration.
+
+**D1834 · 24/12/2026 · La liste des cibles du Raider** (PROVISOIRE, à valider par Preda).
+- Avant, le Raider cherchait ses cibles une à une sur la carte de l'autre planète ; le bandeau en nommait trois, au hasard.
+- **Maintenant** la carte ouvre d'elle-même la liste des cibles quand une de ses flottes y attend un ordre : la cible de l'opération de la semaine en tête, puis les colonies, les mines qui tiennent de l'exotique, et les huit structures de l'État les plus proches. Chaque ligne donne le temps de route, ce qu'on en sait (vue par un éclaireur, bouclier, renforts, état, contre-mesures) et ce qu'elle rapporte. Un clic ouvre sa fiche, avec ses ordres. Au téléphone, la liste s'ouvre par le bouton « Cibles », pour ne pas couvrir la carte.
+- Elle ne dit rien de plus que les fiches : une colonie jamais observée le reste.
+- L'Aide de camp prévient un Raider dont une flotte armée attend dans une Métropole ennemie, comme il prévient déjà le Support d'un pillard.
+- **Défaut trouvé au passage, en ligne depuis D1822** : la fiche promettait de l'exotique devant une raffinerie, une usine ou des habitations, qui n'en ont pas. Elle n'en parle plus que devant une mine, avec son stock réel.
+- Aucune règle changée, aucune migration.

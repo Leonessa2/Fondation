@@ -7990,6 +7990,11 @@ async fn une_mine_tombee_ralentit_la_capitale(base: PgPool) {
     ] {
         assert!(fiches.iter().any(|f| f["sorte"] == sorte), "{sorte}");
     }
+    // D1834 : l'exotique à piller ne se trouve que dans les mines.
+    for f in fiches {
+        let kg = f["exotique_kg"].as_f64().unwrap();
+        assert_eq!(kg > 0.0, f["sorte"] == "mine", "{f}");
+    }
     let mine = fiches.iter().find(|f| f["sorte"] == "mine").unwrap()["id"]
         .as_str()
         .unwrap()
@@ -11460,6 +11465,16 @@ async fn un_pillard_de_mine_rentre_charge_et_se_rattrape(base: PgPool) {
         .find(|m| m.sorte() == "mine")
         .unwrap();
     let cible = moteur::infrastructures::cible(&mine.id);
+    // Ce que la fiche de la mine annonce.
+    let en_stock = || async {
+        let r = banc
+            .appel(Method::GET, "/api/infrastructures/teide", None, Some(&ilsa))
+            .await;
+        let fiches = r.corps.as_array().unwrap();
+        let fiche = fiches.iter().find(|f| f["id"] == mine.id.as_str()).unwrap();
+        fiche["exotique_kg"].as_f64().unwrap()
+    };
+    let pleine = en_stock().await;
     let attaque = json!({ "flotte": 0, "planete": "teide", "superviseur": 0, "cible": &cible });
     let r = banc
         .appel(Method::POST, "/api/saboter", Some(attaque), Some(&ilsa))
@@ -11500,6 +11515,10 @@ async fn un_pillard_de_mine_rentre_charge_et_se_rattrape(base: PgPool) {
         rapport.unwrap()["structure"]["pille"][exotique].as_f64(),
         Some(emporte)
     );
+    // D1834 : la fiche de la mine annonçait ce stock, et il y manque ce qui vient d'être pris.
+    let pris = pleine - en_stock().await;
+    let kg = emporte * d.poids_kg(exotique);
+    assert!((pris - kg).abs() < kg * 0.02 + 1.0, "{pris} contre {kg}");
 
     // Le Support l'attend à mi-chemin.
     modifier(&base, "Avant-poste de Vera", |e| {
