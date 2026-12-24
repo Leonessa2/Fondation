@@ -185,17 +185,9 @@ pub async fn trains(
     }
     if chez_moi {
         trains.extend(vaisseaux_d_ici(ici, &reseau, maintenant));
-        type Autre = (String, String);
-        let autres: Vec<Autre> = sqlx::query_as(
-            "select nom, etat::text from bases where planete = $1 and compte_id <> $2",
-        )
-        .bind(&planete)
-        .bind(connecte.compte_id)
-        .fetch_all(&mut *connexion)
-        .await?;
-        for (nom, texte) in autres {
-            if let Ok(autre) = lire_etat(&texte) {
-                trains.extend(vaisseaux_d_un_colon(ici, &nom, &autre, maintenant));
+        for c in crate::etats_lus::colonies(&mut connexion, Some(&planete)).await? {
+            if c.compte_id != connecte.compte_id {
+                trains.extend(vaisseaux_d_un_colon(ici, &c.nom, &c.etat, maintenant));
             }
         }
     }

@@ -403,21 +403,27 @@ async fn couvees(
         instant
     };
     // Les couvées encore inconnues du serveur naissent comme la base les voyait jusque-là.
+    let (mut ruches, mut nees, mut detruites) = (Vec::new(), Vec::new(), Vec::new());
     for ruche in 0..d.carte.ruches.len() {
         let (nee_le, detruite_le) = match base.ruches_detruites.get(&ruche) {
             Some(&t) if instant < t + r.repousse_s => (t + r.repousse_s, Some(t)),
             _ => (depuis - (ruche % n) as i64 * r.palier_s, None),
         };
-        sqlx::query(
-            "insert into couvees (planete, ruche, nee_le, sante, detruite_le)              values ($1, $2, $3, 1, $4) on conflict do nothing",
-        )
-        .bind(planete)
-        .bind(i32::try_from(ruche).unwrap_or(i32::MAX))
-        .bind(nee_le)
-        .bind(detruite_le)
-        .execute(&mut *connexion)
-        .await?;
+        ruches.push(i32::try_from(ruche).unwrap_or(i32::MAX));
+        nees.push(nee_le);
+        detruites.push(detruite_le);
     }
+    sqlx::query(
+        "insert into couvees (planete, ruche, nee_le, sante, detruite_le) \
+         select $1, ruche, nee_le, 1, detruite_le from unnest($2::int[], $3::bigint[], $4::bigint[]) \
+         as t(ruche, nee_le, detruite_le) on conflict do nothing",
+    )
+    .bind(planete)
+    .bind(&ruches)
+    .bind(&nees)
+    .bind(&detruites)
+    .execute(&mut *connexion)
+    .await?;
     // Les nids éclos sans être détruits (D639) deviennent des couvées, là où ils étaient (D683).
     let detruits: Vec<String> = sqlx::query_scalar(
         "select id from butins_pris where planete = $1 and pris_le > now() - interval '2 days'",
@@ -559,13 +565,10 @@ async fn couvees(
 pub async fn avancer_planetes(pool: &sqlx::PgPool) -> Resultat<Vec<&'static str>> {
     let mut faites = Vec::new();
     for planete in moteur::donnees::PLANETES_OUVERTES.iter().copied() {
-        let colons: i64 = sqlx::query_scalar(
-            "select count(*) from bases where planete = $1 and etat->>'detruite_le' is null",
-        )
-        .bind(planete)
-        .fetch_one(pool)
-        .await?;
-        if colons == 0 {
+        let mut connexion = pool.acquire().await?;
+        let colonies = crate::etats_lus::colonies(&mut connexion, Some(planete)).await?;
+        drop(connexion);
+        if colonies.iter().all(|c| c.etat.detruite_le.is_some()) {
             continue;
         }
         avancer_planete(pool, planete).await?;
@@ -1326,81 +1329,72 @@ pub async fn classement(
 /// `GET /api/voisins` — les autres bases de la planète du joueur, à leur emplacement (D583). Celles
 /// de l'ancien point commun ne sont pas montrées : elles seraient toutes l'une sur l'autre.
 pub async fn voisins(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<Voisins>> {
-    type Ligne = (Uuid, String, i64, bool, String, i64, i16, i64);
-    let lignes: Vec<Ligne> = sqlx::query_as(
-        "select b.id, b.nom, coalesce((b.etat->>'emplacement')::bigint, 0), \
-         coalesce(b.etat->>'ligue' = (select etat->>'ligue' from bases where compte_id = $1), false), \
-         b.etat::text, b.decalage_s, b.vitesse, b.vitesse_depuis \
-         from bases b \
-         where b.compte_id <> $1 \
-           and b.planete = coalesce((select planete from bases where compte_id = $1), 'teide') \
-         order by b.cree_le",
-    )
-    .bind(connecte.compte_id)
-    .fetch_all(&etat.base)
-    .await?;
+    let mut connexion = etat.base.acquire().await?;
     let planete: Option<String> =
         sqlx::query_scalar("select planete from bases where compte_id = $1")
             .bind(connecte.compte_id)
-            .fetch_optional(&etat.base)
+            .fetch_optional(&mut *connexion)
             .await?;
+    let colonies =
+        crate::etats_lus::colonies(&mut connexion, Some(planete.as_deref().unwrap_or("teide")))
+            .await?;
+    drop(connexion);
+    let ma_ligue = colonies
+        .iter()
+        .find(|c| c.compte_id == connecte.compte_id)
+        .and_then(|c| c.etat.ligue);
     // Les emplacements de la planète du joueur (D684).
     let d = moteur::donnees::donnees_de(planete.as_deref().unwrap_or("teide"));
     let reel = maintenant_ms();
     let mut voisins = Vec::new();
     let mut interets = Vec::new();
     let mut stations = Vec::new();
-    for (id, nom, lieu, allie, texte, decalage_s, vitesse, vitesse_depuis) in lignes {
+    for c in colonies {
+        if c.compte_id == connecte.compte_id {
+            continue;
+        }
+        let (id, nom, lue) = (c.id, c.nom, c.etat);
+        let heure = Horloge {
+            decalage_s: c.decalage_s,
+            vitesse: c.vitesse,
+            vitesse_depuis: c.vitesse_depuis,
+        }
+        .heure(reel);
         // Les points devenus publics (D631) : la base est avancée jusqu'à son heure, sans rien
         // enregistrer, seulement si elle a un point ou un équipier qui cartographie en route.
-        if let Ok(mut base) = serde_json::from_str::<EtatBase>(&texte) {
-            for (flotte, f) in base.flottes.iter().enumerate() {
-                let offres = moteur::stations::offres(d, f);
-                if !offres.is_empty() {
-                    stations.push(StationVoisine {
-                        base: id.to_string(),
-                        flotte,
-                        nom: nom.clone(),
-                        point: f.position,
-                        offres,
-                    });
-                }
-            }
-            if cartographie_en_cours(&base) {
-                let heure = Horloge {
-                    decalage_s,
-                    vitesse,
-                    vitesse_depuis,
-                }
-                .heure(reel);
-                moteur::temps::avancer_avec(base.donnees(), &mut base, heure);
-                for p in base
-                    .points_interet
-                    .into_iter()
-                    .filter(|p| p.public(d, heure))
-                {
-                    interets.push(InteretPublic {
-                        base: id.to_string(),
-                        repere_par: nom.clone(),
-                        point: p,
-                    });
-                }
+        for (flotte, f) in lue.flottes.iter().enumerate() {
+            let offres = moteur::stations::offres(d, f);
+            if !offres.is_empty() {
+                stations.push(StationVoisine {
+                    base: id.to_string(),
+                    flotte,
+                    nom: nom.clone(),
+                    point: f.position,
+                    offres,
+                });
             }
         }
-        if let Some(e) = u32::try_from(lieu).ok().and_then(|l| d.emplacement(l)) {
-            let heure = Horloge {
-                decalage_s,
-                vitesse,
-                vitesse_depuis,
+        if cartographie_en_cours(&lue) {
+            let mut base = EtatBase::clone(&lue);
+            moteur::temps::avancer_avec(base.donnees(), &mut base, heure);
+            for p in base
+                .points_interet
+                .into_iter()
+                .filter(|p| p.public(d, heure))
+            {
+                interets.push(InteretPublic {
+                    base: id.to_string(),
+                    repere_par: nom.clone(),
+                    point: p,
+                });
             }
-            .heure(reel);
-            let abandonnee = serde_json::from_str::<EtatBase>(&texte)
-                .is_ok_and(|b| moteur::abandon::abandonnee(d, &b, heure));
+        }
+        if let Some(e) = d.emplacement(lue.emplacement) {
             voisins.push(Voisin {
                 nom,
                 point: e.point,
-                allie,
-                abandonnee,
+                allie: lue.ligue.is_some() && lue.ligue == ma_ligue,
+                abandonnee: moteur::abandon::abandonnee(d, &lue, heure),
             });
         }
     }
@@ -2120,22 +2114,23 @@ pub(crate) async fn inscrire_registre(
     instant: i64,
     lignes: &[moteur::registre::Mouvement],
 ) -> Resultat<()> {
-    for m in lignes {
-        sqlx::query(
-            "insert into etat_registre (planete, instant, objet, quantite, de, vers, cause, reference) \
-             values ($1, $2, $3, $4, $5, $6, $7, $8)",
-        )
-        .bind(planete)
-        .bind(instant)
-        .bind(&m.objet)
-        .bind(m.quantite)
-        .bind(&m.de)
-        .bind(&m.vers)
-        .bind(m.cause.texte())
-        .bind(m.reference.as_deref())
-        .execute(&mut *connexion)
-        .await?;
+    if lignes.is_empty() {
+        return Ok(());
     }
+    sqlx::query(
+        "insert into etat_registre (planete, instant, objet, quantite, de, vers, cause, reference) \
+         select $1, $2, t.* from unnest($3::text[], $4::float8[], $5::text[], $6::text[], $7::text[], $8::text[]) t",
+    )
+    .bind(planete)
+    .bind(instant)
+    .bind(lignes.iter().map(|m| m.objet.as_str()).collect::<Vec<_>>())
+    .bind(lignes.iter().map(|m| m.quantite).collect::<Vec<_>>())
+    .bind(lignes.iter().map(|m| m.de.as_str()).collect::<Vec<_>>())
+    .bind(lignes.iter().map(|m| m.vers.as_str()).collect::<Vec<_>>())
+    .bind(lignes.iter().map(|m| m.cause.texte()).collect::<Vec<_>>())
+    .bind(lignes.iter().map(|m| m.reference.as_deref()).collect::<Vec<_>>())
+    .execute(&mut *connexion)
+    .await?;
     Ok(())
 }
 

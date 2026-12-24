@@ -72,18 +72,28 @@ pub(crate) async fn vivantes(
         .collect())
 }
 
-pub(crate) async fn ecrire_stock(
+/// D1911 : les stocks de ces couvées, d'un coup, et seulement ceux qui ont changé.
+pub(crate) async fn ecrire_stocks<'a>(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
-    ruche: i32,
-    stock: &StockCouvee,
+    vivantes: impl IntoIterator<Item = &'a Vivante>,
 ) -> Resultat<()> {
-    sqlx::query("update couvees set stock = $3::jsonb where planete = $1 and ruche = $2")
-        .bind(planete)
-        .bind(ruche)
-        .bind(serde_json::to_string(stock).unwrap_or_default())
-        .execute(&mut *connexion)
-        .await?;
+    let (ruches, stocks): (Vec<i32>, Vec<String>) = vivantes
+        .into_iter()
+        .filter_map(|v| {
+            let stock = v.stock.as_ref()?;
+            Some((v.ruche, serde_json::to_string(stock).unwrap_or_default()))
+        })
+        .unzip();
+    sqlx::query(
+        "update couvees c set stock = t.stock::jsonb from unnest($2::int[], $3::text[]) as t(ruche, stock) \
+         where c.planete = $1 and c.ruche = t.ruche and c.stock is distinct from t.stock::jsonb",
+    )
+    .bind(planete)
+    .bind(&ruches)
+    .bind(&stocks)
+    .execute(&mut *connexion)
+    .await?;
     Ok(())
 }
 
@@ -183,11 +193,7 @@ async fn distribuer_reines(
         }
     }
     vivantes[g].stock = Some(reserve);
-    for v in &vivantes {
-        if let Some(s) = &v.stock {
-            ecrire_stock(&mut *connexion, planete, v.ruche, s).await?;
-        }
-    }
+    ecrire_stocks(&mut *connexion, planete, &vivantes).await?;
     crate::bases::inscrire_registre(&mut *connexion, planete, instant, &lignes).await
 }
 
@@ -270,11 +276,7 @@ async fn payer(
     if let Some(s) = vivantes[g].stock.as_mut() {
         s.donner_reine();
     }
-    for k in [i, g] {
-        if let Some(s) = &vivantes[k].stock {
-            ecrire_stock(&mut *connexion, planete, vivantes[k].ruche, s).await?;
-        }
-    }
+    ecrire_stocks(&mut *connexion, planete, [&vivantes[i], &vivantes[g]]).await?;
     let lignes = [
         Mouvement::new(
             reg::UNITES_ESSAIM,
@@ -854,6 +856,53 @@ pub(crate) async fn partir(
     Ok(id)
 }
 
+/// D1911 : une couvée debout, avancée jusqu'à l'instant du passage.
+struct Avancee {
+    ruche: i32,
+    rang: usize,
+    lieu: Point,
+    niveau: usize,
+    nee_le: i64,
+    sante: f64,
+    sortie_le: Option<i64>,
+    gestion: GestionCouvee,
+    active: bool,
+    attire: Option<usize>,
+    stock: StockCouvee,
+}
+
+/// D1911 : les couvées avancées, écrites d'un coup.
+async fn ecrire_avancees(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    avancees: &[Avancee],
+    instant: i64,
+) -> Resultat<()> {
+    sqlx::query(
+        "update couvees c set stock = t.stock::jsonb, nee_le = t.nee_le, sante = t.sante, \
+         pause_le = case when t.active then null else coalesce(c.pause_le, $7) end \
+         from unnest($2::int[], $3::text[], $4::bool[], $5::bigint[], $6::float8[]) \
+         as t(ruche, stock, active, nee_le, sante) \
+         where c.planete = $1 and c.ruche = t.ruche and (c.stock, c.nee_le, c.sante, c.pause_le is null) \
+         is distinct from (t.stock::jsonb, t.nee_le, t.sante, t.active)",
+    )
+    .bind(planete)
+    .bind(avancees.iter().map(|a| a.ruche).collect::<Vec<_>>())
+    .bind(
+        avancees
+            .iter()
+            .map(|a| serde_json::to_string(&a.stock).unwrap_or_default())
+            .collect::<Vec<_>>(),
+    )
+    .bind(avancees.iter().map(|a| a.active).collect::<Vec<_>>())
+    .bind(avancees.iter().map(|a| a.nee_le).collect::<Vec<_>>())
+    .bind(avancees.iter().map(|a| a.sante).collect::<Vec<_>>())
+    .bind(instant)
+    .execute(&mut *connexion)
+    .await?;
+    Ok(())
+}
+
 /// Lance les hordes prêtes, donne au colon celles qui viennent sur sa base, et lui montre celles en marche.
 pub(crate) async fn avancer(
     connexion: &mut sqlx::PgConnection,
@@ -977,14 +1026,21 @@ pub(crate) async fn avancer(
         Option<i64>,
         Option<bool>,
     );
-    let colons: Vec<Colon> = sqlx::query_as(
-        "select compte_id, nom, (etat->>'emplacement')::bigint, (etat->>'tutoriel')::bigint, \
-         (etat->>'premiere_horde_le')::bigint, (etat->>'premiere_horde')::boolean \
-         from bases where planete = $1 and etat->>'detruite_le' is null",
-    )
-    .bind(planete)
-    .fetch_all(&mut *connexion)
-    .await?;
+    let colons: Vec<Colon> = crate::etats_lus::colonies(&mut *connexion, Some(planete))
+        .await?
+        .into_iter()
+        .filter(|c| c.etat.detruite_le.is_none())
+        .map(|c| {
+            (
+                c.compte_id,
+                c.nom,
+                Some(i64::from(c.etat.emplacement)),
+                Some(i64::from(c.etat.tutoriel)),
+                c.etat.premiere_horde_le,
+                Some(c.etat.premiere_horde),
+            )
+        })
+        .collect();
     // Les bases que l'Essaim peut viser : prise en main finie.
     let visable = |c: &Colon| c.3.unwrap_or(0) >= i64::from(TUTO_LIBRE);
     // D1368 : l'arrivée de la dernière horde sur chaque base (ou de celle en marche) ; la première du jeu libre compte.
@@ -1012,6 +1068,9 @@ pub(crate) async fn avancer(
         .filter(|c| visable(c))
         .map(|c| position(d, c.2))
         .collect();
+    // D1911 : toutes les couvées avancent d'abord, écrites d'un coup ; leurs hordes partent ensuite.
+    let mut avancees: Vec<Avancee> = Vec::new();
+    let mut lignes = Vec::new();
     for (ruche, mut nee_le, mut sante, detruite_le, x, y, sortie_le, _pause_le, gestion, stock) in
         couvees
     {
@@ -1031,7 +1090,6 @@ pub(crate) async fn avancer(
         let niveau = hordes::niveau(d, nee_le, instant);
         // D1302 : son gérant (un compte admin, ou l'Esprit) : ses choix comptent tant qu'il ne l'a pas laissée 48 h.
         let gestion: GestionCouvee = serde_json::from_str(&gestion).unwrap_or_default();
-        let gere = gestion.manuel(d, instant);
         // D901 : inactive (rien à sa portée), elle dort ; D939 : elle pond alors au ralenti. D938 : attirée par un
         // bastion, elle y jette ses masses ; D1179 (E1) : le front principal de l'Esprit presse plus encore.
         let active = hordes::active(d, &base.bastions, lieu, &bases_libres);
@@ -1039,7 +1097,6 @@ pub(crate) async fn avancer(
         let front = attire.is_some() && ordres.front_principal == attire;
         let rythme = moteur::couvees::rythme(d, active, attire.is_some(), front);
         // D1320 (lot L1) : son stock avance depuis le dernier passage (larves, biomasse, unités prêtes, retours).
-        let mut lignes = Vec::new();
         let mut stock: StockCouvee = match stock.and_then(|s| serde_json::from_str(&s).ok()) {
             Some(s) => s,
             None => {
@@ -1074,21 +1131,36 @@ pub(crate) async fn avancer(
                 Cause::Ponte,
             ));
         }
-        sqlx::query(
-            "update couvees set stock = $3::jsonb, \
-             pause_le = case when $4 then null else coalesce(pause_le, $5) end, nee_le = $6, sante = $7 \
-             where planete = $1 and ruche = $2",
-        )
-        .bind(planete)
-        .bind(ruche)
-        .bind(serde_json::to_string(&stock).unwrap_or_default())
-        .bind(active)
-        .bind(instant)
-        .bind(nee_le)
-        .bind(sante)
-        .execute(&mut *connexion)
-        .await?;
-        crate::bases::inscrire_registre(&mut *connexion, planete, instant, &lignes).await?;
+        avancees.push(Avancee {
+            ruche,
+            rang,
+            lieu,
+            niveau,
+            nee_le,
+            sante,
+            sortie_le,
+            gestion,
+            active,
+            attire,
+            stock,
+        });
+    }
+    ecrire_avancees(&mut *connexion, planete, &avancees, instant).await?;
+    crate::bases::inscrire_registre(&mut *connexion, planete, instant, &lignes).await?;
+    for a in avancees {
+        let Avancee {
+            ruche,
+            rang,
+            lieu,
+            niveau,
+            sortie_le,
+            gestion,
+            active,
+            attire,
+            mut stock,
+            ..
+        } = a;
+        let gere = gestion.manuel(d, instant);
         // D1368 : de quoi tenir l'attaque du jour, après les hordes ordinaires.
         if !(gere && gestion.retenue) {
             pretes.push(Prete {

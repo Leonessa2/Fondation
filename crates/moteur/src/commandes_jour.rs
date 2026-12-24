@@ -145,6 +145,21 @@ pub fn publier(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     etat.commandes_jour = CommandesJour { jour, liste };
 }
 
+/// D1914 : la base sans ce qu'elle sait de sa planète (couvées, bastions, hordes, journal…), que les ateliers ne regardent pas :
+/// le tirage essaie des centaines de recettes, chacune sur une copie de la base.
+fn sans_la_planete(etat: &EtatBase) -> EtatBase {
+    let mut e = etat.clone();
+    e.couvees.clear();
+    e.bastions.clear();
+    e.hordes.clear();
+    e.contremesures_etat.clear();
+    e.vivres.clear();
+    e.journal.clear();
+    e.activite.clear();
+    e.combats.clear();
+    e
+}
+
 fn tirer(
     d: &Donnees,
     etat: &EtatBase,
@@ -158,6 +173,7 @@ fn tirer(
         graine = hasard(graine ^ u64::from(octet));
     }
     let roche_h = roche_h(d, etat);
+    let etat = &sans_la_planete(etat);
     for (i, rang) in r.rangs.iter().enumerate() {
         if liste.iter().any(|c| c.rang == i) {
             continue;
@@ -167,26 +183,33 @@ fn tirer(
             let valeur = roche_h * rang.valeur_tx * rang.jours as f64;
             let roche_max = 24.0 * roche_h * rang.roche_part_max * rang.jours as f64;
             let mut possibles: BTreeMap<String, (u32, f64)> = BTreeMap::new();
-            for x in faisables(d, etat, b, maintenant) {
-                if liste.iter().any(|c| c.objet == x.sortie) {
-                    continue;
-                }
+            // Un seul objet trop gros, ou un objet déjà commandé : écarté tout de suite (D1914).
+            let utile = |x: &RecetteFaconneuse| {
+                !liste.iter().any(|c| c.objet == x.sortie)
+                    && d.rachat(&x.sortie, "sellr").is_some_and(|prix| {
+                        let par_lot = prix * x.quantite;
+                        (valeur / par_lot).round().max(1.0) * par_lot <= valeur * 1.5
+                    })
+            };
+            for x in faisables(d, etat, b, maintenant, utile) {
                 let Some(prix) = d.rachat(&x.sortie, "sellr") else {
                     continue;
                 };
                 let par_lot = prix * x.quantite;
                 let mut lots = (valeur / par_lot).round().max(1.0);
-                // Moins, si la roche d'une journée n'y suffit pas ; pas du tout si la commande devient trop petite, ou si un seul
-                // objet est trop gros.
-                while let Some(roche) = chaine::roche_kg(d, etat, b, &x, lots) {
+                // Plusieurs recettes pour le même objet (deux métaux) : la plus grosse commande.
+                let deja = possibles.get(&x.sortie).map_or(0, |p| p.0);
+                // Moins, si la roche d'une journée n'y suffit pas ; pas du tout si la commande devient trop petite.
+                loop {
+                    let quantite = (lots * x.quantite) as u32;
+                    if lots * par_lot < valeur * 0.5 || quantite <= deja {
+                        break;
+                    }
+                    let Some(roche) = chaine::roche_kg(d, etat, b, &x, lots) else {
+                        break;
+                    };
                     if roche <= roche_max {
-                        let vaut = lots * par_lot;
-                        let quantite = (lots * x.quantite) as u32;
-                        // Plusieurs recettes pour le même objet (deux métaux) : la plus grosse commande.
-                        let deja = possibles.get(&x.sortie).map_or(0, |p| p.0);
-                        if vaut >= valeur * 0.5 && vaut <= valeur * 1.5 && quantite > deja {
-                            possibles.insert(x.sortie.clone(), (quantite, prix));
-                        }
+                        possibles.insert(x.sortie.clone(), (quantite, prix));
                         break;
                     }
                     lots = (lots * roche_max / roche).floor().min(lots - 1.0);
@@ -217,12 +240,13 @@ fn tirer(
     liste
 }
 
-/// Ce que cet atelier sait faire dans cette base ; à la Façonneuse, les pièces du carnet, et celles dont elle a les machines.
+/// Ce que cet atelier sait faire d'utile dans cette base ; à la Façonneuse, les pièces du carnet, et celles dont elle a les machines.
 fn faisables(
     d: &Donnees,
     etat: &EtatBase,
     b: IdBatiment,
     maintenant: i64,
+    utile: impl Fn(&RecetteFaconneuse) -> bool,
 ) -> Vec<RecetteFaconneuse> {
     if !etat.connecte(b) {
         return Vec::new();
@@ -230,7 +254,7 @@ fn faisables(
     if b != IdBatiment::Faconneuse {
         return ateliers::recettes(d, b)
             .iter()
-            .filter(|r| ateliers::permis(d, etat, b, &r.id, maintenant).is_ok())
+            .filter(|r| utile(r) && ateliers::permis(d, etat, b, &r.id, maintenant).is_ok())
             .cloned()
             .collect();
     }
@@ -238,6 +262,7 @@ fn faisables(
         .piece
         .iter()
         .flat_map(|p| faconneuse::fiches_piece(d, etat, p))
+        .filter(utile)
         .collect()
 }
 
@@ -378,7 +403,7 @@ mod tests {
         let d = donnees();
         let etat = equipe();
         for b in ateliers::ATELIERS {
-            let liste = faisables(d, &etat, b, 0);
+            let liste = faisables(d, &etat, b, 0, |_| true);
             eprintln!("{b:?} : {}", liste.len());
             for x in liste {
                 let prix = d.rachat(&x.sortie, "sellr").map(|p| p * x.quantite);
