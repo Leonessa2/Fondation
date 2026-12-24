@@ -23,6 +23,8 @@ import type { DemandeReinstallation } from '../types/DemandeReinstallation';
 import type { EmplacementLibre } from '../types/EmplacementLibre';
 import type { DemandeButin } from '../types/DemandeButin';
 import type { DemandeCadeau } from '../types/DemandeCadeau';
+import type { DemandeDepot } from '../types/DemandeDepot';
+import type { DemandeRefusDepot } from '../types/DemandeRefusDepot';
 import type { DemandeJeton } from '../types/DemandeJeton';
 import type { DemandeNouveauMotDePasse } from '../types/DemandeNouveauMotDePasse';
 import type { DemandeVitesse } from '../types/DemandeVitesse';
@@ -199,6 +201,9 @@ export const api = {
   emplacementsLibres: () => appel<EmplacementLibre[]>('GET', '/abandonnee/emplacements'),
   reinstaller: (demande: DemandeReinstallation) => appel<ReponseBase>('POST', '/abandonnee/reinstaller', demande),
   offrirCadeau: (demande: DemandeCadeau) => appel<ReponseBase>('POST', '/cadeau/offrir', demande),
+  // D1747 : laisser une cargaison au Quai d'un autre colon ; refuser ce qu'on a reçu.
+  deposer: (demande: DemandeDepot) => appel<ReponseBase>('POST', '/depot/deposer', demande),
+  refuserDepot: (demande: DemandeRefusDepot) => appel<ReponseBase>('POST', '/depot/refuser', demande),
   // D1101 : PredaMillion, la loterie de la planète.
   loterie: () => appel<Loterie>('GET', '/loterie'),
   jouerLoterie: (demande: DemandeTicket) => appel<ReponseBase>('POST', '/loterie/ticket', demande),

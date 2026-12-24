@@ -499,6 +499,16 @@ export function alertes(vue: VueBase): Alerte[] {
       });
     }
   }
+  // D1747 : ce que des alliés ont déposé attend une réponse au Quai.
+  for (const p of vue.etat.depots ?? []) {
+    liste.push({
+      cle: `depot:${p.base}`,
+      texte: remplir(t.depots.a_faire, { nom: p.de }),
+      grave: false,
+      vers: cheminBatiment('quai'),
+      action: t.batiments.quai.nom,
+    });
+  }
   // D1521 : une flotte arrivée attend un geste : sans cette ligne, l'accueil disait « Rien à signaler ».
   for (const x of arrivees(vue)) {
     liste.push({

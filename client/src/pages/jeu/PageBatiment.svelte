@@ -25,6 +25,7 @@
   import Chargement from './Chargement.svelte';
   import ContenuEntrepot from './ContenuEntrepot.svelte';
   import Defense from './Defense.svelte';
+  import Depots from './Depots.svelte';
   import Vague from './Vague.svelte';
   import Etages from './Etages.svelte';
   import EtatBatiment from './EtatBatiment.svelte';
@@ -165,7 +166,7 @@
              l'Excavation sont dans son onglet Niveau. -->
         {#if (id === 'centrale' || id === 'labo') && vue.etat.tutoriel >= TUTO.LIBRE}<Recherches {vue} batiment={id} />{/if}
         {#if id === 'spatioport'}<Hangar {vue} />{/if}
-        {#if id === 'quai'}<Chargement {vue} />{#if vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} />{/if}{/if}
+        {#if id === 'quai'}<Depots {vue} /><Chargement {vue} />{#if vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} />{/if}{/if}
         {#if id === 'caserne' || id === 'radar' || id === 'gare'}<BatimentDeLigue {vue} batiment={id} planete={jeu.planete} />{/if}
         <!-- D1403 : le train du Logisticien et ses commandes, à sa Gare. -->
         {#if id === 'gare' && vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} lieu="gare" />{/if}

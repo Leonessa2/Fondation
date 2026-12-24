@@ -333,6 +333,11 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(tj.saison, 'ok', remplir(textes.jeu.tiki_bar.radio_offert, { nom: textes.jeu.tiki_bar.cadeaux[q.cadeau as 'fleurs']?.nom ?? q.cadeau, colon: q.a }));
     case 'cadeau_recu':
       return ligne(tj.saison, 'ok', remplir(textes.jeu.tiki_bar.radio_recu, { nom: textes.jeu.tiki_bar.cadeaux[q.cadeau as 'fleurs']?.nom ?? q.cadeau, colon: q.de }));
+    case 'depot_recu':
+      // D1747 : un allié a laissé une cargaison au Quai.
+      return ligne(tj.quai, 'info', remplir(textes.jeu.depots.radio_recu, { nom: q.de, kg: poids(q.kg) }), { chemin: cheminBatiment('quai'), libelle: tj.quai });
+    case 'depot_rendu':
+      return ligne(tj.quai, 'info', remplir(q.refuse ? textes.jeu.depots.radio_refuse : textes.jeu.depots.radio_sans_reponse, { nom: q.par, kg: poids(q.kg) }));
     case 'reputation': {
       // D1139 : la réputation gagnée par une tâche, ou perdue au casier.
       const motifs: Record<string, string> = tj.reputation_motifs;

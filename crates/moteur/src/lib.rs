@@ -47,6 +47,7 @@ pub mod cuisine;
 pub mod dangers;
 pub mod decideur_etat;
 pub mod depannages;
+pub mod depots;
 pub mod dome;
 pub mod donnees;
 pub mod effort;

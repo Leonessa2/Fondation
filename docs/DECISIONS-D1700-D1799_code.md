@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1747.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1748.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -787,4 +787,25 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - **Énergie** : un Fox avec Poste de combat demande 12,2 MW pour 12 ; sa page dit maintenant qu'il lui manque une Cellule d'énergie (ou qu'il est trop lourd). Avant, seule la jauge le montrait.
 - **Regardé** en 1366 × 768, 1024 × 768 et sur un écran de téléphone simulé. Pas d'essai sur un vrai téléphone. Aucun changement du moteur ni des chiffres.
 - **Fichiers** : `flottes.ts` (`chassisPorte`, `refusMontage`, `munitionsABord`), `usages.ts`, `Fiche.svelte`, `Flotte.svelte`, `Chargement.svelte`.
-- **État** : branche `tourelles`, dossier `code-tourelles`, en local ; pas envoyée.
+- **État** : branche `tourelles`, dossier `code-tourelles`, envoyée sur le site de test le 24/12 dans l'envoi groupé f263f9b5.
+
+## D1747 — Jeter se confirme, et une flotte peut déposer chez un allié (24/12/2026)
+
+**Demande de Preda** : « jeter doit demander une confirmation en précisant bien que cela est perdu » ; « on peut déposer des ressources sur une colonie alliée mais le joueur doit les accepter, elles seront en attente de validation dans le quai, et ne prendront pas de quotas de son entrepôt. Le joueur peut choisir ce qu'il accepte de garder ou non (dans le cas où il recevrait des déchets par exemple) ».
+
+- **Jeter** : la fiche d'un objet de la soute et l'ordre « Jeter les déchets dans la nature » affichent « Perdu pour toujours : … » avec la quantité, puis « Oui, jeter » ou « Garder ». Rien ne part au premier clic.
+- **Déposer** : une flotte arrêtée sur la colonie d'un autre colon y laisse sa cargaison d'un coup (les munitions, rations, plaques et le carburant restent à bord : ils se donnent depuis leur fiche), ou un objet choisi dans son stockage.
+- **Au Quai du colon** : le panneau « Dépôts reçus », par donneur. Garder ou refuser, objet par objet ou d'un coup. En attente, rien ne compte dans l'Entrepôt. Le dépôt est signalé dans « À faire » ; dépôts reçus, refusés ou rentrés s'écrivent dans l'Historique du dossier.
+- **Garder** : l'Entrepôt prend toujours, en surcharge s'il le faut (D1450) ; un liquide s'arrête à la Cuve pleine, le reste attend.
+- **Refuser** : tout rentre à l'Entrepôt du donneur. Un dépôt ne fait donc pas disparaître des déchets et ne sert pas d'entrepôt gratuit.
+
+**Choix de Code, à confirmer par Preda** :
+- « allié » = tout autre colon de la même planète, pas seulement la même ligue (comme la couverture, D689) : le jeu n'a pas d'alliances ;
+- sans réponse, le dépôt rentre chez le donneur au bout de 7 jours (`depot_attente_s`, `flottes.toml`) ;
+- un seul dépôt en attente par donneur : un nouvel envoi s'y ajoute et repousse l'échéance ;
+- l'équipage, le personnel et les survivants ne se donnent pas ; une colonie abandonnée ou encore en prise en main ne reçoit rien ;
+- compte supprimé : ce qu'il n'avait pas encore gardé rentre chez les donneurs ; ce qui devait rentrer chez un compte supprimé est perdu.
+
+- **Technique** : `moteur/src/depots.rs`, `serveur/src/depots.rs` (`/api/depot/deposer`, `/api/depot/refuser`, ménage horaire), `EtatBase.depots` (absent s'il est vide) : aucune migration. Écrans : `lib/depots.ts`, `Depots.svelte`, `Fiche.svelte`, `Ordres.svelte`. Wiki : « Dépôt chez un allié ».
+- **Vérifié** : moteur 1 253 essais, serveur 286 (dont le parcours `un_depot_chez_un_allie_attend_sa_reponse`), clippy et mise en forme, contrôle des écrans après réunion avec `main` (f263f9b5). Joué à deux colonies : jeter, déposer, garder, refuser, retour chez le donneur ; vu sur téléphone simulé et en 1366 × 768, le Quai aussi en 1024 × 768. Pas fait : vrai téléphone, construction de la copie propre du commit exact, attente réelle des 7 jours (jouée en essai seulement).
+- **État** : branche `tourelles`, dossier `code-tourelles`, en local ; pas envoyée. D1746 est partie dans l'envoi groupé de `raider-support` ; D1747 suit à part.

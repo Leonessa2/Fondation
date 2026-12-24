@@ -1177,10 +1177,17 @@ pub async fn recommencer(
     }
     creer_si_absente(&etat, &connecte, maintenant()).await?;
     // La base repart à l'heure de son horloge, qui garde sa vitesse (D556).
-    let (decalage_s, vitesse, vitesse_depuis, emplacement, planete): (i64, i16, i64, i64, String) =
-        sqlx::query_as(
-            "select decalage_s, vitesse, vitesse_depuis, coalesce((etat->>'emplacement')::bigint, 0), planete from bases where compte_id = $1",
-        )
+    let (decalage_s, vitesse, vitesse_depuis, emplacement, planete, depots): (
+        i64,
+        i16,
+        i64,
+        i64,
+        String,
+        String,
+    ) = sqlx::query_as(
+        "select decalage_s, vitesse, vitesse_depuis, coalesce((etat->>'emplacement')::bigint, 0), planete, \
+         coalesce(etat->'depots', '[]')::text from bases where compte_id = $1",
+    )
     .bind(connecte.compte_id)
     .fetch_one(&etat.base)
     .await?;
@@ -1195,6 +1202,8 @@ pub async fn recommencer(
     } else {
         EtatBase::arrivee_sur(&planete, instant)
     };
+    // D1747 : les dépôts des alliés attendent toujours : ils ne sont pas à elle.
+    neuve.depots = serde_json::from_str(&depots).unwrap_or_default();
     // La base reste à sa place ; une base de l'emplacement d'essai commun en reçoit une (D292).
     neuve.emplacement = match u32::try_from(emplacement) {
         Ok(lieu) if lieu > 0 => lieu,

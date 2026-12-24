@@ -1879,6 +1879,127 @@ async fn un_cadeau_du_tiki_bar_passe_d_une_base_a_l_autre(base: PgPool) {
     assert_eq!(soi.statut, StatusCode::BAD_REQUEST);
 }
 
+/// D1747 : la flotte d'Helia laisse sa cargaison chez Varek. Elle attend au Quai sans compter dans l'Entrepôt ; Varek garde
+/// la ferrite et refuse les scories, qui rentrent chez Helia. Un dépôt sans réponse, ou dont le colon supprime son compte,
+/// rentre aussi.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_depot_chez_un_allie_attend_sa_reponse(base: PgPool) {
+    use moteur::etat::TUTO_LIBRE;
+    use moteur::flottes::{Flotte, Vaisseau};
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    let (_, h) = numeros(&base, "Helia").await;
+    let (_, v) = numeros(&base, "Varek").await;
+    let d = moteur::donnees::donnees();
+    let mut chez_varek = [0.0, 0.0];
+    regler_base(&base, v, |e| chez_varek = e.position(d)).await;
+    let deposer = |objets: Value| {
+        banc.appel(
+            Method::POST,
+            "/api/depot/deposer",
+            Some(json!({ "flotte": 0, "base": "Avant-poste de Varek", "objets": objets })),
+            Some(&helia),
+        )
+    };
+    regler_base(&base, h, |e| {
+        e.tutoriel = TUTO_LIBRE;
+        e.entrepot.remove("scories");
+        let mut f = Flotte::vide(e.position(d));
+        f.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        f.soute.insert("ferrite".into(), 90.0);
+        f.soute.insert("scories".into(), 40.0);
+        e.flottes = vec![f];
+    })
+    .await;
+
+    // Varek n'a pas fini sa prise en main ; puis la flotte n'est pas chez lui.
+    let refus = deposer(json!({ "ferrite": 10.0 })).await;
+    assert_eq!(refus.corps["erreur"], "depot_ferme", "{:?}", refus.corps);
+    regler_base(&base, v, |e| {
+        e.tutoriel = TUTO_LIBRE;
+        e.entrepot.remove("ferrite");
+        e.entrepot.remove("scories");
+    })
+    .await;
+    let refus = deposer(json!({ "ferrite": 10.0 })).await;
+    assert_eq!(refus.corps["erreur"], "pas_sur_place", "{:?}", refus.corps);
+    regler_base(&base, h, |e| e.flottes[0].position = chez_varek).await;
+
+    let fait = deposer(json!({ "ferrite": 50.0, "scories": 30.0 })).await;
+    assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
+    assert_eq!(fait.corps["etat"]["flottes"][0]["soute"]["ferrite"], 40.0);
+
+    let recu = banc
+        .appel(Method::GET, "/api/base", None, Some(&varek))
+        .await;
+    let etat = &recu.corps["etat"];
+    assert_eq!(etat["depots"][0]["de"], "Avant-poste de Helia");
+    assert_eq!(etat["depots"][0]["objets"]["scories"], 30.0);
+    assert!(
+        etat["entrepot"].get("scories").is_none(),
+        "rien à l'Entrepôt"
+    );
+
+    // Il garde la ferrite, refuse le reste.
+    let garde = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(json!({ "type": "garder_depot", "base": h.to_string(), "objet": "ferrite" })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(garde.statut, StatusCode::OK, "{:?}", garde.corps);
+    assert_eq!(garde.corps["etat"]["entrepot"]["ferrite"], 50.0);
+    let refuser = || {
+        banc.appel(
+            Method::POST,
+            "/api/depot/refuser",
+            Some(json!({ "base": h.to_string() })),
+            Some(&varek),
+        )
+    };
+    let rendu = refuser().await;
+    assert_eq!(rendu.statut, StatusCode::OK, "{:?}", rendu.corps);
+    assert!(rendu.corps["etat"].get("depots").is_none());
+    assert_eq!(refuser().await.corps["erreur"], "depot_absent");
+    let chez_helia = || banc.appel(Method::GET, "/api/base", None, Some(&helia));
+    let lue = chez_helia().await;
+    assert_eq!(lue.corps["etat"]["entrepot"]["scories"], 30.0);
+
+    // Sans réponse : le ménage le rend, une fois l'heure passée.
+    let fait = deposer(json!({ "scories": 5.0 })).await;
+    assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
+    serveur::depots::menage(&base).await.unwrap();
+    assert_eq!(
+        chez_helia().await.corps["etat"]["entrepot"]["scories"],
+        30.0
+    );
+    regler_base(&base, v, |e| e.depots[0].jusqua = 0).await;
+    serveur::depots::menage(&base).await.unwrap();
+    assert_eq!(
+        chez_helia().await.corps["etat"]["entrepot"]["scories"],
+        35.0
+    );
+
+    // Varek s'en va : ce qui attendait encore rentre aussi.
+    let fait = deposer(json!({ "scories": 5.0 })).await;
+    assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
+    assert_eq!(supprimer(&banc, &varek, MDP).await.statut, StatusCode::OK);
+    assert_eq!(
+        chez_helia().await.corps["etat"]["entrepot"]["scories"],
+        40.0
+    );
+}
+
 /// D945 : Helia dépose 40 plaques pour Varek à la bourse de fret ; Toren (Logistic) met son train en service, prend
 /// l'envoi et touche le prix ; arrivé en gare, Varek le fait chercher. Un envoi que personne ne prend dans le délai
 /// est fini par les Superviseurs, et son prix va au Trésor public.

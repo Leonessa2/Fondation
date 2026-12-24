@@ -338,13 +338,26 @@ export async function agirPour(action: Action): Promise<{ ok: boolean; texte: st
 
 /** Les points d'intérêt des autres colons de la planète, devenus publics (D631) : la carte les demande. */
 /** Les points publics des autres colons (D631), les butins déjà pris (D636), les raids de la Capitale (D638). */
-export const publics = $state<{ liste: InteretPublic[]; pris: string[]; raids: Raid[]; abandonnees: Voisin[]; stations: StationVoisine[] }>({
+export const publics = $state<{ liste: InteretPublic[]; pris: string[]; raids: Raid[]; colonies: Voisin[]; abandonnees: Voisin[]; stations: StationVoisine[] }>({
   liste: [],
   pris: [],
   raids: [],
+  colonies: [],
   abandonnees: [],
   stations: [],
 });
+
+/** D1747 : hors de la carte, une flotte arrêtée loin de la base demande une fois les colonies de la planète. */
+let coloniesLues = false;
+export async function lireColonies(): Promise<void> {
+  if (coloniesLues || publics.colonies.length > 0) return;
+  coloniesLues = true;
+  try {
+    publics.colonies = (await api.voisins()).voisins;
+  } catch {
+    coloniesLues = false;
+  }
+}
 
 /** Une demande au serveur qui renvoie la base (Comptoir, D645) : message de réussite ou de refus. */
 export async function demander(appel: () => Promise<ReponseBase>, succes: string): Promise<boolean> {

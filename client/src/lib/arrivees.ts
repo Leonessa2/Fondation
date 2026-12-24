@@ -18,7 +18,7 @@ const interets: Record<string, string> = textes.jeu.planete.interets;
 const annonces: Record<string, { titre: string }> = textes.jeu.missions;
 /** Ce qu'on rapporte pour la colonie. Le reste (munitions, rations, carburant, plaques de réparation) reste à bord exprès. */
 const RAPPORTE = ['ressource', 'roche', 'piece'];
-const rapporte = (o: string): boolean => o !== 'plaque' && RAPPORTE.includes(fiche(o)?.categorie ?? '');
+export const rapporte = (o: string): boolean => o !== 'plaque' && RAPPORTE.includes(fiche(o)?.categorie ?? '');
 
 /** D1535 : la marchandise d'une mission à bord, la flotte part aussitôt la livrer : le même geste sur la carte et dans la
  *  barre de la flotte. */

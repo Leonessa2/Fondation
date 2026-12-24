@@ -475,6 +475,9 @@ pub struct EtatBase {
     /// Les cadeaux reçus d'autres colons, au Tiki Bar (D642).
     #[serde(default)]
     pub cadeaux: Vec<crate::tiki::CadeauRecu>,
+    /// D1747 : ce que des alliés ont déposé au Quai et qui attend sa réponse ; ne compte pas dans l'Entrepôt.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub depots: Vec<crate::depots::Depot>,
     /// D990 : tous les cadeaux reçus depuis toujours (la liste n'en garde que 50), pour le haut fait Général.
     #[serde(default)]
     pub cadeaux_total: u32,
@@ -1175,6 +1178,7 @@ impl EtatBase {
             faits_armes: Some(Default::default()),
             hauts_faits: Vec::new(),
             cadeaux: Vec::new(),
+            depots: Vec::new(),
             cadeaux_total: 0,
             plein: None,
             tourelles: Vec::new(),

@@ -296,6 +296,7 @@
         ['lignes', 'Lignes des Superviseurs'],
         ['courses', 'Courses'],
         ['colis', 'Colis'],
+        ['depot', 'Dépôt chez un allié'],
         ['pillage', 'Pillage des trains'],
         ['train-front', 'Le train ravitaille le front'],
       ],
@@ -1469,6 +1470,10 @@
         <article id="wiki-colis">
           <h4>Colis<small>D949 · D978 · D1132 · D1196</small></h4>
           <p>On achète un paquet et on y met ce qu’on veut de l’Entrepôt (tout ou rien), avec un <b>Packageur</b> posé au Chantier (un module vendu par le Bazar) ; le paquet est le plus petit des trois qui contient tout ({c.ligues.colis.taille.map((p) => `${p.id} ${nombre(p.poids_max_kg / 1000)} t, ${p.objets_max} objets, ${nombre(p.prix_tx)} TX`).join(' ; ')}) ; il pèse la somme de son contenu, que seul son propriétaire connaît. Tant qu’il est à la base, on peut le défaire : tout revient, le paquet est perdu. Chaque colis garde un historique complet.</p>
+        </article>
+        <article id="wiki-depot">
+          <h4>Dépôt chez un allié<small>D1747</small></h4>
+          <p>Une flotte arrêtée sur la colonie d’un autre colon de sa planète y laisse sa cargaison, ou un objet choisi dans son stockage. Elle attend au Quai du colon, sans compter dans son Entrepôt ; il garde ou refuse objet par objet. Ce qu’il refuse, ou laisse {nombre(c.flottes.regles.depot_attente_s / 86400)} jours sans réponse, rentre à l’Entrepôt du donneur : un dépôt ne fait pas disparaître des déchets. L’équipage, le personnel et les survivants ne se donnent pas ; une colonie abandonnée ou en prise en main ne reçoit rien.</p>
         </article>
         <article id="wiki-pillage">
           <h4>Pillage des trains<small>D952 · D957 · D961 · D1479</small></h4>

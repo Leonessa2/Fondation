@@ -10,7 +10,7 @@
     generationsEnStock,
     jeu,
     lot,
-    descriptionObjet, lireKit, nomObjet,
+    descriptionObjet, lireKit, nomObjet, objetCompte,
     quantiteCourte,
   } from '../../lib/base.svelte';
   import {
@@ -33,6 +33,7 @@
     sorteDe,
   } from '../../lib/batiments';
   import { aCharger } from '../../lib/a-charger.svelte';
+  import { colonieIci, deposer, imperdable } from '../../lib/depots';
   import { cheminBatiment, cheminFlotte } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { debit, duree, mw, nombre, poids, rebours, remplir } from '../../lib/format';
@@ -527,6 +528,12 @@
     if (!f || !catalogue.recyclage.enleve.includes(objet)) return true;
     return ![vue.base, catalogue.carte.capitale, ...Object.values(catalogue.carte.villes)].some((l) => l && estA(f, l));
   }
+  /** D1747 (Preda, 24/12 : « jeter doit demander une confirmation ») : la quantité à confirmer, pour cette fiche seulement. */
+  let aJeter = $state<{ cle: string; quantite: number } | null>(null);
+  $effect(() => {
+    void s;
+    aJeter = null;
+  });
   async function jeterObjet(flotte: number, position: number | null, objet: string, quantite: number) {
     const fait = await agir(
       { type: 'jeter_objet', flotte, objet, quantite, ...(position === null ? {} : { position }) },
@@ -791,26 +798,58 @@
   const titreVu = $derived(visio.file.length > 0 && entete !== null ? entete.nom : titre);
 </script>
 
-{#snippet jeter(flotte: number, position: number | null, objet: string)}
+{#snippet donnerOuJeter(flotte: number, position: number | null, objet: string)}
   {@const f = vue.etat.flottes[flotte]}
   {@const n = aBord(flotte, position, objet)}
   {@const vrac = fiche(objet)?.vrac ?? false}
-  {@const garde = objet === 'humain' || objet === 'survivant' || fiche(objet)?.categorie === 'equipage'}
-  {#if etape >= TUTO.LIBRE && f && n > 0 && !garde}
+  {#if etape >= TUTO.LIBRE && f && n > 0 && !imperdable(objet)}
+    {@const cle = `${flotte}:${position}:${objet}`}
+    {@const colonie = colonieIci(f)}
     {@const pas = vrac ? (n > 5000 ? 500 : n > 500 ? 100 : 10) : 1}
-    {#key objet}
-      <Lot
-        max={vrac ? n : Math.floor(n + 1e-9)}
-        depart={pas}
-        {pas}
-        classe="ghost"
-        libelle={textes.jeu.vehicule.jeter}
-        disabled={f.trajet !== null || !!f.saut || !ouJeter(flotte, objet)}
-        format={(q) => quantiteCourte(objet, q)}
-        onvalide={(q) => void jeterObjet(flotte, position, objet, q)}
-      />
-    {/key}
-    <p class="note">{ouJeter(flotte, objet) ? textes.jeu.vehicule.jeter_aide : textes.jeu.vehicule.jeter_dechets_non}</p>
+    {#if colonie}
+      <!-- D1747 : arrêtée chez un autre colon : lui laisser cet objet. -->
+      {#key objet}
+        <Lot
+          max={vrac ? n : Math.floor(n + 1e-9)}
+          {pas}
+          libelle={remplir(textes.jeu.depots.deposer, { nom: colonie.nom })}
+          format={(q) => quantiteCourte(objet, q)}
+          onvalide={async (q) => {
+            if ((await deposer(flotte, position, colonie, { [objet]: q })) && aBord(flotte, position, objet) <= 0) fermer();
+          }}
+        />
+      {/key}
+    {/if}
+    {#if aJeter?.cle === cle}
+      {@const q = Math.min(aJeter.quantite, n)}
+      <p class="note ba" role="alert">{remplir(textes.jeu.vehicule.jeter_sur, { quoi: objetCompte(objet, q) })}</p>
+      <div class="choix-ligne">
+        <button
+          class="btn warn"
+          disabled={jeu.occupe}
+          onclick={() => {
+            // La quantité se lit avant de fermer la confirmation : `q` en dépend.
+            void jeterObjet(flotte, position, objet, q);
+            aJeter = null;
+          }}>{textes.jeu.vehicule.jeter_oui}</button
+        >
+        <button class="btn ghost" onclick={() => (aJeter = null)}>{textes.jeu.vehicule.jeter_non}</button>
+      </div>
+    {:else}
+      {#key objet}
+        <Lot
+          max={vrac ? n : Math.floor(n + 1e-9)}
+          depart={pas}
+          {pas}
+          classe="ghost"
+          libelle={textes.jeu.vehicule.jeter}
+          disabled={f.trajet !== null || !!f.saut || !ouJeter(flotte, objet)}
+          format={(q) => quantiteCourte(objet, q)}
+          onvalide={(quantite) => (aJeter = { cle, quantite })}
+        />
+      {/key}
+      {#if !ouJeter(flotte, objet)}<p class="note">{textes.jeu.vehicule.jeter_dechets_non}</p>{/if}
+    {/if}
   {/if}
 {/snippet}
 
@@ -1730,7 +1769,7 @@
           >
             {piece ? remplir(tv.installer_bouton, { vehicule: nomVaisseau(v) }) : remplir(tv.activer_bouton, { equipement: dans ? nomObjet(dans) : '—' })}
           </button>
-          {@render jeter(sel.flotte, sel.position, sel.objet)}
+          {@render donnerOuJeter(sel.flotte, sel.position, sel.objet)}
         </div>
       {:else if s.genre === 'soute'}
         {@const sel = s}
@@ -1753,7 +1792,7 @@
           <!-- D1746 : une pièce qui ne se monte pas dit pourquoi, au lieu de ne proposer que « Jeter ». -->
           {#if refus}<p class="note wa">{refus}</p>{/if}
         </div>
-        <div class="zone actions" data-titre={t.zone_actions}>{@render jeter(sel.flotte, sel.position, sel.objet)}</div>
+        <div class="zone actions" data-titre={t.zone_actions}>{@render donnerOuJeter(sel.flotte, sel.position, sel.objet)}</div>
       {:else if equipement && s.genre === 'equipement'}
         {@const v = equipement}
         {@const id = s.equipement}
