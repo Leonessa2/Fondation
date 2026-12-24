@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1735. D1731 est sur la branche `renforts-dehors`.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1736. D1731 est sur la branche `renforts-dehors`.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -591,3 +591,26 @@ Troisième des quatre chantiers : l'infanterie. La forme du Marine (validée) ne
 - **Où** : gestes dans `outils/modeles3d/gestes.mjs` (`node outils/modeles3d/modeles3d.mjs inf` les cuit dans `m3/inf.bin`, 312 images en tout) ; conduite dans `cinema-bataille.js` (`tenue`, `abri`, `passe`, `tombeInf`) ; blocs dans `cinema-abords.js`. Rien ne puise dans le hasard de la bataille.
 - **Mesures** : 23 scènes sans erreur d'affichage ; aucun relevé de Marine dans un bloc ou dans un mur ; aucun tir à travers le bouclier, trois à travers un mur au fort (un avion, déjà connus) ; aucun tir au sol à plus de 20 degrés du canon en lecture normale ; vitesse identique (`unites` 14,0 ms contre 14,5, `raid` 16,5 contre 16,8 ce jour-là) ; 36 Ko de plus à recevoir.
 - En local, pas envoyé. Aspect à valider par Preda.
+
+## D1735 — Replay 3D : les sons par type d'arme, liste proposée (24/12)
+
+Quatrième des quatre chantiers. Rien n'est téléchargé : Preda doit d'abord donner son accord. Rien n'est codé.
+
+- **Aujourd'hui** : un seul bruit de tir et un seul d'explosion pour tout le combat (`tir.wav`, `explosion.wav`, D1365).
+- **Règle suivie** : de vrais enregistrements de préférence, jamais de son fabriqué par calcul. Écartés pour cette raison, ou faute de savoir comment ils sont faits : « Rocket launch » et « Laser Beam » (fabriqués), « Missile sound », « Electricity Game Sound Pack », « 60 CC0 Sci-Fi SFX », « Chunky Explosion », « Cannon fire ».
+- **Licences** relues le 24/12 sur chaque page : CC0 pour OpenGameArt. Pour la NASA, usage libre, sans laisser croire qu'elle soutient le jeu.
+
+| Dans le combat | Fichier proposé | Taille |
+|---|---|---|
+| Fusil des Marines, mitrailleuses, chasseurs (balles) | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) : vraies armes à feu enregistrées | 194 Mo |
+| Canons des chars et des tourelles (siège), obus dorés (héros) | la même, coups les plus graves, ralentis ; [25 CC0 bang / firework](https://opengameart.org/content/25-cc0-bang-firework-sfx) : vraies détonations | 1,4 Mo |
+| Explosions, feu (chaos) | 25 CC0 bang / firework | déjà compté |
+| Rayons (perçant, magique), bouclier touché | [Electricity Sound Effects](https://opengameart.org/content/electricity-sound-effects-0) : vrais arcs d'un petit générateur Tesla, deux fichiers | 0,05 Mo |
+| Missiles au départ et en vol | [NASA, Historical Sounds](https://www.nasa.gov/historical-sounds/) : décollage de la navette STS-131, son naturel | 0,3 Mo |
+| Murs et bâtiments qui s'écroulent | [75 CC0 breaking / falling / hit](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) (déjà accepté pour l'Excavation, D1649) | 1,6 Mo |
+| Véhicules touchés, épaves | [100 CC0 metal and wood](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) (déjà accepté pour l'Excavation) | 2 Mo |
+| Essaim : cris, griffes, acide | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) (déjà accepté pour l'Excavation) et [sa suite](https://opengameart.org/content/80-cc0-creture-sfx-2) | 1,9 + 1,9 Mo |
+
+- **Neuf fichiers, environ 203 Mo** à télécharger une fois sur l'ordinateur de travail. Le jeu ne recevra que de courts extraits.
+- **Après l'accord** : le replay enverra le nom de l'arme au lieu de « tir », avec un volume selon la distance et un nombre de sons limité à la fois ; plusieurs versions à cliquer pour que Preda choisisse à l'oreille, car Claude ne peut pas écouter.
+- **Pas trouvé** : un vrai canon de char enregistré et libre. À chercher encore si les coups de feu ralentis ne conviennent pas.
