@@ -22,7 +22,17 @@
   const t = textes.jeu.bourse;
   const planetes: Record<string, string> = textes.jeu.planetes;
   const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
-  const nomCompagnie = (id: string) => compagnies[id]?.nom ?? id;
+  // D1856 : le fonds « S&NP », et les petites compagnies (« ville.numéro »), cotées sur leur seule planète.
+  const FONDS = 'snp';
+  const villes: Record<string, { nom: string }> = textes.jeu.villes;
+  const villeDe = (id: string) => (id.includes('.') ? id.split('.')[0] : '');
+  function nomCompagnie(id: string): string {
+    if (id === FONDS) return t.fonds;
+    const noms = (t.locales as Record<string, string[]>)[villeDe(id)];
+    return noms?.[Number(id.split('.')[1]) % noms.length] ?? compagnies[id]?.nom ?? id;
+  }
+  /** Où elle est cotée : sa Métropole, ou la planète. */
+  const lieu = (id: string, p: string) => villes[villeDe(id)]?.nom ?? nomPlanete(p);
   const nomPlanete = (id: string) => planetes[id] ?? id;
 
   type Onglet = 'marche' | 'compagnie' | 'portefeuille' | 'historique' | 'prets' | 'change';
@@ -71,7 +81,15 @@
     );
     return () => (perime = true);
   });
-  const echelle = $derived(quoi === 'indice' ? 1000 : (jeu.catalogue!.ligues.bourse.compagnie.find((c) => c.id === quoi)?.prix ?? 1));
+  const regles = jeu.catalogue!.ligues.bourse;
+  function prixDepart(id: string): number {
+    if (id === 'indice') return 1000;
+    if (id === FONDS) return regles.fonds.prix;
+    if (villeDe(id)) return regles.locales.prix;
+    return regles.compagnie.find((c) => c.id === id)?.prix ?? 1;
+  }
+  const echelle = $derived(prixDepart(quoi));
+  const petites = $derived(bourse?.cours.filter((c) => villeDe(c.compagnie)) ?? []);
   const serie = (p: string) => (series[p] ?? []).map(([le, v]): [number, number] => [le, v * echelle]);
   const autres = $derived(listees.filter((p) => p !== planete).map(serie));
 
@@ -116,6 +134,12 @@
 
   // Les nouvelles : une affaire de la compagnie (un numéro), un fait de la planète (D1854), ou une rumeur (D1853).
   function texteNouvelle(n: NouvelleBourse): string {
+    const l = t.nouvelles_locales;
+    if (villeDe(n.compagnie)) {
+      if (n.sujet === 'proche') return remplir(l.proche, { ville: lieu(n.compagnie, n.planete) });
+      if (n.sujet === 'rachat' || n.sujet === 'faillite') return l[n.sujet];
+      return l[n.hausse ? 'hausse' : 'baisse'][Number(n.sujet)] ?? '';
+    }
     if (n.sujet === 'rumeur') return (t.rumeurs as Record<string, string>)[n.compagnie] ?? '';
     const fait = (t.faits as Record<string, Record<string, string>>)[n.sujet]?.[`${n.compagnie}_${n.hausse ? 'hausse' : 'baisse'}`];
     const affaires = (t.nouvelles as Record<string, { hausse: string[]; baisse: string[] }>)[n.compagnie];
@@ -135,6 +159,8 @@
     switch (g.genre) {
       case 'achat':
       case 'vente':
+      case 'rachat':
+      case 'faillite':
         return remplir(h.ordre, { n: nombre(g.nombre), nom: nomCompagnie(g.compagnie), planete: nomPlanete(g.planete), prix: nombre(g.prix, 2) });
       case 'pret_offert':
         return remplir(h.offre, { taux: nombre(g.taux_pct ?? 0, 1), jours: g.jours ?? 0 });
@@ -151,7 +177,7 @@
     }
   }
   const sortant = (g: GesteBourse) => g.genre === 'achat' || g.genre === 'pret_offert' || g.genre === 'change' || g.genre === 'passage';
-  const uniteGeste = (g: GesteBourse) => (['change', 'achat', 'vente', 'passage', 'dividende'].includes(g.genre) ? nomMonnaie(g.planete) : monnaie.sigle);
+  const uniteGeste = (g: GesteBourse) => (['change', 'achat', 'vente', 'passage', 'dividende', 'rachat', 'faillite'].includes(g.genre) ? nomMonnaie(g.planete) : monnaie.sigle);
 
   // D985 : le Trader prête ses TX ; ses offres paraissent chez Floresance.
   const tp = textes.jeu.prets_trader;
@@ -249,7 +275,7 @@
           <tr><th>{t.compagnie}</th>{#each listees as p (p)}<th>{nomPlanete(p)} · {nomMonnaie(p)}</th>{/each}</tr>
         </thead>
         <tbody>
-          {#each jeu.catalogue!.ligues.bourse.compagnie as { id } (id)}
+          {#each [FONDS, ...regles.compagnie.map((c) => c.id)] as id (id)}
             <tr>
               <td><b>{nomCompagnie(id)}</b></td>
               {#each listees as p (p)}
@@ -270,6 +296,22 @@
         </tbody>
       </table>
       <p class="note">{t.ecart}</p>
+      <h4>{t.petites}</h4>
+      <div class="petites">
+        {#each listees as p (p)}
+          <div>
+            <small>{nomPlanete(p)}</small>
+            {#each petites.filter((c) => c.planete === p) as c (c.compagnie)}
+              {@const n = vue.etat.portefeuille[`${p}:${c.compagnie}`]?.nombre ?? 0}
+              <button class="petite" class:tenue={n > 0} onclick={() => ouvrir(c.compagnie, p)}>
+                <span><b>{nomCompagnie(c.compagnie)}</b><small>{lieu(c.compagnie, p)}{n > 0 ? ` · × ${nombre(n)}` : ''}</small></span>
+                {#if c.tension}<i class={c.tension}>{t.tensions[c.tension]}</i>{/if}
+                <span class="prix">{nombre(c.prix, 2)}<em class:hausse={c.variation_pct >= 0} class:baisse={c.variation_pct < 0}>{signe(c.variation_pct)}</em></span>
+              </button>
+            {/each}
+          </div>
+        {/each}
+      </div>
       <h4>{t.nouvelles_titre}</h4>
       {#if vue.etat.marche.nouvelles.length === 0}
         <p class="note">{t.sans_nouvelle}</p>
@@ -283,7 +325,7 @@
                   <span><strong>{t.rumeur}</strong> {texteNouvelle(n)}</span>
                 {:else}
                   <b class:hausse={n.hausse} class:baisse={!n.hausse}>{(n.hausse ? '▲' : '▼').repeat(n.forte ? 2 : 1)}</b>
-                  <span><strong>{nomCompagnie(n.compagnie)} · {nomPlanete(n.planete)}</strong> {texteNouvelle(n)}</span>
+                  <span><strong>{nomCompagnie(n.compagnie)} · {lieu(n.compagnie, n.planete)}</strong> {texteNouvelle(n)}</span>
                 {/if}
                 <small>{age(n.le)}</small>
               </button>
@@ -327,8 +369,8 @@
         <div class="deux">
         <div>
         <div class="tete">
-          <h4>{nomCompagnie(compagnie)} · {nomPlanete(planete)}</h4>
-          <span><b>{nombre(coursChoisi.prix, 2)}</b> {unite} <em class:hausse={coursChoisi.variation_pct >= 0} class:baisse={coursChoisi.variation_pct < 0}>{signe(coursChoisi.variation_pct)} · {t.jour}</em></span>
+          <h4>{nomCompagnie(compagnie)} · {lieu(compagnie, planete)}</h4>
+          <span>{#if coursChoisi.tension}<i class={coursChoisi.tension}>{t.tensions[coursChoisi.tension]}</i> {/if}<b>{nombre(coursChoisi.prix, 2)}</b> {unite} <em class:hausse={coursChoisi.variation_pct >= 0} class:baisse={coursChoisi.variation_pct < 0}>{signe(coursChoisi.variation_pct)} · {t.jour}</em></span>
         </div>
         <div class="chiffres">
           <span><small>{t.detenues}</small><b>{p ? nombre(p.nombre) : '—'}</b></span>
@@ -362,6 +404,7 @@
             {/if}
           </div>
         {/if}
+        {#if !villeDe(compagnie)}
         <div class="ordre grand">
           <span>{t.faire_passer}</span>
           {#each listees.filter((x) => x !== planete) as vers (vers)}
@@ -370,6 +413,7 @@
             </button>
           {/each}
         </div>
+        {/if}
         <div class="ordre grand">
           <span>{t.a_ce_prix}</span>
           <input
@@ -635,6 +679,67 @@
     margin-left: auto;
     opacity: 0.8;
   }
+  /* D1856 : les petites compagnies, une colonne par planète. */
+  .petites {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    gap: 10px 16px;
+  }
+  .petites > div {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+  }
+  .petites small {
+    font-size: 11px;
+    opacity: 0.7;
+  }
+  .petite {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 6px 8px;
+    text-align: left;
+    color: inherit;
+    font-size: 13px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .petite:hover {
+    background: rgba(67, 209, 255, 0.08);
+  }
+  .petite.tenue {
+    border-color: rgba(67, 209, 255, 0.45);
+  }
+  .petite > span {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+  .petite .prix {
+    margin-left: auto;
+    text-align: right;
+    font-family: var(--mono);
+  }
+  .petite em {
+    font-style: normal;
+    font-size: 12px;
+  }
+  .fragile,
+  .convoitee {
+    padding: 1px 6px;
+    font: normal 600 11px var(--titre);
+    letter-spacing: 0.04em;
+    color: #ff6b6b;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .convoitee {
+    color: #5be49b;
+  }
   .nouvelles {
     display: grid;
     margin: 0 0 14px;
@@ -835,14 +940,14 @@
     display: block;
     overflow-x: auto;
   }
-  :global(.fd.etroit) :is(.onglets button, .btn) {
+  :global(.fd.etroit) :is(.onglets button, .btn, .petite) {
     min-height: 44px;
   }
   :global(.fd.etroit) :is(.ordre, .offre) input {
     height: 44px;
     font-size: 16px;
   }
-  :global(.fd.etroit) :is(th, h4, .indice span, .nb small, .chiffres small) {
+  :global(.fd.etroit) :is(th, h4, .indice span, .nb small, .chiffres small, .petites small) {
     font-size: 12px;
   }
 </style>

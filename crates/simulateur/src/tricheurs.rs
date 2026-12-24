@@ -7,6 +7,7 @@ use moteur::bourse;
 use moteur::cotations::cle;
 use moteur::donnees::{Donnees, PLANETES_OUVERTES};
 use moteur::etat::EtatBase;
+use moteur::locales;
 
 use crate::trader::{financer, fortune, trader, Place};
 use crate::{DEBUT, JOUR};
@@ -34,12 +35,27 @@ fn futur(
 ) -> f64 {
     let r = &d.ligues.bourse;
     let m = place.marche();
+    let reste = |demi: f64| 0.5f64.powf(h / demi);
+    let titre = m.titres.get(&cle(p, c)).copied().unwrap_or_default();
+    let propre = etat.poids_bourse.get(&cle(p, c)).map_or(0.0, |w| {
+        w.poids * 0.5f64.powf((t - w.le).max(0) as f64 / 3600.0 / r.poids_demi_h)
+    });
+    let commun = effet(
+        titre.nouvelle,
+        titre.a_venir,
+        (r.nouvelle_demi_h, r.nouvelle_oubli_h),
+        h,
+    ) + (propre + m.part(d) * titre.poids) * reste(r.poids_demi_h)
+        + m.monnaies.get(p).copied().unwrap_or(0.0) * reste(d.capitale.change.demi_h);
+    // Une petite compagnie : il connaît son élan.
+    if let Some(a) = locales::ville(c).and_then(|v| m.locales.get(v)) {
+        let duree = r.locales.elan_demi_h / std::f64::consts::LN_2;
+        return commun + a.x + a.elan * duree / 24.0 * (1.0 - (-h / duree).exp());
+    }
     let Some(x) = r.compagnies.iter().find(|x| x.id == c) else {
         return 0.0;
     };
-    let reste = |demi: f64| 0.5f64.powf(h / demi);
     let humeur = m.humeurs.get(c).copied().unwrap_or_default();
-    let titre = m.titres.get(&cle(p, c)).copied().unwrap_or_default();
     // La courbe de la semaine : la même que celle du moteur.
     let semaine = if x.caractere == Some(bourse::Caractere::Semaine) {
         let le = t + (h * 3600.0) as i64 - (86_400 + 17 * 3_600);
@@ -62,10 +78,8 @@ fn futur(
     } else {
         0.0
     };
-    let propre = etat.poids_bourse.get(&cle(p, c)).map_or(0.0, |w| {
-        w.poids * 0.5f64.powf((t - w.le).max(0) as f64 / 3600.0 / r.poids_demi_h)
-    });
-    m.communs.get(c).copied().unwrap_or(0.0) * reste(r.commun_demi_h)
+    commun
+        + m.communs.get(c).copied().unwrap_or(0.0) * reste(r.commun_demi_h)
         + semaine
         + prochain
         + effet(
@@ -75,14 +89,36 @@ fn futur(
             h,
         )
         + titre.ecart * reste(r.ecart_demi_h)
-        + effet(
-            titre.nouvelle,
-            titre.a_venir,
-            (r.nouvelle_demi_h, r.nouvelle_oubli_h),
-            h,
-        )
-        + (propre + m.part(d) * titre.poids) * reste(r.poids_demi_h)
-        + m.monnaies.get(p).copied().unwrap_or(0.0) * reste(d.capitale.change.demi_h)
+}
+
+/// Une action que le robot peut acheter : son prix, ce qu'elle verse par heure, sa profondeur, et sa planète si elle n'en a qu'une.
+struct Titre<'a> {
+    id: String,
+    prix: f64,
+    rendement: f64,
+    profondeur: f64,
+    chez: Option<&'a str>,
+}
+
+fn titres<'a>(d: &'a Donnees, place: &Place) -> Vec<Titre<'a>> {
+    let r = &d.ligues.bourse;
+    let grandes = r.compagnies.iter().map(|c| Titre {
+        id: c.id.clone(),
+        prix: c.prix,
+        rendement: c.dividende_pct / 100.0 / 24.0,
+        profondeur: 1.0,
+        chez: None,
+    });
+    let petites = locales::villes(d).filter_map(|(p, v)| {
+        Some(Titre {
+            id: locales::id(v, place.marche().locales.get(v)?.numero),
+            prix: r.locales.prix,
+            rendement: 0.0,
+            profondeur: r.locales.profondeur,
+            chez: Some(p),
+        })
+    });
+    grandes.chain(petites).collect()
 }
 
 /// Une cloche du robot, pour qui une heure de son argent vaut `heure` (part du prix) : il vend ce qui ne montera plus assez, puis achète par petits morceaux ce qui montera le plus.
@@ -90,9 +126,9 @@ fn robot(d: &Donnees, place: &Place, etat: &mut EtatBase, heure: f64, t: i64) {
     const HEURES: [f64; 5] = [2.0, 6.0, 14.0, 30.0, 60.0];
     let marche = (place, &place.marche().caracteres(d).into_iter().collect());
     let r = &d.ligues.bourse;
-    let rendement = |c: &bourse::Cotee| c.dividende_pct / 100.0 / 24.0;
+    let toutes = titres(d, place);
     // Le mieux qu'il puisse attendre d'une action de `p` revendue sur `vers`, une fois payé le temps de son argent.
-    let espoir = |etat: &EtatBase, c: &bourse::Cotee, p: &str, vers: &str| {
+    let espoir = |etat: &EtatBase, c: &Titre, p: &str, vers: &str| {
         let ici = futur(d, marche, etat, (p, &c.id), 0.0, t);
         let route = if vers == p {
             0.0
@@ -102,7 +138,7 @@ fn robot(d: &Donnees, place: &Place, etat: &mut EtatBase, heure: f64, t: i64) {
         let heures = HEURES.iter().filter(|h| **h >= route);
         heures
             .map(|h| {
-                futur(d, marche, etat, (vers, &c.id), *h, t) - ici + rendement(c) * (h - route)
+                futur(d, marche, etat, (vers, &c.id), *h, t) - ici + c.rendement * (h - route)
                     - heure * h
             })
             .fold(f64::MIN, f64::max)
@@ -114,22 +150,28 @@ fn robot(d: &Donnees, place: &Place, etat: &mut EtatBase, heure: f64, t: i64) {
         .collect();
     for (k, n) in tenues {
         let (p, id) = k.split_once(':').unwrap_or_default();
-        let Some(c) = r.compagnies.iter().find(|c| c.id == id) else {
+        let Some(c) = toutes.iter().find(|c| c.id == id) else {
             continue;
         };
         let manque = -espoir(etat, c, p, p);
         if manque > 0.0 {
             // Autant que ce que son propre poids lui laisse encore de gain.
-            let voulu = (r.poids_tx * manque / c.prix).ceil().max(1.0) as u32;
+            let voulu = (r.poids_tx * c.profondeur * manque / c.prix)
+                .ceil()
+                .max(1.0) as u32;
             let _ = bourse::vendre(d, etat, p, id, n.min(voulu), t);
         }
     }
     let plafond = bourse::plafond_tx(d, etat);
     let frais = 2.0 * bourse::frais_pct(d, etat) / 100.0;
     let mut offres = Vec::new();
-    for c in &r.compagnies {
+    for c in &toutes {
+        let ailleurs = |p: &str| c.chez.is_some_and(|ici| ici != p);
         for p in PLANETES_OUVERTES {
             for vers in PLANETES_OUVERTES {
+                if ailleurs(p) || ailleurs(vers) {
+                    continue;
+                }
                 let passage = if vers == p {
                     0.0
                 } else {
@@ -145,7 +187,7 @@ fn robot(d: &Donnees, place: &Place, etat: &mut EtatBase, heure: f64, t: i64) {
     offres.sort_by(|a, b| b.0.total_cmp(&a.0));
     for (gain, c, p, vers) in offres.into_iter().take(4) {
         let libre = plafond - bourse::engage_tx(d, etat);
-        let n = ((r.poids_tx * gain / 4.0).min(libre) / c.prix).floor() as u32;
+        let n = ((r.poids_tx * c.profondeur * gain / 4.0).min(libre) / c.prix).floor() as u32;
         let Some(prix) = bourse::cours(d, etat, p, &c.id, t).filter(|_| n > 0) else {
             continue;
         };

@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 
 use axum::extract::{Query, State};
 use axum::Json;
+use moteur::bourse::FONDS;
 use moteur::cotations::{Marche, MarcheVu, NouvelleBourse, MONNAIE, RATTRAPAGE_MAX};
 use moteur::donnees::{donnees, PLANETES_OUVERTES};
 use moteur::etat::EtatBase;
@@ -134,6 +135,10 @@ async fn faits(c: &mut PgConnection, marche: &mut Marche, maintenant: i64) -> Re
         if let Some(n) = marche.reagir(donnees(), fait, maintenant, &mut hasard) {
             noter(c, &n).await?;
         }
+        // D1856 : une attaque près d'une Métropole touche aussi la petite compagnie de la ville.
+        if let Some(n) = marche.toucher_ville(donnees(), fait, maintenant, &mut hasard) {
+            noter(c, &n).await?;
+        }
     }
     Ok(())
 }
@@ -188,7 +193,7 @@ async fn sonner(base: &PgPool, maintenant: i64) -> Resultat<bool> {
     marche.tenus = tenus(&mut transaction).await?;
     let retard = marche.retard(cloche);
     for _ in 0..retard {
-        if let Some(n) = marche.sonner(d, &mut hasard) {
+        for n in marche.sonner(d, &mut hasard) {
             noter(&mut transaction, &n).await?;
         }
         sqlx::query(
@@ -286,6 +291,9 @@ pub(crate) async fn lire(c: &mut PgConnection, etat: &mut EtatBase, ordre: bool)
         Some(texte) => lire_json(&texte)?,
         None => MarcheVu::default(),
     };
+    // D1856 : une petite compagnie finie depuis sa dernière visite paie ses actions.
+    let instant = etat.calcule_le;
+    moteur::bourse::solder(etat.donnees(), etat, instant);
     Ok(())
 }
 
@@ -332,14 +340,25 @@ pub async fn courbes(
     Query(demande): Query<DemandeCourbe>,
 ) -> Resultat<Json<CourbesBourse>> {
     let r = &donnees().ligues.bourse;
-    let connue = |q: &str| q == "indice" || q == MONNAIE || r.compagnies.iter().any(|c| c.id == q);
+    let quoi = if demande.quoi == FONDS {
+        "indice"
+    } else {
+        demande.quoi.as_str()
+    };
+    let petite = |q: &str| {
+        let ville = moteur::locales::ville(q);
+        ville.is_some_and(|v| moteur::locales::villes(donnees()).any(|(_, x)| x == v))
+    };
+    let connue = |q: &str| {
+        q == "indice" || q == MONNAIE || petite(q) || r.compagnies.iter().any(|c| c.id == q)
+    };
     let a_une_bourse: bool = sqlx::query_scalar(
         "select exists (select 1 from bases where compte_id = $1 and etat->'installes' ? 'bourse')",
     )
     .bind(connecte.compte_id)
     .fetch_one(&etat.base)
     .await?;
-    if !a_une_bourse || !connue(&demande.quoi) {
+    if !a_une_bourse || !connue(quoi) {
         return Err(ErreurApi::Introuvable);
     }
     let fin = maintenant_ms().div_euclid(1000 * r.cloche_s);
@@ -359,11 +378,16 @@ pub async fn courbes(
         let cotes: BTreeMap<String, f64> = lire_json(&texte)?;
         for p in PLANETES_OUVERTES {
             let lue = |quoi: &str| cotes.get(&moteur::cotations::cle(p, quoi)).copied();
-            let valeur = if demande.quoi == "indice" {
+            let valeur = if quoi == "indice" {
                 let toutes: Vec<f64> = r.compagnies.iter().filter_map(|c| lue(&c.id)).collect();
                 toutes.iter().sum::<f64>() / toutes.len().max(1) as f64
             } else {
-                lue(&demande.quoi).unwrap_or(1.0)
+                // D1856 : une petite compagnie n'a de cours que chez elle, depuis qu'elle existe.
+                match lue(quoi) {
+                    Some(x) => x,
+                    None if petite(quoi) => continue,
+                    None => 1.0,
+                }
             };
             let points = planetes.entry(p.to_string()).or_default();
             points.push((cloche * r.cloche_s, valeur));

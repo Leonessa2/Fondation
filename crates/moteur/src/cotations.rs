@@ -19,6 +19,7 @@ use ts_rs::TS;
 
 use crate::bourse::{Caractere, Cotee};
 use crate::donnees::{Donnees, PLANETES_OUVERTES};
+use crate::locales::{self, Affaire, Affaires, Fin, Finies};
 
 /// Dans les cotations, ce que vaut la monnaie d'une planète se range avec les actions : « planète:monnaie ».
 pub const MONNAIE: &str = "monnaie";
@@ -94,6 +95,9 @@ pub struct Marche {
     pub troubles: u32,
     /// D1854 : l'heure du dernier fait de chaque genre, et du dernier qui a touché chaque compagnie, par planète.
     pub faits: BTreeMap<String, i64>,
+    /// D1856 : la petite compagnie de chaque Métropole, et celles qui sont finies.
+    pub locales: Affaires,
+    pub finies: Finies,
 }
 
 /// Ce que chaque base sait du marché : le serveur l'écrit à chaque lecture et avant chaque action.
@@ -113,6 +117,9 @@ pub struct MarcheVu {
     pub hier: BTreeMap<String, f64>,
     /// Les nouvelles récentes, la dernière d'abord.
     pub nouvelles: Vec<NouvelleBourse>,
+    /// D1856 : les petites compagnies finies : leurs actions sont payées, puis disparaissent.
+    #[serde(default, skip_serializing_if = "Finies::is_empty")]
+    pub finies: Finies,
 }
 
 /// Ce qui reste, à chaque cloche, d'un écart qui perd sa moitié en `demi_h` heures.
@@ -150,12 +157,8 @@ impl Marche {
         (cloche - self.cloche).max(0)
     }
 
-    /// Une cloche : chaque écart revient un peu vers zéro et reçoit sa part de hasard. Rend la nouvelle qu'elle annonce.
-    pub fn sonner(
-        &mut self,
-        d: &Donnees,
-        hasard: &mut impl FnMut() -> f64,
-    ) -> Option<NouvelleBourse> {
+    /// Une cloche : chaque écart revient un peu vers zéro et reçoit sa part de hasard. Rend les nouvelles qu'elle annonce.
+    pub fn sonner(&mut self, d: &Donnees, hasard: &mut impl FnMut() -> f64) -> Vec<NouvelleBourse> {
         let r = &d.ligues.bourse;
         let s = r.cloche_s;
         self.cloche += 1;
@@ -175,12 +178,15 @@ impl Marche {
             for p in PLANETES_OUVERTES {
                 let t = self.titres.entry(cle(p, &c.id)).or_default();
                 t.ecart = pas(t.ecart, ecart, c.vivacite * r.ecart_pct / 100.0, hasard);
-                let passe = t.a_venir * (1.0 - a_venir);
-                t.a_venir -= passe;
-                t.nouvelle = t.nouvelle * vieille + passe;
-                t.poids *= poids;
             }
         }
+        for t in self.titres.values_mut() {
+            let passe = t.a_venir * (1.0 - a_venir);
+            t.a_venir -= passe;
+            t.nouvelle = t.nouvelle * vieille + passe;
+            t.poids *= poids;
+        }
+        let mut nouvelles = self.sonner_locales(d, hasard);
         let change = &d.capitale.change;
         let monnaie = garde(s, change.demi_h);
         for p in PLANETES_OUVERTES {
@@ -188,23 +194,21 @@ impl Marche {
             *x = pas(*x, monnaie, change.ecart_pct / 100.0, hasard);
         }
         if (self.cloche * s) % (r.seance_h * 3600.0) as i64 == 0 {
-            if let Some(rumeur) = self.ouvrir_seance(d, hasard) {
-                return Some(rumeur);
-            }
+            nouvelles.extend(self.ouvrir_seance(d, hasard));
         }
         // Une nouvelle au plus par cloche, sur une planète et une compagnie prises au hasard.
         if hasard() >= r.nouvelles_jour * PLANETES_OUVERTES.len() as f64 / par_jour {
-            return None;
+            return nouvelles;
         }
         let planete = PLANETES_OUVERTES[rang(hasard(), PLANETES_OUVERTES.len())];
-        let compagnie = &r.compagnies[rang(hasard(), r.compagnies.len())];
+        let (compagnie, sujets) = self.une_compagnie(d, planete, hasard());
         let nouvelle = NouvelleBourse {
             le: self.cloche * s,
             planete: planete.to_string(),
-            compagnie: compagnie.id.clone(),
+            compagnie,
             hausse: hasard() < 0.5,
             forte: hasard() < 0.4,
-            sujet: rang(hasard(), r.sujets.max(1)).to_string(),
+            sujet: rang(hasard(), sujets.max(1)).to_string(),
         };
         let taille = if nouvelle.forte {
             r.nouvelle_forte_pct
@@ -212,6 +216,126 @@ impl Marche {
             r.nouvelle_pct
         };
         self.annoncer(d, &nouvelle, taille);
+        nouvelles.push(nouvelle);
+        nouvelles
+    }
+
+    /// La compagnie dont on parle : une grande, ou une petite de cette planète ; et le nombre de nouvelles écrites pour elle.
+    fn une_compagnie(&self, d: &Donnees, planete: &str, tirage: f64) -> (String, usize) {
+        let r = &d.ligues.bourse;
+        let ici = locales::villes(d).filter(|(p, _)| *p == planete);
+        let petites: Vec<String> = ici
+            .filter_map(|(_, v)| Some(locales::id(v, self.locales.get(v)?.numero)))
+            .collect();
+        let n = rang(tirage, r.compagnies.len() + petites.len());
+        match r.compagnies.get(n) {
+            Some(c) => (c.id.clone(), r.sujets),
+            None => (petites[n - r.compagnies.len()].clone(), r.locales.sujets),
+        }
+    }
+
+    /// La cote d'une petite compagnie, sans le poids des ordres : c'est elle qui décide de sa fin.
+    fn cote_locale(&self, planete: &str, compagnie: &str, x: f64) -> f64 {
+        let t = self.titres.get(&cle(planete, compagnie)).copied();
+        libm::exp(x + t.unwrap_or_default().nouvelle)
+    }
+
+    /// D1856 : une cloche des petites compagnies. Celle qui est rachetée ou en faillite laisse sa place à une autre.
+    fn sonner_locales(
+        &mut self,
+        d: &Donnees,
+        hasard: &mut impl FnMut() -> f64,
+    ) -> Vec<NouvelleBourse> {
+        let r = &d.ligues.bourse.locales;
+        let s = d.ligues.bourse.cloche_s;
+        let jour = s as f64 / 86_400.0;
+        let (garde, elan) = (garde(s, r.elan_demi_h), r.elan_pct / 100.0);
+        let mut nouvelles = Vec::new();
+        for (planete, ville) in locales::villes(d) {
+            let mut a = match self.locales.get(ville) {
+                Some(a) => *a,
+                None => Affaire {
+                    elan: elan * normal(hasard),
+                    ..Affaire::default()
+                },
+            };
+            a.elan = pas(a.elan, garde, elan, hasard);
+            a.x += a.elan * jour + r.pas_pct / 100.0 * libm::sqrt(jour) * normal(hasard);
+            let id = locales::id(ville, a.numero);
+            let cote = self.cote_locale(planete, &id, a.x);
+            let faillite = cote <= 1.0 - r.faillite_pct / 100.0;
+            if faillite || cote >= 1.0 + r.rachat_pct / 100.0 {
+                let rend = if faillite {
+                    r.liquidation_pct / 100.0
+                } else {
+                    1.0 + r.prime_pct / 100.0
+                };
+                let le = self.cloche * s;
+                self.titres.remove(&cle(planete, &id));
+                self.finies.insert(
+                    id.clone(),
+                    Fin {
+                        le,
+                        faillite,
+                        cote: cote * rend,
+                    },
+                );
+                nouvelles.push(NouvelleBourse {
+                    le,
+                    planete: planete.to_string(),
+                    compagnie: id,
+                    hausse: !faillite,
+                    forte: true,
+                    sujet: if faillite { "faillite" } else { "rachat" }.into(),
+                });
+                a = Affaire {
+                    numero: a.numero + 1,
+                    x: 0.0,
+                    elan: elan * normal(hasard),
+                };
+            }
+            self.locales.insert(ville.to_string(), a);
+        }
+        while self.finies.len() > locales::FINIES_MAX {
+            let vieille = self.finies.iter().min_by_key(|(_, f)| f.le);
+            let Some(id) = vieille.map(|(id, _)| id.clone()) else {
+                break;
+            };
+            self.finies.remove(&id);
+        }
+        nouvelles
+    }
+
+    /// D1856 : une attaque près d'une Métropole fait parfois baisser sa petite compagnie.
+    pub fn toucher_ville(
+        &mut self,
+        d: &Donnees,
+        (planete, genre, cible): (&str, &str, Option<&str>),
+        maintenant: i64,
+        hasard: &mut impl FnMut() -> f64,
+    ) -> Option<NouvelleBourse> {
+        let r = &d.ligues.bourse;
+        let ville = locales::ville_touchee(planete, genre, cible.unwrap_or(""))?;
+        let affaire = *self.locales.get(&ville)?;
+        let fait = cle(planete, &ville);
+        let repos = maintenant - (r.fait_compagnie_repos_h * 3600.0) as i64;
+        if self.faits.get(&fait).is_some_and(|le| *le > repos) {
+            return None;
+        }
+        self.faits.insert(fait, maintenant);
+        if hasard() >= r.locales.fait_chance {
+            return None;
+        }
+        let nouvelle = NouvelleBourse {
+            le: self.cloche * r.cloche_s,
+            planete: planete.to_string(),
+            compagnie: locales::id(&ville, affaire.numero),
+            hausse: false,
+            forte: false,
+            sujet: "proche".into(),
+        };
+        let (bas, haut) = (r.locales.fait_min_pct, r.locales.fait_max_pct);
+        self.annoncer(d, &nouvelle, bas + (haut - bas) * hasard());
         Some(nouvelle)
     }
 
@@ -405,10 +529,12 @@ impl Marche {
     /// Une nouvelle tombe, de `taille` % : une part passe tout de suite dans le cours, le reste suivra.
     pub fn annoncer(&mut self, d: &Donnees, n: &NouvelleBourse, taille: f64) {
         let r = &d.ligues.bourse;
-        let Some(c) = r.compagnies.iter().find(|c| c.id == n.compagnie) else {
-            return;
+        let vivacite = match r.compagnies.iter().find(|c| c.id == n.compagnie) {
+            Some(c) => c.vivacite,
+            None if locales::ville(&n.compagnie).is_some() => 1.0,
+            None => return,
         };
-        let x = c.vivacite * taille / 100.0 * if n.hausse { 1.0 } else { -1.0 };
+        let x = vivacite * taille / 100.0 * if n.hausse { 1.0 } else { -1.0 };
         let t = self
             .titres
             .entry(cle(&n.planete, &n.compagnie))
@@ -448,6 +574,15 @@ impl Marche {
                 );
             }
         }
+        for (planete, ville) in locales::villes(d) {
+            if let Some(a) = self.locales.get(ville) {
+                let id = locales::id(ville, a.numero);
+                let k = cle(planete, &id);
+                let poids = self.titres.get(&k).map_or(0.0, |t| t.poids);
+                let cote = self.cote_locale(planete, &id, a.x);
+                cotes.insert(k, arrondi(cote + part * poids));
+            }
+        }
         for p in PLANETES_OUVERTES {
             let x = self.monnaies.get(p).copied().unwrap_or(0.0);
             cotes.insert(cle(p, MONNAIE), arrondi(libm::exp(x)));
@@ -475,6 +610,11 @@ impl Marche {
             cotes,
             hier,
             nouvelles: if bourse { nouvelles } else { Vec::new() },
+            finies: if bourse {
+                self.finies.clone()
+            } else {
+                Finies::new()
+            },
         }
     }
 }
@@ -535,7 +675,7 @@ mod tests {
         let (mut ecarts, mut nouvelles, mut mesures) = (0.0, 0, 0.0);
         let jours = 60;
         for _ in 0..jours * 96 {
-            nouvelles += usize::from(m.sonner(d, &mut h).is_some());
+            nouvelles += m.sonner(d, &mut h).len();
             let cotes = m.cotes(d);
             for c in &r.compagnies {
                 let [a, b, e] = PLANETES_OUVERTES.map(|p| libm::log(cotes[&cle(p, &c.id)]));
@@ -588,12 +728,46 @@ mod tests {
         let tout = m.vu(d, m.cotes(d), Vec::new(), true);
         assert_eq!(
             tout.cotes.len(),
-            PLANETES_OUVERTES.len() * (1 + d.ligues.bourse.compagnies.len())
+            // Les dix grandes, la monnaie et trois petites compagnies par planète.
+            PLANETES_OUVERTES.len() * (1 + d.ligues.bourse.compagnies.len() + 3)
         );
         // Une longue panne ne fait pas rejouer un mois de cloches.
         let mut m = m;
         assert_eq!(m.retard(1_000_000), RATTRAPAGE_MAX);
     }
+    /// D1856 : les petites compagnies finissent toutes, rachetées ou en faillite, à peu près autant ; une autre les remplace, et
+    /// qui en tient une au hasard n'y gagne rien de sûr.
+    #[test]
+    fn les_petites_compagnies_naissent_et_finissent() {
+        let d = donnees();
+        let mut h = hasard(8);
+        let mut m = Marche::ouvrir(d, 1_000_000, &mut h);
+        let (mut rachats, mut faillites, mut rendu) = (0, 0, 0.0);
+        let jours = 700;
+        for _ in 0..jours * 96 {
+            for n in m.sonner(d, &mut h) {
+                if n.sujet == "rachat" || n.sujet == "faillite" {
+                    let fin = m.finies[&n.compagnie];
+                    assert_eq!(fin.faillite, n.sujet == "faillite");
+                    rachats += i32::from(!fin.faillite);
+                    faillites += i32::from(fin.faillite);
+                    rendu += fin.cote;
+                    // Elle n'est plus cotée ; une autre l'est à sa place.
+                    let cotes = m.cotes(d);
+                    assert!(!cotes.contains_key(&cle(&n.planete, &n.compagnie)));
+                    assert_eq!(cotes.len(), PLANETES_OUVERTES.len() * 14);
+                }
+            }
+        }
+        let toutes = rachats + faillites;
+        let duree = f64::from(9 * jours) / f64::from(toutes);
+        let moyenne = rendu / f64::from(toutes);
+        println!("{rachats} rachats, {faillites} faillites, {duree:.0} jours, {moyenne:.2}");
+        assert!((8.0..40.0).contains(&duree), "{duree}");
+        assert!((0.9..1.12).contains(&moyenne), "{moyenne}");
+        assert!(m.finies.len() <= locales::FINIES_MAX);
+    }
+
     /// D1854 : chaque infrastructure attaquable de l'État peut toucher la Bourse, jamais à coup sûr, jamais deux fois de suite.
     #[test]
     fn attaquer_l_etat_touche_parfois_une_compagnie() {
@@ -651,7 +825,8 @@ mod tests {
             .collect();
         let mut h = hasard(21);
         let mut m = Marche::default();
-        let (mut sommes, cloches) = (BTreeMap::<String, f64>::new(), 96 * 60);
+        // Quatre fois deux mois, pour que le hasard des nouvelles ordinaires ne compte plus.
+        let (mut sommes, cloches) = (BTreeMap::<String, f64>::new(), 4 * 96 * 60);
         for _ in 0..cloches {
             m.sonner(d, &mut h);
             let t = m.cloche * r.cloche_s;

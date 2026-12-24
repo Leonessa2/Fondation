@@ -2866,6 +2866,41 @@
         "bastion": {"defense_steel_hausse":"Un bastion est tombé : tout le monde veut du Defense Steel.","sellr_baisse":"Un bastion est tombé : Sellr baisse le rideau.","orebay_baisse":"Un bastion est tombé : plus personne n’enchérit."},
         "raid": {"orebay_hausse":"Une colonie pillée : le butin passe par OreBay.","cashcaillou_hausse":"Une colonie pillée : CashCaillou rachète sans poser de questions."}
       },
+      "fonds": "S&NP",
+      "petites": "Compagnies des Métropoles",
+      "tensions": { "fragile": "fragile", "convoitee": "convoitée" },
+      "locales": {
+        "port_selene": ["Sélène & Fils", "Quai Numéro 9", "Cargo Plus ou Moins"],
+        "hautbourg": ["Téléphérique & Cie", "Altitude Conseil", "Vertige Immobilier"],
+        "val_nadir": ["Nadir Express", "Au Fond du Trou", "Tunnelier Frères"],
+        "cendrelune": ["Cendres & Co", "Cheminées Réunies", "Suie Fine"],
+        "ferrocq": ["Boulons Ferrocq", "La Bonne Soudure", "Enclume & Neveux"],
+        "haute_rouille": ["Antirouille SA", "Aux Vieux Clous", "Rouille d’Or"],
+        "givremont": ["Glaçons Givremont", "Chauffage Central", "Moufle & Moufle"],
+        "port_boreal": ["Boréal Fret", "Brise-Glace SARL", "Aurore Néons"],
+        "clairfrimas": ["Frimas Frais", "Luges Rapides", "Thermos Unis"]
+      },
+      "nouvelles_locales": {
+        "hausse": [
+          "Un contrat avec la Métropole. Personne ne l’a lu, tout le monde l’a signé.",
+          "Douze embauches. Les treize autres candidats sont restés.",
+          "Une grande compagnie visite les locaux. Deux fois.",
+          "La machine marche. On cherche encore laquelle.",
+          "Un client a payé. L’équipe a encadré la facture.",
+          "Le patron a souri en public."
+        ],
+        "baisse": [
+          "Le comptable est en vacances. La caisse aussi.",
+          "La livraison est partie. Vers la mauvaise planète.",
+          "Le bail finit lundi. Personne n’avait noté lequel.",
+          "Un procès avec le voisin. Le voisin a un avocat.",
+          "La machine s’est arrêtée. On sait maintenant laquelle.",
+          "Le patron a dit que tout allait bien."
+        ],
+        "proche": "Attaque près de {ville} : rideau baissé pour la journée.",
+        "rachat": "Rachetée. Ses actionnaires sont payés, prime comprise.",
+        "faillite": "En faillite. Le liquidateur rend ce qui reste."
+      },
       "rumeurs": {"astrocasse":"On dit qu’AstroCasse copie Defense Steel, avec un temps de retard.","sellr":"On dit que Sellr suit la foule.","coyotech":"On dit que CoyoTech ne supporte pas d’avoir moins d’actionnaires que Latter.","defense_steel":"On dit que Defense Steel déteste être à la mode.","latter_electronics":"On dit que Latter aime être désirée, mais pas trop.","total":"On dit que LePlein coûte plus cher avant le week-end.","cashcaillou":"On dit que CashCaillou dort mal quand tout est calme."},
       "rumeur": "Rumeur",
       "historique": {
@@ -2879,7 +2914,7 @@
         "offre": "Offre à {taux} % sur {jours} jours",
         "passage": "{n} actions {nom} : {de} → {vers}",
         "change": "{de} → {recu} {vers}",
-        "genres": { "achat": "Achat", "vente": "Vente", "passage": "Passage", "dividende": "Dividendes", "pret_offert": "Prêt offert", "pret_retire": "Offre reprise", "remboursement": "Remboursements reçus", "change": "Change" }
+        "genres": { "achat": "Achat", "vente": "Vente", "passage": "Passage", "dividende": "Dividendes", "pret_offert": "Prêt offert", "pret_retire": "Offre reprise", "remboursement": "Remboursements reçus", "change": "Change", "rachat": "Rachat", "faillite": "Faillite" }
       }
     },
     "descriptions_objets": {

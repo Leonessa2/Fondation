@@ -12,6 +12,7 @@ use moteur::change;
 use moteur::cotations::{cle, Marche, NouvelleBourse, RUMEUR};
 use moteur::donnees::{Donnees, PLANETES_OUVERTES};
 use moteur::etat::{EtatBase, EtatBatiment};
+use moteur::locales;
 use moteur::types::{IdBatiment, Ligue};
 
 use crate::{DEBUT, JOUR};
@@ -50,8 +51,8 @@ impl Place {
         let s = d.ligues.bourse.cloche_s;
         for _ in 0..self.marche.retard(t / s) {
             let graine = &mut self.graine;
-            let nouvelle = self.marche.sonner(d, &mut || hasard(graine));
-            self.nouvelles.splice(0..0, nouvelle);
+            let nouvelles = self.marche.sonner(d, &mut || hasard(graine));
+            self.nouvelles.splice(0..0, nouvelles);
             self.nouvelles.truncate(12);
             self.hier.push(self.marche.cotes(d));
             let trop = self.hier.len().saturating_sub((JOUR / s) as usize + 1);
@@ -80,6 +81,10 @@ impl Place {
         let fait = (planete, genre, Some(cible));
         let nouvelle = self.marche.reagir(d, fait, t, &mut || hasard(graine));
         self.nouvelles.splice(0..0, nouvelle);
+        let proche = self
+            .marche
+            .toucher_ville(d, fait, t, &mut || hasard(graine));
+        self.nouvelles.splice(0..0, proche);
     }
 
     /// D1853 : ce que tous les Traders tiennent, que le serveur compte à chaque cloche.
@@ -98,6 +103,7 @@ impl Place {
     pub fn montrer(&self, d: &Donnees, etat: &mut EtatBase) {
         let hier = self.hier.first().cloned().unwrap_or_default();
         etat.marche = self.marche.vu(d, hier, self.nouvelles.clone(), true);
+        bourse::solder(d, etat, self.marche.cloche * d.ligues.bourse.cloche_s);
     }
 
     /// D1853 : ce que les caractères auront ajouté à chaque compagnie dans huit heures, en moyenne.
@@ -143,6 +149,13 @@ enum Jeu {
     /// autant ; c'est le plus qu'on puisse en tirer.
     Initie,
     Epargne,
+    /// D1856 : la voie la plus simple : tout sur le S&NP de sa planète.
+    Fonds,
+    /// D1856 : l'habile qui suit aussi l'élan des petites compagnies ; et celui qui ne joue qu'elles, les yeux ouverts ou au
+    /// hasard.
+    Complet,
+    Suiveur,
+    Joueur,
     Hasard,
 }
 
@@ -187,6 +200,53 @@ pub fn financer(d: &Donnees, etat: &mut EtatBase, planete: &str, cout: f64, rese
     }
 }
 
+/// D1856 : les petites compagnies. Le suiveur lit la courbe des dernières 24 h : il monte dans ce qui monte, descend dès que
+/// l'élan tombe ou que la Bourse la dit fragile. Le joueur achète et garde au hasard, jusqu'à la fin.
+fn petites(d: &Donnees, etat: &mut EtatBase, jeu: Jeu, tirage: &mut u64, t: i64) {
+    let r = &d.ligues.bourse;
+    let plafond = bourse::plafond_tx(d, etat);
+    let cotees: Vec<(String, f64, f64)> = etat
+        .marche
+        .cotes
+        .iter()
+        .filter(|(k, _)| {
+            k.split_once(':')
+                .is_some_and(|x| locales::ville(x.1).is_some())
+        })
+        .map(|(k, x)| {
+            let hier = etat.marche.hier.get(k).copied().unwrap_or(*x);
+            (k.clone(), *x, (x / hier).ln())
+        })
+        .collect();
+    for (k, cote, elan) in cotees {
+        let (p, c) = k.split_once(':').unwrap_or_default();
+        let tenu = etat.portefeuille.get(&k).map_or(0, |x| x.nombre);
+        let fragile = locales::tension(&r.locales, cote) == Some(locales::Tension::Fragile);
+        if tenu > 0 && jeu != Jeu::Joueur && (elan < 0.0 || fragile) {
+            let _ = bourse::vendre(d, etat, p, c, tenu, t);
+        }
+        let entre = if jeu == Jeu::Joueur {
+            hasard(tirage) < 0.1
+        } else {
+            elan > 0.035 && !fragile
+        };
+        // Autant que ce que l'élan promet encore, comme pour une grande.
+        let mise = if jeu == Jeu::Joueur {
+            plafond / 9.0
+        } else {
+            (r.poids_tx * r.locales.profondeur * elan / 2.2).min(plafond / 6.0)
+        };
+        if tenu == 0 && entre {
+            let n = (mise.min(plafond - bourse::engage_tx(d, etat)) / r.locales.prix / cote) as u32;
+            if n > 0 {
+                let prix = bourse::cours(d, etat, p, c, t).unwrap_or(0.0);
+                financer(d, etat, p, prix * f64::from(n) * 1.1, 0, t);
+                let _ = bourse::acheter(d, etat, p, c, n, t);
+            }
+        }
+    }
+}
+
 /// Une connexion à la Bourse ; `secrets` : ce que l'initié sait de chaque compagnie.
 fn connexion(
     d: &Donnees,
@@ -200,11 +260,20 @@ fn connexion(
     let compagnies = &r.compagnies;
     let plafond = bourse::plafond_tx(d, etat);
     let acheter = |etat: &mut EtatBase, planete: &str, compagnie: &str, valeur: f64| {
-        let c = compagnies.iter().find(|c| c.id == compagnie)?;
+        let mut toutes = compagnies.iter();
+        let reference = match toutes.find(|c| c.id == compagnie) {
+            Some(c) => c.prix,
+            None => r.fonds.prix,
+        };
         let libre = plafond - bourse::engage_tx(d, etat);
-        let n = (valeur.min(libre) / c.prix).floor() as u32;
+        let n = (valeur.min(libre) / reference).floor() as u32;
         let prix = bourse::cours(d, etat, planete, compagnie, t)?;
-        let cout = prix * f64::from(n) * (1.02 + valeur / r.poids_tx);
+        let large = if compagnie == bourse::FONDS {
+            10.0
+        } else {
+            1.0
+        };
+        let cout = prix * f64::from(n) * (1.02 + valeur / r.poids_tx / large);
         financer(d, etat, planete, cout, reserve, t);
         let garde = if planete == etat.planete { reserve } else { 0 };
         if n == 0 || (change::solde(etat, planete) - garde) as f64 <= cout {
@@ -216,10 +285,23 @@ fn connexion(
     if jeu == Jeu::Epargne {
         // Des actions calmes de sa planète, gardées pour leur dividende.
         let ici = etat.planete.clone();
-        for c in compagnies.iter().filter(|c| c.dividende_pct > 3.2) {
+        let mut genereuses: Vec<_> = compagnies.iter().collect();
+        genereuses.sort_by(|a, b| b.dividende_pct.total_cmp(&a.dividende_pct));
+        for c in genereuses.into_iter().take(3) {
             acheter(etat, &ici, &c.id, plafond / 3.0);
         }
         return;
+    }
+    if jeu == Jeu::Fonds {
+        let ici = etat.planete.clone();
+        acheter(etat, &ici, bourse::FONDS, plafond);
+        return;
+    }
+    if matches!(jeu, Jeu::Complet | Jeu::Suiveur | Jeu::Joueur) {
+        petites(d, etat, jeu, tirage, t);
+        if jeu != Jeu::Complet {
+            return;
+        }
     }
     let tenues: Vec<(String, u32)> = etat
         .portefeuille
@@ -271,6 +353,9 @@ fn connexion(
     };
     for (k, n) in tenues {
         let (p, c) = k.split_once(':').unwrap_or_default();
+        if locales::ville(c).is_some() {
+            continue;
+        }
         if attendu(etat, p, c) - en_px(etat, p, c) < SEUIL {
             let _ = bourse::vendre(d, etat, p, c, n, t);
         }
@@ -459,13 +544,18 @@ pub fn tableau(d: &Donnees) {
     justesse(d);
     println!("Px par jour du métier seul, trois connexions par jour, 8 parties de 40 jours");
     for niveau in [1, 5, 10, 20, 30, 50] {
-        println!(
-            "niveau {niveau:>2} : habile {} · initié {} · dividendes {} · au hasard {}",
-            mesurer(d, Jeu::Habile, niveau, 1, 3),
-            mesurer(d, Jeu::Initie, niveau, 1, 3),
-            mesurer(d, Jeu::Epargne, niveau, 1, 3),
-            mesurer(d, Jeu::Hasard, niveau, 1, 3)
-        );
+        let gains = [
+            ("habile", Jeu::Habile),
+            ("initié", Jeu::Initie),
+            ("complet", Jeu::Complet),
+            ("dividendes", Jeu::Epargne),
+            ("S&NP", Jeu::Fonds),
+            ("petites, à l'élan", Jeu::Suiveur),
+            ("petites, au hasard", Jeu::Joueur),
+            ("au hasard", Jeu::Hasard),
+        ]
+        .map(|(nom, jeu)| format!("{nom} {}", mesurer(d, jeu, niveau, 1, 3)));
+        println!("niveau {niveau:>2} : {}", gains.join(" · "));
     }
     for n in [3, 8, 20] {
         println!(
@@ -478,6 +568,22 @@ pub fn tableau(d: &Donnees) {
             "niveau 10, {c:>2} connexions par jour : {}",
             mesurer(d, Jeu::Habile, 10, 1, c)
         );
+    }
+}
+
+/// `simuler --petites` : les petites compagnies seules (D1856).
+pub fn tableau_petites(d: &Donnees) {
+    for niveau in [1, 10, 50] {
+        let gains = [
+            ("habile", Jeu::Habile),
+            ("complet", Jeu::Complet),
+            ("à l'élan", Jeu::Suiveur),
+            ("au hasard", Jeu::Joueur),
+            ("S&NP", Jeu::Fonds),
+            ("dividendes", Jeu::Epargne),
+        ]
+        .map(|(nom, jeu)| format!("{nom} {}", mesurer(d, jeu, niveau, 1, 3)));
+        println!("niveau {niveau:>2} : {}", gains.join(" · "));
     }
 }
 
@@ -512,7 +618,7 @@ pub fn jouer(d: &Donnees, etat: &mut EtatBase, place: &mut Place, t: i64) {
     place.avancer(d, t);
     place.montrer(d, etat);
     let secrets = BTreeMap::new();
-    connexion(d, etat, (Jeu::Habile, &secrets), RESERVE_TX, &mut 1, t);
+    connexion(d, etat, (Jeu::Complet, &secrets), RESERVE_TX, &mut 1, t);
     // Il ramène chez lui ce que sa Bourse n'emploie pas.
     let mut garde = bourse::plafond_tx(d, etat) - bourse::engage_tx(d, etat);
     let ici = etat.planete.clone();

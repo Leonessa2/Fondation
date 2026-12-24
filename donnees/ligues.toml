@@ -180,7 +180,7 @@ commun_demi_h = 330.0
 ecart_pct = 3.0
 ecart_demi_h = 16.0
 # Les nouvelles : par jour et par planète ; leur effet, dont nouvelle_choc tout de suite.
-nouvelles_jour = 4.0
+nouvelles_jour = 5.2
 nouvelle_pct = 4.0
 nouvelle_forte_pct = 7.0
 nouvelle_choc = 0.3
@@ -224,13 +224,37 @@ frais_pct = 0.7
 frais_par_niveau = 0.02
 frais_min_pct = 0.3
 
+# D1856 (Preda, 24/12 : « un genre de S&P 500 ») : le S&NP s'achète. Une action = une part égale des dix grandes de la planète.
+[bourse.fonds]
+prix = 100.0
+dividende_pct = 1.8
+
+# D1856 (Preda, 24/12 : les entreprises varient d'une Métropole et d'une planète à l'autre) : une petite compagnie par Métropole,
+# cotée sur sa planète. Elle ne revient pas vers son prix : elle suit son élan, et finit rachetée ou en faillite. PROVISOIRE (Q-K362).
+[bourse.locales]
+prix = 40.0
+pas_pct = 3.5
+elan_pct = 6.0
+elan_demi_h = 72.0
+faillite_pct = 40.0
+rachat_pct = 60.0
+fragile_pct = 28.0
+convoitee_pct = 42.0
+liquidation_pct = 35.0
+prime_pct = 10.0
+profondeur = 0.7
+fait_chance = 0.6
+fait_min_pct = 3.0
+fait_max_pct = 7.0
+sujets = 6
+
 # vivacite : combien elle bouge à côté des autres ; dividende_pct : ce qu'une action gardée 24 h verse. Les plus calmes
 # versent plus.
 [[bourse.compagnie]]
 id = "astrocasse"
 prix = 120.0
 vivacite = 1.2
-dividende_pct = 2.6
+dividende_pct = 1.8
 caractere = "suiveuse"
 regarde = "defense_steel"
 
@@ -238,20 +262,20 @@ regarde = "defense_steel"
 id = "sellr"
 prix = 80.0
 vivacite = 0.7
-dividende_pct = 3.6
+dividende_pct = 2.4
 caractere = "tendance"
 
 [[bourse.compagnie]]
 id = "agency"
 prix = 60.0
 vivacite = 1.0
-dividende_pct = 3.0
+dividende_pct = 2.0
 
 [[bourse.compagnie]]
 id = "coyotech"
 prix = 45.0
 vivacite = 1.3
-dividende_pct = 2.4
+dividende_pct = 1.6
 caractere = "rivale"
 regarde = "latter_electronics"
 
@@ -259,40 +283,40 @@ regarde = "latter_electronics"
 id = "defense_steel"
 prix = 150.0
 vivacite = 1.0
-dividende_pct = 3.0
+dividende_pct = 2.0
 caractere = "contraire"
 
 [[bourse.compagnie]]
 id = "latter_electronics"
 prix = 95.0
 vivacite = 1.3
-dividende_pct = 2.4
+dividende_pct = 1.6
 caractere = "mesure"
 
 [[bourse.compagnie]]
 id = "total"
 prix = 70.0
 vivacite = 0.7
-dividende_pct = 3.6
+dividende_pct = 2.4
 caractere = "semaine"
 
 [[bourse.compagnie]]
 id = "coop_miniere"
 prix = 30.0
 vivacite = 1.0
-dividende_pct = 3.0
+dividende_pct = 2.0
 
 [[bourse.compagnie]]
 id = "orebay"
 prix = 55.0
 vivacite = 1.0
-dividende_pct = 3.0
+dividende_pct = 2.0
 
 [[bourse.compagnie]]
 id = "cashcaillou"
 prix = 25.0
 vivacite = 0.8
-dividende_pct = 3.4
+dividende_pct = 2.3
 caractere = "desordre"
 
 # D1854 : ce qu'un fait de la planète peut faire à la Bourse. La somme des chances reste sous 1 : le reste, rien ne bouge.

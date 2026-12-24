@@ -16,6 +16,7 @@ use ts_rs::TS;
 use crate::actions::Refus;
 use crate::donnees::{Donnees, PLANETES_OUVERTES};
 use crate::etat::EtatBase;
+use crate::locales::{self, ReglesLocales, Tension};
 use crate::types::IdBatiment;
 
 const JOUR_S: i64 = 86_400;
@@ -149,7 +150,23 @@ pub struct ReglesBourse {
     pub frais_min_pct: f64,
     #[serde(rename = "compagnie")]
     pub compagnies: Vec<Cotee>,
+    /// D1856 : le fonds « S&NP » et les petites compagnies des Métropoles.
+    pub fonds: Fonds,
+    pub locales: ReglesLocales,
 }
+
+/// D1856 (Preda, 24/12 : « il faudrait aussi un genre de S&P 500 ») : une action du S&NP d'une planète, faite d'une part égale
+/// de chaque grande compagnie. La voie facile : un seul achat, un cours calme, un dividende plus maigre que les meilleures.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct Fonds {
+    pub prix: f64,
+    pub dividende_pct: f64,
+}
+
+/// L'identifiant du fonds, à la place d'une compagnie.
+pub const FONDS: &str = "snp";
 
 fn historique_max() -> usize {
     200
@@ -174,6 +191,9 @@ pub enum GenreGeste {
     Passage,
     /// D1850 : les dividendes d'une planète, une fois par jour.
     Dividende,
+    /// D1856 : une petite compagnie rachetée, ou en faillite : ses actions sont payées d'office.
+    Rachat,
+    Faillite,
 }
 
 /// D996 (Preda : « un historique des actions entreprises » ; réponse : ses ordres et ses autres gestes de Trader) :
@@ -293,8 +313,34 @@ pub use crate::cotations::cle;
 
 /// Le prix de référence d'une action (None : compagnie non cotée).
 fn reference(d: &Donnees, compagnie: &str) -> Option<f64> {
-    let c = d.ligues.bourse.compagnies.iter();
+    let r = &d.ligues.bourse;
+    if compagnie == FONDS {
+        return Some(r.fonds.prix);
+    }
+    if locales::ville(compagnie).is_some() {
+        return Some(r.locales.prix);
+    }
+    let c = r.compagnies.iter();
     c.clone().find(|c| c.id == compagnie).map(|c| c.prix)
+}
+
+/// Les actions dont une action est faite, chacune pour quelle part : elle-même, sauf pour le fonds.
+fn parts<'a>(d: &'a Donnees, compagnie: &'a str) -> (Vec<&'a str>, f64) {
+    if compagnie != FONDS {
+        return (vec![compagnie], 1.0);
+    }
+    let toutes = d.ligues.bourse.compagnies.iter();
+    let ids: Vec<&str> = toutes.map(|c| c.id.as_str()).collect();
+    let part = 1.0 / ids.len().max(1) as f64;
+    (ids, part)
+}
+
+/// La profondeur du marché d'une action, à côté d'une grande compagnie (1).
+fn etroitesse(d: &Donnees, compagnie: &str) -> f64 {
+    match locales::ville(compagnie) {
+        Some(_) => d.ligues.bourse.locales.profondeur,
+        None => 1.0,
+    }
 }
 
 fn cote(etat: &EtatBase, cle: &str) -> f64 {
@@ -322,15 +368,50 @@ pub fn cours(
     compagnie: &str,
     instant: i64,
 ) -> Option<f64> {
-    let k = cle(planete, compagnie);
-    let propre = libm::expm1(poids_propre(d, etat, &k, instant));
-    Some(reference(d, compagnie)? * (cote(etat, &k) + propre).max(COTE_MIN))
+    let (ids, part) = parts(d, compagnie);
+    let cote: f64 = ids
+        .iter()
+        .map(|id| {
+            let k = cle(planete, id);
+            cote(etat, &k) + libm::expm1(poids_propre(d, etat, &k, instant))
+        })
+        .sum();
+    Some(reference(d, compagnie)? * (part * cote).max(COTE_MIN))
 }
 
 /// Les actions (au prix de référence) qui déplacent le cours de 100 % pour ce colon : plus à chaque niveau de sa Bourse.
-fn profondeur_tx(d: &Donnees, etat: &EtatBase) -> f64 {
+fn profondeur_tx(d: &Donnees, etat: &EtatBase, compagnie: &str) -> f64 {
     let r = &d.ligues.bourse;
-    r.poids_tx + r.poids_par_niveau_tx * f64::from(etat.niveau(IdBatiment::Bourse))
+    let niveau = f64::from(etat.niveau(IdBatiment::Bourse));
+    (r.poids_tx + r.poids_par_niveau_tx * niveau) * etroitesse(d, compagnie)
+}
+
+/// Ce que chaque action d'un ordre fait au cours : la part que font ses propres ordres (sa pente, et ce qu'elle vaut), et ce
+/// qu'elle ajoute au cours de tous.
+struct Pente {
+    glisse: f64,
+    propre: f64,
+    commune: f64,
+}
+
+fn pente(
+    d: &Donnees,
+    etat: &EtatBase,
+    (planete, compagnie): (&str, &str),
+    instant: i64,
+) -> Option<Pente> {
+    let reference = reference(d, compagnie)?;
+    let (ids, part) = parts(d, compagnie);
+    let propre: f64 = ids
+        .iter()
+        .map(|id| libm::exp(poids_propre(d, etat, &cle(planete, id), instant)))
+        .sum();
+    let large = d.ligues.bourse.poids_tx * etroitesse(d, compagnie);
+    Some(Pente {
+        glisse: part * reference / profondeur_tx(d, etat, compagnie),
+        propre: reference * part * propre,
+        commune: reference * etat.marche.part * part * reference / large,
+    })
 }
 
 /// Le prix moyen d'un ordre de `nombre` actions : le cours glisse à mesure qu'il passe, si bien qu'un ordre coupé en
@@ -342,39 +423,34 @@ fn prix_moyen(
     nombre: f64,
     instant: i64,
 ) -> Option<(f64, f64)> {
-    let reference = reference(d, compagnie)?;
-    let poids = nombre * reference / profondeur_tx(d, etat);
+    let p = pente(d, etat, (planete, compagnie), instant)?;
+    let poids = nombre * p.glisse;
     let glisse = if poids.abs() < 1e-9 {
         0.0
     } else {
         libm::expm1(poids) / poids - 1.0
     };
-    let k = cle(planete, compagnie);
-    let propre = libm::exp(poids_propre(d, etat, &k, instant));
-    let pour_tous = etat.marche.part * nombre * reference / d.ligues.bourse.poids_tx;
-    let prix = cours(d, etat, planete, compagnie, instant)?
-        + reference * (propre * glisse + pour_tous / 2.0);
-    Some((prix.max(reference * COTE_MIN), poids))
+    let prix =
+        cours(d, etat, planete, compagnie, instant)? + p.propre * glisse + p.commune * nombre / 2.0;
+    let plancher = reference(d, compagnie)? * COTE_MIN;
+    Some((prix.max(plancher), poids))
 }
 
 /// Un ordre passé : son poids reste sur le cours de son auteur, et une part sur celui de tous.
 fn peser(d: &Donnees, etat: &mut EtatBase, (planete, compagnie): (&str, &str), poids: f64, t: i64) {
-    let k = cle(planete, compagnie);
-    let total = poids_propre(d, etat, &k, t) + poids;
-    let pour_tous = poids * profondeur_tx(d, etat) / d.ligues.bourse.poids_tx;
+    let large = d.ligues.bourse.poids_tx * etroitesse(d, compagnie);
+    let pour_tous = poids * profondeur_tx(d, etat, compagnie) / large;
     etat.poids_bourse
         .retain(|_, p| t - p.le < 7 * JOUR_S && p.poids != 0.0);
-    etat.poids_bourse.insert(
-        k.clone(),
-        Poids {
-            poids: total,
-            le: t,
-        },
-    );
-    if let Some(c) = etat.marche.cotes.get_mut(&k) {
-        *c += etat.marche.part * pour_tous;
+    for id in parts(d, compagnie).0 {
+        let k = cle(planete, id);
+        let poids = poids_propre(d, etat, &k, t) + poids;
+        etat.poids_bourse.insert(k.clone(), Poids { poids, le: t });
+        if let Some(c) = etat.marche.cotes.get_mut(&k) {
+            *c += etat.marche.part * pour_tous;
+        }
+        etat.mouvements_bourse.push((k, pour_tous));
     }
-    etat.mouvements_bourse.push((k, pour_tous));
 }
 
 /// L'indice d'une planète (le « S&NP ») : la moyenne de ses actions rapportées à leur prix de référence, base 1 000.
@@ -430,7 +506,10 @@ fn verifier(
     if !etat.connecte(IdBatiment::Bourse) || !etat.installe(IdBatiment::Bourse) {
         return Err(Refus::PasInstalle);
     }
-    let connue = PLANETES_OUVERTES.contains(&planete) && reference(d, compagnie).is_some();
+    // D1856 : une petite compagnie n'est cotée que chez elle, tant qu'elle tient.
+    let cotee = locales::ville(compagnie).is_none()
+        || etat.marche.cotes.contains_key(&cle(planete, compagnie));
+    let connue = PLANETES_OUVERTES.contains(&planete) && reference(d, compagnie).is_some() && cotee;
     if nombre == 0 || !connue {
         return Err(Refus::DemandeInvalide);
     }
@@ -545,7 +624,8 @@ pub fn faire_passer(
     instant: i64,
 ) -> Result<(), Refus> {
     verifier(d, etat, (planete, compagnie), nombre)?;
-    if planete == vers || !PLANETES_OUVERTES.contains(&vers) {
+    if planete == vers || !PLANETES_OUVERTES.contains(&vers) || locales::ville(compagnie).is_some()
+    {
         return Err(Refus::DemandeInvalide);
     }
     let duree = duree_passage_s(planete, vers, instant).ok_or(Refus::DemandeInvalide)?;
@@ -582,6 +662,71 @@ pub fn faire_passer(
     Ok(())
 }
 
+/// Ce qu'une action gardée 24 h verse, en % de son prix de référence ; une petite compagnie ne verse rien.
+fn dividende_pct(d: &Donnees, compagnie: &str) -> f64 {
+    let r = &d.ligues.bourse;
+    if compagnie == FONDS {
+        return r.fonds.dividende_pct;
+    }
+    let c = r.compagnies.iter();
+    c.clone()
+        .find(|c| c.id == compagnie)
+        .map_or(0.0, |c| c.dividende_pct)
+}
+
+/// D1856 : les actions d'une petite compagnie rachetée ou en faillite sont payées d'office, et ses ordres en attente tombent.
+/// À appeler quand la base vient de lire le marché.
+pub fn solder(d: &Donnees, etat: &mut EtatBase, instant: i64) {
+    if etat.marche.le == 0 || !etat.installe(IdBatiment::Bourse) {
+        return;
+    }
+    let finie = |etat: &EtatBase, k: &str| {
+        let petite = k
+            .split_once(':')
+            .is_some_and(|(_, c)| locales::ville(c).is_some());
+        petite && !etat.marche.cotes.contains_key(k)
+    };
+    let finies: Vec<String> = etat
+        .portefeuille
+        .keys()
+        .filter(|k| finie(etat, k))
+        .cloned()
+        .collect();
+    for k in finies {
+        let (Some(p), Some((planete, compagnie))) =
+            (etat.portefeuille.remove(&k), k.split_once(':'))
+        else {
+            continue;
+        };
+        let fin = etat.marche.finies.get(compagnie).copied();
+        let prix = d.ligues.bourse.locales.prix * fin.map_or(locales::OUBLIEE, |f| f.cote);
+        let gain = (prix * f64::from(p.nombre)).floor() as i64;
+        crate::change::crediter(etat, planete, gain);
+        let genre = if fin.is_none_or(|f| f.faillite) {
+            GenreGeste::Faillite
+        } else {
+            GenreGeste::Rachat
+        };
+        noter(
+            d,
+            etat,
+            GesteBourse {
+                planete: planete.to_string(),
+                compagnie: compagnie.to_string(),
+                nombre: f64::from(p.nombre),
+                prix,
+                gain_tx: Some(gain - p.cout_tx.round() as i64),
+                ..GesteBourse::simple(fin.map_or(instant, |f| f.le), genre, gain)
+            },
+        );
+    }
+    let ordres = std::mem::take(&mut etat.ordres_bourse);
+    etat.ordres_bourse = ordres
+        .into_iter()
+        .filter(|o| !finie(etat, &cle(&o.planete, &o.compagnie)))
+        .collect();
+}
+
 /// D1850 : le temps passe : les actions gardées gagnent leur dividende, versé une fois par jour, et celles en route
 /// arrivent. D1855 : seule une Bourse en service touche des dividendes ; hors de la ligue ou coupée, ses actions dorment.
 pub fn avancer(d: &Donnees, etat: &mut EtatBase, depuis: i64, maintenant: i64) {
@@ -594,11 +739,9 @@ pub fn avancer(d: &Donnees, etat: &mut EtatBase, depuis: i64, maintenant: i64) {
         if !ouverte {
             return 0.0;
         }
-        let c = d.ligues.bourse.compagnies.iter();
-        c.clone().find(|c| c.id == compagnie).map_or(0.0, |c| {
-            c.prix * c.dividende_pct / 100.0 * f64::from(nombre) * duree.max(0) as f64
-                / JOUR_S as f64
-        })
+        let prix = reference(d, compagnie).unwrap_or(0.0);
+        let par_jour = prix * dividende_pct(d, compagnie) / 100.0 * f64::from(nombre);
+        par_jour * duree.max(0) as f64 / JOUR_S as f64
     };
     for (k, p) in &etat.portefeuille {
         if let Some((planete, compagnie)) = k.split_once(':') {
@@ -721,6 +864,10 @@ pub struct CoursVu {
     pub glisse: f64,
     pub propre: f64,
     pub commune: f64,
+    /// D1856 : une petite compagnie qui va peut-être finir.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub tension: Option<Tension>,
 }
 
 /// Ce que montre la Bourse : les cours de chaque planète, les indices et les frais.
@@ -759,21 +906,51 @@ pub fn vue(d: &Donnees, etat: &EtatBase, instant: i64) -> Option<VueBourse> {
     let ecart_24 = |maintenant: f64, hier: f64| (maintenant / hier.max(1e-9) - 1.0) * 100.0;
     let hier = &etat.marche.hier;
     let mut vus = Vec::new();
-    for c in &d.ligues.bourse.compagnies {
-        let prix = |p: &str| cours(d, etat, p, &c.id, instant).unwrap_or(c.prix);
-        let en_px = |p: &str| prix(p) * crate::change::taux(etat, p);
-        let moyenne = planetes.iter().map(|p| en_px(p)).sum::<f64>() / planetes.len() as f64;
-        for p in &planetes {
-            let k = cle(p, &c.id);
+    // Le fonds, les grandes compagnies, puis les petites de chaque planète.
+    let grandes = d.ligues.bourse.compagnies.iter().map(|c| c.id.as_str());
+    let grandes: Vec<&str> = std::iter::once(FONDS).chain(grandes).collect();
+    let moyenne_24 = |cotes: &BTreeMap<String, f64>, p: &str, c: &str| {
+        let (ids, part) = parts(d, c);
+        let lue = |id: &str| cotes.get(&cle(p, id)).copied().unwrap_or(1.0);
+        part * ids.iter().map(|id| lue(id)).sum::<f64>()
+    };
+    for p in &planetes {
+        let petites = etat.marche.cotes.keys().filter_map(|k| {
+            let (planete, c) = k.split_once(':')?;
+            (planete == p && locales::ville(c).is_some()).then_some(c)
+        });
+        for c in grandes.iter().copied().chain(petites) {
+            let titre = (p.as_str(), c);
+            let (Some(prix), Some(pente)) = (
+                cours(d, etat, p, c, instant),
+                pente(d, etat, titre, instant),
+            ) else {
+                continue;
+            };
+            let en_px = |p: &str| {
+                cours(d, etat, p, c, instant).unwrap_or(prix) * crate::change::taux(etat, p)
+            };
+            let petite = locales::ville(c).is_some();
+            let moyenne = planetes.iter().map(|p| en_px(p)).sum::<f64>() / planetes.len() as f64;
             vus.push(CoursVu {
                 planete: p.clone(),
-                compagnie: c.id.clone(),
-                prix: prix(p),
-                variation_pct: ecart_24(cote(etat, &k), hier.get(&k).copied().unwrap_or(1.0)),
-                ecart_pct: ecart_24(en_px(p), moyenne),
-                glisse: c.prix / profondeur_tx(d, etat),
-                propre: c.prix * libm::exp(poids_propre(d, etat, &k, instant)),
-                commune: c.prix * etat.marche.part * c.prix / d.ligues.bourse.poids_tx,
+                compagnie: c.to_string(),
+                prix,
+                variation_pct: ecart_24(
+                    moyenne_24(&etat.marche.cotes, p, c),
+                    moyenne_24(hier, p, c),
+                ),
+                ecart_pct: if petite {
+                    0.0
+                } else {
+                    ecart_24(en_px(p), moyenne)
+                },
+                glisse: pente.glisse,
+                propre: pente.propre,
+                commune: pente.commune,
+                tension: petite
+                    .then(|| locales::tension(&d.ligues.bourse.locales, cote(etat, &cle(p, c))))
+                    .flatten(),
             });
         }
     }
@@ -856,7 +1033,7 @@ mod tests {
         let vue = vue(d, &etat, T).unwrap();
         assert_eq!(
             vue.cours.len(),
-            PLANETES_OUVERTES.len() * d.ligues.bourse.compagnies.len()
+            PLANETES_OUVERTES.len() * (1 + d.ligues.bourse.compagnies.len())
         );
         // L'historique ne garde que les derniers gestes.
         for k in 0..d.ligues.bourse.historique_max + 5 {
@@ -1004,6 +1181,84 @@ mod tests {
                 assert!(gain < 0, "{haut} et {bas}, de {depart} à {fin} : {gain}");
             }
         }
+    }
+
+    /// D1856 : le S&NP se paie comme ses dix compagnies achetées une à une, et pèse sur chacune.
+    #[test]
+    fn le_fonds_suit_ses_compagnies() {
+        let d = donnees();
+        let mut etat = trader();
+        etat.marche.cotes.insert(cle("teide", "sellr"), 1.20);
+        assert!((cours(d, &etat, "teide", FONDS, T).unwrap() - 102.0).abs() < 1e-9);
+        let avant = etat.tx;
+        acheter(d, &mut etat, "teide", FONDS, 14, T).unwrap();
+        // Un gros ordre passe bien mieux que sur une seule compagnie.
+        assert!(avant - etat.tx < 1_445, "{}", avant - etat.tx);
+        assert_eq!(
+            etat.mouvements_bourse.len(),
+            d.ligues.bourse.compagnies.len()
+        );
+        assert!(cours(d, &etat, "teide", "agency", T).unwrap() > 60.0);
+        faire_passer(d, &mut etat, ("teide", "aliare"), FONDS, 4, T).unwrap();
+        vendre(d, &mut etat, "teide", FONDS, 10, T).unwrap();
+        assert!(avant - etat.tx < 435, "{}", avant - etat.tx);
+        let vue = vue(d, &etat, T).unwrap();
+        assert!(vue
+            .cours
+            .iter()
+            .any(|c| c.compagnie == FONDS && c.planete == "aliare"));
+    }
+
+    /// D1856 : une petite compagnie n'est cotée que chez elle ; rachetée ou en faillite, ses actions sont payées d'office.
+    #[test]
+    fn une_petite_compagnie_finit_payee() {
+        let d = donnees();
+        let mut etat = trader();
+        etat.marche.le = T;
+        let (a, b) = (locales::id("val_nadir", 0), locales::id("hautbourg", 4));
+        assert_eq!(
+            acheter(d, &mut etat, "teide", &a, 10, T),
+            Err(Refus::DemandeInvalide)
+        );
+        etat.marche.cotes.insert(cle("teide", &a), 1.5);
+        etat.marche.cotes.insert(cle("teide", &b), 0.7);
+        acheter(d, &mut etat, "teide", &a, 10, T).unwrap();
+        acheter(d, &mut etat, "teide", &b, 10, T).unwrap();
+        assert_eq!(
+            acheter(d, &mut etat, "celean", &a, 10, T),
+            Err(Refus::DemandeInvalide)
+        );
+        assert_eq!(
+            faire_passer(d, &mut etat, ("teide", "celean"), &a, 10, T),
+            Err(Refus::DemandeInvalide)
+        );
+        let vue = vue(d, &etat, T).unwrap();
+        let tension = |c: &str| vue.cours.iter().find(|x| x.compagnie == c).unwrap().tension;
+        assert_eq!(
+            (tension(&a), tension(&b)),
+            (Some(Tension::Convoitee), Some(Tension::Fragile))
+        );
+        poser_ordre(d, &mut etat, ("teide", &a), 10, 70.0, false).unwrap();
+        // Rien ne finit : rien ne bouge.
+        let avant = etat.tx;
+        solder(d, &mut etat, T);
+        assert_eq!((etat.tx, etat.portefeuille.len()), (avant, 2));
+        // L'une est rachetée ; l'autre a fait faillite il y a si longtemps qu'on ne sait plus.
+        etat.marche.cotes.clear();
+        let fin = locales::Fin {
+            le: T - 60,
+            faillite: false,
+            cote: 1.76,
+        };
+        etat.marche.finies.insert(a.clone(), fin);
+        solder(d, &mut etat, T);
+        assert_eq!(etat.tx, avant + 704 + 200);
+        assert!(etat.portefeuille.is_empty() && etat.ordres_bourse.is_empty());
+        let genres: Vec<GenreGeste> = etat.historique_bourse.iter().map(|g| g.genre).collect();
+        assert!(genres.contains(&GenreGeste::Rachat) && genres.contains(&GenreGeste::Faillite));
+        // Une seule fois.
+        solder(d, &mut etat, T);
+        assert_eq!(etat.tx, avant + 904);
     }
 
     #[test]

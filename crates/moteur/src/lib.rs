@@ -82,6 +82,7 @@ pub mod journal;
 pub mod kits;
 pub mod leplein;
 pub mod lignes;
+pub mod locales;
 pub mod locations;
 pub mod logistique;
 pub mod loterie;
