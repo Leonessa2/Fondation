@@ -3,50 +3,33 @@
   // Raider choisit aussi la route discrète, qui contourne les Superviseurs, et tire une salve de son Lance-missiles sur le
   // bouclier ou sur les flottes en renfort que sa flotte voit de là-bas ; D1816 : de la génération qu'il choisit. D1830 : il
   // peut d'abord y envoyer un éclaireur : ce qu'il a vu reste une journée sur la fiche.
-  import { untrack } from 'svelte';
   import { api } from '../../lib/api';
   import { demander, jeu, nomObjet } from '../../lib/base.svelte';
+  import type { Point } from '../../lib/carte';
   import { nomFlotte } from '../../lib/flottes';
-  import { de, duree, nombre, rebours, remplir } from '../../lib/format';
+  import { de, duree, nombre, remplir } from '../../lib/format';
   import { gen } from '../../lib/missiles';
   import { ouvrirSalve, seRejoue, tirerEtMontrer } from '../../lib/salves';
   import textes from '../../textes/fr.json';
   import type { CibleFrappe } from '../../types/CibleFrappe';
   import type { Colonie } from '../../types/Colonie';
-  import type { RouteRaid } from '../../types/RouteRaid';
-  import type { RoutesRaid } from '../../types/RoutesRaid';
   import type { VueBase } from '../../types/VueBase';
+  import RoutesRaider from './RoutesRaider.svelte';
   import Salve from './Salve.svelte';
 
   let {
     vue,
     colonie,
     flottes,
+    detecteurs,
+    depuis,
     dureeDroite,
-  }: { vue: VueBase; colonie: Colonie; flottes: number[]; dureeDroite: (numero: number) => string } = $props();
+    oncadrer,
+  }: { vue: VueBase; colonie: Colonie; flottes: number[]; detecteurs: number[]; depuis: (numero: number) => Point | null; dureeDroite: (numero: number) => string; oncadrer: (points: Point[], aCote: boolean) => void } = $props();
 
   const t = textes.jeu.raid;
-  const raider = $derived(vue.etat.ligue === 'raider');
-  const cle = $derived(raider ? `${colonie.nom}|${flottes.join(',')}` : '');
-  let routes = $state<Record<number, RoutesRaid>>({});
-  $effect(() => {
-    if (!cle) return;
-    const demandee = cle;
-    // Une demande par colonie et par flotte : la liste des flottes, elle, est refaite à chaque seconde.
-    untrack(() => {
-      routes = {};
-      for (const flotte of flottes)
-        void api
-          .routesRaid({ flotte, base: colonie.nom })
-          .then((r) => {
-            if (demandee === cle) routes[flotte] = r;
-          })
-          // Sans réponse, il reste le départ tout droit.
-          .catch(() => {});
-    });
-  });
-  const partir = (flotte: number, discrete: boolean) =>
-    void demander(() => api.raid({ flotte, base: colonie.nom, discrete }), remplir(t.parti, { nom: nomFlotte(vue, flotte), cible: colonie.nom }));
+  const partir = (flotte: number, par: { discrete: boolean; par?: Point }) =>
+    void demander(() => api.raid({ flotte, base: colonie.nom, ...par }), remplir(t.parti, { nom: nomFlotte(vue, flotte), cible: colonie.nom }));
   /** D1830 : l'éclaireur prend toujours la route discrète. */
   const observer = (flotte: number) =>
     void demander(() => api.raid({ flotte, base: colonie.nom, discrete: true, eclaireur: true }), remplir(t.eclaireur.parti, { nom: nomFlotte(vue, flotte), cible: colonie.nom }));
@@ -56,7 +39,6 @@
   const gros = (kg: number) => (kg >= 1000 ? `${nombre(kg / 1000)} t` : `${nombre(kg)} kg`);
   const familles: Record<string, string> = textes.jeu.armes.familles;
   const tourelles = $derived(vu?.tourelles.map(([type, n]) => `${n} ${familles[type] ?? type}`).join(' · ') ?? '');
-  const detail = (r: RouteRaid, s: number) => remplir(r.superviseurs > 0 ? t.route_vue : t.route_libre, { temps: rebours(s), pct: nombre(r.chance_pct) });
 
   // La salve (D1804).
   const d = $derived(colonie.defense);
@@ -108,23 +90,11 @@
     </dl>
   </section>
 {/if}
-{#each flottes as f (f)}
-  {@const r = routes[f]}
-  {#if r}
-    <div class="route">
-      <span>{remplir(t.raider, { nom: nomFlotte(vue, f) })}</span>
-      <div class="choix">
-        <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => partir(f, false)}>{t.route_directe}<small>{detail(r.directe, r.directe_s)}</small></button>
-        <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => partir(f, true)}>{t.route_discrete}<small>{detail(r.discrete, r.discrete_s)}</small></button>
-        <button class="btn eclaireur" disabled={jeu.occupe} onclick={() => observer(f)}>{vu ? t.eclaireur.encore : t.eclaireur.bouton}<small>{detail(r.discrete, r.discrete_s)}</small></button>
-      </div>
-    </div>
-  {:else}
-    <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => partir(f, false)}>
-      {remplir(t.raider, { nom: nomFlotte(vue, f) })}{dureeDroite(f)}
-    </button>
-  {/if}
-{/each}
+<RoutesRaider {vue} cible={{ base: colonie.nom }} arrivee={colonie.point as Point} {flottes} {detecteurs} libelle={t.raider} {depuis} {dureeDroite} {oncadrer} onpartir={partir}>
+  {#snippet plus(f, detail)}
+    <button class="btn large" disabled={jeu.occupe} onclick={() => observer(f)}>{vu ? t.eclaireur.encore : t.eclaireur.bouton}<small>{detail}</small></button>
+  {/snippet}
+</RoutesRaider>
 
 <style>
   p {
@@ -146,29 +116,6 @@
   .note {
     color: #9fb6cf;
     font-size: 12px;
-  }
-  .route {
-    display: grid;
-    gap: 4px;
-    font-size: 13px;
-  }
-  .choix {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-    gap: 6px;
-  }
-  .choix .btn {
-    display: grid;
-    gap: 2px;
-    justify-items: center;
-    height: auto;
-    min-height: 44px;
-    padding: 6px 8px;
-    line-height: 1.2;
-    white-space: normal;
-  }
-  .choix .eclaireur {
-    grid-column: 1 / -1;
   }
   .vu {
     padding: 10px 12px;
@@ -210,11 +157,7 @@
   }
   .butin small {
     display: block;
-  }
-  small {
     font: 400 12px var(--mono, monospace);
-    letter-spacing: 0;
-    text-transform: none;
     opacity: 0.85;
   }
 </style>

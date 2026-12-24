@@ -1492,7 +1492,8 @@ cpu = 0
 mw = 1.5
 blindage = 2.0
 stockage_kg = 20.0
-accepte = ["radar_perimetre_1", "radar_perimetre_2"] # D1475 : le Radar, le même qu'au Périmètre.
+# D1475 : le Radar, le même qu'au Périmètre ; D1837 : le détecteur de radar des Raiders (metiers.toml).
+accepte = ["radar_perimetre_1", "radar_perimetre_2", "detecteur_radar_1", "detecteur_radar_2"]
 origine = {}
 
 # La Cuve (D332 à D334, D853). Elle se remplit d'eau à une Métropole dès qu'un feu brûle sur la planète ; une cuve

@@ -699,6 +699,7 @@ fn deployer_generateurs(d: &mut Donnees) {
             objet: id,
             compagnie: compagnie.clone(),
             ligue: None,
+            aussi: Vec::new(),
             achat: Some(achat),
             vente: Some((achat * rachat / 100.0).round()),
         });
@@ -1224,12 +1225,25 @@ pub struct Article {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub ligue: Option<crate::types::Ligue>,
+    /// D1838 : ouvert aussi aux membres de ces ligues (le bâtiment Radar : au Logistic et au Support).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<crate::types::Ligue>>")]
+    pub aussi: Vec<crate::types::Ligue>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub achat: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub vente: Option<f64>,
+}
+
+impl Article {
+    /// D1838 : un membre de cette ligue peut l'acheter (ou n'importe qui, s'il n'est réservé à personne).
+    pub fn ouvert_a(&self, ligue: Option<crate::types::Ligue>) -> bool {
+        self.ligue.is_none()
+            || self.ligue == ligue
+            || ligue.is_some_and(|l| self.aussi.contains(&l))
+    }
 }
 
 /// Contenu de `donnees/depart.toml` : la base neuve.
@@ -2404,6 +2418,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
     crate::armes::deployer_plaques(&mut d);
     crate::armes::deployer_unites(&mut d);
     deployer_generateurs(&mut d);
+    crate::veille::deployer(&mut d);
     crate::modules_ligne::deployer(&mut d);
     crate::faconneuse::deployer_coulees(&mut d);
     crate::cuisine::deployer(&mut d);

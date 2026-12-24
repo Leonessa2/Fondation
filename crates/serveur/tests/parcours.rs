@@ -3591,6 +3591,7 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
                 point: moteur::donnees::donnees().carte.villes["port_selene"],
                 radar: radar.into(),
                 fin: i64::MAX,
+                rayon_u: None,
             }];
         }),
     )
@@ -10723,6 +10724,199 @@ async fn des_contre_mesures_gardent_une_structure_de_l_etat(base: PgPool) {
         .filter(|tir| tir["contremesure"].is_u64())
         .count();
     assert_eq!(contrees, 2, "{combat}");
+}
+
+/// D1837 : un Raider en escale voit, avec un détecteur de radar, ce que les Superviseurs voient autour de lui, choisit un couloir
+/// et y passe, vers une colonie comme vers une structure de l'État. Sans détecteur, sans ligue ou trop loin : rien.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_detecteur_montre_les_couloirs(base: PgPool) {
+    use moteur::types::Ligue;
+    let banc = banc(base.clone());
+    colon_de(&banc, "Vera", "teide").await;
+    let ilsa = colon_de(&banc, "Ilsa", "aliare").await;
+    modifier(&base, "Avant-poste de Vera", |e| {
+        major(e);
+        e.flottes.clear();
+    })
+    .await;
+    modifier(&base, "Avant-poste d’Ilsa", |e| {
+        pret_a_frapper(e);
+        e.ligue = Some(Ligue::Raider);
+    })
+    .await;
+    let appel = |methode: Method, chemin: &str, corps: Option<Value>| {
+        let chemin = chemin.to_string();
+        let (banc, ilsa) = (&banc, &ilsa);
+        async move { banc.appel(methode, &chemin, corps, Some(ilsa)).await }
+    };
+    // Sans détecteur : rien à montrer, et pas de couloir à choisir.
+    let r = appel(Method::GET, "/api/veille/teide", None).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    assert_eq!(r.corps["sol"], json!([]));
+    let flotte: Value =
+        appel(Method::GET, "/api/base", None).await.corps["etat"]["flottes"][0].clone();
+    let ville = flotte["saut"]["ville"].as_str().unwrap().to_string();
+    let ici = moteur::donnees::donnees_de("teide");
+    let depuis = ici.carte.villes[&ville];
+    let par = moteur::trajets::ramener([depuis[0] + 260.0, depuis[1] + 180.0]);
+    let voulu = json!({ "flotte": 0, "base": "Avant-poste de Vera", "par": par });
+    let r = appel(Method::POST, "/api/raid/routes", Some(voulu.clone())).await;
+    assert_eq!(r.corps["erreur"], "detecteur_requis");
+
+    modifier(&base, "Avant-poste d’Ilsa", |e| {
+        let v = &mut e.flottes[0].vaisseaux[0];
+        v.equipements.push(moteur::flottes::RADAR.into());
+        v.contenus.insert(
+            moteur::flottes::RADAR.into(),
+            [("detecteur_radar_1".to_string(), 1.0)].into(),
+        );
+    })
+    .await;
+    let r = appel(Method::GET, "/api/veille/teide", None).await;
+    let portee = r.corps["detecteurs"][0]["portee_u"].as_f64().unwrap();
+    for vue in ["sol", "air"] {
+        let plages: Vec<u64> = r.corps[vue]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_u64().unwrap())
+            .collect();
+        assert_eq!(
+            plages.iter().skip(1).step_by(2).sum::<u64>(),
+            480 * 300,
+            "{vue}"
+        );
+        let cases = |quoi: &dyn Fn(u64) -> bool| -> u64 {
+            plages.chunks(2).filter(|p| quoi(p[0])).map(|p| p[1]).sum()
+        };
+        let montrees = cases(&|v| v != 255);
+        let disque = std::f64::consts::PI * (portee / 10.0).powi(2);
+        assert!(montrees as f64 > disque && (montrees as f64) < disque * 1.5);
+        assert!(cases(&|v| v > 0 && v < 255) > 0, "{vue} : rien de vu");
+        assert!(cases(&|v| v == 0) > 0, "{vue} : aucun couloir");
+    }
+    assert_eq!(r.corps["postes"], json!([]), "jamais les plateformes");
+    // Chez soi, il ne sert à rien.
+    let r = appel(Method::GET, "/api/veille/aliare", None).await;
+    assert_eq!(r.corps["sol"], json!([]));
+
+    let r = appel(Method::POST, "/api/raid/routes", Some(voulu)).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let dedans = |points: &Value| points.as_array().unwrap().iter().any(|p| p == &json!(par));
+    if !r.corps["par"].is_null() {
+        assert!(dedans(&r.corps["par"]["detour"]));
+        assert!(r.corps["par_s"].as_i64() >= r.corps["directe_s"].as_i64());
+    }
+    let loin = moteur::trajets::ramener([depuis[0] + portee + 50.0, depuis[1]]);
+    let trop = json!({ "flotte": 0, "base": "Avant-poste de Vera", "par": loin });
+    let r = appel(Method::POST, "/api/raid/routes", Some(trop)).await;
+    assert_eq!(r.corps["erreur"], "couloir_hors_portee");
+
+    // Vers un Superviseur : les mêmes routes, et le départ en silence par le couloir.
+    let (rang, _) = ici
+        .carte
+        .superviseurs
+        .iter()
+        .enumerate()
+        .max_by(|a, b| {
+            let d = |p: &[f64; 2]| moteur::trajets::distance(depuis, *p);
+            d(a.1).total_cmp(&d(b.1))
+        })
+        .unwrap();
+    let cible = format!("superviseur:{rang}");
+    let vers = json!({ "flotte": 0, "planete": "teide", "cible": cible, "par": par });
+    let r = appel(Method::POST, "/api/raid/routes", Some(vers)).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let duree = r.corps["par_s"].as_i64().unwrap();
+    let depart = json!({ "flotte": 0, "planete": "teide", "superviseur": rang, "cible": cible, "discrete": true, "par": par });
+    let r = appel(Method::POST, "/api/saboter", Some(depart)).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let raid = &r.corps["etat"]["flottes"][0]["saut"]["raid"];
+    assert_eq!(raid["discret"], true);
+    assert!(dedans(&raid["detour"]), "{raid}");
+    let roule = raid["arrivee"].as_i64().unwrap() - raid["depart"].as_i64().unwrap();
+    assert!((roule - duree).abs() <= 1, "{roule} contre {duree}");
+    let (arrivee, reste): (i64, i64) = sqlx::query_as(
+        "select arrivee, extract(epoch from arrivee_le - now())::bigint from sabotages",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(Some(arrivee), raid["arrivee"].as_i64());
+    assert!((reste - duree).abs() <= 10, "{reste} contre {duree}");
+}
+
+/// D1838, D1839 : la colonie d'un Support qui a un bâtiment Radar voit toute sa planète : ce que voient les Superviseurs, et les
+/// plateformes de tous les Supports. Les autres n'ont rien.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_support_veille_sur_toute_sa_planete(base: PgPool) {
+    use moteur::types::{IdBatiment, Ligue};
+    let banc = banc(base.clone());
+    let vera = colon_de(&banc, "Vera", "teide").await;
+    colon_de(&banc, "Tom", "teide").await;
+    let lire = || async {
+        banc.appel(Method::GET, "/api/veille/teide", None, Some(&vera))
+            .await
+            .corps
+    };
+    modifier(&base, "Avant-poste de Vera", |e| {
+        major(e);
+        e.ligue = Some(Ligue::Support);
+    })
+    .await;
+    assert_eq!(lire().await["air"], json!([]), "sans bâtiment Radar");
+    modifier(&base, "Avant-poste de Vera", |e| {
+        e.installes.push(IdBatiment::Radar);
+    })
+    .await;
+    modifier(&base, "Avant-poste de Tom", |e| {
+        major(e);
+        e.ligue = Some(Ligue::Support);
+        let poste = |rayon_u, fin| moteur::metiers::Plateforme {
+            point: [1_000.0, 1_200.0],
+            radar: moteur::flottes::OBJET_RADAR.into(),
+            fin,
+            rayon_u,
+        };
+        e.plateformes = vec![
+            poste(None, i64::MAX),
+            poste(Some(280.0), i64::MAX),
+            poste(None, 1),
+        ];
+    })
+    .await;
+    let r = lire().await;
+    for vue in ["sol", "air"] {
+        let hors = r[vue]
+            .as_array()
+            .unwrap()
+            .iter()
+            .step_by(2)
+            .any(|v| v == 255);
+        assert!(!hors && !r[vue].as_array().unwrap().is_empty(), "{vue}");
+    }
+    let postes = r["postes"].as_array().unwrap();
+    let d = moteur::donnees::donnees();
+    let rayons: Vec<f64> = postes
+        .iter()
+        .map(|p| p["rayon_u"].as_f64().unwrap())
+        .collect();
+    assert_eq!(
+        rayons,
+        [150.0 * d.metiers.support.radar.portee_x, 280.0],
+        "la troisième est éteinte"
+    );
+    assert_eq!(postes[0]["base"], "Avant-poste de Tom");
+    assert!(r["chances"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|c| c.as_f64() > Some(0.0)));
+    modifier(&base, "Avant-poste de Vera", |e| {
+        e.ligue = Some(Ligue::Logistic)
+    })
+    .await;
+    assert_eq!(lire().await["air"], json!([]), "pas un Logistic");
 }
 
 /// D1803, D1804 : un Raider en escale compare ses deux routes, tire une salve sur le bouclier de la colonie visée, puis part par

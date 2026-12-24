@@ -6,18 +6,18 @@
 //! quand le colon revient dans sa ligue. Preda l'a confirmé le 17/12 (Q-K231, D1172) : la place est rendue, et le
 //! réveil se fait même au-delà des places.
 
-use crate::donnees::Donnees;
+use crate::donnees::{Article, Donnees};
 use crate::etat::{objet_dans, EtatBase, EtatRecette};
 use crate::types::{IdBatiment, Ligue};
 
-/// La ligue d'un bâtiment : celle de l'article de son kit ; aucune pour un bâtiment ouvert à tous.
-pub fn ligue_du_batiment(d: &Donnees, id: IdBatiment) -> Option<Ligue> {
+/// L'article réservé du kit d'un bâtiment de ligue ; aucun pour un bâtiment ouvert à tous. D1838 : un kit peut être ouvert à
+/// plusieurs ligues.
+fn article_reserve(d: &Donnees, id: IdBatiment) -> Option<&Article> {
     let objet = d.batiments.fiche(id).objet.as_ref()?;
     d.metropole
         .articles
         .iter()
-        .filter(|a| &a.objet == objet)
-        .find_map(|a| a.ligue)
+        .find(|a| &a.objet == objet && a.ligue.is_some())
 }
 
 /// Ce qu'un passage à `ligue` ferait : les bâtiments installés qui s'endorment, ceux en sommeil qui se réveillent.
@@ -30,13 +30,13 @@ pub fn effet(
         .installes
         .iter()
         .copied()
-        .filter(|&b| ligue_du_batiment(d, b).is_some_and(|l| Some(l) != ligue))
+        .filter(|&b| article_reserve(d, b).is_some_and(|a| !a.ouvert_a(ligue)))
         .collect();
     let reveilles = etat
         .en_sommeil
         .iter()
         .copied()
-        .filter(|&b| ligue_du_batiment(d, b).is_some_and(|l| Some(l) == ligue))
+        .filter(|&b| article_reserve(d, b).is_some_and(|a| a.ouvert_a(ligue)))
         .collect();
     (endormis, reveilles)
 }
@@ -97,15 +97,10 @@ mod tests {
     #[test]
     fn quitter_sa_ligue_endort_ses_batiments() {
         let d = crate::donnees::donnees();
-        assert_eq!(
-            ligue_du_batiment(d, IdBatiment::Faconneuse),
-            Some(Ligue::Worker)
-        );
-        assert_eq!(
-            ligue_du_batiment(d, IdBatiment::Bourse),
-            Some(Ligue::Trader)
-        );
-        assert_eq!(ligue_du_batiment(d, IdBatiment::Fonderie), None);
+        let ligue_du = |b| article_reserve(d, b).and_then(|a| a.ligue);
+        assert_eq!(ligue_du(IdBatiment::Faconneuse), Some(Ligue::Worker));
+        assert_eq!(ligue_du(IdBatiment::Bourse), Some(Ligue::Trader));
+        assert_eq!(ligue_du(IdBatiment::Fonderie), None);
         let mut etat = EtatBase::neuve(0);
         etat.tutoriel = TUTO_LIBRE;
         etat.batiments
@@ -156,5 +151,25 @@ mod tests {
         .unwrap();
         assert!(etat.installes.contains(&IdBatiment::Faconneuse));
         assert!(!etat.en_sommeil.contains(&IdBatiment::Faconneuse));
+    }
+
+    /// D1838 : le Radar sert au Logistic et au Support : il reste debout de l'une à l'autre, et s'endort ailleurs.
+    #[test]
+    fn le_radar_sert_a_deux_ligues() {
+        let d = crate::donnees::donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.installes.push(IdBatiment::Radar);
+        for (ligue, dort) in [
+            (Some(Ligue::Logistic), false),
+            (Some(Ligue::Support), false),
+            (Some(Ligue::Raider), true),
+            (None, true),
+        ] {
+            let (endormis, _) = effet(d, &etat, ligue);
+            assert_eq!(endormis.contains(&IdBatiment::Radar), dort, "{ligue:?}");
+        }
+        let kit = d.article("kit_radar").unwrap();
+        assert!(kit.ouvert_a(Some(Ligue::Support)) && kit.ouvert_a(Some(Ligue::Logistic)));
+        assert!(!kit.ouvert_a(Some(Ligue::Worker)) && !kit.ouvert_a(None));
     }
 }

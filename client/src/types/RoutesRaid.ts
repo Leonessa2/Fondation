@@ -8,4 +8,8 @@ export type RoutesRaid = { directe: RouteRaid, discrete: RouteRaid,
 /**
  * Le temps de chacune, à l'allure de la flotte (secondes réelles).
  */
-directe_s: number, discrete_s: number, };
+directe_s: number, discrete_s: number, 
+/**
+ * D1837 : la route discrète par le couloir demandé ; aucune : pas demandée, ou bien trop longue.
+ */
+par?: RouteRaid, par_s?: number, };

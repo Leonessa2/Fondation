@@ -38,6 +38,10 @@ pub struct DemandeRaid {
     #[serde(default)]
     #[ts(optional, as = "Option<bool>")]
     pub eclaireur: bool,
+    /// D1837 : par ce couloir, choisi sur la carte d'un détecteur de radar (avec `discrete`).
+    #[serde(default)]
+    #[ts(optional, type = "[number, number]")]
+    pub par: Option<moteur::donnees::Point>,
 }
 
 /// Une colonie d'une autre planète, vue de sa surface (D685).
@@ -359,19 +363,16 @@ pub async fn raider(
     let d = base.donnees();
     // D1803 : la route discrète du Raider.
     let discrete = if demande.discrete {
-        if !moteur::metiers::est(&base, moteur::types::Ligue::Raider) {
-            return Err(ErreurApi::Regle("ligue_requise".into()));
-        }
-        crate::metiers::routes(
+        let detour = crate::metiers::en_silence(
             &mut transaction,
             &base,
             demande.flotte,
             &cible.3,
-            point,
+            (point, demande.par),
             instant,
         )
-        .await?
-        .map(|r| r.discrete.detour)
+        .await?;
+        Some(detour)
     } else {
         None
     };

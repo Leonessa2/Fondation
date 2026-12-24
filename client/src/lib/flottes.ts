@@ -309,16 +309,22 @@ export function ficheVaisseau(id: string) {
 
 /**
  * D851, D1199 : le rayon (u) où la flotte voit passer une flotte ennemie : celui de son meilleur vaisseau (une station
- * seulement déployée, D981), multiplié quand un radar de bord marche (D692, D840). Miroir de `Flotte::detection_u`.
+ * seulement déployée, D981), multiplié quand un radar de bord marche (D692, D840), et encore pour un Support (D1839 :
+ * `portee_x`, du bilan). Miroir de `veille::detection_u`.
  */
-export function detectionDe(flotte: Flotte): number {
+export function detectionDe(flotte: Flotte, portee_x: number): number {
   let rayon = 0;
   for (const v of flotte.vaisseaux) {
     const fiche = ficheVaisseau(v.modele);
     if (fiche && (fiche.station === null || flotte.deployee)) rayon = Math.max(rayon, fiche.detection_u);
   }
   const radar = flotte.vaisseaux.some((v) => v.equipements.includes('veh_atelier') && Object.entries(v.contenus['veh_atelier'] ?? {}).some(([o, q]) => o.startsWith('radar_perimetre_') && (q ?? 0) >= 1 - 1e-9));
-  return radar ? rayon * jeu.catalogue!.flottes.combat.sabotage.detection_radar_x : rayon;
+  return rayon * (radar ? jeu.catalogue!.flottes.combat.sabotage.detection_radar_x : 1) * (radar || flotte.deployee ? portee_x : 1);
+}
+
+/** D1837 : la flotte porte un détecteur de radar dans un Atelier. */
+export function porteDetecteur(flotte: Flotte): boolean {
+  return flotte.vaisseaux.some((v) => v.equipements.includes('veh_atelier') && Object.entries(v.contenus['veh_atelier'] ?? {}).some(([o, q]) => o.startsWith('detecteur_radar_') && (q ?? 0) >= 1 - 1e-9));
 }
 
 /** Le niveau d'un emplacement du véhicule : un équipement, ou la soute (D547). */

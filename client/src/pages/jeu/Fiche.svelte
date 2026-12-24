@@ -961,6 +961,8 @@
           </button>
           {#if ancien}<p class="note">{remplir(t.radar_remplace, { nom: nomObjet(ancien) })}</p>{/if}
           <p class="note">{t.radar_vehicule}</p>
+        {:else if s.objet.startsWith('detecteur_radar_')}
+          <p class="note">{vue.etat.ligue === 'raider' ? t.detecteur_vehicule : t.detecteur_ligue}</p>
         {:else if !debut && s.objet.startsWith('contremesure_')}
           {@const place = placeMagasin(catalogue, vue)}
           <Lot

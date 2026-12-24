@@ -50,6 +50,9 @@ pub struct MetierRaider {
     pub mine: ReglesPillageMine,
     /// D1830 : l'éclaireur.
     pub eclaireur: crate::reconnaissances::ReglesEclaireur,
+    /// D1837 : les détecteurs de radar.
+    #[serde(rename = "detecteur")]
+    pub detecteurs: Vec<crate::veille::DetecteurRadar>,
 }
 
 /// D1803 : la route discrète.
@@ -101,6 +104,8 @@ pub struct ReglesPillageMine {
 pub struct MetierSupport {
     /// D1810 : la prime de la ligue par point d'état ôté aux véhicules d'un pillard (TX).
     pub prime_par_point_tx: f64,
+    /// D1839 : ses radars portent plus loin.
+    pub radar: crate::veille::ReglesRadarSupport,
     pub plateforme: ReglesPlateforme,
     pub bastion: ReglesAppel,
 }
@@ -139,6 +144,10 @@ pub struct Plateforme {
     pub radar: String,
     #[ts(type = "number")]
     pub fin: i64,
+    /// D1839 : son rayon, fixé à la pose ; aucun : posée avant D1839.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub rayon_u: Option<f64>,
 }
 
 /// Vrai si ce colon est de cette ligue.
@@ -488,14 +497,12 @@ pub fn payer_soutien(
     tx
 }
 
-/// Le rayon d'une plateforme : celui de son Radar.
+/// Le rayon d'une plateforme : celui de son Radar, plus grand que chez les autres (D1839 : seul un Support en pose).
 pub fn rayon_plateforme_u(d: &Donnees, p: &Plateforme) -> f64 {
-    d.production
-        .perimetre
-        .radars
-        .iter()
-        .find(|r| r.id == p.radar)
-        .map_or(0.0, |r| r.rayon_u)
+    p.rayon_u.unwrap_or_else(|| {
+        crate::dome::fiche_radar(d, &p.radar)
+            .map_or(0.0, |r| r.rayon_u * crate::veille::portee_au_niveau(d, 0))
+    })
 }
 
 /// D1812 : cet endroit est à moins d'un demi-rayon de la plateforme : une autre n'y verrait presque rien de plus.
@@ -525,6 +532,7 @@ pub fn poser_plateforme(
     if etat.plateformes.iter().any(|p| surveille(d, p, ici)) {
         return Err(Refus::DejaSurveille);
     }
+    let portee = crate::veille::portee_x(d, etat);
     let flotte = crate::actions::flotte_arretee(etat, numero)?;
     let radar = d
         .production
@@ -533,8 +541,8 @@ pub fn poser_plateforme(
         .iter()
         .filter(|r| flotte.soute.get(&r.id).copied().unwrap_or(0.0) >= 1.0 - 1e-9)
         .max_by(|a, b| a.rayon_u.total_cmp(&b.rayon_u))
-        .map(|r| r.id.clone())
         .ok_or(Refus::RadarManquant)?;
+    let (radar, rayon_u) = (radar.id.clone(), radar.rayon_u * portee);
     if let Some(q) = flotte.soute.get_mut(&radar) {
         *q -= 1.0;
         if *q <= 1e-9 {
@@ -545,6 +553,7 @@ pub fn poser_plateforme(
         point: ici,
         radar,
         fin: maintenant + d.metiers.support.plateforme.duree_s,
+        rayon_u: Some(rayon_u),
     });
     Ok(())
 }

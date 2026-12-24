@@ -222,6 +222,17 @@ pub fn suivant(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> Vec<Gain> {
         return Vec::new();
     }
     let mut gains = ecart(d, id, n, n + 1);
+    // D1839 : le Radar d'un Support fait aussi porter plus loin tous ses radars.
+    if id == IdBatiment::Radar && crate::metiers::est(etat, crate::types::Ligue::Support) {
+        let portee = |n| crate::veille::portee_au_niveau(d, n);
+        if portee(n + 1) > portee(n) + 1e-9 {
+            gains.push(Gain {
+                quoi: "portee_radars".to_string(),
+                avant: 100.0 * portee(n),
+                apres: 100.0 * portee(n + 1),
+            });
+        }
+    }
     if let Some(f) = crate::structures::fiche(d, crate::structures::COLONIE) {
         let base = etat.niveau_base();
         let pv = |n| f.pv(n) * d.flottes.combat.pv_reference;

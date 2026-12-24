@@ -80,7 +80,7 @@ pub fn vu_par_mes_flottes(
         if f.vaisseaux.is_empty() || f.saut.is_some() {
             return false;
         }
-        let rayon = f.detection_u(d);
+        let rayon = crate::veille::detection_u(d, etat, f);
         if rayon <= 0.0 {
             return false;
         }
@@ -377,6 +377,28 @@ pub fn partir_par(
         eclaireur,
     });
     Ok(arrivee)
+}
+
+/// D1837 : une flotte qui vient de partir attaquer une structure de l'État prend plutôt la route discrète (un Raider) : ces points
+/// de passage, en silence. Rend sa nouvelle heure d'arrivée.
+pub fn en_silence(
+    d: &Donnees,
+    ici: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    detour: Vec<Point>,
+) -> Result<i64, Refus> {
+    let tutoriel = etat.tutoriel;
+    let flotte = etat.flottes.get_mut(numero).ok_or(Refus::EmplacementVide)?;
+    let vitesse = flotte.vitesse_u_s(d, tutoriel).max(1e-6) * crate::metiers::allure_discrete(d);
+    let saut = flotte.saut.as_mut().ok_or(Refus::PasSurPlace)?;
+    let depuis = ici.carte.villes.get(&saut.ville).copied();
+    let raid = saut.raid.as_mut().ok_or(Refus::PasSurPlace)?;
+    raid.detour = detour;
+    raid.discret = true;
+    let depuis = depuis.unwrap_or(raid.point);
+    raid.arrivee = raid.depart + (trajets::longueur(&raid.chemin(depuis)) / vitesse).ceil() as i64;
+    Ok(raid.arrivee)
 }
 
 /// Le pillard fait demi-tour (D693, D43) : la flotte `numero`, en route vers sa colonie, rentre à son

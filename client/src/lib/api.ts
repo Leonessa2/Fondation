@@ -85,6 +85,8 @@ import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
 import type { Colonies } from '../types/Colonies';
 import type { DemandeRaid } from '../types/DemandeRaid';
+import type { DemandeRoutes } from '../types/DemandeRoutes';
+import type { Veille } from '../types/Veille';
 import type { DemandeSabotage } from '../types/DemandeSabotage';
 import type { Superviseurs } from '../types/Superviseurs';
 import type { FicheInfrastructure } from '../types/FicheInfrastructure';
@@ -297,8 +299,10 @@ export const api = {
   pillards: () => appel<Pillards>('GET', '/pillards'),
   /** Envoyer une flotte en escale raider une colonie de cette planète (D685). */
   raid: (demande: DemandeRaid) => appel<ReponseBase>('POST', '/raid', demande),
-  /** D1803 : la route directe et la route discrète d'un raid, avant de partir (les Raiders). */
-  routesRaid: (demande: DemandeRaid) => appel<RoutesRaid>('POST', '/raid/routes', demande),
+  /** D1803, D1837 : les routes d'une attaque, avant de partir (les Raiders). */
+  routesRaid: (demande: DemandeRoutes) => appel<RoutesRaid>('POST', '/raid/routes', demande),
+  /** D1837, D1838 : ce que voient les radars d'une planète : autour des détecteurs d'un Raider, ou partout pour un Support. */
+  veille: (planete: string) => appel<Veille>('GET', `/veille/${planete}`),
   /** D1804 : une salve du Lance-missiles sur une colonie d'une autre planète (les Raiders). */
   frapper: (demande: DemandeFrappe) => appel<ReponseFrappe>('POST', '/frapper', demande),
   /** D1821 : la même sur une structure de l'État d'une autre planète, et ce qu'on voit de ses structures. */

@@ -603,6 +603,8 @@ const PHOTOS_OBJETS: Record<string, string> = {
   sac_dos: uni_sac,
   reacteur_dorsal: uni_sac,
   radar_perimetre: obj_radar,
+  // D1837 : l'écran d'un radar de bord.
+  detecteur_radar: ecran_capteur,
   matrice_formeuse: obj_moule_carre,
   kit_atelier: ban_atelier_vehicules,
   coulee_disque_fer: obj_lingot_fer,

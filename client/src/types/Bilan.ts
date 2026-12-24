@@ -75,6 +75,10 @@ lignes_paralleles: Array<LigneParallele>,
  */
 radar_u: number, 
 /**
+ * D1839 : ce que multiplie la portée de tous ses radars (un Support ; 1 pour les autres).
+ */
+portee_radar_x: number, 
+/**
  * D1300 : la portée de vue de la colonie (u) : celle du radar s'il porte plus loin, sinon sa vue ; et la chance
  * (%) qu'elle voie un pillard qui y passe.
  */

@@ -40,6 +40,16 @@ pub struct Regards<'a> {
 }
 
 impl Regards<'_> {
+    /// D1837 : la chance (%) d'être repéré à ce point par l'un des Superviseurs qui le voient ; 0 si aucun ne le voit.
+    pub(crate) fn chance_en(&self, point: Point) -> f64 {
+        let passe: f64 = self
+            .voyants(point)
+            .into_iter()
+            .map(|rang| 1.0 - (self.radar.chance_de(rang) / 100.0).clamp(0.0, 1.0))
+            .product();
+        (1.0 - passe) * 100.0
+    }
+
     /// Les Superviseurs en service qui voient ce point.
     fn voyants(&self, point: Point) -> Vec<usize> {
         if superviseurs::cachee_au_sol(self.ici, point, self.vole, self.instant) {
@@ -115,10 +125,37 @@ impl Regards<'_> {
         meilleure
     }
 
+    /// D1837 : la route la plus discrète qui passe par `etape`, le couloir que le Raider a choisi sur sa carte ; aucune si elle
+    /// ferait plus de `detour_max` fois la route directe.
+    pub fn discrete_par(&self, depuis: Point, etape: Point, vers: Point) -> Option<RouteRaid> {
+        let r = &self.ici.metiers.raider.route;
+        let part = (r.reperage_pct / 100.0).clamp(0.0, 1.0);
+        let max = self.mesurer(depuis, vers, Vec::new(), part).longueur_u * r.detour_max;
+        let etape = trajets::ramener(etape);
+        let vues = self.cases_vues();
+        let mut poids = r.en_vue;
+        let mut routes = Vec::new();
+        for _ in 0..4 {
+            let mut detour = chercher(depuis, etape, &vues, poids);
+            detour.push(etape);
+            detour.extend(chercher(etape, vers, &vues, poids));
+            routes.push(self.mesurer(depuis, vers, detour, part));
+            poids /= 2.5;
+        }
+        routes.push(self.mesurer(depuis, vers, vec![etape], part));
+        routes
+            .into_iter()
+            .filter(|route| route.longueur_u <= max)
+            .min_by(|a, b| {
+                (a.chance_pct, a.longueur_u)
+                    .partial_cmp(&(b.chance_pct, b.longueur_u))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+    }
+
     /// Pour chaque case de 1 km, combien de Superviseurs y voient la flotte.
     fn cases_vues(&self) -> Vec<u8> {
-        let (l, h) = trajets::taille();
-        let (cx, cy) = ((l / CASE_U) as usize, (h / CASE_U) as usize);
+        let (cx, cy) = grille();
         let mut vues = vec![0u8; cx * cy];
         for y in 0..cy {
             for x in 0..cx {
@@ -129,7 +166,13 @@ impl Regards<'_> {
     }
 }
 
-fn centre(x: usize, y: usize) -> Point {
+/// Les colonnes et les lignes de cases de 1 km.
+pub(crate) fn grille() -> (usize, usize) {
+    let (l, h) = trajets::taille();
+    ((l / CASE_U) as usize, (h / CASE_U) as usize)
+}
+
+pub(crate) fn centre(x: usize, y: usize) -> Point {
     [(x as f64 + 0.5) * CASE_U, (y as f64 + 0.5) * CASE_U]
 }
 
@@ -276,6 +319,30 @@ mod tests {
             }
         }
         assert!(mieux * 2 >= essais, "{mieux} sur {essais}");
+    }
+
+    /// D1837 : par un couloir choisi, la route y passe vraiment, reste dans la limite, et un passage trop loin est refusé.
+    #[test]
+    fn la_route_passe_par_le_couloir_choisi() {
+        let r = regards("aliare", true);
+        let ville = *r.ici.carte.villes.values().next().unwrap();
+        let but = r.ici.carte.emplacements[12].point;
+        let directe = r.directe(ville, but);
+        let [dx, dy] = trajets::ecart(ville, but);
+        let etape = trajets::ramener([
+            ville[0] + dx / 2.0 - dy * 0.3,
+            ville[1] + dy / 2.0 + dx * 0.3,
+        ]);
+        let route = r.discrete_par(ville, etape, but).unwrap();
+        assert!(route.detour.contains(&etape));
+        assert!(
+            route.longueur_u <= directe.longueur_u * r.ici.metiers.raider.route.detour_max + 1e-6
+        );
+        assert!(route.longueur_u >= directe.longueur_u);
+        // Un but tout proche ne vaut pas le tour de la planète.
+        let pres = trajets::ramener([ville[0] + 60.0, ville[1]]);
+        let loin = trajets::ramener([ville[0] + 1_500.0, ville[1] + 900.0]);
+        assert_eq!(r.discrete_par(ville, loin, pres), None);
     }
 
     /// La flotte suit ses points de passage, à l'aller comme au retour.

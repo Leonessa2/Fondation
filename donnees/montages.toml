@@ -71,7 +71,7 @@ etapes = [
 
 [[gabarit]]
 id = "radar"
-objets = ["radar_perimetre_1"]
+objets = ["radar_perimetre_1", "detecteur_radar_1"]
 etapes = [
   { id = "pied", nom = "Trépied", outil = "soudure", zone = "bas", apres = [], poids = 4, pour = ["plaque"] },
   { id = "mat", nom = "Mât", outil = "levage", zone = "milieu", apres = ["pied"], poids = 3, pour = [] },

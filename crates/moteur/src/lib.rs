@@ -127,6 +127,7 @@ pub mod trains_etat;
 pub mod trajets;
 pub mod tresor;
 pub mod types;
+pub mod veille;
 pub mod vers;
 pub mod vivres;
 pub mod vue;

@@ -51,6 +51,7 @@ pub mod superviseurs;
 pub mod tchat;
 pub mod toxine;
 pub mod trains_etat;
+pub mod veille;
 pub mod vers;
 
 use std::time::Duration;
@@ -225,6 +226,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/lignes", get(lignes::lignes))
         .route("/pillards", get(raids::pillards))
         .route("/superviseurs/{planete}", get(superviseurs::superviseurs))
+        .route("/veille/{planete}", get(veille::veille))
         .route(
             "/infrastructures/{planete}",
             get(infrastructures::infrastructures),

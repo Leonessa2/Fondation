@@ -5122,7 +5122,7 @@ fn appliquer(
             let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
             let article = d.article_achat(objet).ok_or(Refus::PasEnVente)?;
             let prix = article.achat.ok_or(Refus::PasEnVente)?;
-            if article.ligue.is_some() && article.ligue != etat.ligue {
+            if !article.ouvert_a(etat.ligue) {
                 return Err(Refus::ReserveLigue);
             }
             if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {

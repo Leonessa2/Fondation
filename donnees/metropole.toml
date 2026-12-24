@@ -871,6 +871,8 @@ achat = 3000.0
 objet = "kit_radar"
 compagnie = "coyotech"
 ligue = "logistic"
+# D1838 (Preda, 24/12 : le Support a son outil « dans son bâtiment Support à sa colonie »).
+aussi = ["support"]
 achat = 3000.0
 vente = 2245.0
 

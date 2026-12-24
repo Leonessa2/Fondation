@@ -33,15 +33,48 @@ pub struct RoutesRaid {
     pub directe_s: i64,
     #[ts(type = "number")]
     pub discrete_s: i64,
+    /// D1837 : la route discrète par le couloir demandé ; aucune : pas demandée, ou bien trop longue.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub par: Option<RouteRaid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub par_s: Option<i64>,
 }
 
-/// Les deux routes de la flotte `numero`, en escale sur `planete`, vers ce point ; aucune si elle n'y est pas.
+/// D1837 : le couloir qu'un Raider a choisi pour cette flotte, partie de `depuis` : il faut un détecteur, et qu'il le voie.
+fn couloir(
+    d: &moteur::donnees::Donnees,
+    base: &EtatBase,
+    numero: usize,
+    depuis: Point,
+    par: Option<Point>,
+) -> Resultat<Option<Point>> {
+    let Some(p) = par else {
+        return Ok(None);
+    };
+    if !p.iter().all(|x| x.is_finite()) {
+        return Err(ErreurApi::Invalide("par"));
+    }
+    let appareil = base
+        .flottes
+        .get(numero)
+        .and_then(|f| moteur::veille::detecteur(d, base, f))
+        .ok_or_else(|| ErreurApi::Regle("detecteur_requis".into()))?;
+    if moteur::trajets::distance(depuis, p) > appareil.portee_u {
+        return Err(ErreurApi::Regle("couloir_hors_portee".into()));
+    }
+    Ok(Some(p))
+}
+
+/// Les routes de la flotte `numero`, en escale sur `planete`, vers ce point ; aucune si elle n'y est pas. D1837 : et celle qui
+/// passe par `par`, si on le demande.
 pub(crate) async fn routes(
     connexion: &mut sqlx::PgConnection,
     base: &EtatBase,
     numero: usize,
     planete: &str,
-    point: Point,
+    (point, par): (Point, Option<Point>),
     instant: i64,
 ) -> Resultat<Option<RoutesRaid>> {
     let ici = donnees_de(planete);
@@ -55,12 +88,13 @@ pub(crate) async fn routes(
     else {
         return Ok(None);
     };
+    let par = couloir(d, base, numero, depuis, par)?;
     let etats = crate::superviseurs::etats(&mut *connexion, planete, instant).await?;
     let radar = crate::superviseurs::regles_radar(&mut *connexion, planete).await?;
     let vole = flotte.vole(d);
     let vitesse = moteur::metiers::vitesse_u_s(d, base, numero);
     // Le calcul de la route fouille toute la carte : hors du fil des autres demandes.
-    let (directe, discrete) = tokio::task::spawn_blocking(move || {
+    let (directe, discrete, choisie) = tokio::task::spawn_blocking(move || {
         let regards = Regards {
             ici,
             radar: &radar,
@@ -71,6 +105,7 @@ pub(crate) async fn routes(
         (
             regards.directe(depuis, point),
             regards.discrete(depuis, point),
+            par.and_then(|p| regards.discrete_par(depuis, p, point)),
         )
     })
     .await
@@ -79,9 +114,58 @@ pub(crate) async fn routes(
     Ok(Some(RoutesRaid {
         directe_s: duree(&directe, 1.0),
         discrete_s: duree(&discrete, moteur::metiers::allure_discrete(d)),
+        par_s: choisie
+            .as_ref()
+            .map(|r| duree(r, moteur::metiers::allure_discrete(d))),
         directe,
         discrete,
+        par: choisie,
     }))
+}
+
+/// D1803, D1837 : les points de passage d'un départ en silence, par la route la plus discrète ou par le couloir choisi ; un métier
+/// du Raider.
+pub(crate) async fn en_silence(
+    connexion: &mut sqlx::PgConnection,
+    base: &EtatBase,
+    numero: usize,
+    planete: &str,
+    (point, par): (Point, Option<Point>),
+    instant: i64,
+) -> Resultat<Vec<Point>> {
+    if !moteur::metiers::est(base, moteur::types::Ligue::Raider) {
+        return Err(ErreurApi::Regle("ligue_requise".into()));
+    }
+    let r = routes(connexion, base, numero, planete, (point, par), instant)
+        .await?
+        .ok_or_else(|| ErreurApi::Regle("pas_sur_place".into()))?;
+    if par.is_none() {
+        return Ok(r.discrete.detour);
+    }
+    r.par
+        .map(|x| x.detour)
+        .ok_or_else(|| ErreurApi::Regle("couloir_trop_long".into()))
+}
+
+/// D1803, D1837 : ce qu'une flotte en escale veut attaquer, et par où : une colonie (`base`), ou une structure de l'État
+/// (`cible`, sur `planete`).
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeRoutes {
+    pub flotte: usize,
+    #[serde(default)]
+    #[ts(optional)]
+    pub base: Option<String>,
+    #[serde(default)]
+    #[ts(optional)]
+    pub planete: Option<String>,
+    #[serde(default)]
+    #[ts(optional)]
+    pub cible: Option<String>,
+    /// Le couloir choisi sur la carte.
+    #[serde(default)]
+    #[ts(optional, type = "[number, number]")]
+    pub par: Option<Point>,
 }
 
 /// `POST /api/raid/routes` — D1803 : la route directe et la route discrète d'un raid : leur durée, les Superviseurs qui la
@@ -89,7 +173,7 @@ pub(crate) async fn routes(
 pub async fn routes_raid(
     State(etat): State<Etat>,
     connecte: Connecte,
-    Json(demande): Json<crate::raids::DemandeRaid>,
+    Json(demande): Json<DemandeRoutes>,
 ) -> Resultat<Json<RoutesRaid>> {
     let cle = format!("routes:{}", connecte.compte_id);
     if !etat.limites.autoriser(&cle, 40, Duration::from_secs(60)) {
@@ -103,12 +187,28 @@ pub async fn routes_raid(
     .fetch_optional(&mut *connexion)
     .await?
     .ok_or(ErreurApi::Introuvable)?;
-    let cible: (String, String) =
-        sqlx::query_as("select planete, etat::text from bases where nom = $1")
-            .bind(&demande.base)
-            .fetch_optional(&mut *connexion)
-            .await?
-            .ok_or(ErreurApi::Invalide("base"))?;
+    let (planete, point) = if let Some(nom) = &demande.base {
+        let cible: (String, String) =
+            sqlx::query_as("select planete, etat::text from bases where nom = $1")
+                .bind(nom)
+                .fetch_optional(&mut *connexion)
+                .await?
+                .ok_or(ErreurApi::Invalide("base"))?;
+        let point = lire_etat(&cible.1)?.position(donnees_de(&cible.0));
+        (cible.0, point)
+    } else {
+        let planete = demande
+            .planete
+            .clone()
+            .filter(|p| moteur::donnees::PLANETES_OUVERTES.contains(&p.as_str()))
+            .ok_or(ErreurApi::Invalide("planete"))?;
+        let point = demande
+            .cible
+            .as_deref()
+            .and_then(|c| moteur::veille::point_structure(donnees_de(&planete), c))
+            .ok_or(ErreurApi::Invalide("cible"))?;
+        (planete, point)
+    };
     let base = lire_etat(&moi.0)?;
     if !moteur::metiers::est(&base, moteur::types::Ligue::Raider) {
         return Err(ErreurApi::Regle("ligue_requise".into()));
@@ -119,13 +219,12 @@ pub async fn routes_raid(
         vitesse_depuis: moi.3,
     }
     .heure(maintenant_ms());
-    let point = lire_etat(&cible.1)?.position(donnees_de(&cible.0));
     routes(
         &mut connexion,
         &base,
         demande.flotte,
-        &cible.0,
-        point,
+        &planete,
+        (point, demande.par),
         instant,
     )
     .await?

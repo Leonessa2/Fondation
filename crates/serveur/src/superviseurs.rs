@@ -64,6 +64,13 @@ pub struct DemandeSabotage {
     #[serde(default)]
     #[ts(optional)]
     pub cible: Option<String>,
+    /// D1837 : par la route discrète (les Raiders), ou par le couloir `par`, choisi sur la carte d'un détecteur de radar.
+    #[serde(default)]
+    #[ts(optional, as = "Option<bool>")]
+    pub discrete: bool,
+    #[serde(default)]
+    #[ts(optional, type = "[number, number]")]
+    pub par: Option<moteur::donnees::Point>,
 }
 
 /// L'heure réelle, en secondes.
@@ -377,6 +384,26 @@ pub async fn saboter(
     let inconnue = || ErreurApi::Invalide("cible");
     let vise = demande.cible.as_deref();
     let flotte = demande.flotte;
+    // D1837 : la route discrète se cherche avant le départ, depuis l'escale.
+    let detour = if demande.discrete {
+        let id = demande
+            .cible
+            .clone()
+            .unwrap_or_else(|| moteur::superviseurs::cible(demande.superviseur));
+        let point = moteur::veille::point_structure(ici, &id).ok_or_else(inconnue)?;
+        let detour = crate::metiers::en_silence(
+            &mut transaction,
+            &base,
+            flotte,
+            &demande.planete,
+            (point, demande.par),
+            instant,
+        )
+        .await?;
+        Some(detour)
+    } else {
+        None
+    };
     let (cible, depart) = if let Some(bastion) = vise.and_then(moteur::front::bastion_de) {
         // D862 : un bastion du front, attaqué comme un Superviseur.
         let combat = moteur::front::cible_infra(ici, &niveaux, bastion).ok_or_else(inconnue)?;
@@ -419,7 +446,10 @@ pub async fn saboter(
             moteur::superviseurs::partir(d, ici, &mut base, flotte, &combat, instant),
         )
     };
-    let (arrivee, _) = depart.map_err(regle)?;
+    let (mut arrivee, _) = depart.map_err(regle)?;
+    if let Some(detour) = detour {
+        arrivee = moteur::raids::en_silence(d, ici, &mut base, flotte, detour).map_err(regle)?;
+    }
     crate::attaques::partir(
         &etat.base,
         transaction,

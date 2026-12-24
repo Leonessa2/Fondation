@@ -232,6 +232,8 @@
     "plateforme": {
       "nom": "Plateforme de surveillance",
       "sorte": "À toi",
+      "sorte_autre": "Posée par {base}",
+      "texte_autre": "Le Radar d’un autre Support. Tout pillard qui passe dans son rayon est vu par ta planète entière.",
       "texte": "Un Radar que tu as laissé là. Tout pillard qui passe dans son rayon est vu par ta planète entière ; lui n’en sait rien.",
       "rayon": "Rayon",
       "tient": "Tient encore"
@@ -282,6 +284,25 @@
       "voir_couvee": "Voir sa couvée",
       "voir_bastion": "Voir le bastion",
       "voir_superviseur": "Voir le Superviseur"
+    },
+    "veille": {
+      "titre": "Veille de la planète",
+      "couverture": "{pct} % de la planète surveillée",
+      "pour": "Ce que voient les radars pour une flotte",
+      "au_sol": "Au sol",
+      "en_vol": "En vol",
+      "ouvrir": "Ouvrir la carte à cet endroit",
+      "garde": "Vu par les Superviseurs",
+      "angle_mort": "Angle mort",
+      "plateforme": "Plateforme",
+      "colonie": "Ta colonie",
+      "pillard": "Pillard repéré",
+      "pillards": "Pillards repérés",
+      "aucun_pillard": "Aucun pour l’instant.",
+      "plateformes": "Plateformes de surveillance",
+      "aucune_plateforme": "Aucune n’est debout.",
+      "tient": "encore {temps}",
+      "voir": "Voir"
     },
     "interception": {
       "sorte": "Pillard · {planete}",
@@ -407,6 +428,14 @@
       },
       "route_directe": "Tout droit",
       "route_discrete": "Route discrète",
+      "route_couloir": "Par ton couloir",
+      "couloir_choisir": "Choisir un couloir sur la carte",
+      "couloir_changer": "Choisir un autre couloir",
+      "couloir_trop_long": "Le détour par ton couloir est trop long.",
+      "couloir_titre": "Par où passer ?",
+      "couloir_loin": "Hors de portée du détecteur",
+      "couloir_aide": "Clique dans un couloir vert, à l’intérieur du cercle · [Échap] pour annuler",
+      "couloir_aide_tel": "Touche un couloir vert, à l’intérieur du cercle.",
       "route_vue": "{temps} · repéré à {pct} %",
       "route_libre": "{temps} · hors de vue",
       "defense": "Défense vue par ta flotte",
@@ -904,7 +933,7 @@
       },
       "radar": {
         "nom": "Radar",
-        "role": "Le Radar de la colonie, réservé aux Logisticiens : il élargit le rayon de vue de la base (× 1,5 installé, plus avec ses niveaux) ; elle voit de plus loin passer les trains d’État.",
+        "role": "Le Radar de la colonie, pour les Logisticiens et les Supports. Il élargit le rayon de vue de la base (× 1,5 installé, plus avec ses niveaux) : elle voit de plus loin passer les trains d’État. Un Support y surveille toute sa planète, et ses radars portent plus loin à chaque niveau.",
         "ordre": "Ce qui approche est déjà connu."
       },
       "gare": {
@@ -1111,6 +1140,8 @@
       "gen_bouclier_2": "Générateur de bouclier Gen II",
       "radar_perimetre_1": "Radar Gen I",
       "radar_perimetre_2": "Radar Gen II",
+      "detecteur_radar_1": "Détecteur de radar Gen I",
+      "detecteur_radar_2": "Détecteur de radar Gen II",
       "blindage_legere": "Plaque de blindage légère",
       "blindage_moyenne": "Plaque de blindage moyenne",
       "blindage_lourde": "Plaque de blindage lourde",
@@ -1956,7 +1987,10 @@
       "depot_plein": "Le dépôt du bastion n’a plus de place pour ce que porte ta flotte.",
       "bastion_sain": "Ce bastion n’est pas infecté : il n’y a rien à nettoyer.",
       "structure_saine": "Cette structure n’est pas infestée : il n’y a rien à désinfecter.",
-      "ligue_requise": "Réservé à une autre ligue : les munitions se fabriquent chez les Workers.",
+      "ligue_requise": "Réservé à une autre ligue.",
+      "detecteur_requis": "Il faut un détecteur de radar dans un véhicule de cette flotte.",
+      "couloir_hors_portee": "Ce couloir est hors de portée de ton détecteur.",
+      "couloir_trop_long": "Le détour par ce couloir est trop long.",
       "recette_inconnue": "Cette recette n’existe pas.",
       "pas_en_vente": "Cet objet n’est pas en vente.",
       "pas_rachete": "Personne ne rachète cet objet.",
@@ -3021,6 +3055,7 @@
       "moteur_z8": "Fait voler plusieurs tonnes de métal par pure obstination.",
       "gen_bouclier": "Tient le Dôme allumé. Quand il s’arrête, tout le monde lève les yeux.",
       "radar_perimetre": "Surveille les alentours, vissé au Périmètre ou dans un véhicule. Il a horreur des surprises.",
+      "detecteur_radar": "Il écoute ceux qui t’écoutent. Entre deux bips, il y a toujours un chemin.",
       "blindage_legere": "Une plaque fine. Mieux que rien, et beaucoup plus légère que des remords.",
       "blindage_moyenne": "Arrête la plupart des problèmes. Les autres font plus de bruit.",
       "blindage_lourde": "On perd un peu de place en soute, on gagne beaucoup de lendemains.",
@@ -3234,6 +3269,8 @@
       "radar_pose": "{nom} posé dans le Périmètre.",
       "radar_poser": "Poser dans le Périmètre",
       "radar_vehicule": "Il va aussi dans l’Atelier d’un véhicule : charge-le au Quai, puis installe-le.",
+      "detecteur_vehicule": "Il va dans l’Atelier d’un véhicule : charge-le au Quai, puis installe-le.",
+      "detecteur_ligue": "Seul un Raider sait s’en servir.",
       "radar_remplace": "Il remplace {nom}, qui retourne à l’Entrepôt.",
       "dome": "Dôme",
       "titre_installer": "Installer",
@@ -3256,6 +3293,7 @@
         "sac_dos": "S’équipe au Sac d’un Marine : ce qu’il peut porter.",
         "gen_bouclier": "Se pose au Dôme du Périmètre : ses PV encaissent avant la colonie.",
         "radar_perimetre": "Au Périmètre, repère les pillards autour de la colonie ; dans l’Atelier d’un véhicule, double sa vue.",
+        "detecteur_radar": "Dans l’Atelier d’un véhicule d’un Raider : sur une planète ennemie, la carte montre autour de la flotte ce que voient les Superviseurs, et les couloirs où passer.",
         "coulee": "Un lingot moulé à la Fonderie, que la Façonneuse change en pièces."
       },
       "sert_a": "Sert à fabriquer : {liste}.",
@@ -4795,6 +4833,7 @@
           "recrues_jour": { "nom": "Recrues par jour" },
           "recrues_max": { "nom": "Recrues en attente" },
           "vue_km": { "nom": "Portée du radar", "unite": "km" },
+          "portee_radars": { "nom": "Portée de tes radars", "unite": "%" },
           "portee_km": { "nom": "Portée des missiles", "unite": "km" },
           "recherches": { "nom": "Les recherches s’ouvrent" },
           "stockage_kg": { "nom": "Stockage", "unite": "kg" },
@@ -4871,6 +4910,8 @@
         "marine": "Recrues pour un Marine",
         "vue": "Rayon de vue de la base",
         "radar_aide": "La base voit de plus loin passer les trains d’État.",
+        "radar_support": "Ses niveaux font porter plus loin tous les radars de tes flottes, de ton Périmètre et de tes plateformes.",
+        "portee_radars": "Portée de tous tes radars",
         "train": "Train",
         "train_service": "En service",
         "train_aucun": "Aucun train en service",
@@ -5235,6 +5276,11 @@
               "ACCÈS"
             ],
             [
+              "Détecteur de radar",
+              "Voir ce que surveillent les Superviseurs autour de ta flotte",
+              "ACCÈS"
+            ],
+            [
               "Frappe à distance",
               "Lance-missiles sur le bouclier et les renforts d’une colonie",
               "ACCÈS"
@@ -5317,6 +5363,16 @@
               "Marchandise reprise",
               "Ta part du butin d’un pillard touché, même s’il s’échappe",
               "BUTIN"
+            ],
+            [
+              "Radars puissants",
+              "Colonie, flottes et plateformes ; plus encore avec ton bâtiment Radar",
+              "× 1,5"
+            ],
+            [
+              "Veille de la planète",
+              "Ton bâtiment Radar montre toute la carte et ses angles morts",
+              "ACCÈS"
             ],
             [
               "Plateformes de surveillance",
@@ -5749,6 +5805,16 @@
       "ma_base": "Recentrer sur ma base",
       "filtres": "Filtres",
       "legende": "Légende",
+      "veille": {
+        "ennemis": "Radars ennemis",
+        "radars": "Veille radar",
+        "vu": "Un Superviseur y voit ta flotte",
+        "couloir": "Couloir : personne ne te voit",
+        "garde": "Vu par les Superviseurs",
+        "angle_mort": "Angle mort, pour une flotte au sol",
+        "angle_mort_vol": "Angle mort, pour une flotte en vol",
+        "chance": "Repère une flotte vue"
+      },
       "aide": "Glisser pour se déplacer · molette pour zoomer · bords reliés",
       "fermer": "Fermer",
       "position": "Coordonnées",
@@ -8723,7 +8789,8 @@
         "missile_assaut": "Missile d’assaut",
         "contremesure": "Contre-mesure",
         "gen_bouclier": "Générateur de bouclier",
-        "radar_perimetre": "Radar"
+        "radar_perimetre": "Radar",
+        "detecteur_radar": "Détecteur de radar"
       },
       "autres": "Sans pièces · {n}",
       "moins": "Masquer",

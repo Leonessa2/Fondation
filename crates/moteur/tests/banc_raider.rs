@@ -371,3 +371,163 @@ fn soutien_d_un_bastion() {
         }
     }
 }
+
+/// D1839 : ce que des radars plus puissants changent : la part des raids par la route discrète qu'une plateforme voit, et celle
+/// qu'un intercepteur, parti d'une colonie de la planète, rattrape avant la cible.
+#[test]
+#[ignore = "banc de mesure"]
+fn la_portee_des_radars_du_support() {
+    use moteur::donnees::{donnees_de, Point};
+    use moteur::raids::RaidEnRoute;
+    use moteur::routes::Regards;
+    use moteur::trajets;
+    for planete in ["teide", "aliare", "celean"] {
+        let ici = donnees_de(planete);
+        let regards = Regards {
+            ici,
+            radar: &ici.flottes.combat.sabotage,
+            etats: &[],
+            vole: true,
+            instant: 1_797_206_400,
+        };
+        let colonies: Vec<Point> = ici
+            .carte
+            .emplacements
+            .iter()
+            .step_by(7)
+            .map(|e| e.point)
+            .collect();
+        let villes: Vec<Point> = ici.carte.villes.values().copied().collect();
+        // Chaque route : ses points tous les 10 u, et où elle en est (0 à 1).
+        let mut routes: Vec<Vec<Point>> = Vec::new();
+        let (mut vus_sup, mut longueurs) = (0.0, 0.0);
+        for (k, but) in colonies.iter().enumerate() {
+            let ville = villes[k % villes.len()];
+            let r = regards.discrete(ville, *but);
+            vus_sup += r.chance_pct;
+            longueurs += r.longueur_u;
+            let raid = RaidEnRoute {
+                point: *but,
+                detour: r.detour,
+                ..RaidEnRoute::vide()
+            };
+            let chemin = raid.chemin(ville);
+            let l = trajets::longueur(&chemin);
+            let n = (l / 10.0).ceil().max(1.0) as usize;
+            routes.push(
+                (0..=n)
+                    .map(|i| trajets::ramener(trajets::point_a(&chemin, l * i as f64 / n as f64)))
+                    .collect(),
+            );
+        }
+        println!(
+            "== {planete} : {} raids discrets, {:.0} u de moyenne, repérés par un Superviseur : {:.0} %",
+            routes.len(),
+            longueurs / routes.len() as f64,
+            vus_sup / routes.len() as f64
+        );
+        // Les places possibles d'une plateforme : là où les Superviseurs ne voient rien.
+        let aveugles: Vec<Point> = (0..60)
+            .flat_map(|x| (0..38).map(move |y| [x as f64 * 80.0 + 40.0, y as f64 * 79.0 + 20.0]))
+            .filter(|p| {
+                !moteur::superviseurs::detecte(
+                    ici,
+                    &ici.flottes.combat.sabotage,
+                    *p,
+                    true,
+                    1_797_206_400,
+                    &[],
+                )
+            })
+            .collect();
+        for (nom, base) in [("Gen I", 150.0), ("Gen II", 300.0)] {
+            for x in [1.0, 1.25, 1.5, 1.75, 2.0] {
+                let rayon = base * x;
+                // Pour chaque place, où chaque route entre dans son rayon.
+                let entre: Vec<Vec<Option<usize>>> = aveugles
+                    .iter()
+                    .map(|p| {
+                        routes
+                            .iter()
+                            .map(|r| r.iter().position(|q| trajets::distance(*p, *q) <= rayon))
+                            .collect()
+                    })
+                    .collect();
+                // La part des raids vus par ces postes, et celle qu'un intercepteur aussi rapide que le pillard, parti d'une
+                // colonie à moins de 90 km de la cible, rattrape.
+                let mesure = |postes: &[usize]| -> (f64, f64) {
+                    let (mut vus, mut pris) = (0, 0);
+                    for (n, r) in routes.iter().enumerate() {
+                        let Some(k) = postes.iter().filter_map(|&p| entre[p][n]).min() else {
+                            continue;
+                        };
+                        vus += 1;
+                        let but = r[r.len() - 1];
+                        let ok = colonies.iter().any(|c| {
+                            let loin = trajets::distance(*c, but);
+                            loin > 1.0
+                                && loin < 900.0
+                                && (k + 1..r.len()).any(|j| {
+                                    trajets::distance(*c, r[j]) <= (j - k) as f64 * 10.0 / 0.75
+                                })
+                        });
+                        pris += i32::from(ok);
+                    }
+                    let n = routes.len() as f64;
+                    (100.0 * f64::from(vus) / n, 100.0 * f64::from(pris) / n)
+                };
+                let mut hasard = (0.0, 0.0);
+                let essais = 40;
+                for e in 0..essais {
+                    let postes: Vec<usize> = (0..3)
+                        .map(|k| (e * 7_919 + k * 104_729 + 13) % aveugles.len())
+                        .collect();
+                    let m = mesure(&postes);
+                    hasard = (hasard.0 + m.0, hasard.1 + m.1);
+                }
+                let mut postes: Vec<usize> = Vec::new();
+                let mut suite = Vec::new();
+                for _ in 0..9 {
+                    let mieux = (0..aveugles.len())
+                        .max_by_key(|&p| {
+                            (0..routes.len())
+                                .filter(|&n| {
+                                    entre[p][n].is_some()
+                                        || postes.iter().any(|&z| entre[z][n].is_some())
+                                })
+                                .count()
+                        })
+                        .unwrap();
+                    postes.push(mieux);
+                    if [1, 3, 9].contains(&postes.len()) {
+                        let m = mesure(&postes);
+                        suite.push(format!("{} → {:.0} % ({:.0} %)", postes.len(), m.0, m.1));
+                    }
+                }
+                println!(
+                    "  {nom} ×{x:.2} ({rayon:.0} u) : 3 au hasard {:.0} % ({:.0} % rattrapables) ; au mieux {}",
+                    hasard.0 / f64::from(essais as u32),
+                    hasard.1 / f64::from(essais as u32),
+                    suite.join(" ; ")
+                );
+            }
+        }
+        // Ce que montre un détecteur depuis une escale : la part des colonies à sa portée, et celle de leur route.
+        for portee in [500.0, 700.0, 900.0, 1_200.0, 1_400.0, 1_800.0] {
+            let (mut buts, mut part) = (0, 0.0);
+            for r in &routes {
+                buts += usize::from(trajets::distance(r[0], *r.last().unwrap()) <= portee);
+                part += r
+                    .iter()
+                    .filter(|q| trajets::distance(r[0], **q) <= portee)
+                    .count() as f64
+                    / r.len() as f64;
+            }
+            println!(
+                "  détecteur {portee:.0} u : {:.0} % des cibles, {:.0} % des routes",
+                100.0 * f64::from(buts as u32) / routes.len() as f64,
+                100.0 * part / routes.len() as f64
+            );
+        }
+    }
+}

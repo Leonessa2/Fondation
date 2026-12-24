@@ -8,4 +8,8 @@ export type DemandeSabotage = { flotte: number, planete: string, superviseur: nu
  * D829 : une Métropole (`metropole:ID`) ou la Capitale (`capitale`) plutôt que le Superviseur ; D862 : un
  * bastion (`bastion:N`, à partir de 0).
  */
-cible?: string, };
+cible?: string, 
+/**
+ * D1837 : par la route discrète (les Raiders), ou par le couloir `par`, choisi sur la carte d'un détecteur de radar.
+ */
+discrete?: boolean, par?: [number, number], };

@@ -15,4 +15,8 @@ discrete?: boolean,
 /**
  * D1830 : seulement l'observer, puis rentrer (les Raiders).
  */
-eclaireur?: boolean, };
+eclaireur?: boolean, 
+/**
+ * D1837 : par ce couloir, choisi sur la carte d'un détecteur de radar (avec `discrete`).
+ */
+par?: [number, number], };
