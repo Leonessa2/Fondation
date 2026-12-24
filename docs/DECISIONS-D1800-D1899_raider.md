@@ -267,5 +267,5 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 - La règle de D1728 (garnison au sol à l'abri tant que le bouclier tient) ne vaut que pour les unités **de la colonie**. Les flottes d'autres joueurs en couverture sont dehors, au sol comme en l'air.
 - **Missiles longue distance** : ils touchent les renforts, bouclier levé ou non. Une première version locale faisait l'inverse ; elle est annulée, jamais envoyée.
 - **Raids** : les tirs et les missiles de la flotte qui attaque peuvent viser les renforts, même quand la garnison est à l'abri.
-- **Replay** : le jeu marque ces véhicules `dehors: true` dans les données. Le film les range encore sous le bouclier ; les placer devant est à faire par la conversation du replay 3D (`client/public/combat/cinema-bataille.js`).
+- **Replay** : le jeu marque ces véhicules `dehors: true` dans les données. Le film les range devant le bouclier depuis D1731 (conversation du replay 3D).
 - Essai `les_renforts_sont_hors_du_bouclier`. Aucun chiffre changé, aucune migration.
