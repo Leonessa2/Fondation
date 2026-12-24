@@ -99,6 +99,41 @@ pub(crate) async fn lire(
     instant: i64,
     ecriture: bool,
 ) -> Resultat<ReseauEtat> {
+    Ok(lire_ou_naitre(c, planete, instant, ecriture).await?.0)
+}
+
+/// D1917 : ce que la base de données garde déjà du réseau, verrouillé depuis : seul ce qui en diffère s'écrit.
+pub(crate) struct DejaGarde {
+    etat: Option<String>,
+    stocks: BTreeMap<String, BTreeMap<String, f64>>,
+}
+
+/// D1917 : le réseau verrouillé, et ce que la base de données en garde.
+pub(crate) async fn lire_pour_ecrire(
+    c: &mut sqlx::PgConnection,
+    planete: &str,
+    instant: i64,
+) -> Resultat<(ReseauEtat, DejaGarde)> {
+    let (res, connu) = lire_ou_naitre(c, planete, instant, true).await?;
+    // Au premier passage, rien n'est encore gardé : tout s'écrit.
+    let mut garde = DejaGarde {
+        etat: None,
+        stocks: BTreeMap::new(),
+    };
+    if connu {
+        garde.etat = Some(serde_json::to_string(&res).unwrap_or_default());
+        garde.stocks.clone_from(&res.stocks);
+    }
+    Ok((res, garde))
+}
+
+/// Le réseau, et s'il était déjà dans la base de données.
+async fn lire_ou_naitre(
+    c: &mut sqlx::PgConnection,
+    planete: &str,
+    instant: i64,
+    ecriture: bool,
+) -> Resultat<(ReseauEtat, bool)> {
     let d = donnees_de(planete);
     let requete = if ecriture {
         "select etat::text from etat_trains where planete = $1 for update"
@@ -109,9 +144,11 @@ pub(crate) async fn lire(
         .bind(planete)
         .fetch_optional(&mut *c)
         .await?;
+    let mut connu = true;
     let mut res = match texte.and_then(|t| serde_json::from_str::<ReseauEtat>(&t).ok()) {
         Some(res) => res,
         None => {
+            connu = false;
             let ancien: Option<String> =
                 sqlx::query_scalar("select etat::text from logistique where planete = $1")
                     .bind(planete)
@@ -135,7 +172,7 @@ pub(crate) async fn lire(
     for (lieu, objet, q) in stocks {
         res.stocks.entry(lieu).or_default().insert(objet, q);
     }
-    Ok(res)
+    Ok((res, connu))
 }
 
 /// Garde le réseau et ses stocks.
@@ -144,22 +181,47 @@ pub(crate) async fn ecrire(
     planete: &str,
     res: &ReseauEtat,
 ) -> Resultat<()> {
-    sqlx::query(
-        "insert into etat_trains (planete, etat) values ($1, $2::jsonb) \
-         on conflict (planete) do update set etat = excluded.etat where etat_trains.etat is distinct from excluded.etat",
-    )
-    .bind(planete)
-    .bind(serde_json::to_string(res).unwrap_or_default())
-    .execute(&mut *c)
-    .await?;
+    let mut rien = DejaGarde {
+        etat: None,
+        stocks: BTreeMap::new(),
+    };
+    ecrire_changes(c, planete, res, &mut rien).await
+}
+
+/// D1917 : garde du réseau et de ses stocks ce qui a changé depuis `garde`.
+pub(crate) async fn ecrire_changes(
+    c: &mut sqlx::PgConnection,
+    planete: &str,
+    res: &ReseauEtat,
+    garde: &mut DejaGarde,
+) -> Resultat<()> {
+    let texte = serde_json::to_string(res).unwrap_or_default();
+    if garde.etat.as_ref() != Some(&texte) {
+        sqlx::query(
+            "insert into etat_trains (planete, etat) values ($1, $2::jsonb) \
+             on conflict (planete) do update set etat = excluded.etat where etat_trains.etat is distinct from excluded.etat",
+        )
+        .bind(planete)
+        .bind(&texte)
+        .execute(&mut *c)
+        .await?;
+        garde.etat = Some(texte);
+    }
     // D1911 : toutes les lignes d'un coup, et seulement celles qui ont changé.
     let (mut lieux, mut objets, mut quantites) = (Vec::new(), Vec::new(), Vec::new());
     for (lieu, contenu) in &res.stocks {
+        let avant = garde.stocks.get(lieu);
         for (objet, q) in contenu {
+            if avant.and_then(|a| a.get(objet)) == Some(q) {
+                continue;
+            }
             lieux.push(lieu.as_str());
             objets.push(objet.as_str());
             quantites.push(*q);
         }
+    }
+    if lieux.is_empty() {
+        return Ok(());
     }
     sqlx::query(
         "insert into etat_stocks (planete, lieu, objet, quantite) \
@@ -173,6 +235,7 @@ pub(crate) async fn ecrire(
     .bind(&quantites)
     .execute(&mut *c)
     .await?;
+    garde.stocks.clone_from(&res.stocks);
     Ok(())
 }
 
