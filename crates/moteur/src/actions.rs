@@ -4396,7 +4396,15 @@ fn appliquer(
             compagnie,
             nombre,
             limite,
-        } => crate::bourse::poser_ordre(d, etat, (planete, compagnie), *nombre, *limite, *achat),
+        } => crate::bourse::poser_ordre(
+            d,
+            etat,
+            (planete, compagnie),
+            *nombre,
+            *limite,
+            *achat,
+            maintenant,
+        ),
         Action::RetirerOrdre { numero } => crate::bourse::retirer_ordre(etat, *numero),
         Action::DeployerStation { flotte } => {
             let choisie = flotte_arretee(etat, *flotte)?;

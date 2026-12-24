@@ -336,3 +336,5 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 - PROVISOIRE (Q-K362) : les chiffres et les noms des vingt-sept petites compagnies.
 
 **D1857 · 24/12/2026 · NNN annonce les faillites et les rachats.** Quand une petite compagnie finit, tous les colons de sa planète le lisent dans le Canal Radio, pas seulement les Traders. Moins d'une annonce par jour et par planète. Premier pas pour que les autres ligues sentent la Bourse.
+
+**D1858 · 24/12/2026 · L'ordre de protection.** Une vente en attente posée au moins 1 % sous le cours part toute seule quand le cours tombe à ce prix, même en l'absence du colon : de quoi tenir une petite compagnie la nuit sans risquer la faillite. Aucun bouton en plus : « Vendre » devient « Vendre si ça tombe ».

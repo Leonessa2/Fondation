@@ -427,7 +427,7 @@
             oninput={(e) => (limites[`${planete}:${compagnie}`] = Number((e.currentTarget as HTMLInputElement).value))}
           />
           <button class="btn sm ghost" disabled={jeu.occupe || limite <= 0 || attente.length >= bourse.ordres_max} onclick={() => attendre(true)}>{t.acheter}</button>
-          <button class="btn sm ghost" disabled={jeu.occupe || limite <= 0 || attente.length >= bourse.ordres_max} onclick={() => attendre(false)}>{t.vendre}</button>
+          <button class="btn sm ghost" disabled={jeu.occupe || limite <= 0 || attente.length >= bourse.ordres_max} onclick={() => attendre(false)}>{limite < coursChoisi.prix * 0.99 ? t.vendre_protege : t.vendre}</button>
           <small>{remplir(t.attente, { n: attente.length, max: bourse.ordres_max })}</small>
         </div>
         </div>
@@ -484,7 +484,7 @@
         <ul class="liste">
           {#each attente as o (o.numero)}
             <li>
-              {remplir(o.achat ? t.ordre_achat : t.ordre_vente, { n: nombre(o.nombre), nom: nomCompagnie(o.compagnie), planete: nomPlanete(o.planete), prix: nombre(o.limite, 2), unite: nomMonnaie(o.planete) })}
+              {remplir(o.achat ? t.ordre_achat : o.protege ? t.ordre_protege : t.ordre_vente, { n: nombre(o.nombre), nom: nomCompagnie(o.compagnie), planete: nomPlanete(o.planete), prix: nombre(o.limite, 2), unite: nomMonnaie(o.planete) })}
               <button class="btn sm ghost" disabled={jeu.occupe} onclick={() => void agir({ type: 'retirer_ordre', numero: o.numero }, t.ordre_retire)}>{t.retirer}</button>
             </li>
           {/each}

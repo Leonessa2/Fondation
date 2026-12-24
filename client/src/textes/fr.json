@@ -2827,6 +2827,8 @@
       "attente": "Ordres en attente · {n} / {max}",
       "ordre_achat": "Acheter {n} {nom} ({planete}) à {prix} {unite} ou moins",
       "ordre_vente": "Vendre {n} {nom} ({planete}) à {prix} {unite} ou plus",
+      "ordre_protege": "Vendre {n} {nom} ({planete}) si le cours tombe à {prix} {unite}",
+      "vendre_protege": "Vendre si ça tombe",
       "retirer": "Retirer",
       "en_route": "En route",
       "ligne_route": "{n} {nom} : {de} → {vers}, dans {temps}",

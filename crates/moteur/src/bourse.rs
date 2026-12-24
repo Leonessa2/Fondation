@@ -298,7 +298,13 @@ pub struct OrdreBourse {
     pub compagnie: String,
     pub nombre: u32,
     pub limite: f64,
+    /// D1858 : vendre pour se protéger, dès que le cours descend à `limite`.
+    #[serde(default)]
+    pub protege: bool,
 }
+
+/// D1858 : une vente posée au moins 1 % sous le cours protège ; plus haut, elle attend une hausse.
+const PROTEGE: f64 = 0.99;
 
 /// Ce que les ordres d'un colon pèsent encore sur son propre cours (logarithme), à l'instant `le`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, TS)]
@@ -795,6 +801,7 @@ pub fn poser_ordre(
     nombre: u32,
     limite: f64,
     achat: bool,
+    instant: i64,
 ) -> Result<(), Refus> {
     verifier(d, etat, (planete, compagnie), nombre)?;
     if !limite.is_finite() || limite <= 0.0 {
@@ -811,6 +818,8 @@ pub fn poser_ordre(
         compagnie: compagnie.to_string(),
         nombre,
         limite,
+        protege: !achat
+            && cours(d, etat, planete, compagnie, instant).is_some_and(|c| limite < PROTEGE * c),
     });
     Ok(())
 }
@@ -840,6 +849,12 @@ pub fn passer_ordres(d: &Donnees, etat: &mut EtatBase, instant: i64) -> usize {
                 prix >= o.limite
             }
         });
+        // Un ordre de protection regarde le cours lui-même, pas ce que son propre poids en laisserait.
+        let atteint = if o.protege {
+            cours(d, etat, titre.0, titre.1, instant).is_some_and(|c| c <= o.limite)
+        } else {
+            atteint
+        };
         let geste = if o.achat { acheter } else { vendre };
         if !atteint || geste(d, etat, titre.0, titre.1, o.nombre, instant).is_err() {
             etat.ordres_bourse.push(o);
@@ -1238,7 +1253,7 @@ mod tests {
             (tension(&a), tension(&b)),
             (Some(Tension::Convoitee), Some(Tension::Fragile))
         );
-        poser_ordre(d, &mut etat, ("teide", &a), 10, 70.0, false).unwrap();
+        poser_ordre(d, &mut etat, ("teide", &a), 10, 70.0, false, T).unwrap();
         // Rien ne finit : rien ne bouge.
         let avant = etat.tx;
         solder(d, &mut etat, T);
@@ -1266,10 +1281,10 @@ mod tests {
         let d = donnees();
         let mut etat = trader();
         let sellr = ("teide", "sellr");
-        poser_ordre(d, &mut etat, sellr, 10, 78.0, true).unwrap();
-        poser_ordre(d, &mut etat, sellr, 10, 85.0, false).unwrap();
+        poser_ordre(d, &mut etat, sellr, 10, 78.0, true, T).unwrap();
+        poser_ordre(d, &mut etat, sellr, 10, 85.0, false, T).unwrap();
         assert_eq!(
-            poser_ordre(d, &mut etat, sellr, 10, 1.0, true),
+            poser_ordre(d, &mut etat, sellr, 10, 1.0, true, T),
             Err(Refus::OrdresPleins)
         );
         assert_eq!(passer_ordres(d, &mut etat, T), 0);
@@ -1281,10 +1296,27 @@ mod tests {
         assert!(etat.portefeuille.is_empty() && etat.tx > 100_000);
         // Un achat qu'on ne peut pas payer attend ; on peut le retirer.
         etat.tx = 0;
-        poser_ordre(d, &mut etat, sellr, 1, 500.0, true).unwrap();
+        poser_ordre(d, &mut etat, sellr, 1, 500.0, true, T).unwrap();
         assert_eq!(passer_ordres(d, &mut etat, T), 0);
         let numero = etat.ordres_bourse[0].numero;
         retirer_ordre(&mut etat, numero).unwrap();
         assert_eq!(retirer_ordre(&mut etat, numero), Err(Refus::ObjetAbsent));
+    }
+
+    /// D1858 : une vente posée sous le cours ne part que si le cours tombe.
+    #[test]
+    fn un_ordre_de_protection_vend_quand_ca_tombe() {
+        let d = donnees();
+        let mut etat = trader();
+        let sellr = ("teide", "sellr");
+        acheter(d, &mut etat, sellr.0, sellr.1, 10, T).unwrap();
+        poser_ordre(d, &mut etat, sellr, 10, 70.0, false, T).unwrap();
+        assert!(etat.ordres_bourse[0].protege);
+        assert_eq!(passer_ordres(d, &mut etat, T), 0);
+        etat.marche.cotes.insert(cle("teide", "sellr"), 1.2);
+        assert_eq!(passer_ordres(d, &mut etat, T), 0);
+        etat.marche.cotes.insert(cle("teide", "sellr"), 0.8);
+        assert_eq!(passer_ordres(d, &mut etat, T), 1);
+        assert!(etat.portefeuille.is_empty() && etat.ordres_bourse.is_empty());
     }
 }

@@ -7,4 +7,8 @@ export type OrdreBourse = { numero: number,
 /**
  * Vrai : acheter dès que le cours descend à `limite` ; faux : vendre dès qu'il y monte.
  */
-achat: boolean, planete: string, compagnie: string, nombre: number, limite: number, };
+achat: boolean, planete: string, compagnie: string, nombre: number, limite: number, 
+/**
+ * D1858 : vendre pour se protéger, dès que le cours descend à `limite`.
+ */
+protege: boolean, };
