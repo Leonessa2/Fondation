@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1736.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1737.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -626,3 +626,13 @@ Quatrième des quatre chantiers. Réponse de Preda le 24/12 : « Pas maintenant 
 - **Neuf fichiers, environ 203 Mo** à télécharger une fois sur l'ordinateur de travail. Le jeu ne recevra que de courts extraits.
 - **Après l'accord** : le replay enverra le nom de l'arme au lieu de « tir », avec un volume selon la distance et un nombre de sons limité à la fois ; plusieurs versions à cliquer pour que Preda choisisse à l'oreille, car Claude ne peut pas écouter.
 - **Pas trouvé** : un vrai canon de char enregistré et libre. À chercher encore si les coups de feu ralentis ne conviennent pas.
+
+## D1736 — Replay 3D : plus aucun tir à travers un mur (24/12)
+
+Demande de Preda (« Oui, corrige ») : quelques tirs traversaient encore un mur au fort et au Superviseur.
+
+- **Au fort** : une rafale de chasseur raclait les marches du toit à quelques centimètres près ; la carte des murs dont se sert le jeu arrondit juste en dessous. Un tir de l'assaillant qui vise l'ouvrage s'arrête maintenant à la première marche qu'il touche (`vise` dans `obstacle`, `cinema-murs.js`).
+- **Au Superviseur** : un rayon parti au tout début de l'écroulement passait à travers la tour, que le jeu croyait déjà disparue. Les murs comptent encore une demi-seconde (`arret`, `cinema-bataille.js`).
+- **Ce qui ne change pas** : la façon de viser et de tirer sur des troupes.
+- **Mesures** : 14 scènes avec un ouvrage, plus de 12 800 tirs, aucun à travers un mur ni à travers le bouclier (quatre sur 7 385 avant) ; 24 scènes sans erreur d'affichage ; aucun tir au sol hors de l'axe du canon à la Couvée et au train en lecture normale ; vitesse identique au fort (15,7 à 16,1 ms, contre 15,6 à 16,1).
+- En local, pas envoyé.
