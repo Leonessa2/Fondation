@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1739.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1741.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -658,3 +658,16 @@ Réponse de Preda, le 24/12 : « tout es bon pour l'essaim, grand batiments et r
 - **Regardé** en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse. Pas d'essai sur un vrai téléphone.
 - **Fichiers** : `cinema-marche.js` (le camp) et `cinema-roche.js` (la falaise, réutilisable).
 - **État** : enregistrée sur la branche `rendu-3d`, pas envoyée sur le site de test ; aspect à valider par Preda.
+
+## D1739 — Replay 3D : fini les plans trop vides, la caméra cherche son cadre (24/12)
+
+**Accord de Preda** : « plans trop vide ok ». À la mine, à l'usine et au barrage, la caméra montrait surtout du sol nu, les engins sur un bord.
+
+- **Une règle générale, pas des réglages scène par scène** : à chaque coupe, la caméra essaie des cadres voisins (tourner la tête, baisser l'œil, serrer) et garde l'image la mieux remplie. Elle découpe l'image en quarante cases : une troupe, une épave ou un pan de l'ouvrage remplit la sienne, un sol nu tout près de l'œil ne compte pas, et un grand vide d'un seul tenant coûte cher (`cadre` et `rempli`, `cinema.js`).
+- **Le choix des plans en tient compte** : entre deux plans possibles, le mieux rempli l'emporte.
+- **Rien n'a été ajouté dans le décor** pour combler les vides.
+- **Aussi corrigé** : à l'ouverture, la Métropole, la Capitale et la Couvée se voient presque entières (leur sommet était coupé). Quand la flotte vole pour l'essentiel (raffinerie), l'arrivée montre les vaisseaux.
+- **Ce qui ne change pas** : la caméra reste fixe pendant un plan, et la bataille elle-même est la même.
+- **Mesures** : 24 scènes sans erreur d'affichage ; 14 scènes avec un ouvrage, aucun tir à travers un mur ni le bouclier ; décor gardé en mémoire : 1,47 % de pixels différents au pire. Une image, en qualité haute : 16 à 20 ms à la mine contre 12 à 14 (elle montre maintenant les engins au premier plan), 15 ms à la mêlée d'unités contre 15 à 20. Mesuré sur un PC occupé par ailleurs. La recherche du cadre prend 15 à 35 ms, une seule fois par coupe.
+- **Regardé** : 18 scènes plan par plan, puis en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse.
+- **État** : enregistrée sur la branche `rendu-3d`, pas envoyée sur le site de test ; à valider par Preda.
