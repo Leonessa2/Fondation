@@ -2068,7 +2068,7 @@
       "hors_de_portee": "Cette planète n’est pas à portée de saut.",
       "carburant_insuffisant": "Pas assez de carburant dans la soute pour ce saut (l’aller et le retour).",
       "sans_arme": "Aucun véhicule armé et en état dans cette flotte : il faut des tourelles.",
-      "ruche_detruite": "Cette ruche est détruite. Elle repoussera."
+      "ruche_detruite": "Cette ruche est détruite. Une voisine pourra la refonder."
     },
     "blocages": {
       "niveau_max": "Niveau maximal",
@@ -9037,9 +9037,9 @@
       "attaquer": "Attaquer la ruche",
       "aller_attaquer": "Attaquer la ruche : {nom}",
       "en_route": "En route pour attaquer la ruche : le combat aura lieu à l’arrivée.",
-      "detruite_ici": "Ruche détruite : elle repoussera {duree}.",
+      "detruite_ici": "Ruche détruite : une voisine pourra la refonder {duree}.",
       "repousse_dans": "dans {duree}",
-      "repousse_essaimage": "quand un essaimage l’aura refondée",
+      "repousse_essaimage": "à tout moment",
       "abimes": "Véhicules abîmés : {points} points de dégâts.",
       "reparer": "Réparer les véhicules · {tx} TX",
       "reparer_base": "Ils se réparent à la base, ou sur place par un Logistic.",
@@ -9230,7 +9230,7 @@
       "somme": "Somme de ses 5 bâtiments (1 à {max}).",
       "max": "niveau maximal",
       "sante": "Santé",
-      "detruite": "Détruite · repousse {temps}",
+      "detruite": "Détruite · refondable {temps}",
       "tenue_par": "Tenue par",
       "aucun_bastion": "aucun bastion",
       "superviseur": "Repérée par",
@@ -9431,7 +9431,7 @@
       "sortie": "Sortie · effet sur le front",
       "couvee": "Couvée {n}",
       "force": "force {n} / 100",
-      "couvee_morte": "détruite, elle repousse",
+      "couvee_morte": "détruite",
       "composants": "Composants du bastion",
       "comp": {
         "depot": { "nom": "Entrepôt", "role": "Carburant et plaques." },
