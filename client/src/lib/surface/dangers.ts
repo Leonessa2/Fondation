@@ -146,7 +146,10 @@ float gouttes(vec2 p, float t, float g) {
 
 const TEMPETE = ECLAIR + GOUTTES + `
 float masse(vec2 p, float t, float g) {
-  return (volute(p * 0.80, VENT * t * 0.0048, g) - 0.5) * 1.50 + (nues(p * 0.95, t * 1.2, g) - 0.5) * 0.74 + 1.34 - length(p * vec2(1.0, 1.06)) * 0.98;
+  vec2 q = p - VENT * t * 0.010;
+  vec2 w = (D(q, 0.22, vec2(g, g * 2.3), 2.0).ra - 0.5) * 0.30;
+  float tours = D(q + w * 0.6, 0.23, vec2(g * 2.0, g) + vec2(0.0, 0.0012) * t, 1.2).g * 0.60 + D(tour(0.8) * q, 0.55, vec2(g, g * 5.0) - vec2(0.0, 0.0030) * t, 1.0).g * 0.40;
+  return (volute(p * 0.75, VENT * t * 0.0048, g) - 0.5) * 0.95 + (tours - 0.5) * 1.60 + 1.40 - length(p * vec2(1.0, 1.06)) * 0.98;
 }
 vec4 effet(vec2 p, float r, float t, float g) {
   vec4 c = vec4(0.0);
@@ -162,7 +165,7 @@ vec4 effet(vec2 p, float r, float t, float g) {
   if (a > 0.0) {
     // Des tours qui montent : trois lectures de la lumière, de la boursouflure à la masse entière.
     float l1 = masse(p + JOUR * 0.045, t, g), l2 = masse(p + JOUR * 0.13, t, g), l3 = masse(p + JOUR * 0.34, t, g);
-    float jour = clamp(0.34 + (d - l1) * 1.45 + (d - l2) * 0.85 + (d - l3) * 0.42, 0.0, 1.0);
+    float jour = clamp(0.38 + (d - l1) * 0.80 + (d - l2) * 0.78 + (d - l3) * 0.30, 0.0, 1.0);
     vec3 nu = mix(vec3(0.050, 0.064, 0.100), vec3(0.74, 0.79, 0.87), jour * jour * 0.62 + jour * 0.38);
     // Le sommet perce au-dessus de tout le reste : il prend le soleil.
     nu = mix(nu, vec3(0.93, 0.95, 0.98) * (0.42 + 0.66 * jour), smoothstep(0.85, 1.55, d) * 0.55);
@@ -554,7 +557,7 @@ vec4 effet(vec2 p, float r, float t, float g) {
   float levre = exp(-carre((re - 0.185) / 0.040));
   sur(c, vec3(0.075, 0.055, 0.050) * (1.0 + 2.6 * max(0.0, dot(normalize(eb.x * dir + eb.y * vec2(-dir.y, dir.x) + 1e-4), JOUR))), levre * 0.86 * smoothstep(0.16, -0.10, eb.x));
   float puits = smoothstep(0.165, 0.105, re);
-  sur(c, feu(0.60 + 0.34 * k2.b + 0.06 * sin(t * 2.3)), puits);
+  sur(c, feu(0.50 + 0.46 * smoothstep(0.20, 0.75, k2.b * 0.6 + k1.b * 0.4) + 0.05 * sin(t * 2.3)), puits);
   c.rgb += vec3(1.0, 0.42, 0.09) * exp(-re * re * 11.0) * 0.36 * (0.88 + 0.12 * sin(t * 2.3));
   float va = B(p, 0.5, vec2(g) - VENT * t * 0.022).g;
   sur(c, vec3(0.34, 0.29, 0.27), smoothstep(0.50, 0.95, va) * smoothstep(1.25, 0.4, r) * 0.26);
