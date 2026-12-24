@@ -14,7 +14,9 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
 
-use crate::bases::{enregistrer, lire_etat, maintenant_ms, temps_reglable, Horloge, ReponseBase};
+use crate::bases::{
+    changer_badges, enregistrer, lire_etat, maintenant_ms, temps_reglable, Horloge, ReponseBase,
+};
 use crate::comptes::Connecte;
 use crate::erreurs::{ErreurApi, Resultat};
 use crate::etat::Etat;
@@ -48,6 +50,8 @@ pub struct PanneauAdmin {
     pub tuto: Vec<EtapeTuto>,
     /// D1444 : les messages du tchat signalés par des joueurs, pas encore classés.
     pub signalements: Vec<crate::colons::Signalement>,
+    /// D1740 : les colons du serveur et leurs badges, pour en donner.
+    pub colons: Vec<crate::colons::ColonBadges>,
 }
 
 /// D1346 : une étape de la prise en main, mesurée sur tous les comptes du serveur.
@@ -155,6 +159,15 @@ pub enum DemandeAdmin {
         #[ts(type = "number")]
         message: i64,
     },
+    /// D1740 : donner un badge à un colon, par son pseudo. `niveau` : 1 bronze, 2 argent, 3 or, pour un badge à paliers.
+    DonnerBadge {
+        colon: String,
+        badge: String,
+        #[serde(default)]
+        niveau: u8,
+    },
+    /// D1740 : reprendre un badge à un colon (un badge automatique revient si le colon le mérite encore).
+    RetirerBadge { colon: String, badge: String },
 }
 
 /// La base du compte, si le panneau lui est ouvert.
@@ -221,6 +234,7 @@ pub async fn panneau(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
         camps: moteur::marche_noir::entre(ici, maintenant, maintenant + 30 * 86_400),
         tuto: entonnoir(&mut transaction).await?,
         signalements: crate::colons::ouverts(&mut transaction).await?,
+        colons: crate::colons::avec_badges(&mut transaction).await?,
         planete,
         maintenant,
         reel: reel_ms.div_euclid(1000),
@@ -433,6 +447,32 @@ pub async fn commander(
         DemandeAdmin::ClasserSignalement { message } => {
             crate::colons::classer(&mut transaction, message).await?;
         }
+        DemandeAdmin::DonnerBadge {
+            colon,
+            badge,
+            niveau,
+        } => {
+            let destinataire = base_de(&mut transaction, &colon).await?;
+            let donne = changer_badges(&mut transaction, destinataire, |base, instant| {
+                moteur::capitale::accorder_niveau(ici, base, &badge, niveau, instant)
+            })
+            .await?;
+            if !donne {
+                return Err(ErreurApi::Invalide("badge"));
+            }
+            tracing::info!("panneau d'essai : badge {badge} donné à {colon}");
+        }
+        DemandeAdmin::RetirerBadge { colon, badge } => {
+            let destinataire = base_de(&mut transaction, &colon).await?;
+            let repris = changer_badges(&mut transaction, destinataire, |base, _| {
+                moteur::capitale::retirer(base, &badge)
+            })
+            .await?;
+            if !repris {
+                return Err(ErreurApi::Invalide("badge"));
+            }
+            tracing::info!("panneau d'essai : badge {badge} repris à {colon}");
+        }
         DemandeAdmin::RemettreAZero { comptes } => {
             let n = crate::remise::remettre(&mut transaction, comptes).await?;
             transaction.commit().await?;
@@ -455,6 +495,17 @@ pub async fn commander(
         },
     )
     .await
+}
+
+/// D1740 : la base d'un colon, par son pseudo.
+async fn base_de(connexion: &mut sqlx::PgConnection, colon: &str) -> Resultat<Uuid> {
+    sqlx::query_scalar(
+        "select b.id from bases b join comptes c on c.id = b.compte_id where lower(c.pseudo) = lower($1)",
+    )
+    .bind(colon)
+    .fetch_optional(&mut *connexion)
+    .await?
+    .ok_or(ErreurApi::Invalide("colon"))
 }
 
 /// D847 : un bastion (ou tous) tombe, infecté, son dépôt perdu. Les bastions inconnus du serveur naissent au passage

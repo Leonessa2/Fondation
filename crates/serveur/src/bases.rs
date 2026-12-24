@@ -909,6 +909,15 @@ pub async fn agir(
     moteur::carnet::aider(base.donnees(), &mut base, instant);
     moteur::carnet::ouvrir_les_attaques(&mut base, instant);
     moteur::carnet::premieres_trouvailles(base.donnees(), &mut base, instant);
+    // D1180, D1740 : sa dernière action est notée, et les badges automatiques tombent.
+    visite(
+        &mut transaction,
+        id,
+        &mut base,
+        instant,
+        i64::from(horloge.vitesse()),
+    )
+    .await?;
     base.chantiers_pct.clear();
     // D1346 : la mesure de la prise en main (l'heure réelle de chaque étape atteinte).
     if base.tutoriel != etape_avant {
@@ -988,6 +997,7 @@ pub async fn agir(
     }
     if let Some(tempete) = tresor {
         prendre_tresor(&mut transaction, &planete, &tempete, id).await?;
+        moteur::capitale::accorder(d, &mut base, "apres_la_tempete", instant);
     }
     let ventes = std::mem::take(&mut base.ventes_exotiques);
     ajouter_ventes_exotiques(&mut transaction, d, &ventes, instant).await?;
@@ -1531,13 +1541,32 @@ pub async fn decerner(
     }
     let d = moteur::donnees::donnees();
     let mut transaction = etat.base.begin().await?;
-    let ligne: Option<(Uuid, String, i64, i16, i64)> = sqlx::query_as(
-        "select id, etat::text, decalage_s, vitesse, vitesse_depuis from bases where nom = $1 for update",
-    )
-    .bind(&demande.base)
-    .fetch_optional(&mut *transaction)
+    let id: Option<Uuid> = sqlx::query_scalar("select id from bases where nom = $1")
+        .bind(&demande.base)
+        .fetch_optional(&mut *transaction)
+        .await?;
+    let id = id.ok_or(ErreurApi::Introuvable)?;
+    let nouveau = changer_badges(&mut transaction, id, |base, instant| {
+        moteur::capitale::accorder(d, base, &demande.haut_fait, instant)
+    })
     .await?;
-    let (id, texte, decalage_s, vitesse, vitesse_depuis) = ligne.ok_or(ErreurApi::Introuvable)?;
+    transaction.commit().await?;
+    Ok(Json(serde_json::json!({ "nouveau": nouveau })))
+}
+
+/// D1740 : change les badges d'une base, avancée jusqu'à son heure ; `geste` rend vrai si elle est à enregistrer.
+pub(crate) async fn changer_badges(
+    connexion: &mut sqlx::PgConnection,
+    id: Uuid,
+    geste: impl FnOnce(&mut EtatBase, i64) -> bool,
+) -> Resultat<bool> {
+    let (texte, decalage_s, vitesse, vitesse_depuis): (String, i64, i16, i64) = sqlx::query_as(
+        "select etat::text, decalage_s, vitesse, vitesse_depuis from bases where id = $1 for update",
+    )
+    .bind(id)
+    .fetch_optional(&mut *connexion)
+    .await?
+    .ok_or(ErreurApi::Introuvable)?;
     let instant = Horloge {
         decalage_s,
         vitesse,
@@ -1546,16 +1575,15 @@ pub async fn decerner(
     .heure(maintenant_ms());
     let mut base = lire_etat(&texte)?;
     moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
-    let nouveau = moteur::capitale::accorder(d, &mut base, &demande.haut_fait, instant);
-    if nouveau {
+    let change = geste(&mut base, instant);
+    if change {
         sqlx::query("update bases set etat = $2::jsonb, modifie_le = now() where id = $1")
             .bind(id)
             .bind(ecrire_etat(&base)?)
-            .execute(&mut *transaction)
+            .execute(&mut *connexion)
             .await?;
     }
-    transaction.commit().await?;
-    Ok(Json(serde_json::json!({ "nouveau": nouveau })))
+    Ok(change)
 }
 
 /// `POST /api/butin/recuperer` — ramasser avec sa flotte le butin d'un événement public (D636) : le
@@ -1764,6 +1792,7 @@ pub async fn recuperer_interet(
     // D1133 : le trésor d'une tempête, un seul par planète.
     if let Some(tempete) = &point.tempete {
         prendre_tresor(&mut transaction, &moi.3, tempete, moi.0).await?;
+        moteur::capitale::accorder(d, &mut base, "apres_la_tempete", instant);
     }
     for (id, b) in [(moi.0, &base), (proprio.0, &base_proprio)] {
         sqlx::query(
@@ -1896,23 +1925,14 @@ pub(crate) async fn ma_base(
     // D1101 : ce que ses tickets de PredaMillion ont gagné.
     crate::loterie::payer(&mut *connexion, id, &mut etat, instant).await?;
     moteur::temps::avancer_avec(etat.donnees(), &mut etat, instant);
-    // D1180 : sa dernière action est notée (au bout de 7 jours sans rien faire, elle est abandonnée). D1188 : détruite
-    // pendant son absence, elle attend que le colon choisisse où la réinstaller (`POST /api/abandonnee/reinstaller`).
-    etat.vu_le = instant;
-    // D990 : les hauts faits automatiques (Blabla, Anniversaire, Nocturne, Vintage, Général), à chaque écriture.
-    let (messages, anciennete_j): (i32, f64) = sqlx::query_as(
-        "select b.messages_tchat, extract(epoch from now() - c.cree_le)::float8 / 86400 \
-         from bases b join comptes c on c.id = b.compte_id where b.id = $1",
+    visite(
+        &mut *connexion,
+        id,
+        &mut etat,
+        instant,
+        i64::from(horloge.vitesse()),
     )
-    .bind(id)
-    .fetch_one(&mut *connexion)
     .await?;
-    let compteurs = moteur::capitale::Compteurs {
-        messages: u32::try_from(messages).unwrap_or(0),
-        anciennete_j: anciennete_j.max(0.0) as u32,
-        reel: maintenant_ms().div_euclid(1000),
-    };
-    moteur::capitale::hauts_faits_auto(etat.donnees(), &mut etat, compteurs, instant);
     Ok(MaBase {
         id,
         nom,
@@ -1921,6 +1941,39 @@ pub(crate) async fn ma_base(
         instant,
         etat,
     })
+}
+
+/// Le colon agit. D1180 : sa dernière action est notée (au bout de 7 jours sans rien faire, elle est abandonnée). D1188 :
+/// détruite pendant son absence, elle attend que le colon choisisse où la réinstaller (`POST /api/abandonnee/reinstaller`).
+/// D990, D1740 : les badges automatiques tombent, à chaque écriture.
+async fn visite(
+    connexion: &mut sqlx::PgConnection,
+    id: Uuid,
+    etat: &mut EtatBase,
+    instant: i64,
+    vitesse: i64,
+) -> Resultat<()> {
+    let (messages, anciennete_j): (i32, f64) = sqlx::query_as(
+        "select b.messages_tchat, extract(epoch from now() - c.cree_le)::float8 / 86400 \
+         from bases b join comptes c on c.id = b.compte_id where b.id = $1",
+    )
+    .bind(id)
+    .fetch_one(&mut *connexion)
+    .await?;
+    // L'absence, avant que `vu_le` soit remis à jour ; en temps réel si l'horloge d'essai va plus vite.
+    let absence_s = match etat.vu_le {
+        0 => 0,
+        vu => (instant - vu) / vitesse.max(1),
+    };
+    etat.vu_le = instant;
+    let compteurs = moteur::capitale::Compteurs {
+        messages: u32::try_from(messages).unwrap_or(0),
+        anciennete_j: anciennete_j.max(0.0) as u32,
+        reel: maintenant_ms().div_euclid(1000),
+        absence_s,
+    };
+    moteur::capitale::hauts_faits_auto(etat.donnees(), etat, compteurs, instant);
+    Ok(())
 }
 
 /// Une entrée ou une sortie du Trésor public d'une planète (D649, D650).
@@ -2927,6 +2980,7 @@ pub async fn voter(
     if lire_etat(&texte)?.tutoriel < moteur::etat::TUTO_LIBRE {
         return Err(ErreurApi::Regle("demande_invalide".into()));
     }
+    let mut transaction = etat.base.begin().await?;
     sqlx::query(
         "insert into parlement_votes (planete, session, loi, base_id, choix) values ($1, $2, $3, $4, $5) \
          on conflict (planete, session, loi, base_id) do update set choix = excluded.choix, modifie_le = now()",
@@ -2936,8 +2990,14 @@ pub async fn voter(
     .bind(&loi.id)
     .bind(base_id)
     .bind(demande.choix as i32)
-    .execute(&etat.base)
+    .execute(&mut *transaction)
     .await?;
+    // D1740 : Isoloir.
+    changer_badges(&mut transaction, base_id, |base, instant| {
+        moteur::capitale::accorder(base.donnees(), base, "isoloir", instant)
+    })
+    .await?;
+    transaction.commit().await?;
     parlement(State(etat), connecte).await
 }
 

@@ -10,6 +10,7 @@
   import { bastions } from '../../lib/front';
   import { nomStructure } from '../../lib/villes';
   import { progression, TUTO } from '../../lib/visio.svelte';
+  import AdminBadges from './AdminBadges.svelte';
   import RegistreEtat from './RegistreEtat.svelte';
   import textes from '../../textes/fr.json';
   import type { DemandeAdmin } from '../../types/DemandeAdmin';
@@ -24,7 +25,7 @@
 
   let panneau = $state<PanneauAdmin | null>(null);
   let ferme = $state(false);
-  const ONGLETS = ['evenements', 'structures', 'donner', 'signalements', 'mesures'] as const;
+  const ONGLETS = ['evenements', 'structures', 'donner', 'badges', 'signalements', 'mesures'] as const;
   let onglet = $state<(typeof ONGLETS)[number]>('evenements');
   /** La structure d'État choisie, par son rang dans le panneau. */
   let lieu = $state(0);
@@ -251,6 +252,9 @@
       <button class="btn" disabled={jeu.occupe} onclick={() => void remettre(false)}>{t.remettre_monde}</button>
       <button class="btn warn" disabled={jeu.occupe} onclick={() => void remettre(true)}>{t.remettre_tout}</button>
     </div>
+    {:else if onglet === 'badges'}
+    <h3>{t.onglets.badges}</h3>
+    <AdminBadges colons={p.colons} {commander} />
     {:else if onglet === 'signalements'}
     <!-- D1444 : les messages signalés, de toutes les planètes. -->
     <h3>{t.onglets.signalements}</h3>

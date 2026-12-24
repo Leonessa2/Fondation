@@ -1,9 +1,12 @@
 <script lang="ts">
-  // D1444 : le dossier public d'un autre colon : nom, grade, ligue, faits d'armes. Rien d'autre ne sort du serveur.
+  // D1444 : le dossier public d'un autre colon : nom, grade, ligue, faits d'armes et, depuis D1740, ses
+  // six derniers badges. Rien d'autre ne sort du serveur.
   import { api, ErreurApi } from '../../lib/api';
   import { avatarDe } from '../../lib/avatar';
+  import { texteBadge } from '../../lib/badges';
   import { nombre } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
+  import ImageBadge from '../../lib/ImageBadge.svelte';
   import { SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
   import textes from '../../textes/fr.json';
@@ -80,6 +83,12 @@
     <dl>
       {#each faits as f (f.nom)}<div><dt>{f.nom}</dt><dd>{nombre(f.n)}</dd></div>{/each}
     </dl>
+    {#if dossier.badges.length > 0}
+      <h3>{t.badges} · {dossier.badges_total}</h3>
+      <ul>
+        {#each dossier.badges as b, i (i)}<li><ImageBadge id={b.id} niveau={b.niveau} />{texteBadge(b.id).nom}</li>{/each}
+      </ul>
+    {/if}
   {/if}
 </div>
 
@@ -178,6 +187,26 @@
     margin: 0;
     font: 22px var(--mono);
     color: #e8f3ff;
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 4px;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: center;
+    color: #c9dbef;
+    overflow-wrap: anywhere;
   }
   .note {
     margin: 0;

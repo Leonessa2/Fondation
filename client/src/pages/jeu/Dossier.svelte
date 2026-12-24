@@ -5,10 +5,12 @@
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { avatarDe } from '../../lib/avatar';
+  import { metalBadge, MYSTERE, texteBadge } from '../../lib/badges';
   import { jeu } from '../../lib/base.svelte';
   import { CHEMIN_HISTORIQUE, CHEMIN_RESUME } from '../../lib/ecrans';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
+  import ImageBadge from '../../lib/ImageBadge.svelte';
   import { SIGNES } from '../../lib/icones';
   import Lien from '../../lib/Lien.svelte';
   import { TUTO } from '../../lib/visio.svelte';
@@ -22,7 +24,14 @@
   let { vue, moi, page }: { vue: VueBase; moi: Moi; page?: 'historique' } = $props();
 
   const t = textes.jeu.dossier;
-  const hautsFaits: Record<string, { nom: string; texte: string }> = t.hauts_faits;
+  /** D1740 : les badges obtenus, le dernier d'abord ; et ceux qui restent (ceux de l'équipe d'animation n'y sont pas). */
+  const obtenus = $derived([...vue.etat.hauts_faits].reverse());
+  const fichesBadges = $derived(new Map((jeu.catalogue?.capitale.haut_fait ?? []).map((f) => [f.id, f])));
+  const aDecouvrir = $derived.by(() => {
+    const siens = new Set(vue.etat.hauts_faits.map((h) => h.id));
+    return [...fichesBadges.values()].filter((f) => !f.equipe && !f.retire && !siens.has(f.id));
+  });
+  let voir = $state<'obtenus' | 'a_decouvrir'>('obtenus');
   const nomsCadeaux: Record<string, { nom: string }> = textes.jeu.tiki_bar.cadeaux;
   const motifs: Record<string, string> = t.casier_motifs;
   /** Les cadeaux reçus, par sorte : combien, et le dernier à en avoir offert un. */
@@ -204,18 +213,46 @@
         </section>
 
         <section class="or">
-          {@render titre('03', t.badges, remplir(t.badges_nombre, { n: vue.etat.hauts_faits.length }))}
-          {#if vue.etat.hauts_faits.length === 0}
-            <p class="vide">{t.aucun_badge}</p>
+          {@render titre('03', t.badges)}
+          <!-- D85, D91, D1740 : deux onglets, dans un conteneur à défilement. -->
+          <div class="onglets" role="group" aria-label={t.badges}>
+            <button class="btn sm" class:plein={voir === 'obtenus'} aria-pressed={voir === 'obtenus'} onclick={() => (voir = 'obtenus')}>{remplir(t.badges_obtenus, { n: obtenus.length })}</button>
+            <button class="btn sm" class:plein={voir === 'a_decouvrir'} aria-pressed={voir === 'a_decouvrir'} onclick={() => (voir = 'a_decouvrir')}>{remplir(t.badges_a_decouvrir, { n: aDecouvrir.length })}</button>
+          </div>
+          {#if voir === 'obtenus'}
+            {#if obtenus.length === 0}
+              <p class="vide">{t.aucun_badge}</p>
+            {:else}
+              <ul class="badges">
+                {#each obtenus as h (h.id)}
+                  {@const fiche = texteBadge(h.id)}
+                  <li>
+                    <ImageBadge id={h.id} niveau={h.niveau} />
+                    <div>
+                      <b>{fiche.nom}</b>
+                      <span>{fiche.texte}</span>
+                      <!-- Un badge à paliers pas encore en or : ce qu'il reste à faire. -->
+                      {#if h.niveau > 0 && h.niveau < (fichesBadges.get(h.id)?.seuils.length ?? 0) && fiche.condition}<span class="condition">{fiche.condition}</span>{/if}
+                      <small>{h.niveau > 0 ? `${metalBadge(h.niveau)} · ` : ''}{remplir(t.obtenu_le, { date: new Date(h.instant * 1000).toLocaleDateString('fr-FR') })}</small>
+                    </div>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          {:else if aDecouvrir.length === 0}
+            <p class="vide">{t.badges_tous}</p>
           {:else}
-            <!-- Les hauts faits (D641) : leurs images viendront de Preda ; en attendant, leur nom et leur texte. -->
-            <ul class="hauts-faits">
-              {#each [...vue.etat.hauts_faits].reverse() as h (h.id)}
-                {@const fiche = hautsFaits[h.id] ?? { nom: h.id, texte: '' }}
-                <li>
-                  <b>{fiche.nom}</b>
-                  <span>{fiche.texte}</span>
-                  <small>{remplir(t.obtenu_le, { date: new Date(h.instant * 1000).toLocaleDateString('fr-FR') })}</small>
+            <ul class="badges">
+              {#each aDecouvrir as f (f.id)}
+                {@const fiche = texteBadge(f.id)}
+                <li class="reste">
+                  {#if f.cache}
+                    <ImageBadge id={MYSTERE} />
+                    <div><b>{t.badge_cache}</b><span>{fiche.indice ?? ''}</span></div>
+                  {:else}
+                    <ImageBadge id={f.id} eteint />
+                    <div><b>{fiche.nom}</b><span>{fiche.condition ?? ''}</span></div>
+                  {/if}
                 </li>
               {/each}
             </ul>
@@ -526,6 +563,62 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
+  /* Les badges (D1740). */
+  .onglets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .badges {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    max-height: 440px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+  .badges li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 8px 12px 8px 8px;
+    background: rgba(6, 13, 26, 0.6);
+    border: 1px solid rgba(240, 180, 41, 0.28);
+  }
+  .badges .reste {
+    border-color: rgba(120, 190, 255, 0.14);
+  }
+  .badges div {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .badges b {
+    color: #ffd98a;
+    font: 700 15px/1.2 var(--titre);
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+  }
+  .badges .reste b {
+    color: #c9d8ea;
+  }
+  .badges span {
+    color: #c9d8ea;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .badges .reste span,
+  .badges .condition {
+    color: #9fb3ca;
+  }
+  .badges small {
+    color: #8ba1ba;
+    font-size: 12px;
+  }
   .hauts-faits {
     display: grid;
     gap: 6px;
@@ -728,6 +821,14 @@
     }
     .boite :global(.btn) {
       height: 44px;
+    }
+    .onglets .btn {
+      flex: 1;
+      height: 44px;
+    }
+    .badges {
+      grid-template-columns: minmax(0, 1fr);
+      max-height: 70vh;
     }
     dt,
     .bandeau,

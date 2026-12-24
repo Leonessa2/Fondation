@@ -315,8 +315,12 @@ pub enum Evenement {
     CadeauOffert { cadeau: String, a: String },
     /// Un cadeau reçu d'un autre colon (D642).
     CadeauRecu { cadeau: String, de: String },
-    /// Un haut fait obtenu (D641).
-    HautFait { id: String },
+    /// Un haut fait obtenu (D641). D1740 : `niveau`, le métal d'un badge à paliers (1 bronze, 2 argent, 3 or ; 0 : sans).
+    HautFait {
+        id: String,
+        #[serde(default)]
+        niveau: u8,
+    },
     /// Une flotte a découvert un camp de marché noir en passant (D638).
     CampDecouvert {
         flotte: usize,
@@ -751,10 +755,15 @@ pub struct Message {
 
 /// Note un événement au journal, à son heure ; les plus anciens s'effacent.
 pub fn noter(etat: &mut EtatBase, instant: i64, quoi: Evenement) {
+    let badges = crate::badges::du_journal(etat, &quoi);
     let rang = etat.journal.partition_point(|m| m.instant <= instant);
     etat.journal.insert(rang, Message { instant, quoi });
     let trop = etat.journal.len().saturating_sub(MESSAGES_MAX);
     etat.journal.drain(..trop);
+    // D1740 : ce que l'événement vaut de badges (un badge s'annonce à son tour, et n'en donne pas d'autre).
+    for id in badges.into_iter().flatten() {
+        crate::capitale::accorder(etat.donnees(), etat, id, instant);
+    }
 }
 
 #[cfg(test)]

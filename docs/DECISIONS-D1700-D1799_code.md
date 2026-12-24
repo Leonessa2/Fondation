@@ -636,3 +636,18 @@ Demande de Preda (« Oui, corrige ») : quelques tirs traversaient encore un mur
 - **Ce qui ne change pas** : la façon de viser et de tirer sur des troupes.
 - **Mesures** : 14 scènes avec un ouvrage, plus de 12 800 tirs, aucun à travers un mur ni à travers le bouclier (quatre sur 7 385 avant) ; 24 scènes sans erreur d'affichage ; aucun tir au sol hors de l'axe du canon à la Couvée et au train en lecture normale ; vitesse identique au fort (15,7 à 16,1 ms, contre 15,6 à 16,1).
 - Envoyé sur `main` (site de test) le 24/12 avec l'accord de Preda (« Oui, envoie », pour cet envoi seulement).
+
+## D1740 — Les 129 badges dans le jeu, et le panneau d'essai pour en donner (24/12)
+
+Demande de Preda, le 24/12 : « Je veut que tu intègre au jeu les badges qui ont etait créer dans la converse cowork, et que tu me donne la possibilité d'en attribuer dans le panneau admin. » Suite de son accord D460. Branche `badges`, dossier `code-badges`.
+
+- **Le catalogue** (`donnees/capitale.toml`, textes dans `fr.json`, images dans `client/src/images/badges/`) : 129 badges, dont 71 nouveaux ; 88 automatiques, 41 de l'équipe d'animation ; 14 à paliers (bronze, argent, or), 16 cachés. Les images de `maquettes/badges/images/` sont réduites à 320 px (3 Mo en tout), originaux intacts.
+- **Comment ils tombent** (`crates/moteur/src/badges.rs`) : au moment où le journal note l'événement ; sur un total que la base tient déjà (mesure et seuils dans les données) ; ou là où le serveur seul le sait (vote au Parlement, trésor d'une tempête). Les colons déjà en jeu reçoivent à leur prochaine action ceux que leurs totaux méritent. Aucune migration.
+- **Paliers** : un seul badge, qui change de métal et ne redescend jamais ; il compte une fois pour Général (Q-BAD2).
+- **Mon dossier** : deux onglets, Obtenus et À découvrir (D85, D91). Un badge caché n'y montre que son indice ; ceux de l'équipe n'apparaissent qu'une fois reçus.
+- **Dossier d'un autre colon** : ses six derniers badges (Q-D1) et leur nombre ; un badge caché qu'on n'a pas soi-même reste un point d'interrogation (Q-BAD3).
+- **Panneau d'essai (/admin), onglet Badges** : on choisit un colon, puis un badge ; Donner (avec le métal s'il a des paliers) ou Retirer. Il suit l'accès du panneau (`COMPTES_TEMPS`) : il n'existe pas en production, où l'équipe garde la route à clé (D641). Un badge automatique retiré revient si le colon le mérite encore.
+- **Défaut corrigé** : une action ordinaire ne notait pas la visite du colon (`vu_le`) et ne regardait pas les badges ; seuls certains comptoirs le faisaient. Un joueur actif pouvait donc passer pour absent dans la règle des colonies abandonnées (D1180).
+- **Légende** était marquée « équipe » alors que la loterie la décerne : elle passe chez les badges du jeu.
+- **PROVISOIRE** : tous les seuils (Q-BAD1, Q-BAD6), à régler en jouant.
+- Envoyé sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement).

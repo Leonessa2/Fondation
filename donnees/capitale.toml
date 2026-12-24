@@ -100,6 +100,372 @@ equipe = true
 id = "legende_locale"
 equipe = true
 
+# D1740 (Preda, 24/12, D460 : « oui je suis d'accord ») : les 71 badges automatiques du catalogue
+# `maquettes/badges/badges.json` (D454, D456). `mesure` et `seuils` : lu sur un total de la base ; trois seuils = bronze,
+# argent, or, et le badge change de métal. Sans mesure : il tombe avec un événement du journal (`badges.rs`), ou là où le
+# serveur le sait. `cache` : on n'en voit que l'indice. Seuils PROVISOIRES (Q-BAD1, Q-BAD6).
+
+# La guerre.
+[[haut_fait]]
+id = "porte_a_porte"
+auto = true
+mesure = "raids"
+seuils = [10, 50, 200]
+
+[[haut_fait]]
+id = "videur"
+auto = true
+mesure = "interceptions"
+seuils = [5, 25, 100]
+
+[[haut_fait]]
+id = "bon_voisin"
+auto = true
+mesure = "couverture_h"
+seuils = [24, 250, 1000]
+
+[[haut_fait]]
+id = "accuse_reception"
+auto = true
+
+[[haut_fait]]
+id = "diligence"
+auto = true
+
+[[haut_fait]]
+id = "souvenir_de_voyage"
+auto = true
+
+[[haut_fait]]
+id = "court_circuit"
+auto = true
+
+[[haut_fait]]
+id = "la_routine"
+auto = true
+mesure = "victoires"
+seuils = [25, 150, 600]
+
+[[haut_fait]]
+id = "parapluie"
+auto = true
+
+[[haut_fait]]
+id = "gouter"
+auto = true
+
+[[haut_fait]]
+id = "debout_la_garde"
+auto = true
+
+
+# L’Essaim.
+[[haut_fait]]
+id = "mur_porteur"
+auto = true
+mesure = "vagues"
+seuils = [10, 50, 200]
+
+[[haut_fait]]
+id = "il_court_toujours"
+auto = true
+
+[[haut_fait]]
+id = "apiculteur"
+auto = true
+
+[[haut_fait]]
+id = "tournee_generale"
+auto = true
+
+[[haut_fait]]
+id = "grand_menage"
+auto = true
+
+[[haut_fait]]
+id = "priorite_a_droite"
+auto = true
+
+[[haut_fait]]
+id = "annule"
+auto = true
+
+[[haut_fait]]
+id = "fete_des_meres"
+auto = true
+
+
+# La route.
+[[haut_fait]]
+id = "point_de_vue"
+auto = true
+mesure = "points_interet"
+seuils = [10, 50, 200]
+
+[[haut_fait]]
+id = "ca_peut_servir"
+auto = true
+mesure = "trouvailles"
+seuils = [25, 100, 400]
+
+[[haut_fait]]
+id = "touriste_spatial"
+auto = true
+mesure = "escale"
+seuils = [1]
+
+[[haut_fait]]
+id = "pompier"
+auto = true
+
+[[haut_fait]]
+id = "chef_de_gare"
+auto = true
+
+[[haut_fait]]
+id = "panne_seche"
+auto = true
+
+[[haut_fait]]
+id = "suivant"
+auto = true
+mesure = "iris"
+seuils = [1]
+
+[[haut_fait]]
+id = "locomotive"
+auto = true
+mesure = "train"
+seuils = [1]
+
+[[haut_fait]]
+id = "apres_la_tempete"
+auto = true
+
+
+# L’atelier et le sous-sol.
+[[haut_fait]]
+id = "fait_maison"
+auto = true
+mesure = "pieces"
+seuils = [1000, 25000, 500000]
+
+[[haut_fait]]
+id = "grenier_plein"
+auto = true
+
+[[haut_fait]]
+id = "cave_a_vin"
+auto = true
+
+[[haut_fait]]
+id = "sans_les_mains"
+auto = true
+mesure = "etoiles_programme"
+seuils = [3]
+
+[[haut_fait]]
+id = "toque"
+auto = true
+mesure = "livre_recettes"
+seuils = [1]
+
+[[haut_fait]]
+id = "toucher_le_fond"
+auto = true
+
+[[haut_fait]]
+id = "premier_exemplaire"
+auto = true
+mesure = "sorties_constructeur"
+seuils = [10, 40, 100]
+
+[[haut_fait]]
+id = "gouteur"
+auto = true
+mesure = "gouts"
+seuils = [20, 100, 400]
+
+[[haut_fait]]
+id = "dernier_etage"
+auto = true
+mesure = "niveau_commandement"
+seuils = [25, 60, 100]
+
+[[haut_fait]]
+id = "rat_de_laboratoire"
+auto = true
+
+
+# Les affaires.
+[[haut_fait]]
+id = "tiroir_caisse"
+auto = true
+mesure = "ventes_tx"
+seuils = [50000, 500000, 5000000]
+
+[[haut_fait]]
+id = "costume"
+auto = true
+mesure = "actions"
+seuils = [1]
+
+[[haut_fait]]
+id = "rendu_propre"
+auto = true
+
+[[haut_fait]]
+id = "sans_rancune"
+auto = true
+
+[[haut_fait]]
+id = "matelas"
+auto = true
+mesure = "tx"
+seuils = [1000000]
+
+[[haut_fait]]
+id = "lot_de_consolation"
+auto = true
+
+[[haut_fait]]
+id = "petite_monnaie"
+auto = true
+mesure = "monnaies"
+seuils = [3]
+
+[[haut_fait]]
+id = "touche_a_tout"
+auto = true
+mesure = "ligues"
+seuils = [5]
+
+
+# La cité.
+[[haut_fait]]
+id = "citoyen_modele"
+auto = true
+mesure = "reputation"
+seuils = [100, 400, 1000]
+
+[[haut_fait]]
+id = "isoloir"
+auto = true
+
+[[haut_fait]]
+id = "main_sur_le_coeur"
+auto = true
+
+[[haut_fait]]
+id = "cantinier"
+auto = true
+
+[[haut_fait]]
+id = "premier_de_la_classe"
+auto = true
+mesure = "carnet"
+seuils = [1]
+
+[[haut_fait]]
+id = "rustine"
+auto = true
+
+[[haut_fait]]
+id = "depanneur"
+auto = true
+
+[[haut_fait]]
+id = "defile"
+auto = true
+
+[[haut_fait]]
+id = "bon_eleve"
+auto = true
+mesure = "etoiles_ligue"
+seuils = [10, 50, 200]
+
+
+# Cachés : un indice, et c’est tout (D454, D456).
+[[haut_fait]]
+id = "retour_de_vacances"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "nombre_1337"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "aperitif"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "elle_est_chez_vous"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "pas_de_treve"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "date_limite"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "dernier_rappel"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "demi_tour"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "page_blanche"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "retroviseur"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "ou_est_le_drapeau"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "qui_a_eteint"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "regime_sec"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "grand_air"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "bonne_annee"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "souriez"
+auto = true
+cache = true
+
 # D990 (Preda, 14/12, N10 : sa liste de badges ; Q : « automatiques ou donnés par l'équipe animation, au bon sens de
 # Code ») : auto = décerné par le jeu (seuils de [badges]) ; equipe = par l'équipe d'animation ; retire = ne se décerne
 # plus (ceux qui l'ont gagnent Vintage). Cookies, Bouquet et Predner sont des cadeaux du Tiki Bar (tiki_bar.toml).
@@ -242,8 +608,8 @@ id = "afk"
 equipe = true
 
 [[haut_fait]]
+# Décernée par la loterie (`tiki_bar.toml`), pas par l’équipe.
 id = "legende"
-equipe = true
 
 [[haut_fait]]
 id = "samurai"
@@ -303,6 +669,9 @@ nocturne_a_h = 7
 general = 60
 # D994 (Preda : Galérien « automatique ») : une flotte coincée par la marée depuis 3 h. PROVISOIRE (Q-K191).
 galerien_s = 10800
+# D1740 : 1 337 (la roche brute de l'Entrepôt, au kilo près) et Grand air (le temps réel sans jouer). PROVISOIRE (Q-BAD7).
+roche_1337_kg = 1337
+grand_air_s = 86400
 
 # Les réseaux de la Capitale (D697, Preda 07/12 : « permettre au joueur dans sa Centrale de se connecter
 # au réseau de la Capitale s'il a souscrit un abonnement à la Capitale pour l'électricité, le gaz, l'eau »).
