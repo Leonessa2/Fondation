@@ -57,3 +57,9 @@ côte à côte, et mesure du coût (fil du jeu, images par seconde) carte immobi
 
 ### Reste ouvert
 Points 6 (inondation), 8 (jour, nuit, villes éclairées) et, en partie, 4 des symboles en K. À essayer : vrai téléphone, petit PC.
+
+### Les dix-neuf effets, seconde passe (D1759, 24/12 au soir)
+Note donnée par Claude, à taille réelle au zoom K42 ; l'avis de Preda manque.
+- **Au niveau attendu** : tempête, cyclone, aurore, incendie, explosion, coulée, brouillard, neige, pluie, nuage magnétique, ver sorti.
+- **Bons, encore un peu discrets de loin** : point d'impact, éboulement, séisme, radiation, fumées de pollution, inondation.
+- **À pousser encore si Preda le souhaite** : vent fort (peu lisible en montagne) et vers (petits avant de sortir).

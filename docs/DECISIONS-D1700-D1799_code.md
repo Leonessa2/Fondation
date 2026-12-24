@@ -846,3 +846,10 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 **D1758 · 24/12/2026 · Vue Surface : l'eau bouge, la forêt non** — Preda : « ok pour l'animation de l'eau, mais pas la foret. ok pour l'eclipse, elle doit duréer le temps de l'alignement avec l'autre planete ».
 - Plus aucun mouvement dans la végétation : arbres, herbe, touffes des marais. Contrôlé : aucun écart entre des images espacées sur la forêt. Le calque de la forêt n'est plus lu pour l'animation.
 - Les effets (dangers) attendent encore l'avis de Preda : dix-neuf films numérotés dans `maquettes/surface-effets`.
+
+**D1759 · 24/12/2026 · PROPOSITION, à valider par Preda : les dix-neuf effets de la carte refaits** — Preda : « Les dix faibles / Je refais les six ratés et les quatre trop discrets », puis « améliore tout les effets », « une qualité digne d'un jeu triple A, vérifie sur plusieurs endroits différents aussi ».
+- Refaits ou repris : les dix-neuf. Fumées, nuages et poussières ont un volume éclairé du nord-ouest, une ombre au sol, et partent avec le vent ; la boue, la roche et la poussière prennent la couleur du pays.
+- **En mer aussi** : nappe en feu, sillage des vers, vagues du séisme, boue de la crue, nappe toxique. Un éboulement recouvert par la marée laisse dépasser ses gros blocs.
+- **Contrôlé** : dix-neuf effets sur mer, désert, forêt et montagne de Teide ; quinze sur Aliare ou Celean ; douze ensemble de jour et pendant l'éclipse ; trois qualités, animations coupées (image fixe), 1024 × 768, 1366 × 768 et téléphone simulé.
+- **Coût** (RTX 2080 Super, 1920 × 1080, zoom proche) : 0,01 à 0,11 ms par image et par effet, l'éboulement étant le plus cher. Préparation d'un effet à sa première apparition : 0,1 à 1 s, sans bloquer la carte. Pas essayé sur un vrai petit PC ni un vrai téléphone.
+- **Films avant et après** : `maquettes/surface-effets/index.html`. Rien en ligne.
