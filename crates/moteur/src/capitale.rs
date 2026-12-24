@@ -232,6 +232,26 @@ pub struct FicheHautFait {
     /// D990 : qui ne se décerne plus ; ceux qui l'ont le gardent (et gagnent Vintage).
     #[serde(default)]
     pub retire: bool,
+    /// D1740 : caché ; tant qu'on ne l'a pas, on n'en voit que l'indice.
+    #[serde(default)]
+    pub cache: bool,
+    /// D1740 : ce qu'il compte dans la base (`badges.rs`), et ses seuils : un seul, ou bronze, argent et or.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub mesure: Option<crate::badges::MesureBadge>,
+    #[serde(default)]
+    pub seuils: Vec<f64>,
+}
+
+impl FicheHautFait {
+    /// Le plus haut métal : 3 (or) pour un badge à paliers, 0 pour un autre.
+    pub fn niveau_max(&self) -> u8 {
+        if self.seuils.len() > 1 {
+            self.seuils.len() as u8
+        } else {
+            0
+        }
+    }
 }
 
 /// D990 (Preda, N10) : les seuils des hauts faits automatiques. PROVISOIRE (Q-K188).
@@ -251,6 +271,11 @@ pub struct ReglesBadges {
     /// D994 : Galérien, une flotte arrêtée par la marée (coincée au bord de l'eau) depuis au moins ce temps.
     #[ts(type = "number")]
     pub galerien_s: i64,
+    /// D1740 : 1 337, la roche brute de l'Entrepôt au kilo près.
+    pub roche_1337_kg: f64,
+    /// D1740 : Grand air, le temps réel sans jouer.
+    #[ts(type = "number")]
+    pub grand_air_s: i64,
 }
 
 /// Ce que le serveur sait du colon et que la base ignore (D990).
@@ -262,6 +287,8 @@ pub struct Compteurs {
     pub anciennete_j: u32,
     /// L'instant réel (secondes depuis 1970, UTC) de l'action en cours.
     pub reel: i64,
+    /// D1740 : les secondes réelles depuis sa dernière action.
+    pub absence_s: i64,
 }
 
 /// D990 : décerne les hauts faits automatiques que le colon vient de mériter. Rend ceux qui sont nouveaux.
@@ -306,8 +333,23 @@ pub fn hauts_faits_auto(
             .is_some_and(|m| instant - m >= r.galerien_s)
     });
     donner(etat, "galerien", galerien);
-    let general = etat.hauts_faits.len() + cadeaux >= r.general;
-    donner(etat, "general", general);
+    // D1740 : les badges cachés de la date (à Paris), de l'absence et des 1 337 kg.
+    let date = (compteurs.reel > 0).then(|| crate::heure::mois_et_jour(compteurs.reel));
+    let treve = matches!(date, Some((12, 24 | 25)));
+    donner(etat, "pas_de_treve", treve);
+    donner(etat, "bonne_annee", date == Some((1, 1)));
+    donner(etat, "grand_air", compteurs.absence_s >= r.grand_air_s);
+    let roche_kg = etat.stock("roche_brute") * d.poids_kg("roche_brute");
+    donner(
+        etat,
+        "nombre_1337",
+        (roche_kg - r.roche_1337_kg).abs() < 0.5,
+    );
+    // Ceux qui se lisent sur un total de la base ; Général après eux, il les compte.
+    nouveaux.extend(crate::badges::a_l_etat(d, etat, instant));
+    if etat.hauts_faits.len() + cadeaux >= r.general && accorder(d, etat, "general", instant) {
+        nouveaux.push("general".to_string());
+    }
     nouveaux
 }
 
@@ -318,27 +360,57 @@ pub struct HautFait {
     pub id: String,
     #[ts(type = "number")]
     pub instant: i64,
+    /// D1740 : le métal d'un badge à paliers (1 bronze, 2 argent, 3 or) ; 0 : un badge sans palier.
+    #[serde(default)]
+    pub niveau: u8,
 }
 
 /// Décerne un haut fait (une seule fois) ; le Canal Radio le note. Rend vrai s'il est nouveau.
 pub fn accorder(d: &Donnees, etat: &mut EtatBase, id: &str, instant: i64) -> bool {
+    accorder_niveau(d, etat, id, 1, instant)
+}
+
+/// D1740 : décerne un haut fait à ce métal. Un badge à paliers déjà obtenu change de métal, vers le haut seulement ; les
+/// autres n'ont pas de métal. Rend vrai s'il y a du nouveau.
+pub fn accorder_niveau(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    id: &str,
+    niveau: u8,
+    instant: i64,
+) -> bool {
     // D990 : un haut fait retiré ne se décerne plus.
-    if etat.hauts_faits.iter().any(|h| h.id == id)
-        || !d
-            .capitale
-            .hauts_faits
-            .iter()
-            .any(|h| h.id == id && !h.retire)
-    {
+    let fiche = d.capitale.hauts_faits.iter().find(|h| h.id == id);
+    let Some(fiche) = fiche.filter(|h| !h.retire) else {
         return false;
+    };
+    let niveau = niveau.max(1).min(fiche.niveau_max());
+    match etat.hauts_faits.iter().position(|h| h.id == id) {
+        Some(rang) if etat.hauts_faits[rang].niveau >= niveau => return false,
+        // Il revient en tête des plus récents.
+        Some(rang) => {
+            etat.hauts_faits.remove(rang);
+        }
+        None => {}
     }
     etat.hauts_faits.push(HautFait {
         id: id.to_string(),
         instant,
+        niveau,
     });
-    let note = crate::journal::Evenement::HautFait { id: id.to_string() };
+    let note = crate::journal::Evenement::HautFait {
+        id: id.to_string(),
+        niveau,
+    };
     crate::journal::noter(etat, instant, note);
     true
+}
+
+/// D1740 : l'équipe reprend un haut fait donné par erreur. Rend faux si le colon ne l'avait pas.
+pub fn retirer(etat: &mut EtatBase, id: &str) -> bool {
+    let avant = etat.hauts_faits.len();
+    etat.hauts_faits.retain(|h| h.id != id);
+    etat.hauts_faits.len() < avant
 }
 
 /// Inscrit une infraction au casier (les 50 dernières sont gardées).
@@ -722,6 +794,7 @@ mod tests {
             messages: r.blabla_messages - 1,
             anciennete_j: r.anniversaire_j - 1,
             reel: midi,
+            absence_s: 0,
         };
         assert!(hauts_faits_auto(d, &mut etat, c, 10).is_empty());
         c.messages += 1;

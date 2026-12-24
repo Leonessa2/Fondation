@@ -3,4 +3,8 @@
 /**
  * Un haut fait obtenu, et quand.
  */
-export type HautFait = { id: string, instant: number, };
+export type HautFait = { id: string, instant: number, 
+/**
+ * D1740 : le métal d'un badge à paliers (1 bronze, 2 argent, 3 or) ; 0 : un badge sans palier.
+ */
+niveau: number, };

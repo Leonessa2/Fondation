@@ -23,4 +23,12 @@ general: number,
 /**
  * D994 : Galérien, une flotte arrêtée par la marée (coincée au bord de l'eau) depuis au moins ce temps.
  */
-galerien_s: number, };
+galerien_s: number, 
+/**
+ * D1740 : 1 337, la roche brute de l'Entrepôt au kilo près.
+ */
+roche_1337_kg: number, 
+/**
+ * D1740 : Grand air, le temps réel sans jouer.
+ */
+grand_air_s: number, };

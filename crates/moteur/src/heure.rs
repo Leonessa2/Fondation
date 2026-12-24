@@ -17,6 +17,11 @@ fn jour_de(annee: i64, mois: i64, jour: i64) -> i64 {
 
 /// L'année (grégorienne) du jour `j` depuis le 1er janvier 1970.
 fn annee_de(j: i64) -> i64 {
+    date_de(j).0
+}
+
+/// La date (année, mois de 1 à 12, jour de 1 à 31) du jour `j` depuis le 1er janvier 1970.
+fn date_de(j: i64) -> (i64, i64, i64) {
     let z = j + 719_468;
     let ere = z.div_euclid(146_097);
     let je = z - ere * 146_097;
@@ -24,7 +29,8 @@ fn annee_de(j: i64) -> i64 {
     let ja = je - (365 * ae + ae / 4 - ae / 100);
     let m = (5 * ja + 2) / 153;
     let mois = if m < 10 { m + 3 } else { m - 9 };
-    ae + ere * 400 + i64::from(mois <= 2)
+    let jour = ja - (153 * m + 2) / 5 + 1;
+    (ae + ere * 400 + i64::from(mois <= 2), mois, jour)
 }
 
 /// L'instant (secondes Unix) du dernier dimanche du mois, à 1 h UTC.
@@ -48,6 +54,12 @@ pub fn decalage_paris_h(t: i64) -> i64 {
 /// Le jour réel à Paris à l'instant `t` : il change à minuit.
 pub fn jour(t: i64) -> i64 {
     (t + decalage_paris_h(t) * 3600).div_euclid(JOUR_S)
+}
+
+/// Le mois (de 1 à 12) et le jour du mois à Paris à l'instant `t` (D1740).
+pub fn mois_et_jour(t: i64) -> (i64, i64) {
+    let (_, mois, jour) = date_de(self::jour(t));
+    (mois, jour)
 }
 
 /// L'heure (de 0 à 23) à Paris à l'instant `t` (secondes Unix).

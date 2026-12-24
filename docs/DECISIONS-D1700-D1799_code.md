@@ -646,6 +646,21 @@ Réponse de Preda, le 24/12 : « tout es bon pour l'essaim, grand batiments et r
 - **À faire, dans une nouvelle conversation** : le mucus du replay, les plans où l'on voit surtout du sol nu (mine, usine, barrage), et le Marché Noir. Sa scène existe depuis D1490 sous le nom « Repaire » (`cinema.html#bastion`), mais elle est restée en dessous des autres ouvrages.
 - **Mucus** : cela ne concerne que celui du replay. Celui de la carte (colonie v17) reste la référence.
 
+## D1740 — Les 129 badges dans le jeu, et le panneau d'essai pour en donner (24/12)
+
+Demande de Preda, le 24/12 : « Je veut que tu intègre au jeu les badges qui ont etait créer dans la converse cowork, et que tu me donne la possibilité d'en attribuer dans le panneau admin. » Suite de son accord D460. Branche `badges`, dossier `code-badges`.
+
+- **Le catalogue** (`donnees/capitale.toml`, textes dans `fr.json`, images dans `client/src/images/badges/`) : 129 badges, dont 71 nouveaux ; 88 automatiques, 41 de l'équipe d'animation ; 14 à paliers (bronze, argent, or), 16 cachés. Les images de `maquettes/badges/images/` sont réduites à 320 px (3 Mo en tout), originaux intacts.
+- **Comment ils tombent** (`crates/moteur/src/badges.rs`) : au moment où le journal note l'événement ; sur un total que la base tient déjà (mesure et seuils dans les données) ; ou là où le serveur seul le sait (vote au Parlement, trésor d'une tempête). Les colons déjà en jeu reçoivent à leur prochaine action ceux que leurs totaux méritent. Aucune migration.
+- **Paliers** : un seul badge, qui change de métal et ne redescend jamais ; il compte une fois pour Général (Q-BAD2).
+- **Mon dossier** : deux onglets, Obtenus et À découvrir (D85, D91). Un badge caché n'y montre que son indice ; ceux de l'équipe n'apparaissent qu'une fois reçus.
+- **Dossier d'un autre colon** : ses six derniers badges (Q-D1) et leur nombre ; un badge caché qu'on n'a pas soi-même reste un point d'interrogation (Q-BAD3).
+- **Panneau d'essai (/admin), onglet Badges** : on choisit un colon, puis un badge ; Donner (avec le métal s'il a des paliers) ou Retirer. Il suit l'accès du panneau (`COMPTES_TEMPS`) : il n'existe pas en production, où l'équipe garde la route à clé (D641). Un badge automatique retiré revient si le colon le mérite encore.
+- **Défaut corrigé** : une action ordinaire ne notait pas la visite du colon (`vu_le`) et ne regardait pas les badges ; seuls certains comptoirs le faisaient. Un joueur actif pouvait donc passer pour absent dans la règle des colonies abandonnées (D1180).
+- **Légende** était marquée « équipe » alors que la loterie la décerne : elle passe chez les badges du jeu.
+- **PROVISOIRE** : tous les seuils (Q-BAD1, Q-BAD6), à régler en jouant.
+- Envoyé sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement).
+
 ## D1738 — Replay 3D : le Marché noir refait, au niveau des grands ouvrages (24/12)
 
 **Demande de Preda** : « Il faudra aussi ajouté le Marché Noir. » La scène existait depuis D1490 sous le nom « Repaire », en dessous des autres ouvrages. Elle s'appelle maintenant « Marché noir » dans la liste ; son adresse ne change pas (`cinema.html#bastion`).
@@ -657,7 +672,7 @@ Réponse de Preda, le 24/12 : « tout es bon pour l'essaim, grand batiments et r
 - **Mesures** : 24 scènes sans erreur d'affichage ; sur cette scène, 773 tirs, aucun à travers un mur ni à travers le bouclier ; personne dans les murs ; les six tourelles tirent. Même poids à recevoir (1,4 Mo), 1,6 Mo de mémoire vidéo en plus. Une image : 16,9 ms contre 14,6 en qualité haute, 10,7 contre 11,6 en qualité basse.
 - **Regardé** en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse. Pas d'essai sur un vrai téléphone.
 - **Fichiers** : `cinema-marche.js` (le camp) et `cinema-roche.js` (la falaise, réutilisable).
-- **État** : enregistrée sur la branche `rendu-3d`, pas envoyée sur le site de test ; aspect à valider par Preda.
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement) ; aspect à valider par Preda.
 
 ## D1739 — Replay 3D : fini les plans trop vides, la caméra cherche son cadre (24/12)
 
@@ -670,7 +685,7 @@ Réponse de Preda, le 24/12 : « tout es bon pour l'essaim, grand batiments et r
 - **Ce qui ne change pas** : la caméra reste fixe pendant un plan, et la bataille elle-même est la même.
 - **Mesures** : 24 scènes sans erreur d'affichage ; 14 scènes avec un ouvrage, aucun tir à travers un mur ni le bouclier ; décor gardé en mémoire : 1,47 % de pixels différents au pire. Une image, en qualité haute : 16 à 20 ms à la mine contre 12 à 14 (elle montre maintenant les engins au premier plan), 15 ms à la mêlée d'unités contre 15 à 20. Mesuré sur un PC occupé par ailleurs. La recherche du cadre prend 15 à 35 ms, une seule fois par coupe.
 - **Regardé** : 18 scènes plan par plan, puis en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse.
-- **État** : enregistrée sur la branche `rendu-3d`, pas envoyée sur le site de test ; à valider par Preda.
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement) ; à valider par Preda.
 
 ## D1741 — Replay 3D : le mucus de l'Essaim refait, plus vivant (24/12)
 
@@ -685,4 +700,4 @@ Réponse de Preda, le 24/12 : « tout es bon pour l'essaim, grand batiments et r
 - **Mesures** : 24 scènes sans erreur d'affichage ; 14 scènes avec un ouvrage, 11 782 tirs, aucun à travers un mur ni le bouclier. Une image de la Couvée : 12,5 ms contre 14,4 en qualité haute, 8,4 contre 9,5 en qualité basse (même vitesse, aux écarts de mesure près). Même poids à recevoir (7,4 Mo), 1,6 Mo de mémoire vidéo en plus. La Couvée se prépare en 0,44 s contre 0,31.
 - **Regardé** en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse. Pas d'essai sur un vrai téléphone.
 - **Fichiers** : `cinema-mucus.js` (le relief), `cinema-programmes.js` (la peau), `cinema-nature.js` (les pousses), `cinema.js` (leur placement).
-- **État** : enregistrée sur la branche `rendu-3d`, pas envoyée sur le site de test ; aspect à valider par Preda.
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement) ; aspect à valider par Preda.

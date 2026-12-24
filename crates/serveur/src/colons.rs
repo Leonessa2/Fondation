@@ -2,6 +2,7 @@
 
 use axum::extract::{Path, State};
 use axum::Json;
+use moteur::capitale::HautFait;
 use moteur::faits::FaitsArmes;
 use moteur::types::Ligue;
 use moteur::vue::Grade;
@@ -21,6 +22,37 @@ pub struct DossierPublic {
     pub grade: Grade,
     pub ligue: Option<Ligue>,
     pub faits: FaitsArmes,
+    /// D1740 : ses derniers badges (six au plus, Q-D1), et combien il en a.
+    pub badges: Vec<BadgePublic>,
+    pub badges_total: usize,
+}
+
+/// Un badge d'un autre colon. Un badge caché que le lecteur n'a pas lui-même se tait : « mystere » (Q-BAD3).
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct BadgePublic {
+    pub id: String,
+    pub niveau: u8,
+}
+
+/// Les badges montrés dans le dossier public (Q-D1).
+const BADGES_MONTRES: usize = 6;
+
+fn badges_publics(siens: &[HautFait], miens: &[HautFait]) -> Vec<BadgePublic> {
+    let fiches = &moteur::donnees::donnees().capitale.hauts_faits;
+    siens
+        .iter()
+        .rev()
+        .take(BADGES_MONTRES)
+        .map(|h| {
+            let cache = fiches.iter().any(|f| f.id == h.id && f.cache);
+            let tu = cache && !miens.iter().any(|m| m.id == h.id);
+            BadgePublic {
+                id: if tu { "mystere".into() } else { h.id.clone() },
+                niveau: h.niveau,
+            }
+        })
+        .collect()
 }
 
 /// `GET /api/colons/{pseudo}` — le dossier public d'un colon.
@@ -40,12 +72,57 @@ pub async fn dossier(
     .ok_or(ErreurApi::Introuvable)?;
     let mut base = lire_etat(&texte)?;
     moteur::faits::reprendre(&mut base);
+    let miens: Option<String> = sqlx::query_scalar(
+        "select coalesce(etat->'hauts_faits', '[]'::jsonb)::text from bases where compte_id = $1",
+    )
+    .bind(connecte.compte_id)
+    .fetch_optional(&etat.base)
+    .await?;
+    let miens = lire_badges(miens.as_deref().unwrap_or("[]"))?;
     Ok(Json(DossierPublic {
+        badges: badges_publics(&base.hauts_faits, &miens),
+        badges_total: base.hauts_faits.len(),
         pseudo,
         grade: moteur::vue::grade(&base),
         ligue: base.ligue,
         faits: base.faits_armes.unwrap_or_default(),
     }))
+}
+
+fn lire_badges(texte: &str) -> Resultat<Vec<HautFait>> {
+    serde_json::from_str(texte).map_err(|e| {
+        tracing::error!("badges illisibles : {e}");
+        ErreurApi::Interne
+    })
+}
+
+/// D1740 : un colon et ses badges, pour le panneau d'essai.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct ColonBadges {
+    pub pseudo: String,
+    pub planete: String,
+    pub badges: Vec<HautFait>,
+}
+
+/// D1740 : tous les colons du serveur qui ont une base, par pseudo.
+pub(crate) async fn avec_badges(connexion: &mut sqlx::PgConnection) -> Resultat<Vec<ColonBadges>> {
+    let lignes: Vec<(String, String, String)> = sqlx::query_as(
+        "select c.pseudo, b.planete, coalesce(b.etat->'hauts_faits', '[]'::jsonb)::text \
+         from comptes c join bases b on b.compte_id = c.id order by lower(c.pseudo)",
+    )
+    .fetch_all(&mut *connexion)
+    .await?;
+    lignes
+        .into_iter()
+        .map(|(pseudo, planete, badges)| {
+            Ok(ColonBadges {
+                pseudo,
+                planete,
+                badges: lire_badges(&badges)?,
+            })
+        })
+        .collect()
 }
 
 #[derive(Deserialize, TS)]
