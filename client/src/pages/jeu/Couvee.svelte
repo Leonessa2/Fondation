@@ -53,6 +53,7 @@
   import { nomInfra } from '../../lib/infrastructures';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
+  import { enRonde } from '../../lib/ronde';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -145,10 +146,10 @@
       }
     };
     void lire();
-    const minuteur = setInterval(lire, 10_000);
+    const arreter = enRonde(lire, 10_000);
     return () => {
       fini = true;
-      clearInterval(minuteur);
+      arreter();
     };
   });
   const part = (c: Couveuse) => avancementHorde(c, instant);

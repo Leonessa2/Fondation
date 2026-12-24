@@ -3,6 +3,7 @@
   // minute (comme la fiche d'un Superviseur), puis montré par ResumeCombat.
   import { api } from '../../lib/api';
   import { jeu, resumeStructure } from '../../lib/base.svelte';
+  import { enRonde } from '../../lib/ronde';
   import ResumeCombat from './ResumeCombat.svelte';
 
   let {
@@ -26,8 +27,7 @@
         .catch(() => {});
     };
     lire();
-    const minuteur = setInterval(lire, 60_000);
-    return () => clearInterval(minuteur);
+    return enRonde(lire, 60_000);
   });
 </script>
 

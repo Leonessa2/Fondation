@@ -41,6 +41,7 @@
   import type { ChantierEtat } from '../../types/ChantierEtat';
   import type { LigneVue } from '../../types/LigneVue';
   import { texteChantier } from '../../lib/chantierEtat';
+  import { enRonde } from '../../lib/ronde';
 
   let { vue, numero }: { vue: VueBase; numero: number } = $props();
 
@@ -108,8 +109,7 @@
         .catch(() => {});
     };
     lire();
-    const minuteur = setInterval(lire, 60_000);
-    return () => clearInterval(minuteur);
+    return enRonde(lire, 60_000);
   });
 
   const hs = $derived(prise || pct <= 0);

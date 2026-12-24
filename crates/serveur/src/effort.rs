@@ -415,20 +415,25 @@ pub async fn effort(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
             .await?;
     let (base_id, planete) = moi.ok_or(ErreurApi::Introuvable)?;
     // Chaque colon Major reçoit son drapeau de la semaine.
-    let bases: Vec<(Uuid, String, String)> =
-        sqlx::query_as("select id, planete, etat::text from bases")
-            .fetch_all(&mut *transaction)
-            .await?;
-    let mut a_le_grade = false;
-    for (id, p, texte) in &bases {
-        let Ok(e) = lire_etat(texte) else {
-            continue;
-        };
-        if *id == base_id {
-            a_le_grade = moteur::vue::grade(&e) == moteur::vue::Grade::Major;
-        }
-        donner(&mut transaction, *id, p, &e, semaine).await?;
-    }
+    let mut majors = crate::etats_lus::colonies(&mut transaction, None).await?;
+    majors.retain(|c| moteur::vue::grade(&c.etat) == moteur::vue::Grade::Major);
+    let a_le_grade = majors.iter().any(|c| c.id == base_id);
+    sqlx::query(
+        "insert into drapeaux (semaine, colon, origine, detenteur) \
+         select $1, colon, origine, colon from unnest($2::uuid[], $3::text[]) as t(colon, origine) \
+         where not exists (select 1 from drapeaux d where d.semaine = $1 and d.colon = t.colon) \
+         on conflict do nothing",
+    )
+    .bind(semaine)
+    .bind(majors.iter().map(|c| c.id).collect::<Vec<_>>())
+    .bind(
+        majors
+            .iter()
+            .map(|c| c.planete.as_str())
+            .collect::<Vec<_>>(),
+    )
+    .execute(&mut *transaction)
+    .await?;
     // Les Flag Points : les drapeaux d'autres colons détenus à la base à la clôture des semaines passées.
     let fp: Vec<(Uuid, String, i64)> = sqlx::query_as(
         "select b.id, b.planete, count(*) from drapeaux d join bases b on b.id = d.detenteur \

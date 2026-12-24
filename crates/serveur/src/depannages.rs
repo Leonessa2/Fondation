@@ -42,22 +42,28 @@ pub struct ReponseAppels {
 /// `GET /api/depannages` — les flottes de la planète qui appellent un Logistic ; vide pour les autres ligues.
 pub async fn appels(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<ReponseAppels>> {
     let mut connexion = etat.base.acquire().await?;
-    let lignes: Vec<(String, String, i64, i16, i64)> = sqlx::query_as(
-        "select b.nom, b.etat::text, b.decalage_s, b.vitesse, b.vitesse_depuis from bases b \
-         join bases moi on moi.planete = b.planete and moi.compte_id = $1 \
-         where b.id <> moi.id and moi.etat->>'ligue' = 'logistic' \
-         and b.etat @? '$.flottes[*] ? (@.depannage == true)' order by b.nom",
+    let mut appels = Vec::new();
+    let planete: Option<String> = sqlx::query_scalar(
+        "select planete from bases where compte_id = $1 and etat->>'ligue' = 'logistic'",
     )
     .bind(connecte.compte_id)
-    .fetch_all(&mut *connexion)
+    .fetch_optional(&mut *connexion)
     .await?;
-    let mut appels = Vec::new();
-    for (nom, texte, decalage_s, vitesse, vitesse_depuis) in lignes {
-        let mut base = lire_etat(&texte)?;
+    let Some(planete) = planete else {
+        return Ok(Json(ReponseAppels { appels }));
+    };
+    let mut colonies = crate::etats_lus::colonies(&mut connexion, Some(&planete)).await?;
+    colonies.retain(|c| {
+        c.compte_id != connecte.compte_id && c.etat.flottes.iter().any(|f| f.depannage)
+    });
+    colonies.sort_by(|a, b| a.nom.cmp(&b.nom));
+    for c in colonies {
+        let nom = c.nom;
+        let mut base = moteur::etat::EtatBase::clone(&c.etat);
         let instant = Horloge {
-            decalage_s,
-            vitesse,
-            vitesse_depuis,
+            decalage_s: c.decalage_s,
+            vitesse: c.vitesse,
+            vitesse_depuis: c.vitesse_depuis,
         }
         .heure(maintenant_ms());
         let d = base.donnees();

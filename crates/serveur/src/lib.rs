@@ -25,6 +25,7 @@ pub mod epreuves;
 pub mod erreurs;
 pub mod essaims;
 pub mod etat;
+mod etats_lus;
 pub mod etoiles;
 pub mod fret;
 pub mod front;

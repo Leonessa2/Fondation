@@ -216,24 +216,17 @@ pub async fn colonies(
             .await?
             .ok_or(ErreurApi::Introuvable)?;
     let mon_etat = lire_etat(&mon_etat)?;
-    type Ligne = (Uuid, Uuid, String, String);
-    let lignes: Vec<Ligne> = sqlx::query_as(
-        "select id, compte_id, nom, etat::text \
-         from bases where planete = $1 and compte_id <> $2 and etat->>'detruite_le' is null order by cree_le",
-    )
-    .bind(&planete)
-    .bind(connecte.compte_id)
-    .fetch_all(&mut *connexion)
-    .await?;
+    let lues = crate::etats_lus::colonies(&mut connexion, Some(&planete)).await?;
     let ici = donnees_de(&planete);
     let instant = maintenant_ms().div_euclid(1000);
     let yeux = moteur::frappes::observe(mon_etat.donnees(), &mon_etat, &planete, instant);
     let mut colonies = Vec::new();
-    for (id, compte, nom, texte) in lignes {
-        let Ok(base) = lire_etat(&texte) else {
+    for c in lues {
+        if c.compte_id == connecte.compte_id || c.etat.detruite_le.is_some() {
             continue;
-        };
-        let mut abri = abri(&mut connexion, id, &base, instant).await?;
+        }
+        let (id, compte, nom, base) = (c.id, c.compte_id, c.nom, &*c.etat);
+        let mut abri = abri(&mut connexion, id, base, instant).await?;
         if abri.is_none() {
             abri = delai_raid(&mut connexion, &mon_etat, moi, id, instant)
                 .await?
@@ -242,9 +235,9 @@ pub async fn colonies(
         let prime_tx = prime_sur(&mut connexion, compte, &ma_planete, instant).await?;
         let defense = if yeux {
             Some(DefenseVue {
-                bouclier: moteur::dome::au_combat(ici, &base),
+                bouclier: moteur::dome::au_combat(ici, base),
                 renforts: crate::metiers::vehicules_en_renfort(&mut connexion, id, instant).await?,
-                contremesures: moteur::contremesures::pret(&base),
+                contremesures: moteur::contremesures::pret(base),
             })
         } else {
             None

@@ -117,6 +117,7 @@ function recevoir(reponse: ReponseBase): void {
   jeu.vitesse = reponse.vitesse;
   jeu.tempsReglable = reponse.temps_reglable;
   etatJson = JSON.stringify(reponse.etat);
+  jourServeur = jourCommandes(reponse.etat);
   jeu.nom = reponse.nom;
   jeu.planete = reponse.planete;
   // Une réponse du serveur se montre tout de suite, même si la page est cachée.
@@ -134,6 +135,21 @@ function battre(force = false): void {
   suivreJournal(vue);
   annoncerEssaim(vue);
   suivreRaids(vue);
+  suivreJour(vue);
+}
+
+// D1914 : les commandes du jour se tirent une fois, au serveur. Une page restée affichée quand le jour change relit sa base ;
+// sinon elle les retirerait elle-même à chaque seconde. Pas toutes les pages au même instant.
+let jourServeur = 0;
+let relectureJour = 0;
+const jourCommandes = (etat: EtatBase) => etat.commandes_jour?.jour ?? 0;
+function suivreJour(vue: VueBase): void {
+  if (document.hidden || jourCommandes(vue.etat) === jourServeur || Date.now() < relectureJour) return;
+  const attente = Math.random() * 60_000;
+  relectureJour = Date.now() + attente + 600_000;
+  setTimeout(() => {
+    if (jeu.vue !== null && jourCommandes(jeu.vue.etat) !== jourServeur) relireAuRetour();
+  }, attente);
 }
 
 // Un raid arrivé (D685) se joue au serveur, à la lecture de la base : on la lui redemande, une fois par raid.

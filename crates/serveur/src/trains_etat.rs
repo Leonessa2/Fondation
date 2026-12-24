@@ -146,26 +146,33 @@ pub(crate) async fn ecrire(
 ) -> Resultat<()> {
     sqlx::query(
         "insert into etat_trains (planete, etat) values ($1, $2::jsonb) \
-         on conflict (planete) do update set etat = excluded.etat",
+         on conflict (planete) do update set etat = excluded.etat where etat_trains.etat is distinct from excluded.etat",
     )
     .bind(planete)
     .bind(serde_json::to_string(res).unwrap_or_default())
     .execute(&mut *c)
     .await?;
-    for (lieu, objets) in &res.stocks {
-        for (objet, q) in objets {
-            sqlx::query(
-                "insert into etat_stocks (planete, lieu, objet, quantite) values ($1, $2, $3, $4) \
-                 on conflict (planete, lieu, objet) do update set quantite = excluded.quantite",
-            )
-            .bind(planete)
-            .bind(lieu)
-            .bind(objet)
-            .bind(q)
-            .execute(&mut *c)
-            .await?;
+    // D1911 : toutes les lignes d'un coup, et seulement celles qui ont changé.
+    let (mut lieux, mut objets, mut quantites) = (Vec::new(), Vec::new(), Vec::new());
+    for (lieu, contenu) in &res.stocks {
+        for (objet, q) in contenu {
+            lieux.push(lieu.as_str());
+            objets.push(objet.as_str());
+            quantites.push(*q);
         }
     }
+    sqlx::query(
+        "insert into etat_stocks (planete, lieu, objet, quantite) \
+         select $1, * from unnest($2::text[], $3::text[], $4::float8[]) \
+         on conflict (planete, lieu, objet) do update set quantite = excluded.quantite \
+         where etat_stocks.quantite is distinct from excluded.quantite",
+    )
+    .bind(planete)
+    .bind(&lieux)
+    .bind(&objets)
+    .bind(&quantites)
+    .execute(&mut *c)
+    .await?;
     Ok(())
 }
 
