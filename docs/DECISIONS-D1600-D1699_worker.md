@@ -357,3 +357,19 @@ Joueur « Commandes », 42 jours simulés, moyenne de 5 parties, avec puis sans 
 - PROVISOIRE (Q-K360) : prix, recettes et niveaux requis.
 - **Mesuré** (simulateur, 90 jours, une seule partie par cas ; mécha de départ → mécha équipé), niveau de base au jour 89 : acharné 195 → 191 ; régulier 187 → 187 ; du soir 163 → 158 ; occasionnel 68 → 68 ; Trader 182 → 183 ; Logistic 186 → 186 ; Support 180 → 181 ; Raider 182 → 183. TX en caisse le même jour : régulier 531 000 → 521 000 ; Trader 448 000 → 401 000. Équiper le mécha coûte donc un peu de marge et n'avance pas la base : c'est du confort (moins d'allers-retours, meilleure défense). Le joueur du soir, qui a peu de TX, le sent le plus.
 - **Worker** (tableau des marges du simulateur) : aucune pièce du mécha parmi les principales productions des Workers simulés ; elles ne prennent donc la place de rien.
+
+**D1653 · 24/12/2026 · La descente « digne d'un triple A » (Preda).** « reprends et fonctionne en totale autonomie […] améliore pour que ce soit digne d'un triple A ». Codé dans `code-excavation`, image seulement : aucune règle, aucun chiffre du jeu ne change. L'aspect de la roche, validé par Preda, n'est pas touché.
+- **Projecteur du mécha** : un vrai faisceau, avec sa propre ombre portée. Il se pose sur la paroi, éclaire ce qu'on regarde, et laisse le reste dans le noir.
+- **Cale** : au réveil, deux projecteurs fixés sous le sas s'allument l'un après l'autre sur le mécha, un chaud et un froid.
+- **Lave** : croûte de basalte et fissures qui respirent, air qui tremble au-dessus ; la roche en découpe le bord, jamais le carré de la case.
+- **Bouches de galerie** : un vrai tunnel bordé de roche brisée, au lieu d'un disque noir.
+- **Mécha** : flammes de tuyère, poussière sous les pas, jambes qui encaissent à l'atterrissage, étincelles et secousse quand la foreuse mord une bête ; la bête touchée s'éclaire.
+- **Panne** : le phare hoquette et meurt, le feu de détresse rouge bat, des courts-circuits éclairent la roche, le mécha s'affaisse. Avant, l'écran devenait noir.
+- **Blocs des ROBX** : pris dans un front de roche brisée. De près, ils avaient l'air en l'air devant la paroi.
+- **Dans le noir** : bêtes et minerais gardent un volume sombre au lieu d'une tache noire.
+- **Dalles et étais prévus** : des hologrammes transparents, plus des tôles noires.
+- **Caméra** : plus près, elle regarde un peu devant le mécha, s'approche quand il fore, recule quand il va vite. Le réglage « moins d'animations » du système coupe le léger flottement.
+- **Coupe sous la colonie** : elle s'assombrit et se refroidit avec la profondeur, avec des couches.
+- **Lisibilité** : les coins s'assombrissent doucement sous les chiffres, sans cadre.
+- **Mesuré** (banc, 1366 × 768, un seul PC partagé, quatre passes avant et quatre après, dont deux avant les dernières retouches ; millisecondes par image, bruit d'environ 0,5) : qualité haute, cale 4,9 → 5,8, étage 5,3 → 5,5, forage 4,0 → 4,1, combat 3,5 → 3,6 ; moyenne, cale 3,1 → 3,6, forage 3,1 → 3,5 ; basse, cale 2,6 → 2,7, forage 2,7 → 2,4 (dans le bruit). Aucun modèle ni aucune image en plus à télécharger. Le projecteur n'a pas d'ombre portée en qualité basse.
+- **Vérifié dans le vrai jeu** en 1366 × 768, 1024 × 768 et 390 × 844, sans erreur.
