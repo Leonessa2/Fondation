@@ -406,7 +406,7 @@
         <li class="note">{t.aucun}</li>
       {/each}
     </ul>
-    <p class="note">{textes.jeu.hangar.cliquer} {t.regle}</p>
+    <p class="note">{t.regle}</p>
   </section>
 {/snippet}
 

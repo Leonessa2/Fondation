@@ -40,8 +40,8 @@ export interface Vol {
 const t = textes.jeu.tirs;
 
 function cibleEnMots(cible: string, planete: string): string {
-  if (cible.startsWith('couvee:')) return t.couvee;
-  return cible === '' ? t.horde : nomCible(cible, planete);
+  if (cible.startsWith('couvee:')) return t.couvee_nom;
+  return cible === '' ? t.horde_nom : nomCible(cible, planete);
 }
 
 /** Mes salves en vol. */

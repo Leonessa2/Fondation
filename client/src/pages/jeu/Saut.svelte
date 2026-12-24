@@ -213,7 +213,7 @@
       {#if s.iris}
         <p>{s.retour ? t.iris_retour : remplir(t.iris_aller, { ville: nomVille(s.ville) })}</p>
       {:else if !s.retour}
-        <p>{remplir(t.zone_vol, { ville: nomVille(s.ville), planete: planetes[planeteDe(s.ville)?.id ?? ''] ?? '' })}{#if !s.alerte}{' '}{t.zone_vol_calme}{/if}</p>
+        <p>{remplir(t.zone_vol, { ville: nomVille(s.ville), planete: planetes[planeteDe(s.ville)?.id ?? ''] ?? '' })}</p>
       {/if}
       {#if s.alerte && !s.retour}
         <p class="alerte">
@@ -329,7 +329,6 @@
       <p class="note">{t.ne_vole_pas}</p>
     {:else}
       <p class="note">
-        {t.intro}
         {remplir(t.approche, { pct: nombre(jeu.catalogue?.flottes.combat.sabotage.reperage_pct ?? 0) })}
       </p>
       {#each destinations as d (d.planete.id)}

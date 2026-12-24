@@ -146,7 +146,6 @@
       class:actif={favorite}
       class:clignote={attente() === 'favori' && ville.id === villeProche().id && !favorite}
       aria-pressed={favorite}
-      title={tv.annuaire.favorite_aide}
       disabled={jeu.occupe || favorite || (debutTuto && ville.id !== villeProche().id)}
       onclick={() => void agir({ type: 'choisir_metropole', ville: ville.id })}
     >

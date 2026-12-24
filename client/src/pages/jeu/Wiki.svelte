@@ -68,6 +68,7 @@
     bastion: 'Bastion',
     metropole: 'Métropole',
     capitale: 'Capitale',
+    couvee: 'Couvée (de sa planète)',
   };
   const sourcesTourelles: Record<string, string> = {
     colonie: 'celles de son Périmètre',

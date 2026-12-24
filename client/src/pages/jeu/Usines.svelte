@@ -82,7 +82,6 @@
       <Lien vers="/capitale/commandes">{besoins === 1 ? t.pour_toi_besoin : remplir(t.pour_toi_besoins, { n: besoins })} →</Lien>
     {/if}
   </p>
-  <p class="aide">{t.aide}</p>
   {#if erreur}
     <Panne texte={t.erreur} relire={lire} />
   {:else if production === null}
@@ -97,7 +96,7 @@
       <div><dt>{t.abonnes}</dt><dd>{nombre(p.abonnes)}</dd></div>
       <div><dt>{remplir(t.remparts, { n: niveauEtat(REMPART) })} / {niveauMaxEtat(REMPART)}</dt><dd>{remplir(t.reparation, { v: nombre(reparationVilles(), 1) })}</dd></div>
     </dl>
-    <p class="note-niv">{t.niveaux} <Lien vers="/capitale/chantiers">{textes.jeu.front.ameliorer_lien}</Lien></p>
+    <p class="note-niv"><Lien vers="/capitale/chantiers">{textes.jeu.front.ameliorer_lien}</Lien></p>
     <div class="cartes">
       {#each p.usines as u (u.id)}
         {@const reseau = RESEAU[u.produit]}
@@ -127,7 +126,6 @@
       {/each}
     </div>
     <h3 class="titre">{t.chaine_titre}</h3>
-    <p class="aide">{t.chaine_aide}</p>
     <dl class="resume">
       <div><dt>{t.chaine_brut}</dt><dd>{remplir(t.chaine_brut_val, { r: poids(p.capitale.besoins.roche_kg_h), p: poids(p.capitale.besoins.petrole_kg_h), c: poids(p.capitale.besoins.charbon_kg_h) })}</dd></div>
       <div><dt>{t.reserve}</dt><dd>{remplir(t.reserve_val, { h: nombre(p.capitale.reserve_h) })}</dd></div>
@@ -178,7 +176,6 @@
       </ul>
     {/if}
   {/if}
-  <p class="note">{t.note}</p>
 </section>
 
 <style>
@@ -188,7 +185,6 @@
     gap: 16px;
     padding: 0 14px 18px 18px;
   }
-  .aide,
   .note {
     max-width: 820px;
     margin: 0;

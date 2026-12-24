@@ -267,7 +267,7 @@ mod tests {
 /// (`lance_missiles:<objet>`) : longue distance pour un Raider, courte distance pour un Support ; installé et connecté, il
 /// tire. D1818 : plus de contre-mesures ici, elles sont au Périmètre (`contremesures.rs`).
 pub mod colonie {
-    use crate::combat::{Camp, Combat, Coup, Profil};
+    use crate::combat::{Camp, Combat, Coup};
     use crate::donnees::Donnees;
     use crate::etat::EtatBase;
     use crate::types::{IdBatiment, Ligue};
@@ -369,32 +369,10 @@ pub mod colonie {
         retirer(etat, &m.assaut, reste);
     }
 
-    /// Les dégâts (santé, 0 à 1) d'un missile d'assaut de génération `g` sur cette couvée.
-    pub fn degats_couvee(d: &Donnees, etat: &EtatBase, ruche: usize, g: u8, instant: i64) -> f64 {
-        let r = &d.flottes.combat;
-        let m = &r.missiles;
-        let niveau = crate::combat::niveau_ruche(d, etat, ruche, instant);
-        let p = Profil::structure(
-            d,
-            crate::structures::COUVEE,
-            crate::couvees::niveau_structure(d, niveau),
-        );
-        let puissance = m
-            .puissance
-            .get(usize::from(g).saturating_sub(1))
-            .copied()
-            .unwrap_or(0.0);
-        puissance
-            * r.part(m.attaque, p.armure)
-            * (1.0 - p.blindage)
-            * r.facteur_degats
-            * r.puissance_par_point
-            / p.pv.max(1e-9)
-    }
-
-    /// D1339, D1844 : `n` missiles de génération `g` arrivent sur une couvée de la planète : elle perd de la santé, sans tomber
-    /// (il faut des troupes pour la raser). Le coup est noté pour le serveur, qui l'applique à la couvée de toute la planète.
-    /// Rend ce qu'elle a perdu ; une couvée rasée entre-temps, rien.
+    /// D1339, D1844, D1846 : `n` missiles de génération `g` arrivent sur une couvée de la planète : comme une structure de l'État,
+    /// elle perd des points fixes par missile, jusqu'à son plancher (il faut des troupes pour la raser). Le coup est noté pour
+    /// le serveur, qui l'applique à la couvée de toute la planète. Rend ce qu'elle a perdu (santé, 0 à 1) ; une couvée rasée
+    /// entre-temps, rien.
     pub fn sur_couvee(
         d: &Donnees,
         etat: &mut EtatBase,
@@ -406,9 +384,15 @@ pub mod colonie {
         if couvee.as_ref().is_some_and(|c| c.nee_le > instant) {
             return 0.0;
         }
+        let cibles = &d.flottes.combat.missiles.cibles;
+        let Some(fiche) = cibles.iter().find(|c| c.sorte == crate::structures::COUVEE) else {
+            return 0.0;
+        };
+        let pct = fiche.pct.get(usize::from(g).saturating_sub(1)).copied();
         let sante = couvee.as_ref().map_or(1.0, |c| c.sante);
-        let degats =
-            (degats_couvee(d, etat, ruche, g, instant) * n as f64).min((sante - 0.01).max(0.0));
+        let degats = (pct.unwrap_or(0.0) / 100.0 * n as f64)
+            .min(sante - fiche.plancher_pct / 100.0)
+            .max(0.0);
         if degats > 0.0 {
             etat.coups_couvees.push(Coup {
                 ruche,
@@ -418,9 +402,9 @@ pub mod colonie {
                 garde_mortes: 0.0,
                 tourelles_perdues: 0,
             });
-        }
-        if let Some(c) = etat.couvees.get_mut(&ruche) {
-            c.sante = (c.sante - degats).max(0.01);
+            if let Some(c) = etat.couvees.get_mut(&ruche) {
+                c.sante -= degats;
+            }
         }
         degats
     }
@@ -449,7 +433,23 @@ pub mod colonie {
             let coup = etat.coups_couvees.last().expect("un coup noté").clone();
             assert!(un > 0.0 && (coup.degats - un).abs() < 1e-12 && !coup.detruite);
             assert!(sur_couvee(d, &mut etat, 0, (2, 1), 10) > un);
-            assert!((sur_couvee(d, &mut etat, 0, (2, 10_000), 10) - 0.99).abs() < 1e-9);
+            // D1846 : au plancher, il faut des troupes.
+            assert!((sur_couvee(d, &mut etat, 0, (2, 10_000), 10) - 0.75).abs() < 1e-9);
+            etat.couvees.insert(
+                0,
+                crate::combat::Couvee {
+                    nee_le: 0,
+                    sante: 0.2,
+                    point: None,
+                    essaim: None,
+                    gestion: None,
+                    garde: None,
+                    tourelles: None,
+                    detruite: false,
+                },
+            );
+            assert_eq!(sur_couvee(d, &mut etat, 0, (2, 5), 10), 0.0);
+            assert_eq!(etat.couvees[&0].sante, 0.2);
         }
 
         /// D1845 : le silo d'un Raider prend la longue distance, celui d'un Support la courte ; les deux défendent la colonie.

@@ -206,10 +206,10 @@
       }
       case 'combustible':
         return vue.bilan.autonomie_h === undefined
-          ? { titre: v.combustible_aucun, texte: v.combustible_aucun_texte }
+          ? { titre: v.combustible_aucun, texte: '' }
           : {
               titre: remplir(v.combustible, { duree: duree(vue.bilan.autonomie_h * 3600) }),
-              texte: v.combustible_texte,
+              texte: '',
             };
       case 'puissance':
         return {
@@ -223,7 +223,7 @@
             placesLibres === 0
               ? v.outils_plein
               : remplir(placesLibres === 1 ? v.outils_un : v.outils, { n: placesLibres }),
-          texte: v.outils_texte,
+          texte: '',
         };
       case 'niveau':
         return {

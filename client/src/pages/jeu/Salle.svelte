@@ -45,8 +45,6 @@
   const ta = t.abos;
   const tb = t.bilan_chaudiere;
   const te = t.entree;
-  const INFO = 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M12 11v5 M12 7.5v.5';
-
   const centrale = $derived(vue.etat.centrale);
   const bilan = $derived(vue.bilan);
   const debut = $derived(vue.etat.tutoriel < TUTO.LIBRE);
@@ -647,7 +645,6 @@
           </div>
           {#if mode === 'tout'}
           <footer class="pied">
-            <p><Icone trace={INFO} taille={16} /> {t.ligne_aide}</p>
             <button
               class="btn sm ghost"
               aria-pressed={estSelection({ genre: 'combustibles', ligne: i })}

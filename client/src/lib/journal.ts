@@ -72,7 +72,7 @@ export function texteCargo(c: Commande): string {
     return remplir(c.achat ? t.livre_panier : t.paye_lot, { compagnie, contenu: contenuCargo(c.lignes), tx: nombre(c.net_tx) });
   }
   if (c.achat) {
-    return remplir(t.livre, { compagnie, quantite: quantiteCourte(c.objet, c.quantite), objet: nomObjet(c.objet).toLowerCase() });
+    return remplir(t.livre, { compagnie, quantite: quantiteCourte(c.objet, c.quantite), objet: nomObjet(c.objet) });
   }
   return remplir(t.paye, { compagnie, quantite: nombre(c.quantite), objet: nomObjet(c.objet).toLowerCase(), tx: nombre(c.net_tx) });
 }

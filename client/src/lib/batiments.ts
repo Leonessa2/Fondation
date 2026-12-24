@@ -606,7 +606,7 @@ export function rangees(vue: VueBase, catalogue: Donnees, id: IdBatiment): Range
       {
         sorte: 'robots',
         titre: p.robots,
-        aide: p.robots_aide,
+        aide: '',
         occupes: robots.length,
         total: vue.places.robots,
         groupes,

@@ -75,13 +75,13 @@
       <p class="note">{t.vide}</p>
     {/if}
     {#if recharge.length > 0}
-      <button class="btn charger" class:plein={total(pret.charges) === 0} disabled={jeu.occupe} onclick={() => void agir(chargerSilo(recharge), t.charges)}>{remplir(t.charger, { n: total(recharge) })}</button>
+      <button class="btn charger" class:plein={total(pret.charges) === 0} disabled={jeu.occupe} onclick={() => void agir(chargerSilo(recharge), t.charges)}>{total(recharge) === 1 ? t.charger_un : remplir(t.charger, { n: total(recharge) })}</button>
     {/if}
     {#if pret.tir && !pret.libre}<p class="note wa">{t.plein}</p>{/if}
 
     {#each vols as v (v.id)}
       <div class="vol">
-        <div><b>{v.cible}</b><span>{remplir(t.salve, { n: v.nombre })}{v.planete === jeu.planete ? '' : ` · ${planetes[v.planete] ?? v.planete}`}</span></div>
+        <div><b>{v.cible}</b><span>{v.nombre === 1 ? t.salve_un : remplir(t.salve, { n: v.nombre })}{v.planete === jeu.planete ? '' : ` · ${planetes[v.planete] ?? v.planete}`}</span></div>
         <em>{rebours(Math.max(0, v.arrivee - vue.maintenant))}</em>
       </div>
     {/each}
@@ -92,7 +92,7 @@
           <li>
             <div><b>{l.nom}</b><span>{l.detail}</span></div>
             {#if l.lieu}<button class="btn sm ghost" onclick={() => voir(l.lieu!)}>{t.voir}</button>{/if}
-            <button class="btn sm rouge" disabled={bloque} onclick={() => void tirer(l.cible, pret.tir!.generation)}>{t.tirer}{#if l.quand !== null}<small>{rebours(Math.max(0, l.quand - vue.maintenant))}</small>{/if}</button>
+            <button class="btn sm rouge" disabled={bloque} onclick={() => void tirer(l.cible, pret.tir!.generation)}>{t.tirer}{#if l.quand !== null}<small>{remplir(textes.jeu.interception.ordre_intercepter_temps, { temps: rebours(Math.max(0, l.quand - vue.maintenant)) })}</small>{/if}</button>
           </li>
         {/each}
       </ul>

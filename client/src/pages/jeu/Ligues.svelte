@@ -156,7 +156,7 @@
       <!-- D1432 (A14) : les conditions du changement, à côté du bouton. -->
       <p class="regle">{t.regle}</p>
       {#if mienne === choisie}
-        <p><b>{t.votre}</b> · {t.votre_texte}</p>
+        <p><b>{t.votre}</b></p>
         <button class="btn desactive" disabled>{t.membre}</button>
       {:else if tropTot}
         <p><b>{remplir(t.adherer, { nom: texte.nom })}</b> · {remplir(t.mi_jeu, { n: regles.niveau_commandement })}</p>

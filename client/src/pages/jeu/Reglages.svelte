@@ -35,14 +35,13 @@
       {#each Object.entries(t.qualites) as [id, nom] (id)}<option value={id}>{nom}</option>{/each}
     </select>
   </label>
-  <p class="note">{t.carte_note}</p>
   <label class="ligne">
     <span>{t.texte}</span>
     <select value={reglages.texte} onchange={(e) => choisirTaille(Number(e.currentTarget.value))}>
       {#each TAILLES as n (n)}<option value={n}>{n} %</option>{/each}
     </select>
   </label>
-  <label class="ligne" title={textes.jeu.conseils.reglage_aide}>
+  <label class="ligne">
     <span>{textes.jeu.conseils.reglage}</span>
     <input type="checkbox" checked={ui.conseils} onchange={(e) => activerConseils(e.currentTarget.checked)} />
   </label>

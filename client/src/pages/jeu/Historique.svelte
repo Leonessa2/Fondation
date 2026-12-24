@@ -72,7 +72,6 @@
   </nav>
   <header>
     <h1>{t.titre}</h1>
-    <p>{t.texte}</p>
     <div class="filtres" role="group" aria-label={t.titre}>
       {#each FILTRES as f (f)}<button aria-pressed={filtre === f} onclick={() => (filtre = f)}>{t[f]}</button>{/each}
     </div>
@@ -129,11 +128,6 @@
     line-height: 1;
     letter-spacing: 4px;
     text-transform: uppercase;
-  }
-  header p {
-    margin: 8px 0 12px;
-    color: #b9c9dc;
-    font-size: 14px;
   }
   .retours {
     display: flex;

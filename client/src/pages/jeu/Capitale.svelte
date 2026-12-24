@@ -183,7 +183,6 @@
     <header class="tete">
       <p class="surtitre">{t.sur}</p>
       <h1>{t.titre}</h1>
-      <p class="devise">{t.texte}</p>
       {#if libre}
         <dl class="chiffres">
           {#if vote}
@@ -335,13 +334,6 @@
     color: #f4f8ff;
     text-transform: uppercase;
     text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
-  }
-  .devise {
-    max-width: 62ch;
-    margin: 12px 0 0;
-    font-size: 15px;
-    line-height: 1.5;
-    color: #dbe8f6;
   }
   .chiffres {
     display: flex;

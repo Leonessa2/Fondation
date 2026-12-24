@@ -85,7 +85,6 @@
       </article>
     {/each}
   </div>
-  <p class="note">{t.note}</p>
 </section>
 
 <style>
@@ -96,15 +95,11 @@
     /* Le visiophone est posé sur la page : une gouttière à droite, la marge du titre à gauche (D747). */
     padding: 0 14px 18px 18px;
   }
-  .aide,
-  .note {
+  .aide {
     max-width: 820px;
     margin: 0;
     font-size: 14px;
     color: #c9dbef;
-  }
-  .note {
-    color: #8fb0d3;
   }
   .places {
     display: flex;

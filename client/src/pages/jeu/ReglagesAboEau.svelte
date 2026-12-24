@@ -69,8 +69,6 @@
     </div>
   {:else if attente > 0}
     <p class="note wa"><Icone trace={SIGNES.cadenas} taille={12} /> {remplir(t.attente, { temps: dureeJeuReel(attente) })}</p>
-  {:else}
-    <p class="note">{t.aide}</p>
   {/if}
 {/if}
 

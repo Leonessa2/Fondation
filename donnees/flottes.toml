@@ -396,6 +396,13 @@ pct = [0.6, 1.0]
 plancher_pct = 25.0
 places = 10
 
+# D1846 : une couvée de sa propre planète : une salve de cinq Gen II lui ôte ce qu'elle guérit en sept heures (soin_pct_h).
+[[combat.missiles.cibles]]
+sorte = "couvee"
+pct = [0.4, 0.7]
+plancher_pct = 25.0
+places = 0
+
 [[combat.missiles.cibles]]
 sorte = "metropole"
 pct = [0.5, 0.8]

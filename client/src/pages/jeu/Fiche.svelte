@@ -1132,7 +1132,7 @@
         {@const attente = (ligne?.fin_installation ?? 0) - vue.maintenant}
         {#if actuelle === null}
           <!-- D884 : une ligne réglée sur l'eau de la Capitale tourne sans pompe. -->
-          <p class="note">{s.piece === 'pompe' && (vue.bilan.centrale.lignes[s.ligne]?.eau_reseau_m3h ?? 0) > 0 ? t.case_vide_capitale : t.case_vide}</p>
+          {#if s.piece !== 'pompe' || (vue.bilan.centrale.lignes[s.ligne]?.eau_reseau_m3h ?? 0) <= 0}<p class="note">{t.case_vide}</p>{/if}
         {:else}
           <dl class="kvl">
             <dt>{t.generation}</dt>
@@ -1273,7 +1273,6 @@
             </li>
           {/each}
         </ol>
-        <p class="note">{tc.priorite_aide}</p>
       {:else if s.genre === 'vaisseau'}
         {@const vaisseau = s.position === null ? null : (vue.etat.hangar[s.position] ?? null)}
         {#if s.position !== null && vaisseau !== null}

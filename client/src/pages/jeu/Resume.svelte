@@ -200,7 +200,7 @@
         <span class="lab">{t.etat}</span>
       </p>
     </div>
-    <div class="mesures" title={t.etat_note}>
+    <div class="mesures">
       {#if degats > 0}
       <p class="mesure tete">
         <span class="lab">{t.batiments}</span>

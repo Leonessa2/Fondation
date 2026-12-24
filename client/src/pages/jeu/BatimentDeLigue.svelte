@@ -40,7 +40,7 @@
 </script>
 
 {#if support && vue.etat.installes.includes('radar')}<CarteVeille {vue} {planete} />{/if}
-<Panneau titre={textes.jeu.batiments[batiment].nom} aide={batiment === 'radar' ? (support ? t.radar_support : t.radar_aide) : ''}>
+<Panneau titre={textes.jeu.batiments[batiment].nom}>
   <dl class="kvl">
     {#each lignes as l (l.cle)}
       <dt>{l.cle}</dt>

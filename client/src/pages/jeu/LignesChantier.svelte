@@ -81,7 +81,6 @@
     titre={objet ? remplir(t.ligne_de, { n: i + 1, nom: nomObjet(objet) }) : remplir(t.ligne, { n: i + 1 })}
     badge={objet === null ? t.vide : travaille && enMarche ? t.en_production : t.a_l_arret}
     ton={travaille && enMarche ? 'vert' : objet === null ? 'neutre' : 'orange'}
-    aide={i === places - 1 ? t.aide : ''}
   >
     {#if i === 0}{@render taches()}{/if}
     <div class="equipement">
@@ -102,10 +101,10 @@
           <span class="k">{t.equipement}</span>
         </button>
         <p class="note">
-          {#if objet === 'presse'}
-            {travaille ? t.presse_aide : remplir(t.une_presse, { n: presse + 1 })}
-          {:else}
+          {#if objet !== 'presse'}
             {aides.chantier}
+          {:else if !travaille}
+            {remplir(t.une_presse, { n: presse + 1 })}
           {/if}
         </p>
       {:else}

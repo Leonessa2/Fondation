@@ -26,8 +26,8 @@ use crate::etat::{EtatBase, TUTO_LIBRE};
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct CibleMissile {
-    /// `bastion`, `superviseur`, `metropole`, `capitale`, `barrage`, ou `infrastructure` (mine, raffinerie, usine,
-    /// habitations).
+    /// `bastion`, `superviseur`, `metropole`, `capitale`, `barrage`, `couvee` (de sa planète), ou `infrastructure` (mine,
+    /// raffinerie, usine, habitations).
     pub sorte: String,
     /// Les points d'état qu'un missile lui ôte, Gen I d'abord.
     pub pct: Vec<f64>,
