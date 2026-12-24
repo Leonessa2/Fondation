@@ -9,6 +9,7 @@
   import { nombre, remplir } from '../../lib/format';
   import { IMAGES_INFRA, imageInfra, nomAtelier, nomInfra, nomSorteInfra } from '../../lib/infrastructures';
   import Lien from '../../lib/Lien.svelte';
+  import { enRonde } from '../../lib/ronde';
   import textes from '../../textes/fr.json';
   import type { FicheInfrastructure } from '../../types/FicheInfrastructure';
   import type { VueBase } from '../../types/VueBase';
@@ -31,8 +32,7 @@
         })
         .catch(() => (erreur = true));
     lire();
-    const minuteur = setInterval(lire, 60_000);
-    return () => clearInterval(minuteur);
+    return enRonde(lire, 60_000);
   });
 
   /** La distance à la base, en km (1 u = 100 m, D831). */

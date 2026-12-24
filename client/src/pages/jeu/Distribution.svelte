@@ -23,6 +23,7 @@
   import { IMAGES, PHOTOS_ESSAIM } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
+  import { enRonde } from '../../lib/ronde';
   import textes from '../../textes/fr.json';
   import type { EtatSuperviseur } from '../../types/EtatSuperviseur';
   import type { GenreBastion } from '../../types/GenreBastion';
@@ -82,8 +83,7 @@
           if (lecture !== 'ok') lecture = 'erreur';
         });
     lire();
-    const minuteur = setInterval(lire, 60_000);
-    return () => clearInterval(minuteur);
+    return enRonde(lire, 60_000);
   });
 
   type EtatSup = 'service' | 'abimes' | 'hs';
@@ -161,10 +161,10 @@
           if (!fini && lecture !== 'ok') lecture = 'erreur';
         });
     lire();
-    const minuteur = setInterval(lire, 10_000);
+    const arreter = enRonde(lire, 10_000);
     return () => {
       fini = true;
-      clearInterval(minuteur);
+      arreter();
     };
   });
   type EtatCouvee = 'active' | 'inactive' | 'detruite';

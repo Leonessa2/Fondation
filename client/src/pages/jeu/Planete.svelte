@@ -133,6 +133,7 @@
   import LivrerBastion from './LivrerBastion.svelte';
   import NettoyerBastion from './NettoyerBastion.svelte';
   import { combattants, niveauCouvee, niveauRuche, quandRepousse, repousse, santeRuche, toutesRuches } from '../../lib/combat.svelte';
+  import { enRonde } from '../../lib/ronde';
 
   // `sujet` : la possession choisie dans la colonne ; la carte se centre sur elle (D569).
   // `planete` : une autre planète que celle du colon se visite depuis la vue Espace (D570, D684) : on la
@@ -180,7 +181,7 @@
   // Les points devenus publics (D631) changent vite : la carte les redemande chaque minute.
   $effect(() => {
     if (visite || !libreCarte) return;
-    const minuteur = setInterval(() => {
+    return enRonde(() => {
       void api
         .voisins()
         .then((r) => {
@@ -193,7 +194,6 @@
         })
         .catch(() => {});
     }, 60_000);
-    return () => clearInterval(minuteur);
   });
   // Les raids (D685) : sur une autre planète, les colonies de ses colons ; une flotte armée en escale
   // dans une de ses Métropoles peut partir en raider une.
@@ -242,8 +242,7 @@
         })
         .catch(() => (trainsVus = []));
     lireTrains();
-    const minuteur = setInterval(lireTrains, 30_000);
-    return () => clearInterval(minuteur);
+    return enRonde(lireTrains, 30_000);
   });
   /** Où est un train à cet instant, sur sa ligne (en gare avant son départ). */
   function placeTrain(tv: TrainVu, quand: number): Point {
@@ -374,8 +373,7 @@
         })
         .catch(() => {});
     lireSup();
-    const minuteur = setInterval(lireSup, 60_000);
-    return () => clearInterval(minuteur);
+    return enRonde(lireSup, 60_000);
   });
   /** Le texte de la fiche d'un Superviseur, avec son état. */
   function texteSup(i: number): string {
@@ -477,8 +475,7 @@
         })
         .catch(() => {});
     lire();
-    const minuteur = setInterval(lire, 30_000);
-    return () => clearInterval(minuteur);
+    return enRonde(lire, 30_000);
   });
   /** Celles de mes flottes qui portent un détecteur ici. */
   const detecteurs = $derived(visite ? (veille?.detecteurs ?? []).map((d) => d.flotte) : []);
@@ -514,8 +511,7 @@
   $effect(() => {
     if (visite || !libreCarte) return;
     lireMenaces();
-    const minuteur = setInterval(lireMenaces, 10_000);
-    return () => clearInterval(minuteur);
+    return enRonde(lireMenaces, 10_000);
   });
   // D957 : les pilleurs d'autres planètes en route vers un train d'ici ; une flotte armée peut leur couper la route.
   let pilleursTrains = $state<PilleurVu[]>([]);
@@ -527,8 +523,7 @@
         .then((r) => (pilleursTrains = r.pilleurs))
         .catch(() => {});
     lire();
-    const minuteur = setInterval(lire, 15_000);
-    return () => clearInterval(minuteur);
+    return enRonde(lire, 15_000);
   });
   async function intercepterPilleur(numero: number, p: PilleurVu): Promise<void> {
     await demander(

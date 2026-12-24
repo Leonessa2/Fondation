@@ -11,6 +11,7 @@
   import { IMAGES } from '../../lib/images';
   import { suivreLien, ui } from '../../lib/interface.svelte';
   import { cheminVue } from '../../lib/ecrans';
+  import { enRonde } from '../../lib/ronde';
   import textes from '../../textes/fr.json';
   import type { CampNoir } from '../../types/CampNoir';
   import type { VueBase } from '../../types/VueBase';
@@ -38,11 +39,11 @@
       }
     };
     void lire();
-    const lecture = setInterval(lire, 30_000);
+    const arreter = enRonde(lire, 30_000);
     const minuteur = setInterval(() => (instant = Math.floor(heure())), 5000);
     return () => {
       fini = true;
-      clearInterval(lecture);
+      arreter();
       clearInterval(minuteur);
     };
   });
