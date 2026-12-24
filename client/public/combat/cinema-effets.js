@@ -19,7 +19,7 @@ export class Effets {
   /** Explosion de rayon r. sol : elle brûle le sol et lève la terre. terre : un obus dans le sol, presque sans flamme. */
   explose(p, r, { sol = 1, noir = 1, eclats = 1, terre = 0 } = {}) {
     r *= this.ech || 1; this.tour++; const gros = r > .6, pied = [p[0], sol ? this.h(p[0], p[2]) - r * .08 : p[1] - r * .9, p[2]], pen = () => (this.r() - .5) * .22, larg = .88 + this.r() * .24;
-    this.lueur(p, r * 2.7, [9, 5.6, 2.8], .075); this.lueur(p, r * 1.7, [3.2, 1.3, .35], .30);
+    this.lueur(p, r * 2.2, [6, 3.6, 1.7], .065); this.lueur(p, r * 1.5, [2.3, .95, .25], .26);
     if (!terre) this.a({ k: 2, co: gros && this.tour % 3 ? 0 : 4, p: [...pied], v: [0, sol ? 0 : r * .25, 0], f: .8, s0: r * (gros ? 1.75 : 1.65) * larg, s1: r * (gros ? 2.35 : 2.25) * larg, rot: pen(), c: [1, .94, .88], al: 1, vie: (gros ? 1.9 : 1.25) + r * .7 });
     if (gros && !terre) for (let i = 0; i < (r > 1.1 ? 3 : 1); i++) { const a = this.r() * 6.283, q = r * (.5 + this.r() * .6); this.a({ k: 2, co: 4, p: [pied[0] + Math.cos(a) * q, pied[1] + (sol ? 0 : this.r() * r), pied[2] + Math.sin(a) * q], s0: r * 1.1, s1: r * 1.7, rot: pen(), c: [1, .94, .88], al: 1, vie: 1.5 + r * .6, t: -.10 - i * .16 - this.r() * .1 }); }
     if (noir && r > .3) this.a({ k: 2, co: 2, p: [p[0], pied[1] + r * 1.3, p[2]], v: [.22, .42 + r * .22, 0], f: .25, s0: r * .75, s1: r * (sol ? 1.7 : 2.9), rot: sol ? pen() : this.r() * 6.283, vr: sol ? 0 : (this.r() - .5) * .35, vent: sol ? .12 : .34, c: [.62, .58, .55], al: sol ? .72 : .58, vie: (sol ? 4 : 2.6) + r * 1.6, t: sol ? -.55 : -.25 });
@@ -30,7 +30,7 @@ export class Effets {
       for (let i = 0; i < 4 + r * 4; i++) { const a = this.r() * 6.283; this.a({ k: 2, co: 1, p: [p[0] + Math.cos(a) * r * .5, p[1] + r * .12, p[2] + Math.sin(a) * r * .5], v: [Math.cos(a) * r * 3.4, .12 + this.r() * r * .5, Math.sin(a) * r * 3.4], f: 2.4, s0: r * .30, s1: r * (.9 + this.r() * .6), rot: pen(), c: this.sable.map((v) => v * .85), al: .24, vie: 1.6 + this.r() * 1.6 }); }
     }
     if (r > .35) for (let i = 0; i < Math.min(16, r * 14); i++) { const a = this.r() * 6.283, v = 1.6 + this.r() * 3.4 * r; this.debris.push({ p: [...p], v: [Math.cos(a) * v, 2 + this.r() * 3.8, Math.sin(a) * v], a: this.r() * 6, w: (this.r() - .5) * 14, s: .012 + this.r() ** 2 * .060 * (.5 + r), t: 0, vie: 2.4 + this.r() * 2, m: (this.r() * 3) | 0, traine: this.r() < .45 }); }
-    this.lumiere([p[0], p[1] + r * .6, p[2]], 3 + r * 7, [20 * r + 6, 7.4 * r + 2, 1.3 * r + .3], .55 + r * .4); this.secousse = Math.min(1, this.secousse + r * .5); this.souffle?.(p, r);
+    this.lumiere([p[0], p[1] + r * 1.1 + .25, p[2]], 3 + r * 6, [11 * r + 4, 4.1 * r + 1.4, .75 * r + .2], .50 + r * .4); this.secousse = Math.min(1, this.secousse + r * .5); this.souffle?.(p, r);
   }
   /** Un feu qui dure : à rappeler à chaque image tant qu'il brûle ; il s'éteint seul. */
   feu(cle, p, s, al = 1) { let o = this.foyers.get(cle); if (!o) { o = this.a({ k: 2, co: 6, p: [...p], s0: s, s1: s, c: [.8, .75, .7], al: .01, vie: 1e9, rot: 0, bt: this.r() * 64, boucle: 20 + this.r() * 8 }); this.foyers.set(cle, o); } o.p = [...p]; o.s0 = o.s1 = s; o.veut = al; o.vu = .12; if (this.r() < .05) this.lumiere([p[0], p[1] + s * .4, p[2]], 1.6 + s * 3, [6, 2.3, .5], .30); if (this.r() < .10) this.a({ k: 0, p: [p[0] + (this.r() - .5) * s * .5, p[1] + s * .5, p[2]], v: [.25, .5 + this.r() * .6, (this.r() - .5) * .3], f: .4, s0: .020, s1: .012, c: [8, 3, .6], vie: 1.4 }); }
