@@ -576,7 +576,7 @@ Premier des quatre chantiers « amener le décor et la mise en scène au niveau 
 - **À bout portant** : un rayon pouvait repartir vers l'arrière quand une bête passait sous le canon. Le coup reste dans l'axe. `aBout`.
 - **Pièges** : tout ajout visuel tire son hasard à part, jamais dans celui de la bataille. Les tirs du `train` se mesurent en avançant image par image : après un saut dans le temps, leurs positions sont fausses.
 - **Mesures** : pentes fortes sous les troupes d'`unites`, 5 relevés sur 4 222 au lieu de 208 ; aucune erreur d'affichage sur les 23 scènes ; aucun tir à travers le bouclier et trois à travers un mur sur près de 14 000 (fort 1, mine 2), les mêmes qu'avant ; tirs de véhicules à plus de 20° de l'axe : un seul relevé à la Couvée (21°), aucun ailleurs ; personne dans un mur (raid, fort, mine, Superviseur) ; même vitesse et même poids à recevoir qu'avant (`raid` 4,7 Mo, 11,7 ms par image contre 11,6) ; vu en 1366 × 768, 1024 × 768 et au format téléphone.
-- En local, pas envoyé. Aspect à valider par Preda.
+- En local, pas envoyé. Aspect validé par Preda le 24/12 (« Oui, ça va »).
 
 ## D1733 — Replay 3D : on voit ceux qui se battent (24/12)
 
@@ -588,7 +588,7 @@ Deuxième des quatre chantiers : la lisibilité au milieu du combat.
 - **Le réalisateur** se détourne d'un plan où personne n'est assez grand. La vue du sommet ne sert plus à l'assaut d'une colonie quand il y a des troupes au sol.
 - **Les éclairs** tout près de l'objectif n'aveuglent plus.
 - **Mesures** : part cachée des troupes, avant puis après : raid 35 % puis 15 %, Capitale 49 puis 19, Métropole 51 puis 24, mine 57 puis 25, fort 64 puis 23, blindés 61 puis 25. Troupes plus grandes à l'image de 11 à 35 %. Aucune erreur d'affichage sur les 23 scènes ; tirs inchangés (un seul à travers un mur, au fort, déjà connu) ; même poids. Vitesse : `unites` 11,9 ms par image contre 11,7, Métropole 10,1 contre 9,3, fort 13,2 contre 12,5 (les plans sont plus proches).
-- En local, pas envoyé. Aspect à valider par Preda.
+- En local, pas envoyé. Aspect validé par Preda le 24/12 (« Oui, ça va »).
 
 ## D1734 — Replay 3D : les Marines se battent comme des soldats (24/12)
 
@@ -602,7 +602,7 @@ Troisième des quatre chantiers : l'infanterie. La forme du Marine (validée) ne
 - **Où** : gestes dans `outils/modeles3d/gestes.mjs` (`node outils/modeles3d/modeles3d.mjs inf` les cuit dans `m3/inf.bin`, 312 images en tout) ; conduite dans `cinema-bataille.js` (`tenue`, `abri`, `passe`, `tombeInf`) ; blocs dans `cinema-abords.js`. Rien ne puise dans le hasard de la bataille.
 - **Mesures** : 23 scènes sans erreur d'affichage ; aucun relevé de Marine dans un bloc ou dans un mur ; aucun tir à travers le bouclier, trois à travers un mur au fort (un avion, déjà connus) ; aucun tir au sol à plus de 20 degrés du canon en lecture normale ; vitesse identique (`unites` 14,0 ms contre 14,5, `raid` 16,5 contre 16,8 ce jour-là) ; 36 Ko de plus à recevoir.
 - **Réunie avec D1731** et `main` (b6de34e7) dans `rendu-3d` (47941944). Des Marines en renfort restent hors du bouclier et s'y mettent à couvert ; la garnison reste à l'abri. Contrôles refaits : 24 scènes sans erreur d'affichage ; sur 7 385 tirs, aucun à travers le bouclier, quatre à travers un mur (trois d'un chasseur au fort contre un avant, un rayon de croiseur au Superviseur, qui n'arrive pas à chaque lecture) ; vitesse inchangée.
-- En local, pas envoyé. Aspect à valider par Preda.
+- En local, pas envoyé. Aspect validé par Preda le 24/12 (« Oui, ça va »).
 
 ## D1735 — Replay 3D : les sons par type d'arme, liste proposée (24/12)
 
