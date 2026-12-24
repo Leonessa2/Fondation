@@ -1,0 +1,50 @@
+# Décisions D1900 à D1999 — Branche « vitesse »
+
+Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage prise par Code le 24/12/2026 pour le temps de chargement et l'optimisation (branche `vitesse`, dossier `code-vitesse`).
+
+**Demande de Preda (24/12)** : « il faut que tu optimise les textures, models 3d et tout ce que tu peux pour que ce soit très fluide et léger pour les petites configs », puis « je vais en redemarrer une qui va ce focaliser sur le temps de chargement et l'optimisation ». Rien ne change dans les règles, l'équilibrage, les aspects et les animations.
+
+**Mesures avant et après** (24/12, sur ce PC, navigateur neuf à chaque fois, même serveur, avant et après en alternance, deux tours). « Petite configuration » : processeur ralenti quatre fois, 1024 × 768, liaison à 9 Mbit/s ; c’est une simulation, la carte graphique reste celle du PC.
+
+| | Petite config., avant | après | PC, avant | après |
+|---|---|---|---|---|
+| Page d'accueil tranquille | 20,0 s | 1,0 s | 5,0 s | 6,1 s (bataille en 3D, sans figer) |
+| Ouvrir sa base, première fois | 7,1 s | 4,0 s | 0,85 s | 0,55 s |
+| Rouvrir sa base | 1,6 s | 1,0 s | 0,33 s | 0,17 s |
+| Aller à la Métropole (tout affiché) | 1,6 s | 0,7 s | 0,06 s | 0,08 s |
+| Aller à la Capitale (tout affiché) | 1,7 s | 1,0 s | 0,38 s | 0,08 s |
+| Prendre les commandes du mécha | 8,0 s | 4,1 à 7,9 s | 2,3 s | 1,7 s |
+| Mémoire de la page de jeu | 217 Mo | 161 Mo | 195 Mo | 146 Mo |
+
+La plus longue pause de la page d'accueil : 5,1 s → 0,07 s sur la petite configuration.
+
+**D1900 · 24/12/2026 · Le moteur du navigateur, deux fois plus léger.** Les fichiers `donnees/*.toml` ne partent plus chez le joueur avec de quoi les lire : la construction les lit et les range dans un format serré (`crates/moteur/src/compact.rs`, `crates/moteur-wasm/build.rs`). Le navigateur n'a plus de lecteur TOML. Profil de construction `web` (`Cargo.toml`), employé par `outils/moteur-wasm.sh` et le `Dockerfile`.
+- À recevoir : 2 106 Ko → 1 119 Ko. Sur l'appareil : 13,0 Mo → 4,9 Mo.
+- Mêmes résultats : l'empreinte des calculs du banc est identique avant et après, et un essai compare les chiffres emballés à ceux des fichiers (`les_paquets_du_navigateur_disent_la_meme_chose`).
+- **À savoir** : un nouveau fichier de `donnees/` lu par le navigateur doit entrer dans `paquets()` (`donnees.rs`) ; si `compact.rs` ne sait pas ranger une nouvelle sorte de valeur, la construction et l'essai le disent.
+
+**D1901 · 24/12/2026 · Les pages et les textes à la demande.** Chaque grande page du jeu est un fichier à part (`client/src/lib/pages.svelte.ts`) ; les autres se téléchargent ensuite, une par une, pendant que le joueur lit la première. Les textes du jeu ne se chargent plus avec la page d'accueil (`client/outils/textes-separes.mjs`). Sur une page pas encore arrivée, la page quittée reste à l'écran.
+- Une page absente (nouvelle version mise en ligne pendant la partie) : le jeu se relit tout seul, au même endroit, au plus une fois par minute.
+- **À savoir** : une nouvelle page du jeu s'ajoute à `CHARGEURS` et à `pageDe`, jamais par un import direct dans `Jeu.svelte`.
+
+**D1902 · 24/12/2026 · Ce qui ne change jamais se calcule une fois.** Les places des mines, de l'Iris et des barrages (chercher la terre ferme) arrivent toutes faites ; les exemples de la Façonneuse se lisent une fois ; l’état de la base se calcule seulement quand une amélioration le demande.
+- Premier calcul de la base : 134 → 57 ms. Calcul de chaque seconde : 5,3 → 3,2 ms.
+
+**D1903 · 24/12/2026 · Départ en parallèle.** Un joueur déjà venu sur cet appareil (`fondation.connu`, dans la mémoire du navigateur, sans aucune donnée personnelle) voit partir en même temps le jeu, le moteur et sa base, au lieu de l'un après l'autre. Pendant la saisie du mot de passe, le jeu se prépare (`client/src/lib/depart.ts`).
+
+**D1904 · 24/12/2026 · Le replay et l'Excavation se gardent un an.** Leurs dossiers portent l'empreinte de leur contenu : le navigateur ne les redemande plus (`range_par_empreinte`, `securite.rs`). Les pages `.html` restent revérifiées à chaque fois.
+
+**D1905 · 24/12/2026 · Les images.** 166 photos passées de `.jpg` et `.png` à `.webp`, aux mêmes dimensions : 15,9 Mo → 9,1 Mo, ressemblance d'au moins 0,965 sur 1 pour chacune (mesure SSIM). 25 vignettes (`client/src/images/vignettes/`) pour les images montrées en petit : annuaire, Capitale, colonne de gauche. L'image entière reste partout où elle s'affiche en grand.
+- **À savoir** : une image en grand et en petit = `vignette('nom', image)` (`client/src/lib/vignettes.ts`).
+
+**D1906 · 24/12/2026 · Les polices d'abord.** Le navigateur dessinait la page avec les polices de Windows, puis tout une seconde fois avec celles du jeu. Les quatre polices de tous les écrans se demandent dès la première ligne de la page (`client/outils/polices-devant.mjs`).
+
+**D1907 · 24/12/2026 · L'Excavation arrive d'un coup.** La page demande tous ses morceaux et ses photos ensemble (`client/outils/ranger-replay.mjs`), les bruits à côté. Quand le mécha est prêt à partir, ces fichiers se prennent pendant que le joueur lit la page de l'étage (`client/src/lib/scene-avance.ts`), sauf en économie de données. Rien ne change dans la descente. Essayé et abandonné : fabriquer les modèles pendant que la carte graphique prépare ses programmes (5 % de mieux seulement, et la page se fige plus longtemps).
+
+**D1908 · 24/12/2026 · Page d'accueil : l'image fixe sur les petites machines.** La bataille en 3D part une fois la page posée, et seulement si l'appareil a de la réserve (au moins quatre cœurs, et un petit calcul mesuré : `client/src/lib/puissance.ts`). Sinon l'image fixe reste, comme déjà au téléphone. C'est le seul endroit où l'on voit une différence, et seulement sur une machine lente.
+
+**D1909 · 24/12/2026 · Le replay ne fige plus la page.** Les images du sol et des explosions se déplient à côté du calcul (vérifié : les 30 images arrivent identiques, au point près, dans la carte graphique, trois à quatre fois plus vite). Les modèles se fabriquent un par un, avec une pause entre deux.
+
+**D1910 · 24/12/2026 · La carte Planète ne se fige plus à l'ouverture.** Après chaque image envoyée, la page demandait à la carte graphique sa finesse maximale en biais, et attendait la réponse : 0,7 s d'arrêt à l'ouverture. La question se pose une seule fois, avant le premier envoi (`client/src/lib/terrain-gl.ts`). Même image.
+- **À savoir** : jamais de question à la carte graphique (`getParameter`, `getError`, `readPixels`) juste après un envoi d'image.
+
