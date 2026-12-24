@@ -1376,6 +1376,18 @@ pub fn peut_ameliorer(
     batiment: IdBatiment,
     maintenant: i64,
 ) -> Result<Cout, Refus> {
+    let etat_base_pct = || bilan::calculer_avec(d, etat).etat_base_pct;
+    peut_ameliorer_avec(d, etat, batiment, maintenant, etat_base_pct)
+}
+
+/// D1902 : la même question quand l'état de la base est déjà connu : la vue la pose pour chaque bâtiment, chaque seconde.
+pub(crate) fn peut_ameliorer_avec(
+    d: &Donnees,
+    etat: &EtatBase,
+    batiment: IdBatiment,
+    maintenant: i64,
+    etat_base_pct: impl FnOnce() -> f64,
+) -> Result<Cout, Refus> {
     let actuel = etat
         .batiments
         .get(&batiment)
@@ -1405,9 +1417,7 @@ pub fn peut_ameliorer(
         return Err(Refus::RechargeEnCours);
     }
     // Sauf pendant la prise en main : il faut toujours pouvoir la finir (D538).
-    if etat.tutoriel >= TUTO_LIBRE
-        && bilan::calculer_avec(d, etat).etat_base_pct < regles.etat_min_ameliorations_pct
-    {
+    if etat.tutoriel >= TUTO_LIBRE && etat_base_pct() < regles.etat_min_ameliorations_pct {
         return Err(Refus::EtatTropBas);
     }
     if batiment != IdBatiment::Commandement {

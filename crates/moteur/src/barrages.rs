@@ -8,16 +8,24 @@
 //! - Il ne se répare pas seul : les colons de la planète lui donnent des plaques ; à 100 %, l'eau redescend. Sinon, la
 //!   saison suivante, il est comme neuf (D1000).
 
+#[cfg(not(target_arch = "wasm32"))]
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use crate::actions::Refus;
-use crate::donnees::{Donnees, Point, PLANETES};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::donnees::PLANETES;
+use crate::donnees::{Donnees, Point};
 use crate::etat::EtatBase;
 use crate::marees::Rupture;
 use crate::superviseurs::{CibleInfra, Coup};
 
-const BARRAGES_TOML: &str = include_str!("../../../donnees/barrages.toml");
+/// `donnees/barrages.toml` : planète → ses barrages.
+#[cfg(not(target_arch = "wasm32"))]
+fn fichier() -> BTreeMap<String, Vec<Point>> {
+    toml::from_str(include_str!("../../../donnees/barrages.toml"))
+        .expect("donnees/barrages.toml est invalide")
+}
 
 /// Le début de l'identifiant d'un barrage (`barrage_1` à `barrage_3`).
 const PREFIXE: &str = "barrage_";
@@ -40,12 +48,12 @@ pub fn numero(d: &Donnees, id: &str) -> Option<u8> {
 }
 
 /// Où sont les barrages de la planète : la terre toujours joignable la plus proche de chacun (il est au bord de l'eau).
+#[cfg(not(target_arch = "wasm32"))]
 pub fn points(d: &Donnees) -> &'static [Point] {
     static PLACES: [OnceLock<Vec<Point>>; PLANETES.len()] =
         [const { OnceLock::new() }; PLANETES.len()];
     PLACES[usize::from(d.rang_planete())].get_or_init(|| {
-        let toutes: BTreeMap<String, Vec<Point>> =
-            toml::from_str(BARRAGES_TOML).expect("donnees/barrages.toml est invalide");
+        let toutes = fichier();
         let terrains = crate::marees::Terrain::toutes(d.rang_planete());
         toutes
             .get(&d.planete)
@@ -56,6 +64,24 @@ pub fn points(d: &Donnees) -> &'static [Point] {
     })
 }
 
+/// D1902 : ceux des planètes ouvertes, que la construction cherche une fois pour tous les navigateurs.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn tous() -> Vec<Vec<Point>> {
+    crate::donnees::PLANETES_OUVERTES
+        .iter()
+        .map(|p| points(crate::donnees::donnees_de(p)).to_vec())
+        .collect()
+}
+#[cfg(target_arch = "wasm32")]
+pub fn points(d: &Donnees) -> &'static [Point] {
+    static PLACES: OnceLock<Vec<Vec<Point>>> = OnceLock::new();
+    PLACES
+        .get_or_init(|| crate::donnees::prepare(3).expect("les barrages sont prêts"))
+        .get(usize::from(d.rang_planete()))
+        .map_or(&[], Vec::as_slice)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn terre(p: Point, capitale: Point, terrains: &[crate::marees::Terrain]) -> Point {
     let (largeur, hauteur) = crate::trajets::taille();
     for r in 0..=30i32 {

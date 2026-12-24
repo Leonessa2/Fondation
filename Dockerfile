@@ -31,13 +31,15 @@ FROM outils AS construction
 COPY --from=plan /app/recette.json recette.json
 # Les bibliothèques d'abord : cette couche reste en cache tant qu'elles ne changent pas.
 RUN cargo chef cook --release --locked --package serveur --recipe-path recette.json \
- && cargo chef cook --release --locked --package moteur-wasm --target wasm32-unknown-unknown --recipe-path recette.json
+ && cargo chef cook --profile web --locked --package moteur-wasm --target wasm32-unknown-unknown --recipe-path recette.json
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates
 COPY donnees donnees
 COPY migrations migrations
-RUN cargo build --release --locked --package moteur-wasm --target wasm32-unknown-unknown \
- && wasm-bindgen --target web --out-dir /wasm target/wasm32-unknown-unknown/release/moteur_wasm.wasm
+# D1900 : le moteur du navigateur a son profil, « web » : le plus léger (comme outils/moteur-wasm.sh).
+RUN cargo build --profile web --locked --package moteur-wasm --target wasm32-unknown-unknown \
+ && wasm-bindgen --target web --remove-name-section --remove-producers-section --out-dir /wasm \
+      target/wasm32-unknown-unknown/web/moteur_wasm.wasm
 # La version (empreinte du dépôt + date) est gravée dans le programme.
 ARG FONDATION_VERSION=dev
 ENV FONDATION_VERSION=${FONDATION_VERSION}

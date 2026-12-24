@@ -3,6 +3,10 @@
 //! Les fichiers sont intégrés au programme à la compilation : le serveur et le moteur
 //! WebAssembly d'une même version ont forcément les mêmes chiffres. Ils sont vérifiés par les
 //! tests : un fichier mal écrit fait échouer la construction sur GitHub avant toute mise en ligne.
+//!
+//! D1900 : le navigateur ne reçoit pas les fichiers eux-mêmes, mais leurs valeurs déjà lues par la construction
+//! ([`paquets`], [`fournir`]) : le moteur pèse deux fois moins et s'ouvre plus vite.
+#![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -11,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::calcul::puissance;
+use crate::compact;
 use crate::types::{Combustible, IdBatiment, Piece};
 
 const BATIMENTS_TOML: &str = include_str!("../../../donnees/batiments.toml");
@@ -1982,7 +1987,7 @@ fn bruit_cours(ville: &str, objet: &str, periode: u64) -> f64 {
 }
 
 /// Tous les chiffres du jeu. C'est aussi le « catalogue » envoyé à l'interface.
-#[derive(Debug, Clone, Serialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Donnees {
     /// La planète de ces chiffres (D684) : sa carte, ses Métropoles, ses missions, son exotique.
@@ -2359,9 +2364,10 @@ pub fn objet_equipement(piece: Piece, generation: u8) -> String {
     format!("{}_{}", piece.nom(), generation)
 }
 
-/// Lit et assemble les fichiers (utile aux tests ; le jeu passe par [`donnees`]).
-pub fn lire() -> Result<Donnees, toml::de::Error> {
-    let mut d = Donnees {
+/// Les fichiers de `donnees/` tels qu'ils sont écrits, avant que le jeu les complète ([`assembler`]).
+#[cfg(not(target_arch = "wasm32"))]
+fn fichiers() -> Result<Donnees, toml::de::Error> {
+    Ok(Donnees {
         planete: "teide".into(),
         batiments: toml::from_str(BATIMENTS_TOML)?,
         centrale: toml::from_str(CENTRALE_TOML)?,
@@ -2397,14 +2403,78 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         speciales: toml::from_str(SPECIALES_TOML)?,
         metiers: toml::from_str(METIERS_TOML)?,
         excavation: toml::from_str(EXCAVATION_TOML)?,
-    };
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let mut codes: BTreeMap<String, Vec<String>> = toml::from_str(CUISINE_CODES_TOML)?;
-        for denree in &mut d.cuisine.denrees {
-            denree.code = codes.remove(&denree.objet).unwrap_or_default();
-        }
+    })
+}
+
+/// Lit et assemble les fichiers (utile aux tests ; le jeu passe par [`donnees`]).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn lire() -> Result<Donnees, toml::de::Error> {
+    let mut d = fichiers()?;
+    let mut codes: BTreeMap<String, Vec<String>> = toml::from_str(CUISINE_CODES_TOML)?;
+    for denree in &mut d.cuisine.denrees {
+        denree.code = codes.remove(&denree.objet).unwrap_or_default();
     }
+    Ok(assembler(d))
+}
+
+/// Dans le navigateur : les mêmes fichiers, déjà lus par la construction (D1900).
+#[cfg(target_arch = "wasm32")]
+pub fn lire() -> Result<Donnees, compact::Illisible> {
+    prepare(0).map(assembler)
+}
+
+/// D1900 : ce que la construction prépare pour le navigateur : les fichiers de `donnees/`, les cartes d'Aliare et de
+/// Celean, les barrages.
+pub const PAQUETS: [&str; 5] = [
+    "donnees",
+    "carte_aliare",
+    "carte_celean",
+    "barrages",
+    "places",
+];
+
+/// D1900 : ces paquets, dans l'ordre de [`PAQUETS`] (`crates/moteur-wasm/build.rs`).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn paquets() -> Result<[Vec<u8>; 5], Box<dyn std::error::Error>> {
+    Ok([
+        compact::ecrire(&fichiers()?)?,
+        compact::ecrire(&carte_ouverte(1))?,
+        compact::ecrire(&carte_ouverte(2))?,
+        compact::ecrire(&crate::barrages::tous())?,
+        compact::ecrire(&crate::infrastructures::toutes_les_places())?,
+    ])
+}
+
+#[cfg(target_arch = "wasm32")]
+static PREPARES: OnceLock<[&'static [u8]; 5]> = OnceLock::new();
+
+/// D1900 : le navigateur donne les paquets au moteur à son démarrage, avant tout calcul.
+#[cfg(target_arch = "wasm32")]
+pub fn fournir(paquets: [&'static [u8]; 5]) {
+    let _ = PREPARES.set(paquets);
+}
+
+/// Le paquet `rang` de [`PAQUETS`], relu.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn prepare<T: serde::de::DeserializeOwned>(
+    rang: usize,
+) -> Result<T, compact::Illisible> {
+    compact::lire(PREPARES.get().ok_or(compact::Illisible)?[rang])
+}
+
+/// La carte d'Aliare (1) ou de Celean (2).
+#[cfg(not(target_arch = "wasm32"))]
+fn carte_ouverte(rang: usize) -> FichierCarte {
+    let carte = [CARTE_ALIARE_TOML, CARTE_CELEAN_TOML][rang - 1];
+    toml::from_str(carte).expect("une carte de donnees/ est invalide")
+}
+#[cfg(target_arch = "wasm32")]
+fn carte_ouverte(rang: usize) -> FichierCarte {
+    prepare(rang).expect("une carte de donnees/ est invalide")
+}
+
+/// Ce que le jeu déduit des fichiers : les fiches des armes, des unités, des modules, des kits…
+fn assembler(mut d: Donnees) -> Donnees {
     crate::armes::deployer(&mut d);
     // D1328 : la Tour de drones et l'Atelier des véhicules ne sont plus des bâtiments de la colonie.
     d.batiments
@@ -2423,7 +2493,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
     if let Some(r) = &d.capitale.mine_stock.robots {
         d.capitale.mine_stock.refait_kg_h = r.production_kg_h(r.robots);
     }
-    Ok(d)
+    d
 }
 
 /// Tous les chiffres du jeu, lus une seule fois : ceux de Teide.
@@ -2437,10 +2507,9 @@ pub fn donnees() -> &'static Donnees {
 pub fn donnees_de(planete: &str) -> &'static Donnees {
     static AUTRES: [OnceLock<Donnees>; 2] = [const { OnceLock::new() }; 2];
     match PLANETES_OUVERTES.iter().position(|&p| p == planete) {
-        Some(rang @ 1..) => AUTRES[rang - 1].get_or_init(|| {
-            let carte = [CARTE_ALIARE_TOML, CARTE_CELEAN_TOML][rang - 1];
-            localiser(donnees(), planete, carte).expect("une carte de donnees/ est invalide")
-        }),
+        Some(rang @ 1..) => {
+            AUTRES[rang - 1].get_or_init(|| localiser(donnees(), planete, carte_ouverte(rang)))
+        }
         _ => donnees(),
     }
 }
@@ -2480,13 +2549,13 @@ pub(crate) fn carte_de(planete: &str) -> FichierCarte {
 /// reprennent, dans l'ordre des cartes, les compagnies, délais et prix de celles de Teide ; les
 /// missions gardent leurs primes ; l'exotique de la planète remplace la téidite ; les sauts mènent
 /// aux deux autres planètes.
-fn localiser(teide: &Donnees, planete: &str, carte: &str) -> Result<Donnees, toml::de::Error> {
+fn localiser(teide: &Donnees, planete: &str, carte: FichierCarte) -> Donnees {
     let mut d = teide.clone();
     d.planete = planete.to_string();
-    d.carte = toml::from_str(carte)?;
+    d.carte = carte;
     let fiche = |p: &str| d.metropole.planetes.iter().find(|x| x.id == p).cloned();
     let (Some(ici), Some(chez_teide)) = (fiche(planete), fiche("teide")) else {
-        return Ok(d);
+        return d;
     };
     // Les villes de Teide, rang pour rang : port_selene → 1re Métropole de la planète, etc.
     let renommer = |v: &str| {
@@ -2545,7 +2614,7 @@ fn localiser(teide: &Donnees, planete: &str, carte: &str) -> Result<Donnees, tom
     }
     // Les sauts partent de cette planète (D1563).
     d.flottes.saut.depuis = planete.to_string();
-    Ok(d)
+    d
 }
 
 /// Les règles des bâtiments du jeu.
@@ -2596,6 +2665,35 @@ mod tests {
             assert!((3.0..=4.3).contains(&heures), "{de} → {vers} : {heures} h");
             let maxi = *durees.iter().max().unwrap() as f64;
             assert!(maxi <= saut.plus_long_h() * 3600.0 + 1.0);
+        }
+    }
+
+    /// D1900 : les chiffres que reçoit le navigateur sont exactement ceux des fichiers.
+    #[test]
+    fn les_paquets_du_navigateur_disent_la_meme_chose() {
+        let [tout, aliare, celean, barrages, places] = paquets().unwrap();
+        let texte = |x: &dyn std::fmt::Debug| format!("{x:?}");
+        assert_eq!(
+            texte(&compact::lire::<Donnees>(&tout).unwrap()),
+            texte(&fichiers().unwrap())
+        );
+        for (rang, octets) in [(1, aliare), (2, celean)] {
+            assert_eq!(
+                texte(&compact::lire::<FichierCarte>(&octets).unwrap()),
+                texte(&carte_ouverte(rang))
+            );
+        }
+        let lus: Vec<Vec<Point>> = compact::lire(&barrages).unwrap();
+        assert_eq!(lus, crate::barrages::tous());
+        for (rang, planete) in PLANETES_OUVERTES.iter().enumerate() {
+            assert_eq!(usize::from(donnees_de(planete).rang_planete()), rang);
+        }
+        let lues: Vec<(Point, Vec<Option<Point>>)> = compact::lire(&places).unwrap();
+        assert_eq!(lues, crate::infrastructures::toutes_les_places());
+        // Un nom de bâtiment garde le sien, même hors des fichiers.
+        for b in IdBatiment::TOUS.iter().chain(&IdBatiment::RETIRES) {
+            let octets = compact::ecrire(b).unwrap();
+            assert_eq!(compact::lire::<IdBatiment>(&octets).unwrap(), *b);
         }
     }
 
