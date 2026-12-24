@@ -177,12 +177,18 @@ pas_u = 100.0
 chance_pct = 35.0
 # D631 : un point reste 1 h après avoir été repéré ; privé les 5 premières minutes, puis visible
 # par tous les colons de la planète. Chaque trouvaille coûte fatigue_pct points de forme à l'équipier. Le
-# contenu suit le niveau du Commandement : × (1 + 0,5 × niveau), génération + 1 tous les 5 niveaux.
+# contenu suit le niveau du Commandement : × (1 + 0,5 × niveau) ; les équipements, D1826 plus bas.
 duree_s = 3600
 prive_s = 300
 fatigue_pct = 10.0
 par_niveau = 0.5
-generation_tous = 5
+# D1826 (Preda, 23/12 : les pompes trouvées en explorant) : la Gen II au niveau 10 (avant, 5 : la Centrale ne s'en sert qu'au
+# niveau 8). Au-dessus, un équipement se fabrique ou s'achète, il ne se trouve pas (D741, D1630). Leur nombre monte plus
+# lentement que les matières : × (1 + 0,06 × niveau), soit une pompe jusqu'au niveau 16, deux au niveau 20, quatre au niveau
+# 50. Avant : 11 pompes Gen V au niveau 20, 149 000 TX le conteneur. Mesure : `simuler --trouvailles`.
+generation_tous = 10
+generation_max = 2
+equipement_par_niveau = 0.06
 max = 12
 
 [[point_interet]]

@@ -49,15 +49,23 @@ retour?: number, } | { "type": "drapeau_pris", flotte: number, colon: string, ci
 /**
  * D1817 : son système contre-mesure y a tiré ses derniers missiles.
  */
-a_sec: boolean, } | { "type": "prime_defense", base: string, pillard: string, points: number, tx: number, } | { "type": "prime_bastion", bastion: string, tx: number, 
+a_sec: boolean, } | { "type": "prime_defense", base: string, pillard: string, points: number, tx: number, 
+/**
+ * D1824 : dont les réparations de ses véhicules.
+ */
+soin: number, } | { "type": "prime_bastion", bastion: string, tx: number, 
 /**
  * Dont les réparations de ses véhicules.
  */
 soin: number, } | { "type": "depannage_mene", flotte: number, base: string, fait: Depannage, } | { "type": "depannage_recu", flotte: number, logistic: string, fait: Depannage, } | { "type": "mine_pillee", flotte: number, mine: string, objet: string, kg: number, } | { "type": "recherche_finie", recherche: string, } | { "type": "etage_ouvert", m: number, reste: { [key in string]: number }, } | { "type": "preparation_finie", batiment: IdBatiment, } | { "type": "premiere_sortie", objet: string, } | { "type": "location_finie", loue: Loue, nombre: number, } | { "type": "pret_rembourse", preteur: string, capital_tx: number, } | { "type": "remboursements_recus", tx: number, } | { "type": "assurance_pret", tx: number, } | { "type": "loterie_gagnee", rang: number, tx: number, } | { "type": "interception_menee", flotte: number, pillard: string, pillard_detruit: boolean, flotte_detruite: boolean, prime_tx: number, 
 /**
- * D1810 : la prime de la ligue Support.
+ * D1810 : la prime de la ligue Support, réparations comprises (D1824).
  */
 prime_ligue_tx: number, 
+/**
+ * D1824 : dont ces réparations.
+ */
+soin_ligue_tx: number, 
 /**
  * D1173 (Q-K216) : le minerai volé repris au pillard abattu sur le chemin du retour, chargé dans la soute.
  */

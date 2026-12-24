@@ -106,6 +106,7 @@
   import type { PilleurVu } from '../../types/PilleurVu';
   import type { VueBase } from '../../types/VueBase';
   import { magasinEtat } from '../../lib/missiles';
+  import { butinMine, journee, primeBetes } from '../../lib/gainsMetiers';
   import MarcheVille from './MarcheVille.svelte';
   import RaiderStructure from './RaiderStructure.svelte';
   import Ordres from './Ordres.svelte';
@@ -187,6 +188,8 @@
   // dans une de ses Métropoles peut partir en raider une.
   const tr = textes.jeu.raid;
   const abris: Record<string, string> = tr.abris;
+  // D1822, D1823 : ce que le Raider ou le Support a déjà fait aujourd'hui.
+  const fait = $derived(journee(vue.etat, vue.maintenant));
   let colonies = $state<Colonie[]>([]);
   $effect(() => {
     if (!visite || !libreCarte) return;
@@ -3236,7 +3239,7 @@
         {#if s.cle.startsWith('bastion:') && vue.etat.ligue === 'support'}
           {@const a = jeu.catalogue!.metiers.support.bastion}
           <!-- D1813 : l'appel de la Capitale. -->
-          <p class="aide">{remplir(ts.appel, { point: nombre(a.tx_par_point), bete: nombre(a.tx_par_bete) })}</p>
+          <p class="aide">{remplir(ts.appel, { point: nombre(a.tx_par_point), tx10: nombre(primeBetes(jeu.catalogue!, 10)), tx50: nombre(primeBetes(jeu.catalogue!, 50)) })}{#if fait.betes >= 1}{' '}{remplir(ts.appel_suite, { betes: nombre(fait.betes), tx10: nombre(primeBetes(jeu.catalogue!, 10, fait.betes)) })}{/if}</p>
         {/if}
         {#each chasseurs as f (f.numero)}
           {#if f.flotte.couverture?.structure && f.flotte.couverture.base === s.cle}
@@ -3510,7 +3513,7 @@
             {:else}
               <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
             {/each}
-            {#if fiche.infra === 'mine' && vue.etat.ligue === 'raider'}<p class="aide">{remplir(tr.piller_mine, { kg: nombre(jeu.catalogue!.metiers.raider.mine.kg_par_point) })}</p>{/if}
+            {#if fiche.infra === 'mine' && vue.etat.ligue === 'raider'}<p class="aide">{remplir(tr.piller_mine, { kg1: nombre(butinMine(jeu.catalogue!, 1)), kg5: nombre(butinMine(jeu.catalogue!, 5)) })}{#if fait.points >= 0.1}{' '}{remplir(tr.piller_mine_suite, { points: nombre(fait.points, 1), kg: nombre(butinMine(jeu.catalogue!, 1, fait.points)) })}{/if}</p>{/if}
             <p class="aide">{fiche.infra === 'barrage' ? tr.saboter_barrage : remplir(tr.saboter_infra, { p: nombre(jeu.catalogue!.capitale.ateliers_capitale.infrastructure.find((r) => r.sorte === 'mine')?.part_pct ?? 0) })}</p>
           {/if}
         {/if}

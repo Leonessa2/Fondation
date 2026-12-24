@@ -32,9 +32,14 @@ recharge_s = 3600
 # Les PV de bouclier qu'ôte un missile, par point de sa puissance (60 et 100 selon sa génération).
 bouclier_par_puissance = 0.2
 
-# D1805 : l'attaque d'une mine de l'État ennemi rapporte de l'exotique, par point d'état qu'on lui ôte.
+# D1805 : l'attaque d'une mine de l'État ennemi rapporte de l'exotique, selon les points d'état qu'on lui ôte.
+# D1822 (Preda, 23/12 : « règle les gains » des petites flottes) : kg × points ^ exposant, les points de toute la journée du
+# joueur (heure de Paris). Les premiers rapportent le plus : une petite flotte y gagne, une grosse pas plus qu'avant (60 kg le
+# point). Compté sur la journée, couper sa flotte en morceaux ne rapporte rien. Mesuré avec les véhicules qu'on a vraiment
+# (simuler --metiers).
 [raider.mine]
-kg_par_point = 60.0
+kg = 230.0
+exposant = 0.6
 
 # --- Support : « le joueur qui va défendre les colonies de sa planète », « chercher à intercepter, affaiblir les Raiders »,
 # « surveiller les zones où les Superviseurs ne peuvent rien détecter en y plaçant des plateformes », « il fait son beurre en
@@ -44,6 +49,7 @@ kg_par_point = 60.0
 # D1810 : la prime de la ligue, en TX par point d'état qu'il ôte aux véhicules du pillard d'une autre colonie que la sienne
 # (100 points par véhicule). Toujours moins que ce que la réparation coûte au pillard (flottes.toml,
 # reparation_tx_par_point = 3) : deux joueurs d'accord y perdraient.
+# D1824 : la ligue paie aussi les réparations de ses véhicules, à la même condition, au prix de la base : ni gain ni perte.
 prime_par_point_tx = 2.5
 
 # D1812 : une flotte arrêtée laisse sur place un Radar de sa soute : une plateforme de surveillance, avec le rayon de ce
@@ -56,9 +62,12 @@ duree_s = 604800
 # (au prix de flottes.toml, reparation_tx_par_point : ni gain ni perte), et une prime par point d'état que leur présence lui
 # a épargné et par bête de plus tombée grâce à elles. Mesuré au banc (banc_raider, soutien_d_un_bastion) : 380 bêtes couchent
 # presque toujours deux à huit véhicules ; sans les réparations, le Support y perdait à chaque fois.
+# D1823 : la prime des bêtes : tx_betes × bêtes ^ exposant, sur la journée de chaque colon (avant : 12 TX la bête, et garder un
+# bastion ne payait pas les munitions).
 [support.bastion]
 tx_par_point = 150.0
-tx_par_bete = 12.0
+tx_betes = 900.0
+exposant = 0.5
 
 # --- Logistic : « le Logistic va transporter, ravitailler, réparer les flottes ».
 # D1814 : le dépannage : la flotte d'un voisin, arrêtée loin de sa base, l'appelle ; il la répare et la ravitaille sur place

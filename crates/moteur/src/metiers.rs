@@ -81,13 +81,15 @@ pub struct ReglesFrappe {
     pub bouclier_par_puissance: f64,
 }
 
-/// D1805 : le pillage d'une mine ennemie.
+/// D1805, D1822 : le pillage d'une mine ennemie : `kg` × points d'état ôtés dans la journée ^ `exposant`.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesPillageMine {
-    /// L'exotique emporté par point d'état ôté à la mine (kg).
-    pub kg_par_point: f64,
+    /// L'exotique emporté pour le premier point d'état ôté dans la journée (kg).
+    pub kg: f64,
+    /// Sous 1 : chaque point de plus rapporte un peu moins.
+    pub exposant: f64,
 }
 
 /// Le métier du Support.
@@ -120,8 +122,9 @@ pub struct ReglesPlateforme {
 pub struct ReglesAppel {
     /// TX par point d'état épargné au bastion.
     pub tx_par_point: f64,
-    /// TX par bête de plus tombée grâce au soutien.
-    pub tx_par_bete: f64,
+    /// D1823 : TX pour la première bête de plus tombée grâce à ce colon ; `tx_betes` × bêtes ^ `exposant` sur sa journée.
+    pub tx_betes: f64,
+    pub exposant: f64,
 }
 
 /// D1812 : une plateforme de surveillance : le Radar qu'une flotte a laissé là.
@@ -162,6 +165,49 @@ pub fn vitesse_u_s(d: &Donnees, etat: &EtatBase, numero: usize) -> f64 {
         .map_or(1e-6, |f| f.vitesse_u_s(d, etat.tutoriel).max(1e-6))
 }
 
+/// D1822, D1823 : ce qu'un Raider ou un Support a déjà fait dans la journée (heure de Paris). Ses gains se comptent sur ce total : en
+/// une flotte ou en cinq, en une attaque ou en trois, il gagne la même chose.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct JourneeMetier {
+    #[ts(type = "number")]
+    pub jour: i64,
+    /// Les points d'état ôtés aux mines ennemies.
+    #[serde(default)]
+    pub points_mines: f64,
+    /// Les bêtes de plus tombées aux bastions grâce à lui.
+    #[serde(default)]
+    pub betes: f64,
+}
+
+/// La journée en cours de ce colon ; neuve si la dernière est passée.
+pub fn journee(etat: &EtatBase, instant: i64) -> JourneeMetier {
+    let jour = crate::heure::jour(instant);
+    etat.journee_metier
+        .clone()
+        .filter(|j| j.jour == jour)
+        .unwrap_or(JourneeMetier {
+            jour,
+            ..Default::default()
+        })
+}
+
+/// Le gain de `fait` de plus quand `deja` est fait : `gain` × total ^ `exposant`, moins ce qui est déjà payé.
+fn degressif((gain, exposant): (f64, f64), deja: f64, fait: f64) -> f64 {
+    let deja = deja.max(0.0);
+    let total = deja + fait.max(0.0);
+    if total <= 0.0 {
+        return 0.0;
+    }
+    gain * (total.powf(exposant) - deja.powf(exposant))
+}
+
+/// D1822 : l'exotique (kg) que rapportent `ote_pct` points d'état ôtés à une mine, après `deja` points dans la journée.
+pub fn butin_mine_kg(d: &Donnees, deja: f64, ote_pct: f64) -> f64 {
+    let r = &d.metiers.raider.mine;
+    degressif((r.kg, r.exposant), deja, ote_pct)
+}
+
 /// D1805 (Preda : le Raider « va s'en prendre aux infrastructures de la planète ennemie », « il fait son beurre en vendant
 /// du minerai exotique ») : sa flotte `numero` vient d'ôter `ote_pct` points d'état à une mine de la planète de `ici`, qui
 /// a encore `exotique_kg` d'exotique en stock ; elle en charge ce qui tient. Rend l'exotique et ce qu'elle a pris (kg).
@@ -180,6 +226,7 @@ pub fn piller_mine(
         return None;
     }
     let objet = ici.ici()?.exotique.clone();
+    let mut jour = journee(etat, instant);
     let flotte = etat.flottes.get_mut(numero)?;
     if flotte
         .vaisseaux
@@ -189,13 +236,15 @@ pub fn piller_mine(
         return None;
     }
     let libre = (flotte.soute_max_kg(d) - flotte.fret_kg(d)).max(0.0);
-    let kg = (ote_pct.max(0.0) * d.metiers.raider.mine.kg_par_point)
+    let kg = butin_mine_kg(d, jour.points_mines, ote_pct)
         .min(exotique_kg)
         .min(libre);
     if kg < 1.0 {
         return None;
     }
+    jour.points_mines += ote_pct;
     *flotte.soute.entry(objet.clone()).or_insert(0.0) += kg / d.poids_kg(&objet).max(1e-9);
+    etat.journee_metier = Some(jour);
     crate::journal::noter(
         etat,
         instant,
@@ -262,6 +311,40 @@ pub fn points_otes(
     )
 }
 
+/// D1824 : les points d'état perdus par les véhicules de `flotte` (son état avant le combat) dont la santé finale est donnée par
+/// numéro, et qu'il faudra réparer. Une unité guérit toute seule : elle ne compte que si elle meurt.
+pub fn points_a_reparer(
+    d: &Donnees,
+    flotte: &Flotte,
+    santes: impl IntoIterator<Item = (usize, f64)>,
+) -> f64 {
+    santes
+        .into_iter()
+        .filter_map(|(i, sante)| {
+            let v = flotte.vaisseaux.get(i)?;
+            let perdu = ((1.0 - sante) * 100.0 - v.degats_pct).max(0.0);
+            (!v.est_unite(d) || sante <= 1e-9).then_some(perdu)
+        })
+        .sum()
+}
+
+/// La santé finale des véhicules d'un camp, par numéro dans sa flotte.
+fn santes_finales(combat: &Combat, camp: Camp) -> Vec<(usize, f64)> {
+    let fin = combat.sante.last().cloned().unwrap_or_default();
+    combat
+        .unites
+        .iter()
+        .zip(fin)
+        .filter(|(u, _)| u.camp == camp)
+        .filter_map(|(u, h)| Some((u.vaisseau?, h)))
+        .collect()
+}
+
+/// Ce que coûte à la base de réparer ces points (TX), arrondi en dessous.
+fn soin_tx(d: &Donnees, points: f64) -> i64 {
+    (points.max(0.0) * d.flottes.combat.reparation_tx_par_point).floor() as i64
+}
+
 /// D1810 : la prime de la ligue Support pour ces points ôtés à un pillard ; rien aux autres ligues.
 fn prime_defense(d: &Donnees, etat: &EtatBase, points: f64) -> i64 {
     if est(etat, Ligue::Support) {
@@ -272,7 +355,7 @@ fn prime_defense(d: &Donnees, etat: &EtatBase, points: f64) -> i64 {
 }
 
 /// D1810, D1811 : un Support vient d'intercepter `pillard` (sa flotte avant le combat). Sa ligue lui verse sa prime si le
-/// pillard en voulait à la colonie d'un autre (`autrui`), et il reprend du butin même si le pillard s'échappe : la même part
+/// pillard en voulait à la colonie d'un autre (`autrui`), avec ses réparations (D1824), et il reprend du butin même si le pillard s'échappe : la même part
 /// que les points d'état qu'il lui a ôtés. Complète l'issue du combat, ne change rien d'autre.
 pub fn servir(d: &Donnees, etat: &EtatBase, pillard: &Flotte, autrui: bool, combat: &mut Combat) {
     if !est(etat, Ligue::Support) {
@@ -280,13 +363,19 @@ pub fn servir(d: &Donnees, etat: &EtatBase, pillard: &Flotte, autrui: bool, comb
     }
     let (points, debut) = points_otes(combat, Camp::Defenseur, None);
     let perdu = combat.flotte_detruite;
-    let prime = if autrui {
-        prime_defense(d, etat, points)
+    // D1824 : payés seulement les points que le pillard devra réparer ; les siens, au prix de la base.
+    let (prime, soin) = if autrui {
+        let ote = points_a_reparer(d, pillard, santes_finales(combat, Camp::Defenseur));
+        let perdu = etat.flottes.get(combat.flotte).map_or(0.0, |f| {
+            points_a_reparer(d, f, santes_finales(combat, Camp::Assaillant))
+        });
+        (prime_defense(d, etat, ote), soin_tx(d, perdu))
     } else {
-        0
+        (0, 0)
     };
     if let Some(issue) = combat.interception.as_mut() {
-        issue.prime_ligue_tx = prime;
+        issue.prime_ligue_tx = prime + soin;
+        issue.soin_ligue_tx = soin;
         if !perdu && !issue.pillard_detruit && debut > 0.0 {
             issue.repris = crate::interceptions::butin_lache(pillard)
                 .into_iter()
@@ -298,16 +387,20 @@ pub fn servir(d: &Donnees, etat: &EtatBase, pillard: &Flotte, autrui: bool, comb
 }
 
 /// D1810 : une flotte de ce colon, en renfort chez `base`, y a combattu un pillard : ses unités sont `tireurs`. La ligue
-/// Support lui verse sa prime. Rend les TX.
+/// Support lui verse sa prime, et les réparations des `perdus` points d'état qu'elle y a laissés (D1824). Rend les TX.
 pub fn payer_renfort(
     d: &Donnees,
     etat: &mut EtatBase,
     combat: &Combat,
-    tireurs: std::ops::Range<usize>,
+    (tireurs, perdus): (std::ops::Range<usize>, f64),
     (base, pillard): (&str, &str),
 ) -> i64 {
+    if !est(etat, Ligue::Support) {
+        return 0;
+    }
     let (points, _) = points_otes(combat, Camp::Assaillant, Some(tireurs));
-    let tx = prime_defense(d, etat, points);
+    let soin = soin_tx(d, perdus);
+    let tx = prime_defense(d, etat, points) + soin;
     if tx > 0 {
         etat.tx += tx;
         crate::journal::noter(
@@ -318,33 +411,48 @@ pub fn payer_renfort(
                 pillard: pillard.to_string(),
                 points,
                 tx,
+                soin,
             },
         );
     }
     tx
 }
 
-/// D1813 : ce que vaut le soutien des flottes du Support à un bastion attaqué (TX) : les points d'état qu'il lui a épargnés, et
-/// les bêtes de plus tombées. `avec` et `sans` : les points perdus par le bastion et les bêtes encore debout, avec elles et
-/// sans elles.
-pub fn valeur_soutien(d: &Donnees, avec: (f64, usize), sans: (f64, usize)) -> f64 {
-    let r = &d.metiers.support.bastion;
-    (sans.0 - avec.0).max(0.0) * r.tx_par_point
-        + sans.1.saturating_sub(avec.1) as f64 * r.tx_par_bete
+/// D1813 : ce que les flottes du Support ont apporté à un bastion attaqué : les points d'état qu'elles lui ont épargnés, et les
+/// bêtes de plus tombées. `avec` et `sans` : les points perdus par le bastion et les bêtes encore debout, avec elles et sans
+/// elles.
+pub fn apport_soutien(avec: (f64, usize), sans: (f64, usize)) -> (f64, f64) {
+    (
+        (sans.0 - avec.0).max(0.0),
+        sans.1.saturating_sub(avec.1) as f64,
+    )
 }
 
-/// D1813 : la Capitale paie cette flotte du Support pour son soutien au bastion `nom` : sa part de la prime (`tx`), et les
-/// réparations des `points` d'état qu'elle y a perdus, au prix de la base.
+/// D1813 : ce que la Capitale paie à un colon (TX) pour ces points épargnés et ces bêtes. D1823 : ses premières bêtes de la
+/// journée rapportent le plus (`deja` : celles d'avant) ; à plusieurs, chacun a les siennes.
+pub fn prime_soutien(d: &Donnees, deja: f64, (points, betes): (f64, f64)) -> f64 {
+    let r = &d.metiers.support.bastion;
+    points * r.tx_par_point + degressif((r.tx_betes, r.exposant), deja, betes)
+}
+
+/// D1813 : la Capitale paie cette flotte du Support pour son soutien au bastion `nom` : sa part de l'apport, et les
+/// réparations des `perdus` points d'état qu'elle y a laissés, au prix de la base.
 pub fn payer_soutien(
     d: &Donnees,
     etat: &mut EtatBase,
     nom: &str,
-    (tx, points): (f64, f64),
+    (apport, perdus): ((f64, f64), f64),
     instant: i64,
 ) {
-    let soin = (points.max(0.0) * d.flottes.combat.reparation_tx_par_point).floor() as i64;
-    let tx = tx.floor() as i64 + soin;
-    if tx > 0 && est(etat, Ligue::Support) {
+    if !est(etat, Ligue::Support) {
+        return;
+    }
+    let mut jour = journee(etat, instant);
+    let soin = soin_tx(d, perdus);
+    let tx = prime_soutien(d, jour.betes, apport).floor() as i64 + soin;
+    if tx > 0 {
+        jour.betes += apport.1;
+        etat.journee_metier = Some(jour);
         etat.tx += tx;
         crate::journal::noter(
             etat,
@@ -496,6 +604,74 @@ mod tests {
         assert!(d.metiers.support.prime_par_point_tx < d.flottes.combat.reparation_tx_par_point);
     }
 
+    /// D1822, D1823 : une petite flotte gagne plus qu'avant (60 kg le point, 12 TX la bête), une très grosse pas davantage ; chaque
+    /// point et chaque bête de plus rapportent encore. Couper sa flotte en morceaux ne rapporte rien.
+    #[test]
+    fn les_petites_flottes_gagnent_le_plus() {
+        let d = donnees();
+        let mine = |deja: f64, ote: f64| butin_mine_kg(d, deja, ote);
+        assert_eq!(
+            (mine(0.0, 0.0), mine(0.0, -3.0), mine(5.0, 0.0)),
+            (0.0, 0.0, 0.0)
+        );
+        for p in [0.6, 2.5, 7.5, 20.0] {
+            assert!(mine(0.0, p) > 60.0 * p, "{p}");
+        }
+        assert!(mine(0.0, 40.0) < 60.0 * 40.0);
+        assert!((0..60).all(|p| mine(f64::from(p), 1.0) > 0.0));
+        assert!((mine(0.0, 2.0) + mine(2.0, 3.0) + mine(5.0, 1.0) - mine(0.0, 6.0)).abs() < 1e-6);
+        let betes = |deja: f64, n: f64| prime_soutien(d, deja, (0.0, n));
+        assert_eq!(betes(7.0, 0.0), 0.0);
+        assert!(betes(0.0, 10.0) > 120.0 && betes(200.0, 1.0) > 12.0);
+        assert!((betes(0.0, 10.0) + betes(10.0, 30.0) - betes(0.0, 40.0)).abs() < 1e-6);
+        // Le bastion épargné compte au point ; une horde plus forte avec le Support que sans lui ne lui coûte rien.
+        assert_eq!(apport_soutien((4.0, 5), (6.0, 9)), (2.0, 4.0));
+        assert_eq!(apport_soutien((6.0, 9), (4.0, 5)), (0.0, 0.0));
+        let r = &d.metiers.support.bastion;
+        assert!((prime_soutien(d, 0.0, (2.0, 0.0)) - 2.0 * r.tx_par_point).abs() < 1e-6);
+    }
+
+    /// D1823 : la Capitale paie deux flottes d'un même Support comme une seule ; le lendemain, sa journée repart de zéro.
+    #[test]
+    fn la_journee_du_support_se_compte_en_tout() {
+        let d = donnees();
+        let paye = |hordes: &[(f64, i64)]| {
+            let mut etat = EtatBase::neuve(0);
+            etat.ligue = Some(Ligue::Support);
+            let tx = etat.tx;
+            for &(betes, t) in hordes {
+                payer_soutien(d, &mut etat, "Bastion", ((0.0, betes), 10.0), t);
+            }
+            etat.tx - tx
+        };
+        let soin = soin_tx(d, 10.0);
+        let une = paye(&[(40.0, 1_000)]) - soin;
+        let deux = paye(&[(15.0, 1_000), (25.0, 1_000)]) - 2 * soin;
+        assert!((une - deux).abs() <= 1, "{une} {deux}");
+        assert_eq!(paye(&[(40.0, 1_000), (40.0, 200_000)]), 2 * (une + soin));
+        let mut autre = EtatBase::neuve(0);
+        let tx = autre.tx;
+        payer_soutien(d, &mut autre, "Bastion", ((1.0, 9.0), 10.0), 1_000);
+        assert_eq!((autre.tx, autre.journee_metier), (tx, None));
+    }
+
+    /// D1824 : la ligue ne paie que ce qui se répare : une unité blessée guérit seule, morte elle compte ; les dégâts d'avant
+    /// le combat ne comptent pas.
+    #[test]
+    fn une_unite_blessee_ne_se_paie_pas() {
+        let d = donnees();
+        let mut f = Flotte::vide([0.0, 0.0]);
+        f.vaisseaux = ["buggy", "predaciens", "predaciens"]
+            .iter()
+            .map(|m| Vaisseau::d_usine(d, m))
+            .collect();
+        f.vaisseaux[0].degats_pct = 10.0;
+        let points = |santes: [f64; 3]| points_a_reparer(d, &f, santes.into_iter().enumerate());
+        assert!((points([0.5, 0.5, 1.0]) - 40.0).abs() < 1e-9);
+        assert!((points([0.9, 0.0, 1.0]) - 100.0).abs() < 1e-9);
+        assert_eq!(points_a_reparer(d, &f, [(9, 0.0)]), 0.0);
+    }
+
     /// D1805 : la mine pillée donne l'exotique de sa planète, au plus ce qu'elle a et ce qui tient en soute ; seulement
     /// au Raider.
     #[test]
@@ -514,7 +690,9 @@ mod tests {
         let (objet, kg) = piller(&mut etat, 5.0, 1e6).unwrap();
         let libre = etat.flottes[0].soute_max_kg(d);
         assert_eq!(objet, "aliarium");
-        assert!((kg - (5.0 * d.metiers.raider.mine.kg_par_point).min(libre)).abs() < 1e-6);
+        assert!((kg - butin_mine_kg(d, 0.0, 5.0).min(libre)).abs() < 1e-6);
+        assert_eq!(journee(&etat, 10).points_mines, 5.0);
+        assert_eq!(journee(&etat, 200_000).points_mines, 0.0);
         assert!(piller(&mut etat, 100.0, 30.0).is_none_or(|(_, kg)| kg <= 30.0));
         piller(&mut etat, 100.0, 1e6);
         assert!(etat.flottes[0].fret_kg(d) <= libre + 1e-6);

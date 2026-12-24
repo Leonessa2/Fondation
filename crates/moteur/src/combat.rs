@@ -1309,9 +1309,9 @@ pub fn estimer(
 /// l'arrivée, avec la même graine (instant d'arrivée, rang de la cible, numéro de flotte).
 /// D1122 : l'issue d'un combat contre une infrastructure : les points d'état perdus, la santé finale des véhicules de
 /// la flotte qui attaque, et celle de chaque flotte en soutien.
-pub(crate) type IssueInfra = (f64, Vec<(usize, f64)>, Vec<Vec<(usize, f64)>>);
+pub type IssueInfra = (f64, Vec<(usize, f64)>, Vec<Vec<(usize, f64)>>);
 
-pub(crate) fn infrastructure(
+pub fn infrastructure(
     d: &Donnees,
     flotte: &Flotte,
     cible: &crate::superviseurs::CibleInfra,

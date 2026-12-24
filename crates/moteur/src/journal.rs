@@ -454,6 +454,10 @@ pub enum Evenement {
         points: f64,
         #[ts(type = "number")]
         tx: i64,
+        /// D1824 : dont les réparations de ses véhicules.
+        #[serde(default)]
+        #[ts(type = "number")]
+        soin: i64,
     },
     /// D1813 : la Capitale paie le soutien d'un Support à un bastion attaqué.
     PrimeBastion {
@@ -529,10 +533,14 @@ pub enum Evenement {
         flotte_detruite: bool,
         #[ts(type = "number")]
         prime_tx: i64,
-        /// D1810 : la prime de la ligue Support.
+        /// D1810 : la prime de la ligue Support, réparations comprises (D1824).
         #[serde(default)]
         #[ts(type = "number")]
         prime_ligue_tx: i64,
+        /// D1824 : dont ces réparations.
+        #[serde(default)]
+        #[ts(type = "number")]
+        soin_ligue_tx: i64,
         /// D1173 (Q-K216) : le minerai volé repris au pillard abattu sur le chemin du retour, chargé dans la soute.
         #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
         #[ts(as = "Option<BTreeMap<String, f64>>", optional)]

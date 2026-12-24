@@ -190,7 +190,8 @@
       "vers": "{nom} part en soutien ici.",
       "aide": "Sur place, ta flotte se bat avec cette structure contre les hordes de l’Essaim et les attaques des autres planètes, et elle en garde les dégâts. Un autre ordre met fin au soutien.",
       "aucune_flotte": "Il faut une flotte armée pour soutenir une structure.",
-      "appel": "Support : quand une horde l’attaque, la Capitale paie les réparations de ta flotte, {point} TX par point d’état qu’elle lui épargne et {bete} TX par bête de plus abattue.",
+      "appel": "Support : quand une horde l’attaque, la Capitale paie les réparations de ta flotte, {point} TX par point d’état qu’elle lui épargne, et une prime pour les bêtes abattues en plus dans ta journée : {tx10} TX pour 10, {tx50} TX pour 50.",
+      "appel_suite": "Bêtes abattues aujourd’hui : {betes}. Les 10 prochaines rapportent {tx10} TX.",
       "desinfecter": "Désinfecter avec {nom}",
       "desinfection": "{nom} attaque la horde de l’Essaim sur {cible}.",
       "aide_infestee": "Tombée à 0 %, cette structure est infestée : une horde de l’Essaim la tient. Envoie une flotte armée en soutien ; sur place, « Désinfecter » lance le combat contre la horde et son cœur. Gagné, la structure se répare (100 % en 7 h 30). Perdu, ta flotte en garde les dégâts.",
@@ -378,7 +379,8 @@
       "frapper_structure": "Tirer une salve",
       "effet_structure": "−{pct} % par missile",
       "saboter_bastion": "À 0 %, le bastion tombe : plus rien ne retient la couvée qu’il tenait.",
-      "piller_mine": "Raider : ta flotte repart avec l’exotique de la mine, {kg} kg par point d’état qu’elle lui ôte, selon son stock et ta soute.",
+      "piller_mine": "Raider : ta flotte repart avec l’exotique de la mine, {kg1} kg pour ton premier point d’état ôté de la journée, {kg5} kg pour 5, selon son stock et ta soute.",
+      "piller_mine_suite": "Points ôtés aujourd’hui : {points}. Le prochain rapporte {kg} kg.",
       "en_route": "{nom} en route : arrivée dans {temps}",
       "radar": "Radar",
       "poursuivie": "{intercepteur} te coupe la route · rencontre dans {temps}",
@@ -5235,7 +5237,7 @@
           "avantages": [
             [
               "Prime de défense",
-              "Par point d’état ôté au pillard d’une colonie de la planète",
+              "Par point d’état ôté au pillard d’une colonie de la planète, réparations payées",
               "+2,5 TX"
             ],
             [
@@ -9409,6 +9411,7 @@
       "prime_touchee": "Prime touchée",
       "prime_ligue": "Prime de la ligue Support",
       "prime_ligue_d": "Payée au point d’état ôté à {pillard}.",
+      "prime_ligue_soin": "Payée au point d’état ôté à {pillard}, dont {soin} TX pour tes réparations.",
       "prime_touchee_d": "{cible} était recherché par ta planète.",
       "recherche": "Avis de recherche",
       "recherche_d": "Ta planète met une prime sur la tête de {attaquant}.",
@@ -9562,6 +9565,7 @@
       "frappe_chez_allie": "{attaquant} a tiré {n} missile(s){gen} sur {base}, que ta flotte couvre : {i} intercepté(s), bouclier −{pv} PV.",
       "frappe_flotte": "{attaquant} a tiré {n} missile(s){gen} sur les flottes qui couvrent {base} : {i} intercepté(s), −{pct} % d’état en tout.",
       "prime_defense": "Ta ligue te verse {tx} TX : ta flotte en renfort à {base} a ôté {pct} points d’état à {pillard}.",
+      "prime_defense_soin": "Ta ligue te verse {tx} TX, dont {soin} TX de réparations : ta flotte en renfort à {base} a ôté {pct} points d’état à {pillard}.",
       "source_soutien": "Capitale",
       "prime_bastion": "La Capitale te verse {tx} TX pour ton soutien : {bastion}.",
       "prime_bastion_soin": "La Capitale te verse {tx} TX pour ton soutien : {bastion}, dont {soin} TX de réparations.",
@@ -9580,6 +9584,7 @@
       "raid_mene_retour": "{nom} a raidé {cible} : {kg} de minerai pillés. Alourdie, elle rentre à son escale (dans {temps}) : gare aux interceptions en route.",
       "raid_mene_detruite": "{nom} repoussée par {cible} : flotte à 0 %, soute perdue, rapatriement à la base. Ordre des Bénédictrices : « Ramenez-la, on l’absoudra. »",
       "raid_prime": "{texte} Prime touchée : +{tx} TX.",
+      "raid_prime_soin": "{texte} Prime touchée : +{tx} TX, dont {soin} TX de réparations.",
       "effort": "Effort de Guerre",
       "solaire": "Tempête solaire sur {planete} pendant {duree} : des feux s’allument partout, les routes les contournent. Une pluie les éteindra à la fin.",
       "blackout_source": "Régie des réseaux",

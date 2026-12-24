@@ -34,6 +34,10 @@ pub struct ReglesInteret {
     pub par_niveau: f64,
     /// Tous les `generation_tous` niveaux du Commandement, les objets à génération montent d'un cran.
     pub generation_tous: u32,
+    /// D1826 : une trouvaille ne donne jamais un équipement au-dessus de cette génération.
+    pub generation_max: u32,
+    /// D1826 : les équipements à génération grossissent moins vite que les matières : × (1 + ceci × niveau).
+    pub equipement_par_niveau: f64,
     /// Au-delà, on n'en repère plus.
     pub max: usize,
 }
@@ -124,26 +128,27 @@ impl PointInteret {
 }
 
 /// Le contenu d'une sorte de point d'intérêt pour une base dont le Commandement est à ce niveau
-/// (D631) : plus de quantité, et des objets de génération plus haute. PROVISOIRE (Q-K46).
+/// (D631) : plus de quantité, et des objets de génération plus haute. D1826 : pas au-delà de `generation_max`, et leur
+/// nombre monte à son propre rythme. PROVISOIRE (Q-K46).
 pub fn contenu_adapte(d: &Donnees, sorte: &SorteInteret, niveau: u32) -> BTreeMap<String, f64> {
     let r = &d.flottes.interet;
-    let facteur = 1.0 + r.par_niveau * f64::from(niveau);
     let saut = niveau.checked_div(r.generation_tous).unwrap_or(0);
     sorte
         .contenu
         .iter()
         .map(|(objet, quantite)| {
-            let objet = match crate::actions::generation_de(objet) {
+            let (objet, par_niveau) = match crate::actions::generation_de(objet) {
                 Some((racine, g)) => {
-                    let mut vise = u32::from(g) + saut;
-                    while vise > u32::from(g) && d.objet(&format!("{racine}_{vise}")).is_none() {
+                    let g = u32::from(g);
+                    let mut vise = (g + saut).min(r.generation_max.max(g));
+                    while vise > g && d.objet(&format!("{racine}_{vise}")).is_none() {
                         vise -= 1;
                     }
-                    format!("{racine}_{vise}")
+                    (format!("{racine}_{vise}"), r.equipement_par_niveau)
                 }
-                None => objet.clone(),
+                None => (objet.clone(), r.par_niveau),
             };
-            let brut = quantite * facteur;
+            let brut = quantite * (1.0 + par_niveau * f64::from(niveau));
             let vrac = d.objet(&objet).is_none_or(|f| f.vrac);
             let q = if vrac {
                 (brut * 10.0).round() / 10.0
@@ -687,9 +692,34 @@ mod tests {
             .find(|s| s.id == "conteneur")
             .unwrap();
         assert_eq!(contenu_adapte(d, conteneur, 0), conteneur.contenu);
-        let plus = contenu_adapte(d, conteneur, 5);
-        assert_eq!(plus.get("carburant"), Some(&140.0));
-        assert_eq!(plus.get("pompe_2"), Some(&3.0));
+        let plus = contenu_adapte(d, conteneur, 10);
+        assert_eq!(plus.get("carburant"), Some(&240.0));
+        assert_eq!(plus.get("pompe_2"), Some(&1.0));
+    }
+
+    /// D1826 : un conteneur ne vaut jamais beaucoup plus qu'une épave du même niveau, et ne donne rien au-dessus de la Gen II.
+    #[test]
+    fn un_conteneur_vaut_une_epave() {
+        let d = donnees();
+        let valeur = |id: &str, niveau: u32| -> f64 {
+            let sorte = d.flottes.sortes_interet.iter().find(|s| s.id == id);
+            contenu_adapte(d, sorte.unwrap(), niveau)
+                .iter()
+                .map(|(objet, q)| {
+                    if let Some((_, g)) = crate::actions::generation_de(objet) {
+                        assert!(g <= 2, "{objet} au niveau {niveau}");
+                    }
+                    q * d.rachat(objet, "sellr").unwrap_or(0.0)
+                })
+                .sum()
+        };
+        for niveau in [0, 5, 10, 20, 30, 50, 100] {
+            let (conteneur, epave) = (valeur("conteneur", niveau), valeur("epave", niveau));
+            assert!(
+                conteneur < 2.5 * epave,
+                "niveau {niveau} : {conteneur} TX contre {epave} TX"
+            );
+        }
     }
 
     #[test]

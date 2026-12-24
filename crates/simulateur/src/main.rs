@@ -14,10 +14,12 @@ mod chaine;
 mod excavation;
 mod joueur;
 mod mesure;
+mod metiers;
 mod profils;
 mod raids;
 mod rapport;
 mod regles;
+mod trouvailles;
 mod vagues;
 mod worker;
 
@@ -44,6 +46,8 @@ struct Options {
     vagues: bool,
     chaine: bool,
     worker: bool,
+    metiers: bool,
+    trouvailles: bool,
 }
 
 fn options() -> Options {
@@ -56,6 +60,8 @@ fn options() -> Options {
         vagues: false,
         chaine: false,
         worker: false,
+        metiers: false,
+        trouvailles: false,
     };
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
@@ -75,9 +81,11 @@ fn options() -> Options {
             "--vagues" => o.vagues = true,
             "--chaine" => o.chaine = true,
             "--worker" => o.worker = true,
+            "--metiers" => o.metiers = true,
+            "--trouvailles" => o.trouvailles = true,
             "--regle" => o.regles.push(valeur()),
             "--aide" | "-h" | "--help" => {
-                println!("simuler [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml] [--regle fichier.chemin=valeur]… [--vagues] [--chaine] [--worker]");
+                println!("simuler [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml] [--regle fichier.chemin=valeur]… [--vagues] [--chaine] [--worker] [--metiers] [--trouvailles]");
                 std::process::exit(0);
             }
             autre => arreter(&format!("option inconnue : {autre}")),
@@ -174,6 +182,14 @@ fn main() {
         worker::tableau(d, i64::from(o.jours));
         return;
     }
+    if o.metiers {
+        metiers::tableau(d);
+        return;
+    }
+    if o.trouvailles {
+        trouvailles::tableau(d);
+        return;
+    }
     let fin = DEBUT + i64::from(o.jours) * JOUR;
 
     let mut joueurs: Vec<raids::Colon> = Vec::new();
@@ -224,6 +240,8 @@ fn main() {
     let mut minuits = vec![DEBUT; joueurs.len()];
     let mut libres = vec![DEBUT; joueurs.len()];
     let mut securisee = vec![i64::MIN; joueurs.len()];
+    let mut metiers: Vec<metiers::Metier> =
+        joueurs.iter().map(|_| metiers::Metier::nouveau()).collect();
     for (t, i) in agenda {
         {
             let d = &planetes[&joueurs[i].3];
@@ -265,6 +283,8 @@ fn main() {
             *libre = joueur.jouer(d, etat, t, suivi);
             // D1180 : comme le serveur à chaque action, la dernière action du colon (7 jours sans rien : abandonnée).
             etat.vu_le = *libre;
+            // D1825 : un Raider ou un Support vit aussi de sa flotte.
+            metiers::jouer(d, joueur, etat, &mut metiers[i], *libre);
             suivi.mesurer(d, etat, *libre, DEBUT, true);
         }
         // D1319 : en fin de connexion, le pillard part raider une autre planète ; sa flotte est prise le temps du saut.
@@ -294,6 +314,9 @@ fn main() {
             .map(|(quoi, t)| format!("{quoi} j{:.1}", (*t - DEBUT) as f64 / 86_400.0))
             .collect();
         eprintln!("  premières fois : {}", premieres.join(" · "));
+        if metiers[i].depense > 0.0 {
+            eprintln!("  {}", metiers[i].resume());
+        }
         // D1520 : le carnet, but par but, et le jour où chacun est atteint.
         let mut buts: Vec<(i64, &str)> =
             joueur.buts.iter().map(|(b, t)| (*t, b.as_str())).collect();
