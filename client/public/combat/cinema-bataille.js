@@ -45,7 +45,7 @@ export const LIGUES = {
   worker: { camp: [.50, .30, .020], lueur: [2.8, 1.65, .06] }, support: { camp: [.030, .27, .10], lueur: [.15, 2.5, .70] }, logistic: { camp: [.22, .07, .42], lueur: [1.45, .45, 3.0] }, inconnue: { camp: [.085, .090, .095], lueur: [.035, .040, .046] },
 };
 export const STRUCTURES = {
-  colonie: { m: 'colonie', k: 6.5, r: 9.1, h: 3.7, haut: 6.2, replat: { r: 10.6, bord: 6 }, bouclier: 10.7, nom: 'Base', a: 0, ech: .44, enf: -.018, peint: [.240, .242, .238], camp: [.050, .215, .50], chute: 'blocs' },
+  colonie: { m: 'colonie', k: 6.5, r: 9.1, h: 3.7, haut: 6.2, replat: { r: 10.6, bord: 6 }, bouclier: 10.7, ample: 12.4, rampe: [11.35, 1.18], nom: 'Base', a: 0, ech: .44, enf: -.018, peint: [.240, .242, .238], camp: [.050, .215, .50], chute: 'blocs' },
   ruche: { m: 'ruche', k: 2.5, r: 3.5, h: 2.4, replat: { r: 6.4, bord: 5 }, nom: 'Couvée', a: Math.PI, ech: .82, enf: .01,
     // ses organes, reliés à elle par des conduits (D903) : o angle, d distance, a orientation, k taille, r emprise au sol
     organes: [{ m: 'bassin', o: 1.02, d: 6.5, a: -2.2, k: 1.62, r: 1.75 }, { m: 'extracteur', o: -1.02, d: 6.5, a: 1.02, k: 1.60, r: 1.7 }, { m: 'essaimoir', o: 0, d: 6.3, a: .4, k: 1.85, r: 1.4 }] },
@@ -57,10 +57,10 @@ export const STRUCTURES = {
   usine: { m: 'usine', k: 4.3, r: 6.0, h: 1.9, replat: { r: 6.7, bord: 5 }, bouclier: 6.8, nom: 'Usine de munitions', a: 0, ech: .56, enf: -.018, peint: [.162, .170, .166], chute: 'blocs' },
   residences: { m: 'residences', k: 4.4, r: 6.1, h: 2.8, haut: 6.4, replat: { r: 6.8, bord: 5 }, bouclier: 7.0, nom: 'Résidences', a: 0, ech: .54, enf: -.018, peint: [.145, .150, .155], chute: 'blocs' },
   arsenal: { m: 'arsenal', k: 4.4, r: 6.1, h: 1.9, replat: { r: 6.8, bord: 5 }, bouclier: 6.9, nom: 'Arsenal', a: 0, ech: .56, enf: -.018, peint: [.088, .112, .104], chute: 'blocs' },
-  metropole: { m: 'metropole', k: 6.0, r: 8.9, h: 4.6, replat: { r: 10, bord: 6 }, bouclier: 10.6, nom: 'Métropole', a: 0, ech: .40, enf: .01 },
-  superviseur: { m: 'superviseur', k: 5.0, r: 5.9, h: 6.2, haut: 10.6, replat: { r: 6.7, bord: 5 }, bouclier: 6.3, forme: ENCEINTE, nom: 'Superviseur', a: .42, ech: .54, enf: .010 },
+  metropole: { m: 'metropole', k: 6.0, r: 8.9, h: 4.6, replat: { r: 10, bord: 6 }, bouclier: 10.6, ample: 11.7, nom: 'Métropole', a: 0, ech: .40, enf: .01 },
+  superviseur: { m: 'superviseur', k: 5.0, r: 5.9, h: 6.2, haut: 10.6, replat: { r: 6.7, bord: 5 }, bouclier: 6.3, ample: 7.0, forme: ENCEINTE, nom: 'Superviseur', a: .42, ech: .54, enf: .010 },
   barrage: { m: 'barrage', k: 6.0, r: 7.6, h: 3.2, replat: { r: 8.6, bord: 5 }, nom: 'Barrage', a: .52, ech: .52, enf: .008, sansMur: 1 },
-  capitale: { m: 'capitale', k: 5.6, r: 9.6, h: 6.0, replat: { r: 10.4, bord: 6 }, bouclier: 10.8, nom: 'Capitale', a: 0, ech: .40, enf: .01 },
+  capitale: { m: 'capitale', k: 5.6, r: 9.6, h: 6.0, replat: { r: 10.4, bord: 6 }, bouclier: 10.8, ample: 11.7, nom: 'Capitale', a: 0, ech: .40, enf: .01 },
 };
 /** D1718 (Preda) : « même modèle de tourelle pour toutes les gens, seul type d'attaque qui varie ». D1719 (Preda) : « il faut différents effets pour chaque
  *  type d'attaque ». Chaque type (les familles de flottes.toml) a sa couleur, son départ, son trajet et son impact, tourelle ou véhicule :
@@ -120,7 +120,8 @@ export class Bataille {
     const nomS = R.base ? R.structure || 'colonie' : R.unites.some((u) => u.type === 'ruche') ? 'ruche' : null;
     this.crat = new Crateres(); this.restes = []; this.rc = hasard(61 + (R.graine || 7)); /* son propre tirage : le sol ne change rien au combat */ eff.creuse = (x, z, r, f, c) => this.creuse(x, z, r, f, c); eff.depose = (d) => this.reste({ n: 'eclat', M: eclate(d), noir: .52 }); this.cx = 9; this.cz = -.5; sol.formes = []; sol.lac = null; sol.voie = null; sol.long = null; this.tr = null;
     if (R.unites.some((u) => u.type === 'train') && !nomS) { const v = 14; this.tr = this.tend(sol, v * (this.fin + 3) + 10); Object.assign(this.tr, { x: -24, ox: -28, ox0: -28, v, v0: v }); }
-    if (nomS) { const d = STRUCTURES[nomS], cx = 5 + d.r * .9; this.cx = cx; const y = sol.forme({ x: cx, z: this.cz, ...d.replat, mur: nomS === 'ruche' || d.sansMur ? 0 : d.r * .985 }); this.s = { ...d, m: nomS === 'colonie' && arme(R) ? 'colonie_l' : d.m, genre: nomS, x: cx, z: this.cz, y: y - d.enf * d.k, y0: y, sante: 1, tombe: 0, i: R.unites.findIndex((u) => u.camp === 'D' && (u.type === 'bat' || u.type === 'ruche')), champ: new Champ(d.forme) }; if (R.bouclier && R.bouclier[0] > 0) this.s.dome = { force: R.bouclier[0], tombe: 0, tt: 0 }; else if (!d.bouclier) this.s.bouclier = 0; if (nomS === 'barrage') { const ca = Math.cos(d.a), sa = Math.sin(d.a); sol.lac = { x: cx, z: this.cz, y, ca, sa, bx: cx - 1.6 * ca + 3 * sa, bz: this.cz + 1.6 * sa + 3 * ca }; } }
+    if (nomS) { const d = STRUCTURES[nomS], cx = 5 + d.r * .9; this.cx = cx; const garde = R.bouclier?.[0] > 0 && d.bouclier && (d.rampe || R.unites.some((u) => u.camp === 'D' && GENRES[u.type] && !GENRES[u.type].air && !GENRES[u.type].fixe && u.type !== 'train')), grand = garde ? d.ample || d.bouclier * 1.05 : 0; // D1729 : un bouclier qui couvre la rampe et laisse de la place à la garnison
+      const y = sol.forme({ x: cx, z: this.cz, ...d.replat, ...(grand ? { r: Math.max(d.replat.r, grand + .7), bord: 5.4 } : {}), mur: nomS === 'ruche' || d.sansMur ? 0 : d.r * .985 }); this.s = { ...d, m: nomS === 'colonie' && arme(R) ? 'colonie_l' : d.m, genre: nomS, x: cx, z: this.cz, y: y - d.enf * d.k, y0: y, sante: 1, tombe: 0, i: R.unites.findIndex((u) => u.camp === 'D' && (u.type === 'bat' || u.type === 'ruche')), champ: new Champ(d.forme) }; if (R.bouclier && R.bouclier[0] > 0) { this.s.dome = { force: R.bouclier[0], tombe: 0, tt: 0 }; if (grand) this.s.bouclier = grand; } else if (!d.bouclier) this.s.bouclier = 0; if (nomS === 'barrage') { const ca = Math.cos(d.a), sa = Math.sin(d.a); sol.lac = { x: cx, z: this.cz, y, ca, sa, bx: cx - 1.6 * ca + 3 * sa, bz: this.cz + 1.6 * sa + 3 * ca }; } }
     this.ech = this.s ? this.s.ech : 1; eff.ech = .45 + .55 * this.ech; eff.souffle = (p, r) => this.souffle(p, r); this.unites = []; this.mucus = null; if (this.s?.genre === 'ruche') { const s = this.s, nf = R.unites.filter((u) => u.camp === 'D' && GENRES[u.type]?.fixe).length, tours = Array.from({ length: nf }, (_, j) => { const A = Math.PI + (nf > 1 ? (j / (nf - 1) - .5) * 3.3 : 0); return { x: s.x + Math.cos(A) * s.r * 1.30, z: s.z + Math.sin(A) * s.r * 1.30 }; }); s.organes = (s.organes || []).map((o) => ({ ...o, x: s.x + Math.cos(o.o) * o.d, z: s.z + Math.sin(o.o) * o.d, gros: 1 })); this.mucus = new Mucus(s, sol, 12.6, [...s.organes, ...tours], (R.graine || 5) % 97); }
     { const s = this.s, mo = s && moteur.modeles[s.m]; if (mo?.src && !['ruche', 'barrage'].includes(s.genre)) s.pied = mo.pied ||= pied(mo, s); }
     // D1496 : la colonie qui tombe à 0 % devant l'Essaim est infestée (D694, D1127) : le mucus attend sous la porte
@@ -150,7 +151,7 @@ export class Bataille {
     const can = degagees(R, this.m.modeles[s?.m]?.canons)?.slice().sort((a, b) => this.coin(a[0], 0, a[2])[0] - this.coin(b[0], 0, b[2])[0]); this.libres = []; // D1722 : les tourelles du combat d'abord là où elles font face à l'assaut
     fixes.forEach((u, j) => { const n = fixes.length; let p, a = Math.PI, k = u.g.k; if (s && can?.length && j >= can.length) { u.membres = fixes[j % can.length].membres; return; } if (s && can && can.length) { const c = can[j]; k = c[3] * s.k * .82; const w = this.coin(c[0] * s.k, 0, c[2] * s.k); p = [w[0], s.y + c[1] * s.k, w[2]]; a = s.genre === 'barrage' ? Math.PI + s.a : s.a - Math.atan2(c[2], c[0]); } else { const A = Math.PI + (n > 1 ? (j / (n - 1) - .5) * 3.3 : 0), d = (s ? s.r : 3) * (u.g.vif ? 1.30 : 1.1); p = [s.x + Math.cos(A) * d, 0, s.z + Math.sin(A) * d]; p[1] = u.g.vif ? this.h(p[0], p[2]) - .06 : this.h(p[0], p[2]); a = -A; } u.membres = [{ u, x: p[0], y: p[1], z: p[2], a, k, vis: 0, t: 0, pi: .08, rec: 0, ph: r() * 9, fixe: 1 }]; });
     if (s && can) can.forEach((c, j) => { const w = this.coin(c[0] * s.k, 0, c[2] * s.k); if (!fixes.some((u) => Math.hypot(u.membres[0].x - w[0], u.membres[0].z - w[2]) < .1)) this.libres.push({ x: w[0], y: s.y + c[1] * s.k, z: w[2], a: s.genre === 'barrage' ? Math.PI + s.a : s.a - Math.atan2(c[2], c[0]), k: c[3] * s.k * .82, m: 'tourelle', t: 0, pi: .06, rec: 0, ph: j, prochain: 1 + r() * 3 }); }); this.gardes = [...new Set([...this.libres, ...(this.tr ? [] : fixes.filter((u) => u.type === 'tour').flatMap((u) => u.membres))])]; const typees = fixes.filter((u) => u.attaque); if (typees.length) this.libres.forEach((e, j) => { e.g = typees[j % typees.length].g; });
-    if (s?.dome) this.elargit(mob.D);
+    if (s?.dome) this.campe(mob.D.filter((u) => !u.g.air));
     // les postes. L'assaillant vient de la gauche ; la garnison est déjà en ligne devant ses murs, jamais dedans
     const q = this.ech, mur = s ? Math.max(s.r + .7, s.dome ? s.bouclier + .55 : 0) : 0;
     // peu de monde : on se bat de près ; beaucoup de monde : des rangs, plus larges et plus profonds
@@ -174,25 +175,44 @@ export class Bataille {
           if (camp === 'D' && s?.dome) { this.dessus(e, G, i, L.length, v); u.membres.push(e); continue; }
           e.px = x0 - sens * (Math.abs(v) * g.ecart * .8 + et * (G ? 3.6 : 2.0)) + (G ? sens * (i % 2) * 1.6 : 0); e.x = e.px - sens * (G ? 4.5 : this.tr ? 9 : g.v * 3.4) * (.5 + .5 * serre); e.z = z + v * g.ecart * .8; e.pz = e.z; e.ox = e.oz = 0; if (this.tr) { const d = this.tr.ox + (camp === 'A' ? 1.5 : -7); e.px += d; e.x += d; } u.membres.push(e); } });
     }
-    if (s?.dome && !this.tr) this.abrite(mob.D.filter((u) => !u.g.air));
+    if (s?.dome && !this.tr) this.abrite();
     this.tous = [...new Set(this.unites.filter(Boolean).flatMap((u) => u.membres))]; this.mobiles = this.tous.filter((e) => !e.fixe); this.tout = !this.mobiles.some((e) => e.u.camp === 'A' && !e.air);
     this.presse();
     this.mele2 = this.unites.some((u) => u && u.camp === 'A' && u.g.vif && u.type !== 'inf') && this.unites.some((u) => u && u.camp === 'D' && u.g.vif && u.type !== 'inf');
     this.prepare();
   }
-  /** D1728 : la garnison au sol tient l'espace entre ses murs et son bouclier (Preda : « elles doivent être derrière le bouclier »). Ce qu'il faut de
-   *  profondeur pour un engin, le nez dehors ; et là où cet espace est trop mince pour lui, le bouclier s'écarte un peu, sans changer de forme. */
-  profond(g) { return g.vif ? .66 * this.ech : g.k * ((g.nez || 1) + (g.cul || 1)); }
-  elargit(D) { const s = this.s, L = D.filter((u) => !u.g.air); if (!L.length) return; const T = Array.from({ length: 36 }, (_, i) => s.bouclier - this.mur(Math.PI + (i % 2 ? -1 : 1) * (.30 + (i >> 1) * .09))).sort((a, b) => a - b), manque = Math.max(...L.map((u) => this.profond(u.g))) + .24 - T[12]; if (manque > 0) s.bouclier += Math.min(manque, s.bouclier * .10); }
-  /** Chacun sa place, du milieu de l'assaut vers les flancs, tantôt d'un côté, tantôt de l'autre ; jamais dans un mur, jamais au travers du bouclier. */
-  abrite(L) {
-    const s = this.s, r = this.r, R = s.bouclier, H = [0, 0]; if (!L.length) return; const large = (g) => (g.vif ? g.ecart * .95 : g.k * (2 * (g.flanc || .75) + .55)), rangs = (g) => (g.vif ? 2 : 1), somme = L.reduce((q, u) => q + Math.ceil(u.g.n / rangs(u.g)) * large(u.g), 0), part = Math.min(1, (3.6 * R) / somme);
-    for (const u of L) {
-      if (part < 1) u.g = { ...u.g, n: Math.max(1, Math.round(u.g.n * part)) }; const g = u.g, c = H[0] <= H[1] ? 0 : 1, sg = c ? -1 : 1, nr = rangs(g), l = large(g) / R, besoin = this.profond(g) + .10, P = [], pres = (a) => { let m = 0; for (let q = -3; q <= 3; q++) m = Math.max(m, this.mur(a + q * (l * .17 + (g.vif ? .16 : .05) / R))); return m; }; /* un contrefort juste à côté gêne le tir d'un homme à pied */ let A = H[c] + l * .5;
-      for (let k = 0; k < Math.ceil(g.n / nr); k++) { for (let i = 0; i < 90 && A < 2.9; i++) { const m = pres(Math.PI + sg * A); if (R - m >= besoin) break; A += .02; } const a = Math.PI + sg * A; const m = pres(a), jeu = Math.max(0, R - m - besoin), ici = r();
-        for (let j = 0; j < nr && P.length < g.n; j++) P.push([a + (g.vif ? (r() - .5) * l * .4 : 0), g.vif ? m + .12 * this.ech + g.k * .5 + j * g.ecart * .80 + Math.min(jeu, .35) * ici : m + .07 + g.k * (g.cul || 1) + Math.min(jeu * .5, .16 + .2 * r())]); A += l; }
-      H[c] = A + l * .35; const X = P.map(([a, d]) => [s.x + Math.cos(a) * d, s.z + Math.sin(a) * d, a]), mx = X.reduce((q, p) => q + p[0], 0) / X.length, mz = X.reduce((q, p) => q + p[1], 0) / X.length; u.poste = [mx, mz]; u.abri = 1;
-      for (const [x, z, a] of X) u.membres.push({ u, x, z, ox: x - mx, oz: z - mz, a: -a + (r() - .5) * .10, vit: 0, t: 0, pi: .05, rec: 0, roue: 0, ph: r(), res: r() * 10, sort: r(), tj: .9 + r() * .2, vis: 0, prochain: r() * 2, bouge: 0, marche: 0, tra: r() * .05, k: g.k * (g.vif ? .90 + r() * .22 : 1) });
+  /** D1728 : la garnison au sol est derrière le bouclier. D1729 (Preda : « plutôt devant, à protéger l'accès à la porte » ; « un juste compromis et une bonne
+   *  répartition ») : elle se range face à la porte, en rangs espacés, les engins au milieu, les escouades entre eux ; la rampe reste libre. On cherche d'abord
+   *  la plus belle place ; si la garnison est nombreuse, le bouclier s'agrandit un peu, puis la ligne s'étend, puis elle se serre ; en dernier, on en montre moins. */
+  campe(L) {
+    const s = this.s, R0 = s.bouclier; this.rangs = null; if (!L.length || this.tr) return;
+    const V = L.filter((u) => !u.g.vif).sort((a, b) => b.g.k - a.g.k), H = L.filter((u) => u.g.vif), U = []; while (V.length || H.length) { const pv = V.length / (V.length + H.length); if (V.length && (!H.length || U.length % 2 === 0 || pv > .66)) U.push(V.shift()); else U.push(H.shift()); }
+    for (const part of [1, .85, .7, .58, .48, .4, .33, .25, .18, .12]) for (const [esp, A, plus] of [[1, .62, 0], [1, .74, .45], [.94, .86, .9], [.84, .96, 1.3], [.74, 1.05, 1.3]]) { const P = this.range(U, R0 + plus, A, esp, part); if (P) { s.bouclier = R0 + plus; this.rangs = P; return; } }
+    this.rangs = U.map((u, i) => ({ u, n: 1, a: Math.PI + (i % 2 ? -1 : 1) * ((i + 1) >> 1) * .1, R: R0 - .4, esp: .7 }));
+  }
+  /** Des rangs depuis le bouclier vers le mur ; dans chacun, les groupes du milieu vers les flancs. Rend les places, ou rien si tout ne tient pas. */
+  range(U, R, A, esp, part) {
+    const s = this.s, P = [], Q = U.map((u) => { const g = u.g, n = Math.max(1, Math.round(g.n * part)); return g.vif ? { u, n, esp, l: Math.ceil(n / 2) * g.ecart * 1.28 * esp, p: g.k + (n > 1 ? g.ecart * 1.05 * esp : 0) } : { u, n, esp, l: n * this.flancs(g, esp), p: g.k * ((g.nez || 1) + (g.cul || 1)) + .06 }; });
+    const vide = .62 * esp * (.5 + .5 * this.ech), libre = (a, l, r) => { for (let i = -3; i <= 3; i++) { const b = a + (i / 6) * (l / r), w = Math.sin(b) * r; if (this.mur(Math.PI + b) + .12 > r) return false; if (s.rampe && r < s.rampe[0] && Math.abs(w) < s.rampe[1]) return false; } return true; };
+    let r = R - .30 - .16 * esp; for (let j = 0; Q.length && j < 9; j++) {
+      const p = Math.max(...Q.slice(0, 6).map((q) => q.p)), ri = r - p, bord = [0, 0]; if (ri < this.mur(Math.PI + .3) + .1 && ri < this.mur(Math.PI + .6) + .1) return null; let mis = 0;
+      // le premier groupe au milieu si la voie est libre ; les suivants, tour à tour, du côté le plus court
+      while (Q.length) { const q = Q[0]; let c = bord[0] <= bord[1] ? 0 : 1, ok = 0;
+        if (!mis && (j % 2 === 0) && libre(0, q.l, ri)) { P.push({ ...q, a: Math.PI, R: r }); bord[0] = bord[1] = q.l / 2 + vide; mis++; Q.shift(); continue; }
+        if (!mis && j % 2) bord[0] = bord[1] = vide / 2;
+        for (let e = 0; e < 2 && !ok; e++, c = 1 - c) for (let w = bord[c]; (w + q.l) / ri < A; w += .08) { const a = (c ? -1 : 1) * (w + q.l / 2) / ri; if (libre(a, q.l, ri)) { P.push({ ...q, a: Math.PI + a, R: r }); bord[c] = w + q.l + vide; ok = 1; break; } }
+        if (!ok) break; mis++; Q.shift(); }
+      r = ri - .44 * esp * (.4 + .6 * this.ech) - .06; }
+    return Q.length ? null : P;
+  }
+  /** La place d'un engin dans son rang, de flanc à flanc : on passe entre deux. */
+  flancs(g, esp) { return g.k * 2 * (g.flanc || .75) + Math.max(.20, g.k * 1.25) * esp; }
+  abrite() {
+    const s = this.s, r = this.r; for (const { u, n, a, R, esp } of this.rangs || []) {
+      const g = u.g, X = []; u.g = { ...g, n };
+      for (let i = 0; i < n; i++) { let w, d; if (g.vif) { const f = Math.ceil(n / 2), c = i % f, l = (i / f) | 0; w = (c - (f - 1) / 2 + (l ? .32 : 0) + (r() - .5) * .30) * g.ecart * 1.28 * esp; d = R - g.k * .5 - l * g.ecart * 1.05 * esp - r() * .05; } else { w = (i - (n - 1) / 2 + (r() - .5) * .10) * this.flancs(g, esp); d = R - g.k * (g.nez || 1) - Math.abs(i - (n - 1) / 2) * .05; } const b = a + w / d; X.push([s.x + Math.cos(b) * d, s.z + Math.sin(b) * d, Math.PI + (b - Math.PI) * .8]); }
+      const mx = X.reduce((q, p) => q + p[0], 0) / n, mz = X.reduce((q, p) => q + p[1], 0) / n; u.poste = [mx, mz]; u.abri = 1;
+      for (const [x, z, c] of X) u.membres.push({ u, x, z, ox: x - mx, oz: z - mz, a: -c + (r() - .5) * .10, vit: 0, t: 0, pi: .05, rec: 0, roue: 0, ph: r(), res: r() * 10, sort: r(), tj: .9 + r() * .2, vis: 0, prochain: r() * 2, bouge: 0, marche: 0, tra: r() * .05, k: g.k * (g.vif ? .90 + r() * .22 : 1) });
     }
   }
   /** Vrai tant que le bouclier couvre cette troupe. */
@@ -202,8 +222,8 @@ export class Bataille {
     const s = this.s, g = e.u.g, R = s.bouclier, a = Math.PI + (gros ? (i % 2 ? -1 : 1) * (.62 + .42 * (i >> 1)) : (n > 1 ? (i / (n - 1) - .5) * 1.7 : .35)), d = R * (gros ? .92 : .80) + (gros ? 0 : .5 * (v & 1)), x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d + v * g.ecart * .8, X = x + (gros ? 1.6 : 2.6), l = Math.min(Math.hypot(x - s.x, z - s.z), Math.hypot(X - s.x, z - s.z)), R1 = R * (s.forme ? .7 : 1) + .7 + e.k * (gros ? .8 : 1.2);
     e.y = Math.max(e.y, s.y + Math.sqrt(Math.max(0, R1 * R1 - l * l))); e.px = x; e.pz = z; e.x = X; e.z = z; e.ox = e.oz = 0;
   }
-  /** Aucun vaisseau ne passe sous le bouclier, ni ceux de la colonie ni ceux d'en face : il le contourne. Les Ailés, eux, viennent le mordre. */
-  horsDome(e, dt) { const s = this.s; if (!s?.dome || s.dome.tt || e.mort || s.forme || (e.u.camp === 'A' && e.u.g.vif)) return; const X = e.x - s.x, Y = Math.max(0, e.y - s.y), Z = e.z - s.z, l = Math.hypot(X, Y, Z) || 1, m = s.bouclier + (e.u.camp === 'D' ? .35 + e.k * .9 : .15 + e.k * .7); if (l < m) { const f = Math.min(6, (m - l) * 6) * dt; e.x += (X / l) * f; e.y += (Y / l) * f; e.z += (Z / l) * f; } }
+  /** Aucun vaisseau ne passe sous le bouclier, ni ceux de la colonie ni ceux d'en face : il le contourne. Les Ailés, eux, viennent le mordre, sans passer au travers. */
+  horsDome(e, dt) { const s = this.s; if (!s?.dome || s.dome.tt || e.mort || s.forme) return; const X = e.x - s.x, Y = Math.max(0, e.y - s.y), Z = e.z - s.z, l = Math.hypot(X, Y, Z) || 1, m = s.bouclier + (e.u.camp === 'D' ? .35 + e.k * .9 : e.u.g.vif ? 0 : .15 + e.k * .7); if (l < m) { const f = Math.min(12, (m - l) * 11) * dt; e.x += (X / l) * f; e.y += (Y / l) * f; e.z += (Z / l) * f; } }
   /** Là où l'on frappe : le bouclier tant qu'il tient, le mur ensuite. */
   contact(a = Math.PI) { const s = this.s; return s.dome && !s.dome.tt ? Math.max(s.bouclier, this.mur(a)) : this.mur(a); }
   /** Le mur dans une direction donnée, vu du centre de l'ouvrage. */

@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1729.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1730.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -528,4 +528,15 @@ Demande de Preda : « il y a un problème de logique […] lors d'une confrontat
 - **Replay** : la garnison se poste en arc entre le mur et le bouclier, jamais dans un mur ; là où l'espace manque pour un engin, le bouclier s'écarte (10 % au plus, même forme). L'assaillant frappe le bouclier ; les vaisseaux des deux camps restent hors du dôme ; personne ne tombe derrière un bouclier qui tient, même dans un combat enregistré avant cette règle. Nouveau plan de caméra `abri` : la garnison ouvre le feu derrière la membrane. Boucliers de sept scènes de démonstration relevés pour garder leur histoire.
 - **Contrôles** : tests du dépôt, clippy et mise en forme ; sur les scènes à bouclier, personne hors de l'abri, dans un mur ou touché avant la chute ; aucun tir de la garnison à travers un contrefort.
 - **À faire par la conversation Raider** : dans `frappes.rs`, un missile lancé sur les renforts au sol devrait frapper le bouclier tant qu'il tient.
+- En local, pas envoyé.
+
+## D1729 — Replay 3D : bouclier plus grand, garnison devant la porte (24/12)
+
+Demande de Preda, image à l'appui : « le bouclier devrait être un peu plus grand pour absorber la rampe d'accès de la colonie » ; « les unités ne doivent pas être placées tout autour de la colonie mais plutôt devant, à protéger l'accès à la porte » ; « quand il y a beaucoup d'unités, le bouclier et les murs les compressent et les étouffent, il faudrait un juste compromis et une bonne répartition ».
+
+- **Bouclier de la colonie** : rayon 10,7 → 12,4 ; la rampe est dedans. Même forme. Métropole et Capitale : 11,7 quand elles ont une garnison ; Superviseur : 7,0, toujours une enceinte ouverte.
+- **Garnison** : en rangs espacés face à la porte (toutes les entrées font face à l'assaut), un groupe juste devant la rampe, qui reste libre ; engins et escouades mêlés, le nez vers l'ennemi. `cinema-bataille.js` : `campe`, `range`, `abrite`.
+- **Quand elle est nombreuse**, dans cet ordre : le bouclier s'agrandit (1,3 au plus), la ligne s'étend (jusqu'à 60° de part et d'autre), les rangs se serrent un peu ; en dernier, on montre moins d'exemplaires. Une garnison de 34 unités (plus de cent figurines) tient sur deux ou trois rangs sans se toucher.
+- **Terrain** aplani jusqu'au bouclier. Les volants des deux camps, Ailés compris, ne passent plus du tout sous le dôme.
+- **Contrôles** : sur les scènes à bouclier et quatre garnisons d'essai, personne hors du bouclier, dans un mur ou touché avant la chute ; sur huit scènes et près de 9 000 tirs, aucun à travers le bouclier et deux à travers un mur, à l'instant où la tour du Superviseur s'écroule ; aucune erreur d'affichage sur les 23 scènes.
 - En local, pas envoyé.
