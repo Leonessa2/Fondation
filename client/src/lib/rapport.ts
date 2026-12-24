@@ -110,6 +110,8 @@ function nomUnite(vue: VueBase, combat: Combat, i: number): string {
   const renfort = renfortDe(combat, i);
   if (renfort) return remplir(t.renfort_de, { nom: renfort });
   if ((combat.raid || combat.interception || combat.train || (combat.structure?.soutien && u.camp === 'assaillant')) && (u.vaisseau !== undefined || u.genre === 'tank')) {
+    // D1836 : le combat dit quel véhicule c'était ; un combat d'avant, seulement à qui il était.
+    if (u.modele) return nomObjet(u.modele);
     return remplir(t.vehicules_de, { nom: nomAdverse(combat) });
   }
   if (combat.structure && u.genre === 'soutien') return combat.structure.soutien ? t.structure.autres_soutiens : t.structure.soutien;

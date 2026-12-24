@@ -219,7 +219,8 @@ const DESSIN_MODELE: Record<string, string> = {
 function unitesReplay(vue: VueBase, combat: Combat) {
   return combat.unites.map((u, i) => {
     const type = DESSIN_REPLAY[u.genre] ?? u.genre;
-    const vehicule = type === 'tank' ? (modeleUnite(vue, combat, i) ?? '') : '';
+    // D1836 : le modèle gardé par le combat, pour les deux camps ; un combat d'avant ne connaît que ceux du joueur.
+    const vehicule = type === 'tank' ? (u.modele ?? modeleUnite(vue, combat, i) ?? '') : '';
     // D1719 : le type d'attaque de son châssis donne à son tir son départ, son trajet et son impact.
     return { camp: u.camp === 'assaillant' ? 'A' : 'D', type, modele: DESSIN_MODELE[vehicule], attaque: ficheVaisseau(vehicule)?.attaque };
   });
@@ -464,10 +465,10 @@ function donneesInterception(vue: VueBase, combat: Combat, i: IssueInterception)
   const intercepteur = i.intercepteur === jeu.nom;
   const valeurs = { cible: cibleInterceptee(combat) };
   const issue = i.pillard_detruit
-    ? { k: t.replay.detruit_k, h: intercepteur ? t.replay.detruit_h : t.replay.detruit_subi_h, txt: remplir(t.replay.detruit, valeurs) }
+    ? { k: t.replay.detruit_k, h: i.charge ? (intercepteur ? t.replay.repris_h : t.replay.repris_subi_h) : intercepteur ? t.replay.detruit_h : t.replay.detruit_subi_h, txt: remplir(i.charge ? t.replay.repris : t.replay.detruit, valeurs) }
     : combat.flotte_detruite
-      ? { k: t.replay.perdue_k, h: intercepteur ? t.replay.perdue_h : t.replay.perdue_subi_h, txt: remplir(t.replay.perdue, valeurs) }
-      : { k: t.replay.blesse_k, h: t.replay.blesse_h, txt: remplir(t.replay.blesse, valeurs) };
+      ? { k: t.replay.perdue_k, h: intercepteur ? t.replay.perdue_h : t.replay.perdue_subi_h, txt: remplir(i.charge ? t.replay.perdue_charge : t.replay.perdue, valeurs) }
+      : { k: t.replay.blesse_k, h: i.charge ? t.replay.blesse_charge_h : t.replay.blesse_h, txt: remplir(i.charge ? t.replay.blesse_charge : t.replay.blesse, valeurs) };
   return {
     duel: true,
     titre: i.embuscade ? textes.jeu.embuscade.titre_replay : t.titre_replay,

@@ -195,11 +195,13 @@ mod tests {
                 camp: Camp::Assaillant,
                 genre: "tank".into(),
                 vaisseau: Some(0),
+                modele: None,
             },
             UniteCombat {
                 camp: Camp::Defenseur,
                 genre: "tank".into(),
                 vaisseau: Some(0),
+                modele: None,
             },
         ];
         let mut stock = Default::default();

@@ -4,4 +4,9 @@ import type { Camp } from "./Camp";
 /**
  * Une unité du combat. `vaisseau` : son rang dans la flotte, pour l'assaillant.
  */
-export type UniteCombat = { camp: Camp, genre: string, vaisseau?: number, };
+export type UniteCombat = { camp: Camp, genre: string, vaisseau?: number, 
+/**
+ * D1836 : le modèle d'un véhicule, des deux camps : le rapport et le replay montrent ce qui s'est vraiment battu.
+ * Aucun pour une bête, une tourelle ou une structure, ni dans un combat d'avant.
+ */
+modele?: string, };

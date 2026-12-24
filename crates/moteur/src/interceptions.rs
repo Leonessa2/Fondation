@@ -340,6 +340,7 @@ pub fn jouer(
                 camp,
                 genre: "tank".into(),
                 vaisseau: Some(i),
+                modele: Some(v.modele.clone()),
             });
             profils.push(soute.profil(d, v));
             sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);

@@ -193,3 +193,8 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 - Sur la carte, plusieurs flottes au même endroit (deux Supports au même bastion, un convoi avec son escorte) écrivaient leurs noms l'un sur l'autre : ils se rangent l'un sous l'autre.
 - Dans la colonne de gauche, le nom d'une flotte mêlée (« 2 Bombardiers + 2 Chasseurs ») débordait de sa vignette et se coupait : la vignette dit « Flotte 2 », le nom complet reste à la souris. Un nom court (« 8 Fox ») ne change pas.
 - Affichage seulement.
+
+**D1836 · 24/12/2026 · Le film montre les vrais véhicules des deux camps.**
+- Dans un rapport, les véhicules de l'adversaire s'appelaient « Véhicules de X » et le film leur donnait un modèle au hasard. Un combat garde maintenant le modèle de chaque véhicule : le film et le bilan montrent les bons. Les anciens combats restent lisibles comme avant.
+- La carte de fin d'un film d'interception disait « il rentre sans attaquer » même quand on arrêtait un pillard qui rentrait déjà chargé. Elle dit maintenant ce qu'on lui a repris, ou qu'il rentre avec son butin.
+- Essai `un_pillard_de_mine_rentre_charge_et_se_rattrape` étendu. Aucune migration.

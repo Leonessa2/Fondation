@@ -11534,6 +11534,16 @@ async fn un_pillard_de_mine_rentre_charge_et_se_rattrape(base: PgPool) {
         }
     })
     .await;
+    let modele_de = |r: &Reponse| {
+        let v = &r.corps["etat"]["flottes"][0]["vaisseaux"][0]["modele"];
+        v.as_str().unwrap().to_string()
+    };
+    let lue = |qui: String| {
+        let banc = &banc;
+        async move { banc.appel(Method::GET, "/api/base", None, Some(&qui)).await }
+    };
+    let a_vera = modele_de(&lue(vera.clone()).await);
+    let a_ilsa = modele_de(&lue(ilsa.clone()).await);
     let vues = banc
         .appel(Method::GET, "/api/menaces", None, Some(&vera))
         .await;
@@ -11553,11 +11563,21 @@ async fn un_pillard_de_mine_rentre_charge_et_se_rattrape(base: PgPool) {
     let r = banc
         .appel(Method::GET, "/api/base", None, Some(&vera))
         .await;
-    let issue = &r.corps["etat"]["combats"]
+    let combat = r.corps["etat"]["combats"]
         .as_array()
         .unwrap()
         .last()
-        .unwrap()["interception"];
+        .unwrap();
+    // D1836 : le rapport connaît les véhicules des deux camps, pas seulement les siens.
+    for u in combat["unites"].as_array().unwrap() {
+        let attendu = if u["camp"] == "assaillant" {
+            &a_vera
+        } else {
+            &a_ilsa
+        };
+        assert_eq!(u["modele"].as_str(), Some(attendu.as_str()), "{u}");
+    }
+    let issue = &combat["interception"];
     assert_eq!(issue["pillard_detruit"], true, "{issue}");
     let repris = r.corps["etat"]["flottes"][0]["soute"][exotique].as_f64();
     assert!(repris.is_some_and(|x| x > 0.0 && x <= emporte + 1e-6));

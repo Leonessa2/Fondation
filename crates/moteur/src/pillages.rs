@@ -213,6 +213,7 @@ pub fn jouer(
             camp: Camp::Assaillant,
             genre: "tank".into(),
             vaisseau: Some(i),
+            modele: Some(v.modele.clone()),
         });
         profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
@@ -221,6 +222,7 @@ pub fn jouer(
         camp: Camp::Defenseur,
         genre: MOTRICE.into(),
         vaisseau: None,
+        modele: None,
     });
     profils.push(profil_motrice(d));
     sante.push(1.0);
@@ -230,6 +232,7 @@ pub fn jouer(
             camp: Camp::Defenseur,
             genre: TOURELLE.into(),
             vaisseau: None,
+            modele: None,
         });
         profils.push(combat::profil_tourelle(d, objet, &mut munitions));
         sante.push(1.0);

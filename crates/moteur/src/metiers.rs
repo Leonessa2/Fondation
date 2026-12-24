@@ -700,6 +700,7 @@ mod tests {
                 camp: Camp::Assaillant,
                 genre: "tank".into(),
                 vaisseau: Some(i),
+                modele: None,
             };
             c.unites = (0..3).map(unite).collect();
             c.sante = vec![vec![0.9, 1.0, 1.0], fin.to_vec()];

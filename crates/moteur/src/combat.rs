@@ -39,6 +39,11 @@ pub struct UniteCombat {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub vaisseau: Option<usize>,
+    /// D1836 : le modèle d'un véhicule, des deux camps : le rapport et le replay montrent ce qui s'est vraiment battu.
+    /// Aucun pour une bête, une tourelle ou une structure, ni dans un combat d'avant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub modele: Option<String>,
 }
 
 /// Un tir d'une salve : de qui, sur qui, touché ou non, et les dégâts (part de la santé, 0 à 1).
@@ -1304,6 +1309,7 @@ fn camps_ruche(
             camp: Camp::Assaillant,
             genre: "tank".into(),
             vaisseau: Some(i),
+            modele: Some(v.modele.clone()),
         });
         profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
@@ -1330,6 +1336,7 @@ fn camps_ruche(
                 camp: Camp::Defenseur,
                 vaisseau: None,
                 genre: genre.clone(),
+                modele: None,
             });
             if genre == "ruche" {
                 profils.push(Profil::structure(
@@ -1362,6 +1369,7 @@ fn camps_ruche(
                 camp: Camp::Defenseur,
                 vaisseau: None,
                 genre: genre.into(),
+                modele: None,
             });
             profils.push(profil_tourelle_couvee(d, objet));
             sante.push(1.0);
@@ -1557,6 +1565,7 @@ pub(crate) fn infrastructure_pertes(
             camp: Camp::Assaillant,
             genre: "tank".into(),
             vaisseau: Some(i),
+            modele: Some(v.modele.clone()),
         });
         profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
@@ -1578,6 +1587,7 @@ pub(crate) fn infrastructure_pertes(
             camp: Camp::Defenseur,
             genre: "tour".into(),
             vaisseau: None,
+            modele: None,
         });
         profils.push(profil_tourelle_louee(d, objet));
         sante.push(1.0);
@@ -1592,6 +1602,7 @@ pub(crate) fn infrastructure_pertes(
             camp: Camp::Defenseur,
             genre: ESCOUADE.into(),
             vaisseau: None,
+            modele: None,
         });
         profils.push(escouade.clone());
         sante.push(1.0 - blesses / 100.0);
@@ -1602,6 +1613,7 @@ pub(crate) fn infrastructure_pertes(
         camp: Camp::Defenseur,
         genre: "bat".into(),
         vaisseau: None,
+        modele: None,
     });
     let mut batiment = Profil::structure(d, &cible.sorte, cible.niveau);
     batiment.contremesures.clone_from(&cible.contremesures);
@@ -1674,6 +1686,7 @@ fn soutiens(
                         camp: Camp::Defenseur,
                         genre: SOUTIEN.into(),
                         vaisseau: Some(i),
+                        modele: Some(v.modele.clone()),
                     });
                     profils.push(soute.profil(d, v));
                     sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
@@ -1728,6 +1741,7 @@ pub(crate) fn horde_contre_structure(
                 camp: Camp::Assaillant,
                 genre: genre.clone(),
                 vaisseau: None,
+                modele: None,
             });
             profils.push(profil_essaim(d, genre));
         }
@@ -1752,6 +1766,7 @@ pub(crate) fn horde_contre_structure(
             camp: Camp::Defenseur,
             genre: "tour".into(),
             vaisseau: None,
+            modele: None,
         });
         profils.push(profil_tourelle_louee(d, objet));
     }
@@ -1764,6 +1779,7 @@ pub(crate) fn horde_contre_structure(
                 camp: Camp::Defenseur,
                 genre: ESCOUADE.into(),
                 vaisseau: None,
+                modele: None,
             });
             profils.push(escouade.clone());
         }
@@ -1784,6 +1800,7 @@ pub(crate) fn horde_contre_structure(
         camp: Camp::Defenseur,
         genre: "bat".into(),
         vaisseau: None,
+        modele: None,
     });
     profils.push(Profil::structure(d, &cible.sorte, cible.niveau));
     sante.push(1.0);
@@ -1932,6 +1949,7 @@ fn assaut_camp(
             camp: Camp::Assaillant,
             genre: "tank".into(),
             vaisseau: Some(i),
+            modele: Some(v.modele.clone()),
         });
         profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
@@ -1945,6 +1963,7 @@ fn assaut_camp(
                 camp: Camp::Defenseur,
                 genre: genre.clone(),
                 vaisseau: None,
+                modele: None,
             });
             profils.push(profil(genre));
             sante.push(depart);
@@ -1955,6 +1974,7 @@ fn assaut_camp(
         camp: Camp::Defenseur,
         genre: "bat".into(),
         vaisseau: None,
+        modele: None,
     });
     profils.push(Profil::structure(
         d,
@@ -2248,6 +2268,7 @@ pub fn jouer_horde(
                 camp: Camp::Assaillant,
                 genre: genre.clone(),
                 vaisseau: None,
+                modele: None,
             });
             profils.push(profil_essaim(d, &genre));
         }
@@ -2279,6 +2300,7 @@ pub fn jouer_horde(
             camp: Camp::Defenseur,
             genre: "garde".into(),
             vaisseau: None,
+            modele: None,
         });
         profils.push(profil_garde(d));
     }
@@ -2286,6 +2308,7 @@ pub fn jouer_horde(
         camp: Camp::Defenseur,
         genre: "bat".into(),
         vaisseau: None,
+        modele: None,
     });
     // D1112 : la colonie, au modèle commun des structures, à son niveau (celui de la base) et dans son état.
     let mut colonie = Profil::structure(d, crate::structures::COLONIE, etat.niveau_base());
@@ -3138,6 +3161,7 @@ mod tests {
                         camp,
                         genre: "tank".into(),
                         vaisseau: None,
+                        modele: None,
                     });
                 }
                 let regle = Cible {
@@ -3265,6 +3289,7 @@ mod tests {
                         camp,
                         genre: "tank".into(),
                         vaisseau: None,
+                        modele: None,
                     });
                 }
             }
@@ -3350,12 +3375,14 @@ mod tests {
                 camp: Camp::Assaillant,
                 genre: "tank".into(),
                 vaisseau: None,
+                modele: None,
             })
             .collect();
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
             genre: "bat".into(),
             vaisseau: None,
+            modele: None,
         });
         let regle = Cible {
             genre: "bat",

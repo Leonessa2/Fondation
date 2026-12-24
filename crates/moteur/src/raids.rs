@@ -474,6 +474,7 @@ pub fn jouer_avec(
             camp: Camp::Assaillant,
             genre: "tank".into(),
             vaisseau: Some(i),
+            modele: Some(v.modele.clone()),
         });
         profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
@@ -490,6 +491,7 @@ pub fn jouer_avec(
             camp: Camp::Defenseur,
             genre: "garde".into(),
             vaisseau: None,
+            modele: None,
         });
         profils.push(combat::profil_garde(d));
         sante.push(defense);
@@ -508,6 +510,7 @@ pub fn jouer_avec(
                 camp: Camp::Defenseur,
                 genre: "tank".into(),
                 vaisseau: None,
+                modele: Some(v.modele.clone()),
             });
             profils.push(soute.profil(d, v));
             sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
@@ -524,6 +527,7 @@ pub fn jouer_avec(
                 camp: Camp::Defenseur,
                 genre: "tank".into(),
                 vaisseau: None,
+                modele: Some(v.modele.clone()),
             });
             profils.push(soute.profil(d, v));
             sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
@@ -541,6 +545,7 @@ pub fn jouer_avec(
         camp: Camp::Defenseur,
         genre: "bat".into(),
         vaisseau: None,
+        modele: None,
     });
     // D1112 : la colonie, au modèle commun des structures, à son niveau.
     let mut colonie = Profil::structure(d, crate::structures::COLONIE, cible.niveau_base());
