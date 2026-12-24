@@ -4,8 +4,10 @@
 // et un glissement au rythme de l'écran. La carte choisit quoi poser (Planete.svelte) ; ce module ne fait que poser.
 
 import { REGLAGES, type Qualite } from './qualite-carte';
-import { quandUneFusionArrive } from './tuiles';
+import { quandUneFusionArrive, quiALesTextures } from './tuiles';
 import { chrono } from './diagnostic-carte';
+import { SurfaceGL, type DangerPose, type Vue } from './surface/surface-gl';
+import type { Ciel, Matiere, Mer } from './matiere-carte';
 
 /** Un morceau de carte à poser : son image, sa place en pixels CSS, son opacité. */
 /** Une image de carte : fusionnée par le worker (ImageBitmap), au fil du jeu (toile) ou embarquée (image). */
@@ -24,7 +26,11 @@ interface Texture {
   tex: WebGLTexture;
   octets: number;
   vue: number;
+  /** D1751 : depuis quand elle est à l'écran sans interruption : une tuile arrive en fondu. */
+  depuis: number;
 }
+/** Le fondu d'une tuile qui arrive sur sa version moins fine. */
+const FONDU_MS = 240;
 
 const SOMMETS = `#version 300 es
 in vec2 aCoin;
@@ -76,6 +82,23 @@ export class TerrainGL {
   private relance = 0;
   private signature = '';
   private arreterEcoute: () => void;
+  // D1750 : la passe animée (eau, forêt, nuages, dangers). Elle tourne toute seule, sans repasser par la page.
+  private surface: SurfaceGL | null = null;
+  private vue: Vue | null = null;
+  private trame = 0;
+  private derniereTrame = 0;
+  private derniereActivite = performance.now();
+  private readonly naissance = performance.now();
+  private dangers: DangerPose[] = [];
+  private reglage: { mer: Mer; ciel: Ciel; matiere: Matiere | null } | null = null;
+  /** Faux : l'image reste fixe (le système demande moins de mouvement). */
+  private anime = true;
+  /** Le temps de la carte graphique par image animée, en ms ; le palier monte (moins d'images, puis plus de nuages) s'il est trop long. */
+  private chrono: { ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }; enCours: WebGLQuery | null } | null = null;
+  private durees: number[] = [];
+  private numeroTrame = 0;
+  palier = 0;
+  coutMs = 0;
   /** Pour le compteur [F3] : envois à la carte graphique (pendant un mouvement / d'avance), depuis le début. */
   envoisEnMouvement = 0;
   envoisDAvance = 0;
@@ -96,8 +119,10 @@ export class TerrainGL {
       if (this.aEnvoyer.length > 24) this.aEnvoyer.shift();
       this.prevoirEnvoi(0);
     });
+    quiALesTextures((image) => this.textures.has(image));
     toile.addEventListener('webglcontextlost', this.perte);
     toile.addEventListener('webglcontextrestored', this.retour);
+    for (const geste of ['pointermove', 'pointerdown', 'keydown'] as const) window.addEventListener(geste, this.reveiller, { passive: true });
     this.preparer();
   }
 
@@ -120,6 +145,8 @@ export class TerrainGL {
   private perte = (e: Event) => {
     e.preventDefault();
     this.perdu = true;
+    this.surface = null;
+    this.arreterBoucle();
     this.textures.clear();
     this.octets = 0;
     this.surPerte(true);
@@ -165,7 +192,43 @@ export class TerrainGL {
     gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    this.surface = new SurfaceGL(gl, this.tampon, this.aniso);
+    if (this.reglage !== null) this.regler(this.reglage.mer, this.reglage.ciel, this.reglage.matiere);
+    void this.chargerDangers();
+    const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') as { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
+    this.chrono = ext === null ? null : { ext, enCours: null };
   }
+
+  /** De quoi est faite la planète montrée, et la carte de ses matières (nulle : rien ne bouge). */
+  regler(mer: Mer, ciel: Ciel, matiere: Matiere | null): void {
+    this.reglage = { mer, ciel, matiere };
+    this.surface?.regler(mer, ciel);
+    this.surface?.poserMatiere(matiere);
+    this.relancerApres(0);
+  }
+
+  /** Les dangers à dessiner, avec leur place et leur rayon en unités. */
+  poserDangers(liste: DangerPose[]): void {
+    this.dangers = liste;
+    void this.chargerDangers();
+    this.recomposer();
+  }
+  private async chargerDangers(): Promise<void> {
+    if (this.dangers.length === 0 || this.surface === null || this.surface.effets !== null) return;
+    const { DANGERS, MARGES, MARGE } = await import('./surface/dangers');
+    if (this.surface !== null) this.surface.effets = { sources: DANGERS, marges: MARGES, marge: MARGE };
+    this.recomposer();
+  }
+
+  animer(oui: boolean): void {
+    this.anime = oui;
+    this.recomposer();
+  }
+
+  /** Quelqu'un joue : la carte reprend sa pleine cadence. */
+  private reveiller = (): void => {
+    this.derniereActivite = performance.now();
+  };
 
   /** À appeler avant de choisir les morceaux d'une image : rend le droit d'envoyer des textures. */
   nouvelleImage(): void {
@@ -180,6 +243,7 @@ export class TerrainGL {
     if (this.perdu) return false;
     const deja = this.textures.get(source);
     if (deja !== undefined) {
+      if (deja.vue < this.image - 1) deja.depuis = performance.now();
       deja.vue = this.image;
       return true;
     }
@@ -208,6 +272,16 @@ export class TerrainGL {
     this.envoiRestant -= octets;
     this.envoisCetteImage += 1;
     return true;
+  }
+
+  /** D1751 : l'opacité d'une tuile qui vient d'arriver à l'écran (1 : posée). Tant qu'elle monte, la carte se redessine. */
+  fondu(source: Source): number {
+    const t = this.textures.get(source);
+    if (t === undefined || !this.anime) return 1;
+    const p = (performance.now() - t.depuis) / FONDU_MS;
+    if (p >= 1) return 1;
+    this.relancerApres(0);
+    return p * p * (3 - 2 * p);
   }
 
   /** Vrai si la carte a bougé il y a moins de 200 ms. */
@@ -281,7 +355,8 @@ export class TerrainGL {
     if (this.aniso !== null && biais > 1) {
       gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(biais, this.anisoMax));
     }
-    this.textures.set(source, { tex, octets, vue: this.image });
+    if (source instanceof ImageBitmap) source.close();
+    this.textures.set(source, { tex, octets, vue: this.image, depuis: performance.now() });
     this.octets += octets;
     this.liberer();
     return true;
@@ -301,9 +376,77 @@ export class TerrainGL {
   }
 
   /** Pose les morceaux, dans l'ordre, sur le fond de la carte. */
-  dessiner(poses: Pose[], largeur: number, hauteur: number, finesse: number): void {
+  dessiner(poses: Pose[], largeur: number, hauteur: number, finesse: number, vue: Vue | null = null): void {
+    this.vue = vue;
     chrono('dessin WebGL', () => this.poserTout(poses, largeur, hauteur, finesse));
   }
+
+  /** Le temps entre deux images animées : selon la qualité, plus long sans joueur devant ou si la carte graphique peine. */
+  private get pas(): number {
+    const base = this.qualite === 'haute' ? 16 : this.qualite === 'moyenne' ? 33 : 50;
+    const lent = [0, 33, 50, 66][this.palier];
+    const endormie = performance.now() - this.derniereActivite > 90_000 || !document.hasFocus() ? 50 : 0;
+    return Math.max(base, lent, endormie);
+  }
+
+  private boucle = (t: number): void => {
+    this.trame = requestAnimationFrame(this.boucle);
+    if (t - this.derniereTrame < this.pas - 3) return;
+    this.recomposer();
+  };
+  private arreterBoucle(): void {
+    cancelAnimationFrame(this.trame);
+    this.trame = 0;
+  }
+
+  /** Une image animée de plus, sur le terrain déjà posé. */
+  private recomposer(): void {
+    if (this.perdu || this.surface === null || this.derniere === null || this.vue === null) return;
+    if (!this.surface.vivante) return this.relancerApres(120);
+    if (!this.surPose) return this.relancerApres(0);
+    const { finesse } = this.derniere;
+    const maintenant = performance.now();
+    this.derniereTrame = maintenant;
+    const temps = this.anime ? (maintenant - this.naissance) / 1000 + 40 : 40;
+    this.mesurer(() => {
+      this.surface!.composer(this.vue!, temps, finesse, this.palier < 2 && this.qualite !== 'basse');
+      this.surface!.poserDangers(this.dangers, this.vue!, temps, finesse);
+    });
+    if (this.anime && this.trame === 0) this.trame = requestAnimationFrame(this.boucle);
+    if (!this.anime) this.arreterBoucle();
+  }
+
+  /** Une image sur dix est chronométrée par la carte graphique elle-même ; trop lente, la carte s'allège toute seule. */
+  private mesurer(dessin: () => void): void {
+    const gl = this.gl;
+    const c = this.chrono;
+    this.numeroTrame += 1;
+    if (c === null) return dessin();
+    if (c.enCours !== null) {
+      if (gl.getQueryParameter(c.enCours, gl.QUERY_RESULT_AVAILABLE)) {
+        if (!gl.getParameter(c.ext.GPU_DISJOINT_EXT)) this.durees.push((gl.getQueryParameter(c.enCours, gl.QUERY_RESULT) as number) / 1e6);
+        gl.deleteQuery(c.enCours);
+        c.enCours = null;
+        if (this.durees.length >= 24) {
+          const tri = this.durees.sort((a, b) => a - b);
+          this.coutMs = tri[tri.length >> 1];
+          this.durees = [];
+          const budget = [6, 9, 12, Infinity][this.palier];
+          if (this.coutMs > budget) this.palier += 1;
+        }
+      }
+      return dessin();
+    }
+    if (this.numeroTrame % 10 !== 0) return dessin();
+    c.enCours = gl.createQuery();
+    if (c.enCours === null) return dessin();
+    gl.beginQuery(c.ext.TIME_ELAPSED_EXT, c.enCours);
+    dessin();
+    gl.endQuery(c.ext.TIME_ELAPSED_EXT);
+  }
+  /** Vrai si le terrain de la dernière image est dans l'image cachée (sinon il est allé droit à l'écran). */
+  private surPose = false;
+
   private poserTout(poses: Pose[], largeur: number, hauteur: number, finesse: number): void {
     if (this.perdu || this.programme === null) return;
     this.derniere = { poses, largeur, hauteur, finesse };
@@ -313,6 +456,7 @@ export class TerrainGL {
     if (signature !== this.signature) {
       this.signature = signature;
       this.dernierMouvement = performance.now();
+      this.derniereActivite = this.dernierMouvement;
     }
     const gl = this.gl;
     const w = Math.round(largeur * finesse);
@@ -321,6 +465,9 @@ export class TerrainGL {
       this.toile.width = w;
       this.toile.height = h;
     }
+    this.surPose = this.vue !== null && this.surface !== null && this.surface.vivante;
+    if (this.surPose) this.surface!.viserTerrain(w, h);
+    else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
     gl.clearColor(4 / 255, 12 / 255, 24 / 255, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -339,6 +486,7 @@ export class TerrainGL {
       gl.uniform1f(this.uAlpha, p.alpha);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
+    this.recomposer();
   }
 
   /** Mémoire vidéo prise par les textures, en Mo (pour le compteur [F3]). */
@@ -350,7 +498,7 @@ export class TerrainGL {
   instantane(): HTMLCanvasElement | null {
     if (this.derniere === null) return null;
     const { poses, largeur, hauteur, finesse } = this.derniere;
-    this.dessiner(poses, largeur, hauteur, finesse);
+    this.dessiner(poses, largeur, hauteur, finesse, this.vue);
     const copie = document.createElement('canvas');
     copie.width = this.toile.width;
     copie.height = this.toile.height;
@@ -360,6 +508,11 @@ export class TerrainGL {
 
   detruire(): void {
     this.arreterEcoute();
+    quiALesTextures(null);
+    for (const geste of ['pointermove', 'pointerdown', 'keydown'] as const) window.removeEventListener(geste, this.reveiller);
+    this.arreterBoucle();
+    this.surface?.detruire();
+    this.surface = null;
     clearTimeout(this.envoiPrevu);
     clearTimeout(this.relance);
     if ('cancelIdleCallback' in window) cancelIdleCallback(this.envoiPrevu);
