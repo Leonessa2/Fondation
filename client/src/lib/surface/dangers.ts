@@ -280,10 +280,10 @@ vec3 file(vec2 e, vec2 dir, float t, vec3 h, float gros) {
   tr += (D(vec2(l * 0.55 - t * 0.050, h.y), 0.35, h.xy, 1.0).r - 0.5) * 0.70 * l;
   float la = (0.040 + 0.185 * pow(l, 0.80)) * gros;
   float v = tr / la;
-  vec2 q = vec2(pow(l + 0.02, 0.62) * 2.3 - t * 0.150, v * 0.30 + h.y * 7.0);
-  float flou = 0.7 + max(0.0, log2(0.30 / la));
+  vec2 q = vec2(pow(l + 0.02, 0.62) * 3.3 - t * 0.215, v * 0.27 + h.y * 7.0);
+  float flou = 1.25 + max(0.0, log2(0.27 / la));
   float n = D(q, 0.62, h.yx, flou).g * 0.62 + D(q, 1.50, h.xy, flou).g * 0.38;
-  float d = max(0.0, 1.0 - v * v * 0.62 + (n - 0.5) * 2.1) * smoothstep(-0.03, 0.015, le) * exp(-l * 0.72) * smoothstep(2.5, 1.3, l);
+  float d = max(0.0, 1.0 - v * v * 0.62 + (n - 0.5) * 2.7) * smoothstep(-0.03, 0.015, le) * exp(-l * 0.72) * smoothstep(2.5, 1.3, l);
   return vec3(d, v, l);
 }
 vec4 effet(vec2 p, float r, float t, float g) {
@@ -592,6 +592,10 @@ vec4 effet(vec2 p, float r, float t, float g) {
     vec2 q = vec2(dot(p, dir) * 0.45 - t * 0.016, dot(p, vec2(-dir.y, dir.x)));
     float limon = volute(q * 1.5 + n * 0.02, vec2(0.0), g) * 0.72 + D(q + n * 0.03, 1.10, vec2(g * 4.0, g), 1.4).r * 0.28;
     vec3 eau = mix(mix(vec3(0.440, 0.465, 0.375), vec3(0.285, 0.345, 0.300), fond), vec3(0.475, 0.415, 0.295), smoothstep(0.34, 0.66, limon) * (0.80 - fond * 0.25));
+    // La boue a la couleur du pays : brune ici, rouge ou grise ailleurs.
+    vec3 pays = vec3(pa.r, min(pa.g, pa.r * 0.90), min(pa.b, pa.r * 0.86 + 0.05));
+    pays *= 0.40 / max(dot(pays, LUM), 0.08);
+    eau = mix(eau, min(pays, vec3(0.62)) * mix(1.08, 0.80, fond), 0.50);
     vec3 noye = sol(n * 0.022) * vec3(0.66, 0.74, 0.66) + vec3(0.035, 0.050, 0.040);
     vec3 coul = mix(noye, eau, 0.52 + 0.44 * smoothstep(0.02, 0.34, f));
     coul *= 1.0 + dot(n, JOUR) * 0.12;
@@ -671,7 +675,9 @@ vec4 effet(vec2 p, float r, float t, float g) {
   vec4 pa = terroir(vec2(0.0), 16.0);
   // La roche fraîche : la teinte du pays, délavée ; toujours plus claire ou plus sombre que lui, pour qu'on la voie.
   float clair = dot(pa.rgb, LUM);
-  vec3 roche = mix(vec3(0.60, 0.555, 0.505), pa.rgb * (0.56 / max(clair, 0.08)), 0.14) * (clair > 0.50 ? 0.80 : 1.0);
+  // Sa teinte vient du pays, sans jamais prendre le vert de l'herbe.
+  vec3 pays = vec3(pa.r, min(pa.g, pa.r * 0.84), min(pa.b, pa.r * 0.80 + 0.04));
+  vec3 roche = mix(vec3(0.60, 0.555, 0.505), pays * (0.55 / max(dot(pays, LUM), 0.08)), 0.46) * mix(1.0, 0.80, smoothstep(0.42, 0.56, clair));
   // Le dépôt a une épaisseur : il porte son ombre au sud-est.
   sur(c, vec3(0.02, 0.02, 0.03), smoothstep(-0.02, 0.24, depot(p - vec2(0.055, 0.075), dir, g)) * terre * 0.62);
   sur(c, s * vec3(0.66, 0.60, 0.55), smoothstep(-0.34, 0.02, f) * terre * 0.72);
@@ -717,9 +723,9 @@ vec4 effet(vec2 p, float r, float t, float g) {
   }
   float po = volute(p * 1.5, dir * t * 0.030, g), pol = volute(p * 1.5 + JOUR * 0.11, dir * t * 0.030, g);
   float traine = exp(-carre((q.x - tete + 0.22) / 0.46)) * exp(-carre((q.y - axe) / (0.34 + 0.22 * bas))) * smoothstep(0.0, 0.5, age) * smoothstep(6.0, 2.4, age);
-  float dormant = 0.20 * smoothstep(-0.1, 0.4, f);
+  float dormant = 0.07 * smoothstep(-0.1, 0.4, f);
   float nuee = 1.0 - exp(-max(0.0, (traine * 1.5 + dormant) * (po * 3.4 - 0.85)) * 1.5);
-  sur(c, mix(roche * 0.62, vec3(0.93, 0.89, 0.82), clamp(0.46 + (po - pol) * 2.8, 0.0, 1.0)), nuee * 0.88);
+  sur(c, mix(roche * 0.62, min(roche * 1.62, vec3(0.95)), clamp(0.46 + (po - pol) * 2.8, 0.0, 1.0)), nuee * 0.84);
   return c;
 }`;
 
@@ -882,7 +888,9 @@ vec4 effet(vec2 p, float r, float t, float g) {
   vec3 d0 = dos(p + mottes * 0.035, tr, g), d1 = dos(p + mottes * 0.035 + JOUR * 0.045, tr, g);
   float jour = clamp(1.0 + (d0.x - d1.x) * 2.3 + mottes * 0.9, 0.18, 2.0);
   vec3 s = sol(vec2(0.0));
-  vec3 terreau = mix(s * 0.8, vec3(0.46, 0.355, 0.245), 0.74);
+  // La terre retournée est toujours plus sombre qu'un pays clair, plus claire qu'un pays sombre.
+  float pays = dot(terroir(vec2(0.0), 14.0).rgb, LUM);
+  vec3 terreau = mix(s * 0.8, vec3(0.46, 0.355, 0.245), 0.74) * mix(1.18, 0.62, smoothstep(0.24, 0.52, pays));
   float trace = smoothstep(0.225, 0.110, d0.y) * smoothstep(1.02, 0.35, d0.z);
   sur(c, vec3(0.0), smoothstep(0.25, 0.10, d0.y) * smoothstep(1.0, 0.2, d0.z) * 0.35 * zone * terre);
   sur(c, terreau * jour, max(trace * 0.94, smoothstep(0.10, 0.35, d0.x)) * zone * terre);
@@ -1079,7 +1087,7 @@ vec4 effet(vec2 p, float r, float t, float g) {
   cendre *= mix(1.0, 0.60, smoothstep(0.42, 0.66, mort) * smoothstep(0.15, 0.75, zone));
   // Sur l'eau, une nappe huileuse verdâtre qui luit par plaques.
   float peau0 = volute(p * 1.3, normalize(VENT) * t * 0.004, g);
-  vec3 huile = s * vec3(0.55, 0.80, 0.42) + vec3(0.050, 0.095, 0.015) + vec3(0.34, 0.70, 0.12) * smoothstep(0.52, 0.74, peau0) * pouls * 0.62;
+  vec3 huile = min(s, vec3(0.34, 0.42, 0.46)) * vec3(0.55, 0.84, 0.42) + vec3(0.040, 0.075, 0.015) + vec3(0.30, 0.56, 0.12) * smoothstep(0.52, 0.76, peau0) * pouls * 0.46;
   sur(c, mix(mix(s, huile, 0.90), mix(s, cendre, 0.94), terre), smoothstep(0.05, 0.62, zone) * mix(0.90, 0.95, terre));
   // Le poison suinte par des veines autour du bassin.
   float d = bassin(p, g);
@@ -1175,7 +1183,7 @@ vec4 effet(vec2 p, float r, float t, float g) {
   q.y += (D(p, 0.30, vec2(g) + 0.006 * t, 1.0).r - 0.5) * 0.55;
   float voile = textureLod(uBruit, vec2(q.x * 0.20 - t * 0.060, q.y * 0.62 + g), niveau(0.6) + 2.0).r * 0.62
               + textureLod(uBruit, vec2(q.x * 0.46 - t * 0.150, q.y * 1.55 + g * 3.0), niveau(1.5) + 1.4).r * 0.38;
-  sur(c, vec3(0.90, 0.94, 1.0), smoothstep(0.46, 0.86, voile) * zone * zone * 0.46);
+  sur(c, vec3(0.90, 0.94, 1.0), smoothstep(0.44, 0.84, voile) * zone * zone * 0.58);
   // Les flocons, fins et nombreux, à trois hauteurs.
   float e = clamp(R / 60.0, 0.8, 2.2);
   for (int k = 0; k < 3; k++) {
@@ -1244,7 +1252,7 @@ export const LUEURS: Record<string, [number, number, number, number]> = {
   coulee: [1.5, 0.45, 0.1, 1.3],
   explosion: [1.4, 0.75, 0.3, 1.4],
   impact: [1.2, 0.5, 0.16, 1.6],
-  radiation: [0.35, 0.95, 0.25, 1.6],
+  radiation: [0.6, 1.5, 0.4, 1.5],
   aurore: [0.18, 0.6, 0.45, 1.2],
 };
 
