@@ -205,10 +205,6 @@
     <BoiteStockage {vue} batiment="raffinerie" partie="sortie" col={5} />
   </div>
 
-  <p class="aide">
-    <Icone trace={SIGNES.info} taille={14} />
-    {t.aide_court}
-  </p>
 </section>
 
 {#if seule === null || seule === nombre - 1}
@@ -461,15 +457,6 @@
   }
   .sorties .perdu {
     color: #8fa6c2;
-  }
-  .aide {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(120, 190, 255, 0.12);
-    font-size: 14px;
-    color: #c9dbef;
   }
   .verrou {
     display: flex;

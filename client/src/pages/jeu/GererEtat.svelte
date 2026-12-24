@@ -69,8 +69,7 @@
     <div class="qui" class:tenu={tenus.has(choix)}>
       <span>
         <b>{tenus.has(choix) ? remplir(tg.gere_par, { nom: bastion.gestion.gerant ?? '' }) : tg.automatique}</b>
-        <small>{tenus.has(choix) ? tg.gere_texte : tg.automatique_texte}</small>
-        {#if !tenus.has(choix)}<small>{tg.prendre_effet}</small>{/if}
+        {#if tenus.has(choix)}<small>{tg.gere_texte}</small>{/if}
       </span>
       {#if tenus.has(choix)}
         <button class="btn sm ghost" disabled={jeu.occupe} onclick={() => geste({ geste: 'rendre_automatique' }, tg.rendu)}>{tg.rendre}</button>

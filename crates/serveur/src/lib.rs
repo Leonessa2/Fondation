@@ -6,6 +6,7 @@
 pub mod abandon;
 pub mod admin;
 pub mod alertes;
+pub mod attaques;
 pub mod bases;
 pub mod cartes;
 pub mod chantiers_etat;
@@ -33,6 +34,7 @@ pub mod lignes;
 pub mod limite;
 pub mod loterie;
 pub mod metiers;
+pub mod operations;
 pub mod ordres;
 pub mod peuplement;
 pub mod pillages;
@@ -47,8 +49,10 @@ pub mod securite;
 pub mod soutiens;
 pub mod superviseurs;
 pub mod tchat;
+pub mod tirs;
 pub mod toxine;
 pub mod trains_etat;
+pub mod veille;
 pub mod vers;
 
 use std::time::Duration;
@@ -144,9 +148,8 @@ pub fn application(etat: Etat) -> Router {
         .route("/base/recommencer", post(bases::recommencer))
         .route("/base/vitesse", post(bases::vitesse))
         .route("/raid", post(raids::raider))
-        .route("/raid/routes", post(metiers::routes_raid))
-        .route("/frapper", post(metiers::frapper))
-        .route("/frapper-structure", post(contremesures::frapper))
+        .route("/raid/risque", post(metiers::risque_route))
+        .route("/tirer", post(tirs::tirer))
         .route("/cibles/{planete}", get(contremesures::cibles))
         .route("/depannages", get(depannages::appels))
         .route("/depanner", post(depannages::depanner))
@@ -223,6 +226,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/lignes", get(lignes::lignes))
         .route("/pillards", get(raids::pillards))
         .route("/superviseurs/{planete}", get(superviseurs::superviseurs))
+        .route("/veille/{planete}", get(veille::veille))
         .route(
             "/infrastructures/{planete}",
             get(infrastructures::infrastructures),
@@ -242,6 +246,7 @@ pub fn application(etat: Etat) -> Router {
         // D1529 : les records des épreuves de l’Ordre.
         .route("/epreuves/records", get(epreuves::lire))
         .route("/epreuves/ligue", get(etoiles::lire))
+        .route("/operation", get(operations::lire))
         .route("/toxine", get(toxine::lire))
         .route("/chantiers", get(bases::chantiers))
         .route("/front", get(front::front_planete))

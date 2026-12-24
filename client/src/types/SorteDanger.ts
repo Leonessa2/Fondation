@@ -14,6 +14,11 @@ famille: string, rayon_u: number, duree_s: number, poids: number, infranchissabl
  */
 infranchissable_air: boolean, vitesse_sol_pct: number, vitesse_air_pct: number, degats_sol_pct: number, degats_air_pct: number, cache: boolean, 
 /**
+ * D1841 (Preda, 24/12 : « le brouillard et d'autres événements peuvent offrir de la couverture ») : jusqu'à cette distance de
+ * son centre, les Superviseurs ne voient pas une flotte au sol, ou une flotte en vol (0 : ils la voient).
+ */
+couvert_sol_u: number, couvert_air_u: number, 
+/**
  * La précision perdue par les tirs d'un combat joué dedans (BIBLE §11.2, D810) : l'orage.
  */
 tirs_pct: number, 

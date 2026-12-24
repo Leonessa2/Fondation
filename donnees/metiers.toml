@@ -13,33 +13,56 @@ vehicules_pct = 25.0
 # D1802 : pillard, il charge d'abord l'exotique de la planète, puis les autres minerais.
 exotique_d_abord = true
 
-# D1803 : la route discrète évite les Superviseurs qui voient ; elle fait au plus detour_max fois la route directe.
+# D1840 (Preda, 24/12 : « pas d'automatisme », « qu'il ajuste lui-même sa navigation ») : le Raider pose lui-même les points de
+# passage de sa route, etapes_max au plus. Le module détecteur lui montre où on le verrait ; sans lui, il navigue à l'aveugle.
 [raider.route]
-detour_max = 2.5
-# Ce que coûte, en longueur, chaque unité de route sous les yeux d'un Superviseur (en plus d'elle-même).
-en_vue = 12.0
-# Elle roule aussi en silence : chaque Superviseur qui la voit n'a plus que reperage_pct % de sa chance habituelle, et la
-# flotte avance à allure_pct % de son allure.
-reperage_pct = 50.0
-allure_pct = 75.0
+etapes_max = 8
 
-# D1804 : le Lance-missiles frappe une colonie d'une autre planète qu'une flotte du Raider, en escale là-bas, lui désigne.
-# Une salve part d'un coup : salve missiles, plus un tous les salve_tous_les niveaux ; puis il recharge recharge_s.
+# D1844 (Preda, 24/12) : une salve part du Lance-missiles et prend un emplacement de flotte jusqu'à son arrivée : c'est sa seule
+# limite, il ne recharge plus. Elle porte salve missiles, plus un tous les salve_tous_les niveaux, pour les deux portées.
 [raider.frappe]
 salve = 4
 salve_tous_les = 10
-recharge_s = 3600
 # Les PV de bouclier qu'ôte un missile, par point de sa puissance (60 et 100 selon sa génération).
 bouclier_par_puissance = 0.2
+
+# D1844 : son vol : l'hyperespace (saut_part du temps d'une flotte au même moment : de 10 minutes à 1 heure), puis approche_u
+# au-dessus de la planète visée, à vitesse_u_s (une flotte va à 1,85) : 5 minutes. PROVISOIRE (Q-K358).
+[raider.vol]
+saut_part = 0.33
+approche_u = 1200.0
+vitesse_u_s = 4.0
 
 # D1805 : l'attaque d'une mine de l'État ennemi rapporte de l'exotique, selon les points d'état qu'on lui ôte.
 # D1822 (Preda, 23/12 : « règle les gains » des petites flottes) : kg × points ^ exposant, les points de toute la journée du
 # joueur (heure de Paris). Les premiers rapportent le plus : une petite flotte y gagne, une grosse pas plus qu'avant (60 kg le
 # point). Compté sur la journée, couper sa flotte en morceaux ne rapporte rien. Mesuré avec les véhicules qu'on a vraiment
-# (simuler --metiers).
+# (simuler --metiers). D1831 : l'attaque et le retour se font par la route, il en lance deux fois moins par jour : 230 kg et
+# 0,6 avant.
 [raider.mine]
-kg = 230.0
-exposant = 0.6
+kg = 330.0
+exposant = 0.55
+
+# D1830 : l'éclaireur : une flotte en escale va observer une colonie sans combattre, par la même route et avec les mêmes risques
+# qu'un raid. Ce qu'il a vu (tourelles, véhicules, stock en ordre de grandeur) reste garde_s sur la fiche de la colonie.
+[raider.eclaireur]
+garde_s = 86400
+
+# D1837 (Preda, 24/12 : « un module détecteur de radar dans leurs flottes, pour voir dans le champ de vision le périmètre des
+# Superviseurs et les couloirs ») : dans l'Atelier d'un véhicule, à la place d'un Radar. Autour de la flotte, jusqu'à portee_u,
+# la carte montre ce que les Superviseurs voient, et le Raider peut choisir par quel couloir passer. Un Superviseur voit à
+# 600 u. PROVISOIRE (Q-K355) : portées et prix.
+[[raider.detecteur]]
+id = "detecteur_radar_1"
+portee_u = 700.0
+poids_kg = 10.0
+achat = 900.0
+
+[[raider.detecteur]]
+id = "detecteur_radar_2"
+portee_u = 1400.0
+poids_kg = 15.0
+achat = 2800.0
 
 # --- Support : « le joueur qui va défendre les colonies de sa planète », « chercher à intercepter, affaiblir les Raiders »,
 # « surveiller les zones où les Superviseurs ne peuvent rien détecter en y plaçant des plateformes », « il fait son beurre en
@@ -51,6 +74,28 @@ exposant = 0.6
 # reparation_tx_par_point = 3) : deux joueurs d'accord y perdraient.
 # D1824 : la ligue paie aussi les réparations de ses véhicules, à la même condition, au prix de la base : ni gain ni perte.
 prime_par_point_tx = 2.5
+
+# D1839 (Preda, 24/12 : « les Supports doivent avoir des radars plus puissants pour avoir un périmètre de détection plus
+# large ») : tous ses radars (Périmètre, Atelier d'un véhicule, plateformes, station) portent portee_x fois plus loin que ceux des
+# autres ligues, plus portee_par_niveau par niveau de son bâtiment Radar, au plus portee_max_x. PROVISOIRE (Q-K355).
+[support.radar]
+portee_x = 1.5
+portee_par_niveau = 0.01
+portee_max_x = 2.0
+
+# D1845 (Preda, 24/12 : « les missiles courte distance », « plus rapides », « pour intercepter des missiles ennemis, ou des
+# flottes ennemies, ou zerg qui arrivent ») : jusqu'à portee_u de la colonie, plus portee_par_niveau_u par niveau du
+# Lance-missiles. Un véhicule en route n'encaisse que flotte_part de ses points de dégâts : deux missiles Gen I pour un Buggy ou
+# un Chasseur, une quinzaine pour un Cuirassé. Contre une horde, ils comptent souffle fois : 4 missiles Gen I abattent une
+# douzaine de bêtes sur trente. prime_missile_tx : ce que paie la ligue par missile abattu, toujours moins que ce que valent le
+# missile perdu et ceux qu'il a fallu pour l'abattre (185 et 155 TX en Gen I, 312 et 282 en Gen II). PROVISOIRE (Q-K358).
+[support.tir]
+vitesse_u_s = 8.0
+portee_u = 900.0
+portee_par_niveau_u = 30.0
+flotte_part = 0.35
+souffle = 2.0
+prime_missile_tx = [300, 500]
 
 # D1812 : une flotte arrêtée laisse sur place un Radar de sa soute : une plateforme de surveillance, avec le rayon de ce
 # Radar. Au plus nombre_max à la fois ; elle tient duree_s, puis son Radar est perdu.

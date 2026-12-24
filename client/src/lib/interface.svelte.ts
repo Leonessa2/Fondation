@@ -122,6 +122,10 @@ export const ui = $state<{
   zoom: number;
   couchesCachees: string[];
   repereMission: boolean;
+  /** D1837, D1838 : ce que voient les radars, sur la carte : montré, caché, ou d'office (nul). */
+  veille: boolean | null;
+  /** La veille du Support montre ce que voient les radars d'une flotte en vol ; faux : au sol. */
+  veilleVol: boolean;
   /** Le lieu ouvert sur la carte, et la flotte à qui l'on donne des ordres (D544). */
   lieuCarte: string | null;
   /** Le lieu à ouvrir depuis une autre page : la carte l'ouvre et le cadre avec la base en arrivant (D607). */
@@ -165,6 +169,8 @@ export const ui = $state<{
   zoom: 0,
   couchesCachees: [],
   repereMission: false,
+  veille: null,
+  veilleVol: false,
   lieuCarte: null,
   ouvrirLieu: null,
   ouvrirPoint: null,

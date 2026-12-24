@@ -6,7 +6,7 @@
   import { agir, jeu } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
   import { BANNIERES } from '../../lib/images';
-  import { coutAchat } from '../../lib/ventes.svelte';
+  import { coutAchat, ouvertA } from '../../lib/ventes.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
@@ -24,7 +24,7 @@
   const ranges = $derived(
     kits
       .map((k) => {
-        const reserve = k.article!.ligue != null && k.article!.ligue !== vue.etat.ligue;
+        const reserve = !ouvertA(k.article!, vue.etat.ligue);
         const ou = etat(k.id, k.article!.objet);
         return { ...k, rang: ou === null ? (reserve ? 3 : 0) : vue.etat.installes.includes(k.id) ? 2 : 1 };
       })
@@ -58,14 +58,14 @@
       {@const article = k.article!}
       {@const prix = coutAchat(vue, catalogue, article, vue.etat.metropole, 1)}
       {@const ou = etat(k.id, article.objet)}
-      {@const reserve = article.ligue != null && article.ligue !== vue.etat.ligue}
+      {@const reserve = !ouvertA(article, vue.etat.ligue)}
       <article class="carte" class:installe={vue.etat.installes.includes(k.id)}>
         {#if BANNIERES[k.id]}<img src={BANNIERES[k.id]} alt="" />{/if}
         <header>
           <h3>{noms[k.id].nom}</h3>
           {#if ou}<span class="etat">{ou}</span>{/if}
         </header>
-        {#if article.ligue}<p class="ligue" class:wa={reserve}>{remplir(t.reserve, { ligue: majuscule(article.ligue) })}</p>{/if}
+        {#if article.ligue}<p class="ligue" class:wa={reserve}>{remplir(t.reserve, { ligue: [article.ligue, ...(article.aussi ?? [])].map(majuscule).join(' · ') })}</p>{/if}
         <!-- D746, D747 : un seul bouton désactivé, la raison écrite dedans ; le manque de TX en orange. -->
         {#if ou !== null}
           <!-- D984 : installé, à l'Entrepôt ou en livraison : un second kit ne servirait à rien. -->
@@ -85,7 +85,6 @@
       </article>
     {/each}
   </div>
-  <p class="note">{t.note}</p>
 </section>
 
 <style>
@@ -96,15 +95,11 @@
     /* Le visiophone est posé sur la page : une gouttière à droite, la marge du titre à gauche (D747). */
     padding: 0 14px 18px 18px;
   }
-  .aide,
-  .note {
+  .aide {
     max-width: 820px;
     margin: 0;
     font-size: 14px;
     color: #c9dbef;
-  }
-  .note {
-    color: #8fb0d3;
   }
   .places {
     display: flex;

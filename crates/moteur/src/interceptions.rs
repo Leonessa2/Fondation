@@ -76,6 +76,10 @@ pub struct IssueInterception {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
     pub repris: BTreeMap<String, f64>,
+    /// D1831 : le pillard rentrait déjà, chargé de ce qu'il avait pris à la cible.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub charge: bool,
     /// D1810 : la prime de la ligue Support, par point ôté au pillard (TX), réparations comprises (D1824).
     #[serde(default)]
     #[ts(type = "number")]
@@ -336,6 +340,7 @@ pub fn jouer(
                 camp,
                 genre: "tank".into(),
                 vaisseau: Some(i),
+                modele: Some(v.modele.clone()),
             });
             profils.push(soute.profil(d, v));
             sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
@@ -397,6 +402,11 @@ pub fn jouer(
             } else {
                 BTreeMap::new()
             },
+            charge: pillard
+                .saut
+                .as_ref()
+                .and_then(|s| s.raid.as_ref())
+                .is_some_and(|r| r.charge),
         }),
         meteo,
         modeles: Vec::new(),
@@ -463,10 +473,16 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
         prime_tx: issue.prime_tx,
         prime_ligue_tx: issue.prime_ligue_tx,
         soin_ligue_tx: issue.soin_ligue_tx,
-        repris,
+        repris: repris.clone(),
+        charge: issue.charge,
     };
     crate::journal::noter(etat, combat.instant, raconte);
-    garder(d, etat, combat, Camp::Assaillant);
+    // Son rapport dit ce qu'il a vraiment chargé (D1831), pas ce que le pillard a laissé.
+    let mut garde = combat.clone();
+    if let Some(issue) = garde.interception.as_mut() {
+        issue.repris = repris;
+    }
+    garder(d, etat, &garde, Camp::Assaillant);
 }
 
 /// Le pillard après le combat : ses véhicules blessés continuent vers la base visée ; à 0 %, la
@@ -502,6 +518,7 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
         intercepteur: issue.intercepteur.clone(),
         cible: issue.cible.clone(),
         flotte_detruite: issue.pillard_detruit,
+        charge: issue.charge,
     };
     crate::journal::noter(etat, combat.instant, raconte);
     garder(d, etat, combat, Camp::Defenseur);
@@ -553,6 +570,7 @@ pub fn prevenir(etat: &mut EtatBase, combat: &Combat) {
         intercepteur: issue.intercepteur.clone(),
         pillard: issue.pillard.clone(),
         pillard_detruit: issue.pillard_detruit,
+        charge: issue.charge,
     };
     crate::journal::noter(etat, combat.instant, raconte);
 }
@@ -601,7 +619,7 @@ mod tests_embuscade {
             charge: false,
             pille: Default::default(),
             detour: Vec::new(),
-            discret: false,
+            eclaireur: false,
         }
     }
 
@@ -744,7 +762,7 @@ mod tests {
             charge: false,
             pille: Default::default(),
             detour: Vec::new(),
-            discret: false,
+            eclaireur: false,
         };
         (etat, depuis, raid)
     }

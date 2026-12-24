@@ -75,7 +75,6 @@
       {t.changer}
     </button>
   </div>
-  <p class="note">{t.note}</p>
 </Panneau>
 </div>
 
@@ -150,11 +149,6 @@
   }
   input {
     width: 100px;
-  }
-  .note {
-    margin-top: 10px;
-    font-size: 12px;
-    opacity: 0.75;
   }
   @media (max-width: 900px) {
     .cadre {

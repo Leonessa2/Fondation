@@ -98,7 +98,6 @@
             <p class={f.etat_pct < 99.5 ? 'perte' : 'ok'}>{f.etat_pct < 99.5 ? t.barrage_abime : t.barrage_tient}</p>
           {/if}
           <p class="note">{t.barrage_aide}</p>
-          <p class="note">{t.barrage_attaque}</p>
           {#if contre}
             <!-- D1820 : son système contre-mesure, contre les missiles des Raiders. -->
             <p class="ligne"><span>{textes.jeu.contremesures_etat.titre}</span><b>{remplir(textes.jeu.contremesures_etat.valeur, contre)}</b></p>
@@ -177,7 +176,6 @@
           niveauFixe: Math.max(1, Math.round((f.resume?.niveau ?? 40) / 5)),
         })}
       />
-      <p class="note">{textes.jeu.batiments_etat.infra_sous}</p>
     </div>
     {/if}
   {/if}

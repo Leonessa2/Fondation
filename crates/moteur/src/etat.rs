@@ -507,14 +507,14 @@ pub struct EtatBase {
     pub contremesures: BTreeMap<String, f64>,
     #[serde(default)]
     pub contremesures_coupees: bool,
-    /// D1804 : la dernière salve de son Lance-missiles sur une colonie d'une autre planète.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional, type = "number")]
-    pub frappe_le: Option<i64>,
     /// D1822, D1823 : ce que le Raider ou le Support a déjà fait dans la journée ; ses gains se comptent dessus.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub journee_metier: Option<crate::metiers::JourneeMetier>,
+    /// D1830 : ce que ses éclaireurs ont vu des colonies d'autres planètes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<crate::reconnaissances::Reconnaissance>>", optional)]
+    pub reconnaissances: Vec<crate::reconnaissances::Reconnaissance>,
     /// D1812 : les plateformes de surveillance du Support.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<crate::metiers::Plateforme>>", optional)]
@@ -1186,8 +1186,8 @@ impl EtatBase {
             bouclier_pv: 0.0,
             contremesures: BTreeMap::new(),
             contremesures_coupees: false,
-            frappe_le: None,
             journee_metier: None,
+            reconnaissances: Vec::new(),
             plateformes: Vec::new(),
             tutoriel: TUTO_FINI,
             // Une base d'avant le scénario n'est pas dans le programme d'aide (D876).

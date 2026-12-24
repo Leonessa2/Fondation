@@ -324,6 +324,62 @@ fn nom_de_base(pseudo: &str) -> String {
     }
 }
 
+/// Les coups que cette base a portés aux couvées, appliqués à l'état commun de chacune, une seule fois.
+pub(crate) async fn porter_coups(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    compte_id: Uuid,
+    base: &mut EtatBase,
+) -> Resultat<()> {
+    let r = &moteur::donnees::donnees_de(planete).flottes.combat;
+    for coup in std::mem::take(&mut base.coups_couvees) {
+        let ruche = i32::try_from(coup.ruche).unwrap_or(i32::MAX);
+        let nouveau = sqlx::query(
+            "insert into couvee_coups (planete, compte_id, ruche, instant) values ($1, $2, $3, $4)              on conflict do nothing",
+        )
+        .bind(planete)
+        .bind(compte_id)
+        .bind(ruche)
+        .bind(coup.instant)
+        .execute(&mut *connexion)
+        .await?;
+        if nouveau.rows_affected() == 0 {
+            continue;
+        }
+        // D1321 (lot L2) : sa garde tuée et ses tourelles tombées sortent de son stock ; rasée, elle perd tout son stock.
+        crate::hordes::pertes_couvee(
+            &mut *connexion,
+            planete,
+            ruche,
+            (coup.garde_mortes, coup.tourelles_perdues, coup.detruite),
+            coup.instant,
+        )
+        .await?;
+        if coup.detruite {
+            sqlx::query(
+                "update couvees set detruite_le = $3, nee_le = $3 + $4, sante = 1                  where planete = $1 and ruche = $2 and detruite_le is null",
+            )
+            .bind(planete)
+            .bind(ruche)
+            .bind(coup.instant)
+            .bind(r.repousse_s)
+            .execute(&mut *connexion)
+            .await?;
+        } else {
+            // Un coup porté sur une couvée déjà entamée ailleurs : elle reste debout, à peine.
+            sqlx::query(
+                "update couvees set sante = greatest(sante - $3, 0.01)                  where planete = $1 and ruche = $2 and detruite_le is null",
+            )
+            .bind(planete)
+            .bind(ruche)
+            .bind(coup.degats)
+            .execute(&mut *connexion)
+            .await?;
+        }
+    }
+    Ok(())
+}
+
 /// Le premier emplacement libre de la planète (D292), dans l'ordre d'arrivée. Quand les 80 du lancement
 /// sont pris : l'emplacement d'essai commun (0), en attendant d'ouvrir d'autres places (PROVISOIRE, D583).
 /// Les couvées partagées de la planète (D682). Les coups que la base a portés sont comptés une fois
@@ -420,51 +476,7 @@ async fn couvees(
     .await?;
     // D1322 (lot L3) : une couvée de la carte détruite ne repousse plus d'elle-même : un essaimage la refonde
     // (`hordes::essaimer`).
-    for coup in std::mem::take(&mut base.coups_couvees) {
-        let ruche = i32::try_from(coup.ruche).unwrap_or(i32::MAX);
-        let nouveau = sqlx::query(
-            "insert into couvee_coups (planete, compte_id, ruche, instant) values ($1, $2, $3, $4)              on conflict do nothing",
-        )
-        .bind(planete)
-        .bind(compte_id)
-        .bind(ruche)
-        .bind(coup.instant)
-        .execute(&mut *connexion)
-        .await?;
-        if nouveau.rows_affected() == 0 {
-            continue;
-        }
-        // D1321 (lot L2) : sa garde tuée et ses tourelles tombées sortent de son stock ; rasée, elle perd tout son stock.
-        crate::hordes::pertes_couvee(
-            &mut *connexion,
-            planete,
-            ruche,
-            (coup.garde_mortes, coup.tourelles_perdues, coup.detruite),
-            coup.instant,
-        )
-        .await?;
-        if coup.detruite {
-            sqlx::query(
-                "update couvees set detruite_le = $3, nee_le = $3 + $4, sante = 1                  where planete = $1 and ruche = $2 and detruite_le is null",
-            )
-            .bind(planete)
-            .bind(ruche)
-            .bind(coup.instant)
-            .bind(r.repousse_s)
-            .execute(&mut *connexion)
-            .await?;
-        } else {
-            // Un coup porté sur une couvée déjà entamée ailleurs : elle reste debout, à peine.
-            sqlx::query(
-                "update couvees set sante = greatest(sante - $3, 0.01)                  where planete = $1 and ruche = $2 and detruite_le is null",
-            )
-            .bind(planete)
-            .bind(ruche)
-            .bind(coup.degats)
-            .execute(&mut *connexion)
-            .await?;
-        }
-    }
+    porter_coups(&mut *connexion, planete, compte_id, base).await?;
     sqlx::query("delete from couvee_coups where cree_le < now() - interval '7 days'")
         .execute(&mut *connexion)
         .await?;
@@ -545,7 +557,6 @@ async fn couvees(
 /// colon n'y gagne ni n'y perd rien, et les ordres du Gouvernement et de l'Esprit jouent même quand personne ne joue.
 /// Renvoie les planètes avancées.
 pub async fn avancer_planetes(pool: &sqlx::PgPool) -> Resultat<Vec<&'static str>> {
-    let instant = maintenant_ms().div_euclid(1000);
     let mut faites = Vec::new();
     for planete in moteur::donnees::PLANETES_OUVERTES.iter().copied() {
         let colons: i64 = sqlx::query_scalar(
@@ -557,13 +568,37 @@ pub async fn avancer_planetes(pool: &sqlx::PgPool) -> Resultat<Vec<&'static str>
         if colons == 0 {
             continue;
         }
-        let mut tx = pool.begin().await?;
-        let mut fantome = EtatBase::neuve_avec(moteur::donnees::donnees_de(planete), instant);
-        couvees(&mut tx, planete, Uuid::nil(), &mut fantome, instant).await?;
-        tx.commit().await?;
+        avancer_planete(pool, planete).await?;
         faites.push(planete);
     }
     Ok(faites)
+}
+
+async fn avancer_planete(pool: &sqlx::PgPool, planete: &str) -> Resultat<()> {
+    let instant = maintenant_ms().div_euclid(1000);
+    let mut tx = pool.begin().await?;
+    let mut fantome = EtatBase::neuve_avec(moteur::donnees::donnees_de(planete), instant);
+    couvees(&mut tx, planete, Uuid::nil(), &mut fantome, instant).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// D1833 : une horde est arrivée au bastion que garde une flotte de ce colon. Lire n'enregistre pas sa base (D1523) : jouée
+/// pendant la lecture, sa garde se perdait (ses dégâts, sa réputation, sa prime). La planète avance donc d'abord, et sa base
+/// est enregistrée comme celle de n'importe quel autre défenseur.
+async fn jouer_ma_garde(pool: &sqlx::PgPool, compte_id: Uuid) -> Resultat<()> {
+    let planete: Option<String> = sqlx::query_scalar(
+        "select s.planete from soutiens s join bases b on b.id = s.couvreur \
+         join hordes h on h.planete = s.planete and h.cible = s.structure \
+         where b.compte_id = $1 and not h.appliquee and h.arrivee <= extract(epoch from now())::bigint limit 1",
+    )
+    .bind(compte_id)
+    .fetch_optional(pool)
+    .await?;
+    match planete {
+        Some(planete) => avancer_planete(pool, &planete).await,
+        None => Ok(()),
+    }
 }
 
 pub(crate) async fn emplacement_libre(etat: &Etat, planete: &str) -> Resultat<u32> {
@@ -652,6 +687,7 @@ pub(crate) async fn noter_etape_tuto<'e, E: sqlx::PgExecutor<'e>>(
 pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<ReponseBase>> {
     // Les raids arrivés, contre ce colon ou de sa part (D685).
     crate::raids::resoudre(&etat, connecte.compte_id).await;
+    jouer_ma_garde(&etat.base, connecte.compte_id).await?;
     let reel_ms = maintenant_ms();
     let requete = "select nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
                    from bases where compte_id = $1";
@@ -919,6 +955,22 @@ pub async fn agir(
     // D1820 : ses contre-mesures, posées tout de suite sur les structures de l'État.
     for don in std::mem::take(&mut base.dons_contremesures) {
         crate::contremesures::poser(&mut transaction, &planete, id, &don, instant).await?;
+        // D1829 : la cible que défend la planète dans l'opération de la semaine.
+        let reel = maintenant_ms().div_euclid(1000);
+        let operation =
+            crate::operations::visant(&mut transaction, &planete, &don.structure, reel).await?;
+        if let Some(o) = operation {
+            let geste = (moteur::operations::Geste::Contremesure, don.nombre);
+            crate::operations::compter(
+                &mut transaction,
+                &o,
+                (id, &planete, &mut base),
+                geste,
+                None,
+                reel,
+            )
+            .await?;
+        }
     }
     // D1136 : la première fois sur la planète, Prem's.
     for quoi in std::mem::take(&mut base.premieres) {

@@ -250,7 +250,6 @@
           <span><span class="vert">■</span> {t.recettes} <b>+ {nombre(s.tresor_jours.reduce((x, [e]) => x + e, 0))}</b></span>
           <span><span class="orange">■</span> {t.versements} <b>− {nombre(s.tresor_jours.reduce((x, [, v]) => x + v, 0))}</b></span>
         </div>
-        <span class="note">{t.tresor_texte}</span>
       </section>
       <section class="glass">
         <span class="lbl">{t.citoyens}</span>
@@ -504,10 +503,6 @@
   }
   .totaux b {
     color: #e8f3ff;
-  }
-  .note {
-    font-size: 12px;
-    color: #6f88ad;
   }
   .graphe {
     display: flex;

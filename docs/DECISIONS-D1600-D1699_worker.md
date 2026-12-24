@@ -467,3 +467,33 @@ Demande de Preda : « fait une auto critique de ton animation puis ameliroe la c
 - **Où** : le chemin de l'œil, la lumière et les horaires dans `cale.js` (`VOL`, `chemin`, `eclairage`, `ACTES`) ; la chute dans `mine.js` (`exo.jet` : la poussée des tuyères) ; le jeu du mécha dans `acteurs.js` ; le relief dans `envol.js`, `envol-vues.js` et `images/envol-v0` à `v8` (826 Ko en tout).
 - **Mesuré** sur le banc en 1366 × 768, par image : survol 2 à 4 ms dans les trois qualités, les autres moments 5 à 10 ms en haute, 4 à 10 en moyenne, 3 à 9 en basse (selon la charge de la machine, partagée). Dans le vrai jeu : 16,7 ms par image (60 par seconde), 95 % sous 19,8 ms sur les trois écrans.
 - **Vérifié dans le vrai jeu** en 1366 × 768, 1024 × 768 et 390 × 844, sans erreur ; scène passée d'un clic à onze moments ; sol tout proche ; retour compris. Règles, équilibrage et aspect de la roche inchangés.
+- **Envoi** : D1657 et D1658 envoyées sur `main` (site de test) le 24/12 (2f0082c3) avec l’accord de Preda (« Oui, envoie », valable pour cet envoi seulement). Contrôlé en ligne : l'entrée se joue et rend la main, sans erreur.
+
+## D1659 (24/12/2026) : les créatures et la mine refaites
+
+Demande de Preda : « je prefere que tu travaille a l'amelioration graphique des créature et de la mine en elle meme ». Aspect seulement : tailles, dégâts, comportements et étages inchangés, et la roche garde son style (« la roche es bien »).
+
+**Les créatures**, sculptées à neuf (23 pièces, aucune du modèle précédent) :
+
+1. *Fouisseur.* Corps brun-rouge à carapace, pattes articulées, grandes mains fouisseuses à griffes sombres, antennes. Il se fend quand il frappe ; en l'air, ses pattes pendent.
+2. *Soufflard.* Une vraie gueule qui s'ouvre, une gorge qui gonfle et s'allume avant le souffle, une crête, des écailles en rangs. Mort, il s'enroule et sa gorge se vide.
+3. *Broyeur.* Une bête à échine de pierre et à cristaux, poings de roche, cornes, pieds griffus ; ses veines ocre s'allument quand il charge. Mort, il s'écroule à plat ventre, un bras rejeté.
+
+Toutes gardent leurs couleurs dans le faisceau du mécha, au lieu de blanchir.
+
+**La mine autour de la roche** :
+
+1. *Les cavernes habitées* ont des stalactites, de l'eau qui goutte, des champignons qui éclairent, des éboulis et des squelettes couchés au pied du mur.
+2. *Les galeries* sont de vrais boyaux de roche qui s'enfoncent, avec une lueur de braise au fond, au lieu d'un trou bordé de cailloux posés.
+3. *Les minerais* sont sertis dans un creux de la paroi, de tailles inégales, et se touchent quand ils se suivent.
+4. *La lave* coule en nappe arrondie ; quand elle tombe, c'est un filet qui ondule, s'amincit, éclabousse la nappe et s'éteint, jamais un bloc ni une galette suspendue.
+5. *Le faisceau* s'efface au contact de ce qu'il touche, l'onde de choc est plus fine.
+
+Tout le décor est taillé dans la même masse que la roche : si on creuse son support, il part avec lui. Rien ne flotte.
+
+- **Une relecture à part**, sans rien savoir des intentions : quatorze défauts relevés, tous les défauts justifiés repris. Gardés exprès : la pose du mécha en vol, la longueur du trait des tourelles, le bombé de la lave (il suit le calcul du liquide), les facettes roses (elles guident le joueur).
+- **Défaut corrigé en passant** : en 1024 × 768, la flèche « cale » passait sur les jauges.
+- **Où** : `betes.js` (pièces et couleurs), `sculpture.js` (outils), `decor.js` (décor et boyaux), `faune.js` (mouvements), `peau.js` ; lave et faisceau dans `programmes.js` et `rendu3d.js` ; creux et tunnels dans `taille.js` et `paroi.js`.
+- **Mesuré** sur le banc en 1366 × 768, par image, avant puis après : haute 3,4 à 4,6 ms puis 3,0 à 3,7 ; moyenne 2,6 à 3,1 puis 2,6 à 3,1 ; basse 2,0 à 2,5 puis 2,1 à 2,5. Creuser une case coûte environ 1 ms de plus en moyenne et basse, rien en haute.
+- **Vérifié dans le vrai jeu**, une rencontre jouée en 1366 × 768, 1024 × 768 et 390 × 844 : 16,7 ms par image (60 par seconde), 95 % sous 19 ms, sans erreur.
+- **Envoi** : codée dans la branche `excavation`, pas envoyée ; site de test et production : accord à part.

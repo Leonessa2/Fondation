@@ -61,7 +61,6 @@
   titre={remplir(t.ligne_de, { n: 1, nom: nomObjet(regles.objet) })}
   badge={debit > 1e-6 ? t.en_marche : t.a_l_arret}
   ton={debit > 1e-6 ? 'vert' : 'orange'}
-  droite={t.aide_court}
 >
   <Circuit
     colonnes="minmax(200px, 260px) var(--fleche, 88px) minmax(0, 1fr) var(--fleche, 88px) minmax(220px, 300px)"

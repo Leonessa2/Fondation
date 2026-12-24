@@ -16,10 +16,8 @@ import type { DemandeEmail } from '../types/DemandeEmail';
 import type { DemandeInscription } from '../types/DemandeInscription';
 import type { DemandeInteret } from '../types/DemandeInteret';
 import type { CibleVue } from '../types/CibleVue';
-import type { DemandeFrappe } from '../types/DemandeFrappe';
-import type { DemandeFrappeStructure } from '../types/DemandeFrappeStructure';
-import type { ReponseFrappe } from '../types/ReponseFrappe';
-import type { RoutesRaid } from '../types/RoutesRaid';
+import type { DemandeTir } from '../types/DemandeTir';
+import type { RisqueRoute } from '../types/RisqueRoute';
 import type { DemandeAbandonnee } from '../types/DemandeAbandonnee';
 import type { DemandeReinstallation } from '../types/DemandeReinstallation';
 import type { EmplacementLibre } from '../types/EmplacementLibre';
@@ -68,6 +66,7 @@ import type { Parlement } from '../types/Parlement';
 import type { Decrets } from '../types/Decrets';
 import type { EffortGuerre } from '../types/EffortGuerre';
 import type { PageEtoiles } from '../types/PageEtoiles';
+import type { PageOperation } from '../types/PageOperation';
 import type { ClassementsCapitale } from '../types/ClassementsCapitale';
 import type { TchatPlanete } from '../types/TchatPlanete';
 import type { Chantiers } from '../types/Chantiers';
@@ -84,6 +83,8 @@ import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
 import type { Colonies } from '../types/Colonies';
 import type { DemandeRaid } from '../types/DemandeRaid';
+import type { DemandeRisque } from '../types/DemandeRisque';
+import type { Veille } from '../types/Veille';
 import type { DemandeSabotage } from '../types/DemandeSabotage';
 import type { Superviseurs } from '../types/Superviseurs';
 import type { FicheInfrastructure } from '../types/FicheInfrastructure';
@@ -231,6 +232,7 @@ export const api = {
   effort: () => appel<EffortGuerre>('GET', '/effort'),
   /** D1549 : les épreuves de ligue de la semaine, les étoiles des planètes et des colons. */
   etoilesLigue: () => appel<PageEtoiles>('GET', '/epreuves/ligue'),
+  operation: () => appel<PageOperation>('GET', '/operation'),
   classements: (sorte: string, portee: string) =>
     appel<ClassementsCapitale>('GET', `/classements?sorte=${encodeURIComponent(sorte)}&portee=${encodeURIComponent(portee)}`),
   /** D1529 : par épreuve de l'Ordre réussie, ses records. */
@@ -295,12 +297,13 @@ export const api = {
   pillards: () => appel<Pillards>('GET', '/pillards'),
   /** Envoyer une flotte en escale raider une colonie de cette planète (D685). */
   raid: (demande: DemandeRaid) => appel<ReponseBase>('POST', '/raid', demande),
-  /** D1803 : la route directe et la route discrète d'un raid, avant de partir (les Raiders). */
-  routesRaid: (demande: DemandeRaid) => appel<RoutesRaid>('POST', '/raid/routes', demande),
-  /** D1804 : une salve du Lance-missiles sur une colonie d'une autre planète (les Raiders). */
-  frapper: (demande: DemandeFrappe) => appel<ReponseFrappe>('POST', '/frapper', demande),
-  /** D1821 : la même sur une structure de l'État d'une autre planète, et ce qu'on voit de ses structures. */
-  frapperStructure: (demande: DemandeFrappeStructure) => appel<ReponseFrappe>('POST', '/frapper-structure', demande),
+  /** D1840 : ce que risque la route qu'un Raider vient de tracer (avec un détecteur de radar). */
+  risqueRoute: (demande: DemandeRisque) => appel<RisqueRoute>('POST', '/raid/risque', demande),
+  /** D1837, D1838 : ce que voient les radars d'une planète : autour des détecteurs d'un Raider, ou partout pour un Support. */
+  veille: (planete: string) => appel<Veille>('GET', `/veille/${planete}`),
+  /** D1844, D1845 : une salve part de mon Lance-missiles. */
+  tirer: (demande: DemandeTir) => appel<ReponseBase>('POST', '/tirer', demande),
+  /** D1821 : ce qu'on voit des structures de l'État d'une autre planète. */
   cibles: (planete: string) => appel<Record<string, CibleVue>>('GET', `/cibles/${planete}`),
   /** D953 : les lignes des Superviseurs de ma planète, et mon abonnement. */
   lignes: () => appel<Lignes>('GET', '/lignes'),

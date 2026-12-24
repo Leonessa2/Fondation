@@ -7,4 +7,8 @@ export type Plateforme = { point: [number, number],
 /**
  * Son Radar (l'objet) : il donne son rayon.
  */
-radar: string, fin: number, };
+radar: string, fin: number, 
+/**
+ * D1839 : son rayon, fixé à la pose ; aucun : posée avant D1839.
+ */
+rayon_u?: number, };

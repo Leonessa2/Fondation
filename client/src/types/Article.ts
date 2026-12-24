@@ -8,4 +8,8 @@ export type Article = { objet: string, compagnie: string,
 /**
  * D666, D855 : réservé aux membres de cette ligue.
  */
-ligue?: Ligue, achat?: number, vente?: number, };
+ligue?: Ligue, 
+/**
+ * D1838 : ouvert aussi aux membres de ces ligues (le bâtiment Radar : au Logistic et au Support).
+ */
+aussi?: Array<Ligue>, achat?: number, vente?: number, };

@@ -5,7 +5,7 @@
  */
 export type Menace = { 
 /**
- * Le raid (pour l'intercepter).
+ * Le raid (pour l'intercepter) ; négatif, une attaque sur une structure de l'État (D1827).
  */
 id: number, 
 /**
@@ -16,6 +16,10 @@ pillard: string, planete: string,
  * La base visée ; vrai si c'est celle du joueur.
  */
 cible: string, mienne: boolean, 
+/**
+ * D1827 : c'est une structure de l'État qu'il vise : son identifiant (`bastion:3`, `superviseur:1`, `infra:<id>`…).
+ */
+structure?: string, 
 /**
  * D'où il part (sa Métropole d'escale) et où il va.
  */

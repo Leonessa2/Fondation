@@ -1,26 +1,23 @@
 //! D1820 (Preda, 23/12) : les missiles contre-mesure des structures de l'État (`moteur::contremesures_etat`). Leurs magasins
 //! sont à la planète : le serveur les garde, y porte ce que les colons posent, et en retire ce qui part.
-//! D1821 : la salve du Lance-missiles d'un Raider sur une structure de l'État d'une autre planète.
+//! D1821 : la salve du Lance-missiles d'un Raider qui arrive sur une structure de l'État d'une autre planète.
 
 use std::collections::BTreeMap;
-use std::time::Duration;
 
 use axum::extract::{Path, State};
 use axum::Json;
 use moteur::contremesures_etat::{self as regles, DonContremesures, MagasinEtat};
 use moteur::donnees::donnees_de;
+use moteur::frappes::IssueFrappe;
 use moteur::superviseurs::CibleInfra;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use ts_rs::TS;
 use uuid::Uuid;
 
-use crate::bases::{
-    enregistrer, lire_etat, maintenant_ms, regle, temps_reglable, Horloge, ReponseBase,
-};
+use crate::bases::maintenant_ms;
 use crate::comptes::Connecte;
 use crate::erreurs::{ErreurApi, Resultat};
 use crate::etat::Etat;
-use crate::metiers::ReponseFrappe;
 
 /// Les missiles contre-mesure d'une structure, par objet.
 type Charges = BTreeMap<String, f64>;
@@ -167,7 +164,7 @@ async fn etats(
     }
     let bastions: Vec<(i32, f64, bool)> = sqlx::query_as(
         "select b.bastion, b.etat_pct - coalesce((select sum(s.degats) from sabotages s where s.planete = b.planete \
-         and s.bastion = b.bastion and not s.applique and s.arrivee_le <= now()), 0), b.tombe_le is not null \
+         and s.bastion = b.bastion and s.resolu and not s.applique and s.arrivee_le <= now()), 0), b.tombe_le is not null \
          from bastions b where b.planete = $1",
     )
     .bind(planete)
@@ -181,7 +178,17 @@ async fn etats(
     Ok(tous)
 }
 
-/// D1821 : la flotte part attaquer la structure : la réserve du système contre-mesure à cet instant, à donner au combat.
+/// L'état (en %) d'une de ces cibles, coups déjà portés compris.
+pub(crate) async fn etat_de(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    structure: &str,
+) -> Resultat<f64> {
+    let tous = etats(connexion, planete).await?;
+    Ok(tous.get(structure).copied().unwrap_or(100.0))
+}
+
+/// D1821 : la flotte attaque la structure : la réserve du système contre-mesure à cet instant, à donner au combat.
 pub(crate) async fn armer(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
@@ -198,8 +205,7 @@ pub(crate) async fn armer(
     Ok(())
 }
 
-/// Après son départ : ce que la structure tirera contre les missiles de la flotte quitte son magasin. Rend sa réserve du
-/// départ, pour la ligne de l'attaque (aucune : rien à garder).
+/// Ce que la structure tire contre les missiles de la flotte quitte son magasin.
 pub(crate) async fn engager(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
@@ -207,10 +213,10 @@ pub(crate) async fn engager(
     (base, flotte): (&moteur::etat::EtatBase, usize),
     cible: &CibleInfra,
     arrivee: i64,
-) -> Resultat<Option<String>> {
+) -> Resultat<()> {
     let n = regles::a_tirer(base.donnees(), base, flotte, cible, arrivee);
     if n == 0 {
-        return Ok(None);
+        return Ok(());
     }
     let m = &donnees_de(planete).flottes.combat.missiles;
     let mut reste = charges(&mut *connexion, planete)
@@ -220,11 +226,10 @@ pub(crate) async fn engager(
     for _ in 0..n {
         moteur::contremesures::sortir(m, &mut reste);
     }
-    ecrire(&mut *connexion, planete, structure, &reste).await?;
-    Ok(serde_json::to_string(&cible.contremesures).ok())
+    ecrire(&mut *connexion, planete, structure, &reste).await
 }
 
-/// La réserve gardée dans la ligne de l'attaque.
+/// La réserve gardée dans la ligne d'une attaque partie avant D1827.
 pub(crate) fn relire(texte: Option<&str>) -> Vec<u8> {
     texte
         .and_then(|t| serde_json::from_str(t).ok())
@@ -273,133 +278,29 @@ pub async fn cibles(
     Ok(Json(etats.into_iter().map(vue).collect()))
 }
 
-/// Une salve du Lance-missiles sur une structure de l'État d'une autre planète.
-#[derive(Deserialize, TS)]
-#[ts(export)]
-pub struct DemandeFrappeStructure {
-    pub planete: String,
-    /// `bastion:3`, `superviseur:1`, `metropole:x`, `capitale`, `infra:x`.
-    pub structure: String,
-    /// La génération des missiles ; aucune : la plus haute chargée.
-    #[serde(default)]
-    #[ts(optional)]
-    pub generation: Option<u8>,
-}
-
-/// `POST /api/frapper-structure` — D1821 : le Raider tire une salve sur une structure de l'État ennemi ; une flotte à lui, en
-/// escale là-bas, la lui désigne. PNN l'annonce à la planète, comme un sabotage.
-pub async fn frapper(
-    State(etat): State<Etat>,
-    connecte: Connecte,
-    Json(demande): Json<DemandeFrappeStructure>,
-) -> Resultat<Json<ReponseFrappe>> {
-    let cle = format!("frapper:{}", connecte.compte_id);
-    if !etat.limites.autoriser(&cle, 20, Duration::from_secs(60)) {
-        return Err(ErreurApi::TropDeDemandes);
+/// D1821, D1844 : une salve arrive sur cette structure : ses contre-mesures partent, le reste la touche. Rien si elle est déjà
+/// à son plancher.
+pub(crate) async fn encaisser(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    structure: &str,
+    fiche: &regles::CibleMissile,
+    salve: (u8, usize),
+    instant: i64,
+) -> Resultat<Option<IssueFrappe>> {
+    verrouiller(&mut *connexion, planete).await?;
+    let etat_pct = etat_de(&mut *connexion, planete, structure).await?;
+    if etat_pct <= fiche.plancher_pct {
+        return Ok(None);
     }
-    if !moteur::donnees::PLANETES_OUVERTES.contains(&demande.planete.as_str()) {
-        return Err(ErreurApi::Invalide("planete"));
-    }
-    crate::raids::resoudre(&etat, connecte.compte_id).await;
-    let mut transaction = etat.base.begin().await?;
-    type Ligne = (Uuid, String, String, String, i64, i16, i64);
-    let (id, nom, planete, texte, decalage_s, vitesse, vitesse_depuis): Ligne = sqlx::query_as(
-        "select id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
-         from bases where compte_id = $1 for update",
-    )
-    .bind(connecte.compte_id)
-    .fetch_optional(&mut *transaction)
-    .await?
-    .ok_or(ErreurApi::Introuvable)?;
-    if planete == demande.planete {
-        return Err(ErreurApi::Invalide("planete"));
-    }
-    let horloge = Horloge {
-        decalage_s,
-        vitesse,
-        vitesse_depuis,
-    };
-    let instant = horloge.heure(maintenant_ms());
-    let mut base = lire_etat(&texte)?;
-    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
-    // Comme pour raider (D687) et saboter (D817) : il faut être Major.
-    if moteur::vue::grade(&base) != moteur::vue::Grade::Major {
-        return Err(ErreurApi::Regle("raid_grade".into()));
-    }
-    let ici = donnees_de(&demande.planete);
-    let vise = &demande.structure;
-    let fiche = regles::fiche(ici, vise).ok_or(ErreurApi::Invalide("structure"))?;
-    verrouiller(&mut transaction, &demande.planete).await?;
-    let etat_pct = etats(&mut transaction, &demande.planete)
+    let mut magasin = charges(&mut *connexion, planete)
         .await?
-        .get(vise)
-        .copied()
-        .unwrap_or(100.0);
-    let mut magasin = charges(&mut transaction, &demande.planete)
-        .await?
-        .remove(vise)
+        .remove(structure)
         .unwrap_or_default();
-    let d = base.donnees();
-    let issue = moteur::frappes::tirer_structure(
-        d,
-        ici,
-        &mut base,
-        fiche,
-        &mut magasin,
-        etat_pct,
-        demande.generation,
-        instant,
-    )
-    .map_err(regle)?;
+    let ici = donnees_de(planete);
+    let issue = moteur::frappes::sur_structure(ici, fiche, &mut magasin, etat_pct, salve, instant);
     if issue.contremesures > 0 {
-        ecrire(&mut transaction, &demande.planete, vise, &magasin).await?;
+        ecrire(&mut *connexion, planete, structure, &magasin).await?;
     }
-    let rang = moteur::superviseurs::rang_de(ici, vise);
-    // Un coup déjà porté : aucune flotte à faire rentrer (`resolu`) ; un bastion l'encaisse au prochain passage du front.
-    sqlx::query(
-        "insert into sabotages (attaquant, flotte, planete, superviseur, bastion, infrastructure, arrivee, arrivee_le, \
-         degats, resolu) values ($1, 0, $2, $3, $4, $5, $6, now(), $7, true)",
-    )
-    .bind(id)
-    .bind(&demande.planete)
-    .bind(rang.and_then(|r| i32::try_from(r).ok()).unwrap_or(-1))
-    .bind(moteur::front::bastion_de(vise).and_then(|k| i32::try_from(k).ok()))
-    .bind(moteur::infrastructures::de_cible(vise))
-    .bind(instant)
-    .bind(issue.structure_pct)
-    .execute(&mut *transaction)
-    .await?;
-    let superviseur = rang.filter(|_| vise.starts_with("superviseur:"));
-    crate::superviseurs::annoncer(
-        &mut transaction,
-        &crate::superviseurs::Nouvelle {
-            planete: &demande.planete,
-            genre: "missiles",
-            pillard: &nom,
-            origine: &planete,
-            superviseur,
-            cible: Some(vise),
-            dans_s: 0.0,
-        },
-    )
-    .await?;
-    let note = moteur::journal::Evenement::StructureFrappee {
-        planete: demande.planete.clone(),
-        structure: vise.clone(),
-        issue: issue.clone(),
-    };
-    moteur::journal::noter(&mut base, instant, note);
-    enregistrer(&mut transaction, id, &base).await?;
-    transaction.commit().await?;
-    Ok(Json(ReponseFrappe {
-        base: ReponseBase {
-            nom,
-            planete,
-            etat: base,
-            maintenant: instant,
-            vitesse: horloge.vitesse(),
-            temps_reglable: temps_reglable(&etat, &connecte),
-        },
-        issue,
-    }))
+    Ok(Some(issue))
 }

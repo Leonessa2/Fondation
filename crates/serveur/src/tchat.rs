@@ -59,6 +59,10 @@ pub struct NouvellePnn {
     #[ts(optional)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cible: Option<String>,
+    /// D1827 : ceux qui ont arrêté l'attaque (genre « defense »).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub defenseur: Option<String>,
 }
 
 /// Le Superviseur hors service qui coupe le joueur de la fréquence de la planète (D817).
@@ -147,15 +151,18 @@ async fn nouvelles(
         String,
         Option<i32>,
         Option<String>,
+        Option<String>,
     );
     let lignes: Vec<Ligne> = sqlx::query_as(
-        "select id, extract(epoch from paru_le)::bigint, genre, pillard, origine, superviseur, cible          from nouvelles where planete = $1 and paru_le <= now() and paru_le > now() - interval '1 day'          order by paru_le desc limit 20",
+        "select id, extract(epoch from paru_le)::bigint, genre, pillard, origine, superviseur, cible, defenseur          from nouvelles where planete = $1 and paru_le <= now() and paru_le > now() - interval '1 day'          order by paru_le desc limit 20",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)
     .await?;
     let mut liste = Vec::new();
-    for (id, instant, genre, pillard, origine, superviseur, cible) in lignes.into_iter().rev() {
+    for (id, instant, genre, pillard, origine, superviseur, cible, defenseur) in
+        lignes.into_iter().rev()
+    {
         let superviseur = superviseur.and_then(|s| u32::try_from(s).ok());
         let etat_pct = match superviseur {
             Some(rang) => crate::superviseurs::etats(connexion, planete, instant)
@@ -173,6 +180,7 @@ async fn nouvelles(
             superviseur,
             etat_pct,
             cible,
+            defenseur,
         });
     }
     Ok(liste)

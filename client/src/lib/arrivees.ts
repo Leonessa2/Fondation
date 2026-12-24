@@ -30,9 +30,10 @@ export async function chargerEtLivrer(vue: VueBase, numero: number, livraison: P
   return estA(flotte, livraison) || agir({ type: 'deplacer', flotte: numero, x, y }, remplir(toxine ? textes.jeu.toxine.chargee : t.charge, { nom: nomFlotte(vue, numero) }));
 }
 
-/** D1812 : le rayon (u) d'une plateforme de surveillance : celui de son Radar. */
-export function rayonPlateforme(p: { radar: string }): number {
-  return jeu.catalogue!.production.perimetre.radar.find((r) => r.id === p.radar)?.rayon_u ?? 0;
+/** D1812, D1839 : le rayon (u) d'une plateforme de surveillance, fixé quand elle se pose. */
+export function rayonPlateforme(p: { radar: string; rayon_u?: number | null }): number {
+  const c = jeu.catalogue!;
+  return p.rayon_u ?? (c.production.perimetre.radar.find((r) => r.id === p.radar)?.rayon_u ?? 0) * c.metiers.support.radar.portee_x;
 }
 /** D1812 : la flotte peut laisser ici une plateforme de surveillance : un Support, un Radar en soute, et moins que le nombre permis. */
 function poseUnePlateforme(vue: VueBase, ici: Point, soute: Partial<Record<string, number>>): boolean {

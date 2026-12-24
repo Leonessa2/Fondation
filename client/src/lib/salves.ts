@@ -22,7 +22,7 @@ export function texteSalve(q: Salve): string {
   const tj = textes.jeu.journal;
   const i = q.issue;
   const comptes = { n: i.tires, gen: i.generation > 0 ? ` ${gen(i.generation)}` : '', i: i.interceptes, pv: nombre(i.bouclier_pv) };
-  if (q.type === 'structure_frappee') return remplir(tj.frappe_structure, { ...comptes, cible: nomStructure(q.structure), pct: nombre(i.structure_pct, 1), etat: nombre(i.etat_pct) });
+  if (q.type === 'structure_frappee') return remplir(tj.frappe_structure, { ...comptes, cible: nomStructure(q.structure, q.planete), pct: nombre(i.structure_pct, 1), etat: nombre(i.etat_pct) });
   const bouclier = q.sur === 'bouclier';
   if (q.type === 'frappe_menee') return remplir(bouclier ? tj.frappe_bouclier : tj.frappe_renforts, { ...comptes, cible: q.base, pct: nombre(i.renforts_pct) });
   const phrase = q.renfort ? (bouclier ? tj.frappe_chez_allie : tj.frappe_flotte) : bouclier ? tj.frappe_subie_bouclier : tj.frappe_subie_renforts;
@@ -52,7 +52,7 @@ export function donneesSalve(vue: VueBase, q: Salve) {
     const contre = arrete || malgre-- > 0;
     return { de: -1, vers: vehicules > 0 ? 1 + (k % vehicules) : 0, touche: !arrete, degats: arrete ? 0 : part(perte / passes), missile: true as const, ...(contre ? { contre: 0 } : {}) };
   });
-  const cible = structure ? titreStructure(structure) : q.type === 'structure_frappee' ? '' : q.base;
+  const cible = structure ? titreStructure(structure, i.planete) : q.type === 'structure_frappee' ? '' : q.base;
   const attaquant = q.type === 'frappe_subie' ? q.attaquant : jeu.nom;
   const arretee = i.interceptes >= i.tires;
   return {
@@ -65,7 +65,7 @@ export function donneesSalve(vue: VueBase, q: Salve) {
     lieu: decor(i.planete),
     who: [q.type === 'frappe_subie' ? t.lance_missiles : t.ton_lance_missiles, structure ? cible : chezMoi ? t.ta_base : t.colonie],
     noms: [attaquant, structure ? (textes.jeu.planetes as Record<string, string>)[i.planete] ?? '' : cible],
-    unites: [{ camp: 'D', type: 'bat' }, ...Array.from({ length: vehicules }, () => ({ camp: 'D', type: 'tank' }))],
+    unites: [{ camp: 'D', type: 'bat' }, ...Array.from({ length: vehicules }, () => ({ camp: 'D', type: 'tank', dehors: true as const }))],
     sante: [1, reste].map((h) => [1, ...Array.from({ length: vehicules }, () => h)]),
     salves: [salve],
     issue: { k: arretee ? t.arretee_k : t.touchee_k, h: arretee ? t.arretee_h : t.touchee_h, txt: texteSalve(q) },
@@ -80,12 +80,4 @@ export function ouvrirSalve(vue: VueBase, q: Salve): void {
   replay.instant = null;
   replay.subi = q.type === 'frappe_subie';
   replay.adresse = `/combat/cinema.html#reel=${encodeURIComponent(JSON.stringify(donneesSalve(vue, q)))}`;
-}
-
-/** Tire une salve, puis la montre, comme un combat qui vient d'avoir lieu (D606). */
-export async function tirerEtMontrer(tirer: () => Promise<boolean>): Promise<void> {
-  if (!(await tirer())) return;
-  const q = jeu.vue?.etat.journal?.filter((m) => m.quoi.type === 'frappe_menee' || m.quoi.type === 'structure_frappee').at(-1)?.quoi;
-  const salve = q && salveDe(q);
-  if (jeu.vue && salve && seRejoue(salve)) ouvrirSalve(jeu.vue, salve);
 }

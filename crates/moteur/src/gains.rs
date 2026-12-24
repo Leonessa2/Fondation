@@ -174,11 +174,20 @@ fn donne(d: &Donnees, id: IdBatiment, n: u32) -> Vec<(&'static str, f64)> {
                 * (1.0 + r.radar_vue_base + r.radar_vue_par_niveau * f64::from(n))
                 / 10.0,
         )],
-        IdBatiment::LanceMissiles => vec![(
-            "portee_km",
-            (r.lance_missiles_portee_u + r.lance_missiles_portee_par_niveau_u * f64::from(n))
-                / 10.0,
-        )],
+        // D1844, D1845 : les missiles d'une salve, et la portée des courtes distances.
+        IdBatiment::LanceMissiles => {
+            let (f, t) = (&d.metiers.raider.frappe, &d.metiers.support.tir);
+            vec![
+                (
+                    "salve",
+                    (f.salve + n as usize / f.salve_tous_les.max(1)) as f64,
+                ),
+                (
+                    "portee_km",
+                    (t.portee_u + t.portee_par_niveau_u * f64::from(n)) / 10.0,
+                ),
+            ]
+        }
         IdBatiment::Cuisine => vec![
             ("lignes", d.cuisine.lignes(n) as f64),
             ("machines", d.cuisine.machines_max(n) as f64),
@@ -222,6 +231,17 @@ pub fn suivant(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> Vec<Gain> {
         return Vec::new();
     }
     let mut gains = ecart(d, id, n, n + 1);
+    // D1839 : le Radar d'un Support fait aussi porter plus loin tous ses radars.
+    if id == IdBatiment::Radar && crate::metiers::est(etat, crate::types::Ligue::Support) {
+        let portee = |n| crate::veille::portee_au_niveau(d, n);
+        if portee(n + 1) > portee(n) + 1e-9 {
+            gains.push(Gain {
+                quoi: "portee_radars".to_string(),
+                avant: 100.0 * portee(n),
+                apres: 100.0 * portee(n + 1),
+            });
+        }
+    }
     if let Some(f) = crate::structures::fiche(d, crate::structures::COLONIE) {
         let base = etat.niveau_base();
         let pv = |n| f.pv(n) * d.flottes.combat.pv_reference;

@@ -100,7 +100,7 @@
   const service = $derived(enService(vue, numero));
   const sup = $derived(fiche ? superviseurProche(fiche.point as [number, number]) : null);
   // D864, D1155 : la route des trains d'État de la Capitale, sans panne : « la Capitale, le Superviseur 2, le Superviseur 4… ».
-  const chaine = $derived(fiche ? routeLot('capitale', fiche.point as [number, number]).map(nomStructure).join(', ') : '');
+  const chaine = $derived(fiche ? routeLot('capitale', fiche.point as [number, number]).map((id) => nomStructure(id, jeu.planete)).join(', ') : '');
   const puise = $derived(puiseH(b, numero));
   const fourni = $derived(fourniH(b, numero));
   const bilan = $derived(bilanH(b, numero));
@@ -155,13 +155,9 @@
   const predaciens = $derived(effetEtat(CASERNE, region) ?? 0);
   /** Le niveau d'un bâtiment du bastion et ce qu'il lui donne (D891). */
   function pouvoir(id: string): string {
-    const v = effetEtat(id, region) ?? 0;
     const tp = t.pouvoirs;
-    if (id === DEPOT) return remplir(tp.depot, { pct: nombre(v) });
-    if (id === ENCEINTE) return remplir(tp.enceinte, { pct: nombre(v), n: nEmplacements });
     if (id === GENERATEUR) return remplir(tp.generateur, { v: nombre(r.tenue_pct_h, 1) });
     if (id === COMMANDEMENT) return remplir(tp.commandement, { v: nombre(r.plaques_par_pct) });
-    if (id === CASERNE) return remplir(tp.caserne, { n: nombre(r.escouades) });
     return '';
   }
   type Apport = { texte: string; ok?: boolean };
@@ -172,10 +168,10 @@
     const tombe = b.tombe_le != null;
     const lots: Apport = b.coupe ? { texte: t.liaison_coupee, ok: false } : { texte: remplir(t.recoit, { m: poids(fourni[0]), c: poids(fourni[1]) }), ok: true };
     return [
-      { id: 'depot', chantier: DEPOT, image: IMAGES.soute, nom: tc.depot.nom, role: tc.depot.role, jauge: t.ravitaillement_lib, pct: ravit, etat: tombe ? t.detruit : remplir(t.ravitaille_pct, { pct: Math.round(ravit) }), ok: !tombe && ravit >= r.seuil_pct, apports: tombe ? [] : [lots, { texte: remplir(t.conso_plaques, { q: nombre(r.plaques_capitale_h, 1), p: nombre(r.plaques_par_pct, 2) }) }] },
+      { id: 'depot', chantier: DEPOT, image: IMAGES.soute, nom: tc.depot.nom, role: tc.depot.role, jauge: t.ravitaillement_lib, pct: ravit, etat: tombe ? t.detruit : remplir(t.ravitaille_pct, { pct: Math.round(ravit) }), ok: !tombe && ravit >= r.seuil_pct, apports: tombe ? [] : [lots] },
       { id: 'commandement', chantier: COMMANDEMENT, image: BANNIERES.commandement, nom: tc.commandement.nom, role: remplir(tc.commandement.role, { n: (sup?.numero ?? 0) + 1 }), jauge: t.liaison_lib, pct: tombe || b.coupe ? 0 : 100, etat: tombe ? t.detruit : b.coupe ? t.liaison_coupee : t.liaison, ok: !tombe && !b.coupe, apports: tombe ? [] : [{ texte: remplir(t.par_route, { route: chaine }), ok: !b.coupe }] },
       { id: 'generateur', chantier: GENERATEUR, image: BANNIERES.centrale, nom: tc.generateur.nom, role: tc.generateur.role, jauge: t.carburant, pct: tombe ? 0 : (b.carburant_kg / r.carburant_kg) * 100, etat: tombe ? t.detruit : b.carburant_kg > 1e-6 ? t.en_marche : t.a_l_arret, ok: !tombe && b.carburant_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.brule, { q: poids(puise[1]) }) }] },
-      { id: 'enceinte', chantier: ENCEINTE, image: BANNIERES.perimetre, nom: tc.enceinte.nom, role: remplir(tc.enceinte.role, { n: posees, total: nEmplacements }), jauge: t.munitions, pct: tombe ? 0 : (b.munitions_kg / r.munitions_kg) * 100, etat: tombe ? t.detruit : b.munitions_kg > 1e-6 ? t.a_feu : t.sans_munitions, ok: !tombe && b.munitions_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.tire, { q: poids(r.munitions_tourelle_kg), n: posees }) }] },
+      { id: 'enceinte', chantier: ENCEINTE, image: BANNIERES.perimetre, nom: tc.enceinte.nom, role: remplir(tc.enceinte.role, { n: posees, total: nEmplacements }), jauge: t.munitions, pct: tombe ? 0 : (b.munitions_kg / r.munitions_kg) * 100, etat: tombe ? t.detruit : b.munitions_kg > 1e-6 ? t.a_feu : t.sans_munitions, ok: !tombe && b.munitions_kg > 1e-6, apports: tombe ? [] : [] },
       // D1167 : son Chantier, ses robots ouvriers qui posent les plaques de son dépôt.
       { id: 'chantier', chantier: '', image: BANNIERES.chantier, nom: textes.jeu.chantier_etat.nom, role: textes.jeu.chantier_etat.role, jauge: '', pct: 0, etat: tombe ? t.detruit : remplir(textes.jeu.chantier_etat.robots, { n: robotsBastion(b) }), ok: !tombe && robotsBastion(b) > 0 && b.plaques > 1e-6, apports: tombe ? [] : texteChantier({ robots: robotsBastion(b), plaques: b.plaques, plaques_par_pct: r.plaques_par_pct, seule_pct_h: r.tenue_pct_h, robot_pct_h: r.chantier.robot_pct_h, reparateurs }, b.etat_pct, vue.maintenant).split(' · ').map((texte) => ({ texte })) },
       { id: 'caserne', chantier: CASERNE, image: IMAGES.predaciens, nom: tc.caserne.nom, role: tc.caserne.role, jauge: '', pct: 0, etat: tombe ? t.detruit : remplir(t.predaciens_n, { n: nombre(predaciens) }), ok: !tombe, apports: [] },
@@ -235,7 +231,6 @@
         {/if}
         <p class="texte">{role}</p>
         <dl>
-          <div><dt>{t.role}</dt><dd>{t.genres[fiche.genre]}</dd></div>
           {#if b.tombe_le == null && service && b.etat_pct < 99.95}
             <div><dt>{t.bilan}</dt><dd class:vert={bilan > 0} class:orange={bilan <= 0}>{signe(bilan)} % / h</dd></div>
           {/if}
@@ -274,11 +269,10 @@
       <!-- D937 : ses bâtiments ont le niveau de sa région. -->
       <h3>{t.composants} · {nomRegion(region)}</h3>
       <!-- D1198 : qui le gère ; un compte admin le prend en charge ou le rend à l'automatique. -->
-      <div class="gestion" class:geree={gere}>
+      {#if gere || admin}<div class="gestion" class:geree={gere}>
         <span>
           <b>{gere ? remplir(tg.gere_par, { nom: gestion.gerant ?? '' }) : tg.automatique}</b>
-          <small>{gere ? tg.gere_texte : tg.automatique_texte}</small>
-          {#if admin && !gere && b.tombe_le == null}<small>{tg.prendre_effet}</small>{/if}
+          {#if gere}<small>{tg.gere_texte}</small>{/if}
         </span>
         {#if admin && b.tombe_le == null}
           {#if gere}
@@ -287,7 +281,7 @@
             <button class="btn sm" disabled={jeu.occupe} onclick={() => geste({ geste: 'prendre_en_charge' }, tg.pris)}>{tg.prendre}</button>
           {/if}
         {/if}
-      </div>
+      </div>{/if}
       {#each composants as c (c.id)}
         <article class:absent={!c.ok}>
           <span class="vue"><img src={c.image} alt="" /></span>
@@ -296,7 +290,7 @@
           </div>
           <div class="apports">
             <span>{c.role}</span>
-            {#if c.chantier && b.tombe_le == null}<span class="pouvoir">{pouvoir(c.chantier)}</span>{/if}
+            {#if pouvoir(c.chantier) && b.tombe_le == null}<span class="pouvoir">{pouvoir(c.chantier)}</span>{/if}
             {#each c.apports as a (a.texte)}<span class:ok={a.ok === true} class:wa={a.ok === false}>{a.texte}</span>{/each}
             {#if c.id === 'chantier' && b.tombe_le == null}<ReparerAvecFlotte {vue} cible={`bastion:${numero}`} point={fiche?.point ?? null} abimee={b.etat_pct < 99.95} />{/if}
             {#if admin && b.tombe_le == null && (c.id === 'enceinte' || c.id === 'chantier' || c.id === 'caserne')}
@@ -363,11 +357,9 @@
           </div>
         </article>
       {/each}
-      <p class="note">{t.ameliorer} <Lien vers="/capitale/chantiers">{t.ameliorer_lien}</Lien></p>
+      <p class="note"><Lien vers="/capitale/chantiers">{t.ameliorer_lien}</Lien></p>
       {#if b.coupe}
         <p class="note rouge">{remplir(t.chaine_coupee, { n: (sup?.numero ?? 0) + 1 })}</p>
-      {:else}
-        <p class="note">{remplir(t.chaine_ok, { route: chaine })}</p>
       {/if}
       {#if sale}
         <p class="note violet">{t.infecte_texte}</p>
@@ -377,26 +369,17 @@
     </section>
 
     <div class="bas">
-      <section class="carte">
-        <h3>{t.effet}</h3>
-        {#if fiche.genre === 'nid'}
-          <p class="note">{t.nid_texte}</p>
-        {:else}
+      {#if fiche.genre !== 'nid'}
+        <section class="carte">
+          <h3>{t.effet}</h3>
           {#each fiche.ruches as ruche (ruche)}
             {@const morte = repousse(vue, ruche) !== null}
             {@const force = Math.round(santeRuche(ruche, vue) * 100)}
             <Lien vers={cheminCouvee(ruche)} classe="lien-couvee">{remplir(textes.jeu.couvee.titre, { n: numeroCouvee(ruche, vue) })} ›</Lien>
             {@render jauge(remplir(t.couvee, { n: niveauCouvee(ruche, vue) }), morte ? t.couvee_morte : remplir(t.force, { n: force }), morte ? 0 : force, '#ec5bbd')}
           {/each}
-        {/if}
-        <dl>
-          <div><dt>{t.renfort}</dt><dd class="vert">{t.renfort_val}</dd></div>
-          <div><dt>{remplir(t.sous_seuil, { pct: r.seuil_pct })}</dt><dd class="orange">{t.sous_seuil_val}</dd></div>
-          <div><dt>{t.sec}</dt><dd class="rouge">{t.sec_val}</dd></div>
-          <div><dt>{remplir(t.chute, { pct: r.chute_pct })}</dt><dd class="orange">{t.chute_val}</dd></div>
-          <div><dt>{t.zero}</dt><dd class="rouge">{t.zero_val}</dd></div>
-        </dl>
-      </section>
+        </section>
+      {/if}
       <section class="carte">
         <h3>{t.colons}</h3>
         {#if !front || front.colons.length === 0}
@@ -417,7 +400,6 @@
       <!-- D898 : les hordes de l'Essaim attirées par lui (D896). -->
       <section class="carte">
         <h3>{t.hordes}</h3>
-        <p class="note">{service ? remplir(t.hordes_attire, { km: nombre(r.hordes.rayon_attraction_u / 10) }) : t.hordes_reserve}</p>
         {#each approche as h (h.id)}
           <p class="lot rouge">
             {remplir(t.horde_approche, {

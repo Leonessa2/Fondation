@@ -36,7 +36,7 @@
   import { aller } from '../../lib/etat.svelte';
   import { debit, duree, mw, nombre, poids, rebours, remplir } from '../../lib/format';
   import { OBJET as MECHA, ouMonter } from '../../lib/excavation';
-  import { arret, chargerMagasin, chargerSilo, gen, magasin, placeMagasin, placeSilo } from '../../lib/missiles';
+  import { arret, chargerMagasin, chargerSilo, gen, ligueDuMissile, magasin, placeMagasin, placeSilo } from '../../lib/missiles';
   import Icone from '../../lib/Icone.svelte';
   import {
     BATIMENTS,
@@ -961,6 +961,8 @@
           </button>
           {#if ancien}<p class="note">{remplir(t.radar_remplace, { nom: nomObjet(ancien) })}</p>{/if}
           <p class="note">{t.radar_vehicule}</p>
+        {:else if s.objet.startsWith('detecteur_radar_')}
+          <p class="note">{vue.etat.ligue === 'raider' ? t.detecteur_vehicule : t.detecteur_ligue}</p>
         {:else if !debut && s.objet.startsWith('contremesure_')}
           {@const place = placeMagasin(catalogue, vue)}
           <Lot
@@ -969,8 +971,8 @@
             onvalide={(n) => void chargerMissiles(s.objet, n, true)}
           />
           {#if place <= 0}<p class="note wa">{textes.jeu.defense.contre_plein}</p>{/if}
-        {:else if !debut && s.objet.startsWith('missile_assaut_')}
-          {#if vue.etat.installes.includes('lance_missiles')}
+        {:else if !debut && ligueDuMissile(catalogue, s.objet)}
+          {#if vue.etat.installes.includes('lance_missiles') && vue.etat.ligue === ligueDuMissile(catalogue, s.objet)}
             {@const place = placeSilo(catalogue, vue, s.objet)}
             <Lot
               max={Math.min(place, Math.floor(stock))}
@@ -978,7 +980,7 @@
               onvalide={(n) => void chargerMissiles(s.objet, n, false)}
             />
             {#if place <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
-          {:else}<p class="note">{textes.jeu.lance_missiles.requis}</p>{/if}
+          {:else}<p class="note">{remplir(textes.jeu.lance_missiles.requis, { ligue: textes.jeu.ligues.liste[ligueDuMissile(catalogue, s.objet)!].nom })}</p>{/if}
         {:else if s.objet.startsWith('gen_bouclier_')}
           {@const libres = placesDome(catalogue, vue) - (vue.etat.dome ?? []).length}
           <Lot
@@ -1130,7 +1132,7 @@
         {@const attente = (ligne?.fin_installation ?? 0) - vue.maintenant}
         {#if actuelle === null}
           <!-- D884 : une ligne réglée sur l'eau de la Capitale tourne sans pompe. -->
-          <p class="note">{s.piece === 'pompe' && (vue.bilan.centrale.lignes[s.ligne]?.eau_reseau_m3h ?? 0) > 0 ? t.case_vide_capitale : t.case_vide}</p>
+          {#if s.piece !== 'pompe' || (vue.bilan.centrale.lignes[s.ligne]?.eau_reseau_m3h ?? 0) <= 0}<p class="note">{t.case_vide}</p>{/if}
         {:else}
           <dl class="kvl">
             <dt>{t.generation}</dt>
@@ -1271,7 +1273,6 @@
             </li>
           {/each}
         </ol>
-        <p class="note">{tc.priorite_aide}</p>
       {:else if s.genre === 'vaisseau'}
         {@const vaisseau = s.position === null ? null : (vue.etat.hangar[s.position] ?? null)}
         {#if s.position !== null && vaisseau !== null}

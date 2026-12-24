@@ -46,7 +46,7 @@
 <div class="gestion" class:geree={gere}>
   <span class="qui">
     <b>{gere ? remplir(tg.gere_par, { nom: gestion.gerant ?? '' }) : tg.automatique}</b>
-    <small>{gere ? tc.gere_texte : tc.automatique_texte}</small>
+    {#if gere}<small>{tc.gere_texte}</small>{/if}
   </span>
   {#if gere}
     <span class="choix">

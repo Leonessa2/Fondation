@@ -7,6 +7,7 @@ import type { Interception } from "./Interception";
 import type { Poursuite } from "./Poursuite";
 import type { PrixEtal } from "./PrixEtal";
 import type { Saut } from "./Saut";
+import type { TirEnVol } from "./TirEnVol";
 import type { Trajet } from "./Trajet";
 import type { Vaisseau } from "./Vaisseau";
 
@@ -82,4 +83,8 @@ etal?: { [key in string]: PrixEtal },
 /**
  * D1170 : ses Réparateurs travaillent au Chantier de cette structure d'État (elle ne bouge pas).
  */
-chantier?: string, };
+chantier?: string, 
+/**
+ * D1844 : pas de flotte ici : des missiles en vol occupent l'emplacement jusqu'à leur arrivée.
+ */
+tir?: TirEnVol, };

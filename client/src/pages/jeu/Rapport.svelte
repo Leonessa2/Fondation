@@ -15,9 +15,9 @@
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { gains, lire, rapports, titre } from '../../lib/rapports.svelte';
-  import { bilan, campDuJoueur, issue, nomAdverse, nomTrain, pointsPerdus, prixReparation, raison } from '../../lib/rapport';
+  import { betes, bilan, campDuJoueur, cibleInterceptee, hordeGardee, issue, nomAdverse, nomTrain, pointsPerdus, prixReparation, raison } from '../../lib/rapport';
   import { auxCouleursDuJoueur } from '../../lib/scene3d';
-  import { nomStructure, titreStructure } from '../../lib/villes';
+  import { nomCible, nomStructure, titreStructure } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { photoObjet } from '../../lib/images';
@@ -32,6 +32,8 @@
   const plusFort = $derived(Math.max(1, ...lignes.map((l) => l.degats)));
   const fin = $derived(combat ? issue(combat) : null);
 
+  /** D1833 : la horde qui attaquait le bastion gardé. */
+  const horde = $derived(combat ? hordeGardee(combat) : undefined);
   const pourquoi = $derived(combat ? raison(vue, combat) : null);
   // D1432 : le rapport s'ouvre toujours en haut, même venu du bas d'une autre page.
   let haut = $state<HTMLElement | null>(null);
@@ -56,7 +58,8 @@
     if (combat.structure) {
       const s = combat.structure;
       const planete = (textes.jeu.planetes as Record<string, string>)[s.planete] ?? s.planete;
-      return remplir(t.structure.ligne, { date: quand, flotte: nomFlotte(vue, combat.flotte), cible: nomStructure(s.cible), planete });
+      const valeurs = { date: quand, flotte: nomFlotte(vue, combat.flotte), cible: nomStructure(s.cible, s.planete), planete };
+      return s.soutien ? remplir(t.structure.ligne_soutien, { ...valeurs, cible: nomCible(s.cible, s.planete), attaquant: horde ? t.structure.la_horde : s.soutien.attaquant }) : remplir(t.structure.ligne, valeurs);
     }
     if (combat.raid) {
       const planete = (textes.jeu.planetes as Record<string, string>)[combat.raid.planete] ?? combat.raid.planete;
@@ -65,8 +68,8 @@
     if (combat.interception) {
       const i = combat.interception;
       const nom = (id: string) => (textes.jeu.planetes as Record<string, string>)[id] ?? id;
-      const valeurs = { date: quand, intercepteur: i.intercepteur, pillard: i.pillard, cible: i.cible };
-      return remplir(t.ligne_interception, { ...valeurs, planete_pillard: nom(i.planete_pillard), planete: nom(i.planete) });
+      const valeurs = { date: quand, intercepteur: i.intercepteur, pillard: i.pillard, cible: cibleInterceptee(combat) };
+      return remplir(i.charge ? t.ligne_interception_charge : t.ligne_interception, { ...valeurs, planete_pillard: nom(i.planete_pillard), planete: nom(i.planete) });
     }
     if (combat.train) {
       const i = combat.train;
@@ -86,12 +89,17 @@
   const retour = $derived(
     combat?.interception && campDuJoueur(combat) === 'defenseur'
       ? cheminFlotte(combat.interception.flotte_pillard)
-      : combat && campDuJoueur(combat) === 'defenseur'
+      : combat && campDuJoueur(combat) === 'defenseur' && !combat.structure
         ? cheminBatiment(combat.train ? 'gare' : 'perimetre')
         : cheminFlotte(combat?.flotte ?? 0),
   );
   /** D1426 : la carte de la biomasse ramassée (aucune sans biomasse). */
   const biomasse = (kg = 0) => (kg >= 1 ? [{ titre: t.biomasse, texte: t.biomasse_d, valeur: `+${poids(kg)}`, ton: '#5fe0a0' }] : []);
+  /** D1831 : un butin en toutes lettres, et son poids. */
+  const butin = (lot: Partial<Record<string, number>> | undefined) => {
+    const lignes = Object.entries(lot ?? {}).filter((l): l is [string, number] => (l[1] ?? 0) >= 0.5);
+    return { kg: lignes.reduce((n, [, q]) => n + q, 0), contenu: lignes.map(([o, q]) => `${nomObjet(o)} ${poids(q)}`).join(', ') };
+  };
   /** L'après-combat, comme les cartes de la maquette : un titre, une phrase, une valeur. */
   const apresCombat = $derived.by(() => {
     if (!combat) return [];
@@ -100,13 +108,31 @@
       // D1463 : l'attaque d'une structure : son état, puis les dégâts des véhicules.
       const s = combat.structure;
       const points = pointsPerdus(combat);
+      const mine = butin(s.pille);
       return [
         {
           titre: t.structure.etat,
-          texte: remplir(t.structure.etat_d, { cible: titreStructure(s.cible) }),
+          texte: remplir(t.structure.etat_d, { cible: titreStructure(s.cible, s.planete) }),
           valeur: `${nombre(Math.min(100, s.etat_pct + s.degats_pct), 1)} % → ${nombre(s.etat_pct, 1)} %`,
-          ton: s.degats_pct > 0 ? '#5fe0a0' : '#ffb547',
+          ton: s.soutien ? (s.degats_pct > 0 ? '#ffb547' : '#5fe0a0') : s.degats_pct > 0 ? '#5fe0a0' : '#ffb547',
         },
+        ...(mine.kg > 0 ? [{ titre: t.butin_mine, texte: remplir(t.butin_mine_d, { contenu: mine.contenu }), valeur: `+${poids(mine.kg)}`, ton: '#5fe0a0' }] : []),
+        // D1833 : les bêtes tombées, et celles que la flotte a abattues de plus.
+        ...(horde
+          ? [{
+              titre: t.structure.betes,
+              texte: horde.tombees >= 1 ? remplir(t.structure.betes_grace, { n: nombre(horde.tombees) }) : t.structure.betes_d,
+              valeur: remplir(t.structure.betes_valeur, { n: nombre(betes(horde).venues - betes(horde).debout), total: nombre(betes(horde).venues) }),
+              ton: '#5fe0a0',
+            }]
+          : []),
+        // D1828 : ce que la flotte venue la soutenir a changé, et ce que sa ligue lui a payé.
+        ...(s.soutien && s.soutien.epargnes >= 0.05
+          ? [{ titre: t.structure.epargnes, texte: remplir(t.structure.epargnes_d, { cible: nomCible(s.cible, s.planete) }), valeur: remplir(t.structure.epargnes_valeur, { n: nombre(s.soutien.epargnes, 1) }), ton: '#5fe0a0' }]
+          : []),
+        ...(s.soutien && s.soutien.prime_tx > 0
+          ? [{ titre: t.structure.prime, texte: horde ? t.structure.prime_horde : remplir(t.structure.prime_d, { points: nombre(s.soutien.otes), attaquant: s.soutien.attaquant }), valeur: `+${nombre(s.soutien.prime_tx)} ${monnaie.sigle}`, ton: '#5fe0a0' }]
+          : []),
         points > 0.5
           ? {
               titre: t.reparations,
@@ -179,9 +205,13 @@
       if (intercepteur) {
         liste.push(
           i.pillard_detruit
-            ? { titre: t.pillard_arrete, texte: remplir(t.pillard_arrete_d, { cible: i.cible }), valeur: '', ton: '#5fe0a0' }
-            : { titre: t.pillard_passe, texte: remplir(t.pillard_passe_d, { cible: i.cible }), valeur: '', ton: '#ffb547' },
+            ? { titre: t.pillard_arrete, texte: remplir(i.charge ? t.pillard_arrete_charge : t.pillard_arrete_d, { cible: cibleInterceptee(combat) }), valeur: '', ton: '#5fe0a0' }
+            : { titre: t.pillard_passe, texte: remplir(i.charge ? t.pillard_passe_charge : t.pillard_passe_d, { cible: cibleInterceptee(combat) }), valeur: '', ton: '#ffb547' },
         );
+        // D1173, D1831 : ce qu'il lui a repris.
+        const repris = butin(i.repris);
+        if (repris.kg > 0) liste.push({ titre: t.marchandise_reprise, texte: remplir(t.marchandise_reprise_d, { contenu: repris.contenu }), valeur: `+${poids(repris.kg)}`, ton: '#5fe0a0' });
+        else if (i.charge && i.pillard_detruit && !combat.flotte_detruite) liste.push({ titre: t.marchandise_reprise, texte: t.soute_pleine, valeur: '', ton: '#ffb547' });
         if (i.prime_tx > 0) {
           const texte = remplir(t.prime_interception_d, { pillard: i.pillard });
           liste.push({ titre: t.prime_touchee, texte, valeur: `+${nombre(i.prime_tx)} ${monnaie.sigle}`, ton: '#5fe0a0' });
@@ -191,8 +221,12 @@
       } else {
         liste.push(
           i.pillard_detruit
-            ? { titre: t.raid_manque, texte: remplir(t.raid_manque_d, { cible: i.cible }), valeur: '', ton: '#ff7a7a' }
-            : { titre: t.raid_poursuivi, texte: remplir(t.raid_poursuivi_d, { cible: i.cible }), valeur: '', ton: '#ffb547' },
+            ? i.charge
+              ? { titre: t.butin_perdu, texte: t.butin_perdu_d, valeur: '', ton: '#ff7a7a' }
+              : { titre: t.raid_manque, texte: remplir(t.raid_manque_d, { cible: cibleInterceptee(combat) }), valeur: '', ton: '#ff7a7a' }
+            : i.charge
+            ? { titre: t.butin_entame, texte: t.butin_entame_d, valeur: '', ton: '#ffb547' }
+            : { titre: t.raid_poursuivi, texte: remplir(t.raid_poursuivi_d, { cible: cibleInterceptee(combat) }), valeur: '', ton: '#ffb547' },
         );
       }
       const points = pointsPerdus(combat);
@@ -336,6 +370,8 @@
       </section>
     {/if}
 
+    {#if n > 0 && horde && horde.paquet > 1}<p class="echelle">{remplir(t.structure.echelle, { n: horde.paquet })}</p>{/if}
+
     <div class="bas">
       <section class="pnl bilan">
         <h2 class="ttl">{t.bilan}</h2>
@@ -343,9 +379,9 @@
           <span>{t.modele}</span>{#if !ui.etroit}<span>{t.camp}</span>{/if}<span>{t.engages}</span><span>{ui.etroit ? t.perdus : t.neutralises}</span>{#if !ui.etroit}<span>{t.restants}</span><span>{t.infliges}</span>{/if}
         </div>
         {#each lignes as l (l.modele.cle)}
-          <div class="rangee" class:joueur={l.modele.joueur}>
+          <div class="rangee" class:joueur={l.modele.joueur} class:allie={!l.modele.joueur && l.modele.camp === campDuJoueur(combat)}>
             <b>{l.modele.nom}</b>
-            {#if !ui.etroit}<span class="camp">{l.modele.renfort ?? (l.modele.joueur ? t.camp_vous : combat.raid || combat.interception || combat.structure || combat.train ? nomAdverse(combat) : t.camp_essaim)}</span>{/if}
+            {#if !ui.etroit}<span class="camp">{l.modele.renfort ?? (l.modele.joueur ? t.camp_vous : combat.structure?.soutien && l.modele.camp === 'defenseur' ? t.camp_allie : combat.raid || combat.interception || combat.structure || combat.train ? nomAdverse(combat) : t.camp_essaim)}</span>{/if}
             <span class="mono">{l.engages}</span>
             <span class="mono" class:perte={l.neutralises > 0}>{l.neutralises || '—'}</span>
             {#if !ui.etroit}
@@ -518,12 +554,27 @@
     border: 0;
   }
 
+  .echelle {
+    margin: -6px 0 0;
+    font-size: 13px;
+    color: #c9dbef;
+  }
+
   /* Le bas : le bilan par modèle à gauche, l'après-combat à droite. */
+  /* L'un sous l'autre quand la page est étroite (Canal Radio ouvert en 1024 × 768). */
   .bas {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     gap: 16px;
     align-items: start;
+  }
+  .bilan {
+    flex: 1.4 1 430px;
+    min-width: 0;
+  }
+  .apres {
+    flex: 1 1 290px;
+    min-width: 0;
   }
   .bilan .ttl {
     padding: 12px 14px;
@@ -537,6 +588,10 @@
     padding: 7px 14px;
     border-bottom: 1px solid rgba(120, 190, 255, 0.06);
     color: #e8f3ff;
+  }
+  /* Les tourelles et les Marines que la flotte défend : son camp, pas l’adversaire. */
+  .rangee.allie {
+    --c: #a9c4e6;
   }
   .rangee.joueur {
     --c: #43d1ff;
@@ -660,8 +715,9 @@
     letter-spacing: 2px;
   }
   @media (max-width: 900px) {
-    .bas {
-      grid-template-columns: 1fr;
+    .bilan,
+    .apres {
+      flex-basis: 100%;
     }
     h1 {
       font-size: 24px;

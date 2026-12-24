@@ -601,6 +601,20 @@ quantite = 1.0
 entrees = [{ objet = "missile_assaut_1", quantite = 1.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
 
 [[assembleuse.recette]]
+id = "missile_court_1"
+rayon = "munitions"
+sortie = "missile_court_1"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "demi", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "carburant", quantite = 5.0 }]
+
+[[assembleuse.recette]]
+id = "missile_court_2"
+rayon = "munitions"
+sortie = "missile_court_2"
+quantite = 1.0
+entrees = [{ objet = "missile_court_1", quantite = 1.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
+
+[[assembleuse.recette]]
 id = "contremesure_1"
 rayon = "munitions"
 sortie = "contremesure_1"
@@ -1538,6 +1552,16 @@ quantite = 1.0
 duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "capteur", quantite = 2.0 }, { objet = "circuit", quantite = 2.0 }, { objet = "plaque", quantite = 1.0 }, { objet = "cable_b", quantite = 1.0 }]
+
+# D1837 : le détecteur de radar des Raiders ; la Gen II se fusionne, comme celle du Radar.
+[[constructeur.recette]]
+id = "detecteur_radar_1"
+rayon = "defense"
+sortie = "detecteur_radar_1"
+quantite = 1.0
+duree = 3.0
+ligue = "worker"
+entrees = [{ objet = "capteur", quantite = 4.0 }, { objet = "circuit", quantite = 3.0 }, { objet = "plaque", quantite = 1.0 }, { objet = "cable_b", quantite = 2.0 }]
 
 [[constructeur.recette]]
 id = "reacteur_dorsal"

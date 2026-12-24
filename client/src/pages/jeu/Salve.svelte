@@ -1,45 +1,47 @@
 <script lang="ts">
-  // D1804, D1816, D1821 : la salve du Lance-missiles d'un Raider, dans la fiche de ce qu'elle vise (une colonie, une structure
-  // de l'État ennemi) : sa recharge, la génération qui part, et un bouton par cible.
+  // D1804, D1816, D1844 : tirer une salve de mon Lance-missiles sur ce que montre une fiche (une colonie, une structure de l'État
+  // ennemi ; pour un Support, D1845 : une flotte, des missiles ou une horde qui arrivent) : la génération, et un bouton par cible.
   import { jeu } from '../../lib/base.svelte';
-  import { nombre, rebours, remplir } from '../../lib/format';
-  import { aTirer, gen, silo } from '../../lib/missiles';
+  import { remplir } from '../../lib/format';
+  import { gen } from '../../lib/missiles';
+  import { prets, tirer } from '../../lib/tirs';
   import textes from '../../textes/fr.json';
+  import type { CibleTir } from '../../types/CibleTir';
+  import type { Ligue } from '../../types/Ligue';
   import type { VueBase } from '../../types/VueBase';
   import ChoixMissile from './ChoixMissile.svelte';
 
   let {
     vue,
+    ligue = 'raider',
     cibles,
     effet,
   }: {
     vue: VueBase;
-    cibles: { libelle: string; tirer: (generation: number) => void }[];
-    /** Ce qu'un missile de cette génération lui ôte. */
-    effet?: (generation: number) => string;
+    /** À qui sont ces missiles : la longue distance au Raider, la courte au Support. */
+    ligue?: Ligue;
+    /** `mot` : sous le bouton, à la place du nombre de missiles. */
+    cibles: { libelle: string; cible: CibleTir; mot?: string }[];
+    /** Ce qu'un missile de cette génération lui ôte ; nul : rien à en dire. */
+    effet?: ((generation: number) => string) | null;
   } = $props();
 
-  const t = textes.jeu.raid;
-  const regles = jeu.catalogue!.metiers.raider.frappe;
-  const lance = $derived(vue.etat.ligue === 'raider' && vue.etat.installes.includes('lance_missiles'));
-  const niveau = $derived(vue.etat.batiments.lance_missiles?.niveau ?? 0);
-  const charges = $derived(silo(jeu.catalogue!, vue));
+  const t = textes.jeu.tirs;
   let voulue = $state<number | null>(null);
-  const tir = $derived(aTirer(charges, voulue));
-  const salve = $derived(Math.min(tir?.n ?? 0, regles.salve + Math.floor(niveau / Math.max(1, regles.salve_tous_les))));
-  const attente = $derived(vue.etat.frappe_le == null ? 0 : vue.etat.frappe_le + regles.recharge_s - vue.maintenant);
+  const pret = $derived(vue.etat.ligue === ligue ? prets(vue, voulue) : null);
 </script>
 
-{#if lance && cibles.length > 0}
-  {#if attente > 0}
-    <p class="note">{remplir(t.recharge, { temps: rebours(attente) })}</p>
-  {:else if !tir}
-    <p class="note">{t.sans_missile}</p>
+{#if pret && cibles.length > 0}
+  {#if !pret.tir}
+    <p class="note">{t.vide}</p>
+  {:else if !pret.libre}
+    <p class="note">{t.plein}</p>
   {:else}
-    {#if effet || charges.filter((x) => x.n > 0).length > 1}<ChoixMissile {charges} choisie={tir.generation} {effet} onchoix={(g) => (voulue = g)} />{/if}
+    {@const g = pret.tir.generation}
+    {#if effet || pret.charges.filter((x) => x.n > 0).length > 1}<ChoixMissile charges={pret.charges} choisie={g} {effet} onchoix={(x) => (voulue = x)} />{/if}
     <div class="choix">
       {#each cibles as c (c.libelle)}
-        <button class="btn" disabled={jeu.occupe} onclick={() => c.tirer(tir.generation)}>{c.libelle}<small>{remplir(t.salve_de, { n: nombre(salve), gen: gen(tir.generation) })}</small></button>
+        <button class="btn" class:rouge={ligue === 'support'} disabled={jeu.occupe} onclick={() => void tirer(c.cible, g)}>{c.libelle}<small>{c.mot ?? remplir(t.salve_de, { n: pret.salve, gen: gen(g) })}</small></button>
       {/each}
     </div>
   {/if}

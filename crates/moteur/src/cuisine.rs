@@ -257,6 +257,7 @@ pub fn deployer(d: &mut Donnees) {
             objet: m.id.clone(),
             compagnie: c.regles.compagnie.clone(),
             ligue: Some(Ligue::Worker),
+            aussi: Vec::new(),
             achat: Some(prix),
             vente: None,
         });

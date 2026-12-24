@@ -62,8 +62,20 @@ Lesquels garder ou changer ?
 
 **Q-K350 · 23/12 · Les chiffres des métiers (D1801 à D1821).** Tous dans `donnees/metiers.toml`, et pour les missiles et les contre-mesures dans `production.toml` et `flottes.toml`. Ils reviennent à Claude, mesurés au banc `banc_raider` ; à revoir quand de vrais joueurs auront joué ces ligues.
 
-**Q-K351 · 23/12 · Une opération commune et des quêtes de ligue.** Le premier plan proposait une opération de la semaine jouée ensemble par le Raider, le Support et le Logistic, et des quêtes propres à chaque ligue. La réponse de Preda du 23/12 n'en parle pas. Proposition : attendre que les trois métiers aient été joués, puis en reparler. Rien n'est codé.
+**Q-K351 · 23/12 · Une opération commune et des quêtes de ligue.** Le premier plan proposait une opération de la semaine jouée ensemble par le Raider, le Support et le Logistic, et des quêtes propres à chaque ligue. La réponse de Preda du 23/12 n'en parle pas. Proposition : attendre que les trois métiers aient été joués, puis en reparler. **24/12 : l'opération est codée en local (D1829), choix PROVISOIRE fait pendant la nuit en autonomie ; Preda peut la garder, la changer ou la retirer.** Les quêtes propres à chaque ligue ne sont pas codées.
 
 **Q-K352 · 23/12 · Un Raider qui perd son raid doit-il pouvoir se replier ?** Aujourd'hui, un raid perdu se bat jusqu'au dernier véhicule et la soute est perdue. Sans salve de missiles avant, seuls des Cuirassés gagnent contre une colonie défendue : sept Bombardiers ne rapportent rien, même au niveau 5. Proposition : un repli automatique quand la flotte est à moitié détruite, la même règle pour tous : elle rentre avec un peu de butin, selon les dégâts faits. Rien à choisir ni à commander, avant ou pendant (refusé le 22/12) : le combat reste un replay. Rien n'est codé.
+
+**Q-K353 · 24/12 · L'opération de la semaine vise-t-elle autre chose que des Superviseurs ?** (D1829) Aujourd'hui, seulement eux : chaque planète en a assez, et aucun colon n'est privé de sa Métropole. Proposition : garder les Superviseurs, et ajouter mines et barrages quand il y aura plus de joueurs.
+
+**Q-K354 · 24/12 · Le doute sur l'éclaireur.** (D1830) En route, un éclaireur ressemble à un raid : le Support qui l'arrête touche sa prime, et celui qui se déplace pour rien perd son carburant. Proposition : garder ce doute, c'est lui qui donne un choix aux deux camps.
+
+**Q-K355 · 24/12 · Les portées des radars.** (D1837, D1839) Détecteur du Raider : 70 km pour 900 TX, 140 km pour 2 800 TX. Radars du Support : 1,5 fois plus loin, jusqu'à 2 fois avec son bâtiment Radar. Ces chiffres reviennent à Claude, mesurés ; à revoir quand de vrais joueurs s'en seront servis.
+
+**Q-K356 · 24/12 · Le détecteur du Raider doit-il aussi sentir les plateformes du Support ?** (D1837) Aujourd'hui non : le Raider voit les Superviseurs, jamais les plateformes. Proposition : garder la surprise, c'est l'arme du Support.
+
+**Q-K357 · 24/12 · Le couvert du temps et la chance d'un Superviseur.** (D1841, D1842) Largeur des brouillards, tempêtes et aurores qui cachent ; chance entière au bout de 30 km sous les yeux d'un Superviseur. Chiffres de Claude, mesurés ; à revoir après des parties réelles.
+
+**Q-K358 · 24/12 · Les chiffres des missiles.** (D1844 à D1846) Durée du vol, portée et vitesse des courtes distances, prime par missile abattu, dégâts sur une flotte, une horde et une couvée. Chiffres de Claude ; à revoir après des parties réelles.
 
 **Q-K360 · 23/12 · Les prix du mécha (D1652).** Prix, recettes et niveaux requis des quinze pièces, dans `metropole.toml` et `production.toml`. Ils reviennent à Claude, mesurés au simulateur ; à revoir quand de vrais joueurs auront équipé leur mécha.

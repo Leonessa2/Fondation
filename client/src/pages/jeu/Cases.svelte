@@ -37,7 +37,7 @@
     <p class="tete">
       <span class="titre">{rangee.titre}</span>
       <span class="compte">{rangee.occupes} / {rangee.total}</span>
-      <span class="note">{rangee.aide}</span>
+      {#if rangee.aide}<span class="note">{rangee.aide}</span>{/if}
     </p>
     {/if}
     <div class="cases" class:cartes>

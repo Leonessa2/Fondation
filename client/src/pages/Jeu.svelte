@@ -17,6 +17,7 @@
   import { ecouter, messagesNonLus } from '../lib/radio.svelte';
   import { suivreAppels } from '../lib/depannages.svelte';
   import { suivreMenaces } from '../lib/menaces.svelte';
+  import { suivreOperation } from '../lib/operation.svelte';
   import { nombre, remplir } from '../lib/format';
   import { lirePaniers, lot, viderLot } from '../lib/ventes.svelte';
   import { villeOuverte, villeProche } from '../lib/villes';
@@ -453,6 +454,10 @@
   });
   $effect(() => {
     if (citoyen) return suivreMenaces();
+  });
+  // D1829 : l'opération de la semaine.
+  $effect(() => {
+    if (citoyen) return suivreOperation();
   });
   // D1814 : les flottes qui appellent un Logistic.
   const logistic = $derived(citoyen && jeu.vue?.etat.ligue === 'logistic');

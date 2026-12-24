@@ -187,9 +187,9 @@ export class Atelier {
     const n = this.n, V = this.V, M = this.M; let m = 0; for (let i = 0, q = 0; i < n; i++, q += 7) m = Math.max(m, Math.abs(V[q]), Math.abs(V[q + 1]), Math.abs(V[q + 2]));
     const dem = m * 1.001, T = new ArrayBuffer(n * 20), W = new Int16Array(T), B = new Uint8Array(T), k = 32767 / dem, r = (v) => Math.round(v * 127);
     for (let i = 0, q = 0, p = 0; i < n; i++, q += 7, p += 20) {
-      const w = p >> 1, mat = M[i * 3]; W[w] = Math.round(V[q] * k); W[w + 1] = Math.round(V[q + 1] * k); W[w + 2] = Math.round(V[q + 2] * k); B[p + 6] = M[i * 3 + 1] ? 255 : 0;
+      const w = p >> 1, mat = M[i * 3]; W[w] = Math.round(V[q] * k); W[w + 1] = Math.round(V[q + 1] * k); W[w + 2] = Math.round(V[q + 2] * k); B[p + 6] = M[i * 3 + 1] === 1 ? 255 : M[i * 3 + 1];
       B[p + 8] = r(V[q + 3]); B[p + 9] = r(V[q + 4]); B[p + 10] = r(V[q + 5]); B[p + 11] = Math.round(127 * Math.min(1, 0.72 + 0.28 * Math.max(0, V[q + 4] + 0.6))); B[p + 12] = B[p + 13] = B[p + 14] = 128;
-      B[p + 15] = mat; B[p + 16] = M[i * 3 + 2]; B[p + 17] = Math.min(255, Math.round((mat === 10 ? V[q + 6] : V[q + 6] / dem) * 255));
+      B[p + 15] = mat; B[p + 16] = M[i * 3 + 2]; B[p + 17] = Math.min(255, Math.round((mat === 10 ? V[q + 6] : V[q + 6] < 0 ? -V[q + 6] : V[q + 6] / dem) * 255));
     }
     return { V: T, I: this.J.slice(0, this.ni), mil: [0, 0, 0], dem, nv: n };
   }

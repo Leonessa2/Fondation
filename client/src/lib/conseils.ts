@@ -6,11 +6,13 @@
 
 import type { Action } from '../types/Action';
 import type { VueBase } from '../types/VueBase';
+import { nomCible, nomVille } from './villes';
 import textes from '../textes/fr.json';
 import { jeu } from './base.svelte';
 import { alertes } from './batiments';
-import { CHEMIN_PLANETE, cheminFlotte } from './ecrans';
-import { allures, aSec, estA, finRaid, nomFlotte, nomLieu } from './flottes';
+import { combattants } from './combat.svelte';
+import { CHEMIN_PLANETE, cheminFlotte, cheminSurface } from './ecrans';
+import { allures, aSec, escale, estA, finRaid, nomFlotte, nomLieu } from './flottes';
 import { nombre, rebours, remplir } from './format';
 import { appels, cleAppel, direBesoins, peutAider, prixAu } from './depannages.svelte';
 import { bastions, etatBastion } from './front';
@@ -49,6 +51,14 @@ export function conseils(vue: VueBase): Conseil[] {
       solutions: [{ libelle: t.voir_pillard, vers: CHEMIN_PLANETE, lieu: `pillard${m.id}` }],
     });
   }
+  // D1844 : des missiles viennent sur la base.
+  for (const m of menaces.missiles) {
+    // D1845 : un Support est prévenu de ceux qu'il peut abattre.
+    if (m.courte || m.arrivee <= vue.maintenant || (!m.mienne && !((m.rencontre ?? 0) > vue.maintenant))) continue;
+    const vise = m.structure ?? m.cible;
+    const texte = m.mienne ? t.missiles : vise ? t.support_missiles : t.support_missiles_loin;
+    liste.push({ id: `missiles:${m.id}`, texte: remplir(texte, { nom: m.tireur, cible: nomCible(vise ?? '', jeu.planete), temps: rebours(m.arrivee - vue.maintenant) }), grave: true, solutions: [{ libelle: textes.jeu.tirs.voir, vers: CHEMIN_PLANETE, lieu: `missiles${m.id}` }] });
+  }
   // D1810, D1813 : un Support est prévenu des pillards qui visent les colonies des autres, et des bastions que la Capitale lui
   // demande de secourir : le plus abîmé de ceux sur qui une horde marche, tant qu'aucune de ses flottes n'y va.
   if (vue.etat.ligue === 'support') {
@@ -57,9 +67,10 @@ export function conseils(vue: VueBase): Conseil[] {
       if (m.mienne || reste <= 0 || (m.demi_tour != null && !m.charge) || m.poursuivants.length > 0) continue;
       liste.push({
         id: `pillard:${m.id}`,
-        texte: remplir(m.charge ? t.support_charge : t.support_pillard, { nom: m.pillard, cible: m.cible, temps: rebours(reste) }),
+        // D1827 : il vise une colonie, ou une structure de l'État.
+        texte: remplir(m.charge ? t.support_charge : m.structure ? t.support_attaque : t.support_pillard, { nom: m.pillard, cible: nomCible(m.structure ?? m.cible, jeu.planete), temps: rebours(reste) }),
         grave: true,
-        solutions: [{ libelle: t.voir_pillard, vers: CHEMIN_PLANETE, lieu: `pillard${m.id}` }],
+        solutions: [{ libelle: m.structure && !m.charge ? t.voir_attaque : t.voir_pillard, vers: CHEMIN_PLANETE, lieu: `pillard${m.id}` }],
       });
     }
     const appel = appelCapitale(vue);
@@ -70,6 +81,21 @@ export function conseils(vue: VueBase): Conseil[] {
         grave: false,
         solutions: [{ libelle: t.voir_bastion, vers: CHEMIN_PLANETE, lieu: `bastion${appel.bastion}` }],
       });
+  }
+  // D1834 : un Raider dont une flotte armée attend dans une Métropole ennemie : ses cibles.
+  if (vue.etat.ligue === 'raider' && vue.grade === 'major') {
+    const planetes = jeu.catalogue!.metropole.planete;
+    for (const [numero, f] of vue.etat.flottes.entries()) {
+      const ville = f && f.vaisseaux.length > 0 && combattants(f) > 0 ? escale(f, vue.maintenant) : null;
+      const la = ville ? planetes.find((p) => p.villes.includes(ville)) : undefined;
+      if (!ville || !la || la.id === jeu.planete) continue;
+      liste.push({
+        id: `cibles:${numero}:${ville}`,
+        texte: remplir(t.raider_cibles, { nom: nomFlotte(vue, numero), ville: nomVille(ville) }),
+        grave: false,
+        solutions: [{ libelle: t.voir_cibles, vers: cheminSurface(la.id) }],
+      });
+    }
   }
   // D1814 : un Logistic est prévenu des flottes qui l'appellent.
   for (const a of appels.liste) {

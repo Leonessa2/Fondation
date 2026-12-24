@@ -47,25 +47,26 @@ pub struct MetierRaider {
     pub exotique_d_abord: bool,
     pub route: ReglesRoute,
     pub frappe: ReglesFrappe,
+    /// D1844 : le vol de ses missiles longue distance.
+    pub vol: crate::tirs::ReglesVol,
     pub mine: ReglesPillageMine,
+    /// D1830 : l'éclaireur.
+    pub eclaireur: crate::reconnaissances::ReglesEclaireur,
+    /// D1837 : les détecteurs de radar.
+    #[serde(rename = "detecteur")]
+    pub detecteurs: Vec<crate::veille::DetecteurRadar>,
 }
 
-/// D1803 : la route discrète.
+/// D1840 : la route qu'un Raider trace lui-même.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesRoute {
-    /// Au plus tant de fois la route directe.
-    pub detour_max: f64,
-    /// Ce que coûte en longueur chaque unité sous les yeux d'un Superviseur.
-    pub en_vue: f64,
-    /// Ce qu'il reste de la chance de repérage de chaque Superviseur (%).
-    pub reperage_pct: f64,
-    /// Son allure (% de l'allure de la flotte).
-    pub allure_pct: f64,
+    /// Au plus tant de points de passage.
+    pub etapes_max: usize,
 }
 
-/// D1804 : la frappe du Lance-missiles sur une colonie d'une autre planète.
+/// D1804, D1844 : une salve du Lance-missiles.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
@@ -74,9 +75,6 @@ pub struct ReglesFrappe {
     pub salve: usize,
     /// Un de plus tous ces niveaux.
     pub salve_tous_les: usize,
-    /// Le temps entre deux salves (secondes réelles).
-    #[ts(type = "number")]
-    pub recharge_s: i64,
     /// Les PV de bouclier ôtés par point de puissance du missile.
     pub bouclier_par_puissance: f64,
 }
@@ -99,8 +97,12 @@ pub struct ReglesPillageMine {
 pub struct MetierSupport {
     /// D1810 : la prime de la ligue par point d'état ôté aux véhicules d'un pillard (TX).
     pub prime_par_point_tx: f64,
+    /// D1839 : ses radars portent plus loin.
+    pub radar: crate::veille::ReglesRadarSupport,
     pub plateforme: ReglesPlateforme,
     pub bastion: ReglesAppel,
+    /// D1845 : ses missiles courte distance.
+    pub tir: crate::tirs::ReglesTirCourt,
 }
 
 /// D1812 : les plateformes de surveillance.
@@ -137,6 +139,10 @@ pub struct Plateforme {
     pub radar: String,
     #[ts(type = "number")]
     pub fin: i64,
+    /// D1839 : son rayon, fixé à la pose ; aucun : posée avant D1839.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub rayon_u: Option<f64>,
 }
 
 /// Vrai si ce colon est de cette ligue.
@@ -151,11 +157,6 @@ pub fn vehicules_max(d: &Donnees, etat: &EtatBase, places: usize) -> usize {
     } else {
         places
     }
-}
-
-/// D1803 : la part de son allure que garde une flotte sur la route discrète.
-pub fn allure_discrete(d: &Donnees) -> f64 {
-    (d.metiers.raider.route.allure_pct / 100.0).clamp(0.05, 1.0)
 }
 
 /// L'allure de sa flotte `numero` (unités de carte par seconde).
@@ -243,8 +244,14 @@ pub fn piller_mine(
         return None;
     }
     jour.points_mines += ote_pct;
-    *flotte.soute.entry(objet.clone()).or_insert(0.0) += kg / d.poids_kg(&objet).max(1e-9);
+    let pris = kg / d.poids_kg(&objet).max(1e-9);
+    *flotte.soute.entry(objet.clone()).or_insert(0.0) += pris;
     etat.journee_metier = Some(jour);
+    // D1831 : son rapport de combat le dit.
+    let rapport = etat.combats.last_mut().filter(|c| c.instant == instant);
+    if let Some(structure) = rapport.and_then(|c| c.structure.as_mut()) {
+        structure.pille = [(objet.clone(), pris)].into();
+    }
     crate::journal::noter(
         etat,
         instant,
@@ -340,13 +347,24 @@ fn santes_finales(combat: &Combat, camp: Camp) -> Vec<(usize, f64)> {
         .collect()
 }
 
+/// D1832 : la part des points d'état ôtés à l'attaquant que `pillard` (sa flotte avant le combat) devra réparer, de 0 à 1 : la
+/// seule que la ligue Support paie. Ses unités blessées guérissent toutes seules.
+pub fn part_a_reparer(d: &Donnees, pillard: &Flotte, combat: &Combat) -> f64 {
+    let otes = points_otes(combat, Camp::Assaillant, None).0;
+    if otes <= 0.0 {
+        return 0.0;
+    }
+    let payes = points_a_reparer(d, pillard, santes_finales(combat, Camp::Assaillant));
+    (payes / otes).clamp(0.0, 1.0)
+}
+
 /// Ce que coûte à la base de réparer ces points (TX), arrondi en dessous.
 fn soin_tx(d: &Donnees, points: f64) -> i64 {
     (points.max(0.0) * d.flottes.combat.reparation_tx_par_point).floor() as i64
 }
 
 /// D1810 : la prime de la ligue Support pour ces points ôtés à un pillard ; rien aux autres ligues.
-fn prime_defense(d: &Donnees, etat: &EtatBase, points: f64) -> i64 {
+pub fn prime_defense(d: &Donnees, etat: &EtatBase, points: f64) -> i64 {
     if est(etat, Ligue::Support) {
         (points * d.metiers.support.prime_par_point_tx).floor() as i64
     } else {
@@ -387,18 +405,20 @@ pub fn servir(d: &Donnees, etat: &EtatBase, pillard: &Flotte, autrui: bool, comb
 }
 
 /// D1810 : une flotte de ce colon, en renfort chez `base`, y a combattu un pillard : ses unités sont `tireurs`. La ligue
-/// Support lui verse sa prime, et les réparations des `perdus` points d'état qu'elle y a laissés (D1824). Rend les TX.
+/// Support lui verse sa prime, et les réparations des `perdus` points d'état qu'elle y a laissés (D1824). `part` : ce que
+/// l'attaquant devra réparer des points ôtés (D1832, `part_a_reparer`). Rend les TX.
 pub fn payer_renfort(
     d: &Donnees,
     etat: &mut EtatBase,
     combat: &Combat,
     (tireurs, perdus): (std::ops::Range<usize>, f64),
     (base, pillard): (&str, &str),
+    part: f64,
 ) -> i64 {
     if !est(etat, Ligue::Support) {
         return 0;
     }
-    let (points, _) = points_otes(combat, Camp::Assaillant, Some(tireurs));
+    let points = points_otes(combat, Camp::Assaillant, Some(tireurs)).0 * part;
     let soin = soin_tx(d, perdus);
     let tx = prime_defense(d, etat, points) + soin;
     if tx > 0 {
@@ -436,16 +456,16 @@ pub fn prime_soutien(d: &Donnees, deja: f64, (points, betes): (f64, f64)) -> f64
 }
 
 /// D1813 : la Capitale paie cette flotte du Support pour son soutien au bastion `nom` : sa part de l'apport, et les
-/// réparations des `perdus` points d'état qu'elle y a laissés, au prix de la base.
+/// réparations des `perdus` points d'état qu'elle y a laissés, au prix de la base. Rend les TX.
 pub fn payer_soutien(
     d: &Donnees,
     etat: &mut EtatBase,
     nom: &str,
     (apport, perdus): ((f64, f64), f64),
     instant: i64,
-) {
+) -> i64 {
     if !est(etat, Ligue::Support) {
-        return;
+        return 0;
     }
     let mut jour = journee(etat, instant);
     let soin = soin_tx(d, perdus);
@@ -464,16 +484,15 @@ pub fn payer_soutien(
             },
         );
     }
+    tx
 }
 
-/// Le rayon d'une plateforme : celui de son Radar.
+/// Le rayon d'une plateforme : celui de son Radar, plus grand que chez les autres (D1839 : seul un Support en pose).
 pub fn rayon_plateforme_u(d: &Donnees, p: &Plateforme) -> f64 {
-    d.production
-        .perimetre
-        .radars
-        .iter()
-        .find(|r| r.id == p.radar)
-        .map_or(0.0, |r| r.rayon_u)
+    p.rayon_u.unwrap_or_else(|| {
+        crate::dome::fiche_radar(d, &p.radar)
+            .map_or(0.0, |r| r.rayon_u * crate::veille::portee_au_niveau(d, 0))
+    })
 }
 
 /// D1812 : cet endroit est à moins d'un demi-rayon de la plateforme : une autre n'y verrait presque rien de plus.
@@ -503,6 +522,7 @@ pub fn poser_plateforme(
     if etat.plateformes.iter().any(|p| surveille(d, p, ici)) {
         return Err(Refus::DejaSurveille);
     }
+    let portee = crate::veille::portee_x(d, etat);
     let flotte = crate::actions::flotte_arretee(etat, numero)?;
     let radar = d
         .production
@@ -511,8 +531,8 @@ pub fn poser_plateforme(
         .iter()
         .filter(|r| flotte.soute.get(&r.id).copied().unwrap_or(0.0) >= 1.0 - 1e-9)
         .max_by(|a, b| a.rayon_u.total_cmp(&b.rayon_u))
-        .map(|r| r.id.clone())
         .ok_or(Refus::RadarManquant)?;
+    let (radar, rayon_u) = (radar.id.clone(), radar.rayon_u * portee);
     if let Some(q) = flotte.soute.get_mut(&radar) {
         *q -= 1.0;
         if *q <= 1e-9 {
@@ -523,6 +543,7 @@ pub fn poser_plateforme(
         point: ici,
         radar,
         fin: maintenant + d.metiers.support.plateforme.duree_s,
+        rayon_u: Some(rayon_u),
     });
     Ok(())
 }
@@ -617,7 +638,8 @@ mod tests {
         for p in [0.6, 2.5, 7.5, 20.0] {
             assert!(mine(0.0, p) > 60.0 * p, "{p}");
         }
-        assert!(mine(0.0, 40.0) < 60.0 * 40.0);
+        // D1831 : deux fois moins d'attaques par jour ; les deux règles se croisent vers 44 points, et non plus 29.
+        assert!(mine(0.0, 60.0) < 60.0 * 60.0);
         assert!((0..60).all(|p| mine(f64::from(p), 1.0) > 0.0));
         assert!((mine(0.0, 2.0) + mine(2.0, 3.0) + mine(5.0, 1.0) - mine(0.0, 6.0)).abs() < 1e-6);
         let betes = |deja: f64, n: f64| prime_soutien(d, deja, (0.0, n));
@@ -670,6 +692,23 @@ mod tests {
         assert!((points([0.5, 0.5, 1.0]) - 40.0).abs() < 1e-9);
         assert!((points([0.9, 0.0, 1.0]) - 100.0).abs() < 1e-9);
         assert_eq!(points_a_reparer(d, &f, [(9, 0.0)]), 0.0);
+        // D1832 : une flotte en renfort n'est payée que pour cette part-là de ce qu'elle ôte.
+        let part = |fin: [f64; 3]| {
+            let mut c = Combat::pour_essai(Vec::new());
+            let unite = |i| crate::combat::UniteCombat {
+                camp: Camp::Assaillant,
+                genre: "tank".into(),
+                vaisseau: Some(i),
+                modele: None,
+            };
+            c.unites = (0..3).map(unite).collect();
+            c.sante = vec![vec![0.9, 1.0, 1.0], fin.to_vec()];
+            part_a_reparer(d, &f, &c)
+        };
+        assert!((part([0.5, 0.6, 1.0]) - 0.5).abs() < 1e-9);
+        assert_eq!(part([0.9, 0.6, 0.2]), 0.0);
+        assert_eq!(part([0.5, 0.0, 1.0]), 1.0);
+        assert_eq!(part([0.9, 1.0, 1.0]), 0.0);
     }
 
     /// D1805 : la mine pillée donne l'exotique de sa planète, au plus ce qu'elle a et ce qui tient en soute ; seulement

@@ -309,16 +309,22 @@ export function ficheVaisseau(id: string) {
 
 /**
  * D851, D1199 : le rayon (u) où la flotte voit passer une flotte ennemie : celui de son meilleur vaisseau (une station
- * seulement déployée, D981), multiplié quand un radar de bord marche (D692, D840). Miroir de `Flotte::detection_u`.
+ * seulement déployée, D981), multiplié quand un radar de bord marche (D692, D840), et encore pour un Support (D1839 :
+ * `portee_x`, du bilan). Miroir de `veille::detection_u`.
  */
-export function detectionDe(flotte: Flotte): number {
+export function detectionDe(flotte: Flotte, portee_x: number): number {
   let rayon = 0;
   for (const v of flotte.vaisseaux) {
     const fiche = ficheVaisseau(v.modele);
     if (fiche && (fiche.station === null || flotte.deployee)) rayon = Math.max(rayon, fiche.detection_u);
   }
   const radar = flotte.vaisseaux.some((v) => v.equipements.includes('veh_atelier') && Object.entries(v.contenus['veh_atelier'] ?? {}).some(([o, q]) => o.startsWith('radar_perimetre_') && (q ?? 0) >= 1 - 1e-9));
-  return radar ? rayon * jeu.catalogue!.flottes.combat.sabotage.detection_radar_x : rayon;
+  return rayon * (radar ? jeu.catalogue!.flottes.combat.sabotage.detection_radar_x : 1) * (radar || flotte.deployee ? portee_x : 1);
+}
+
+/** D1837 : la flotte porte un détecteur de radar dans un Atelier. */
+export function porteDetecteur(flotte: Flotte): boolean {
+  return flotte.vaisseaux.some((v) => v.equipements.includes('veh_atelier') && Object.entries(v.contenus['veh_atelier'] ?? {}).some(([o, q]) => o.startsWith('detecteur_radar_') && (q ?? 0) >= 1 - 1e-9));
 }
 
 /** Le niveau d'un emplacement du véhicule : un équipement, ou la soute (D547). */
@@ -461,10 +467,19 @@ function composition(flotte: Flotte | undefined): string {
 /** Le nom d'une flotte : celui de ses véhicules (D545), ou « Flotte 2 » tant qu'elle est vide. D1432 : deux flottes
  *  pareilles gardent chacune leur numéro (« 8 Fox · F2 »), et ce nom est le même partout, carte comprise. */
 export function nomFlotte(vue: VueBase, numero: number): string {
+  if (vue.etat.flottes[numero]?.tir) return textes.jeu.tirs.nom;
   const nom = composition(vue.etat.flottes[numero]);
   if (nom === '') return remplir(textes.jeu.flotte.titre, { n: numero + 1 });
   const pareille = vue.etat.flottes.some((f, i) => i !== numero && f.vaisseaux.length > 0 && composition(f) === nom);
   return pareille ? remplir(textes.jeu.flotte.nom_numero, { nom, n: numero + 1 }) : nom;
+}
+
+/** D1835 : ce nom là où la place manque (la vignette de la colonne) : « 8 Fox » y tient, « 2 Bombardiers + 2 Chasseurs »
+ *  devient « Flotte 2 ». */
+export function nomCourt(vue: VueBase, numero: number): string {
+  const nom = nomFlotte(vue, numero);
+  const tient = nom.length <= 14 && nom.split(' ').every((mot) => mot.length <= 10);
+  return tient ? nom : remplir(textes.jeu.flotte.titre, { n: numero + 1 });
 }
 
 export function ficheEquipement(id: string) {

@@ -35,11 +35,7 @@
   <dd>{nombre(capacite)} {UNITES[piece]}</dd>
 </dl>
 
-{#if piece !== 'turbine'}
-  <!-- D906 : la part de l'abonnement se règle dans l'encart sous la carte de l'étage, dans la Salle des machines. -->
-  <p class="note">{piece === 'pompe' ? t.encart_eau : t.encart_gaz}</p>
-  {#if !libre}<p class="note">{t.apres_prise_en_main}</p>{/if}
-{/if}
+{#if piece !== 'turbine' && !libre}<p class="note">{t.apres_prise_en_main}</p>{/if}
 
 {#if piece === 'pompe' && l}
   <!-- D905 : les pompes peuvent être arrêtées ; la ligne ne prend alors que l'eau de l'abonnement. -->
@@ -57,8 +53,6 @@
 
 {#if piece === 'chaudiere'}
   <button class="btn sm ghost bloc" onclick={() => basculer({ genre: 'combustibles', ligne })}>{t.ordre}</button>
-{:else if piece === 'turbine'}
-  <p class="note">{t.turbines}</p>
 {/if}
 
 <p class="note">{remplir(t.toutes, { nom: tc.etages[piece].toLowerCase(), n: ligne + 1 })}</p>

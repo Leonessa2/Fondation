@@ -190,7 +190,7 @@
         cle: `danger:${s.id}`,
         id: s.id,
         rang: null,
-        nom: nomStructure(s.id),
+        nom: nomStructure(s.id, jeu.planete),
         texte: `${s.prise ? t.prise : s.hors_service ? t.hors_service : t.menacee} · ${nombre(s.etat_pct)} %`,
         grave: false,
         geste: gerable(s.id) ? 'gerer' : null,
@@ -496,7 +496,7 @@
         <ul class="structures">
           {#each structuresVues as s (s.id)}
             <li id="lieu-{s.id}">
-              <b>{nomStructure(s.id)}{#if tenus.has(s.id)}<small>{' · '}{t.main.tenu}</small>{/if}</b>
+              <b>{nomStructure(s.id, jeu.planete)}{#if tenus.has(s.id)}<small>{' · '}{t.main.tenu}</small>{/if}</b>
               <span class="danger">{s.danger}</span>
               <span class="n">{nombre(s.pct)} %</span>
               {@render boutonGerer(s.id)}
@@ -521,7 +521,7 @@
           <ul class="rangs">
             {#each r.hordes_vues.slice().sort((a, b) => a.arrivee_min - b.arrivee_min) as h, i (i)}
               <li>
-                <span>{h.cible.startsWith('base:') || h.cible === 'colonie' ? t.une_colonie : nomStructure(h.cible)}</span>
+                <span>{h.cible.startsWith('base:') || h.cible === 'colonie' ? t.une_colonie : nomStructure(h.cible, jeu.planete)}</span>
                 <span class="n">{remplir(t.horde_ligne, { n: h.unites, temps: duree(h.arrivee_min * 60) })}{h.aerienne ? ` · ${t.aerienne}` : ''}</span>
               </li>
             {/each}

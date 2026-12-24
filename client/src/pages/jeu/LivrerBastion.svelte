@@ -204,7 +204,6 @@
     <div class="etape">
       <div class="gauche">
         <span class="k">{t.comment}</span>
-        <span class="aide">{t.comment_texte}</span>
       </div>
       <div class="voies">
         <section class="voie marge">

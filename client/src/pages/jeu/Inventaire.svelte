@@ -9,6 +9,7 @@
   import { COULEURS_GENERATION, dessinObjet } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection, ui } from '../../lib/interface.svelte';
+  import { mesMissiles } from '../../lib/missiles';
   import { examinable, montre, pret, repertorie, TUTO } from '../../lib/visio.svelte';
   import { VIEUX_STOCK } from '../../lib/tourelles';
   import textes from '../../textes/fr.json';
@@ -63,8 +64,8 @@
     if (objet !== undefined && batiment === 'cuisine') return accepte(catalogue, 'cuisine', objet);
     // D1435 : au Périmètre, les tourelles et leurs munitions.
     if (objet !== undefined && batiment === 'perimetre' && !debut && (accepte(catalogue, 'perimetre', objet) || objet.startsWith('contremesure_'))) return true;
-    // D1816 : au Lance-missiles, les missiles d'assaut.
-    if (objet !== undefined && batiment === 'lance_missiles') return objet.startsWith('missile_assaut_');
+    // D1816, D1845 : au Lance-missiles, les missiles de sa ligue.
+    if (objet !== undefined && batiment === 'lance_missiles') return mesMissiles(catalogue, vue).includes(objet);
     return batiment !== null && destination(categorie) === batiment;
   }
   // La barre du bas ne propose que ce qui sert dans le bâtiment ouvert (D524) ; sur le résumé de

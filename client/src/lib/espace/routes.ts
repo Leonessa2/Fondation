@@ -4,14 +4,17 @@
 
 import type { Image } from './cinematique';
 
-/** Une flotte en saut : planètes de départ et d'arrivée, temps du jeu en secondes. */
-export type Route = { de: string; vers: string; depart: number; arrivee: number; decalage: number; label: string };
+/** Une flotte en saut : planètes de départ et d'arrivée, temps du jeu en secondes ; `teinte` : la sienne (D1844 : les missiles). */
+export type Route = { de: string; vers: string; depart: number; arrivee: number; decalage: number; label: string; teinte?: string };
 
 /** D1563 : une fenêtre de saut court ouverte entre deux planètes. */
 export type Fenetre = { de: string; vers: string };
 
 const COULEUR = '67,209,255';
 const VERT = '95,224,160';
+/** D1844 : les missiles des autres, et les miens. */
+export const ENNEMIS = '255,90,80';
+export const MIENS = '255,190,92';
 
 /** Dessine les routes sur la toile (taille en pixels CSS : w × h). */
 export function dessinerRoutes(toile: HTMLCanvasElement, w: number, h: number, routes: Route[], image: Image, fenetres: Fenetre[] = []): void {
@@ -26,7 +29,6 @@ export function dessinerRoutes(toile: HTMLCanvasElement, w: number, h: number, r
   ctx.clearRect(0, 0, w, h);
   if (routes.length + fenetres.length === 0 || image.ui < 0.02) return;
   const t = image.now;
-  const col = (a: number) => `rgba(${COULEUR},${a})`;
   ctx.globalAlpha = image.ui;
   // Les fenêtres de saut court (D1563), quand le joueur les demande (D1566) : un arc vert entre les deux planètes, assez
   // haut pour passer au-dessus de la fiche, et des éclats qui le parcourent. Les durées sont dans la liste du bouton.
@@ -59,6 +61,7 @@ export function dessinerRoutes(toile: HTMLCanvasElement, w: number, h: number, r
     ctx.lineCap = 'butt';
   }
   for (const r of routes) {
+    const col = (a: number) => `rgba(${r.teinte ?? COULEUR},${a})`;
     const A = image.pos(r.de);
     const B = image.pos(r.vers);
     const maintenant = Date.now() / 1000 + r.decalage;

@@ -11,9 +11,13 @@ export type ReglesMissiles = {
  */
 lanceur: string, 
 /**
- * Les missiles d'assaut, Gen I d'abord.
+ * Les missiles longue distance du Raider (« d'assaut » avant D1844), Gen I d'abord.
  */
 assaut: Array<string>, 
+/**
+ * D1845 : les missiles courte distance du Support, Gen I d'abord.
+ */
+courte: Array<string>, 
 /**
  * Les contre-mesures, Gen I d'abord.
  */

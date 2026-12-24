@@ -337,7 +337,7 @@ impl Faits {
         type Sabotage = (Option<i32>, Option<i32>, Option<String>);
         let sabotages: Vec<Sabotage> = sqlx::query_as(
             "select superviseur, bastion, infrastructure from sabotages \
-             where planete = $1 and arrivee_le > now() - interval '24 hours'",
+             where planete = $1 and resolu and degats > 0 and arrivee_le > now() - interval '24 hours'",
         )
         .bind(planete)
         .fetch_all(&mut *c)

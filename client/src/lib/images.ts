@@ -563,6 +563,7 @@ const PHOTOS_OBJETS: Record<string, string> = {
   veh_structure: obj_veh_structure,
   wagon: obj_wagon,
   missile_assaut: obj_missile,
+  missile_court: obj_missile,
   // D1652 : le mécha, photographié dans la descente (nos modèles).
   mecha_polyvalent,
   mecha_porteur,
@@ -603,6 +604,8 @@ const PHOTOS_OBJETS: Record<string, string> = {
   sac_dos: uni_sac,
   reacteur_dorsal: uni_sac,
   radar_perimetre: obj_radar,
+  // D1837 : l'écran d'un radar de bord.
+  detecteur_radar: ecran_capteur,
   matrice_formeuse: obj_moule_carre,
   kit_atelier: ban_atelier_vehicules,
   coulee_disque_fer: obj_lingot_fer,

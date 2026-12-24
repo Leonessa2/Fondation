@@ -5,8 +5,8 @@
  */
 export type CibleMissile = { 
 /**
- * `bastion`, `superviseur`, `metropole`, `capitale`, `barrage`, ou `infrastructure` (mine, raffinerie, usine,
- * habitations).
+ * `bastion`, `superviseur`, `metropole`, `capitale`, `barrage`, `couvee` (de sa planète), ou `infrastructure` (mine,
+ * raffinerie, usine, habitations).
  */
 sorte: string, 
 /**

@@ -694,7 +694,7 @@ pub fn emplacements_libres(etat: &EtatBase, tous: usize) -> usize {
     let dernier_pris = tous
         .checked_sub(1)
         .and_then(|i| etat.flottes.get(i))
-        .is_some_and(|f| !f.vaisseaux.is_empty());
+        .is_some_and(|f| !f.libre());
     if etat.train.is_some() && !dernier_pris {
         tous.saturating_sub(1)
     } else {
@@ -773,11 +773,7 @@ pub fn mettre_en_service(
     if dernier == 0 {
         return Err(Refus::EmplacementInconnu);
     }
-    if etat
-        .flottes
-        .get(dernier - 1)
-        .is_some_and(|f| !f.vaisseaux.is_empty())
-    {
+    if etat.flottes.get(dernier - 1).is_some_and(|f| !f.libre()) {
         return Err(Refus::EmplacementTrainPris);
     }
     let gare = gare_proche(d, etat.position(d)).ok_or(Refus::DemandeInvalide)?;

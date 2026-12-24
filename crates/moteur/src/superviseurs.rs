@@ -12,7 +12,7 @@
 //! plus solides encore. Elles suivent les Superviseurs dans la liste des structures de la planète (même rang
 //! pour un Superviseur que dans la carte). Les forts ne sont pas encore sur la carte (leur dessin est en création).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
@@ -45,6 +45,10 @@ pub struct ReglesSuperviseurs {
     /// D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
     /// D936 : celle d'un Radar au niveau de départ (`radar_depart`).
     pub reperage_pct: f64,
+    /// D1842 : la distance faite sous les yeux d'un Superviseur (unités de carte) au bout de laquelle sa chance est entière ; avant,
+    /// elle monte avec le chemin. 0 : entière dès qu'il voit la flotte.
+    #[serde(default)]
+    pub pleine_vue_u: f64,
     /// D936 (Preda, Q-K144 : « départ niveau 10, et au niveau 100 on est dans les 85 % ») : le bâtiment Radar de
     /// chaque Superviseur part de `radar_depart`, chaque projet de la Capitale dans sa région lui ajoute
     /// `radar_par_projet` niveaux, jusqu'à `radar_max`, où la chance vaut `reperage_max_pct` (toujours un échec possible).
@@ -105,13 +109,12 @@ impl ReglesSuperviseurs {
         }
     }
 
-    /// D1803 : les mêmes règles contre une flotte qui roule en silence : il reste `pct` % de chaque chance de repérage.
-    pub fn attenue(&self, pct: f64) -> Self {
-        let part = (pct / 100.0).clamp(0.0, 1.0);
-        Self {
-            reperage_pct: self.reperage_pct * part,
-            reperage_par_rang: self.reperage_par_rang.iter().map(|c| c * part).collect(),
-            ..self.clone()
+    /// D1842 : la part de sa chance qu'a un Superviseur après avoir eu une flotte sous les yeux sur `vu_u`.
+    pub fn part_vue(&self, vu_u: f64) -> f64 {
+        if self.pleine_vue_u > 0.0 {
+            (vu_u / self.pleine_vue_u).clamp(0.0, 1.0)
+        } else {
+            1.0
         }
     }
 
@@ -478,14 +481,22 @@ pub fn coupe(
 }
 
 /// D1002, D1010 : une flotte au sol dans la forêt dense de la saison est cachée aux radars (les flottes qui volent,
-/// jamais).
-pub fn cachee_au_sol(ici: &Donnees, point: Point, vole: bool, instant: i64) -> bool {
-    !vole && trajets::dans_la_foret(point, ici.terrain(instant))
+/// jamais) ; D1841 : dans un brouillard, une tempête, une aurore… aussi, selon qu'elle roule ou qu'elle vole.
+pub fn cachee(
+    ici: &Donnees,
+    point: Point,
+    vole: bool,
+    instant: i64,
+    couverts: &[crate::dangers::Couvert],
+) -> bool {
+    couverts.iter().any(|c| c.cache(point, vole, instant))
+        || (!vole && trajets::dans_la_foret(point, ici.terrain(instant)))
 }
 
 /// Le sonar (D826, D326) : un Superviseur en service qui a `point` en vue (dans son rayon, sans montagne
 /// entre son antenne et la flotte, D326 ; hors de la forêt dense pour une flotte au sol, D1010) y voit passer les
-/// flottes à l'instant `instant` ; `vole` : la flotte vole.
+/// flottes à l'instant `instant` ; `vole` : la flotte vole ; `couverts` : le temps qu'il fait (D1841).
+#[allow(clippy::too_many_arguments)]
 pub fn detecte(
     ici: &Donnees,
     r: &ReglesSuperviseurs,
@@ -493,8 +504,9 @@ pub fn detecte(
     vole: bool,
     instant: i64,
     etats: &[EtatSuperviseur],
+    couverts: &[crate::dangers::Couvert],
 ) -> bool {
-    if cachee_au_sol(ici, point, vole, instant) {
+    if cachee(ici, point, vole, instant, couverts) {
         return false;
     }
     couvrent(ici, r, point).into_iter().any(|rang| {
@@ -554,8 +566,9 @@ fn tirage_reperage(graine: i64, rang: usize) -> f64 {
 /// D844 : l'instant où une flotte d'une autre planète est repérée par les Superviseurs, entre `debut` et `fin`
 /// (`ou` : où elle est à chaque instant ; `pas_s` : le temps qu'elle met à faire 1 km) ; aucun : elle passe
 /// inaperçue. Chaque Superviseur en service qui la voit (D326 : dans son rayon, sans montagne entre eux) tire sa
-/// chance une seule fois, au premier point où il la voit ; `graine` fixe les tirages de ce passage. Elle peut
-/// donc échapper aux Superviseurs en restant derrière le relief, ou au sol dans la forêt dense (D1010).
+/// chance une seule fois ; `graine` fixe les tirages de ce passage. D1842 : sa chance monte avec le chemin qu'elle fait sous
+/// ses yeux : raser le bord de son rayon, c'est risquer moins que le traverser. Elle peut donc échapper aux Superviseurs en
+/// restant derrière le relief, au sol dans la forêt dense (D1010), ou sous un couvert (D1841).
 #[allow(clippy::too_many_arguments)]
 pub fn reperage(
     ici: &Donnees,
@@ -566,28 +579,34 @@ pub fn reperage(
     vole: bool,
     graine: i64,
     etats: &[EtatSuperviseur],
+    couverts: &[crate::dangers::Couvert],
     ou: impl Fn(i64) -> Point,
 ) -> Option<i64> {
-    let mut tires = BTreeSet::new();
+    // Ce qu'elle a fait sous les yeux de chacun.
+    let mut vues: BTreeMap<usize, f64> = BTreeMap::new();
     let mut t = debut;
+    let mut avant = ou(t);
     loop {
         let point = ou(t);
-        let cachee = cachee_au_sol(ici, point, vole, t);
-        for rang in couvrent(ici, r, point).into_iter().filter(|_| !cachee) {
-            if etats.get(rang).is_some_and(EtatSuperviseur::hors_service)
-                || tires.contains(&rang)
-                || !voit(ici, rang, point, vole)
-            {
-                continue;
-            }
-            tires.insert(rang);
-            if tirage_reperage(graine, rang) < r.chance_de(rang) {
-                return Some(t);
+        let fait = trajets::distance(avant, point);
+        if !cachee(ici, point, vole, t, couverts) {
+            for rang in couvrent(ici, r, point) {
+                if etats.get(rang).is_some_and(EtatSuperviseur::hors_service)
+                    || !voit(ici, rang, point, vole)
+                {
+                    continue;
+                }
+                let vue = vues.entry(rang).or_default();
+                *vue += fait;
+                if tirage_reperage(graine, rang) < r.chance_de(rang) * r.part_vue(*vue) {
+                    return Some(t);
+                }
             }
         }
         if t >= fin {
             return None;
         }
+        avant = point;
         t = (t + pas_s.max(1)).min(fin);
     }
 }
@@ -708,6 +727,8 @@ pub fn rentrer_avec_pertes(
                 planete,
                 etat_pct: pct,
                 degats_pct,
+                soutien: None,
+                pille: Default::default(),
             };
             crate::combat::garder_structure(etat, numero, instant, trace, structure);
         }
@@ -899,14 +920,14 @@ mod tests_d844 {
                 }
                 if trajets::dans_la_foret(p, terrain) {
                     cachees += 1;
-                    assert!(!detecte(ici, r, p, false, t, &[]));
+                    assert!(!detecte(ici, r, p, false, t, &[], &[]));
                     assert!(
                         rangs.iter().any(|&rang| voit(ici, rang, p, true))
-                            == detecte(ici, r, p, true, t, &[])
+                            == detecte(ici, r, p, true, t, &[], &[])
                     );
                 } else if ailleurs < 50 {
                     ailleurs += 1;
-                    assert!(detecte(ici, r, p, false, t, &[]));
+                    assert!(detecte(ici, r, p, false, t, &[], &[]));
                 }
             }
         }
@@ -922,7 +943,7 @@ mod tests_d844 {
             .find(|&p| trajets::dans_la_foret(p, terrain) && !couvrent(ici, r, p).is_empty())
             .unwrap();
         assert_eq!(
-            reperage(ici, r, t, t + 600, 10, false, 1, &[], |_| bois),
+            reperage(ici, r, t, t + 600, 10, false, 1, &[], &[], |_| bois),
             None
         );
     }
@@ -970,7 +991,7 @@ mod tests_d844 {
         let depuis = [s[0] - 800.0, s[1]];
         let ou = |t: i64| [depuis[0] + t as f64, depuis[1]];
         r.reperage_pct = 100.0;
-        let t = reperage(ici, &r, 0, 1600, 10, true, 1, &[], ou).expect("repérée");
+        let t = reperage(ici, &r, 0, 1600, 10, true, 1, &[], &[], ou).expect("repérée");
         assert!(couvrent(ici, &r, ou(t))
             .into_iter()
             .any(|rang| voit(ici, rang, ou(t), true)));
@@ -981,12 +1002,15 @@ mod tests_d844 {
             };
             ici.carte.superviseurs.len()
         ];
-        assert_eq!(reperage(ici, &r, 0, 1600, 10, true, 1, &en_panne, ou), None);
+        assert_eq!(
+            reperage(ici, &r, 0, 1600, 10, true, 1, &en_panne, &[], ou),
+            None
+        );
         r.reperage_pct = 0.0;
-        assert_eq!(reperage(ici, &r, 0, 1600, 10, true, 1, &[], ou), None);
+        assert_eq!(reperage(ici, &r, 0, 1600, 10, true, 1, &[], &[], ou), None);
         // À 50 % : la même graine donne toujours le même passage ; selon les graines, une partie passe.
         r.reperage_pct = 50.0;
-        let fois = |g| reperage(ici, &r, 0, 1600, 10, true, g, &[], ou);
+        let fois = |g| reperage(ici, &r, 0, 1600, 10, true, g, &[], &[], ou);
         assert_eq!(fois(7), fois(7));
         let reperees = (0..200).filter(|&g| fois(g).is_some()).count();
         assert!((40..200).contains(&reperees), "{reperees} sur 200");

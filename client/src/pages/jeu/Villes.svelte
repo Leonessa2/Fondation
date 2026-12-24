@@ -48,7 +48,6 @@
           class:clignote={attente() === 'favori' && ville.id === villeProche().id}
           aria-pressed={favorite}
           aria-label={remplir(t.favorite, { nom: nomVille(ville.id) })}
-          title={t.favorite_aide}
           disabled={jeu.occupe || (debut && ville.id !== villeProche().id)}
           onclick={() => void agir({ type: 'choisir_metropole', ville: ville.id })}
         >

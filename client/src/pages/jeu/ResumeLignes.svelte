@@ -69,7 +69,6 @@
         </div>
       {/each}
     </div>
-    <p class="note">{t.machines_note}</p>
   </Panneau>
 {/if}
 

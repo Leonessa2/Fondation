@@ -112,16 +112,14 @@ else if(uLisse>0.){vec2 e=.5/uRes;vec3 B=(ton(texture(uC,vU+e).rgb)+ton(texture(
   c*=1.-smoothstep(.30,1.05,length(q*vec2(1.,.86))*1.25)*.27;c+=(fract(sin(dot(gl_FragCoord.xy+fract(uTps)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.003;if(abs(q.y)>.5-uBande)c=vec3(0.);o=vec4(c*(1.-uFondu),1.);}`;
 /* ——— Les machines : une matière par face, des tôles jointes, la crasse et l'usure ; rien de plus. ——— */
 export const MOD_V = V + `layout(location=0)in vec3 aP;layout(location=1)in float aE;layout(location=2)in vec4 aN;layout(location=3)in vec3 aC;layout(location=4)in uvec4 aM;layout(location=5)in vec4 iA;layout(location=6)in vec4 iB;layout(location=7)in vec4 iC;layout(location=8)in vec4 iD;
-uniform vec3 uMil;uniform float uDem;uniform mat4 uVP;out vec3 vP,vN,vL;out vec3 vA;flat out vec3 vLN;flat out int vM;flat out vec4 vD;
-void main(){vec3 p=aP*uDem+uMil,n=aN.xyz;vec4 h=vec4(p,1.);vP=vec3(dot(iA,h),dot(iB,h),dot(iC,h));vN=vec3(dot(iA.xyz,n),dot(iB.xyz,n),dot(iC.xyz,n));vL=p;vLN=normalize(n);vA=vec3(clamp(aN.w,0.,1.),aE,aC.y*aC.y);vM=int(aM.x);vD=iD;gl_Position=uVP*vec4(vP,1.);}`;
+uniform vec3 uMil;uniform float uDem;uniform mat4 uVP;out vec3 vP,vN,vL;out vec3 vA;out vec2 vG;flat out vec3 vLN;flat out int vM;flat out vec4 vD;
+void main(){vG=vec2(aM.yz)/255.;vec3 p=aP*uDem+uMil,n=aN.xyz;vec4 h=vec4(p,1.);vP=vec3(dot(iA,h),dot(iB,h),dot(iC,h));vN=vec3(dot(iA.xyz,n),dot(iB.xyz,n),dot(iC.xyz,n));vL=p;vLN=normalize(n);vA=vec3(clamp(aN.w,0.,1.),aE,aC.y*aC.y);vM=int(aM.x);vD=iD;gl_Position=uVP*vec4(vP,1.);}`;
 export const MODO_V = V + `layout(location=0)in vec3 aP;layout(location=5)in vec4 iA;layout(location=6)in vec4 iB;layout(location=7)in vec4 iC;uniform vec3 uMil;uniform float uDem;uniform mat4 uVP;void main(){vec4 h=vec4(aP*uDem+uMil,1.);gl_Position=uVP*vec4(dot(iA,h),dot(iB,h),dot(iC,h),1.);}`;
 /** 5 peinture, 6 métal sombre, 7 lumière, 8 verre, 9 accent, 10 chenille, 11 sol, 13 coque claire, 14 lueur orange, 15 bronze, 16 roche, 22 bande de danger, 30 bulle. */
 export const MACHINE_F = F + COMMUN + CERCLE + `in vec3 vP,vN,vL,vA;flat in vec3 vLN;flat in int vM;flat in vec4 vD;uniform float uEch,uSale,uLis,uNet;uniform vec3 uPeint,uCamp,uLueur,uTerre,uEmis;out vec4 o;
 float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){vec3 N=normalize(vN),Vv=normalize(uOeil-vP);if(!gl_FrontFacing)N=-N;Ng=N;
   if(vM==7){o=vec4(uLueur*2.35*(.62+.38*max(dot(N,Vv),0.))+uEmis,1.);return;}if(vM==14){o=vec4(vec3(3.2,.75,.12)+uEmis,1.);return;}
-  if(vM==31){vec3 d=normalize(vP-uOeil);vec2 p=vL.xy;float A=dot(d.xy,d.xy)+1e-5,B=dot(p,d.xy),K=dot(p,p)-1.85,s=(-B+sqrt(max(B*B-A*K,0.)))/A,z=s*abs(d.z);vec2 q=p+d.xy*s;float an=atan(q.y,q.x)*1.7508+z*.35,rg=z*1.35+.35*sin(an*2.),loin=smoothstep(2.5,6.,z),h=mix(hh(floor(vec2(an,rg))),.5,loin),h2=mix(hh(floor(vec2(an,rg))+7.),.5,loin);vec3 n=normalize(vec3(-q*(.85+.5*(h-.5)),.55+.6*(h2-.5)));
-    vec3 df=vec3(.200,.170,.185)*(.62+.75*h)*mix(.55,1.,smoothstep(.0,.10,min(fract(an),1.-fract(an))+.06)),v=vec3(q+vP.xy-p,vP.z-z);float pr=exp(-z*.55);vec3 c=df*lux(vP.xy)*pr*(.18+.55*max(n.z,0.))+projecteur(v,n,n,-d,df,vec3(.0),1.)*pr;c+=uLueur*.055*smoothstep(1.2,6.,z)*(.75+.25*sin(uTps*1.3))*(.4+h)*exp(-dot(p,p)*.35);o=vec4(c*mix(1.,visi(vec2(vP.x+23.,3.-vP.y)),1.),1.);return;}
   if(vM==30){float q=1.-max(dot(N,Vv),0.);o=vec4(eclaire(vP,N,Vv,vec3(.008,.030,.040),.08,0.,1.,vec3(0.))+uLueur*vec3(.30,.62,.80)*(.16+.55*smoothstep(-.25,.85,vLN.y)+1.1*q*q*q)+uEmis,1.);return;}
   vec3 n=abs(vLN);bool mur=n.y<.6;vec2 u=n.y>n.x&&n.y>n.z?vL.xz:n.x>n.z?vL.zy:vL.xy;vec4 b=texture(uBruit,u*.34+vLN.xy*.37);float O=vA.x,use=vA.y,id=.5,p=1.,R=.62,M=0.,haut=max(vLN.y,0.);vec3 a=vec3(.1);
   // les tôles : des rangs décalés, un joint sombre
@@ -185,7 +183,7 @@ void main(){float s=prof(gl_FragCoord.xy/uEcran)-vZ,d=length(vU);int k=int(vK.x)
   else if(k==1){float x=abs(vU.x),y=vU.y*.5+.5;c=vec4((vC.rgb*exp(-x*x*7.)+vec3(exp(-x*x*60.))*dot(vC.rgb,vec3(.4)))*smoothstep(0.,.3,y)*smoothstep(1.,.7,y)*vC.a,0.)*smoothstep(-.02,.06,s);}
   else if(k==2){ // poussière et fumée : un nuage de bruit, éclairé par les lampes de la mine
     vec2 u=vU*.16+vK.yz;float n=texture(uBruit,u+uTps*.004).r*.6+texture(uBruit,u*2.7-uTps*.006).r*.4,a=smoothstep(1.,.15,d+(.5-n)*1.25)*vC.a*smoothstep(0.,.55,s);if(a<.003)discard;vec3 lu=lux(vP.xy);float so=smoothstep(.10,-1.4,vP.y);a*=mix(1.,visi(vec2(vP.x+23.,3.-vP.y)),so);vec3 L=mix(JOUR*.8,lu/(1.+1.15*max(lu.r,max(lu.g,lu.b))),so)+vK.w;if(uPh.w>0.){vec3 d=vP-uPh.xyz;float l=length(d),q=smoothstep(uPhD.w,mix(uPhD.w,1.,.4),dot(d,uPhD.xyz)/l)*max(0.,1.-l/uPh.w);if(q>0.)L+=uPhC*q*voile(vP)*.16;}c=vec4(vC.rgb*L*(.55+.75*n)*a,a);}
-  else if(k==3){float g=exp(-pow((d-.84)*17.,2.))+.22*smoothstep(.1,.84,d)*smoothstep(.92,.84,d);c=vec4(vC.rgb*g*vC.a,0.);}
+  else if(k==3){float g=exp(-pow((d-.84)*44.,2.))+.10*smoothstep(.1,.84,d)*smoothstep(.92,.84,d);c=vec4(vC.rgb*g*vC.a,0.);}
   else if(k==4){ // une marque : quatre équerres et un voile
     vec2 a=abs(vU);float m=max(a.x,a.y),b=smoothstep(.80,.84,m)*smoothstep(.97,.93,m)*step(.42,min(a.x,a.y)),h=step(.5,fract((vU.x+vU.y)*2.2-uTps*.35))*smoothstep(.80,.74,m);c=vec4(vC.rgb*(b*1.6+h*.13+.03*step(m,.9))*vC.a,0.);}
   else if(k==5){float x=abs(vU.x),y=vU.y*.5+.5,n=texture(uBruit,vP.xy*.11+vec2(uTps*.013,-uTps*.008)).r;c=vec4(vC.rgb*exp(-x*x*5.)*(1.-x)*pow(1.-y,1.8)*smoothstep(0.,.05,y)*(.35+1.1*n)*vC.a*mix(1.,visi(vec2(vP.x+23.,3.-vP.y)),smoothstep(.10,-1.4,vP.y)),0.)*smoothstep(-.1,.8,s);}
@@ -196,25 +194,30 @@ void main(){float s=prof(gl_FragCoord.xy/uEcran)-vZ,d=length(vU);int k=int(vK.x)
   else if(k==8){ // le faisceau du mécha : il s'élargit, il porte la poussière, il s'arrête derrière ce qui le coupe
     float x=vU.x,y=vU.y*.5+.5,t=uTps,n=texture(uBruit,vP.xy*.075+vec2(t*.010,-t*.006)).r,n2=texture(uBruit,vP.xy*.26+vec2(-t*.021,t*.013)).r,ray=texture(uBruit,vec2(x*.09+.31,y*.012+t*.0045)).r;
     float p=1.-x*x;p*=mix(p,1.,.35);float g=p*pow(1.-y,1.05)/(.24+.86*y)*smoothstep(0.,.03,y)*(.22+1.5*n*n+.75*n2*n2)*(.50+1.1*ray);
-    if(uQ>0)g*=.10+.90*(uQ>1?(cache2(vP)+cache2(vP+vec3(0.,0.,-.55))+cache2(vP+vec3(0.,0.,.45)))/3.:cache2(vP));c=vec4(vC.rgb*g*vC.a*visi(vec2(vP.x+23.,3.-vP.y)),0.)*smoothstep(-.1,.9,s);}
+    if(uQ>0)g*=.10+.90*(uQ>1?(cache2(vP)+cache2(vP+vec3(0.,0.,-.55))+cache2(vP+vec3(0.,0.,.45)))/3.:cache2(vP));c=vec4(vC.rgb*g*vC.a*visi(vec2(vP.x+23.,3.-vP.y)),0.)*smoothstep(.15,1.9,s);}
   else{float n=texture(uBruit,vU*.10+vK.yz).r,a=smoothstep(1.,.0,d+(n-.5)*.7)*vC.a;c=vec4(vC.rgb*a,a);}
   o=c;}`;
 /* ——— La lave : une nappe par case. iA : place, hauteur, âge ; iB : hauteurs des bords, tirage, profondeur sous la surface. vF : la distance au bout de la coulée, qui finit en langue. ——— */
-export const LAVE_V = V + `layout(location=0)in vec4 iA;layout(location=1)in vec4 iB;uniform mat4 uVP;out vec3 vP;out vec3 vH;flat out float vA;void main(){int q=gl_VertexID/6;vec2 u=vec2[6](vec2(0.,0.),vec2(1.,0.),vec2(0.,1.),vec2(0.,1.),vec2(1.,0.),vec2(1.,1.))[gl_VertexID%6];int k=int(iB.z+.5);float h=mix(iB.x,iB.y,u.x),X=iA.x+mix((k&1)!=0?-.26:0.,(k&2)!=0?1.26:1.,u.x),av=-.42+.17*sin(X*2.3+iA.y)+.10*sin(X*5.1);vec3 p=q==0?vec3(X,iA.y+h*u.y-((k&4)!=0?.42*(1.-u.y):0.),av+.10*(1.-u.y)):vec3(X,iA.y+h,mix(av,-3.1,u.y));vP=p;vH=vec3(q==0?iA.y+h-p.y+iB.w:0.,float(q),min(iB.x<iA.z*.2?u.x:9.,iB.y<iA.z*.2?1.-u.x:9.));vA=iA.w;gl_Position=uVP*vec4(p,1.);}`;
+export const LAVE_V = V + `layout(location=0)in vec4 iA;layout(location=1)in vec4 iB;uniform mat4 uVP;uniform float uTps;out vec3 vP;out vec4 vH;flat out float vA;
+/* Une coulée est une masse ronde : un ventre, une épaule, un dessus ; elle s'arrondit et meurt là où rien ne la retient. iB : hauteur à gauche, à droite, drapeaux (1, 2 : roche à gauche, à droite ; 4 : dessous ; 8, 16 : vide à gauche, à droite), lave au-dessus. */
+void main(){int q=gl_VertexID/6;vec2 g=vec2[6](vec2(0.,0.),vec2(1.,0.),vec2(0.,1.),vec2(0.,1.),vec2(1.,0.),vec2(1.,1.))[gl_VertexID%6];float u=(float(q%4)+g.x)/4.;int j=q/4+int(g.y),k=int(iB.z+.5);bool pl=iB.w>.001,ch=pl&&(k&24)!=0;
+  float d=min((k&8)!=0?u:9.,(k&16)!=0?1.-u:9.),E=d>.7?1.:sqrt(max(0.,1.-pow(1.-d/.7,2.))),e1=pl?.10:.26,X=iA.x+mix((k&1)!=0?-e1:0.,(k&2)!=0?1.+e1:1.,u),h=pl?1.:mix(iB.x,iB.y,u*u*(3.-2.*u))*pow(E,.55);
+  vec2 f=pl?vec2(min(float(j)*.25,1.),j>4?-.02*float(j-4):.05*sin(float(j)*1.57)):vec2[8](vec2(0.,.08),vec2(.34,.12),vec2(.66,.03),vec2(.88,-.17),vec2(1.,-.52),vec2(1.02,-1.25),vec2(1.,-2.),vec2(.98,-2.75))[j];
+  float Y=iA.y+f.x*h-(j==0&&(k&4)!=0?.22:0.),b=.12*sin(X*2.3+Y*1.9)+.07*sin(X*5.3-Y*3.1),z=-.60+f.y+b*(1.-smoothstep(-.9,-2.2,f.y));if(!pl&&j>3)Y+=(.035*sin(X*3.7+z*2.9)+.022*sin(uTps*.55+X*1.3+z*2.))*h;z=mix(-1.7,z,E);if(ch){/* une chute : un filet épais, qui ondule en tombant */float yy=Y*3.1+uTps*2.6;X=mix(X,iA.x+.5+(X-iA.x-.5)*.66*iB.x*((k&128)!=0?smoothstep(-.02,.75,1.-f.x):1.)*((k&256)!=0?smoothstep(-.02,.5,f.x):1.)+.05*sin(yy)+.03*sin(yy*2.3+1.),(k&8)!=0&&(k&16)!=0?1.:.35);float ou=max((k&32)!=0?1.-smoothstep(0.,.62,1.-f.x):0.,(k&64)!=0?1.-smoothstep(0.,.42,f.x):0.);X=mix(X,iA.x+.5+(u-.5)*1.42*iB.x,ou);if((k&64)!=0)Y-=iB.y*(1.-f.x)+.06*(1.-f.x);z+=.10*ou;z+=.05*sin(yy*1.7+X*4.);}
+  vec3 p=vec3(X,Y,z);vP=p;vH=vec4(ch?.35:pl?.55:(1.-min(f.x,1.))*h,Y+max(0.,-.5-z),ch?1.:E,ch?-1.:pl?0.:smoothstep(.85,1.,f.x));vA=iA.w;gl_Position=uVP*vec4(p,1.);}`;
 /* La croûte : des plaques de basalte qui dérivent, fendues d'un feu qui respire. Là où la coulée est vive, la croûte s'ouvre. */
-export const LAVE_F = F + COMMUN + CERCLE + `in vec3 vP;in vec3 vH;flat in float vA;out vec4 o;
+export const LAVE_F = F + COMMUN + CERCLE + `in vec3 vP;in vec4 vH;flat in float vA;out vec4 o;
 vec2 hl(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 vec3 feu(float t){vec3 c=mix(vec3(.10,.008,.001),vec3(1.15,.115,.008),smoothstep(.0,.38,t));c=mix(c,vec3(2.7,.62,.045),smoothstep(.32,.68,t));return mix(c,vec3(3.8,1.75,.34),smoothstep(.70,1.05,t));}
-void main(){bool de=vH.y>.5;float t=uTps,age=clamp(vA/13.,0.,1.);vec2 p=de?vec2(vP.x,-vP.z*1.18):vec2(vP.x,vH.x*.95-.4);
-  if(vH.z<8.){float zz=de?abs(-vP.z-1.75)/1.5:.95,nb=texture(uBruit,p*.21).r;if(vH.z<.62*zz*zz+(nb-.35)*.55)discard;}
+void main(){vec3 F=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(F,uOeil-vP)<0.)F=-F;float de=max(vH.w,0.),fi=step(vH.w,-.5),t=uTps,age=clamp(vA/13.+.45*(1.-smoothstep(.0,.55,vH.z)),0.,1.)*(1.-.7*fi);vec2 p=vec2(vP.x,vH.y*1.05);if(fi>.5)p=vec2(p.x*1.6,p.y*.42+t*.85);
   vec2 w=vec2(texture(uBruit,p*.055+t*.0011).r,texture(uBruit,p*.055+.37-t*.0013).r)-.5;vec2 q=p*.78+w*1.9+vec2(t*.030,0.),i=floor(q),f=q-i;float a=9.,b=9.;vec2 C=i;for(int k=0;k<9;k++){vec2 g=vec2(float(k%3)-1.,float(k/3)-1.),r=g+.10+.80*hl(i+g)-f;float d=dot(r,r);if(d<a){b=a;a=d;C=i+g;}else if(d<b)b=d;}
   vec2 H=hl(C+3.7),T=hl(C+9.1)-.5;float n=texture(uBruit,p*.42+w*.4).r,n2=texture(uBruit,p*.075+vec2(-t*.0045,t*.002)).r,resp=.86+.14*sin(t*.8+n2*9.);
   float e=(sqrt(b)-sqrt(a))+(n-.5)*.17,vive=smoothstep(.46,.70,n2+.10*H.x)*(1.-.85*age),fe=.030+.055*H.y*(1.-age*.6)+.34*vive,cr=smoothstep(fe,fe+.035+.10*vive,e);
-  vec3 N=de?normalize(vec3(T.x*.75+w.x*.6,1.,T.y*.75)):normalize(vec3(T.x*.8,T.y*.5+.25,1.));
+  vec3 N=normalize(F+vec3(T.x,T.y*.5,T.y)*.55);
   vec3 A=mix(vec3(.022,.018,.020),vec3(.050,.038,.038),H.x)*(.66+.68*n),Vv=normalize(uOeil-vP),c=eclaire(vP,N,Vv,A,.92,0.,1.,vec3(0.))*.62;Ng=N;
   float ch=exp(-max(e-fe,0.)*(11.+9.*age));c+=vec3(.95,.085,.006)*ch*(1.-.55*age)*resp+vec3(.20,.018,.002)*(1.-age)*smoothstep(.35,.8,n);
   float co=1.-clamp(e/max(fe,.01),0.,1.);vec3 L=feu(clamp(.30+.62*co+.30*vive+.22*(n-.5)-.42*age,0.,1.1))*resp;c=mix(L,c,cr);
-  if(!de){c*=mix(1.,.48,smoothstep(.05,1.1,vH.x));c+=vec3(1.9,.42,.035)*smoothstep(.12,.0,vH.x)*(.35+.9*n)*(1.-age);}
+  c*=mix(mix(1.,.42,smoothstep(.05,1.1,vH.x)),1.,de);/* l'épaule de la coulée, où la croûte se tend et s'ouvre */c+=vec3(1.5,.30,.025)*exp(-pow((vH.x-.10)*7.,2.))*(1.-de)*(.25+.9*n)*(1.-age);
   o=vec4(c*mix(1.,.62,smoothstep(-.6,-3.,vP.z)),1.);}`;
 /* ——— La colonie photographiée : un plan debout, à sa profondeur. uC4 : le cadre ; la grande plage de lumière est repliée dans l'image. ——— */
 export const PLAN_V = V + `uniform mat4 uVP;uniform vec4 uC4;uniform float uZp,uBas;out vec2 vU;void main(){vec2 u=vec2(float(gl_VertexID&1),float(gl_VertexID>>1)),p=mix(uC4.xy,uC4.zw,u);if(u.y>.5)p.y-=uBas;vU=vec2(u.x,u.y>.5?1.+uBas/max(uC4.y-uC4.w,1e-3):0.);gl_Position=uVP*vec4(p,uZp,1.);}`;

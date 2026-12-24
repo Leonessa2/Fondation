@@ -102,7 +102,7 @@
       {/each}
     {/if}
   </section>
-  <p class="note">{notes[sorte] ?? t.note}</p>
+  {#if notes[sorte]}<p class="note">{notes[sorte]}</p>{/if}
 </div>
 
 <style>

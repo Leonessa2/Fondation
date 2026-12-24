@@ -10,6 +10,7 @@ import textes from '../textes/fr.json';
 import type { Article } from '../types/Article';
 import type { Commande } from '../types/Commande';
 import type { Donnees } from '../types/Donnees';
+import type { Ligue } from '../types/Ligue';
 import type { Materiau } from '../types/Materiau';
 import type { Ville } from '../types/Ville';
 import type { VueBase } from '../types/VueBase';
@@ -37,6 +38,9 @@ export function taxeCombustible(vue: VueBase, catalogue: Donnees, montant: numbe
   if (vue.etat.tutoriel < TUTO.LIBRE) return 0;
   return Math.floor((montant * catalogue.metropole.regles.taxe_combustible_pct) / 100);
 }
+
+/** D1838 : cet article s'achète dans cette ligue (miroir de `Article::ouvert_a`). */
+export const ouvertA = (article: Article, ligue: Ligue | null | undefined): boolean => article.ligue == null || (ligue != null && (article.ligue === ligue || (article.aussi ?? []).includes(ligue)));
 
 /** Une course ou une livraison, moins les frais de port de la ligue du joueur (Trader, D584). */
 export function fraisPort(vue: VueBase, catalogue: Donnees, tx: number): number {

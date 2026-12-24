@@ -190,6 +190,7 @@ pub(crate) async fn tirer_dues(c: &mut sqlx::PgConnection) -> Resultat<()> {
                     origine: &p.report_tx.to_string(),
                     superviseur: None,
                     cible: Some(&numeros),
+                    defenseur: None,
                     // Un tirage fait tard paraît quand même dans les nouvelles du jour.
                     dans_s: annonce.clamp(-82_800, 0) as f64,
                 },

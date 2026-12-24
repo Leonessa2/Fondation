@@ -89,6 +89,7 @@ pub fn deployer(d: &mut Donnees) {
                 objet: objet(&k.id, n),
                 compagnie: "sellr".into(),
                 ligue: None,
+                aussi: Vec::new(),
                 achat: None,
                 vente: Some((k.vente * f64::from(unites(n))).round()),
             });

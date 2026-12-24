@@ -56,7 +56,6 @@
     {#if faits === total}
       <p class="note">{t.fini}</p>
     {:else}
-      <p class="note">{t.intro}</p>
       <ul>
         {#each lesVoies as v (v.id)}
           <li class={v.id} class:finie={v.prochain === null}>

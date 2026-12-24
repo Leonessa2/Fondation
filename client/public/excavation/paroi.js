@@ -14,6 +14,7 @@ void main(){if(vP.y>-.02)discard;vec3 N=normalize(vN),Vv=normalize(uOeil-vP),A=v
   // le filon : des facettes de métal dans la roche
   {float ve=G.r*pl;if(ve>.20&&vu>.3){float f=step(h2,ve*.36)*smoothstep(.3,.6,vu);A=mix(A,mix(vec3(dot(co,vec3(.33))),co,.85)*.55+.02,f);R=mix(R,.34,f);e+=co*f*.03;}}
   float av=smoothstep(-1.5,-.35,vP.z);vec3 c=eclaire(vP,N,Vv,A,R,0.,O,vec3(0.))*mix(1.,.62,av)+rasante(vP,N,A,O)*mix(.40,1.,av)+e;
+  if(vK.z>3.5){/* le boyau : la braise du fond lèche les flancs, jamais les faces */float k=smoothstep(-3.7,-7.6,vP.z);c+=vec3(1.,.25,.055)*(.050+.012*sin(uTps*1.3))*k*(.22+1.5*pow(1.-abs(N.z),2.))*(.6+.8*h);}else if(vK.z>2.5)c+=A*(1.5+.5*sin(uTps*.8+vP.x*1.7+vP.y))*(.55+.9*h);
   c+=vec3(2.6,.70,.12)*feu;float vz=visi(cs);
   // l'ombre de contact : ce qui pèse sur la roche l'assombrit dessous
   {float s=1.,n=smoothstep(.15,.75,N.y);if(n>0.)for(int i=0;i<uNPi;i++){vec3 v=vP-uPi[i].xyz;v.y*=1.7;s*=1.-clamp(.46/uPi[i].w,.12,.78)*n*exp(-dot(v,v)*1.7/(uPi[i].w*uPi[i].w));}c*=s;}
@@ -24,7 +25,7 @@ void main(){if(vP.y>-.02)discard;vec3 N=normalize(vN),Vv=normalize(uOeil-vP),A=v
   if(E.a>.02&&vu>.2){float q=E.a*E.a;c+=(vec3(.16,.040,.006)*bord(.014)+vec3(.30,.050,.006)*(.25+.75*h)+vec3(1.15,.30,.030)*smoothstep(.70,.98,h))*q*vu*(.85+.15*sin(uTps*1.7+vP.x));}
   if(G.b>.4&&G.b<.6&&vu>.3)c+=vec3(.30,.46,.08)*(.30*bord(.022)+.34*h*h)*vu*pl*(.70+.22*sin(uTps*2.1+cs.x));
   // le plan des travaux : un trait fin sur la roche à décaisser
-  int pn=de?int(texelFetch(uCase2,clamp(ivec2(floor(cs)),ivec2(0),G0-1),0).a*255.+.5):0;if(pn>=128&&uPlan>0.&&av>.2){vec2 f=fract(cs);float d=9.,px=fwidth(vP.x)*1.2;if((pn&1)>0)d=min(d,f.x);if((pn&2)>0)d=min(d,1.-f.x);if((pn&4)>0)d=min(d,f.y);if((pn&8)>0)d=min(d,1.-f.y);float li=smoothstep(.016+px,.008,d)*step(.42,fract((cs.x+cs.y)*1.5));c+=uPlan*pl*vec3(.20,.50,.70)*li*mix(.10,.42,vz);}
+  int pn=de?int(texelFetch(uCase2,clamp(ivec2(floor(cs)),ivec2(0),G0-1),0).a*255.+.5):0;if(pn>=128&&uPlan>0.&&av>.2&&vK.z<.5){vec2 f=fract(cs);float d=9.,px=fwidth(vP.x)*1.2;if((pn&1)>0)d=min(d,f.x);if((pn&2)>0)d=min(d,1.-f.x);if((pn&4)>0)d=min(d,f.y);if((pn&8)>0)d=min(d,1.-f.y);float li=smoothstep(.016+px,.008,d)*step(.42,fract((cs.x+cs.y)*1.5));c+=uPlan*pl*vec3(.20,.50,.70)*li*mix(.10,.42,vz);}
   o=vec4(c,1.);}`;
 /** Les pierres libres : rocher instable, éboulis, éclats, blocs noirs de l'étage. vC.z : 1 tuf, 2 roche, 3 basalte, 6 rocher, 9 bloc noir à cristaux. */
 export const PIERRE_F = F + COMMUN + CERCLE + LAMPE + `in vec3 vP,vN,vL;in float vE;flat in vec4 vC,vS,vS2;out vec4 o;
