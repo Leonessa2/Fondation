@@ -62,4 +62,4 @@ Points 6 (inondation), 8 (jour, nuit, villes éclairées) et, en partie, 4 des s
 Note donnée par Claude, à taille réelle au zoom K42 ; l'avis de Preda manque.
 - **Au niveau attendu** : tempête, cyclone, aurore, incendie, explosion, coulée, brouillard, neige, pluie, nuage magnétique, ver sorti.
 - **Bons, encore un peu discrets de loin** : point d'impact, éboulement, séisme, radiation, fumées de pollution, inondation.
-- **À pousser encore si Preda le souhaite** : vent fort (peu lisible en montagne) et vers (petits avant de sortir).
+- **Les plus légers, par nature** : vent fort et vers avant leur sortie (poussière et sillons renforcés en fin de soirée).

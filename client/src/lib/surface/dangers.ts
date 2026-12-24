@@ -872,7 +872,7 @@ vec3 dos(vec2 p, float tr, float g) {
   for (int v = 0; v < 2; v++) for (int k = 0; k < 18; k++) {
     float f = float(k) / 17.0;
     vec2 e = p - (v == 0 ? route(tr - f * 10.0, g) : route(-tr * 0.83 + 40.0 + f * 8.5, g + 0.37));
-    float l = (v == 0 ? 0.215 : 0.165) * (1.0 - f * 0.45);
+    float l = (v == 0 ? 0.270 : 0.205) * (1.0 - f * 0.45);
     h = max(h, exp(-dot(e, e) / (l * l)) * exp(-f * 4.6));
     float d = length(e) / (v == 0 ? 1.0 : 0.76);
     if (d < pres_) { pres_ = d; age = f; }
@@ -894,9 +894,11 @@ vec4 effet(vec2 p, float r, float t, float g) {
   // La terre retournée est toujours plus sombre qu'un pays clair, plus claire qu'un pays sombre.
   float pays = dot(terroir(vec2(0.0), 14.0).rgb, LUM);
   vec3 terreau = mix(s * 0.8, vec3(0.46, 0.355, 0.245), 0.74) * mix(1.18, 0.62, smoothstep(0.24, 0.52, pays));
-  float trace = smoothstep(0.225, 0.110, d0.y) * smoothstep(1.02, 0.35, d0.z);
-  sur(c, vec3(0.0), smoothstep(0.25, 0.10, d0.y) * smoothstep(1.0, 0.2, d0.z) * 0.35 * zone * terre);
+  float trace = smoothstep(0.270, 0.140, d0.y) * smoothstep(1.02, 0.35, d0.z);
+  sur(c, vec3(0.0), smoothstep(0.34, 0.14, dos(p - vec2(0.045, 0.060), tr, g).y) * smoothstep(1.0, 0.2, d0.z) * 0.50 * zone * terre);
   sur(c, terreau * jour, max(trace * 0.94, smoothstep(0.10, 0.35, d0.x)) * zone * terre);
+  // Le milieu du sillon s'est effondré : un creux sombre qui se comble en vieillissant.
+  sur(c, terreau * 0.36, smoothstep(0.095, 0.030, d0.y + mottes * 0.05) * smoothstep(0.85, 0.30, d0.z) * smoothstep(0.10, 0.24, d0.z) * 0.72 * zone * terre);
   // La poussière qu'ils soulèvent s'étale derrière eux et dérive.
   float pv = volute(p * 1.5, VENT * t * 0.012, g), pvl = volute(p * 1.5 + JOUR * 0.11, VENT * t * 0.012, g);
   float sou = exp(-carre(d0.y / 0.27)) * smoothstep(1.02, 0.10, d0.z) * zone * terre;
@@ -1000,7 +1002,7 @@ vec4 effet(vec2 p, float r, float t, float g) {
   float grain = B(p, 1.8, vec2(g)).a;
   float lon = 0.70 + smoothstep(0.38, 0.66, rai) * 1.15;
   float jet = 1.0 - smoothstep(0.22, 1.0, r / lon + (grain - 0.5) * 0.40);
-  sur(c, mix(s, vec3(0.70, 0.60, 0.47), 0.66), jet * smoothstep(0.40, 0.72, rai * 0.6 + grain * 0.4) * terre * 0.72);
+  sur(c, mix(s, vec3(0.70, 0.60, 0.47), 0.66), jet * smoothstep(0.38, 0.66, rai * 0.6 + grain * 0.4) * terre * 0.86);
   sur(c, mix(s, vec3(dot(s, LUM)), 0.5) * vec3(0.36, 0.31, 0.29), smoothstep(1.12, 0.34, r + (rai - 0.5) * 1.3 + (grain - 0.5) * 0.25) * terre * 0.88);
   // Les blocs retombés ont creusé leurs propres trous.
   for (int k = 0; k < 5; k++) {
@@ -1008,12 +1010,12 @@ vec4 effet(vec2 p, float r, float t, float g) {
     float an = (float(k) + h.x * 0.8) * 1.2566;
     cratere(c, p - vec2(cos(an), sin(an)) * (0.74 + h.y * 0.36), 0.050 + h.z * 0.055, h.y, 0.45, terre);
   }
-  cratere(c, p, 0.60, g, 0.36, terre);
+  cratere(c, p, 0.70, g, 0.30, terre);
   // Le fond a fondu : une croûte noire, craquelée, et la roche encore blanche dessous.
   float m = (D(p, 0.70, vec2(g * 4.0, g), 1.0).r - 0.5) * 0.34;
-  float mare = smoothstep(0.330, 0.260, r + m) * terre;
+  float mare = smoothstep(0.390, 0.310, r + m) * terre;
   float fente = B(p, 1.35, vec2(g * 1.7, g * 2.0) + vec2(0.0012, 0.0008) * t).b * 0.58 + B(p, 2.9, vec2(g)).b * 0.42;
-  float coeur = smoothstep(0.38, 0.0, r + m);
+  float coeur = smoothstep(0.45, 0.0, r + m);
   float chaud = smoothstep(0.53 - coeur * 0.36, 0.88 - coeur * 0.28, fente) * (0.86 + 0.14 * sin(t * 1.5 + fente * 9.0));
   sur(c, vec3(0.055, 0.040, 0.036) * (0.7 + 0.8 * grain), mare * 0.96);
   sur(c, feu(0.40 + chaud * 0.62), mare * smoothstep(0.02, 0.30, chaud));
@@ -1221,12 +1223,12 @@ vec4 effet(vec2 p, float r, float t, float g) {
   vec3 s = sol(-dir * rafale * 0.022 * (0.5 + 0.5 * sin(t * 8.0 + q.y * 14.0 + q.x * 5.0)));
   vec3 poudre = terroir(vec2(0.0), 12.0).rgb * 0.62 + vec3(0.38, 0.345, 0.275);
   sur(c, s * (0.90 + 0.12 * rafale), zone * 0.85);
-  float nappe = textureLod(uBruit, vec2(q.x * 0.20 - t * 0.125, q.y * 0.62 + g), niveau(0.45)).r * 0.62
-              + textureLod(uBruit, vec2(q.x * 0.42 - t * 0.260, q.y * 1.45 + g * 2.0), niveau(0.9)).g * 0.38;
-  float nappel = textureLod(uBruit, vec2(q.x * 0.20 - t * 0.125, (q.y - 0.10) * 0.62 + g), niveau(0.45)).r * 0.62
-              + textureLod(uBruit, vec2(q.x * 0.42 - t * 0.260, (q.y - 0.10) * 1.45 + g * 2.0), niveau(0.9)).g * 0.38;
-  sur(c, vec3(0.02), smoothstep(0.42, 0.80, nappe) * rafale * zone * 0.30);
-  sur(c, poudre * (0.86 + clamp((nappe - nappel) * 2.4, -0.35, 0.45)), smoothstep(0.34, 0.82, nappe) * (0.30 + 0.80 * rafale) * zone * 0.88);
+  float nappe = textureLod(uBruit, vec2(q.x * 0.20 - t * 0.125, q.y * 0.52 + g), niveau(0.45) + 0.9).r * 0.62
+              + textureLod(uBruit, vec2(q.x * 0.42 - t * 0.260, q.y * 1.15 + g * 2.0), niveau(0.9) + 0.9).g * 0.38;
+  float nappel = textureLod(uBruit, vec2(q.x * 0.20 - t * 0.125, (q.y - 0.10) * 0.52 + g), niveau(0.45) + 0.9).r * 0.62
+              + textureLod(uBruit, vec2(q.x * 0.42 - t * 0.260, (q.y - 0.10) * 1.15 + g * 2.0), niveau(0.9) + 0.9).g * 0.38;
+  sur(c, vec3(0.02), smoothstep(0.36, 0.70, nappel) * (0.35 + 0.65 * rafale) * zone * 0.34);
+  sur(c, poudre * (0.86 + clamp((nappe - nappel) * 2.4, -0.35, 0.45)), smoothstep(0.30, 0.70, nappe) * (0.36 + 0.80 * rafale) * zone * 0.90);
   // Des filets clairs, longs et droits, là où ça souffle le plus fort.
   for (int k = 0; k < 2; k++) {
     float f = float(k), ec = 9.0 + f * 5.0;
