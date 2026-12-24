@@ -159,7 +159,7 @@ vec4 effet(vec2 p, float r, float t, float g) {
   float dessous = smoothstep(-0.42, 0.20, d);
   vec3 s = sol(vec2(0.0));
   sur(c, mix(vec3(dot(s, LUM)), s, 1.2) * vec3(0.38, 0.45, 0.55), dessous * 0.80);
-  c.rgb += vec3(0.70, 0.80, 0.92) * gouttes(p, t, g) * dessous * 1.15;
+  sur(c, vec3(0.84, 0.91, 0.98), gouttes(p, t, g) * dessous * 1.15);
   vec4 e1 = eclair(p, t, 1.9, 0.0), e2 = eclair(p, t, 3.1, 0.43);
   float a = 1.0 - exp(-max(0.0, d - 0.04) * 3.4);
   if (a > 0.0) {
@@ -198,7 +198,7 @@ vec4 effet(vec2 p, float r, float t, float g) {
   float dessous = smoothstep(-0.45, 0.15, d) * smoothstep(0.10, 0.30, r);
   vec3 s = sol(vec2(0.0));
   sur(c, s * vec3(0.46, 0.53, 0.62), dessous * 0.66);
-  c.rgb += vec3(0.72, 0.82, 0.92) * gouttes(p, t, g) * dessous * 0.75;
+  sur(c, vec3(0.84, 0.91, 0.98), gouttes(p, t, g) * dessous * 0.80);
   float a = 1.0 - exp(-max(0.0, d) * 3.6);
   float l1 = bras(p + JOUR * 0.040, t, g), l2 = bras(p + JOUR * 0.120, t, g);
   float jour = clamp(0.58 + (d - l1) * 0.95 + (d - l2) * 0.42, 0.0, 1.0);
@@ -664,7 +664,7 @@ vec4 blocs(vec2 p, float n, float plein, float g, vec3 teinte) {
     if (pl <= 0.0) continue;
     float haut = smoothstep(-t * 0.16, -t * 0.42, d);
     float jour = 0.46 + 0.74 * dot(face * m, JOUR) * (1.0 - haut) + 0.16 * haut;
-    sur(s, teinte * (0.26 + 1.18 * clamp(jour, 0.0, 1.0)) * (0.80 + 0.40 * fract(h.y * 9.0)), pl);
+    sur(s, min(teinte * (0.26 + 1.18 * clamp(jour, 0.0, 1.0)) * (0.80 + 0.40 * fract(h.y * 9.0)), vec3(0.96)), pl);
   }
   return s;
 }
@@ -1172,7 +1172,7 @@ vec4 effet(vec2 p, float r, float t, float g) {
   float jour = clamp(0.46 + (d - l1) * 1.05 + (d - l2) * 0.60, 0.0, 1.0);
   float trou = smoothstep(0.40, 0.60, volute(p * 1.2 + 5.0, VENT * t * 0.0085, g + 0.17));
   sur(c, mix(vec3(0.16, 0.195, 0.255), vec3(0.70, 0.75, 0.81), jour), smoothstep(0.02, 0.62, d) * (0.22 + 0.74 * trou));
-  c.rgb += vec3(0.72, 0.82, 0.92) * gouttes(p, t, g) * smoothstep(-0.02, 0.50, d);
+  sur(c, vec3(0.84, 0.91, 0.98), gouttes(p, t, g) * smoothstep(-0.02, 0.50, d) * 1.05);
   return c;
 }`;
 
