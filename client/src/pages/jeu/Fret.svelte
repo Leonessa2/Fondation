@@ -197,7 +197,7 @@
     <div class="quoi">
       <b>{libelleQuantite(e.objet, e.quantite)} · {poids(e.poids_kg)}</b>
       <span>{nomStructure(e.gare_depart)} → {nomStructure(e.gare_arrivee)}</span>
-      <span>{remplir(t.de_a, { de: e.expediteur, a: nomPour(e) })}{e.prix_tx > 0 ? ` · ${nombre(e.prix_tx)} ${monnaie.sigle}` : ''}</span>
+      <span>{remplir(t.de_a, { de: e.expediteur || textes.jeu.suppression.parti, a: nomPour(e) })}{e.prix_tx > 0 ? ` · ${nombre(e.prix_tx)} ${monnaie.sigle}` : ''}</span>
       <span class="etat">{etat(e)}</span>
     </div>
     {#if bouton}{@render bouton()}{/if}

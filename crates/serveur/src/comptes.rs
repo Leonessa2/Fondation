@@ -38,7 +38,7 @@ const DUREE_CONFIRMATION_S: i64 = 48 * 3600;
 const DUREE_MOT_DE_PASSE_S: i64 = 3600;
 
 const MDP_MIN: usize = 10;
-const MDP_MAX: usize = 200;
+pub(crate) const MDP_MAX: usize = 200;
 
 // ---------------------------------------------------------------------------------------
 // Ce qui voyage entre l'interface et le serveur (types TypeScript générés par ts-rs).
@@ -183,7 +183,11 @@ async fn hacher_mot_de_passe(etat: &Etat, mdp: String) -> Resultat<String> {
     })
 }
 
-async fn verifier_empreinte(etat: &Etat, mdp: String, empreinte: String) -> Resultat<bool> {
+pub(crate) async fn verifier_empreinte(
+    etat: &Etat,
+    mdp: String,
+    empreinte: String,
+) -> Resultat<bool> {
     let _place = etat
         .guichet_mots_de_passe
         .acquire()
@@ -264,7 +268,7 @@ fn nom_cookie(etat: &Etat) -> &'static str {
     }
 }
 
-fn cookie_session(etat: &Etat, jeton: &str, duree_s: i64) -> HeaderValue {
+pub(crate) fn cookie_session(etat: &Etat, jeton: &str, duree_s: i64) -> HeaderValue {
     let securise = if etat.config.securise() {
         "; Secure"
     } else {
@@ -357,10 +361,10 @@ pub(crate) fn limiter(etat: &Etat, cle: String, maximum: u32, fenetre: Duration)
     }
 }
 
-const MINUTE: Duration = Duration::from_secs(60);
+pub(crate) const MINUTE: Duration = Duration::from_secs(60);
 pub(crate) const HEURE: Duration = Duration::from_secs(3600);
 
-async fn envoyer(etat: &Etat, mail: Mail) -> Resultat<()> {
+pub(crate) async fn envoyer(etat: &Etat, mail: Mail) -> Resultat<()> {
     etat.courrier.envoyer(mail).await.map_err(|e| {
         tracing::error!("envoi de mail : {e}");
         ErreurApi::Indisponible("mail_indisponible")

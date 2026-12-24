@@ -331,7 +331,7 @@
           <tbody>
             {#each prets.accordes as a, i (i)}
               <tr>
-                <td><b>{a.emprunteur}</b></td>
+                <td><b>{a.emprunteur || textes.jeu.suppression.parti}</b></td>
                 <td class="nb">{nombre(a.montant_tx)} {monnaie.sigle}</td>
                 <td class="nb">{nombre(a.taux_pct, 1)} %</td>
                 <td class="nb">{nombre(a.verse_tx)} {monnaie.sigle}</td>

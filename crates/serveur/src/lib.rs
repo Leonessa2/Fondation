@@ -49,6 +49,7 @@ pub mod remise;
 pub mod securite;
 pub mod soutiens;
 pub mod superviseurs;
+pub mod suppression;
 pub mod tchat;
 pub mod tirs;
 pub mod toxine;
@@ -206,6 +207,8 @@ pub fn application(etat: Etat) -> Router {
         .route("/connexion", post(comptes::connexion))
         .route("/deconnexion", post(comptes::deconnexion))
         .route("/moi", get(comptes::moi))
+        // D1714 : supprimer son compte, même quand la planète est perdue.
+        .route("/compte/supprimer", post(suppression::supprimer))
         // D1436 : les réglages de confort suivent le compte.
         .route("/reglages", get(reglages::lire).post(reglages::garder))
         // D1444 : les alertes sur l'appareil, le dossier public d'un colon, signaler un message.

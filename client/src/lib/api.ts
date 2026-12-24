@@ -96,6 +96,7 @@ import type { DemandeDepannage } from '../types/DemandeDepannage';
 import type { ReponseAppels } from '../types/ReponseAppels';
 import type { ReponseDepannage } from '../types/ReponseDepannage';
 import type { DemandeSoutien } from '../types/DemandeSoutien';
+import type { DemandeSuppression } from '../types/DemandeSuppression';
 import type { DemandeEmbuscade } from '../types/DemandeEmbuscade';
 import type { DemandeDemiTour } from '../types/DemandeDemiTour';
 import type { DemandeTicket } from '../types/DemandeTicket';
@@ -162,6 +163,8 @@ export const api = {
   renvoiConfirmation: (demande: DemandeEmail) => appel<Fait>('POST', '/confirmation/renvoi', demande),
   connexion: (demande: DemandeConnexion) => appel<Moi>('POST', '/connexion', demande),
   deconnexion: () => appel<Fait>('POST', '/deconnexion'),
+  /** D1714 : efface le compte et sa base, sans retour. */
+  supprimerCompte: (demande: DemandeSuppression) => appel<Fait>('POST', '/compte/supprimer', demande),
   motDePasseOublie: (demande: DemandeEmail) => appel<Fait>('POST', '/mot-de-passe/oubli', demande),
   nouveauMotDePasse: (demande: DemandeNouveauMotDePasse) => appel<Fait>('POST', '/mot-de-passe/nouveau', demande),
 

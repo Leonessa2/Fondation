@@ -182,14 +182,7 @@ Vignettes 480 px tirées de Wikimedia Commons (code/client/src/images). Les exot
 | obj_radar.jpg | File:Radar antenna suite of a former Soviet SA-8 Gecko.JPG | Benjamin R. Reynolds, U.S. Marine Corps | Public domain | https://commons.wikimedia.org/wiki/File:Radar_antenna_suite_of_a_former_Soviet_SA-8_Gecko.JPG |
 | essaim_chancre.jpg | File:Engorged Female Tick of Ixodes ricinus.jpg | MicrocosmicWorld | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Engorged_Female_Tick_of_Ixodes_ricinus.jpg |
 | essaim_vermine.jpg | File:Mosquito-Macro.jpg | Balaram Mahalder | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Mosquito-Macro.jpg |
-| essaim_gru.jpg | File:Myrmecia nigrocincta (Australian Bull Ant).jpg | Matt Inman | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Myrmecia_nigrocincta_(Australian_Bull_Ant).jpg |
-| essaim_gru_aile.jpg | File:European hornet 090621.jpg | Aconcagua (talk) | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:European_hornet_090621.jpg |
-| essaim_cra_aile.jpg | File:Brachinus-crepitans-01-fws.jpg | Francisco Welter-Schultes | CC0 | https://commons.wikimedia.org/wiki/File:Brachinus-crepitans-01-fws.jpg |
 | essaim_cafard.jpg | File:Female Madagascar hissing cockroach.JPG | Almabes at English Wikipedia | Public domain | https://commons.wikimedia.org/wiki/File:Female_Madagascar_hissing_cockroach.JPG |
-| essaim_beh.jpg | File:Dynastes hercules ecuatorianus MHNT.jpg | Didier Descouens | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Dynastes_hercules_ecuatorianus_MHNT.jpg |
-| essaim_beh_aile.jpg | File:Flying stag beetle.jpg | Zui Tao | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Flying_stag_beetle.jpg |
-| essaim_ruche.jpg | File:Bald-faced Hornet (Dolichovespula maculata) Nest - Kitchener, Ontario 2019-09-14 (01).jpg | Ryan Hodnett | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Bald-faced_Hornet_(Dolichovespula_maculata)_Nest_-_Kitchener,_Ontario_2019-09-14_(01).jpg |
-| essaim_cra.jpg | File:Giant Vinegaroon (Mastigoproctus giganteus) (14560685062).jpg | Pavel Kirillov from St.Petersburg, Russia | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Giant_Vinegaroon_(Mastigoproctus_giganteus)_(14560685062).jpg |
 | essaim_cafard_aile.jpg | File:Periplaneta americana - American cockroach (25859665686) (cropped).jpg | Insects Unlocked | CC0 | https://commons.wikimedia.org/wiki/File:Periplaneta_americana_-_American_cockroach_(25859665686)_(cropped).jpg |
 | obj_eau.jpg | File:Elevated Steel Water Tank.jpg | Paul The Writer | CC0 | https://commons.wikimedia.org/wiki/File:Elevated_Steel_Water_Tank.jpg |
 
@@ -273,7 +266,7 @@ D890 (10/12/2026), Caserne d'un bastion. Licence Pixabay (usage commercial autor
 
 | Fichier | Où | Pixabay | Sujet |
 |---|---|---|---|
-| bastion_predaciens.jpg | Composant « Caserne » de la page d'un bastion (les Prédaciens) | 8655554 | deux soldats en armure de combat lourde, fusil en main, sur un piton au couchant |
+| bastion_predaciens.webp | Composant « Caserne » de la page d'un bastion (les Prédaciens) | rendu 3D du projet (D1743), aucune source extérieure | deux Marines devant un bastion |
 
 D891 (10/12/2026), bâtiments d'un Superviseur. Licence Pixabay (usage commercial autorisé, sans attribution). Originaux dans `maquettes/images_provisoires/sources_d888/` ; dans le jeu, réduits en JPEG 900 px. Le Radar et l'Émetteur reprennent `s_radars_sup.jpg` et `s_sup_vers.jpg` (chantiers), la Douane la bannière du Quai.
 
@@ -286,7 +279,7 @@ D1114 (16/12/2026), l'escouade de Prédaciens (châssis `predaciens`). Télécha
 
 | Fichier | Où | Pixabay | Sujet |
 |---|---|---|---|
-| nef_predaciens.webp | Image du châssis « Escouade de Prédaciens » (flotte, hangar, Métropole, Wiki) | 8655558 (https://pixabay.com/illustrations/ai-generated-men-soldiers-warriors-8655558/) | deux soldats en armure de combat lourde, fusil en main, sur une pente rocheuse sous un ciel en feu |
+| nef_predaciens.webp | Image du châssis « Escouade de Prédaciens » (flotte, hangar, Métropole, Wiki) | rendu 3D du projet (D1743), aucune source extérieure | une escouade et des chars en marche |
 
 ## Atelier d'idées : Ferme hydroponique et Cuisine (16/12/2026)
 
@@ -425,3 +418,6 @@ Enseignes `h_*` (Coop, LePlein, Preum's, Comptoir, Latter, Open Security, Agency
 
 ## Pièces du mécha (23/12/2026, D1652) — aucune source extérieure
 Seize images `mecha_*.webp` (quatre châssis, douze équipements) : notre propre modèle 3D, photographié dans la descente de l’Excavation. Ni photo, ni modèle acheté.
+
+## Images tirées du replay 3D (24/12/2026, D1743) — aucune source extérieure
+`essaim_gru`, `essaim_cra`, `essaim_beh`, leurs formes `_aile`, `essaim_ruche`, `bastion_predaciens` et `nef_predaciens` (`.webp`) : rendus des modèles 3D du projet. Elles remplacent sept photos d'insectes et deux images Pixabay ; les originaux de ces dernières restent dans `maquettes/images_provisoires/sources_d888/`. `obj_charge_breche` garde sa source, texte anglais remplacé par « Ce côté vers eux ».
