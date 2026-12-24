@@ -53,17 +53,18 @@ La plus longue pause de la page d'accueil : 5,1 s → 0,07 s sur la petite confi
 
 **Demande de Preda (24/12)** : « relance une verification general pour essayer de trouver de nouveau de quoi optimiser afin de diminuer la charge server ainsi que le client ». Le premier lot (D1900 à D1910) est sur le site de test depuis le 24/12 (`8980cd87`).
 
-**Mesures** (60 colonies d'essai sur la même planète, processeur du jeu + de la base de données pour une seule lecture, en millièmes de seconde) :
+**Mesures** (60 colonies d'essai sur la même planète, l'ancien serveur et le nouveau l'un après l'autre ; pour une lecture, travail du processeur en millièmes de seconde, jeu + base de données) :
 
 | Lecture | Avant | Après |
 |---|---|---|
-| La base du joueur | 43 + 121 | 10 + 23 |
-| Les voisins | 11 + 37 | 1 + 1 |
-| Les colonies de la planète | 17 + 46 | 6 + 9 |
-| Les rapports | 22 + 41 | 4 + 5 |
-| Les trains | 24 + 47 | 2 + 3 |
+| La base du joueur | 19 + 57 | 9 + 15 |
+| L'effort de guerre | 20 + 42 | 1 + 3 |
+| Les voisins | 5 + 16 | 1 + 1 |
+| Les colonies de la planète | 8 + 23 | 4 + 6 |
+| Les rapports | 7 + 14 | 2 + 3 |
+| Les trains | 5 + 12 | 1 + 1 |
 
-Ouvrir sa base : 303 demandes à la base de données → 96 ; quand le temps avance entre deux lectures, 174 lignes réécrites → 2.
+Ouvrir sa base : réponse en 79 → 26 ms, 303 demandes à la base de données → 96, 174 lignes réécrites → 1. Mémoire du serveur : la même (42 Mo).
 
 **D1911 · 24/12/2026 · Écrire ensemble, et seulement ce qui change.** Trains, stocks, hordes, couvées et bastions s'enregistraient ligne par ligne, même sans changement. Une seule écriture par sorte, limitée aux lignes qui ont changé.
 - **À savoir** : dans le serveur, jamais une requête par ligne dans une boucle ; `unnest` pour écrire en une fois, `is distinct from` pour ne rien réécrire à l'identique.
