@@ -109,6 +109,29 @@ async fn servir() -> Result<(), String> {
         });
     }
 
+    // D1827 : les attaques sur les structures de l'État se jouent à leur heure, même si personne n'ouvre le jeu.
+    if horloge_planetes_s > 0 {
+        let pool = base.clone();
+        tokio::spawn(async move {
+            let mut horloge = tokio::time::interval(Duration::from_secs(15));
+            horloge.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            loop {
+                horloge.tick().await;
+                // D1844 : les salves de missiles frappent à leur heure.
+                if let Err(erreur) = serveur::tirs::avancer(&pool).await {
+                    tracing::error!("salves en attente illisibles : {erreur:?}");
+                }
+                if let Err(erreur) = serveur::attaques::avancer(&pool).await {
+                    tracing::error!("attaques en attente illisibles : {erreur:?}");
+                }
+                // D1829 : l'opération de la semaine s'ouvre, se gagne et se clôt.
+                if let Err(erreur) = serveur::operations::horloge(&pool).await {
+                    tracing::error!("opération de la semaine non tenue : {erreur:?}");
+                }
+            }
+        });
+    }
+
     // D1444 : les alertes sur les appareils, chaque minute, pour les seuls comptes qui les ont demandées.
     let pour_alertes = etat.clone();
     tokio::spawn(async move {

@@ -3,7 +3,7 @@
   import { jeu } from '../../lib/base.svelte';
   import { pointBase, pointFlotte } from '../../lib/etat-sujets';
   import { cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
-  import { nomFlotte } from '../../lib/flottes';
+  import { nomCourt, nomFlotte } from '../../lib/flottes';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, VUES } from '../../lib/icones';
   import { IMAGES, photoObjet } from '../../lib/images';
@@ -64,20 +64,25 @@
     </Lien>
     <!-- Les emplacements de flotte (D544) : un par flotte permise par le Spatioport. -->
     {#each { length: flottes }, numero (numero)}
+      {@const tir = vue.etat.flottes[numero]?.tir}
       {@const vehicule = vue.etat.flottes[numero]?.vaisseaux[0]?.modele}
       {@const ici = choisi({ genre: 'flotte', numero })}
       <Lien
         vers={vers({ genre: 'flotte', numero })}
-        classe={`vignette emplacement${vehicule ? '' : ' libre'}${ici ? ' actif' : numero === 0 && flotteVisee(etape) ? ' clignote' : ''}`}
+        titre={nomFlotte(vue, numero)}
+        classe={`vignette emplacement${vehicule || tir ? '' : ' libre'}${ici ? ' actif' : numero === 0 && flotteVisee(etape) ? ' clignote' : ''}`}
       >
-        {#if vehicule && photoObjet(vehicule)}
+        {#if tir}
+          <!-- D1844 : des missiles en vol prennent l'emplacement. -->
+          <img src={photoObjet(jeu.catalogue!.flottes.combat.missiles.assaut[0])} alt="" />
+        {:else if vehicule && photoObjet(vehicule)}
           <img src={photoObjet(vehicule)} alt="" />
         {:else if vehicule}
           {@const dessin = dessinObjet(vehicule, 'vaisseau')}
           <Icone trace={dessin.trace} couleur={dessin.couleur} taille={30} />
         {/if}
         {#if pointFlotte(vue, numero)}<span class="point" style:background={pointFlotte(vue, numero)}></span>{/if}
-        <span class="bandeau" class:serre={nomFlotte(vue, numero).length > 8}>{nomFlotte(vue, numero)}</span>
+        <span class="bandeau" class:serre={nomCourt(vue, numero).length > 8}>{nomCourt(vue, numero)}</span>
       </Lien>
     {/each}
 

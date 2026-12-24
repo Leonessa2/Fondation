@@ -19,7 +19,6 @@
     niveauMaxEtat,
     RADAR,
     reglesFront,
-    reglesSuperviseurs,
   } from '../../lib/batimentsEtat';
   import { heure, jeu, resumeStructure } from '../../lib/base.svelte';
   import ResumeCombat from './ResumeCombat.svelte';
@@ -34,7 +33,7 @@
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { magasinEtat } from '../../lib/missiles';
-  import { nomRegion, regionSuperviseur } from '../../lib/regions';
+  import { regionSuperviseur } from '../../lib/regions';
   import textes from '../../textes/fr.json';
   import type { FrontBastion } from '../../types/FrontBastion';
   import type { LotFront } from '../../types/LotFront';
@@ -68,8 +67,6 @@
   let infeste = $state(false);
   let prise = $state(false);
   let rayon = $state(0);
-  // D1160, D1193 : ses propres réserves, les plaques de sa gare (son Chantier les pose).
-  let plaques = $state(0);
   // D1167 : son Chantier (ses robots ouvriers).
   let chantier = $state<ChantierEtat | null>(null);
   $effect(() => {
@@ -103,7 +100,6 @@
           infeste = r.etats[rang]?.infeste ?? false;
           prise = r.prises.includes(`superviseur:${rang}`);
           rayon = r.rayon_u;
-          plaques = r.plaques_gares[rang] ?? 0;
         })
         .catch(() => {});
       void api
@@ -135,11 +131,9 @@
   const lots = $derived(
     front.flatMap((f) => f.lots.filter((l) => l.noeud === id && l.train == null).map((l): [number, LotFront] => [f.bastion, l])),
   );
-  const kgTransit = $derived(lots.reduce((s, [, l]) => s + l.kg, 0));
   // D937 : ses bâtiments ont le niveau de sa région. D1193 : Gare, Dépôt, Enceinte (le Radar), et la Douane, module du
   // Chantier ; plus de Globe.
   const rf = $derived(reglesFront(regionRadar));
-  const rs = $derived(reglesSuperviseurs(regionRadar));
   const capacite = $derived(rf.logistique.capacite_lots);
   const vers = $derived(vue.etat.chantiers?.[EMETTEUR]?.actif_jusqu_a ?? null);
   const versReste = $derived(vers != null && vers > instant ? vers - instant : 0);
@@ -156,11 +150,11 @@
         nom: b.gare.nom,
         role: b.gare.role,
         etat: ligne ? remplir(t.trains_n, { n: ligne.prises, max: ligne.ouvertes }) : '',
-        pouvoir: remplir(p.gare, { n: ligne?.totales ?? 0, ouvertes: ligne?.ouvertes ?? 0 }),
+        pouvoir: '',
         ok: !hs && (ligne?.ouvertes ?? 0) > 0,
       },
-      { id: DEPOT_SUPERVISEUR, image: BANNIERES.entrepot, nom: b.depot.nom, role: b.depot.role, etat: remplir(t.lots_n, { n: lots.length, cap: capacite }), pouvoir: remplir(p.depot, { n: capacite, kg: poids(kgTransit), plaques: nombre(plaques) }), ok: !hs && lots.length < capacite },
-      { id: RADAR, image: IMAGES.supRadars, nom: b.radar.nom, role: b.radar.role, etat: hs ? t.eteint : t.en_veille, pouvoir: remplir(p.radar, { region: nomRegion(regionRadar), niveau: niveauRadar(regionRadar), max: rs.radar_max, reperage: nombre(chanceReperage(niveauRadar(regionRadar)), 1), pct: nombre(detectionRegion(regionRadar)), tourelles: tourellesStructure('superviseur').length }), ok: !hs },
+      { id: DEPOT_SUPERVISEUR, image: BANNIERES.entrepot, nom: b.depot.nom, role: b.depot.role, etat: remplir(t.lots_n, { n: lots.length, cap: capacite }), pouvoir: '', ok: !hs && lots.length < capacite },
+      { id: RADAR, image: IMAGES.supRadars, nom: b.radar.nom, role: b.radar.role, etat: hs ? t.eteint : t.en_veille, pouvoir: remplir(p.radar, { pct: nombre(detectionRegion(regionRadar)), tourelles: tourellesStructure('superviseur').length }), ok: !hs },
       ...(chantier ? [{ id: 'chantier', image: BANNIERES.chantier, nom: textes.jeu.chantier_etat.nom, role: textes.jeu.chantier_etat.role, etat: remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots }), pouvoir: texteChantier(chantier, pct, vue.maintenant), ok: !hs && chantier.robots > 0 && chantier.plaques > 0, sansNiveau: true }] : []),
       // D1193 (Preda, 18/12) : Teide Network News et l'Émetteur sont des modules de son Chantier (D1401 : plus de Douane).
       // D1175 (Preda, 17/12, Q-K87 : « le relais devient un bâtiment du Superviseur, Teide Network News, adapté à chaque
@@ -171,12 +165,12 @@
         nom: remplir(b.tnn.nom, { planete: (textes.jeu.planetes as Record<string, string>)[jeu.planete] ?? jeu.planete }),
         role: b.tnn.role,
         etat: hs ? t.tnn_coupe : t.tnn_en_ligne,
-        pouvoir: remplir(p.tnn, { rayon: nombre(rs.rayon_u) }),
+        pouvoir: '',
         ok: !hs,
         sansNiveau: true,
         module: true,
       },
-      { id: EMETTEUR, image: IMAGES.supVers, nom: b.emetteur.nom, role: b.emetteur.role, etat: versReste > 0 ? remplir(t.actif, { temps: dureeJeuReel(versReste) }) : t.repos, pouvoir: p.emetteur, ok: !hs && versReste > 0, projet: true, module: true },
+      { id: EMETTEUR, image: IMAGES.supVers, nom: b.emetteur.nom, role: b.emetteur.role, etat: versReste > 0 ? remplir(t.actif, { temps: dureeJeuReel(versReste) }) : t.repos, pouvoir: '', ok: !hs && versReste > 0, projet: true, module: true },
     ];
   });
 
@@ -245,7 +239,6 @@
         {/if}
         <h3>{t.transit}</h3>
         {@render jauge(t.lots, `${lots.length} / ${capacite}`, (lots.length / Math.max(1, capacite)) * 100, lots.length >= capacite ? '#ff6b78' : '#43d1ff')}
-        <p class="note">{remplir(t.transit_kg, { kg: poids(kgTransit) })}</p>
       </div>
     </section>
 
@@ -266,7 +259,7 @@
           </div>
           <div class="apports">
             <span>{c.role}</span>
-            <span class="pouvoir">{c.pouvoir}</span>
+            {#if c.pouvoir}<span class="pouvoir">{c.pouvoir}</span>{/if}
             {#if c.id === 'chantier'}<ReparerAvecFlotte {vue} cible={`superviseur:${numero}`} {point} abimee={pct < 99.95 && !prise} /><GestionChantier {vue} id={`superviseur:${numero}`} {chantier} />{/if}
           </div>
           <div class="stock">
@@ -301,7 +294,7 @@
           </div>
         </article>
       {/each}
-      <p class="note">{t.ameliorer} <Lien vers="/capitale/chantiers">{tf.ameliorer_lien}</Lien></p>
+      <p class="note"><Lien vers="/capitale/chantiers">{tf.ameliorer_lien}</Lien></p>
     </section>
   </div>
 {/if}

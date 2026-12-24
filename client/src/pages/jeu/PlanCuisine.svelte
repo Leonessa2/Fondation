@@ -366,7 +366,7 @@
             {@const id = choisi.k >= 0 ? e.machines[choisi.k] : null}
             <span><b>{id ? nomMachine(id) : nomObjet(e.objet)}</b> · {remplir(t.entree_n, { n: choisi.v + 1 })}{#if id}{@const y = machineCuisine(id)} · {remplir(t.machine_detail, { g: 'I'.repeat(y.gen), p: nombre(y.pertes, 1), s: nombre(y.temps_s), mw: nombre(y.mw, 1) })}{:else} · {t.changer_denree}{/if}</span>
             <button class="btn sm" onclick={retirer}>{t.retirer} [Suppr]</button>
-          {:else}<span>{t.aide_choisir}</span>{/if}
+          {/if}
         </div>
       </div>
 

@@ -5,11 +5,12 @@
 import textes from '../textes/fr.json';
 import type { Camp } from '../types/Camp';
 import type { Combat } from '../types/Combat';
+import type { HordeGardee } from '../types/HordeGardee';
 import type { VueBase } from '../types/VueBase';
 import { jeu, nomObjet } from './base.svelte';
 import { nomGenre } from './combat.svelte';
 import { remplir } from './format';
-import { titreStructure } from './villes';
+import { nomCible, titreStructure } from './villes';
 
 const t = textes.jeu.rapport;
 
@@ -27,13 +28,34 @@ export function campDuJoueur(combat: Combat): Camp {
   if (combat.interception) return combat.interception.intercepteur === jeu.nom ? 'assaillant' : 'defenseur';
   // D1479 : le pilleur attaque, le Logistic a son train.
   if (combat.train) return combat.train.logistic === jeu.nom ? 'defenseur' : 'assaillant';
+  // D1828 : une flotte venue soutenir la structure revoit le combat depuis son camp.
+  if (combat.structure?.soutien) return 'defenseur';
   return combat.defense ? 'defenseur' : 'assaillant';
 }
+
+/** D1828 : l'unité est un véhicule de la flotte du joueur venue soutenir la structure attaquée. */
+function enSoutien(combat: Combat, i: number): boolean {
+  const s = combat.structure?.soutien;
+  return s !== undefined && i >= s.premier && i < s.premier + s.nombre;
+}
+
+/** D1833 : la horde qui attaquait le bastion que la flotte du joueur gardait. */
+export const hordeGardee = (combat: Combat) => combat.structure?.soutien?.horde;
+
+/** D1833 : les bêtes d'une horde, venues puis encore debout ; `genres` : seulement ceux-là. */
+export function betes(horde: HordeGardee, genres?: string[]): { venues: number; debout: number } {
+  const siens = horde.genres.filter((g) => !genres || genres.includes(g.genre));
+  return { venues: siens.reduce((n, g) => n + g.venues, 0), debout: siens.reduce((n, g) => n + g.debout, 0) };
+}
+
+/** D1827 : ce que visait le pillard intercepté : une base, ou une structure de l'État. */
+export const cibleInterceptee = (combat: Combat): string => nomCible(combat.interception?.cible ?? '', combat.interception?.planete);
 
 /** Le nom du camp adverse : l'Essaim, ou la base d'en face dans un raid. */
 export function nomAdverse(combat: Combat): string {
   if (combat.interception) return campDuJoueur(combat) === 'assaillant' ? combat.interception.pillard : combat.interception.intercepteur;
-  if (combat.structure) return titreStructure(combat.structure.cible);
+  if (hordeGardee(combat)) return t.essaim;
+  if (combat.structure) return combat.structure.soutien?.attaquant ?? titreStructure(combat.structure.cible, combat.structure.planete);
   if (combat.train) return campDuJoueur(combat) === 'assaillant' ? nomTrain(combat.train.logistic) : combat.train.pilleur;
   if (!combat.raid) return t.essaim;
   return campDuJoueur(combat) === 'assaillant' ? combat.raid.cible : combat.raid.attaquant;
@@ -44,6 +66,10 @@ export function modeleUnite(vue: VueBase, combat: Combat, i: number): string | n
   const u = combat.unites[i];
   const moi = campDuJoueur(combat);
   if (u.camp !== moi) return null;
+  if (combat.structure?.soutien) {
+    if (!enSoutien(combat, i) || u.vaisseau === undefined) return null;
+    return combat.modeles?.[combat.flotte]?.[u.vaisseau] ?? vue.etat.flottes[combat.flotte]?.vaisseaux[u.vaisseau]?.modele ?? null;
+  }
   if (u.vaisseau !== undefined) {
     // Dans une interception subie (D688), les véhicules du joueur sont ceux de sa flotte interceptée.
     const numero = combat.interception && moi === 'defenseur' ? combat.interception.flotte_pillard : combat.flotte;
@@ -83,9 +109,12 @@ function nomUnite(vue: VueBase, combat: Combat, i: number): string {
   if (modele) return nomObjet(modele);
   const renfort = renfortDe(combat, i);
   if (renfort) return remplir(t.renfort_de, { nom: renfort });
-  if ((combat.raid || combat.interception || combat.train) && (u.vaisseau !== undefined || u.genre === 'tank')) {
+  if ((combat.raid || combat.interception || combat.train || (combat.structure?.soutien && u.camp === 'assaillant')) && (u.vaisseau !== undefined || u.genre === 'tank')) {
+    // D1836 : le combat dit quel véhicule c'était ; un combat d'avant, seulement à qui il était.
+    if (u.modele) return nomObjet(u.modele);
     return remplir(t.vehicules_de, { nom: nomAdverse(combat) });
   }
+  if (combat.structure && u.genre === 'soutien') return combat.structure.soutien ? t.structure.autres_soutiens : t.structure.soutien;
   if (u.vaisseau !== undefined) return t.vehicule;
   // D1445 : la base et ses tourelles ne font qu'un.
   if (u.genre === 'tour') return combat.defense || combat.raid ? t.base : t.tourelles;
@@ -94,8 +123,7 @@ function nomUnite(vue: VueBase, combat: Combat, i: number): string {
   if (u.genre === 'tourelle') return t.tourelles;
   if (u.genre === 'garde') return t.gardes;
   // D1463 : une structure attaquée porte son nom ; les flottes venues la soutenir ont leur ligne.
-  if (combat.structure && u.genre === 'bat') return titreStructure(combat.structure.cible);
-  if (combat.structure && u.genre === 'soutien') return t.structure.soutien;
+  if (combat.structure && u.genre === 'bat') return titreStructure(combat.structure.cible, combat.structure.planete);
   if (u.genre === 'bat') return t.base;
   if (u.genre === 'ruche') return t.ruche;
   return nomGenre(u.genre, 2).replace(/^./, (c) => c.toUpperCase());
@@ -112,7 +140,8 @@ export function modeles(vue: VueBase, combat: Combat): Modele[] {
     // Les véhicules d'un voisin en couverture (D689) sont à lui, pas au joueur.
     const renfort = renfortDe(combat, i) ?? undefined;
     if (deja) deja.unites.push(i);
-    else liste.push({ cle, nom, camp: u.camp, joueur: u.camp === moi && !renfort, unites: [i], renfort });
+    // D1828 : en soutien, seuls ses véhicules sont au joueur ; la structure et les autres flottes l'aident.
+    else liste.push({ cle, nom, camp: u.camp, joueur: u.camp === moi && !renfort && (!combat.structure?.soutien || enSoutien(combat, i)), unites: [i], renfort });
   });
   // Le joueur, puis les voisins qui le couvrent (D689), puis l'adversaire.
   const aide = (m: Modele) => !m.joueur && m.camp === moi;
@@ -144,6 +173,12 @@ export function bilan(vue: VueBase, combat: Combat): LigneBilan[] {
       const tombee = aTerre ? 1 : 0;
       return { modele, engages: 1, neutralises: tombee, restants: 1 - tombee, degats: infliges(combat, modele) };
     }
+    // D1833 : le combat garde la horde par paquets ; le bilan compte ses bêtes.
+    const horde = modele.camp === 'assaillant' ? hordeGardee(combat) : undefined;
+    if (horde) {
+      const { venues, debout } = betes(horde, modele.unites.map((i) => combat.unites[i].genre));
+      return { modele, engages: venues, neutralises: venues - debout, restants: debout, degats: infliges(combat, modele) };
+    }
     const n = neutralises(combat, modele, fin);
     return { modele, engages: modele.unites.length, neutralises: n, restants: modele.unites.length - n, degats: infliges(combat, modele) };
   });
@@ -173,6 +208,13 @@ export function raison(vue: VueBase, combat: Combat): string | null {
 
 /** L'issue, pour le bandeau : victoire, défaite, ou repli (contre une ruche encore debout). */
 export function issue(combat: Combat): { texte: string; ton: 'victoire' | 'defaite' | 'repli' } {
+  if (combat.structure?.soutien) {
+    // D1828 : vu du soutien : la structure tombée, l'attaquant arrêté, ou elle tient.
+    if (combat.structure.etat_pct <= 0) return { texte: t.defaite, ton: 'defaite' };
+    // D1833 : une horde ne vient que pour le bastion ; debout, il est gagné.
+    if (hordeGardee(combat)) return { texte: combat.flotte_detruite ? t.victoire : t.structure.tenu_k, ton: 'victoire' };
+    return combat.flotte_detruite ? { texte: t.victoire, ton: 'victoire' } : { texte: t.structure.tenue_k, ton: 'repli' };
+  }
   if (combat.structure) {
     // D1463 : une structure tombe rarement en une attaque : entre la chute et la flotte à terre, elle est touchée.
     if (combat.structure.etat_pct <= 0) return { texte: t.victoire, ton: 'victoire' };
@@ -216,7 +258,10 @@ export function pointsPerdus(combat: Combat): number {
   // Les véhicules du joueur : sa flotte, ou (raid subi, D685) les flottes garées à sa base.
   // Pas ceux d'un voisin en couverture (D689) : il les répare chez lui.
   const vehicule = (u: Combat['unites'][number], i: number) =>
-    u.camp === moi && (u.vaisseau !== undefined || (combat.raid !== undefined && u.genre === 'tank')) && renfortDe(combat, i) === null;
+    u.camp === moi &&
+    (u.vaisseau !== undefined || (combat.raid !== undefined && u.genre === 'tank')) &&
+    renfortDe(combat, i) === null &&
+    (!combat.structure?.soutien || enSoutien(combat, i));
   return combat.unites.reduce((somme, u, i) => (vehicule(u, i) ? somme + Math.max(0, (debut[i] ?? 0) - (fin[i] ?? 0)) * 100 : somme), 0);
 }
 

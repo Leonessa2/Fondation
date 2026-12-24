@@ -16,7 +16,7 @@ import { jeu, niveauCouveeStructure, nomObjet, publics } from './base.svelte';
 import { niveauAge, niveauDe, niveauMaxCouvee } from './couvees';
 import { apports, estA, ficheVaisseau, nomFlotte } from './flottes';
 import { dureeJeuReel, nombre, remplir } from './format';
-import { campDuJoueur, modeleUnite, nomTrain } from './rapport';
+import { betes, campDuJoueur, cibleInterceptee, modeleUnite, nomTrain } from './rapport';
 import { titreStructure } from './villes';
 
 /** Le replay ouvert : l'adresse du cadre. */
@@ -217,11 +217,15 @@ const DESSIN_MODELE: Record<string, string> = {
 
 /** Les unités pour le replay : les gardes Open Security y sont de l'infanterie. */
 function unitesReplay(vue: VueBase, combat: Combat) {
+  // D1847 : les flottes d'autres colons en couverture sont hors du bouclier ; elles sont rangées juste avant la base.
+  const bat = combat.unites.findIndex((u) => u.camp === 'defenseur' && u.genre === 'bat');
+  const premier = bat - (combat.raid?.renforts ?? []).reduce((n, r) => n + r.vaisseaux.length, 0);
   return combat.unites.map((u, i) => {
     const type = DESSIN_REPLAY[u.genre] ?? u.genre;
-    const vehicule = type === 'tank' ? (modeleUnite(vue, combat, i) ?? '') : '';
+    // D1836 : le modèle gardé par le combat, pour les deux camps ; un combat d'avant ne connaît que ceux du joueur.
+    const vehicule = type === 'tank' ? (u.modele ?? modeleUnite(vue, combat, i) ?? '') : '';
     // D1719 : le type d'attaque de son châssis donne à son tir son départ, son trajet et son impact.
-    return { camp: u.camp === 'assaillant' ? 'A' : 'D', type, modele: DESSIN_MODELE[vehicule], attaque: ficheVaisseau(vehicule)?.attaque };
+    return { camp: u.camp === 'assaillant' ? 'A' : 'D', type, modele: DESSIN_MODELE[vehicule], attaque: ficheVaisseau(vehicule)?.attaque, ...(i >= premier && i < bat ? { dehors: true as const } : {}) };
   });
 }
 
@@ -368,11 +372,20 @@ export const dessinDe = (cible: string) => dessinStructure({ cible, sorte: cible
  *  part de son état d'avant l'attaque et finit à celui où elle l'a laissée. */
 function donneesStructure(vue: VueBase, combat: Combat, s: AttaqueStructure) {
   const t = textes.jeu.rapport.structure;
-  const nom = titreStructure(s.cible);
+  const nom = titreStructure(s.cible, s.planete);
   const i = combat.unites.findIndex((u) => u.genre === 'bat');
-  const valeurs = { cible: nom, pct: nombre(s.etat_pct, 1), degats: nombre(s.degats_pct, 1) };
-  const issue =
-    s.etat_pct <= 0
+  // D1833 : une horde de l'Essaim contre un bastion.
+  const horde = s.soutien?.horde;
+  const valeurs = { cible: nom, pct: nombre(s.etat_pct, 1), degats: nombre(s.degats_pct, 1), attaquant: horde ? t.la_horde : (s.soutien?.attaquant ?? '') };
+  const victoire = textes.jeu.rapport.victoire;
+  // D1828 : la flotte venue la soutenir voit l'issue depuis son camp.
+  const issue = s.soutien
+    ? s.etat_pct <= 0
+      ? { k: t.tombee_k, h: t.tombee_soutien_h, txt: remplir(t.tombee_soutien, valeurs) }
+      : combat.flotte_detruite
+        ? { k: horde ? textes.jeu.rapport.horde_detruite : t.arretee_k, h: victoire, txt: remplir(horde ? t.horde_tombee : t.arretee, valeurs) }
+        : { k: t.tenue_k, h: t.tenue_h, txt: remplir(t.tenue, valeurs) }
+    : s.etat_pct <= 0
       ? { k: t.tombee_k, h: textes.jeu.rapport.victoire, txt: remplir(t.tombee, valeurs) }
       : combat.flotte_detruite
         ? { k: t.repoussee_k, h: textes.jeu.rapport.defaite, txt: remplir(t.repoussee, valeurs) }
@@ -384,10 +397,10 @@ function donneesStructure(vue: VueBase, combat: Combat, s: AttaqueStructure) {
       const perdus = Math.min(s.degats_pct, (1 - (x[i] ?? 1)) * 100);
       return Math.round(Math.min(100, s.etat_pct + s.degats_pct - perdus) * 10) / 1000;
     }),
-    titre: remplir(t.titre, { cible: nom }),
+    titre: remplir(s.soutien ? t.titre_soutien : t.titre, { cible: nom }),
     lieu: decor(s.planete),
-    who: [t.ta_flotte, nom],
-    noms: [nomFlotte(vue, combat.flotte), remplir(t.niveau, { n: nombre(s.niveau) })],
+    who: [horde ? textes.jeu.rapport.essaim : s.soutien ? t.attaquant : t.ta_flotte, nom],
+    noms: [horde ? remplir(t.horde, { n: nombre(betes(horde).venues) }) : (s.soutien?.attaquant ?? nomFlotte(vue, combat.flotte)), remplir(t.niveau, { n: nombre(s.niveau) })],
     position: null,
     unites: unitesReplay(vue, combat),
     sante: combat.sante.map((x) => x.map((h) => Math.round(h * 1000) / 1000)),
@@ -453,12 +466,12 @@ export function donneesRaid(vue: VueBase, combat: Combat, raid: IssueRaid) {
 function donneesInterception(vue: VueBase, combat: Combat, i: IssueInterception) {
   const t = textes.jeu.interception;
   const intercepteur = i.intercepteur === jeu.nom;
-  const valeurs = { cible: i.cible };
+  const valeurs = { cible: cibleInterceptee(combat) };
   const issue = i.pillard_detruit
-    ? { k: t.replay.detruit_k, h: intercepteur ? t.replay.detruit_h : t.replay.detruit_subi_h, txt: remplir(t.replay.detruit, valeurs) }
+    ? { k: t.replay.detruit_k, h: i.charge ? (intercepteur ? t.replay.repris_h : t.replay.repris_subi_h) : intercepteur ? t.replay.detruit_h : t.replay.detruit_subi_h, txt: remplir(i.charge ? t.replay.repris : t.replay.detruit, valeurs) }
     : combat.flotte_detruite
-      ? { k: t.replay.perdue_k, h: intercepteur ? t.replay.perdue_h : t.replay.perdue_subi_h, txt: remplir(t.replay.perdue, valeurs) }
-      : { k: t.replay.blesse_k, h: t.replay.blesse_h, txt: remplir(t.replay.blesse, valeurs) };
+      ? { k: t.replay.perdue_k, h: intercepteur ? t.replay.perdue_h : t.replay.perdue_subi_h, txt: remplir(i.charge ? t.replay.perdue_charge : t.replay.perdue, valeurs) }
+      : { k: t.replay.blesse_k, h: i.charge ? t.replay.blesse_charge_h : t.replay.blesse_h, txt: remplir(i.charge ? t.replay.blesse_charge : t.replay.blesse, valeurs) };
   return {
     duel: true,
     titre: i.embuscade ? textes.jeu.embuscade.titre_replay : t.titre_replay,

@@ -186,7 +186,6 @@
         {/each}
         <li><span>{nomObjet(f.dechets)}</span><b>{nombre(stock(f.dechets))}</b></li>
       </ul>
-      <p class="note">{t.stockage_note}</p>
     </Panneau>
   </div>
 {:else if partie === 'moules'}
@@ -245,8 +244,6 @@
         </div>
         {#if ligne && ligne.montage.moule !== moule}
           <small class="wa">{remplir(t.ligne_autre_moule, { n: poste + 1, ancien: nomMoule(ligne.montage.moule).toLowerCase(), moule: nomMoule(moule).toLowerCase() })}</small>
-        {:else}
-          <small>{t.moule_aide}</small>
         {/if}
       </div>
     </div>

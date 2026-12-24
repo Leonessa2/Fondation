@@ -447,6 +447,53 @@ pub enum Evenement {
         #[serde(default)]
         a_sec: bool,
     },
+    /// D1844 : sa salve n'a rien trouvé à frapper : la cible (une colonie, ou `couvee:3`) était à l'abri, sans bouclier ou
+    /// partie.
+    TirPerdu {
+        planete: String,
+        cible: String,
+        n: usize,
+    },
+    /// D1844 : sa salve sur une couvée de sa planète, et la santé qu'elle lui a ôtée (points, de 0 à 100).
+    CouveeFrappee {
+        ruche: usize,
+        n: usize,
+        generation: u8,
+        pct: f64,
+    },
+    /// D1845 : ce qu'a fait sa salve courte distance : des missiles abattus, des points d'état ôtés à la flotte de `nom`, ou
+    /// des unités d'une horde tuées ; ce qu'il en reste, et la prime de sa ligue.
+    TirCourt {
+        contre: crate::tirs::ContreTir,
+        nom: String,
+        n: usize,
+        generation: u8,
+        touches: f64,
+        reste: f64,
+        #[ts(type = "number")]
+        tx: i64,
+    },
+    /// D1845 : un Support a abattu des missiles de sa salve en route.
+    MissilesAbattus {
+        par: String,
+        planete: String,
+        cible: String,
+        abattus: usize,
+        reste: usize,
+    },
+    /// D1845 : un Support a frappé sa flotte en route, sur une autre planète.
+    FlotteFrappee {
+        par: String,
+        flotte: usize,
+        n: usize,
+        points: f64,
+    },
+    /// D1845 : un Support a arrêté toute une salve qui venait sur sa colonie.
+    SalveArretee {
+        attaquant: String,
+        par: String,
+        n: usize,
+    },
     /// D1810 : la ligue Support paie les points ôtés à un pillard par une flotte en renfort.
     PrimeDefense {
         base: String,
@@ -467,6 +514,20 @@ pub enum Evenement {
         /// Dont les réparations de ses véhicules.
         #[ts(type = "number")]
         soin: i64,
+    },
+    /// D1830 : l'éclaireur `flotte` a observé cette colonie d'une autre planète ; il rentre.
+    Reconnaissance {
+        flotte: usize,
+        base: String,
+        planete: String,
+    },
+    /// D1830 : la colonie a vu un éclaireur de cette base l'observer.
+    Observee { par: String },
+    /// D1829 : le colon a maintenant tant d'étoiles à l'opération de la semaine ; les nouvelles sont payées.
+    EtoileOperation {
+        etoiles: usize,
+        #[ts(type = "number")]
+        tx: i64,
     },
     /// D1814 : cette flotte du Logistic a dépanné celle de `base`.
     DepannageMene {
@@ -545,6 +606,10 @@ pub enum Evenement {
         #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
         #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
         repris: BTreeMap<String, f64>,
+        /// D1831 : le pillard rentrait déjà, chargé.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[ts(as = "Option<bool>", optional)]
+        charge: bool,
     },
     /// En route vers sa cible, la flotte s'est fait intercepter par un colon d'ici (D688).
     Interceptee {
@@ -552,6 +617,10 @@ pub enum Evenement {
         intercepteur: String,
         cible: String,
         flotte_detruite: bool,
+        /// D1831 : le pillard rentrait déjà, chargé.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[ts(as = "Option<bool>", optional)]
+        charge: bool,
     },
     /// La flotte a saboté un Superviseur d'une autre planète (D817), laissé à `etat_pct` % ; son globe a
     /// riposté, `riposte_pct` points d'état de moins par véhicule (D822) : elle rentre à son escale.
@@ -608,6 +677,10 @@ pub enum Evenement {
         intercepteur: String,
         pillard: String,
         pillard_detruit: bool,
+        /// D1831 : le pillard rentrait déjà, chargé.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[ts(as = "Option<bool>", optional)]
+        charge: bool,
     },
     /// L'issue de la poursuite : semée, ou rattrapée (saisie, amende).
     Poursuite {

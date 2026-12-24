@@ -98,7 +98,6 @@
     titre={t.bouclier}
     badge={allume ? t.allume : t.eteint}
     ton={allume ? 'vert' : 'neutre'}
-    aide={t.bouclier_aide}
   >
     <div class="bouclier" class:allume>
       <button class="interrupteur-btn" aria-pressed={allume} disabled={jeu.occupe} onclick={basculerBouclier}>
@@ -141,7 +140,6 @@
     titre={t.contre}
     badge={!arme ? t.contre_coupe : chargees > 0 ? t.contre_pret : t.contre_vide}
     ton={!arme ? 'neutre' : chargees > 0 ? 'vert' : 'orange'}
-    aide={t.contre_aide}
   >
     <div class="bouclier" class:allume={arme && chargees > 0}>
       <button class="interrupteur-btn" aria-pressed={arme} disabled={jeu.occupe} onclick={basculerContre}>
@@ -187,7 +185,6 @@
     titre={t.radar}
     badge={radar ? t.radar_actif : t.radar_absent}
     ton={radar && b.radar_u > 0 ? 'vert' : 'neutre'}
-    aide={t.radar_aide}
   >
     <p class="effet">{radar ? (b.radar_u > 0 ? remplir(t.radar_effet, { km: nombre(b.radar_u / 10) }) : t.radar_coupe) : t.radar_vide}</p>
     <!-- D1300 : la vue de la colonie, sans radar qui porte plus loin. -->

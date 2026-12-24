@@ -66,7 +66,7 @@
     {surcharge}
   </p>
 {/if}
-{#if vue.bilan.etat_base_pct < seuil}
+{#if vue.bilan.etat_base_pct < seuil && !bandeau}
   <p class="avertissement">
     <Icone trace={SIGNES.alerte} taille={16} couleur="#ffb547" />
     {remplir(t.etat_note, { n: seuil })}

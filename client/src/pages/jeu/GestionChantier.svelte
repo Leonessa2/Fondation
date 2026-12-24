@@ -58,8 +58,7 @@
   <div class="gestion" class:geree={gere}>
     <span class="qui">
       <b>{gere ? remplir(tg.gere_par, { nom: gestion.gerant ?? '' }) : tg.automatique}</b>
-      <small>{gere ? tg.gere_texte : tg.chantier_auto}</small>
-      {#if admin && !gere}<small>{tg.prendre_effet}</small>{/if}
+      {#if gere}<small>{tg.gere_texte}</small>{/if}
     </span>
     {#if gestion.reserve_robots > 0}
       <span class="reserve">{tg.reserve} {remplir(tg.r_robots, { n: gestion.reserve_robots })}</span>

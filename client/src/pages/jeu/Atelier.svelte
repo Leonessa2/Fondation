@@ -252,10 +252,6 @@
       <BoiteStockage {vue} {batiment} partie={stockage?.sortie ? 'sortie' : null} col={5} />
     </div>
 
-    <p class="aide">
-      <Icone trace={SIGNES.info} taille={14} />
-      {batiment === 'fonderie' ? `${t.plans_aide} ${t.forme_aide}` : t.plans_aide}
-    </p>
   </div>
 </section>
 
@@ -584,15 +580,6 @@
   .commande .note {
     margin: 0;
     font-size: 13px;
-  }
-  .aide {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(120, 190, 255, 0.12);
-    font-size: 14px;
-    color: #c9dbef;
   }
   /* Entre 620 et 900 px, les flèches se resserrent : tout reste sur une ligne (D620). */
   @container (max-width: 899.98px) {

@@ -172,7 +172,6 @@
             <li><b>{t.rapporte_rangs[i]}</b><span>{nombre(tx)} {monnaie.sigle}</span></li>
           {/each}
         </ul>
-        <p class="note">{t.rapporte_note}</p>
       </section>
 
       <section>

@@ -77,6 +77,7 @@ pub fn deployer(d: &mut Donnees) {
                 objet: id.clone(),
                 compagnie: a.compagnie,
                 ligue: Some(Ligue::Worker),
+                aussi: Vec::new(),
                 achat: a.achat.map(|p| (p * r.prix_pct / 100.0).round()),
                 vente: None,
             });

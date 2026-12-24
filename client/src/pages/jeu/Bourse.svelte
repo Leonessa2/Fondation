@@ -168,7 +168,7 @@
 {/snippet}
 
 {#if bourse}
-  <Panneau titre={t.titre} badge={remplir(t.frais, { pct: nombre(bourse.frais_pct, 2) })} droite={t.aide}>
+  <Panneau titre={t.titre} badge={remplir(t.frais, { pct: nombre(bourse.frais_pct, 2) })}>
     <div class="onglets" role="tablist" aria-label={t.titre}>
       {#each ONGLETS as o (o)}
         <button role="tab" aria-selected={o === onglet} class:choisi={o === onglet} onclick={() => (onglet = o)}>
@@ -201,7 +201,6 @@
         {@render periodes()}
       </div>
       <Courbe points={courbeIndice} />
-      <p class="note">{t.note_marche}</p>
     {:else if onglet === 'compagnie'}
       {@render indices()}
       <div class="compagnies" role="tablist">

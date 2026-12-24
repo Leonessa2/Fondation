@@ -690,7 +690,7 @@ fn position(d: &Donnees, emplacement: Option<i64>) -> Point {
 
 /// D1420 : une horde a croisé une flotte d'un colon : ses mortes la quittent (registre de l'État). Anéantie, elle s'arrête
 /// là ; un essaimage perd alors aussi sa reine. Déjà arrivée ou déjà jouée, rien ne change.
-async fn reprendre(
+pub(crate) async fn reprendre(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
     r: &moteur::rencontres::Rencontre,

@@ -80,6 +80,5 @@ export function texteHorde(h: Horde, instant: number): string {
     detail: h.unites.map(([g, n]) => `${n} ${nomGenre(g, n)}`).join(', '),
     cible: cibleEnMots(h),
     temps: dureeJeuReel(Math.max(0, h.arrivee - instant)),
-    voie: h.aerienne ? t.air : t.sol,
   });
 }

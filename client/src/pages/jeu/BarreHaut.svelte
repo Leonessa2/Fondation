@@ -659,7 +659,6 @@
             {:else}
               <p class="note">{tn.aucun_favori}</p>
             {/each}
-            <p class="aide">{tn.aide_favoris}</p>
           </div>
         {/if}
       {/if}
@@ -1082,13 +1081,6 @@
     background: transparent;
     color: #6f88ad;
     cursor: pointer;
-  }
-  .aide {
-    margin-top: 4px;
-    padding: 6px 6px 2px;
-    border-top: 1px solid rgba(120, 190, 255, 0.1);
-    font-size: 11px;
-    color: #6f88ad;
   }
   .annonce {
     position: absolute;

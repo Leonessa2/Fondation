@@ -13,10 +13,12 @@
   import { cheminSurface, cheminVue, PLANETES, type Sujet } from '../../lib/ecrans';
   import { DOM_ESPACE, MoteurEspace } from '../../lib/espace/cinematique';
   import { domA, lancer, suivreLien, suivreTaille, type Taille } from '../../lib/espace/cinema';
-  import { dessinerRoutes, type Fenetre, type Route } from '../../lib/espace/routes';
+  import { dessinerRoutes, ENNEMIS, MIENS, type Fenetre, type Route } from '../../lib/espace/routes';
   import { dureeSaut, escale, fenetreSaut, flottesFormees, nomFlotte, planetesASauter } from '../../lib/flottes';
   import { duree, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
+  import { menaces } from '../../lib/menaces.svelte';
+  import { mesVols, volsVus } from '../../lib/tirs';
   import { nomVille } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -52,14 +54,18 @@
   const routes = $derived.by((): Route[] => {
     const decalage = vue.maintenant - Date.now() / 1000;
     const planetes = jeu.catalogue!.metropole.planete;
-    return flottesFormees(vue).flatMap(({ numero, flotte }) => {
+    // D1844 : les salves en hyperespace, les miennes et celles des autres.
+    const missiles = [...mesVols(vue), ...volsVus(menaces.missiles)]
+      .filter((v) => !v.courte && v.planete !== v.origine && v.entree > vue.maintenant)
+      .map((v): Route => ({ de: v.origine, vers: v.planete, depart: v.depart, arrivee: v.entree, decalage, label: v.emplacement === null ? remplir(textes.jeu.tirs.de, { nom: v.tireur }) : v.cible, teinte: v.emplacement === null ? ENNEMIS : MIENS }));
+    return missiles.concat(flottesFormees(vue).flatMap(({ numero, flotte }) => {
       const s = flotte.saut;
       if (!s || s.raid || escale(flotte, vue.maintenant)) return [];
       const ailleurs = planetes.find((p) => p.villes.includes(s.ville))?.id;
       if (!ailleurs) return [];
       const label = remplir(s.retour ? t.saut_retour : t.saut_vers, { nom: nomFlotte(vue, numero), ville: nomVille(s.ville) });
       return [{ de: s.retour ? ailleurs : jeu.planete, vers: s.retour ? jeu.planete : ailleurs, depart: s.depart, arrivee: s.arrivee, decalage, label }];
-    });
+    }));
   });
   // Lues à chaque image par le moteur, hors de la réactivité.
   // D1566 (Preda, 23/12 : « une option visible que quand j'en ai besoin, sinon ça gâche la beauté de la scène ») : rien

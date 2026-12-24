@@ -51,6 +51,7 @@ import type { Preparation } from "./Preparation";
 import type { Pret } from "./Pret";
 import type { ProgrammeSauve } from "./ProgrammeSauve";
 import type { RechercheEnCours } from "./RechercheEnCours";
+import type { Reconnaissance } from "./Reconnaissance";
 import type { Rencontre } from "./Rencontre";
 import type { Rupture } from "./Rupture";
 import type { SemaineLigue } from "./SemaineLigue";
@@ -454,13 +455,13 @@ radar_perimetre?: string, bouclier_pv: number,
  */
 contremesures?: { [key in string]: number }, contremesures_coupees: boolean, 
 /**
- * D1804 : la dernière salve de son Lance-missiles sur une colonie d'une autre planète.
- */
-frappe_le?: number, 
-/**
  * D1822, D1823 : ce que le Raider ou le Support a déjà fait dans la journée ; ses gains se comptent dessus.
  */
 journee_metier?: JourneeMetier, 
+/**
+ * D1830 : ce que ses éclaireurs ont vu des colonies d'autres planètes.
+ */
+reconnaissances?: Array<Reconnaissance>, 
 /**
  * D1812 : les plateformes de surveillance du Support.
  */

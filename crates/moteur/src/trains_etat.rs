@@ -53,7 +53,7 @@ pub fn en_vue(d: &Donnees, etat: &crate::etat::EtatBase, train: Point, instant: 
         return true;
     }
     etat.flottes.iter().any(|f| {
-        let rayon = f.detection_u(d);
+        let rayon = crate::veille::detection_u(d, etat, f);
         !f.vaisseaux.is_empty()
             && f.saut.is_none()
             && rayon > 0.0

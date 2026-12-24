@@ -89,6 +89,9 @@ export const jeu = new EtatJeu();
 let moteur: Moteur | null = null;
 // D1112 : la planète du colon, pour les chiffres que le moteur calcule (résumés de combat).
 let planeteJeu = 'teide';
+/** Les règles et la carte d'une planète, la sienne ou une autre ; rien tant que le moteur n'est pas chargé. */
+export const catalogueDe = (planete: string) => moteur?.catalogueDe(planete) ?? null;
+
 let etatJson = '';
 /**
  * Repère de l'horloge : l'heure du jeu donnée par le serveur, et l'heure de cet appareil au même
@@ -355,6 +358,15 @@ export async function demander(appel: () => Promise<ReponseBase>, succes: string
     return false;
   } finally {
     jeu.occupe = false;
+  }
+}
+
+/** Relit la base sans rien annoncer : ce que le monde y met (les hordes) manque à la réponse d'un geste. */
+export async function relireBase(): Promise<void> {
+  try {
+    recevoir(await api.base());
+  } catch {
+    // Le prochain passage la relira.
   }
 }
 

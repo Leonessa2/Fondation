@@ -306,7 +306,7 @@
     }
     if (ouvert.id === 'centrale') {
       return {
-        sous: tu.aide.split('.')[0] + '.',
+        sous: '',
         chiffres: [
           { lib: t.centrale_ateliers, val: nombre(p.capitale.mw), unite: 'MW' },
           { lib: tu.capacite, val: nombre(centrale?.capacite_h ?? 0), unite: 'MW' },
@@ -355,7 +355,7 @@
       sous: remplir(t.perimetre_remparts_val, { n: niveauEtat(REMPART), max: niveauMaxEtat(REMPART), v: nombre(reparationVilles(), 1) }),
       chiffres: [{ lib: t.etat, val: nombre(etatCapitale), unite: '%' }],
       ton: etatCapitale < 99.5 ? 'orange' : 'vert',
-      etat: t.perimetre_aide,
+      etat: '',
     };
   });
   const role = $derived(
@@ -417,7 +417,7 @@
                   </svg>
                   <p><span class="pct">{nombre(etatCapitale)}<small>%</small></span><span class="lab">{t.etat}</span></p>
                 </div>
-                <div class="mesures" title={t.etat_note}>
+                <div class="mesures">
                   {#each [{ nom: t.mesures.centrale, v: courant * 100 }, { nom: t.mesures.reserve, v: reserve * 100 }, { nom: t.mesures.productivite, v: productivite * 100 }] as m (m.nom)}
                     <p class="mesure">
                       <span class="lab">{m.nom}</span>
@@ -662,7 +662,6 @@
                     </button>
                     {#if intactsVus}{@render structures(intacts)}{/if}
                   {/if}
-                  <p class="discret">{textes.jeu.chantier_etat.aide}</p>
                   <!-- D1170 : les Réparateurs du colon, au Chantier de la Capitale. -->
                   <ReparerAvecFlotte {vue} cible="capitale" point={jeu.catalogue!.carte.capitale as [number, number]} abimee={(sonChantier?.etat_pct ?? 100) < 99.95} />
                 </section>

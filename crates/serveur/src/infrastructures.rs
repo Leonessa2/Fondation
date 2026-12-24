@@ -196,6 +196,8 @@ pub struct FicheInfrastructure {
     pub articles: Vec<moteur::infrastructures::ArticleMine>,
     pub stock_kg: Vec<f64>,
     pub stock_max_kg: f64,
+    /// D1834 : l'exotique que contient sa roche : tout ce qu'un Raider peut y prendre. Rien ailleurs que dans une mine.
+    pub exotique_kg: f64,
     /// Son armure au combat.
     pub resume: Option<moteur::structures::ResumeCombat>,
     /// D1458 : un barrage qui a cédé : la crue dure jusque-là (secondes), au plus tard.
@@ -227,11 +229,18 @@ pub async fn infrastructures(
                 let etat_pct = etats.get(&m.id).copied().unwrap_or(100.0);
                 let r = regles.iter().find(|r| r.sorte == m.sorte());
                 let part_pct = r.map_or(0.0, |r| r.part_pct);
-                let stock_kg = m
+                let stock_kg: Vec<f64> = m
                     .article
                     .iter()
                     .map(|a| moteur::infrastructures::disponible(d, &manques, &m.id, &a.objet, t))
                     .collect();
+                // Comme `metiers::piller_mine` : la première roche d'une mine.
+                let exotique_kg = match (m.sorte(), m.article.first(), stock_kg.first()) {
+                    ("mine", Some(roche), Some(kg)) => {
+                        kg * moteur::metiers::part_exotique(d, &roche.objet)
+                    }
+                    _ => 0.0,
+                };
                 Some(FicheInfrastructure {
                     id: m.id.clone(),
                     sorte: m.sorte().to_string(),
@@ -243,6 +252,7 @@ pub async fn infrastructures(
                     articles: m.article.clone(),
                     stock_kg,
                     stock_max_kg: moteur::infrastructures::regles_stock(d, &m.id).max_kg,
+                    exotique_kg,
                     resume: moteur::structures::resume(
                         d,
                         moteur::structures::INFRASTRUCTURE,
@@ -266,6 +276,7 @@ pub async fn infrastructures(
                     articles: Vec::new(),
                     stock_kg: Vec::new(),
                     stock_max_kg: 0.0,
+                    exotique_kg: 0.0,
                     resume: moteur::structures::resume(
                         d,
                         moteur::structures::INFRASTRUCTURE,

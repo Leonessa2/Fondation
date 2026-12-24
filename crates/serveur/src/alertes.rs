@@ -109,10 +109,10 @@ fn en_mots(cle: String, genre: &str, valeur: i64, instant: i64) -> AlerteApparei
         };
         (
             "Attaque annoncée",
-            if genre == "raid" {
-                format!("Un pillard arrive sur ta base {dans}.")
-            } else {
-                format!("Une horde de l’Essaim arrive sur ta base {dans}.")
+            match genre {
+                "raid" => format!("Un pillard arrive sur ta base {dans}."),
+                "missiles" => format!("Des missiles arrivent sur ta base {dans}."),
+                _ => format!("Une horde de l’Essaim arrive sur ta base {dans}."),
             },
             "/b/perimetre".to_string(),
         )
@@ -297,6 +297,12 @@ async fn relever(etat: &Etat, compte_id: Uuid) -> Resultat<usize> {
     for m in crate::raids::menaces_de(etat, compte_id).await? {
         if m.mienne && m.demi_tour.is_none() {
             annonces.push((format!("raid:{}", m.id), "raid", m.arrivee));
+        }
+    }
+    // D1844 : une salve de missiles qui vient sur sa colonie, une fois en vue.
+    for m in crate::tirs::vus(etat, compte_id).await? {
+        if m.mienne {
+            annonces.push((format!("missiles:{}", m.id), "missiles", m.arrivee));
         }
     }
     let mut neuves = 0;

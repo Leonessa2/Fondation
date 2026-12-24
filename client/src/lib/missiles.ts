@@ -1,4 +1,5 @@
-// D1816 à D1818 : les missiles des Raiders, Gen I et Gen II, chargés dans leur Lance-missiles ; et le système contre-mesure
+// D1816 à D1818 : les missiles du Lance-missiles, Gen I et Gen II : longue distance pour un Raider, courte distance pour un
+// Support (D1845) ; et le système contre-mesure
 // du Périmètre, qui tire de lui-même sur ceux qui arrivent (contremesures.rs).
 import type { Action } from '../types/Action';
 import type { Donnees } from '../types/Donnees';
@@ -18,8 +19,14 @@ export const gen = (g: number) => `Gen ${romain(g)}`;
 const entiers = (q: number | undefined) => Math.max(0, Math.floor((q ?? 0) + 1e-9));
 const lire = (objets: string[], stock: (objet: string) => number | undefined): Charge[] => objets.map((objet, i) => ({ objet, generation: i + 1, n: entiers(stock(objet)) }));
 
-/** Les missiles d'assaut chargés dans son Lance-missiles, par génération. */
-export const silo = (c: Donnees, vue: VueBase) => lire(c.flottes.combat.missiles.assaut, (o) => vue.etat.entrepot[`lance_missiles:${o}`]);
+/** Les missiles que tire ma ligue. */
+export const mesMissiles = (c: Donnees, vue: VueBase): string[] => (vue.etat.ligue === 'support' ? c.flottes.combat.missiles.courte : c.flottes.combat.missiles.assaut);
+/** Ce missile se charge dans le Lance-missiles d'une ligue ; laquelle. */
+export const ligueDuMissile = (c: Donnees, objet: string): 'raider' | 'support' | null =>
+  c.flottes.combat.missiles.assaut.includes(objet) ? 'raider' : c.flottes.combat.missiles.courte.includes(objet) ? 'support' : null;
+
+/** Ceux chargés dans mon Lance-missiles, par génération. */
+export const silo = (c: Donnees, vue: VueBase) => lire(mesMissiles(c, vue), (o) => vue.etat.entrepot[`lance_missiles:${o}`]);
 /** Les contre-mesures chargées dans le système du Périmètre. */
 export const magasin = (c: Donnees, vue: VueBase) => lire(c.flottes.combat.missiles.contremesures, (o) => vue.etat.contremesures?.[o]);
 export const total = (charges: Charge[]) => charges.reduce((s, x) => s + x.n, 0);
@@ -36,7 +43,7 @@ export function placesMagasin(c: Donnees, vue: VueBase): number {
 /** Ce qu'il peut encore recevoir. */
 export const placeMagasin = (c: Donnees, vue: VueBase) => Math.max(0, placesMagasin(c, vue) - total(magasin(c, vue)));
 
-/** Les missiles d'assaut que son Lance-missiles peut encore recevoir. */
+/** Les missiles que mon Lance-missiles peut encore recevoir. */
 export function placeSilo(c: Donnees, vue: VueBase, objet: string): number {
   const s = vue.batiments.find((b) => b.id === 'lance_missiles')?.stockage;
   const kg = c.objets.objet.find((o) => o.id === objet)?.poids_kg ?? 1;
@@ -56,7 +63,7 @@ function remplir(objets: string[], vue: VueBase, place: number): Charge[] {
 }
 export const aCharger = (c: Donnees, vue: VueBase) => remplir(c.flottes.combat.missiles.contremesures, vue, placeMagasin(c, vue));
 export function aChargerSilo(c: Donnees, vue: VueBase): Charge[] {
-  const objets = c.flottes.combat.missiles.assaut;
+  const objets = mesMissiles(c, vue);
   return remplir(objets, vue, placeSilo(c, vue, objets[0]));
 }
 export const chargerMagasin = (charges: Charge[]): Action => lot(charges.map(({ objet, n }) => ({ type: 'charger_contremesures', objet, quantite: n })));

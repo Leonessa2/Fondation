@@ -1,33 +1,25 @@
-//! D1803 (Preda, 23/12 : le Raider « va chercher à s'infiltrer sans se faire repérer par les Superviseurs ») : la route
-//! discrète d'un raid. Elle contourne ce que les Superviseurs voient (D326 : leur rayon, moins ce que cachent les
-//! montagnes et, au sol, la forêt dense), quitte à être plus longue ; elle ne sait rien des plateformes du Support.
+//! D1803, D1840 (Preda, 23/12 : le Raider « va chercher à s'infiltrer sans se faire repérer par les Superviseurs » ; 24/12 :
+//! « pas d'automatisme », « qu'il ajuste lui-même sa navigation ») : ce que risque la route qu'un Raider a tracée. Rien ne la
+//! cherche à sa place : il pose ses points de passage, et le module détecteur (`veille.rs`) lui montre où on le verrait.
 
-use std::cmp::Reverse;
-use std::collections::{BTreeSet, BinaryHeap};
+use std::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
-use ts_rs::TS;
-
+use crate::dangers::Couvert;
 use crate::donnees::{Donnees, Point};
 use crate::raids::RaidEnRoute;
 use crate::superviseurs::{self, EtatSuperviseur, ReglesSuperviseurs};
 use crate::trajets;
 
-/// Une route possible pour un raid.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct RouteRaid {
-    /// Ses points de passage, de l'escale (exclue) à la colonie (exclue) ; aucun : tout droit.
-    #[ts(type = "Array<[number, number]>")]
-    pub detour: Vec<Point>,
-    pub longueur_u: f64,
-    /// Les Superviseurs qui la voient passer.
-    pub superviseurs: usize,
-    /// La chance d'être repéré par l'un d'eux au moins (%).
-    pub chance_pct: f64,
-}
-
 const CASE_U: f64 = 10.0;
+
+/// Ce que risque une route.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Risque {
+    /// La chance d'être repéré par un Superviseur au moins (%), sur ce qu'on en connaît.
+    pub chance_pct: f64,
+    /// Vrai si toute la route est connue.
+    pub entier: bool,
+}
 
 /// Ce que regarde un trajet : qui le voit, à quel instant, de quelle flotte.
 pub struct Regards<'a> {
@@ -37,12 +29,41 @@ pub struct Regards<'a> {
     /// La flotte vole.
     pub vole: bool,
     pub instant: i64,
+    /// D1841 : le brouillard, les tempêtes, les aurores de cet instant.
+    couverts: Vec<Couvert>,
 }
 
-impl Regards<'_> {
+impl<'a> Regards<'a> {
+    pub fn nouveau(
+        ici: &'a Donnees,
+        radar: &'a ReglesSuperviseurs,
+        etats: &'a [EtatSuperviseur],
+        vole: bool,
+        instant: i64,
+    ) -> Self {
+        Regards {
+            ici,
+            radar,
+            etats,
+            vole,
+            instant,
+            couverts: crate::dangers::couverts(ici, instant, instant),
+        }
+    }
+
+    /// D1837 : la chance (%) d'être repéré à ce point par l'un des Superviseurs qui le voient ; 0 si aucun ne le voit.
+    pub(crate) fn chance_en(&self, point: Point) -> f64 {
+        let passe: f64 = self
+            .voyants(point)
+            .into_iter()
+            .map(|rang| 1.0 - (self.radar.chance_de(rang) / 100.0).clamp(0.0, 1.0))
+            .product();
+        (1.0 - passe) * 100.0
+    }
+
     /// Les Superviseurs en service qui voient ce point.
     fn voyants(&self, point: Point) -> Vec<usize> {
-        if superviseurs::cachee_au_sol(self.ici, point, self.vole, self.instant) {
+        if superviseurs::cachee(self.ici, point, self.vole, self.instant, &self.couverts) {
             return Vec::new();
         }
         superviseurs::couvrent(self.ici, self.radar, point)
@@ -57,179 +78,56 @@ impl Regards<'_> {
             .collect()
     }
 
-    /// La route directe de `depuis` à `vers`, avec ce qu'elle risque.
-    pub fn directe(&self, depuis: Point, vers: Point) -> RouteRaid {
-        self.mesurer(depuis, vers, Vec::new(), 1.0)
-    }
-
-    /// La route de `depuis` à `vers` par `detour`, avec ce qu'elle risque ; `part` : ce qui reste de la chance de chaque
-    /// Superviseur.
-    fn mesurer(&self, depuis: Point, vers: Point, detour: Vec<Point>, part: f64) -> RouteRaid {
-        let raid = RaidEnRoute {
+    /// Ce que risque la route de `depuis` à `vers` par ces étapes ; `connu` : les points dont on sait qui les voit.
+    pub fn risque(
+        &self,
+        depuis: Point,
+        etapes: &[Point],
+        vers: Point,
+        connu: &dyn Fn(Point) -> bool,
+    ) -> Risque {
+        let chemin = RaidEnRoute {
             point: vers,
-            detour,
+            detour: etapes.to_vec(),
             ..RaidEnRoute::vide()
-        };
-        let chemin = raid.chemin(depuis);
+        }
+        .chemin(depuis);
         let longueur = trajets::longueur(&chemin);
         let pas = (longueur / CASE_U).ceil().max(1.0) as usize;
-        let mut vus = BTreeSet::new();
-        for k in 0..=pas {
-            vus.extend(self.voyants(trajets::point_a(&chemin, longueur * k as f64 / pas as f64)));
+        let fait = longueur / pas as f64;
+        let mut vues: BTreeMap<usize, f64> = BTreeMap::new();
+        let mut entier = true;
+        for k in 1..=pas {
+            let p = trajets::point_a(&chemin, fait * k as f64);
+            if !connu(p) {
+                entier = false;
+                continue;
+            }
+            for rang in self.voyants(p) {
+                *vues.entry(rang).or_default() += fait;
+            }
         }
-        let passe: f64 = vus
+        let passe: f64 = vues
             .iter()
-            .map(|&rang| 1.0 - (self.radar.chance_de(rang) * part / 100.0).clamp(0.0, 1.0))
-            .product();
-        RouteRaid {
-            detour: raid.detour,
-            longueur_u: longueur,
-            superviseurs: vus.len(),
-            chance_pct: (1.0 - passe) * 100.0,
-        }
-    }
-
-    /// La route la plus discrète, en silence, au plus `detour_max` fois la route directe ; tout droit en silence si aucun
-    /// détour ne fait mieux.
-    pub fn discrete(&self, depuis: Point, vers: Point) -> RouteRaid {
-        let r = &self.ici.metiers.raider.route;
-        let part = (r.reperage_pct / 100.0).clamp(0.0, 1.0);
-        let directe = self.mesurer(depuis, vers, Vec::new(), part);
-        if directe.superviseurs == 0 {
-            return directe;
-        }
-        let vues = self.cases_vues();
-        let mut poids = r.en_vue;
-        let mut meilleure = directe.clone();
-        for _ in 0..4 {
-            let detour = chercher(depuis, vers, &vues, poids);
-            let route = self.mesurer(depuis, vers, detour, part);
-            if route.longueur_u <= directe.longueur_u * r.detour_max
-                && route.chance_pct < meilleure.chance_pct - 1e-9
-            {
-                meilleure = route;
-                break;
-            }
-            poids /= 2.5;
-        }
-        meilleure
-    }
-
-    /// Pour chaque case de 1 km, combien de Superviseurs y voient la flotte.
-    fn cases_vues(&self) -> Vec<u8> {
-        let (l, h) = trajets::taille();
-        let (cx, cy) = ((l / CASE_U) as usize, (h / CASE_U) as usize);
-        let mut vues = vec![0u8; cx * cy];
-        for y in 0..cy {
-            for x in 0..cx {
-                vues[y * cx + x] = self.voyants(centre(x, y)).len().min(255) as u8;
-            }
-        }
-        vues
-    }
-}
-
-fn centre(x: usize, y: usize) -> Point {
-    [(x as f64 + 0.5) * CASE_U, (y as f64 + 0.5) * CASE_U]
-}
-
-/// Le chemin le moins coûteux de case en case : sa longueur, et `poids` fois ce qui en est vu. Rend ses points de passage.
-fn chercher(depuis: Point, vers: Point, vues: &[u8], poids: f64) -> Vec<Point> {
-    let (l, h) = trajets::taille();
-    let (cx, cy) = ((l / CASE_U) as i64, (h / CASE_U) as i64);
-    let case = |p: Point| {
-        let p = trajets::ramener(p);
-        (((p[1] / CASE_U) as i64).min(cy - 1) * cx + ((p[0] / CASE_U) as i64).min(cx - 1)) as usize
-    };
-    let (depart, arrivee) = (case(depuis), case(vers));
-    let prix = |i: usize| 1.0 + poids * f64::from(vues[i]);
-    let mut cout = vec![u64::MAX; vues.len()];
-    let mut vient = vec![usize::MAX; vues.len()];
-    let mut file = BinaryHeap::new();
-    cout[depart] = 0;
-    file.push(Reverse((0u64, depart)));
-    while let Some(Reverse((c, i))) = file.pop() {
-        if i == arrivee {
-            break;
-        }
-        if c > cout[i] {
-            continue;
-        }
-        let (x, y) = (i as i64 % cx, i as i64 / cx);
-        for (dx, dy) in [
-            (1, 0),
-            (-1, 0),
-            (0, 1),
-            (0, -1),
-            (1, 1),
-            (1, -1),
-            (-1, 1),
-            (-1, -1),
-        ] {
-            let j = ((y + dy).rem_euclid(cy) * cx + (x + dx).rem_euclid(cx)) as usize;
-            let pas = if dx != 0 && dy != 0 { 1414.0 } else { 1000.0 };
-            let neuf = c + (pas * (prix(i) + prix(j)) / 2.0) as u64;
-            if neuf < cout[j] {
-                cout[j] = neuf;
-                vient[j] = i;
-                file.push(Reverse((neuf, j)));
-            }
-        }
-    }
-    let mut points = Vec::new();
-    let mut i = vient[arrivee];
-    while i != usize::MAX && i != depart {
-        points.push(centre((i as i64 % cx) as usize, (i as i64 / cx) as usize));
-        i = vient[i];
-    }
-    points.reverse();
-    lisser(depuis, vers, points, &|p| prix(case(p)))
-}
-
-/// Garde le moins de points possible sans que la route coûte plus cher.
-fn lisser(
-    depuis: Point,
-    vers: Point,
-    points: Vec<Point>,
-    prix: &dyn Fn(Point) -> f64,
-) -> Vec<Point> {
-    const FENETRE: usize = 160;
-    let mut tous = vec![depuis];
-    tous.extend(points);
-    tous.push(vers);
-    let segment = |a: Point, b: Point| -> f64 {
-        let [dx, dy] = trajets::ecart(a, b);
-        let longueur = dx.hypot(dy);
-        let n = (longueur / (CASE_U / 2.0)).ceil().max(1.0);
-        (0..=n as usize)
-            .map(|k| {
-                let t = k as f64 / n;
-                prix([a[0] + dx * t, a[1] + dy * t])
+            .map(|(&rang, &vu)| {
+                1.0 - (self.radar.chance_de(rang) * self.radar.part_vue(vu) / 100.0).clamp(0.0, 1.0)
             })
-            .sum::<f64>()
-            / (n + 1.0)
-            * longueur
-    };
-    let mut cumul = vec![0.0];
-    for deux in tous.windows(2) {
-        cumul.push(cumul[cumul.len() - 1] + segment(deux[0], deux[1]));
-    }
-    let mut gardes = Vec::new();
-    let mut i = 0;
-    while i + 1 < tous.len() {
-        let bout = (i + FENETRE).min(tous.len() - 1);
-        let j = (i + 2..=bout)
-            .rev()
-            .step_by(3)
-            .find(|&j| segment(tous[i], tous[j]) <= (cumul[j] - cumul[i]) * 1.01 + 1e-6)
-            .unwrap_or(i + 1);
-        if j + 1 < tous.len() {
-            let p = trajets::ramener(tous[j]);
-            gardes.push([(p[0] * 10.0).round() / 10.0, (p[1] * 10.0).round() / 10.0]);
+            .product();
+        Risque {
+            chance_pct: (1.0 - passe) * 100.0,
+            entier,
         }
-        i = j;
     }
-    gardes
+}
+
+/// Les colonnes et les lignes de cases de 1 km.
+pub(crate) fn grille() -> (usize, usize) {
+    let (l, h) = trajets::taille();
+    ((l / CASE_U) as usize, (h / CASE_U) as usize)
+}
+
+pub(crate) fn centre(x: usize, y: usize) -> Point {
+    [(x as f64 + 0.5) * CASE_U, (y as f64 + 0.5) * CASE_U]
 }
 
 #[cfg(test)]
@@ -237,50 +135,122 @@ mod tests {
     use super::*;
     use crate::donnees::donnees_de;
 
-    fn regards(planete: &str, vole: bool) -> Regards<'static> {
-        let ici = donnees_de(planete);
-        Regards {
-            ici,
-            radar: &ici.flottes.combat.sabotage,
-            etats: &[],
-            vole,
-            instant: 1_797_206_400,
+    const T: i64 = 1_797_206_400;
+
+    /// D1840, D1842 : contourner un Superviseur risque moins que le traverser, raser son bord aussi ; ce qu'on ne connaît pas ne
+    /// compte pas, et se dit.
+    #[test]
+    fn un_detour_risque_moins() {
+        let ici = donnees_de("aliare");
+        let radar = &ici.flottes.combat.sabotage;
+        let r = Regards::nouveau(ici, radar, &[], true, T);
+        let tout = |_: Point| true;
+        let s = ici.carte.superviseurs[0];
+        let de = trajets::ramener([s[0] - 300.0, s[1]]);
+        let vers = trajets::ramener([s[0] + 300.0, s[1]]);
+        let droit = r.risque(de, &[], vers, &tout);
+        assert!(droit.entier && droit.chance_pct >= radar.reperage_pct - 1e-9);
+        // Un petit bout de chemin sous ses yeux : une partie de sa chance seulement.
+        let court = r.risque(de, &[], trajets::ramener([de[0] + 60.0, de[1]]), &tout);
+        assert!(
+            court.chance_pct < droit.chance_pct,
+            "{court:?} contre {droit:?}"
+        );
+        let rien = r.risque(de, &[], vers, &|_| false);
+        assert_eq!(
+            rien,
+            Risque {
+                chance_pct: 0.0,
+                entier: false
+            }
+        );
+    }
+
+    /// D1840 : ce que la carte annonce est ce que tirent les Superviseurs : sur beaucoup de passages, la même part est repérée.
+    #[test]
+    fn le_risque_annonce_est_le_vrai() {
+        let ici = donnees_de("teide");
+        let radar = &ici.flottes.combat.sabotage;
+        for vole in [false, true] {
+            let r = Regards::nouveau(ici, radar, &[], vole, T);
+            let depuis = *ici.carte.villes.values().next().unwrap();
+            let vers = ici.carte.emplacements[40].point;
+            let etape = trajets::ramener([depuis[0] + 200.0, depuis[1] - 150.0]);
+            let annonce = r.risque(depuis, &[etape], vers, &|_| true).chance_pct;
+            let raid = RaidEnRoute {
+                point: vers,
+                detour: vec![etape],
+                depart: T,
+                arrivee: T + 3_000,
+                ..RaidEnRoute::vide()
+            };
+            let longueur = trajets::longueur(&raid.chemin(depuis));
+            let pas_s = (3_000.0 * CASE_U / longueur).ceil() as i64;
+            let essais = 4_000;
+            let vus = (0..essais)
+                .filter(|&g| {
+                    superviseurs::reperage(
+                        ici,
+                        radar,
+                        T,
+                        T + 3_000,
+                        pas_s,
+                        vole,
+                        g,
+                        &[],
+                        &r.couverts,
+                        |t| raid.position(depuis, t),
+                    )
+                    .is_some()
+                })
+                .count();
+            let vrai = 100.0 * vus as f64 / essais as f64;
+            assert!(
+                (vrai - annonce).abs() < 4.0,
+                "annoncé {annonce}, vrai {vrai}"
+            );
         }
     }
 
-    /// D1803 : d'une Métropole aux emplacements des colonies, la route discrète n'est jamais plus vue ni trop longue, et
-    /// elle sert souvent.
+    /// D1841 : sous un brouillard, une flotte au sol n'est plus vue ; une flotte en vol passe au-dessus. L'aurore fait l'inverse.
     #[test]
-    fn la_route_discrete_evite_les_superviseurs() {
-        let mut mieux = 0;
-        let mut essais = 0;
-        for planete in ["teide", "aliare"] {
-            let r = regards(planete, true);
-            let detour_max = r.ici.metiers.raider.route.detour_max;
-            for ville in r.ici.carte.villes.values().take(2) {
-                for e in r.ici.carte.emplacements.iter().step_by(9).take(4) {
-                    let directe = r.directe(*ville, e.point);
-                    let discrete = r.discrete(*ville, e.point);
-                    essais += 1;
-                    assert!(discrete.chance_pct <= directe.chance_pct + 1e-9);
-                    assert!(discrete.longueur_u <= directe.longueur_u * detour_max + 1e-6);
-                    assert!(discrete.detour.len() < 60, "{}", discrete.detour.len());
-                    if directe.superviseurs > 0 {
-                        assert!(discrete.chance_pct < directe.chance_pct);
+    fn le_temps_qu_il_fait_cache_les_flottes() {
+        let ici = donnees_de("teide");
+        let radar = &ici.flottes.combat.sabotage;
+        let (mut sol, mut air) = (0, 0);
+        for h in 0..400 {
+            let t = T + h * 21_600;
+            for g in crate::dangers::actifs(ici, t) {
+                let s = ici.dangers.sorte(&g.sorte).unwrap();
+                for (vole, rayon) in [(false, s.couvert_sol_u), (true, s.couvert_air_u)] {
+                    let nus: Vec<Couvert> = Vec::new();
+                    let vue =
+                        |c: &[Couvert]| superviseurs::detecte(ici, radar, g.point, vole, t, &[], c);
+                    if !vue(&nus) {
+                        continue;
                     }
-                    if !discrete.detour.is_empty() {
-                        mieux += 1;
-                        assert!(discrete.longueur_u >= directe.longueur_u - 1e-6);
+                    let couverts = crate::dangers::couverts(ici, t, t);
+                    if rayon > 0.0 {
+                        assert!(!vue(&couverts), "{} {vole}", g.sorte);
+                        if vole {
+                            air += 1;
+                        } else {
+                            sol += 1;
+                        }
                     }
                 }
             }
         }
-        assert!(mieux * 2 >= essais, "{mieux} sur {essais}");
+        assert!(sol > 20 && air > 20, "{sol} {air}");
+        let b = ici.dangers.sorte("brouillard").unwrap();
+        assert!(b.couvert_sol_u > 0.0 && b.couvert_air_u == 0.0);
+        let a = ici.dangers.sorte("aurore").unwrap();
+        assert!(a.couvert_air_u > 0.0 && a.couvert_sol_u == 0.0);
     }
 
     /// La flotte suit ses points de passage, à l'aller comme au retour.
     #[test]
-    fn la_flotte_suit_le_detour() {
+    fn la_flotte_suit_ses_etapes() {
         let mut raid = RaidEnRoute {
             point: [300.0, 100.0],
             detour: vec![[100.0, 200.0], [300.0, 200.0]],

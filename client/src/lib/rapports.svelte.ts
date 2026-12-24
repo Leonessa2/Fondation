@@ -49,7 +49,7 @@ export function lire(vue: VueBase, instants: number[]): void {
 
 /** Le titre d'un rapport. */
 export function titre(combat: Combat): string {
-  if (combat.structure) return remplir(t.structure.titre, { cible: titreStructure(combat.structure.cible) });
+  if (combat.structure) return remplir(combat.structure.soutien ? t.structure.titre_soutien : t.structure.titre, { cible: titreStructure(combat.structure.cible, combat.structure.planete) });
   if (combat.raid) return campDuJoueur(combat) === 'assaillant' ? remplir(t.titre_raid, { cible: combat.raid.cible }) : remplir(t.titre_raid_subi, { attaquant: combat.raid.attaquant });
   if (combat.interception) {
     const i = combat.interception;
@@ -101,12 +101,16 @@ export function gains(vue: VueBase, combat: Combat): Gain[] {
       objets(combat.raid.pille, true);
     }
   }
+  // D1831 : l'exotique emporté d'une mine de l'État.
+  objets(combat.structure?.pille);
+  // D1828 : la prime de la ligue Support, pour avoir défendu une structure.
+  if (combat.structure?.soutien) prime(combat.structure.soutien.prime_tx, t.prime_ligue);
   if (combat.interception && assaillant) {
     objets(combat.interception.repris);
     prime(combat.interception.prime_tx);
     // D1810 : la prime de la ligue Support.
     prime(combat.interception.prime_ligue_tx ?? 0, t.prime_ligue);
-  }
+  } else if (combat.interception?.charge) objets(combat.interception.repris, true);
   // D1479 : ce que le pilleur a pris au train (des pièces ou du vrac).
   if (combat.train && assaillant) {
     for (const [objet, n] of Object.entries(combat.train.butin)) {

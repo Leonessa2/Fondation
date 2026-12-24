@@ -60,15 +60,16 @@
   );
   /** D1552 : les ligues s'ouvrent tôt, à ce niveau du Commandement ; le bouton y mène. */
   const tropTot = $derived((vue.etat.batiments.commandement?.niveau ?? 0) < regles.niveau_commandement);
-  /** D1146 : la ligue d'un bâtiment, celle de l'article de son kit (comme le moteur, `sommeil::ligue_du_batiment`). */
-  function ligueDu(id: string): Ligue | null {
+  /** D1146, D1838 : les ligues d'un bâtiment, celles de l'article de son kit (comme le moteur, `sommeil::article_reserve`) ; aucune : à tous. */
+  function liguesDu(id: string): Ligue[] {
     const objet = jeu.catalogue!.batiments.batiment.find((b) => b.id === id)?.objet;
-    return (objet && jeu.catalogue!.metropole.article.find((a) => a.objet === objet && a.ligue != null)?.ligue) || null;
+    const a = objet ? jeu.catalogue!.metropole.article.find((x) => x.objet === objet && x.ligue != null) : undefined;
+    return a?.ligue ? [a.ligue, ...(a.aussi ?? [])] : [];
   }
   const nomBat = (id: string) => (textes.jeu.batiments as Record<string, { nom: string }>)[id]?.nom ?? id;
   /** Ce que le changement ferait : les bâtiments qui s'endorment, ceux qui se réveillent. */
-  const endormis = $derived(vue.etat.installes.filter((b) => { const l = ligueDu(b); return l !== null && l !== choisie; }));
-  const reveilles = $derived((vue.etat.en_sommeil ?? []).filter((b) => ligueDu(b) === choisie));
+  const endormis = $derived(vue.etat.installes.filter((b) => { const l = liguesDu(b); return l.length > 0 && !l.includes(choisie); }));
+  const reveilles = $derived((vue.etat.en_sommeil ?? []).filter((b) => liguesDu(b).includes(choisie)));
   /** D1146 : un avertissement à accepter avant de changer de ligue. */
   let avertir = $state(false);
   let accepte = $state(false);
@@ -155,7 +156,7 @@
       <!-- D1432 (A14) : les conditions du changement, à côté du bouton. -->
       <p class="regle">{t.regle}</p>
       {#if mienne === choisie}
-        <p><b>{t.votre}</b> · {t.votre_texte}</p>
+        <p><b>{t.votre}</b></p>
         <button class="btn desactive" disabled>{t.membre}</button>
       {:else if tropTot}
         <p><b>{remplir(t.adherer, { nom: texte.nom })}</b> · {remplir(t.mi_jeu, { n: regles.niveau_commandement })}</p>

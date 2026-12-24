@@ -435,6 +435,7 @@ fn combattre(
                 camp: Camp::Assaillant,
                 genre: "tank".into(),
                 vaisseau: Some(modeles.len()),
+                modele: None,
             });
             profils.push(profil.clone());
             modeles.push(modele.clone());
@@ -447,6 +448,7 @@ fn combattre(
                 camp: Camp::Defenseur,
                 genre: genre.clone(),
                 vaisseau: None,
+                modele: None,
             });
             profils.push(profil.clone());
         }

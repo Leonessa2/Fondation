@@ -48,7 +48,7 @@ export function ouSUtilise(c: Donnees, objet: string): string[] {
   if (objet === 'munitions') lieux.add(t.munitions);
   // D1456 : les missiles, les machines des lignes et les moules, l'Hexatag, l'équipement des Marines.
   // D1818 : les contre-mesures sont au Périmètre.
-  if (objet.startsWith('missile_assaut_')) lieux.add(nomBatiment('lance_missiles'));
+  if (/^missile_(assaut|court)_/.test(objet)) lieux.add(nomBatiment('lance_missiles'));
   if (objet.startsWith('contremesure_')) lieux.add(nomBatiment('perimetre'));
   if (categorie === 'ligne') lieux.add(nomBatiment(objet === 'machine_bras' ? 'assembleuse' : objet.startsWith('moule_') ? 'fonderie' : 'faconneuse'));
   if (categorie === 'ia') lieux.add(nomBatiment('commandement'));

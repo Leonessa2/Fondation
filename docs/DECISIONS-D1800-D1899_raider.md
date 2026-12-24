@@ -121,3 +121,151 @@ Entre parenthèses, les véhicules qu'on peut avoir : Raider · Support. Une int
 | 50 | 352 603 | 3 623 | 4 361 | 394 515 | 17 079 |
 
 Les sorties : trois de trente minutes par jour, en Buggy avec une soute de niveau 30, tout ramassé et tout revendu. Avec la soute d'usine, 4 200 à 6 700 TX par jour à tous les niveaux ; avant, jusqu'à 24 400.
+
+**D1827 · 24/12/2026 · Une attaque sur l'État se voit venir et s'arrête en route** (Preda, 23/12 : le Support « va chercher à intercepter » ; 24/12 : « améliore pour que ce soit digne d'un triple A »).
+- Avant, un sabotage se jouait à l'instant du départ : personne ne pouvait le voir ni l'arrêter. Le Support n'avait donc rien à faire contre l'attaque la plus courante du Raider.
+- **Maintenant** : la flotte roule jusqu'à la structure (Superviseur, mine, barrage, Métropole, Capitale, bastion) et le combat se joue à l'arrivée. Repérée comme un raid, elle s'affiche sur la carte avec son heure d'arrivée. Un colon peut l'intercepter ou envoyer une flotte défendre la structure ; l'attaquant peut faire demi-tour.
+- Tombée en route, la flotte n'abîme rien. PNN ne parle qu'après le combat, et nomme celui qui l'a arrêtée.
+- Sur la carte, la fiche du pillard met côte à côte, pour chaque flotte, « Intercepter » avec l'heure de la rencontre et « Défendre ».
+- **Un défaut du jeu en ligne corrigé** : un Raider vu seulement par une plateforme de surveillance s'affichait, mais ne s'interceptait pas.
+- **Une fuite corrigée** : le compte des sabotages de la journée incluait des attaques encore en route.
+- Essais `une_attaque_sur_l_etat_s_intercepte`, `une_attaque_sur_l_etat_fait_demi_tour`. Migration 0091.
+
+**D1828 · 24/12/2026 · Un renfort arrivé à temps se bat, compte et se paie.**
+- Une flotte envoyée défendre une structure se bat à ses côtés si elle arrive avant l'attaque. La ligue Support la paie comme une interception : sa prime par point d'état ôté, et ses réparations.
+- Le défenseur a son propre rapport et son replay, avec ce que la structure aurait perdu sans lui (le serveur rejoue le combat sans sa flotte).
+- Essai en vrai : quatre véhicules contre le Superviseur 1, défendu par deux Chasseurs et un Cuirassé. Le Superviseur a perdu 0,1 point au lieu de 1,7 ; prime de 1 682 TX, dont 900 de réparations.
+- Essai `un_renfort_arrive_a_temps_compte_et_se_paie`.
+
+**D1829 · 24/12/2026 · L'opération de la semaine** (Q-K351 ; PROVISOIRE, à valider par Preda).
+- Le rendez-vous commun des Raider, Support et Logistic, premier onglet de l'EDG. Chaque planète ouverte attaque un Superviseur désigné chez une voisine et défend le sien contre l'autre ; adversaire et cible changent chaque semaine.
+- **Objectif** : 8 points d'état à ôter par colon actif de la planète qui attaque, entre 40 et 600, fixé à l'ouverture. Atteint : l'opération est gagnée tout de suite. Sinon, la défense l'emporte à la clôture.
+- **Points** : 10 par point ôté à la cible, 15 par véhicule attaquant mis de 100 à 0 %, 15 par véhicule réparé de 0 à 100 % par un Logistic, 5 par contre-mesure chargée. Trois étoiles à 50, 200 et 500 points, payées 400, 800 et 1 600 TX, une fois par semaine.
+- **Trésor public** : 4 000 TX pour la planète qui l'emporte, rien si personne n'a combattu. Aucun autre avantage par planète.
+- Une première version payait dix fois plus la défense que l'attaque. Mesuré avec `simuler --metiers` puis réglé : au niveau 10, une attaque vaut 25 à 56 points et une défense 58 ; au niveau 30, 46 à 98 contre 97.
+- Les sommes sont fixes, les mêmes au niveau 10 et au niveau 100 : elles ne creusent pas l'écart.
+- Écrans : la page avec la vraie carte des deux cibles, un bandeau sur la base des trois ligues, un repère animé sur la carte, PNN à la fin. Un Support voit d'abord ce qu'il défend.
+- Essais `l_operation_de_la_semaine_se_gagne_ensemble`, `l_operation_tenue_paie_la_defense`, `des_contre_mesures_comptent_pour_l_operation`. Migration 0092. Chiffres dans `donnees/operation.toml`.
+
+**D1830 · 24/12/2026 · L'éclaireur du Raider** (PROVISOIRE, à valider par Preda).
+- Avant, un Raider attaquait à l'aveugle : il ne voyait que le bouclier et les renforts. Il peut maintenant envoyer une flotte armée, en escale, observer une colonie par la route discrète.
+- Elle ne tire pas. Elle note l'état, le bouclier, les tourelles par type, les gardes, les véhicules, et le stock en ordre de grandeur (un seul chiffre : 3 456 kg se lit « environ 3 t »), puis rentre à l'escale. Ce qu'elle a vu reste 24 h sur la fiche de la colonie.
+- **Le doute est voulu** : en route, rien ne distingue un éclaireur d'un raid, ni sur la carte ni dans l'alerte du Support. Intercepté, il n'a rien vu. La colonie n'apprend sa visite que si elle l'a repérée.
+- Observer ne compte pas dans le délai entre deux raids.
+- Essais `l_eclaireur_note_et_rentre`, `un_eclaireur_observe_une_colonie_sans_combattre`. Aucune migration.
+
+**D1831 · 24/12/2026 · Une mine pillée se paie au retour** (PROVISOIRE, à valider par Preda).
+- Avant, le Raider qui pillait une mine de l'État était rendu à son escale aussitôt : personne ne pouvait lui reprendre l'exotique. Après un raid sur une colonie, lui, rentrait déjà par la route.
+- **Maintenant** les deux se ressemblent : la flotte rentre par la même route, chargée, à l'allure de sa charge. Tant qu'elle n'est pas à son escale, un colon peut lui couper la route. Un Support reprend alors l'exotique, en plus de sa prime.
+- Le rapport du Raider dit ce qu'il emporte, celui du Support ce qu'il a repris. PNN, l'Historique et le Canal Radio distinguent un pillard arrêté avant son attaque d'un pillard rattrapé au retour (avant, ils disaient toujours « il rentre sans raider »).
+- Essai en vrai : quatre véhicules pillent 241 kg à la mine ferrifère d'Aliare. Deux Chasseurs les blessent, puis deux Chasseurs et un Cuirassé les arrêtent : 241 kg repris et 500 TX de prime, dont 375 de réparations.
+- **Gains du Raider réglés** : une attaque roule environ 20 minutes à l'aller et 25 au retour. À trois connexions par jour, il en lance deux fois moins qu'avant (le joueur simulé l'a appris), et gagnait 25 à 30 % de moins. Le premier point ôté à une mine rapporte maintenant 330 kg au lieu de 230, et les suivants baissent un peu plus vite. Par jour, réparations payées : 3 714 TX au niveau 10 avec quatre Bombardiers (3 340 avant), 5 414 au niveau 30 avec sept (5 410 avant), 12 526 au niveau 100 avec quinze Cuirassés (14 652 avant). Les petites flottes y gagnent, l'écart se resserre.
+- Carte : la fiche ne passe plus sous les boutons du bord gauche ; « Soutenir avec… » et « Couvrir avec… » donnent la durée du trajet ; le second choix de flotte dit qu'il ne fait que la déplacer.
+- Essai `un_pillard_de_mine_rentre_charge_et_se_rattrape`. Aucune migration.
+
+**D1832 · 24/12/2026 · Une seconde lecture du code des attaques, et ce qu'elle a corrigé.**
+- Relu par un agent indépendant, chaque point vérifié dans le code. Rien ne se jouait deux fois ni jamais.
+- **Prime de renfort** : la ligue Support payait aussi les blessures d'unités à pied, qui guérissent seules. Deux joueurs d'accord pouvaient créer des TX. Elle ne paie plus que ce que l'attaquant devra réparer, sur une structure comme chez un voisin. **Ce défaut est en ligne** depuis D1824, pour les colonies.
+- **Attaques parties avant D1827** : elles gardent le combat de leur départ. Sans cela, la mise en ligne aurait rejoué toutes celles des joueurs absents, contre les défenseurs du jour, et PNN les aurait annoncées une seconde fois. Migration `0093`.
+- Une flotte envoyée soutenir une autre structure au moment d'une attaque ne perd plus son inscription. Une attaque déjà arrivée se joue avant tout nouvel ordre de soutien.
+- Une attaque dont l'attaquant repart sans rien à réparer ne donne plus de réputation aux défenseurs.
+- Deviner des numéros d'attaque n'apprend plus qu'une attaque discrète roule.
+- L'opération de la semaine suit l'heure du serveur, même pour un compte d'essai à l'horloge réglée. Les verrous de la base de données se prennent toujours dans le même ordre.
+- Essais `une_attaque_d_avant_ne_se_rejoue_pas`, `une_unite_blessee_ne_se_paie_pas`.
+
+**D1833 · 24/12/2026 · Garder un bastion se revoit.**
+- Le Support vit surtout de la garde des bastions, et n'en voyait qu'une ligne au Canal Radio. Toute flotte en soutien d'un bastion attaqué par une horde a maintenant son rapport et son replay en 3D : l'Essaim contre le bastion, ses véhicules, les bêtes abattues, l'état épargné, sa paie.
+- Une horde compte 380 à 950 bêtes : le combat les garde par paquets d'un même genre (18 environ). À l'image, une bête en représente plusieurs, et la page le dit ; le bilan donne les vrais nombres. Un rapport pèse environ 25 Ko, quelle que soit la horde.
+- La ligne de la prime, au Canal Radio, ouvre le rapport.
+- **Défaut trouvé par cet essai, en ligne depuis D1813** : quand le Support ouvrait le jeu avant l'horloge des planètes (toutes les dix minutes), le combat se jouait pendant sa lecture, qui n'enregistre rien. Sa prime, sa réputation et ses dégâts s'affichaient, puis disparaissaient. La planète avance maintenant d'abord, et sa base est enregistrée.
+- **Vu au passage** : un bastion porte son nom partout où sa planète est connue (« le Bastion Ferro », plus « le bastion n° 2 du front »). Dans le bilan d'un combat, le camp qu'on défend n'a plus la couleur de l'adversaire. Sur la carte, ce que paie la ligue Support et ce que rapporte une mine au Raider tiennent en lignes chiffrées, au lieu d'un paragraphe. Une flotte qui ne peut pas partir dit si c'est le carburant ou le chemin qui manque.
+- Essais `des_flottes_en_soutien_defendent_le_bastion`, `un_bastion_garde_se_revoit`. Aucune migration.
+
+**D1834 · 24/12/2026 · La liste des cibles du Raider** (PROVISOIRE, à valider par Preda).
+- Avant, le Raider cherchait ses cibles une à une sur la carte de l'autre planète ; le bandeau en nommait trois, au hasard.
+- **Maintenant** la carte ouvre d'elle-même la liste des cibles quand une de ses flottes y attend un ordre : la cible de l'opération de la semaine en tête, puis les colonies, les mines qui tiennent de l'exotique, et les huit structures de l'État les plus proches. Chaque ligne donne le temps de route, ce qu'on en sait (vue par un éclaireur, bouclier, renforts, état, contre-mesures) et ce qu'elle rapporte. Un clic ouvre sa fiche, avec ses ordres. Au téléphone, la liste s'ouvre par le bouton « Cibles », pour ne pas couvrir la carte.
+- Elle ne dit rien de plus que les fiches : une colonie jamais observée le reste.
+- L'Aide de camp prévient un Raider dont une flotte armée attend dans une Métropole ennemie, comme il prévient déjà le Support d'un pillard.
+- **Défaut trouvé au passage, en ligne depuis D1822** : la fiche promettait de l'exotique devant une raffinerie, une usine ou des habitations, qui n'en ont pas. Elle n'en parle plus que devant une mine, avec son stock réel.
+- Aucune règle changée, aucune migration.
+
+**D1835 · 24/12/2026 · Les noms des flottes se lisent partout** (PROVISOIRE, à valider par Preda).
+- Sur la carte, plusieurs flottes au même endroit (deux Supports au même bastion, un convoi avec son escorte) écrivaient leurs noms l'un sur l'autre : ils se rangent l'un sous l'autre.
+- Dans la colonne de gauche, le nom d'une flotte mêlée (« 2 Bombardiers + 2 Chasseurs ») débordait de sa vignette et se coupait : la vignette dit « Flotte 2 », le nom complet reste à la souris. Un nom court (« 8 Fox ») ne change pas.
+- Affichage seulement.
+
+**D1836 · 24/12/2026 · Le film montre les vrais véhicules des deux camps.**
+- Dans un rapport, les véhicules de l'adversaire s'appelaient « Véhicules de X » et le film leur donnait un modèle au hasard. Un combat garde maintenant le modèle de chaque véhicule : le film et le bilan montrent les bons. Les anciens combats restent lisibles comme avant.
+- La carte de fin d'un film d'interception disait « il rentre sans attaquer » même quand on arrêtait un pillard qui rentrait déjà chargé. Elle dit maintenant ce qu'on lui a repris, ou qu'il rentre avec son butin.
+- Essai `un_pillard_de_mine_rentre_charge_et_se_rattrape` étendu. Aucune migration.
+
+**D1837 · 24/12/2026 · Le détecteur de radar du Raider** (demande de Preda : « voir dans le champ de vision le périmètre des Superviseurs et les couloirs où ils ont plus de chance de naviguer sans être détectés »).
+- Un objet nouveau, réservé aux Raiders, dans l'Atelier d'un véhicule, à la place d'un Radar. Gen I : 70 km autour de la flotte, 900 TX. Gen II : 140 km, 2 800 TX. Un Worker sait fabriquer la Gen I ; cinq se fusionnent en une Gen II.
+- Sur la carte de la planète ennemie, autour de la flotte, il montre ce que les Superviseurs voient vraiment, relief et forêts compris : en rouge, de plus en plus fort avec la chance d'être repéré ; en vert, les couloirs où personne ne voit. Une flotte qui vole a sa propre carte : elle se cache moins bien.
+- Il **ne dit rien des plateformes du Support** (D1812) : elles restent sa surprise. PROVISOIRE, question Q-K356.
+- **Mesuré** (banc `la_portee_des_radars_du_support`, trois planètes, douze raids bien tracés chacune) : à 70 km, il montre 47 à 63 % de la route vers la cible ; à 140 km, 75 à 83 %.
+- Essais `un_detecteur_est_au_raider`, `la_grille_suit_les_superviseurs`.
+
+**D1838 · 24/12/2026 · La veille de la planète, dans le bâtiment Radar du Support** (demande de Preda : « un outil similaire, mais dans leur bâtiment Support à leur colonie, pour voir l'ensemble de la carte »).
+- Le bâtiment Radar, jusqu'ici réservé au Logistic, s'ouvre aussi au Support. Le Logistic garde le sien tel quel.
+- Sa page montre toute la planète : ce que les Superviseurs surveillent, au sol ou en vol, les angles morts hachurés, les plateformes des Supports, les pillards repérés, et la part de la planète surveillée. Un clic ouvre la vraie carte à cet endroit, avec la même couche (filtre « Veille radar »).
+
+**D1839 · 24/12/2026 · Des radars plus puissants pour le Support** (demande de Preda : « un périmètre de détection plus large »).
+- Tous ses radars portent 1,5 fois plus loin que ceux des autres ligues : Périmètre, Atelier d'un véhicule, station déployée, plateformes. Chaque niveau de son bâtiment Radar ajoute 1 % de la portée de base, jusqu'à 2 fois au niveau 50. Une plateforme garde la portée du jour où elle est posée.
+- **Mesuré** (même banc) : la part des raids bien tracés que voient trois plateformes posées au hasard. Presque tous se rattrapent ensuite. Bien placées, trois plateformes Gen II à 1,5 fois voient presque toutes les routes habituelles : le Raider a donc intérêt à changer de route.
+
+| Radar des plateformes | Comme avant | × 1,5 | × 2 |
+|---|---|---|---|
+| Gen I | 24 à 29 % | 30 à 32 % | 35 à 38 % |
+| Gen II | 35 à 38 % | 45 à 49 % | 52 à 63 % |
+
+- Portées et prix PROVISOIRES (Q-K355), dans `donnees/metiers.toml`.
+
+**D1840 · 24/12/2026 · Le Raider trace sa route à la main** (Preda : « pas d'automatisme », « qu'il ajuste lui-même sa navigation »).
+- La route discrète calculée par le jeu (D1803) **disparaît**, avec son allure réduite. Sur la fiche d'une cible, « Tracer la route » ouvre la carte : un clic pose une étape (huit au plus), on la glisse, un clic dessus la retire. Le bandeau donne la durée ; avec un détecteur, il donne aussi le risque d'être repéré. Sans détecteur, le Raider navigue à l'aveugle.
+- La même route sert contre une colonie, contre une structure de l'État et pour l'éclaireur. Un demi-tour et le retour reprennent le même chemin.
+- Essais `un_detour_risque_moins`, `le_risque_annonce_est_le_vrai`, `la_flotte_suit_ses_etapes`.
+
+**D1841 · 24/12/2026 · Le temps qu'il fait couvre une flotte** (Preda : « le brouillard et autres événements peuvent offrir de la couverture », « la détection n'est pas pareille pour une unité volante et une unité terrestre »).
+- Au sol : le brouillard, les fumées et la neige cachent des Superviseurs. En vol : l'aurore. La tempête et le nuage magnétique cachent les deux. Les forêts et le relief cachaient déjà ce qui roule.
+- La couverture se voit au détecteur comme le reste, et bouge avec le temps : le Raider choisit aussi son moment. Portées PROVISOIRES (Q-K357), dans `donnees/dangers.toml`.
+- Essai `le_temps_qu_il_fait_cache_les_flottes`.
+
+**D1842 · 24/12/2026 · Un Superviseur repère mieux ce qui reste longtemps sous ses yeux.**
+- Avant, sa chance était entière dès la première seconde : contourner à moitié ne servait à rien. Elle monte maintenant avec le chemin fait sous ses yeux, entière au bout de 30 km. Raser un bord, sortir vite d'une vallée ou passer sous un brouillard paie donc.
+- **Mesuré** (banc `ce_que_vaut_un_bon_trace`, trois planètes) : le risque d'être repéré par un Superviseur, tout droit ou par une route bien tracée. Au sol, la route bien tracée est 1,3 fois plus longue ; en vol, 1,15 fois.
+
+| | Avant, tout droit | Avant, bien tracé | Maintenant, tout droit | Maintenant, bien tracé |
+|---|---|---|---|---|
+| Au sol | 37 % | 31 % | 22 % | 11 % |
+| En vol | 43 % | 41 % | 32 % | 26 % |
+
+- PROVISOIRE (Q-K357), `pleine_vue_u` dans `donnees/flottes.toml`.
+
+**D1843 · 24/12/2026 · Les Superviseurs des planètes voisines étaient mal placés.** Défaut **en ligne** : la carte d'une planète visitée montrait d'anciennes places, et un sabotage partait vers un autre Superviseur que celui cliqué. Ils sont à leur vraie place, et un contrôle refuse une carte qui ne correspond plus.
+
+**D1844 · 24/12/2026 · Les missiles longue distance du Raider** (Preda : « une flotte ne peut pas envoyer de missiles ; les missiles Raider doivent être envoyés depuis le bâtiment lance-missiles »).
+- Une salve part de la base, prend **un emplacement de flotte** jusqu'à son arrivée, et ne se commande plus. Elle traverse l'hyperespace (le tiers du temps d'une flotte : 10 minutes à 1 heure), où les deux planètes concernées la voient dans la vue Espace, puis survole la planète visée pendant cinq minutes, où la carte la montre à qui l'a au radar.
+- Cibles : une colonie d'une autre planète (son bouclier, ou une flotte en renfort), une structure de l'État d'une autre planète, une couvée de sa planète. Plus besoin d'une flotte sur place pour désigner la cible. Il n'y a plus de recharge : l'emplacement pris est la seule limite.
+- La cible se juge à l'arrivée : contre-mesures et plancher (D1820) sont ceux du moment. Une colonie visée est prévenue dès que la salve est en vue.
+- Essais `une_salve_prend_un_emplacement_de_flotte`, `chaque_ligue_a_sa_portee`, `le_vol_d_une_salve`. Migration `0094`.
+
+**D1845 · 24/12/2026 · Les missiles courte distance du Support** (Preda : « seulement sur la planète où est basée la colonie », « plus rapides », « pour intercepter des missiles ennemis, ou des flottes ennemies, ou zerg qui arrivent »).
+- Le Lance-missiles s'ouvre au Support, avec ses propres missiles, Gen I et Gen II. Même règle d'emplacement, deux fois plus rapides. Portée : 90 km autour de la colonie, 3 km de plus par niveau.
+- Sa page liste ce qui passe à portée, avec l'heure de la rencontre. Contre une salve, un missile en abat un autre selon sa génération ; contre une flotte, il abîme les véhicules (35 % de sa puissance) ; contre une horde, il tue des bêtes (souffle de 2).
+- Sa ligue paie 300 TX par missile Gen I abattu, 500 par Gen II : toujours moins que ce que valent les missiles des deux côtés, pour que deux joueurs d'accord n'y gagnent rien.
+- Essais `une_courte_distance_va_a_la_rencontre`, `ce_que_fait_une_courte_distance`, `chaque_ligue_charge_ses_missiles`. Chiffres PROVISOIRES (Q-K358).
+
+**D1846 · 24/12/2026 · Les textes de tout le jeu ramenés à l'indispensable** (Preda : « il faut laisser découvrir les mécanismes aux joueurs et ne parler que du strict minimum »).
+- Plus de 900 textes raccourcis ou retirés, une cinquantaine d'écrans allégés. **Restent dits** : ce que fait un bouton quand son nom ne suffit pas, les coûts, les refus et leur raison, ce qui ne se rattrape pas. Le détail des règles est dans le Wiki, pour l'équipe.
+- Les répliques de la prise en main gardent leurs consignes ; aucun bouton qu'elles citent n'a disparu.
+- **Une couvée frappée par des missiles** perd maintenant des points fixes, comme une structure de l'État : 0,4 point par missile Gen I, 0,7 par Gen II, jamais sous 25 % (il faut alors des troupes). Avant, un missile n'ôtait presque rien. Essai `des_missiles_frappent_une_couvee`. PROVISOIRE (Q-K358).
+- « Voir » centre la carte sur ce qui bouge (pillard, horde, salve). Une horde encore debout après un tir reste dans la liste. Pendant le tracé d'une route, la liste des cibles se replie.
+- **Règle pour la suite** : tout nouvel écran suit ce minimum. Pas de phrase qui répète un titre, un chiffre ou un bouton.
+
+**D1847 · 24/12/2026 · Une flotte en renfort est hors du bouclier** (Preda : « une flotte placer en support sur une colonie, quel soit terrestre ou aerienne, par un autre joueur peut etre pris pour cible par les missiles, celle ci n'es pas dans le bouclier mais a l'exterieur »).
+- La règle de D1728 (garnison au sol à l'abri tant que le bouclier tient) ne vaut que pour les unités **de la colonie**. Les flottes d'autres joueurs en couverture sont dehors, au sol comme en l'air.
+- **Missiles longue distance** : ils touchent les renforts, bouclier levé ou non. Une première version locale faisait l'inverse ; elle est annulée, jamais envoyée.
+- **Raids** : les tirs et les missiles de la flotte qui attaque peuvent viser les renforts, même quand la garnison est à l'abri.
+- **Replay** : le jeu marque ces véhicules `dehors: true` dans les données. Le film les range devant le bouclier depuis D1731 (conversation du replay 3D).
+- Essai `les_renforts_sont_hors_du_bouclier`. Aucun chiffre changé, aucune migration.

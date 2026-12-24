@@ -34,6 +34,8 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
 
 fn avancer_tout(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     etat.mettre_a_jour();
+    // D1844 : les missiles arrivés rendent leur emplacement de flotte (le serveur joue leur frappe).
+    crate::tirs::liberer(etat, maintenant, None);
     // D1338 : la Caserne a formé ses recrues.
     crate::caserne::former(d, etat, etat.calcule_le, maintenant);
     // D952 : les flottes parties piller un train ont rencontré le train.

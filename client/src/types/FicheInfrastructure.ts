@@ -19,6 +19,10 @@ ateliers: Array<string>, part_pct: number, perte_pct: number,
  */
 articles: Array<ArticleMine>, stock_kg: Array<number>, stock_max_kg: number, 
 /**
+ * D1834 : l'exotique que contient sa roche : tout ce qu'un Raider peut y prendre. Rien ailleurs que dans une mine.
+ */
+exotique_kg: number, 
+/**
  * Son armure au combat.
  */
 resume: ResumeCombat | null, 

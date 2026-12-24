@@ -183,7 +183,7 @@
           {:else if defense}
           <div><dt>{tr.degats}</dt><dd>{defense.degats_pct < 0.05 ? tr.aucun : points(defense.degats_pct)}</dd></div>
           {#if defense.bouclier_pct > 0.05}<div><dt>{tr.arretes}</dt><dd>{points(defense.bouclier_pct)}</dd></div>{/if}
-          {#if bastion !== null}<div><dt>{tr.nid_soulage}</dt><dd>{remplir(tr.nid_repit, { bastion: titreStructure(`bastion:${bastion}`), h: nombre(jeu.catalogue!.missions.toxine.repit_h) })}</dd></div>{/if}
+          {#if bastion !== null}<div><dt>{tr.nid_soulage}</dt><dd>{remplir(tr.nid_repit, { bastion: titreStructure(`bastion:${bastion}`, jeu.planete), h: nombre(jeu.catalogue!.missions.toxine.repit_h) })}</dd></div>{/if}
           {:else}
             <div><dt>{tr.ote}</dt><dd>{points(((couvees[0] ?? 0) - couvees[derniere]) * 100)}</dd></div>
             <div><dt>{tr.reste}</dt><dd>{nombre(couvees[derniere] * 100, 1)} %</dd></div>

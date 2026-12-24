@@ -82,7 +82,6 @@
   {#if batiment === 'foreuse'}
     <!-- D993 : chaque ligne choisit sa profondeur dans ses Réglages ; le plafond est partagé par les lignes qui y
          creusent la même source. -->
-    <p class="note">{t.choix_ligne}</p>
     <dl class="sources">
       {#each sources as s (s.nom)}
         {#each s.niveaux as n (n.m)}

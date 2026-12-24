@@ -1034,7 +1034,7 @@ fn vu(
         charge: false,
         pille: Default::default(),
         detour: Vec::new(),
-        discret: false,
+        eclaireur: false,
     };
     if moi.is_some_and(|m| {
         moteur::raids::vu_par_mes_flottes(ici, m, depuis, &route, instant).is_some()

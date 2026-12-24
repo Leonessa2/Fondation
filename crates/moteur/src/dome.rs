@@ -106,9 +106,10 @@ pub fn radar<'a>(d: &'a Donnees, etat: &EtatBase) -> Option<&'a RadarPerimetre> 
         .and_then(|r| fiche_radar(d, r))
 }
 
-/// Le rayon (u) où le radar du Périmètre repère les pillards autour de la colonie ; 0 sans radar qui marche.
+/// Le rayon (u) où le radar du Périmètre repère les pillards autour de la colonie, plus grand pour un Support (D1839) ; 0 sans
+/// radar qui marche.
 pub fn rayon_radar(d: &Donnees, etat: &EtatBase) -> f64 {
-    radar(d, etat).map_or(0.0, |r| r.rayon_u)
+    radar(d, etat).map_or(0.0, |r| r.rayon_u * crate::veille::portee_x(d, etat))
 }
 
 /// D1300 (Preda, 18/12 : « il faut une portée de vue, les vaisseaux ennemis qui traversent le cercle ont une chance

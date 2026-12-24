@@ -729,6 +729,10 @@ pub struct Flotte {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub chantier: Option<String>,
+    /// D1844 : pas de flotte ici : des missiles en vol occupent l'emplacement jusqu'à leur arrivée.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub tir: Option<crate::tirs::Tir>,
 }
 
 /// Une flotte interceptée par les bots d'une autre planète (D599) : sa soute est perdue, elle est
@@ -852,7 +856,13 @@ impl Flotte {
             depannage: false,
             etal: BTreeMap::new(),
             chantier: None,
+            tir: None,
         }
+    }
+
+    /// Un emplacement libre : ni véhicule, ni missiles en vol (D1844).
+    pub fn libre(&self) -> bool {
+        self.vaisseaux.is_empty() && self.tir.is_none()
     }
 
     /// Une flotte tombée à 0 % (combat, forces de l'ordre) : tous ses véhicules à 100 % de dégâts,

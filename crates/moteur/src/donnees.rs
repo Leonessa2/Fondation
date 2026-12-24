@@ -35,6 +35,7 @@ pub const PLANETES: [&str; 12] = [
 const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
 const CARNET_TOML: &str = include_str!("../../../donnees/carnet.toml");
 const EPREUVES_TOML: &str = include_str!("../../../donnees/epreuves.toml");
+const OPERATION_TOML: &str = include_str!("../../../donnees/operation.toml");
 const EPREUVES_LIGUE_TOML: &str = include_str!("../../../donnees/epreuves_ligue.toml");
 const INCIDENTS_TOML: &str = include_str!("../../../donnees/incidents.toml");
 const FLOTTES_TOML: &str = include_str!("../../../donnees/flottes.toml");
@@ -125,11 +126,6 @@ pub struct ReglesBatiments {
     pub caserne_recrues_max_par_niveau: f64,
     #[serde(default)]
     pub caserne_recrues_par_unite: f64,
-    /// D1339 : la portée du Lance-missiles de la colonie (unités), et ce que chaque niveau y ajoute.
-    #[serde(default)]
-    pub lance_missiles_portee_u: f64,
-    #[serde(default)]
-    pub lance_missiles_portee_par_niveau_u: f64,
     /// D979 : la recharge d'une amélioration d'équipement de véhicule est divisée par 1 + niveau de l'Atelier × ceci.
     pub atelier_vitesse_par_niveau: f64,
     /// Remise sur le coût en TX des améliorations, par niveau du Chantier, et son plafond (D572).
@@ -698,6 +694,7 @@ fn deployer_generateurs(d: &mut Donnees) {
             objet: id,
             compagnie: compagnie.clone(),
             ligue: None,
+            aussi: Vec::new(),
             achat: Some(achat),
             vente: Some((achat * rachat / 100.0).round()),
         });
@@ -1223,12 +1220,25 @@ pub struct Article {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub ligue: Option<crate::types::Ligue>,
+    /// D1838 : ouvert aussi aux membres de ces ligues (le bâtiment Radar : au Logistic et au Support).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<crate::types::Ligue>>")]
+    pub aussi: Vec<crate::types::Ligue>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub achat: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub vente: Option<f64>,
+}
+
+impl Article {
+    /// D1838 : un membre de cette ligue peut l'acheter (ou n'importe qui, s'il n'est réservé à personne).
+    pub fn ouvert_a(&self, ligue: Option<crate::types::Ligue>) -> bool {
+        self.ligue.is_none()
+            || self.ligue == ligue
+            || ligue.is_some_and(|l| self.aussi.contains(&l))
+    }
 }
 
 /// Contenu de `donnees/depart.toml` : la base neuve.
@@ -1991,6 +2001,8 @@ pub struct Donnees {
     pub epreuves: crate::epreuves::ReglesEpreuves,
     /// D1549 : l'épreuve de la semaine de chaque ligue.
     pub epreuves_ligue: crate::epreuves_ligue::ReglesEpreuvesLigue,
+    /// D1829 : l'opération de la semaine, commune aux ligues.
+    pub operation: crate::operations::ReglesOperation,
     /// D1537 : les imprévus de la colonie.
     pub incidents: crate::incidents::ReglesIncidents,
     pub flottes: FichierFlottes,
@@ -2362,6 +2374,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         carnet: toml::from_str(CARNET_TOML)?,
         epreuves: toml::from_str(EPREUVES_TOML)?,
         epreuves_ligue: toml::from_str(EPREUVES_LIGUE_TOML)?,
+        operation: toml::from_str(OPERATION_TOML)?,
         incidents: toml::from_str(INCIDENTS_TOML)?,
         flottes: toml::from_str(FLOTTES_TOML)?,
         roches: toml::from_str(ROCHES_TOML)?,
@@ -2400,6 +2413,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
     crate::armes::deployer_plaques(&mut d);
     crate::armes::deployer_unites(&mut d);
     deployer_generateurs(&mut d);
+    crate::veille::deployer(&mut d);
     crate::modules_ligne::deployer(&mut d);
     crate::faconneuse::deployer_coulees(&mut d);
     crate::cuisine::deployer(&mut d);

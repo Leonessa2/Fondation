@@ -265,6 +265,7 @@ fn combattre(d: &Donnees, flotte: &Flotte, numero: usize, h: &Horde, instant: i6
             camp: Camp::Assaillant,
             genre: "tank".into(),
             vaisseau: Some(i),
+            modele: Some(v.modele.clone()),
         });
         profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
@@ -275,6 +276,7 @@ fn combattre(d: &Donnees, flotte: &Flotte, numero: usize, h: &Horde, instant: i6
                 camp: Camp::Defenseur,
                 genre: genre.clone(),
                 vaisseau: None,
+                modele: None,
             });
             profils.push(combat::profil_essaim(d, genre));
             sante.push(1.0);

@@ -369,7 +369,6 @@
           </div>
         </article>
       {/each}
-      <p class="note">{remplir(t.organes_note, { jours: jours(rc.repousse_s) })}</p>
     </section>
   </div>
 {/if}

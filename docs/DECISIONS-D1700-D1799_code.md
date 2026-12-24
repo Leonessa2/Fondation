@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1730.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1732.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -516,7 +516,7 @@ Demande de Preda : « tu te focalisera sur l'amelioration des units zerg ensuite
 - **Cause** : deux images en volume (ciel et lueurs autour des engins) n'étaient branchées que par les véhicules ; laissées à la place du bruit, la carte graphique refusait le dessin (erreur 1282).
 - **Correction** : `cinema-moteur.js`, `releve` : chaque image reçoit sa place dès que le programme est prêt.
 - **Contrôles** : 10 combats d'unités isolées et les 23 scènes, 0 erreur de la carte graphique ; le même contrôle voit bien le défaut dans la version d'avant.
-- En local, pas envoyé.
+- **Envoyé sur le site de test** le 24/12 avec D1727 à D1729 (6e578b32, « Envoie sur le test », valable pour cet envoi seulement ; `/api/sante` lu : 6e578b3, 08:17 UTC ; 26 fichiers du replay identiques, raid joué en ligne).
 
 ## D1728 — Règle : la garnison au sol à l'abri du bouclier (24/12)
 
@@ -528,7 +528,7 @@ Demande de Preda : « il y a un problème de logique […] lors d'une confrontat
 - **Replay** : la garnison se poste en arc entre le mur et le bouclier, jamais dans un mur ; là où l'espace manque pour un engin, le bouclier s'écarte (10 % au plus, même forme). L'assaillant frappe le bouclier ; les vaisseaux des deux camps restent hors du dôme ; personne ne tombe derrière un bouclier qui tient, même dans un combat enregistré avant cette règle. Nouveau plan de caméra `abri` : la garnison ouvre le feu derrière la membrane. Boucliers de sept scènes de démonstration relevés pour garder leur histoire.
 - **Contrôles** : tests du dépôt, clippy et mise en forme ; sur les scènes à bouclier, personne hors de l'abri, dans un mur ou touché avant la chute ; aucun tir de la garnison à travers un contrefort.
 - **À faire par la conversation Raider** : dans `frappes.rs`, un missile lancé sur les renforts au sol devrait frapper le bouclier tant qu'il tient.
-- En local, pas envoyé.
+- **Envoyé sur le site de test** le 24/12 avec D1727 à D1729 (6e578b32, « Envoie sur le test », valable pour cet envoi seulement ; `/api/sante` lu : 6e578b3, 08:17 UTC ; 26 fichiers du replay identiques, raid joué en ligne).
 
 ## D1729 — Replay 3D : bouclier plus grand, garnison devant la porte (24/12)
 
@@ -539,4 +539,27 @@ Demande de Preda, image à l'appui : « le bouclier devrait être un peu plus gr
 - **Quand elle est nombreuse**, dans cet ordre : le bouclier s'agrandit (1,3 au plus), la ligne s'étend (jusqu'à 60° de part et d'autre), les rangs se serrent un peu ; en dernier, on montre moins d'exemplaires. Une garnison de 34 unités (plus de cent figurines) tient sur deux ou trois rangs sans se toucher.
 - **Terrain** aplani jusqu'au bouclier. Les volants des deux camps, Ailés compris, ne passent plus du tout sous le dôme.
 - **Contrôles** : sur les scènes à bouclier et quatre garnisons d'essai, personne hors du bouclier, dans un mur ou touché avant la chute ; sur huit scènes et près de 9 000 tirs, aucun à travers le bouclier et deux à travers un mur, à l'instant où la tour du Superviseur s'écroule ; aucune erreur d'affichage sur les 23 scènes.
+- **Envoyé sur le site de test** le 24/12 avec D1727 à D1729 (6e578b32, « Envoie sur le test », valable pour cet envoi seulement ; `/api/sante` lu : 6e578b3, 08:17 UTC ; 26 fichiers du replay identiques, raid joué en ligne).
+
+## D1730 — Replay 3D : les unités réagissent dès le début (24/12)
+
+Preda, après l'envoi de D1729 : « la taille c'est bon mais les unités et véhicules réagissent un peu mal au début ».
+
+- **Ce qui n'allait pas** (mesuré) : une troupe au sol visait une cible et tirait sur une autre. Des coups partaient à 60°, 131° et même 171° du canon ; dans le raid, 25 tirs de véhicules sur 47 partaient à plus de 20° de l'axe. Les tourelles suivaient les chasseurs jusque derrière la colonie (4 tours complets en 14 s, plus de 3 s le dos à l'ennemi) ; des Marines pivotaient de près de 700° ; et la garnison restait figée jusqu'à l'ouverture du feu.
+- **Un regard à soi** : chaque troupe au sol qui tire garde une cible 2,6 à 5 s, devant elle ; la garnison à l'abri ne regarde jamais par-dessus sa colonie. Personne en vue : elle surveille le dehors. `regard`, `choix`, `secteur`.
+- **Le canon d'abord, le tir ensuite** : les tirs du moteur sont connus d'avance, chacun reçoit son tireur et sa cible 2,2 s plus tôt ; le coup ne part que canon posé. `prevoit`, `pointe`. Un assaillant garde son secteur du mur.
+- **La sortie** : à l'alerte, la garnison monte à son poste depuis le pied du mur, premier rang d'abord, escouades au pas de course, et s'installe quand le feu s'ouvre. `sortent`.
+- **Bug trouvé** : depuis D1719, une seconde fonction `degage` effaçait celle de D1703 qui écarte les coins d'un engin des murs. Renommée `decolle`, elle sert de nouveau.
+- **Mesures après** : aucun tir de véhicule à plus de 20° de l'axe dans le raid, l'Essaim, les blindés et le Superviseur ; tourelles des assaillants à 35° en moyenne ; sur dix scènes et plus de 10 600 tirs, un seul à travers un mur (une rafale de chasseur au fort) et aucun à travers le bouclier ; personne hors du bouclier ni dans un mur ; aucune erreur d'affichage sur les 23 scènes ; le calcul du combat ne coûte pas plus qu'avant (raid 1,47 ms par image contre 1,67, unités contre unités 1,57 contre 1,50).
 - En local, pas envoyé.
+
+## D1731 — Replay 3D : les renforts d'un autre joueur sont hors du bouclier (24/12)
+
+Preda, à la conversation Raider : « une flotte placée en support sur une colonie, qu'elle soit terrestre ou aérienne, par un autre joueur, peut être prise pour cible par les missiles ; celle-ci n'est pas dans le bouclier mais à l'extérieur ».
+
+- **La règle dans le film** : l'abri de D1728 ne vaut que pour la garnison de la colonie. Les unités marquées `dehors` par le jeu (D1847, branche Raider) se rangent en arc devant le bouclier, de part et d'autre de la porte ; elles prennent les missiles et les tirs, et ne tirent jamais par-dessus la colonie.
+- **Le bouclier garde sa taille** : seule la garnison le fait s'agrandir, pas les renforts. L'assaillant s'arrête un peu plus loin pour leur laisser la place.
+- **Piège** : `lireCombat` (`cinema.js`) ne garde des données du jeu que les champs connus. Il jetait `dehors` : la scène d'essai était juste, le vrai jeu non. Tout nouveau champ d'unité doit y être ajouté.
+- **Pour essayer** : scène `renforts`, et la lettre `E` dans un combat décrit (`A.char.6-D.inf.2-E.char.3-s.colonie-b.900`).
+- **Mesures** : sept combats, dont une salve et un raid au format du jeu : aucun renfort sous le bouclier, aucune garnison dehors ; sur 5 388 tirs, aucun à travers un mur ni à travers le bouclier ; aucune erreur d'affichage sur les 24 scènes.
+- En local, pas envoyé. Sans la branche Raider, le jeu n'envoie pas encore `dehors` : rien ne change à l'écran.

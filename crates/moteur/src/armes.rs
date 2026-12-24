@@ -319,6 +319,7 @@ pub fn deployer(d: &mut Donnees) {
             objet: id.clone(),
             compagnie: r.compagnie.clone(),
             ligue: None,
+            aussi: Vec::new(),
             // D741 : les Métropoles ne vendent que la Gen I.
             achat: (g == 1).then_some(achat),
             vente: Some((achat * r.rachat_pct / 100.0).round()),
@@ -338,6 +339,7 @@ pub fn deployer(d: &mut Donnees) {
             objet: id,
             compagnie: r.compagnie.clone(),
             ligue: None,
+            aussi: Vec::new(),
             achat: Some(r.munitions_achat),
             vente: None,
         });
@@ -366,6 +368,7 @@ pub fn deployer_plaques(d: &mut Donnees) {
             objet: p.id.clone(),
             compagnie: compagnie.clone(),
             ligue: None,
+            aussi: Vec::new(),
             achat: Some(p.achat),
             vente: Some((p.achat * rachat / 100.0).round()),
         });
@@ -506,6 +509,7 @@ pub fn deployer_unites(d: &mut Donnees) {
                 objet: id.clone(),
                 compagnie: compagnie.clone(),
                 ligue: None,
+                aussi: Vec::new(),
                 achat: (g == 1).then_some(achat),
                 vente: Some((achat * rachat / 100.0).round()),
             });
@@ -536,6 +540,7 @@ pub fn deployer_unites(d: &mut Donnees) {
             objet: id.clone(),
             compagnie: compagnie.clone(),
             ligue: None,
+            aussi: Vec::new(),
             achat: Some(achat),
             vente: Some((achat * rachat / 100.0).round()),
         });
@@ -552,6 +557,7 @@ pub fn deployer_unites(d: &mut Donnees) {
         objet: r.repas.objet.clone(),
         compagnie: compagnie.clone(),
         ligue: None,
+        aussi: Vec::new(),
         achat: Some(r.repas.achat),
         vente: None,
     });

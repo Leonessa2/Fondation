@@ -308,14 +308,6 @@ pub enum Action {
         objet: String,
         quantite: f64,
     },
-    /// D1339 : le Lance-missiles de la colonie tire un missile d'assaut sur une couvée à portée.
-    TirerMissile {
-        ruche: usize,
-        /// D1816 : la génération du missile ; aucune : la plus haute chargée.
-        #[serde(default)]
-        #[ts(optional)]
-        generation: Option<u8>,
-    },
     /// D988 : lancer une recherche (profondeur de l'Excavation, nappe de la Centrale).
     Rechercher {
         recherche: String,
@@ -1277,6 +1269,10 @@ pub enum Refus {
     RetraitInterdit,
     /// D951 : le train prend le dernier emplacement de flotte, et une flotte y est formée.
     EmplacementTrainPris,
+    /// D1844 : tous les emplacements de flotte sont pris (flottes, train, missiles en vol).
+    AucunEmplacement,
+    /// D1844 : des missiles en vol occupent cet emplacement.
+    EmplacementOccupe,
     /// D952 : la flotte est déjà partie raider ou piller.
     FlotteOccupee,
     /// D952 : la flotte n'atteint aucun point de la ligne avant le train.
@@ -1920,9 +1916,20 @@ fn approche_reperee(
     let mut r = d.flottes.combat.sabotage.au_niveau(0);
     r.reperage_pct *= facteur;
     let r = &r;
-    crate::superviseurs::reperage(ici, r, debut, arrivee, pas_s, true, graine, &[], |t| {
-        trajets::point_a(&chemin, longueur * (t - debut) as f64 / approche as f64)
-    })
+    let couverts = crate::dangers::couverts(ici, debut, arrivee);
+    let ou = |t: i64| trajets::point_a(&chemin, longueur * (t - debut) as f64 / approche as f64);
+    crate::superviseurs::reperage(
+        ici,
+        r,
+        debut,
+        arrivee,
+        pas_s,
+        true,
+        graine,
+        &[],
+        &couverts,
+        ou,
+    )
     .is_some()
 }
 
@@ -3195,6 +3202,9 @@ fn appliquer(
                 etat.flottes.push(Flotte::vide(base));
             }
             let choisie = &etat.flottes[*flotte];
+            if choisie.tir.is_some() {
+                return Err(Refus::EmplacementOccupe);
+            }
             if choisie.vaisseaux.is_empty() {
                 etat.flottes[*flotte] = Flotte::vide(base);
             } else if !choisie.est_a(d, base) {
@@ -4275,9 +4285,6 @@ fn appliquer(
             objet,
             quantite,
         } => crate::infrastructures::acheter(d, etat, *flotte, mine, objet, *quantite, maintenant),
-        Action::TirerMissile { ruche, generation } => {
-            crate::missiles::colonie::tirer(d, etat, *ruche, *generation, maintenant).map(|_| ())
-        }
         Action::Rechercher { recherche, louer } => {
             crate::recherches::lancer(d, etat, recherche, *louer, maintenant)
         }
@@ -4678,6 +4685,11 @@ fn appliquer(
             }
             if !accepte(d, *batiment, objet) {
                 return Err(Refus::ObjetRefuse);
+            }
+            if *batiment == IdBatiment::LanceMissiles
+                && !crate::missiles::colonie::a_sa_ligue(d, etat, objet)
+            {
+                return Err(Refus::LigueRequise);
             }
             if !demande(d, etat, *batiment, objet) {
                 return Err(Refus::PlanRequis);
@@ -5122,7 +5134,7 @@ fn appliquer(
             let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
             let article = d.article_achat(objet).ok_or(Refus::PasEnVente)?;
             let prix = article.achat.ok_or(Refus::PasEnVente)?;
-            if article.ligue.is_some() && article.ligue != etat.ligue {
+            if !article.ouvert_a(etat.ligue) {
                 return Err(Refus::ReserveLigue);
             }
             if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {

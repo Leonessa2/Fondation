@@ -166,7 +166,7 @@
         {#if (id === 'centrale' || id === 'labo') && vue.etat.tutoriel >= TUTO.LIBRE}<Recherches {vue} batiment={id} />{/if}
         {#if id === 'spatioport'}<Hangar {vue} />{/if}
         {#if id === 'quai'}<Chargement {vue} />{#if vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} />{/if}{/if}
-        {#if id === 'caserne' || id === 'radar' || id === 'gare'}<BatimentDeLigue {vue} batiment={id} />{/if}
+        {#if id === 'caserne' || id === 'radar' || id === 'gare'}<BatimentDeLigue {vue} batiment={id} planete={jeu.planete} />{/if}
         <!-- D1403 : le train du Logisticien et ses commandes, à sa Gare. -->
         {#if id === 'gare' && vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} lieu="gare" />{/if}
         <!-- D1432 (B-PER) : d'abord la prochaine vague et si la base est prête, puis les tourelles et le bouclier. -->

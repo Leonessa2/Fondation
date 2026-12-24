@@ -27,7 +27,7 @@
     'combat', 'rencontre_horde', 'vague', 'nid_reveille', 'vague_arretee', 'interception', 'raid_subi', 'raid_mene', 'raid_annule', 'raid_repousse',
     'train_pille', 'train_attaque', 'abandonnee_attaquee', 'interception_menee', 'interceptee', 'raid_intercepte', 'sabotage', 'demi_tour',
     'pillard_echappe', 'poursuivie', 'alerte_superviseur', 'couverture_combat', 'unites_mortes', 'nettoyage', 'desinfection',
-    'frappe_menee', 'structure_frappee', 'frappe_subie', 'mine_pillee', 'prime_defense', 'prime_bastion',
+    'frappe_menee', 'structure_frappee', 'frappe_subie', 'tir_perdu', 'couvee_frappee', 'tir_court', 'missiles_abattus', 'flotte_frappee', 'salve_arretee', 'mine_pillee', 'reconnaissance', 'observee', 'prime_defense', 'prime_bastion', 'etoile_operation',
     'bandits', 'drapeau_pris', 'drapeau_vole', 'drapeaux_perdus', 'ver_attaque',
   ]);
   const LIVRAISONS = new Set<Type>([
@@ -72,7 +72,6 @@
   </nav>
   <header>
     <h1>{t.titre}</h1>
-    <p>{t.texte}</p>
     <div class="filtres" role="group" aria-label={t.titre}>
       {#each FILTRES as f (f)}<button aria-pressed={filtre === f} onclick={() => (filtre = f)}>{t[f]}</button>{/each}
     </div>
@@ -129,11 +128,6 @@
     line-height: 1;
     letter-spacing: 4px;
     text-transform: uppercase;
-  }
-  header p {
-    margin: 8px 0 12px;
-    color: #b9c9dc;
-    font-size: 14px;
   }
   .retours {
     display: flex;

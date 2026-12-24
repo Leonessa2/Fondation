@@ -159,7 +159,6 @@
           </div>
         {/each}
       </div>
-      <p class="note">{t.machines_note}</p>
     </Panneau>
     <Panneau titre={tl.stockage}>
       <div class="liste">

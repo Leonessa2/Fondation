@@ -36,6 +36,8 @@
   import Decrets from './Decrets.svelte';
   import Effort from './Effort.svelte';
   import EpreuvesLigue from './EpreuvesLigue.svelte';
+  import { CHEMIN_OPERATION } from '../../lib/operation.svelte';
+  import Operation from './Operation.svelte';
   import Classements from './Classements.svelte';
   import CapitaleComposants from './CapitaleComposants.svelte';
   import { CHEMIN_COMPOSANTS } from '../../lib/ecrans';
@@ -152,15 +154,16 @@
   <BatimentCapitale {vue} id="parlement"><Parlement /></BatimentCapitale>
 {:else if service === 'decrets' && libre}
   <BatimentCapitale {vue} id="decrets"><Decrets /></BatimentCapitale>
-{:else if (service === 'effort' || service === 'epreuves') && libre}
+{:else if (service === 'effort' || service === 'epreuves' || service === 'operation') && libre}
   <!-- D1550 (Preda : « l'épreuve de ligue ne doit pas remplacer la guerre des drapeaux, elle doit être en plus ») : l'EDG, ses deux
-       compétitions de la semaine. -->
+       compétitions de la semaine. D1829 : l'opération de la semaine, en premier. -->
   <BatimentCapitale {vue} id="effort">
     <div class="onglets-preums" role="tablist">
+      <button role="tab" aria-selected={service === 'operation'} class:choisi={service === 'operation'} onclick={() => aller(CHEMIN_OPERATION)}>{textes.jeu.operation.onglet}</button>
       <button role="tab" aria-selected={service === 'epreuves'} class:choisi={service === 'epreuves'} onclick={() => aller('/capitale/epreuves')}>{t.services.effort.epreuves}</button>
       <button role="tab" aria-selected={service === 'effort'} class:choisi={service === 'effort'} onclick={() => aller('/capitale/effort')}>{t.services.effort.drapeaux}</button>
     </div>
-    {#if service === 'effort'}<Effort {vue} />{:else}<EpreuvesLigue {vue} />{/if}
+    {#if service === 'operation'}<Operation {vue} />{:else if service === 'effort'}<Effort {vue} />{:else}<EpreuvesLigue {vue} />{/if}
   </BatimentCapitale>
 {:else if service === 'classements' && libre}
   <BatimentCapitale {vue} id="classements"><Classements /></BatimentCapitale>
@@ -180,7 +183,6 @@
     <header class="tete">
       <p class="surtitre">{t.sur}</p>
       <h1>{t.titre}</h1>
-      <p class="devise">{t.texte}</p>
       {#if libre}
         <dl class="chiffres">
           {#if vote}
@@ -332,13 +334,6 @@
     color: #f4f8ff;
     text-transform: uppercase;
     text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
-  }
-  .devise {
-    max-width: 62ch;
-    margin: 12px 0 0;
-    font-size: 15px;
-    line-height: 1.5;
-    color: #dbe8f6;
   }
   .chiffres {
     display: flex;

@@ -468,6 +468,19 @@ categorie = "munition"
 vrac = false
 poids_kg = 50.0
 
+# D1845 : la courte distance du Support.
+[[objet]]
+id = "missile_court_1"
+categorie = "munition"
+vrac = false
+poids_kg = 30.0
+
+[[objet]]
+id = "missile_court_2"
+categorie = "munition"
+vrac = false
+poids_kg = 30.0
+
 [[objet]]
 id = "contremesure_1"
 categorie = "munition"

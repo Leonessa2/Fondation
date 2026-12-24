@@ -666,7 +666,26 @@ pub fn combat_bastion(
     unites: &[(String, usize)],
     cible: &crate::superviseurs::CibleInfra,
     instant: i64,
-) -> (f64, Vec<Vec<(usize, f64)>>, usize) {
+) -> IssueBastion {
+    combat_bastion_a_revoir(d, r, b, unites, cible, instant, ("", "")).0
+}
+
+/// L'issue d'une horde contre un bastion : les points qu'il perd, la santé des flottes en soutien, les bêtes encore debout.
+pub type IssueBastion = (f64, Vec<Vec<(usize, f64)>>, usize);
+
+/// D1833 : `combat_bastion`, avec le combat à revoir si une flotte était en soutien. `(id, planete)` : le bastion.
+pub fn combat_bastion_a_revoir(
+    d: &Donnees,
+    r: &crate::front::ReglesFront,
+    b: &mut EtatBastion,
+    unites: &[(String, usize)],
+    cible: &crate::superviseurs::CibleInfra,
+    instant: i64,
+    (id, planete): (&str, &str),
+) -> (
+    IssueBastion,
+    Option<(crate::combat::Combat, crate::combat::HordeGardee)>,
+) {
     let mut cible = cible.clone();
     let garnison = cible.escouades;
     cible.tourelles = crate::front::tirer(r, b, &cible.tourelles);
@@ -679,7 +698,7 @@ pub fn combat_bastion(
     cible.nourries = b.gestion.vivres > 0.0;
     let presentes = cible.escouades;
     let armee = !cible.tourelles.is_empty();
-    let (degats, pertes, soutiens, survivantes) = crate::combat::horde_contre_structure(
+    let (degats, pertes, soutiens, survivantes, vue) = crate::combat::horde_contre_structure(
         d,
         unites,
         &cible,
@@ -695,7 +714,23 @@ pub fn combat_bastion(
         let survivantes = presentes.saturating_sub(mortes) as f64;
         b.combats_escouades = (b.combats_escouades + 1.0) * survivantes / garnison as f64;
     }
-    (degats, soutiens, survivantes)
+    let vue = vue.map(|(trace, horde)| {
+        let structure = crate::combat::AttaqueStructure {
+            cible: id.to_string(),
+            sorte: cible.sorte.clone(),
+            niveau: cible.niveau,
+            planete: planete.to_string(),
+            etat_pct: (b.etat_pct - degats).max(0.0),
+            degats_pct: degats,
+            soutien: None,
+            pille: Default::default(),
+        };
+        (
+            crate::combat::contre_structure(instant, trace, structure),
+            horde,
+        )
+    });
+    ((degats, soutiens, survivantes), vue)
 }
 
 #[cfg(test)]
@@ -1063,6 +1098,46 @@ mod tests {
         assert!(aide < seul, "{aide} contre {seul}");
         assert_eq!(blessures.len(), 2);
         assert!(blessures.iter().flatten().any(|&(_, h)| h < 1.0));
+        // D1833 : sans flotte en soutien, rien à revoir ; avec, le même combat, la horde en paquets.
+        let revoir = |cible: &crate::superviseurs::CibleInfra, sol: &[(String, usize)]| {
+            let lieu = ("bastion:0", "teide");
+            combat_bastion_a_revoir(d, r, &mut sec.clone(), sol, cible, 1_000, lieu)
+        };
+        assert!(revoir(&cible, &sol).1.is_none());
+        let (issue, vue) = revoir(&aidee, &sol);
+        assert_eq!(issue, (aide, blessures, issue.2));
+        let (combat, horde) = vue.unwrap();
+        let venues: usize = horde.genres.iter().map(|g| g.venues).sum();
+        let debout: usize = horde.genres.iter().map(|g| g.debout).sum();
+        assert_eq!((venues, debout), (total(&sol), issue.2));
+        let paquets = |c: &crate::combat::Combat| {
+            let a = crate::combat::Camp::Assaillant;
+            c.unites.iter().filter(|u| u.camp == a).count()
+        };
+        assert!(paquets(&combat) <= 18 + horde.genres.len());
+        assert_eq!(combat.sante.len(), combat.salves.len() + 1);
+        assert!(combat.sante.iter().all(|s| s.len() == combat.unites.len()));
+        let fin = combat.sante.last().unwrap();
+        let tombes = fin[..paquets(&combat)].iter().all(|&h| h <= 0.0);
+        assert_eq!((tombes, combat.flotte_detruite), (debout == 0, debout == 0));
+        // Un tir par tireur et par salve : un rapport tient dans quelques dizaines de ko, quelle que soit la horde.
+        let seuls = |s: &Vec<crate::combat::Tir>| {
+            let mut de: Vec<usize> = s.iter().map(|t| t.de).collect();
+            de.dedup();
+            de.len() == s.len()
+        };
+        assert!(combat.salves.iter().all(seuls));
+        let rangs = crate::combat::rangs_soutiens(d, &combat, &aidee.soutiens);
+        assert_eq!(rangs.iter().map(|r| r.len()).collect::<Vec<_>>(), [6, 6]);
+        let grande = revoir(&aidee, &contre_bastion(d, &unites(d, 8, false)))
+            .1
+            .unwrap();
+        let poids = serde_json::to_string(&grande.0).unwrap().len();
+        println!(
+            "{} bêtes : {poids} octets",
+            grande.1.genres.iter().map(|g| g.venues).sum::<usize>()
+        );
+        assert!(poids < 60_000, "{poids}");
     }
 
     /// D900 : une horde au sol qui reprend son chemin garde la part faite, et repart du point atteint.
