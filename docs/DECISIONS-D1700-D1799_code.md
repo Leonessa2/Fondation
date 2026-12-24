@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1725.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1726.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -479,4 +479,18 @@ Mines, raffineries, usines, résidences : aucune, tout passe. L'Arsenal et le Re
 - **Unités** : armure des Marines à deux tons avec joints gravés et crasse aux jambes ; tôles, trappes et rivets sur les vaisseaux ; camp rouge plus sombre.
 - **Non touchés** : la forme du bastion et celle du bouclier, validées le 23/12.
 - **Contrôles** : 1 tir sur 6 973 traverse un mur, au bastion `fort`, comme avant (huit ouvrages) ; aucun modèle invalide. À 1920 × 1080, de 0,2 à 0,7 ms de plus par image ; en qualité basse, 8,5 ms contre 7,7 (Résidences). Sur petit PC simulé, les Résidences, scène la plus alourdie, démarrent en 6,7 s contre 5,8 ; 2 Mo de mémoire vidéo en plus.
+- **Reste à faire** : aspect à valider par Preda ; essai sur un vrai petit PC et un vrai téléphone. Envoyé sur `main` (site de test) le 24/12 avec D1722 et D1723, accord de Preda (« Envoie sur le test », valable pour cet envoi seulement), version d5a6a182.
+
+## D1725 — Replay 3D : seconde passe sur les unités, les bâtiments et les explosions (24/12/2026)
+
+**Demande de Preda** : « tu a surment une martge de progression poursuit l'amelioration des units et batiments ensuite ».
+
+- **Véhicules et vaisseaux** : tôles soudées aux bords abattus, trappes, ouïes, boulons fins, usure et rouille ; chenilles à deux patins avec leur terre, dont le relief ne s'appliquait pas ; lumière des lampes et ombre des creux sur l'engin lui-même ; lumière renvoyée par le sable sous les ventres et sur les Marines à contre-jour.
+- **Réacteurs** : cœur blanc, disques de choc et gaine pour les vaisseaux, souffle en cône pour les nacelles, au lieu d'un trait lumineux.
+- **Explosions** : éclairs et lumière deux fois moins forts et venus d'au-dessus, pour voir le blindé touché ; les boules de feu trop rondes deviennent des flammes déchirées.
+- **Arsenal** : blindés garés redessinés, pont roulant à deux poutres avec chariot et cabine, un blindé en montage dessous. **Mine** : vraie rampe de projecteurs. **Superviseur et colonie** : parabole creuse, nervures et trépied (une seule pièce commune). **Capitale** : le pignon arrière de la nef n'est plus une paroi nue.
+- **Partout** : lampes au cœur plus clair, intérieur visible derrière les cabines vitrées, bleu et rouge du camp plus proches d'une peinture.
+- **Tirs** : un obus en cloche compte maintenant les parapets trop minces pour la carte des hauteurs.
+- **Non touchés** : la forme du bastion et celle du bouclier.
+- **Contrôles** : 1 tir sur 8 636 traverse un mur (Arsenal, une balle de fusil), 0 au bastion ; aucun modèle invalide. À 1920 × 1080, l'Arsenal coûte environ 1 ms de plus par image, le duel de blindés autant qu'avant ; sur petit PC simulé, même poids pour l'Arsenal et 0,2 Mo de mémoire vidéo en plus.
 - **Reste à faire** : aspect à valider par Preda ; essai sur un vrai petit PC et un vrai téléphone. En local, pas envoyé.

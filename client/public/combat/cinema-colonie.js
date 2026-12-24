@@ -6,7 +6,7 @@
 import { Atelier, T, add, cross, cycle, hasard, ngone, nrm, sub, sur } from './cinema-atelier.js';
 import { ACI, CAMP, CLA, DANGER, FER, FEU, GRILLE, LUM, antenne, echappement, insigne, module, plaque, projecteur, ventilo, verin } from './cinema-blindage.js';
 import { coupole } from './cinema-coupole.js';
-import { bloc, boule, conteneurs, cuve, galerie, gare, treillis, tuyau, voute } from './cinema-pieces.js';
+import { bloc, boule, conteneurs, cuve, galerie, gare, parabole, treillis, tuyau, voute } from './cinema-pieces.js';
 
 /** La verrière : rayon, hauteur de sa base, divisions (méridiens) et parallèles, partagés avec le programme du verre. */
 export { VERRIERE } from './cinema-coupole.js';
@@ -119,7 +119,7 @@ const LOTS = {
   // le radar et le laboratoire : la grande parabole, sa petite sœur, la baie de calcul
   radar(m) {
     bloc(m, 1.115, .165, .095, .110, .090, 71, { mat: 13 }); bloc(m, .960, .200, .032, .070, .065, 72, { mat: 5 }); m.part(.45, () => { m.dalle(ngone(8, .085, .3927).map(([x, z]) => [x + 1.09, z - .11]), 0, .090, 11, { k: .88, b: .006, c: [1.09, -.11], mh: 5 }); m.cyl([1.09, .09, -.11], [1.09, .180, -.11], .034, .026, 16, 13); m.cyl([1.09, .175, -.11], [1.09, .195, -.11], .040, .040, 18, 6); T.forEach((s) => m.boite([1.09, .225, -.11 + s * .044], [.018, .045, .007], 5, { b: .003, t: [.3, 0] }));
-      m.dans({ p: [1.09, .255, -.11], a: .55, i: .62 }, () => { const R = .118, P = (k, e) => ngone(30, R * k).map(([y, z]) => [.020 + k * k * .052 + e, y, z]); m.peau([.06, .28, .5, .72, .9, 1].map((k) => P(k, 0)), 13, { vif: .2, bouts: [1, 0] }); m.peau([1, .72, .4, .1].map((k) => P(k, -.008)), 6, { vif: .2, bouts: [0, 1] }); m.peau([P(1, .003), P(1.03, .003), P(1.03, -.012), P(1, -.012)], 5, { vif: .4, bouts: [0, 0] }); cycle(3, (i, a) => m.cyl([.066, Math.cos(a) * R * .86, Math.sin(a) * R * .86], [.150, 0, 0], .0026, .0020, 5, 6, { bi: 0 })); cycle(8, (i, a) => { const k = (t) => [.012 + t * t * .052, Math.cos(a) * R * t, Math.sin(a) * R * t]; m.cyl(k(.2), k(.62), .0040, .0034, 5, ACI, { bi: 0 }); m.cyl(k(.62), k(1.0), .0034, .0026, 5, ACI, { bi: 0 }); }); m.cyl([.140, 0, 0], [.162, 0, 0], .012, .008, 10, 14); m.boite([-.010, 0, 0], [.030, .024, .024], 5, { b: .006 }); }); }, .8);
+      m.dans({ p: [1.09, .255, -.11], a: .55 }, () => m.dans({ i: .62 - PI / 2 }, () => parabole(m, .122))); }, .8);
     m.dans({ p: [1.15, .125, .205], a: -.7, i: .5 }, () => { const P = (k) => ngone(18, .040 * k).map(([y, z]) => [.022 + k * k * .018, y, z]); m.cyl([0, 0, 0], [.020, 0, 0], .008, .006, 8, 6); m.peau([.1, .5, 1].map(P), 13, { vif: .2, bouts: [1, 0] }); m.peau([1, .5, .1].map((k) => P(k).map(([x, y, z]) => [x - .003, y, z])), 6, { vif: .2, bouts: [0, 1] }); }); treillis(m, [1.20, .10, .10], [1.20, .34, .10], .010, .004, 7, .0024); m.boite([1.20, .345, .10], [.004, .004, .004], 14, { b: 0 });
   },
   // le spatioport : l'aire surélevée, ses feux, la navette posée, la rampe de chargement

@@ -107,7 +107,7 @@ const D_OFFICE = { ombre: [P.OMB_V, P.OMB_F], solombre: [P.SOLOMBRE_V, P.OMB_F],
 const A_LA_DEMANDE = { eau: [P.EAU_V, P.EAU_F], mucus: [P.MUCUS_V, P.MUCUS_F], ombremucus: [P.MUCUS_V, P.OMB_F], verre: [VERRE_V, VERRE_F], bouclier: [BO.BOUCLIER_V, BO.BOUCLIER_F], contour: [BO.CONTOUR_V, BO.CONTOUR_F] };
 /** Les images que tous les programmes de matière lisent gardent leur place : on passe d'un programme à l'autre sans rien relier. */
 const PLACES = { uBruit: 0, uPenteB: 1, uOmbre: 2, uOmbreF: 3, uDet: 4, uNap: 5, uNapN: 6, uSolH: 7, uOs: 12, uChC: 13, uChL: 14 };
-const REPOS = { uRuine: 0, uRuineH: 0, uRigide: 0, uFeu: 0, uSale: 1, uFen: [.02, .02], uAncre: 0, uJoint: 1, uNum: [0, 0, 0, 0], uNumT: [0, 0, 0, 0], uSouffle: 0, uSouffleF: 0, uDens: 1, uFondu: .20, uTeint: [1, 1, 1], uCamp: [.1, .4, .9], uPeint: [.2, .22, .24], uLueur: [.6, .9, 1] };
+const REPOS = { uRuine: 0, uRuineH: 0, uRigide: 0, uFeu: 0, uSale: 1, uFen: [.02, .02], uAncre: 0, uJoint: 1, uChD: 0, uNum: [0, 0, 0, 0], uNumT: [0, 0, 0, 0], uSouffle: 0, uSouffleF: 0, uDens: 1, uFondu: .20, uTeint: [1, 1, 1], uCamp: [.1, .4, .9], uPeint: [.2, .22, .24], uLueur: [.6, .9, 1] };
 export class Moteur {
   /** niveau : la qualité de départ, de 0 (la plus haute) à 4. À partir de 3, l'appareil est petit : images, ombres et modèles légers. */
   constructor(canvas, niveau = 0) {
@@ -164,13 +164,13 @@ export class Moteur {
     m.I = range(m.I); if (m.J) m.J = range(m.J); if (m.K) m.K = m.K === m.I ? null : range(m.K); g.bindVertexArray(null); g.bindBuffer(g.ARRAY_BUFFER, v); g.bufferData(g.ARRAY_BUFFER, m.V, g.STATIC_DRAW);
     const va = (I) => { const a = g.createVertexArray(), i = g.createBuffer(); g.bindVertexArray(a); g.bindBuffer(g.ARRAY_BUFFER, v); const A = (k, n, t, no, o) => { g.enableVertexAttribArray(k); g.vertexAttribPointer(k, n, t, no, 20, o); }; A(0, 3, g.SHORT, true, 0); A(1, 1, g.UNSIGNED_BYTE, true, 6); A(2, 4, g.BYTE, true, 8); A(3, 3, g.UNSIGNED_BYTE, true, 12); g.enableVertexAttribArray(4); g.vertexAttribIPointer(4, 4, g.UNSIGNED_BYTE, 20, 15); g.bindBuffer(g.ARRAY_BUFFER, this.exemplaires); for (let k = 0; k < 5; k++) { g.enableVertexAttribArray(5 + k); g.vertexAttribPointer(5 + k, 4, g.FLOAT, false, PAS * 4, k * 16); g.vertexAttribDivisor(5 + k, 1); } g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, i); g.bufferData(g.ELEMENT_ARRAY_BUFFER, I, g.STATIC_DRAW); g.bindVertexArray(null); return { a, n: I.length, t: I instanceof Uint32Array ? g.UNSIGNED_INT : g.UNSIGNED_SHORT, c: I.BYTES_PER_ELEMENT, parts: I.parts }; };
     const o = { nom, prog, genre, mil: m.mil, dem: m.dem, haut: va(m.I), u, piv: m.piv, bouche: m.bouche, canons: m.canons, rampes: m.rampes, feux: m.feux, flamme: m.flamme, fumees: m.fumees, h: m.h, cadre: m.cadre, long: m.long, roues: m.roues, loin: m.loin, air: m.air, grand: m.grand, bas_: m.bas }; o.bas = m.J ? va(m.J) : o.haut; o.moyen = m.K ? va(m.K) : o.haut; if (genre === 4) o.src = { V: m.V, I: m.I, va, fam, cle }; o.U = { uMil: m.mil, uDem: m.dem, uGenre: genre, uEch: m.dem, ...REPOS, uSouffleF: genre === 3 ? 1 : 0, ...u };
-    if (genre === 4 && ville > 0) Object.assign(o.U, this.champ(m)); // D1724
+    if ((genre === 4 && ville > 0) || (genre === 2 && m.V.byteLength > 60000)) Object.assign(o.U, this.champ(m, genre === 2)); // D1724 ; D1725 : les engins aussi
     if (m.os) { o.os = m.os; const L = m.os.total; o.tos = this.texture(m.os.n * 3, L, g.RGBA16F, g.RGBA, g.FLOAT, m.F, { filtre: g.NEAREST }); }
     if (m.piv) { o.pivs = new Float32Array(36); m.piv.forEach((p, i) => o.pivs.set(p, i * 3)); o.U.uPiv = o.pivs; }
     this.modeles[nom] = o; return o; }
   /** D1724 : le ciel et les lueurs autour d'un ouvrage, en deux images en volume (voir cinema-champ.js). */
-  champ(m) {
-    const g = this.g, C = champ(m.V, m.I, m.dem, this.leger ? 64 : 96), T = (D, f, e, d) => { const x = g.createTexture(); g.bindTexture(g.TEXTURE_3D, x); g.pixelStorei(g.UNPACK_ALIGNMENT, 1); g.texImage3D(g.TEXTURE_3D, 0, f, ...D, 0, e, g.UNSIGNED_BYTE, d); g.pixelStorei(g.UNPACK_ALIGNMENT, 4); for (const [a, b] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_R, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_3D, a, b); return x; };
+  champ(m, engin) {
+    const g = this.g, C = champ(m.V, m.I, m.dem, (this.leger ? 64 : 96) / (engin ? 1.5 : 1)), T = (D, f, e, d) => { const x = g.createTexture(); g.bindTexture(g.TEXTURE_3D, x); g.pixelStorei(g.UNPACK_ALIGNMENT, 1); g.texImage3D(g.TEXTURE_3D, 0, f, ...D, 0, e, g.UNSIGNED_BYTE, d); g.pixelStorei(g.UNPACK_ALIGNMENT, 4); for (const [a, b] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_R, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_3D, a, b); return x; };
     return { uChC: T(C.D, g.R8, g.RED, C.ciel), uChL: T(C.d, g.RGBA8, g.RGBA, C.lueur), uChO: C.o, uChT: C.t, uChD: C.c };
   }
   /** D1497 : un ouvrage qui s'effondre se dessine en neuf fois (le socle et huit blocs). Chacun reçoit la liste de ses seuls
