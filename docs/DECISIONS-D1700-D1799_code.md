@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1730.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1731.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -540,3 +540,15 @@ Demande de Preda, image à l'appui : « le bouclier devrait être un peu plus gr
 - **Terrain** aplani jusqu'au bouclier. Les volants des deux camps, Ailés compris, ne passent plus du tout sous le dôme.
 - **Contrôles** : sur les scènes à bouclier et quatre garnisons d'essai, personne hors du bouclier, dans un mur ou touché avant la chute ; sur huit scènes et près de 9 000 tirs, aucun à travers le bouclier et deux à travers un mur, à l'instant où la tour du Superviseur s'écroule ; aucune erreur d'affichage sur les 23 scènes.
 - **Envoyé sur le site de test** le 24/12 avec D1727 à D1729 (6e578b32, « Envoie sur le test », valable pour cet envoi seulement ; `/api/sante` lu : 6e578b3, 08:17 UTC ; 26 fichiers du replay identiques, raid joué en ligne).
+
+## D1730 — Replay 3D : les unités réagissent dès le début (24/12)
+
+Preda, après l'envoi de D1729 : « la taille c'est bon mais les unités et véhicules réagissent un peu mal au début ».
+
+- **Ce qui n'allait pas** (mesuré) : une troupe au sol visait une cible et tirait sur une autre. Des coups partaient à 60°, 131° et même 171° du canon ; dans le raid, 25 tirs de véhicules sur 47 partaient à plus de 20° de l'axe. Les tourelles suivaient les chasseurs jusque derrière la colonie (4 tours complets en 14 s, plus de 3 s le dos à l'ennemi) ; des Marines pivotaient de près de 700° ; et la garnison restait figée jusqu'à l'ouverture du feu.
+- **Un regard à soi** : chaque troupe au sol qui tire garde une cible 2,6 à 5 s, devant elle ; la garnison à l'abri ne regarde jamais par-dessus sa colonie. Personne en vue : elle surveille le dehors. `regard`, `choix`, `secteur`.
+- **Le canon d'abord, le tir ensuite** : les tirs du moteur sont connus d'avance, chacun reçoit son tireur et sa cible 2,2 s plus tôt ; le coup ne part que canon posé. `prevoit`, `pointe`. Un assaillant garde son secteur du mur.
+- **La sortie** : à l'alerte, la garnison monte à son poste depuis le pied du mur, premier rang d'abord, escouades au pas de course, et s'installe quand le feu s'ouvre. `sortent`.
+- **Bug trouvé** : depuis D1719, une seconde fonction `degage` effaçait celle de D1703 qui écarte les coins d'un engin des murs. Renommée `decolle`, elle sert de nouveau.
+- **Mesures après** : aucun tir de véhicule à plus de 20° de l'axe dans le raid, l'Essaim, les blindés et le Superviseur ; tourelles des assaillants à 35° en moyenne ; sur dix scènes et plus de 10 600 tirs, un seul à travers un mur (une rafale de chasseur au fort) et aucun à travers le bouclier ; personne hors du bouclier ni dans un mur ; aucune erreur d'affichage sur les 23 scènes ; le calcul du combat ne coûte pas plus qu'avant (raid 1,47 ms par image contre 1,67, unités contre unités 1,57 contre 1,50).
+- En local, pas envoyé.
