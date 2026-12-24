@@ -6,6 +6,7 @@
   import { CHEMIN_ADMIN, sujetDe, type Lieu } from '../lib/ecrans';
   import Lien from '../lib/Lien.svelte';
   import { conseils } from '../lib/conseils';
+  import { preparerVues } from '../lib/espace/chauffe';
   import { fermerSession, panneau, route } from '../lib/etat.svelte';
   import { dejaConnu } from '../lib/depart';
   import { IMAGES } from '../lib/images';
@@ -209,7 +210,11 @@
   $effect(() => demanderPage(page));
   const ouverte = $derived(jeu.phase === 'pret' && pagePrete(pageDe(lieu, ui.etroit)));
   $effect(() => {
-    if (ouverte) return untrack(() => avancerPages(ui.etroit));
+    if (!ouverte) return;
+    const pagesFinies = untrack(() => avancerPages(ui.etroit));
+    // D757 : puis les vues Espace et Galaxie se préparent, pour s'ouvrir d'un coup.
+    const vuesFinies = preparerVues();
+    return () => (pagesFinies(), vuesFinies());
   });
   $effect(() => {
     if (ui.selection !== null) demanderFiche();
