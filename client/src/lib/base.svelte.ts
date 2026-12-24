@@ -361,6 +361,15 @@ export async function demander(appel: () => Promise<ReponseBase>, succes: string
   }
 }
 
+/** Relit la base sans rien annoncer : ce que le monde y met (les hordes) manque à la réponse d'un geste. */
+export async function relireBase(): Promise<void> {
+  try {
+    recevoir(await api.base());
+  } catch {
+    // Le prochain passage la relira.
+  }
+}
+
 /** Offre un cadeau du Tiki Bar à un autre colon de la planète (D642). */
 export async function offrirCadeau(demande: DemandeCadeau, succes: string): Promise<boolean> {
   if (jeu.occupe) return false;

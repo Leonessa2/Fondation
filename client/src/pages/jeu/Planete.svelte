@@ -3910,10 +3910,8 @@
             {/if}
             {#if exotiqueFiche >= 1 && vue.etat.ligue === 'raider'}
               {@render bareme(tr.piller_titre, [
-                ...(fait.points >= 0.1 ? [[tr.piller_deja, nombre(fait.points, 1)] as [string, string]] : []),
                 [tr.piller_stock, `${nombre(exotiqueFiche)} kg`],
                 [tr.piller_un, `${nombre(Math.min(exotiqueFiche, butinMine(jeu.catalogue!, 1, fait.points)))} kg`],
-                [tr.piller_cinq, `${nombre(Math.min(exotiqueFiche, butinMine(jeu.catalogue!, 5, fait.points)))} kg`],
               ])}
             {/if}
             {#if fiche.infra === 'barrage'}<p class="aide">{tr.saboter_barrage}</p>{/if}
@@ -3955,7 +3953,6 @@
         {:else if fiche.horde.infra != null}
           <Lien vers={cheminInfrastructure(fiche.horde.infra)} classe="btn">{tr.fiche_infra}</Lien>
         {/if}
-        {#if !fiche.horde.aerienne}<p class="aide">{th.zone}</p>{/if}
         {#if libreCarte && !guide && !visite}
           {@const h = fiche.horde}
           {#each chasseurs as f (f.numero)}
@@ -3976,7 +3973,7 @@
     </aside>
   {/if}
 
-  {#if listeCibles && attaquant}
+  {#if listeCibles && attaquant && !trace.enCours}
     <CiblesRaid {vue} {planete} {lieux} {cibles} infras={fichesInfra} cleDe={(l) => cleStructure(l as Lieu)} secondes={versPoint} onvoir={versCible} onfermer={() => (listeCibles = false)} />
   {/if}
   {#if visite && trace.enCours}

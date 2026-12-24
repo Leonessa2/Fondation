@@ -555,7 +555,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       // D1844 : la cible était à l'abri, ou partie.
       return ligne(tj.missiles, 'info', remplir(q.cible ? tj.tir_perdu_cible : tj.tir_perdu, { cible: q.cible.startsWith('couvee:') ? textes.jeu.tirs.couvee : nomCible(q.cible, q.planete) }));
     case 'couvee_frappee':
-      return ligne(tj.missiles, 'ok', remplir(tj.couvee_frappee, { n: q.n, pct: nombre(q.pct, 1) }));
+      return ligne(tj.missiles, 'ok', remplir(tj.couvee_frappee, { pct: nombre(q.pct, 1) }));
     case 'tir_court': {
       // D1845 : mes missiles courte distance.
       const phrase = q.contre === 'missiles' ? tj.tir_missiles : q.contre === 'flotte' ? tj.tir_flotte : tj.tir_horde;

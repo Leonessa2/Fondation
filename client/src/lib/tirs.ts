@@ -7,7 +7,7 @@ import type { Menace } from '../types/Menace';
 import type { MissilesVus } from '../types/MissilesVus';
 import type { VueBase } from '../types/VueBase';
 import { api } from './api';
-import { demander, jeu } from './base.svelte';
+import { demander, jeu, relireBase } from './base.svelte';
 import { distanceCarte, ecart, type Point } from './carte';
 import { finRaid, placeRaid } from './flottes';
 import { ouEst } from './hordes';
@@ -80,7 +80,11 @@ export function prets(vue: VueBase, voulue: number | null): { charges: Charge[];
 }
 
 /** Une salve part ; plus rien ne la commande ensuite. */
-export const tirer = (cible: CibleTir, generation: number): Promise<boolean> => demander(() => api.tirer({ cible, generation }), t.parti);
+export async function tirer(cible: CibleTir, generation: number): Promise<boolean> {
+  const parti = await demander(() => api.tirer({ cible, generation }), t.parti);
+  if (parti) await relireBase();
+  return parti;
+}
 
 /** L'heure où une salve courte distance tirée à `instant` rejoindrait une cible ; nul : hors de portée. */
 function rencontre(vue: VueBase, instant: number, fin: number, ou: (quand: number) => Point | null): number | null {
