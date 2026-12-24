@@ -187,7 +187,7 @@
           liste.push({ titre: t.prime_touchee, texte, valeur: `+${nombre(i.prime_tx)} ${monnaie.sigle}`, ton: '#5fe0a0' });
         }
         if ((i.prime_ligue_tx ?? 0) > 0)
-          liste.push({ titre: t.prime_ligue, texte: remplir(t.prime_ligue_d, { pillard: i.pillard }), valeur: `+${nombre(i.prime_ligue_tx)} ${monnaie.sigle}`, ton: '#5fe0a0' });
+          liste.push({ titre: t.prime_ligue, texte: remplir((i.soin_ligue_tx ?? 0) > 0 ? t.prime_ligue_soin : t.prime_ligue_d, { pillard: i.pillard, soin: nombre(i.soin_ligue_tx ?? 0) }), valeur: `+${nombre(i.prime_ligue_tx)} ${monnaie.sigle}`, ton: '#5fe0a0' });
       } else {
         liste.push(
           i.pillard_detruit

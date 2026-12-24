@@ -29,6 +29,14 @@ par_niveau: number,
  */
 generation_tous: number, 
 /**
+ * D1826 : une trouvaille ne donne jamais un équipement au-dessus de cette génération.
+ */
+generation_max: number, 
+/**
+ * D1826 : les équipements à génération grossissent moins vite que les matières : × (1 + ceci × niveau).
+ */
+equipement_par_niveau: number, 
+/**
  * Au-delà, on n'en repère plus.
  */
 max: number, };

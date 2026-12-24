@@ -343,8 +343,11 @@ fn soutien_d_un_bastion() {
                             moteur::hordes::combat_bastion(d, r, &mut b, &horde, &aidee, quand);
                         points += sans.0 - avec.0;
                         betes += sans.2 as f64 - avec.2 as f64;
-                        tx +=
-                            moteur::metiers::valeur_soutien(d, (avec.0, avec.2), (sans.0, sans.2));
+                        tx += moteur::metiers::prime_soutien(
+                            d,
+                            0.0,
+                            moteur::metiers::apport_soutien((avec.0, avec.2), (sans.0, sans.2)),
+                        );
                         soin += avec.1[0]
                             .iter()
                             .map(|&(_, h)| (1.0 - h) * 100.0)

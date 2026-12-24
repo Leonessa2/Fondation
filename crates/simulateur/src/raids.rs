@@ -8,7 +8,8 @@
 //! Simplifications (rappelées dans D1319) : le saut n'est pas joué sur la carte. La flotte armée du pillard est
 //! supposée pouvoir sauter (un Buggy ne vole pas : il lui faudrait un Cargo pour le porter) ; le carburant du saut
 //! aller-retour est pris dans sa soute, et elle reste occupée le temps du voyage. Le raid se joue au départ, à
-//! l'heure de la cible. Un raid par jour au plus ; pas de couvertures (D689) ni d'interception (D688).
+//! l'heure de la cible. Un raid par jour au plus ; pas de couvertures (D689) ni d'interception (D688). D1825 : il renonce au
+//! raid où il perdrait sa flotte ; ses mines et ses achats de véhicules sont dans `metiers.rs`.
 //!
 //! `SIM_SONDE=1` : à chaque raid, la même attaque avec 2, 4, 8 et 16 fois son premier véhicule (sur la sortie d'erreur).
 
@@ -134,6 +135,9 @@ pub fn raider(
                 c.flotte_detruite
             );
         }
+    }
+    if combat.flotte_detruite {
+        return t;
     }
     let Some(issue) = combat.raid.as_mut() else {
         return t;

@@ -82,3 +82,22 @@ Les grandes hordes ne sont donc pas des proies pour un joueur seul : c'est le ba
 Simulation, 30 jours, trois connexions par jour, TX en caisse : Worker 285 864 · Support 138 257 · Trader 15 799 · Raider 9 336. Le Raider simulé attaquait chaque jour avec un seul Buggy et perdait à chaque fois : son chiffre dit surtout que le raid ne nourrit pas.
 
 Pas essayé en vrai : la flotte envoyée en soutien d'un bastion, la réparation d'une structure, un raid contre un autre joueur (mesuré au banc seulement).
+
+## Les gains réglés (D1822 à D1825, 23/12)
+
+Le tableau « avant, maintenant » est dans la décision D1825. En bref, au niveau 10, par jour, réparations, munitions et carburant payés :
+
+| | Avant | Maintenant |
+|---|---|---|
+| Raider, 4 Bombardiers sur les mines | 1 283 TX | 3 340 TX |
+| Support, 3 Bombardiers à un bastion | −59 TX | 2 057 TX |
+| Support, 3 Cuirassés à un bastion | 105 TX | 3 770 TX |
+| Une interception, 3 Chasseurs contre 4 Bombardiers | 283 TX | 990 TX |
+
+Repère : le métier seul d'un Worker de ce niveau (atelier et commandes, sans son minerai) vaut 2 650 à 4 000 TX par jour.
+
+Banc : `simuler --metiers` (`crates/simulateur/src/metiers.rs`), une seconde ; `--regle metiers.raider.mine.kg=230` essaie un autre chiffre sans rien recompiler.
+
+Simulation entière, dix jours, trois tirages : le métier rapporte 4 600 à 9 200 TX au Support et 0 à 19 800 TX au Raider, qui n'a pas toujours eu de quoi acheter son deuxième véhicule.
+
+Les pompes trouvées en explorant, vues en passant, sont réglées : décision D1826.
