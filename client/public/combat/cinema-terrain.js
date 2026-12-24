@@ -1,6 +1,7 @@
 // D1711 : la terre garde la bataille. Chaque impact creuse un vrai cratère, avec son bourrelet, sa terre retournée et sa suie ; il reste jusqu'à la fin.
 // La carte graphique tient une seule image de ce qui a été creusé (moteur : creuse), que le sol lit en un point ; ici, la même forme en
 // calcul, pour que les engins, les épaves et les débris suivent le relief. Les deux profils doivent rester identiques.
+import { peintRoute } from './cinema-abords.js';
 const MOU = 3.2, CASE = .75, cle = (x, z) => (Math.floor(x / CASE) + 4000) * 4096 + Math.floor(z / CASE) + 2000;
 /** Un creux n'est jamais plus profond que 1 / MOU : deux obus au même endroit élargissent le trou, ils ne percent pas le sol. */
 const mou = (h) => h / (1 + Math.abs(h) * MOU);
@@ -39,12 +40,15 @@ vec4 crat(vec2 q){vec2 u=(q-uTraceR.xy)*uTraceR.zw;if(uTourne>.5)u.x=abs(q.x-uOe
 
 /** Ce que le lieu a déjà vécu : de vieux cratères comblés par le sable, une piste vers la porte, des ornières. r : hasard propre au lieu. */
 export function passe(B, M, r) {
+  peintRoute(B, M);
   const s = B.s, G = B.sol.long, ec = .45 + .55 * B.ech, C = B.crat, X0 = G ? G[0] + 45 : -24, X1 = G ? G[1] - 45 : 24, nu = s?.genre === 'ruche' ? 13 : 0;
   const libre = (x, z, m) => !(s && Math.hypot(x - s.x, z - s.z) < Math.max(s.r * 1.12, nu) + m) && !(B.tr && Math.abs(z - B.cz) < 2.2 + m) && !B.eau?.(x, z) && !(B.sol.lac && B.sol.mouille(x, z)) && !B.tous.some((e) => e.fixe && Math.hypot(e.x - x, e.z - z) < m + .9);
   const n = G ? Math.round((X1 - X0) / 9) : 15; for (let i = 0; i < n; i++) { const cx = X0 + r() * (X1 - X0), cz = -12 + r() * 24, k = 1 + ((r() * 3.4) | 0); for (let j = 0; j < k; j++) { const R = (.24 + r() ** 2.2 * .85) * ec, a = r() * 6.283, d = j ? (1.1 + r() * 2.4) * ec : 0, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (libre(x, z, R * 1.6)) C.pose(x, z, R, R * (.17 + r() * .11), { suie: .12 + r() * .22, terre: .22 + r() * .30, p: r() * 6.283 }); } }
   if (G || B.sol.lac) return;
   // les ornières : deux roues, une trajectoire qui serpente, plus pâles là où le vent les a comblées
-  const piste = (x0, z0, x1, z1, k, f, p) => { const L = Math.hypot(x1 - x0, z1 - z0), m = Math.round(L / .34), at = (i) => { const u = i / m; return [x0 + (x1 - x0) * u, z0 + (z1 - z0) * u + Math.sin(u * 5.1 + p) * Math.sin(u * Math.PI) * 1.9]; }; for (let i = 0; i < m; i++) { const [x, z] = at(i), [u, v] = at(i + 1), a = Math.atan2(-(v - z), u - x), w = f * (.55 + .45 * Math.sin(i * .21 + p * 3) * Math.sin(i * .077 + p)); if (!libre(x, z, 0) && Math.hypot(x - (s?.x || 0), z - (s?.z || 0)) < (s?.r || 0)) continue; M.marque(x, z, a, i * .5, .19, k * .62, 1, w * .5); for (const c of [1, -1]) M.marque(x + Math.sin(a) * c * k * .46, z + Math.cos(a) * c * k * .46, a, i % 2 ? .3 : .8, .185, k * .095, 3, w); } };
-  if (s && !nu) { piste(s.x - s.r * 1.02, s.z, -26, s.z + (r() - .5) * 12, .36 * ec + .1, .62, r() * 6); piste(s.x - s.r * 1.3, s.z + (r() < .5 ? 1.6 : -1.6), -22, (r() < .5 ? 1 : -1) * 15, .32 * ec + .1, .42, r() * 6); }
-  else { piste(-26, -9 + r() * 5, 26, 2 + r() * 10, .42, .46, r() * 6); piste(-14 + r() * 8, -15.5, 4 + r() * 12, 17, .40, .36, r() * 6); }
+  const piste = (x0, z0, x1, z1, k, f, p, V) => { const L = Math.hypot(x1 - x0, z1 - z0), m = V ? V.length - 1 : Math.round(L / .34), at = (i) => { if (V) return V[i]; const u = i / m; return [x0 + (x1 - x0) * u, z0 + (z1 - z0) * u + Math.sin(u * 5.1 + p) * Math.sin(u * Math.PI) * 1.9]; }; for (let i = 0; i < m; i++) { const [x, z] = at(i), [u, v] = at(i + 1), a = Math.atan2(-(v - z), u - x), w = f * (.55 + .45 * Math.sin(i * .21 + p * 3) * Math.sin(i * .077 + p)); if (!libre(x, z, 0) && Math.hypot(x - (s?.x || 0), z - (s?.z || 0)) < (s?.r || 0)) continue; M.marque(x, z, a, i * .5, .19, k * .62, 1, w * .5); for (const c of [1, -1]) M.marque(x + Math.sin(a) * c * k * .46, z + Math.cos(a) * c * k * .46, a, i % 2 ? .3 : .8, .185, k * .095, 3, w); } };
+  // D1732 : elles suivent la chaussée et le chemin de l'aire (cinema-abords.js) ; une autre coupe à travers la plaine
+  const V = [1, 2].map((g) => (B.route || []).filter((q) => q[3] === g)); if (V[0].length) piste(0, 0, 0, 0, .36 * ec + .1, .62, r() * 6, V[0]); if (V[1].length) piste(0, 0, 0, 0, .30 * ec + .1, .5, r() * 6, V[1]);
+  if (s && !nu) piste(s.x - s.r * 1.3, s.z + (r() < .5 ? 1.6 : -1.6), -22, (r() < .5 ? 1 : -1) * 15, .32 * ec + .1, .42, r() * 6);
+  else { piste(-14 + r() * 8, -15.5, 4 + r() * 12, 17, .40, .36, r() * 6); }
 }

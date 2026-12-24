@@ -19,6 +19,14 @@ export function touffe(g = 3, n = 30) {
     for (let j = 0; j < J; j++) m.I.push(q[j][0], q[j][1], q[j + 1][1], q[j][0], q[j + 1][1], q[j + 1][0]); }
   return m.fini(24);
 }
+/** D1732 : un buisson sec : des rameaux tordus depuis une souche basse, des bouquets de petites feuilles au bout. */
+export function buisson(g = 3) {
+  const m = new Maille(), r = hasard(g), feuille = (o, d, l, c, ao) => { const t = nrm(cross(d, [r() - .5, r() + .2, r() - .5])), w = l * .30, e = o.map((v, i) => v + d[i] * l), q = o.map((v, i) => v + d[i] * l * .5), n = nrm([o[0] * .8 + d[0] * .3, .7 + o[1], o[2] * .8 + d[2] * .3]); const A = m.s(o, n, c.map((v) => v * .7), 20, 0, ao), B = m.s(q.map((v, i) => v + t[i] * w), n, c, 20, 0, ao), C = m.s(q.map((v, i) => v - t[i] * w), n, c, 20, 0, ao), D = m.s(e, n, c.map((v) => v * 1.15), 20, 0, ao); m.I.push(A, B, D, A, D, C); };
+  for (let i = 0; i < 26; i++) { const a = r() * 6.283, el = .25 + r() * 1.05, l = .50 + r() * .42, u = [Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)], P = []; let o = [Math.cos(a) * .05, -.05, Math.sin(a) * .05]; for (let j = 0; j <= 4; j++) { P.push(o); o = o.map((v, k) => v + (u[k] + (r() - .5) * .55) * l * .25); }
+    const n = nrm([u[0], .6, u[2]]), t = nrm(cross(u, [0, 1, 0])), q = P.map((p, j) => { const w = .016 * (1 - j * .19), c = [.115, .085, .058].map((v) => v * (.6 + j * .16)); return [m.s(p.map((v, k) => v - t[k] * w), n, c, 20, 0, .3 + j * .16), m.s(p.map((v, k) => v + t[k] * w), n, c, 20, 0, .3 + j * .16)]; }); for (let j = 0; j < 4; j++) m.I.push(q[j][0], q[j][1], q[j + 1][1], q[j][0], q[j + 1][1], q[j + 1][0]);
+    const teinte = mel([.24, .235, .10], [.36, .30, .15], r()); for (let j = 0; j < 15; j++) { const b = 1 + r() * 3, k = Math.min(3, b | 0), f = b - k, p = P[k].map((v, i) => v + (P[k + 1][i] - v) * f), d = nrm([u[0] * .6 + r() - .5, .35 + r() * .8, u[2] * .6 + r() - .5]); feuille(p, d, .07 + r() * .075, teinte.map((v) => v * (.75 + r() * .5)), .35 + .65 * Math.min(1, Math.hypot(...p) * 1.4)); } }
+  return m.fini(24);
+}
 /** Des tentacules, qui ondulent au-dessus du mucus. */
 export function polype(g = 7) {
   const m = new Maille(), r = hasard(g); for (let i = 0; i < 7; i++) { const a = r() * 6.283, h = .45 + r() * .55, p = .10 + r() * .35, b = .03 + r() * .16, P = [], R = []; for (let j = 0; j <= 7; j++) { const s = j / 7; P.push([Math.cos(a) * (b + p * s * s) + .05 * Math.sin(s * 7 + i), h * s - .04, Math.sin(a) * (b + p * s * s) + .05 * Math.cos(s * 6 + i)]); R.push((.050 + .02 * r()) * (1 - s * .72) * (s < .02 ? 1.7 : 1)); }

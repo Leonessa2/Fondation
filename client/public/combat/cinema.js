@@ -10,6 +10,7 @@ import * as OUVRAGES from './cinema-infras.js';
 import { VERRIERE, colonie } from './cinema-colonie.js';
 import * as NAT from './cinema-nature.js';
 import { passe } from './cinema-terrain.js';
+import * as ABORDS from './cinema-abords.js';
 import { marine } from './cinema-marine.js';
 import * as TIRS from './cinema-missiles.js';
 const INFRAS = { ...OUVRAGES, colonie, colonie_l: () => colonie(1) }, VIL = { ...VILLES, ...INFRAS };
@@ -43,9 +44,11 @@ let M, B, E, R, ciel, sols = {}, rochers = [], horloge = 0, vitesse = 1, pause =
 /* ------------------------------------------------------------------ modèles */
 const COMMUNS = {};
 async function modeles(R) {
-  const veut = new Set(['tourelle', 'eclat', 'touffe0', 'touffe1', ...(R.unites.some((u) => u.type === 'ruche') ? ['polype0', 'polype1', 'oeufs0'] : []), 'rocher0', 'rocher1', 'rocher2', ...R.unites.map((u) => GENRES[u.type]?.m).filter(Boolean)]); if (TIRS.missiles(R)) for (const n of ['missile', 'contre', 'rampe']) veut.add(n); for (const n of TIRS.batteries(R)) veut.add(n); if (R.base) { veut.add(TIRS.arme(R) ? 'colonie_l' : STRUCTURES[R.structure || 'colonie'].m); } if (R.unites.some((u) => u.type === 'ruche')) for (const n of ['ruche', 'bassin', 'extracteur', 'essaimoir']) veut.add(n); if (R.unites.some((u) => u.type === 'train') && !R.base) for (const n of ['wagon', 'citerne', 'superviseur', 'tourelle']) veut.add(n);
+  const veut = new Set(['tourelle', 'eclat', 'touffe0', 'touffe1', ...(R.unites.some((u) => u.type === 'ruche') ? ['polype0', 'polype1', 'oeufs0'] : []), 'rocher0', 'rocher1', 'rocher2', ...(R.unites.some((u) => u.type === 'train') && !R.base ? [] : ['buisson0', 'buisson1']), ...(R.base && R.structure !== 'barrage' ? ['balise', 'depot'] : []), ...R.unites.map((u) => GENRES[u.type]?.m).filter(Boolean)]); if (TIRS.missiles(R)) for (const n of ['missile', 'contre', 'rampe']) veut.add(n); for (const n of TIRS.batteries(R)) veut.add(n); if (R.base) { veut.add(TIRS.arme(R) ? 'colonie_l' : STRUCTURES[R.structure || 'colonie'].m); } if (R.unites.some((u) => u.type === 'ruche')) for (const n of ['ruche', 'bassin', 'extracteur', 'essaimoir']) veut.add(n); if (R.unites.some((u) => u.type === 'train') && !R.base) for (const n of ['wagon', 'citerne', 'superviseur', 'tourelle']) veut.add(n);
   await Promise.all([...veut].filter((n) => !M.modeles[n]).map((n) => (COMMUNS[n] ||= (async () => {
     const na = n.match(/^(touffe|polype|oeufs)(\d)$/); if (na) return M.modele(n, NAT[na[1]](+na[2] * 5 + 3), 'vif', 5, { uSouffle: na[1] === 'touffe' ? .22 : na[1] === 'polype' ? .16 : 0, uFondu: na[1] === 'touffe' ? .02 : .12, uDens: na[1] === 'touffe' ? 1 : 1.6, uLueur: [2.6, .62, .34] });
+    if (n.startsWith('buisson')) return M.modele(n, NAT.buisson(+n[7] * 5 + 3), 'vif', 5, { uSouffle: .05, uFondu: .02, uDens: 1 });
+    if (n === 'balise' || n === 'depot') return M.modele(n, ABORDS[n](), 'machine', 2, { uSale: .35 });
     if (n.startsWith('rocher')) return M.modele(n, VIL.rocher(ROCS[+n[6]]), 'machine', 0, { uSale: .4 });
     if (['aig', 'spo', 'ruche', 'bassin', 'extracteur', 'essaimoir'].includes(n)) return M.charge(n, 'vif', 3, n === 'ruche' ? { uAncre: .30, uSouffle: .014, uDens: 2.6, uFondu: .055 } : ['aig', 'spo'].includes(n) ? { uAncre: .22, uSouffle: .013, uDens: 1.7, uFondu: .09 } : { uAncre: .26, uSouffle: .018, uDens: 1.9, uFondu: .07 });
     if (n === 'inf') return M.charge(n, 'machine', 1, { uRigide: 1, uSale: .45, uEch: .5, uAncre: 0, uJoint: 0 }, marine());
@@ -69,7 +72,9 @@ function seme(B) { // les rochers : gros loin de la mêlée, petits partout
   for (let i = 0; i < (H.n * fois(46)) / Math.sqrt(ec); i++) { const cx = ecart(46), cz = (r() - .5) * 32 + 1, m = 3 + (r() ** 2 * 26) / Math.sqrt(ec), e = (.35 + r() ** 2 * 2.2) * (.35 + .65 * ec); for (let j = 0; j < m; j++) { const a = r() * 6.283, d = e * Math.sqrt(r()), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (bloque(x, z) || B.eau(x, z) || !plat(x, z) || (nap && Math.hypot(x - s.x, z - s.z) < nap * 1.12)) continue; const k = (.05 + r() * r() * .26) * H.k * ec * (1.15 - .5 * d / e); L.push({ n: 'touffe' + (r() < .5 ? 0 : 1), M: mat(x, B.h(x, z), z, r() * 6.283, k), u: H.u }); } }
   if (nap) for (let i = 0; i < 190; i++) { const a = r() * 6.283, d = s.r * 1.04 + Math.pow(r(), 1.5) * (nap * .80 - s.r), x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d; if (!plat(x, z)) continue; const o = r() < .13 && d < s.r * 1.9, k = o ? .30 + r() * .34 : .20 + r() * .34; L.push({ n: o ? 'oeufs0' : 'polype' + (r() < .5 ? 0 : 1), M: mat(x, B.h(x, z) - .01, z, r() * 6.283, k), u: {} }); }
   if (B.tr) { const z = B.cz; for (const [x, y] of B.tr.tours) L.push({ n: 'superviseur', M: mat(x, y, z, Math.PI / 2, B.tr.k), net: 1, u: { uCamp: [.05, .34, .80], uLueur: [.35, 1.25, 1.5], uPeint: [.150, .165, .185] } }); return L.filter((e) => e.net || Math.abs(e.M[11] - z) > (Math.hypot(e.M[0], e.M[4], e.M[8]) > .13 && e.n[0] === 'r' ? 9 : 1.2)).sort((a, b) => a.M[3] - b.M[3]); }
-  return B.sol.lac ? L.filter((e) => !B.sol.mouille(e.M[3], e.M[11])) : L;
+  // D1732 : rien ne pousse et rien ne traîne sur la chaussée ni sur l'aire ; puis ce qui habille les abords
+  const D = B.depot, N = L.filter((e) => { const x = e.M[3], z = e.M[11], k = Math.hypot(e.M[0], e.M[4], e.M[8]); return !(D && Math.hypot(x - D.x, z - D.z) < D.r * 1.22 + k) && !(k > .035 && ABORDS.surRoute(B, x, z) < (e.u ? .95 : 1 + k)); }); N.push(...ABORDS.abords(B, hasard(31 + (R.graine || 0) % 79), mat, H));
+  return B.sol.lac ? N.filter((e) => !B.sol.mouille(e.M[3], e.M[11])) : N;
 }
 
 /* ------------------------------------------------------------------ caméra */
@@ -326,7 +331,7 @@ function commande(R) {
 const etape = (n) => { (window.__temps ||= {})[n] ??= Math.round(performance.now()); };
 async function lance(r) {
   const n = ++chargement; R = r; fini = false; presse = 0; horloge = 0; plan = null; $('res').classList.remove('on'); voile(1); commande(R); etape('page'); const suit = (n, p) => Promise.resolve(p).then((v) => { etape(n); return v; }), [sol] = await Promise.all([suit('sol', (sols[R.lieu] ||= Sol.charge(R.lieu))), suit('moteur', (M.prete ||= M.pret())), suit('modeles', modeles(R))]); sols[R.lieu] = sol; if (n !== chargement) return;
-  E = new Effets((x, z) => B.h(x, z)); { const q = CIELS[R.lieu].sable, m = Math.max(...q); E.sable = q.map((v) => mel(1, v / m, .62)); } B = new Bataille(M, sol, E, R, son); B.toit = toit; if (B.s) B.releve(); if (B.s?.genre === 'colonie') toit(B.s.x, B.s.z); /* D1713 : la silhouette des toits se calcule au chargement, pas au premier plan qui en a besoin */ B.plans = montage(); M.lieu(sol, M.niveau < 3, B.mucus); B.eau = (x, z) => eau(B.sol, x, z); passe(B, M, hasard(17 + (R.graine || 0) % 89)); rochers = B.decor = seme(B); ciel = R.soir ? { ...CIELS[R.lieu], ...SOIR } : CIELS[R.lieu]; if (B.air && !B.s) ciel = { ...ciel, brume: ciel.brume * .7 };
+  E = new Effets((x, z) => B.h(x, z)); { const q = CIELS[R.lieu].sable, m = Math.max(...q); E.sable = q.map((v) => mel(1, v / m, .62)); E.gue = (x, z) => sol.gue(x, z); } B = new Bataille(M, sol, E, R, son); B.toit = toit; B.eau = (x, z) => eau(B.sol, x, z); ABORDS.trace(B, hasard(29 + (R.graine || 0) % 83)); if (B.s) B.releve(); if (B.s?.genre === 'colonie') toit(B.s.x, B.s.z); /* D1713 : la silhouette des toits se calcule au chargement, pas au premier plan qui en a besoin */ B.plans = montage(); M.lieu(sol, M.niveau < 3, B.mucus); passe(B, M, hasard(17 + (R.graine || 0) % 89)); rochers = B.decor = seme(B); ciel = R.soir ? { ...CIELS[R.lieu], ...SOIR } : CIELS[R.lieu]; if (B.air && !B.s) ciel = { ...ciel, brume: ciel.brume * .7 };
   if (SECRET.banc) return; etape('lieu'); await M.verifie(); etape('programmes'); if (n !== chargement) return; photos(); etape('portraits'); taille(); tableau(); for (let i = 0; i < 6; i++) B.pas(1 / 30); B.t = 0; voile(0); der = performance.now(); if (!vu) { vu = 1; document.body.dataset.pret = 1; } ensuite(sol);
 }
 /** D1710 : le combat est à l'écran ; ce qui l'affine arrive ensuite : les films de feu (d'abord petits), puis les grandes images. */

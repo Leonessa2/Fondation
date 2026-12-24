@@ -43,13 +43,24 @@ export class Sol {
     k += n; s += ((-3 * v3 + 3 * v * v + 3 * v + 1) / 6) * (D[k] * a + D[k + 1] * b + D[k + 2] * c + D[k + 3] * d); k += n; s += (v3 / 6) * (D[k] * a + D[k + 1] * b + D[k + 2] * c + D[k + 3] * d);
     return s / 32000;
   }
+  /** D1732 : 0 sur la mer, 1 à dix pas de ses rives. Les collines ajoutées au loin s'arrêtent là : la mer reste plate jusqu'à l'horizon. */
+  /** D1732 : l'eau en un point, de 0 (à sec) à 1 (au large) : les troupes y pataugent, rien n'y creuse et rien n'y poudroie. */
+  gue(x, z) {
+    if (this.id === 'aliare' || this.long || this.lac || !this.eau) return 0; const u = Math.min(558, Math.max(0, (x + 70) * 4 - .5)), v = Math.min(398, Math.max(0, (48.5 - z) * 4 - .5)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * 560 + i, E = this.eau;
+    return lis_(70, 185, (E[k] * (1 - a) + E[k + 1] * a) * (1 - b) + (E[k + 560] * (1 - a) + E[k + 561] * a) * b);
+  }
+  terres(x, z) {
+    if (this.id === 'aliare') return 1; /* une mer de sable */ const n = 140, m = 100; let D = this.cote; if (!D) { D = this.cote = new Float32Array(n * m).fill(99); for (let k = 0; k < D.length; k++) { const q = ((k / n | 0) * 4 + 2) * 560 + (k % n) * 4 + 2; if (this.eau[q] > 100 && Math.abs(this.A[q]) < 400) D[k] = 0; }
+      for (const s of [1, -1]) for (let q = 0; q < n * m; q++) { const k = s > 0 ? q : n * m - 1 - q, i = k % n, j = (k / n) | 0, v = (a, b, d) => (i + a < 0 || i + a >= n || j + b < 0 || j + b >= m ? 99 : D[k + b * n + a] + d); D[k] = Math.min(D[k], v(-s, 0, 1), v(0, -s, 1), v(-s, -s, 1.414), v(s, -s, 1.414)); } }
+    x = Math.min(n - 1.01, Math.max(0, x + 69.5)); z = Math.min(m - 1.01, Math.max(0, 48 - z)); const i = x | 0, j = z | 0, u = x - i, v = z - j, k = j * n + i, d = (D[k] * (1 - u) + D[k + 1] * u) * (1 - v) + (D[k + n] * (1 - u) + D[k + n + 1] * u) * v; return lis_(1.2, 11, d);
+  }
   brut(x, z) {
     const X = x, Z = z; if (this.long) { const m = (((x + 70) % 280) + 280) % 280; x = 70 - Math.abs(m - 140); } else if (Math.abs(x) > 69) x = Math.sign(x) * (138 - Math.abs(x)); if (z > 47.5) z = 95 - z; else if (z < -50.5) z = -101 - z; // au-delà de la carte : le reflet du relief
     let y = Sol.lis(this.A, 560, 400, (x + 70) / 140, (48.5 - z) / 100);
     const a = (x + 26) / 52, c = (17.5 - z) / 33, e = Math.min(a, 1 - a, c, 1 - c);
     if (e > 0) { const t = Math.min(1, e / .06), w = t * t * (3 - 2 * t); y += (Sol.lis(this.B, 520, 330, a, c) - y) * w; }
     const R = this.long ? Math.abs(Z) : Math.hypot(X * .8, Z), l = Math.min(1, Math.max(0, (R - 13) / 34)), d = Math.max(0, R - 40);
-    return y * (7.5 + 12 * l * l * (3 - 2 * l)) + Math.min(d, 90) * .075 * (1 + Math.sin(X * .071) * Math.cos(Z * .063 + 1)) + .04 * Math.sin(x * 1.3 + z * .7) * Math.sin(z * 1.1 - x * .4);
+    return y * (7.5 + 12 * l * l * (3 - 2 * l)) + (d && Math.min(d, 90) * .075 * (1 + Math.sin(X * .071) * Math.cos(Z * .063 + 1)) * this.terres(x, z));
   }
   /** forme : { x, z, r, bord, h } : un replat (h : hauteur ajoutée, pour l'éperon d'un bastion). */
   forme(f) { let s = 0, n = 0; for (let i = 0; i < 60; i++) { const a = i * 2.4, d = f.r * Math.sqrt(i / 60); s += this.brut(f.x + Math.cos(a) * d, f.z + Math.sin(a) * d); n++; } f.y = s / n + (f.h || 0); this.formes.push(f); return f.y; }
@@ -97,7 +108,20 @@ export class Sol {
     }
     let q = 0;
     for (let j = 0; j < m - 1; j++) for (let i = 0; i < n - 1; i++) { const k = j * n + i; I[q++] = k; I[q++] = k + n; I[q++] = k + 1; I[q++] = k + 1; I[q++] = k + n; I[q++] = k + n + 1; }
-    return { V, I };
+    return fin ? this.falaises({ V, I, X, Z, n, m }) : { V, I };
+  }
+  /** D1732 : les parois. Une grille posée à plat n'a que trois points pour descendre une falaise : chaque case raide est redécoupée, et la carte
+   *  graphique y taille la roche (voir SOL_V). La longueur de la normale dit de combien (1 : rien) ; au bord des cases redécoupées, rien, et l'arête
+   *  reste celle de la grande case : aucun jour. */
+  falaises({ V, I, X, Z, n, m }) {
+    const K = 4, raide = (k) => 1 - lis_(.62, .83, V[k * 6 + 4]), C = new Uint8Array(n * m), L = [], dans = (v, l) => Math.abs(v) < l; for (let j = 0; j < m - 1; j++) for (let i = 0; i < n - 1; i++) { const k = j * n + i; /* une marche basse ne se creuse pas comme une paroi */ if (dans(X[i], 38) && dans(Z[j], 30) && Math.min(V[k * 6 + 4], V[k * 6 + 10], V[(k + n) * 6 + 4], V[(k + n) * 6 + 10]) < .80) { C[k] = 1; L.push(k); } }
+    const taille = (k) => { const i = k % n, j = (k / n) | 0; let a = 99, b = -99; for (let t = -4; t < 5; t += 2) for (let s = -4; s < 5; s += 2) { const q = Math.min(m - 1, Math.max(0, j + t)) * n + Math.min(n - 1, Math.max(0, i + s)), y = V[q * 6 + 1]; if (y < a) a = y; if (y > b) b = y; } return raide(k) * lis_(.12, 1.15, b - a); };
+    if (!L.length) return { V, I }; const Q = (K + 1) * (K + 1), v0 = n * m, W = new Float32Array((v0 + L.length * Q) * 6); W.set(V); const J = new Uint32Array(I.length + L.length * (K * K - 1) * 6); let q = 0; for (let k = 0, o = 0; k < n * m && o < I.length; k++) { if (k % n === n - 1) continue; if (!C[k]) for (let e = 0; e < 6; e++) J[q++] = I[o + e]; o += 6; }
+    let p = v0; const c = (k) => C[k] || 0;
+    for (const k of L) { const i = k % n, j = (k / n) | 0, P = [k, k + 1, k + n, k + n + 1], y = P.map((a) => V[a * 6 + 1]), r = P.map(taille), g = c(k - 1), d = c(k + 1), h = c(k - n), b = c(k + n), coin = [g && h && c(k - n - 1), d && h && c(k - n + 1), g && b && c(k + n - 1), d && b && c(k + n + 1)], de = p;
+      for (let t = 0; t <= K; t++) for (let s = 0; s <= K; s++, p++) { const u = s / K, v = t / K, w = [(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v], x = X[i] + (X[i + 1] - X[i]) * u, z = Z[j] + (Z[j + 1] - Z[j]) * v, bs = !s ? g : s === K ? d : 1, bt = !t ? h : t === K ? b : 1, cn = (!s || s === K) && (!t || t === K) ? coin[(s ? 1 : 0) + (t ? 2 : 0)] : 1, lib = bs && bt && cn, N = [3, 4, 5].map((e) => w.reduce((a, f, l) => a + f * V[P[l] * 6 + e], 0)), l = (1 + (lib ? w.reduce((a, f, e) => a + f * r[e], 0) : 0)) / Math.hypot(...N), o = p * 6; W[o] = x; W[o + 1] = bs && bt ? this.h(x, z) : w.reduce((a, f, e) => a + f * y[e], 0); W[o + 2] = z; W[o + 3] = N[0] * l; W[o + 4] = N[1] * l; W[o + 5] = N[2] * l; }
+      for (let t = 0; t < K; t++) for (let s = 0; s < K; s++) { const a = de + t * (K + 1) + s; J[q++] = a; J[q++] = a + K + 1; J[q++] = a + 1; J[q++] = a + 1; J[q++] = a + K + 1; J[q++] = a + K + 2; } }
+    return { V: W, I: J.subarray(0, q) };
   }
 }
 

@@ -69,9 +69,9 @@ float w(vec2 p,float n){vec2 i=floor(p),q=fract(p);float d=9.,e=9.;for(int y=-1;
 void main(){vec2 u=gl_FragCoord.xy/512.;float r=f(u,4.),g=f(u+.37,32.);o=vec4(r,g,clamp(w(u*24.+(f(u,12.)-.5)*1.2,24.),0.,1.),v(vec2(u.x*256.,u.y*8.),256.)*.6+.4*v(u*vec2(16.,200.),400.));}`;
 
 export const PENTE = F + `uniform sampler2D uC;out vec4 o;vec4 t(ivec2 p){return texelFetch(uC,p&511,0);}void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 x=t(p+ivec2(1,0))-t(p-ivec2(1,0)),y=t(p+ivec2(0,1))-t(p-ivec2(0,1));o=vec4(x.r,y.r,x.b*.35,y.b*.35)*256.;}`;
-/** Les traces : chaque marque est un rectangle posé à plat. k : 0 chenille, 1 pas, 2 sang, 3 roue. */
+/** Les traces : chaque marque est un rectangle posé à plat. k : 0 chenille, 1 pas, 2 sang, 3 roue, 4 chaussée. */
 export const TRACE_V = V + `layout(location=0)in vec4 iA;layout(location=1)in vec4 iB;uniform vec4 uTraceR;out vec2 vU;flat out vec4 vI;void main(){vec2 q=vec2[4](vec2(-1.,-1.),vec2(1.,-1.),vec2(-1.,1.),vec2(1.,1.))[gl_VertexID];vU=q;vI=vec4(iB.zw,iA.w,iB.y/iB.x);float c=cos(iA.z),s=sin(iA.z);vec2 p=q*iB.xy;p=vec2(p.x*c+p.y*s,-p.x*s+p.y*c)+iA.xy;gl_Position=vec4((p-uTraceR.xy)*uTraceR.zw*2.-1.,0.,1.);}`;
-export const TRACE_F = F + `in vec2 vU;flat in vec4 vI;uniform sampler2D uBruit;out vec4 o;void main(){float k=vI.x,d=length(vU),f=vI.y;if(k<.5||k>2.5){float b=smoothstep(1.,.80,abs(vU.y)),l=k<.5?.60+.40*step(.45,fract(vI.z*1.)):.75+.25*step(.5,fract(vI.z+abs(vU.y)*.5));o=vec4(b*l,0.,0.,0.)*f;}else if(k<1.5)o=vec4(0.,0.,smoothstep(1.,.35,d),0.)*f;else{float n=texture(uBruit,vU*.23+vI.z).r,m=texture(uBruit,vU*.9+vI.z).r;o=vec4(0.,smoothstep(1.,.45,d+(n-.5)*1.3+(m-.5)*.5)*smoothstep(1.,.78,d),0.,0.)*f;}}`;
+export const TRACE_F = F + `in vec2 vU;flat in vec4 vI;uniform sampler2D uBruit;out vec4 o;void main(){float k=vI.x,d=length(vU),f=vI.y;if(k>3.5)o=vec4(0.,0.,0.,smoothstep(1.,.42,abs(vU.y))*smoothstep(1.,.66,abs(vU.x))*f); /* D1732 : la chaussée tassée */ else if(k<.5||k>2.5){float b=smoothstep(1.,.80,abs(vU.y)),l=k<.5?.60+.40*step(.45,fract(vI.z*1.)):.75+.25*step(.5,fract(vI.z+abs(vU.y)*.5));o=vec4(b*l,0.,0.,0.)*f;}else if(k<1.5)o=vec4(0.,0.,smoothstep(1.,.35,d),0.)*f;else{float n=texture(uBruit,vU*.23+vI.z).r,m=texture(uBruit,vU*.9+vI.z).r;o=vec4(0.,smoothstep(1.,.45,d+(n-.5)*1.3+(m-.5)*.5)*smoothstep(1.,.78,d),0.,0.)*f;}}`;
 export const PLEIN = V + `out vec2 vU;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));vU=p;gl_Position=vec4(p*2.-1.,1.,1.);}`;
 
 export const CIEL = F + COMMUN + `in vec2 vU;uniform mat4 uInv;uniform float uEtoiles,uCirrus;out vec4 o;
@@ -87,7 +87,13 @@ void main(){vec4 a=uInv*vec4(vU*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uOeil),c
 
 /* ------------------------------------------------------------------ le sol */
 /** D1711 : le sol se creuse vraiment (voir cinema-terrain.js). vH : de combien ; les ombres portées, elles, se lisent sur le sol d'avant. */
-export const SOL_V = V + `layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;uniform mat4 uVP;uniform vec3 uOeil;out vec3 vP,vN;out float vH;` + LIT_CREUX + `void main(){vH=crat(aP.xz).r;vP=aP+vec3(0.,vH,0.);vN=aN;gl_Position=uVP*vec4(vP,1.);}`;
+export const SOL_V = V + `layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;uniform mat4 uVP;uniform vec3 uOeil;precision highp sampler2DArray;uniform sampler2DArray uDet;uniform sampler2D uBruit;out vec3 vP,vN,vB,vNb;out float vH,vR;` + LIT_CREUX + `
+/* D1732 : la roche des parois. Les mêmes éclats que la matière (couche 4, mêmes repères), et des bancs horizontaux qui ressortent. */
+float ro(vec3 p,vec3 w){vec3 a=p*vec3(.150,.105,.150),b=p*.46;float r=textureLod(uDet,vec3(a.zy,4.),2.5).z*w.x+textureLod(uDet,vec3(a.xz+.31,4.),2.5).z*w.y+textureLod(uDet,vec3(a.xy+.67,4.),2.5).z*w.z,f=textureLod(uDet,vec3(b.zy,4.),4.).z*w.x+textureLod(uDet,vec3(b.xz+.31,4.),4.).z*w.y+textureLod(uDet,vec3(b.xy+.67,4.),4.).z*w.z;
+  float y=p.y*1.9+textureLod(uBruit,p.xz*.05,0.).r*3.,s=fract(y),k=.5+.5*fract(sin(floor(y)*12.7)*43.7);return (r-.45)*.72+(f-.45)*.20+.20*k*(smoothstep(0.,.10,s)*smoothstep(1.,.72,s)-.55);}
+void main(){vH=crat(aP.xz).r;float l=length(aN);vNb=aN/l;vN=vNb;vR=clamp(l-1.,0.,1.);vB=aP;vP=aP+vec3(0.,vH,0.);
+  if(vR>.004){vec3 w=pow(abs(vNb),vec3(5.));w/=w.x+w.y+w.z;vec3 d=normalize(vec3(vNb.x,vNb.y*.45,vNb.z)),t=normalize(vec3(-vNb.z,1e-4,vNb.x)),b=cross(vNb,t);const float e=.045;float h=ro(aP,w);vP+=d*h*vR;vN=normalize(vNb-(t*(ro(aP+t*e,w)-h)+b*(ro(aP+b*e,w)-h))/e*vR*.85);}
+  gl_Position=uVP*vec4(vP,1.);}`;
 export const SOLOMBRE_V = V + `layout(location=0)in vec3 aP;uniform mat4 uVP;void main(){gl_Position=uVP*vec4(aP,1.);}`;
 /** La crue : la hauteur de la nappe en un point, t secondes après la rupture (même calcul dans cinema-bataille.js, sans le bruit). uCrue : t, sol de la vallée, brèche.
  *  D1701 : son front est un rouleau, et l'écume suit exactement ce front. */
@@ -116,7 +122,7 @@ export const SOL_F = F + COMMUN + CRUE + LIT_CREUX + `
 #define CREUX .52
 #define PENTE 1.
 #define LISERE 0.
-in vec3 vP,vN;in float vH;uniform sampler2D uPres,uLoin,uEau,uTrace;uniform vec4 uDalle,uLac,uLacK;uniform vec3 uTerre;uniform float uGrain;out vec4 o;
+in vec3 vP,vN,vB,vNb;in float vH,vR;uniform sampler2D uPres,uLoin,uEau,uTrace;uniform vec4 uDalle,uLac,uLacK;uniform vec3 uTerre;uniform float uGrain;out vec4 o;
 mat2 T1=mat2(.8,.6,-.6,.8);
 /* deux lectures tournées, mêlées par grandes plages : aucune répétition visible */
 vec4 dd(float k,vec2 u,float m){vec4 a=d2(k,u),b=d2(k,T1*u*.83+.37);b.xy=b.xy*T1;return mix(a,b,smoothstep(.35,.65,m));}
@@ -133,21 +139,24 @@ void main(){vec3 P=vP,N=normalize(vN),Vv=normalize(uOeil-P);vec2 q=P.xz;float D=
   float pr=smoothstep(46.,8.,D)*(1.-eau),tp=smoothstep(13.,3.,D)*(1.-eau);
   // un vrai relief sous l'œil : le point lu glisse selon la hauteur de la matière
   vec2 qg=q*uGrain,qs=qg;if(tp>0.&&Vv.y>.05){vec2 gl=Vv.xz/max(Vv.y,.30)*.020*tp;float hp=0.;for(int i=0;i<3;i++){hp=d2(3.,(qg-gl*(1.-hp))*.36).z*.55+d2(7.,(qg-gl*(1.-hp))*.62).z*.45;}qs=qg-gl*(1.-hp);}
-  float pente=1.-N.y,roc=smoothstep(.12,.27,pente+(b1.r-.5)*.16+(b0.g-.5)*.05),gm=smoothstep(.53,.64,b0.r*.55+b1.r*.35+b2.r*.12+pente*.5)*(1.-roc);
-  vec4 te=dd(3.,qs*.36,b0.g),fi=d2(3.,qs*1.35+.2),gr=dd(7.,qs*.62,b0.b+b1.g*.4);
-  /* D1711 : les cailloux par traînées, pas semés partout pareil */ float ga=smoothstep(.36,.62,b0.g*.45+b1.r*.35+b0.b*.20);te.z-=te.w*.34*(1.-ga);te.xy*=1.-.65*te.w*(1.-ga);te.w*=ga;float gv=smoothstep(0.,.30,gm*1.12-1.+gr.z+.10*b2.g);vec3 wt=tri(N);vec2 ra,rb;vec3 r1=d3(4.,P*.115*sqrt(uGrain)+b0.r*.12,wt,ra),r2=d3(4.,P*.46*uGrain,wt,rb);
-  vec2 g=mix(te.xy*.62+fi.xy*.36*tp,gr.xy*.85,gv)*pr;g=mix(g,r1.xz*1.25+r2.xz*.75*pr,roc);float h=mix(mix(te.z*.6+fi.z*.2,gr.z,gv),ra.x*.8+rb.x*.4,roc);
+  float pente=1.-N.y,roc=max(smoothstep(.16,.30,pente+(b1.r-.5)*.16+(b0.g-.5)*.05),smoothstep(.10,.55,vR+(.5-N.y)*.5)),gm=smoothstep(.53,.64,b0.r*.55+b1.r*.35+b2.r*.12+min(pente,.2)*.70)*(1.-roc);
+  vec4 te=dd(3.,qs*.36,b0.g),fi=d2(3.,qs*1.35+.2),gr=dd(7.,qs*.90,b0.b+b1.g*.4);if(pente>.09){/* D1732 : sur une pente, les pierres se posent sur elle, elles ne s'étirent plus */ vec2 gs;vec3 g3=d3(7.,(P-vec3(0.,vH,0.))*.90,tri(N),gs);gr=mix(gr,vec4(g3.xz*1.2,gs),smoothstep(.09,.17,pente));}
+  /* D1711 : les cailloux par traînées, pas semés partout pareil */ float ga=smoothstep(.36,.62,b0.g*.45+b1.r*.35+b0.b*.20);te.z-=te.w*.34*(1.-ga);te.xy*=1.-.65*te.w*(1.-ga);te.w*=ga;float gv=smoothstep(0.,.30,gm*1.12-1.+gr.z+.10*b2.g);vec3 pr_=P-vec3(0.,vH,0.),wt=tri(normalize(mix(normalize(vNb),N,.8*vR)));vec2 ra,rb;vec3 r1=d3(4.,pr_*vec3(.150,.105,.150),wt,ra),r2=d3(4.,pr_*.46*uGrain,wt,rb);
+  vec2 g=mix(te.xy*.62+fi.xy*.36*tp,gr.xy*.85,gv)*pr;g*=1.-roc;vec3 gR=(r1*mix(1.,.45,vR)+r2*.85*pr)*roc; /* la pente de la roche se lit dans les trois sens : à plat, une paroi n'en gardait que des traînées */float h=mix(mix(te.z*.6+fi.z*.2,gr.z,gv),ra.x*.8+rb.x*.4,roc);
   // couleurs du lieu : la carte donne la teinte, la matière donne le grain
   float mas=b0.r*.55+b1.r*.45;vec3 li=mix(a,lo,.35),tei=mix(li,uTerre*(.55+dot(lo,vec3(.6))/max(dot(uTerre,vec3(1.)),.01)*1.1),.34);vec3 so=tei*(.55+.95*mas);so*=mix(1.,.46+.95*te.z,pr)*mix(1.,.62+.75*fi.z,tp);so=mix(so,vec3(dot(so,vec3(.33)))*1.35,te.w*.32*pr);
   vec3 pi=mix(vec3(dot(tei,vec3(.33))),tei,.78)*(.44+.70*gr.w)*(.50+.75*smoothstep(.1,.75,gr.z));so=mix(so,pi,gv*pr);
-  vec3 ro=mix(vec3(dot(lo,vec3(.33))),lo,.62)*(.34+.95*ra.x)*(.60+.75*rb.x);ro*=1.-.22*ra.y*pr;ro=mix(ro,uTerre*.75*(.6+.6*b1.r),smoothstep(.55,.85,N.y+(.5-ra.x)*.5)*.45);a=mix(a,so,max(pr*.92,.25)*(1.-eau));a=mix(a,ro,roc*mix(.75,1.,pr));
+  float yb=vB.y*1.9+textureLod(uBruit,q*.05,0.).r*3.,ba=texture(uBruit,vec2(yb*.061,q.x*.004+q.y*.004)).r;vec3 ro=mix(vec3(dot(lo,vec3(.33))),mix(lo,uTerre*1.4,.35),.62)*(.30+1.05*ra.x)*(.56+.85*rb.x)*(.62+.80*ba);ro*=1.-(.50*ra.y+.30*rb.y)*pr;ro=mix(ro,uTerre*.95*(.55+.7*te.z+.2*b1.r),smoothstep(.62,.90,N.y+(.5-ra.x)*.35)*.62);a=mix(a,so,max(pr*.92,.25)*(1.-eau));a=mix(a,ro,roc*mix(.75,1.,pr));
   float R=mix(.93,.80,roc),O=mix(1.,.45+.75*h,pr*.8),M=0.;vec3 S=vec3(0.),em=vec3(0.);
   // sable poussé par le vent : des filets clairs glissent au ras du sol
   float ve_=smoothstep(.50,.78,texture(uBruit,vec2(q.x*.055-uTps*.045,q.y*.21+b0.r*.35)).r*.7+.5*texture(uBruit,vec2(q.x*.17-uTps*.11,q.y*.63)).r-.12);a=mix(a,uTerre*1.15,ve_*.30*(1.-roc)*(1.-eau)*smoothstep(70.,10.,D));
   // rives mouillées
   a*=1.-.55*rive;R=mix(R,.30,rive*.8);
   // ce que la bataille imprime : chenilles, pas, sang, suie
-  {vec2 u=(q-uTraceR.xy)*uTraceR.zw;if(uTourne>.5)u.x=abs(q.x-uOeil.x)<38.?fract(u.x):-1.;if(all(greaterThan(u,vec2(.002)))&&all(lessThan(u,vec2(.998)))){vec4 T=texture(uTrace,u);vec2 px=uTraceR.zw*.022;float c=T.r+T.b*.7;vec2 gt=vec2(texture(uTrace,u+vec2(px.x,0.)).r-texture(uTrace,u-vec2(px.x,0.)).r,texture(uTrace,u+vec2(0.,px.y)).r-texture(uTrace,u-vec2(0.,px.y)).r);float s=(1.-roc)*(1.-eau);g=g*(1.-.55*c*s)-gt*.62*s;a*=1.-.46*c*s;h-=c*.4*s;float sg=smoothstep(.12,.55,T.g*(.55+.9*te.z+.3*b2.r));a=mix(a,vec3(.060,.016,.020),sg*.85);R=mix(R,.24,sg);}}
+  {vec2 u=(q-uTraceR.xy)*uTraceR.zw;if(uTourne>.5)u.x=abs(q.x-uOeil.x)<38.?fract(u.x):-1.;if(all(greaterThan(u,vec2(.002)))&&all(lessThan(u,vec2(.998)))){vec4 T=texture(uTrace,u);vec2 px=uTraceR.zw*.022;float c=T.r+T.b*.7;vec2 gt=vec2(texture(uTrace,u+vec2(px.x,0.)).r-texture(uTrace,u-vec2(px.x,0.)).r,texture(uTrace,u+vec2(0.,px.y)).r-texture(uTrace,u-vec2(0.,px.y)).r);float s=(1.-roc)*(1.-eau);
+    if(T.a>.02){/* D1732 : la chaussée : une terre roulée, plus pâle et plus lisse, un bourrelet de gravier au bord, le milieu bombé */ float ro_=T.a+(b1.r-.5)*.95+(texture(uBruit,q*.52+.3).r-.5)*.80+(b2.r-.5)*.42+(te.z-.5)*.20,ch=smoothstep(.34,.62,ro_)*s,bo=smoothstep(.02,.30,ro_)*(1.-ch)*s;vec2 pa=px*3.2,gA=vec2(texture(uTrace,u+vec2(pa.x,0.)).a-texture(uTrace,u-vec2(pa.x,0.)).a,texture(uTrace,u+vec2(0.,pa.y)).a-texture(uTrace,u-vec2(0.,pa.y)).a);
+      vec3 rc=mix(vec3(dot(tei,vec3(.33))),tei,.60)*(.66+.42*fi.z+.30*gr.z)*(.86+.34*b1.g);rc*=1.+.16*smoothstep(.55,.95,T.a);a=mix(a,rc,ch*.88);a=mix(a,mix(vec3(dot(tei,vec3(.33))),tei,.75)*(.40+.85*gr.z)*(.7+.5*gr.w),bo*.62*pr);g=mix(g,(gr.xy*.34+fi.xy*.30*tp)*pr,ch*.86);g+=gr.xy*.55*bo*pr+gA*.42*s*(ch-bo*.8);h=mix(h,.55+.25*gr.z,ch*.6);R=mix(R,.86,ch*.6);}
+    g=g*(1.-.55*c*s)-gt*.62*s;a*=1.-.46*c*s;h-=c*.4*s;float sg=smoothstep(.12,.55,T.g*(.55+.9*te.z+.3*b2.r));a=mix(a,vec3(.060,.016,.020),sg*.85);R=mix(R,.24,sg);}}
   // autour du mucus, la terre est tachée et humide ; dessous, on ne la dessine pas
   if(uMucus.w>0.){float bm=bordM(q)+(b1.r-.5)*.5,mo=uNapC.w>0.?smoothstep(0.,.3,bordM(q)+uNapC.w):0.,k=max(smoothstep(-1.5,-.02,bm),mo);a=mix(a,a*vec3(.40,.27,.33)+vec3(.010,.002,.006),k*.88);R=mix(R,.50,k*.7);O*=1.-.62*smoothstep(-.34,.02,bm);}
   // le parvis des structures : dalles usées, joints, sable qui les recouvre par endroits
@@ -162,7 +171,7 @@ void main(){vec3 P=vP,N=normalize(vN),Vv=normalize(uOeil-P);vec2 q=P.xz;float D=
     float ag=uTps+1.-K.a;if(K.a>.5&&ag<11.){float nb=texture(uBruit,q*3.7+3.).r*.55+texture(uBruit,q*.9).r*.45;em+=vec3(2.6,.50,.05)*smoothstep(.60,1.05,K.g)*pow(smoothstep(.56,.80,nb+(fi.z-.5)*.22),2.)*(.35+fi.z)*2.2*exp(-ag*.62);}}}
   if(uLacK.x>0.){a=mix(a,vec3(.030,.085,.095),lac);N=normalize(mix(N,vec3(0.,1.,0.),lac));}
   if(eau>0.){vec2 z=q*.35;vec4 e1=texture(uPenteB,z+uTps*.010),e2=texture(uPenteB,z*2.3-uTps*.014);g=mix(g,e1.xy*.012+e2.xy*.012,eau);R=mix(R,.08,eau);a=mix(a,a*.40,eau);O=mix(O,1.,eau);if(ecu>0.){a=mix(a,vec3(.62,.64,.63),ecu*.85);R=mix(R,.75,ecu);}}
-  vec3 n2=normalize(N-vec3(g.x,0.,g.y));vec3 c=eclaire(P-vec3(0.,vH,0.),n2,Vv,a*1.05,R,M,clamp(O,.12,1.),S)+em;o=sortie(c,P);}`;
+  vec3 gt=vec3(g.x,0.,g.y)+gR;vec3 n2=normalize(N-(gt-N*dot(gt,N)*roc));vec3 c=eclaire(vB,n2,Vv,a*1.05,R,M,clamp(O,.12,1.),S)+em;o=sortie(c,P);}`;
 
 /* ------------------------------------------------------------------ le mucus (D1483) */
 /* Les plis de la peau : deux lectures tournées de la même matière, la même au sommet et au pixel. */

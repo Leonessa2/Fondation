@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1731.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1733. D1731 est sur la branche `renforts-dehors`.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -551,4 +551,18 @@ Preda, après l'envoi de D1729 : « la taille c'est bon mais les unités et véh
 - **La sortie** : à l'alerte, la garnison monte à son poste depuis le pied du mur, premier rang d'abord, escouades au pas de course, et s'installe quand le feu s'ouvre. `sortent`.
 - **Bug trouvé** : depuis D1719, une seconde fonction `degage` effaçait celle de D1703 qui écarte les coins d'un engin des murs. Renommée `decolle`, elle sert de nouveau.
 - **Mesures après** : aucun tir de véhicule à plus de 20° de l'axe dans le raid, l'Essaim, les blindés et le Superviseur ; tourelles des assaillants à 35° en moyenne ; sur dix scènes et plus de 10 600 tirs, un seul à travers un mur (une rafale de chasseur au fort) et aucun à travers le bouclier ; personne hors du bouclier ni dans un mur ; aucune erreur d'affichage sur les 23 scènes ; le calcul du combat ne coûte pas plus qu'avant (raid 1,47 ms par image contre 1,67, unités contre unités 1,57 contre 1,50).
-- En local, pas envoyé.
+- Envoyé sur `main` (site de test) le 24/12 avec l’accord de Preda (b6de34e7), en ligne à 09:23 UTC.
+
+## D1732 — Replay 3D : le sol de la bataille vu de près (24/12)
+
+Premier des quatre chantiers « amener le décor et la mise en scène au niveau des modèles ».
+
+- **Ce qui n'allait pas** : textures étirées sur les pentes, rebords de falaise lisses et réguliers (scène `unites`), grandes plaines vides devant la colonie (scène `raid`).
+- **Le relief** : refait pour les quatre lieux par `outils/modeles3d/relief.mjs`, toujours à partir de la version d'origine (28044cef). Éboulis au pied des parois, rebords cassés, pas de marche sous les troupes. Fichiers plus légers qu'avant.
+- **Les parois** : la roche et le gravier sont projetés selon la pente, plus d'étirement ; les cases raides sont redécoupées. La roche est en éclats francs, la terre en mottes. `SOL_F`, `cinema-matieres.js`, `falaises`.
+- **La plaine habitée** : une chaussée usée mène à la porte, un chemin part vers une aire de stockage (conteneurs, citernes, palettes), des bornes lumineuses bordent la route, des buissons et des blocs meublent les côtés. Rien de gros sur le passage des troupes. Un char couche une borne, une explosion aussi. `cinema-abords.js`. Pas de route au train, au barrage ni à la Couvée.
+- **Les étangs** : les troupes y pataugent, les coups y lèvent des embruns et plus de poussière, rien n'y creuse de cratère. `gue`, `embruns`.
+- **À bout portant** : un rayon pouvait repartir vers l'arrière quand une bête passait sous le canon. Le coup reste dans l'axe. `aBout`.
+- **Pièges** : tout ajout visuel tire son hasard à part, jamais dans celui de la bataille. Les tirs du `train` se mesurent en avançant image par image : après un saut dans le temps, leurs positions sont fausses.
+- **Mesures** : pentes fortes sous les troupes d'`unites`, 5 relevés sur 4 222 au lieu de 208 ; aucune erreur d'affichage sur les 23 scènes ; aucun tir à travers le bouclier et trois à travers un mur sur près de 14 000 (fort 1, mine 2), les mêmes qu'avant ; tirs de véhicules à plus de 20° de l'axe : un seul relevé à la Couvée (21°), aucun ailleurs ; personne dans un mur (raid, fort, mine, Superviseur) ; même vitesse et même poids à recevoir qu'avant (`raid` 4,7 Mo, 11,7 ms par image contre 11,6) ; vu en 1366 × 768, 1024 × 768 et au format téléphone.
+- En local, pas envoyé. Aspect à valider par Preda.
