@@ -824,3 +824,15 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 **D1753 · 24/12/2026 · Vue Surface : zones aux contours lissés, double-clic sûr** — la zone grisée de « Se déplacer » (D966) et la crue des barrages (D1458) n'ont plus de marches d'escalier ; leur frontière bouge d'une demi-case au plus, et les règles ne changent pas. En « Se déplacer », un double-clic garde la destination choisie au lieu de la perdre et de zoomer.
 - **Vérifié (D1750 à D1753)** : neuf planètes visitables, printemps ; carte des matières aussi en hiver ; 1024 × 768, 1366 × 768, 1920 × 1080 et téléphone simulé ; trois qualités, repli 2D, mouvement réduit ; tracé d'un déplacement ; découverte de la carte pendant la prise en main (glissé, K4, K42) ; copie propre du commit construite et servie par le vrai serveur, sans erreur ni refus de sécurité. Pas fait : vrai téléphone, petit PC, jour et nuit.
 - **État** : en local, réunie avec `main` `c2a0b3b9`. Accord de Preda à demander pour l'envoi sur le test ; aspect à valider.
+
+**D1754 · 24/12/2026 · Vue Surface : la marée change en douceur** — l'image de l'eau se fondait en 2,5 s, mais l'écume et les reflets sautaient d'un coup : l'eau se calme, la carte des matières change, l'eau repart (1,8 s). La démonstration de marée de la prise en main anime aussi l'eau de la marée montrée.
+- **Marées contrôlées** : 12 planètes, 12 états chacune ; l'animation suit l'eau de la marée en cours.
+- **État** : en local, branche `surface`, avec D1750 à D1753.
+
+**D1755 · 24/12/2026 · PROPOSITION, à valider par Preda : le jour et la nuit sur la vue Surface** — branche locale `surface-nuit`, éteint. Images et films : `maquettes/surface-jour-nuit/index.html`.
+- La nuit fait le tour de la planète, d'est en ouest, en un jour de jeu (1 h 52, D831) ; l'heure est celle de la Capitale, puis change avec la longitude. Veyra garde une nuit fixe à l'est (D266).
+- La nuit reste lisible (sous la lune) ; symboles, base et flottes ne s'assombrissent jamais. Capitale et Métropoles s'allument quartier par quartier ; feu et lave éclairent le sol ; le mucus luit.
+- Rien que du dessin : aucune règle, rien pour le serveur. Coût, nuit et marais ensemble : 0,16 → 0,20 ms par image en 1920 × 1080. Pas de nuit dans le repli 2D.
+
+**D1756 · 24/12/2026 · PROPOSITION, à valider par Preda : marais visibles** — constat : les marais (code 8 des grilles, D166) bloquent les flottes au sol, mais les images des cartes ne les montrent pas (sable ou herbe sèche aux quatre endroits regardés : Teide, Aliare, Jademe, Lazuria). Essai sur la même branche : vase, mares, roseaux et brume basse ; sable mouvant sur Aliare.
+- **Reste à faire si c'est oui** : donner leur emplacement à la carte. Le moteur ne retient que « bloqué », sans distinguer un marais d'une montagne ; l'essai lit les grilles d'origine. Un petit fichier par planète suffit.
