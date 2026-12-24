@@ -11974,8 +11974,6 @@ async fn un_pillard_de_mine_rentre_charge_et_se_rattrape(base: PgPool) {
         .appel(Method::POST, "/api/saboter", Some(attaque), Some(&ilsa))
         .await;
     assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
-    let raid = &r.corps["etat"]["flottes"][0]["saut"]["raid"];
-    let la: moteur::donnees::Point = serde_json::from_value(raid["point"].clone()).unwrap();
     let depuis = d.carte.villes["port_selene"];
     sqlx::query("update sabotages set arrivee_le = now()")
         .execute(&base)
@@ -12014,9 +12012,18 @@ async fn un_pillard_de_mine_rentre_charge_et_se_rattrape(base: PgPool) {
     let kg = emporte * d.poids_kg(exotique);
     assert!((pris - kg).abs() < kg * 0.02 + 1.0, "{pris} contre {kg}");
 
-    // Le Support l'attend à mi-chemin.
+    // Le Support l'attend sur sa route, vers la mi-chemin, là où la mer ne monte jamais (l'essai ne dépend pas de l'heure).
+    let cartes = moteur::marees::Terrain::toutes(d.rang_planete());
+    let route: moteur::raids::RaidEnRoute =
+        serde_json::from_value(f["saut"]["raid"].clone()).unwrap();
+    let chemin = route.chemin(depuis);
+    let long = moteur::trajets::longueur(&chemin);
+    let milieu = (0..80)
+        .map(|k| 0.5 + f64::from((k + 1) / 2) * if k % 2 == 0 { 0.01 } else { -0.01 })
+        .map(|x| moteur::trajets::point_a(&chemin, long * x))
+        .find(|&p| cartes.iter().all(|&c| moteur::trajets::praticable(p, c)))
+        .unwrap();
     modifier(&base, "Avant-poste de Vera", |e| {
-        let milieu = [(la[0] + depuis[0]) / 2.0, (la[1] + depuis[1]) / 2.0];
         e.flottes = vec![buggys(milieu, 8, 3.0)];
     })
     .await;
