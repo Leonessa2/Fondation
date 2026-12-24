@@ -188,3 +188,8 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 - L'Aide de camp prévient un Raider dont une flotte armée attend dans une Métropole ennemie, comme il prévient déjà le Support d'un pillard.
 - **Défaut trouvé au passage, en ligne depuis D1822** : la fiche promettait de l'exotique devant une raffinerie, une usine ou des habitations, qui n'en ont pas. Elle n'en parle plus que devant une mine, avec son stock réel.
 - Aucune règle changée, aucune migration.
+
+**D1835 · 24/12/2026 · Les noms des flottes se lisent partout** (PROVISOIRE, à valider par Preda).
+- Sur la carte, plusieurs flottes au même endroit (deux Supports au même bastion, un convoi avec son escorte) écrivaient leurs noms l'un sur l'autre : ils se rangent l'un sous l'autre.
+- Dans la colonne de gauche, le nom d'une flotte mêlée (« 2 Bombardiers + 2 Chasseurs ») débordait de sa vignette et se coupait : la vignette dit « Flotte 2 », le nom complet reste à la souris. Un nom court (« 8 Fox ») ne change pas.
+- Affichage seulement.

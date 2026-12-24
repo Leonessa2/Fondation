@@ -3,7 +3,7 @@
   import { jeu } from '../../lib/base.svelte';
   import { pointBase, pointFlotte } from '../../lib/etat-sujets';
   import { cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
-  import { nomFlotte } from '../../lib/flottes';
+  import { nomCourt, nomFlotte } from '../../lib/flottes';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, VUES } from '../../lib/icones';
   import { IMAGES, photoObjet } from '../../lib/images';
@@ -68,6 +68,7 @@
       {@const ici = choisi({ genre: 'flotte', numero })}
       <Lien
         vers={vers({ genre: 'flotte', numero })}
+        titre={nomFlotte(vue, numero)}
         classe={`vignette emplacement${vehicule ? '' : ' libre'}${ici ? ' actif' : numero === 0 && flotteVisee(etape) ? ' clignote' : ''}`}
       >
         {#if vehicule && photoObjet(vehicule)}
@@ -77,7 +78,7 @@
           <Icone trace={dessin.trace} couleur={dessin.couleur} taille={30} />
         {/if}
         {#if pointFlotte(vue, numero)}<span class="point" style:background={pointFlotte(vue, numero)}></span>{/if}
-        <span class="bandeau" class:serre={nomFlotte(vue, numero).length > 8}>{nomFlotte(vue, numero)}</span>
+        <span class="bandeau" class:serre={nomCourt(vue, numero).length > 8}>{nomCourt(vue, numero)}</span>
       </Lien>
     {/each}
 

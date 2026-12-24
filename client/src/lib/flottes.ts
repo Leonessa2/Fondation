@@ -467,6 +467,14 @@ export function nomFlotte(vue: VueBase, numero: number): string {
   return pareille ? remplir(textes.jeu.flotte.nom_numero, { nom, n: numero + 1 }) : nom;
 }
 
+/** D1835 : ce nom là où la place manque (la vignette de la colonne) : « 8 Fox » y tient, « 2 Bombardiers + 2 Chasseurs »
+ *  devient « Flotte 2 ». */
+export function nomCourt(vue: VueBase, numero: number): string {
+  const nom = nomFlotte(vue, numero);
+  const tient = nom.length <= 14 && nom.split(' ').every((mot) => mot.length <= 10);
+  return tient ? nom : remplir(textes.jeu.flotte.titre, { n: numero + 1 });
+}
+
 export function ficheEquipement(id: string) {
   return jeu.catalogue!.flottes.equipement.find((e) => e.id === id);
 }

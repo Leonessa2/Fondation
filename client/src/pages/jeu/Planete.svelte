@@ -2844,9 +2844,14 @@
       style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
     ></span>
   {/each}
-  {#each flottes as f (f.numero)}
+  {#each flottes as f, i (f.numero)}
     {@const place = ecranPose(placeDe(f.flotte, instant))}
     {@const ton = tonFlotte(f.flotte)}
+    <!-- D1835 : des flottes au même endroit (deux flottes au même bastion) : leurs noms s'écrivent l'un sous l'autre. -->
+    {@const rang = flottes.slice(0, i).filter((g) => {
+      const autre = ecranPose(placeDe(g.flotte, instant));
+      return Math.abs(autre[0] - place[0]) < 120 && Math.abs(autre[1] - place[1]) < 18;
+    }).length}
     <!-- D1507 : un repère juste à droite (la base, le plus souvent) : le nom de la flotte passe à gauche, ils ne se croisent plus. -->
     {@const gauche = reperes.some((l) => l.place[0] - place[0] > -12 && l.place[0] - place[0] < 120 && Math.abs(l.place[1] - place[1]) < 54)}
     <!-- D1199 : une flèche tournée vers où la flotte va, comme la maquette Planète ; « F1 · 0:42 » ou « F1 · immobile ». -->
@@ -2865,7 +2870,7 @@
       <svg viewBox="-12 -12 24 24" aria-hidden="true">
         <path d="M0 -10L6 7L0 3.4L-6 7Z" transform="rotate({capDe(f.numero, f.flotte)})" />
       </svg>
-      <span class="etiquette">{nomFlotte(vue, f.numero)}{f.flotte.trajet !== null ? ` · ${etatFlotte(f.flotte)}` : ''}</span>
+      <span class="etiquette" style:margin-bottom={rang > 0 ? `${-20 * rang}px` : null}>{nomFlotte(vue, f.numero)}{f.flotte.trajet !== null ? ` · ${etatFlotte(f.flotte)}` : ''}</span>
     </button>
   {/each}
 
