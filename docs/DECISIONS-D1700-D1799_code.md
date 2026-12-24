@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1728.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1729.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -516,4 +516,16 @@ Demande de Preda : « tu te focalisera sur l'amelioration des units zerg ensuite
 - **Cause** : deux images en volume (ciel et lueurs autour des engins) n'étaient branchées que par les véhicules ; laissées à la place du bruit, la carte graphique refusait le dessin (erreur 1282).
 - **Correction** : `cinema-moteur.js`, `releve` : chaque image reçoit sa place dès que le programme est prêt.
 - **Contrôles** : 10 combats d'unités isolées et les 23 scènes, 0 erreur de la carte graphique ; le même contrôle voit bien le défaut dans la version d'avant.
+- En local, pas envoyé.
+
+## D1728 — Règle : la garnison au sol à l'abri du bouclier (24/12)
+
+Demande de Preda : « il y a un problème de logique […] lors d'une confrontation contre une colonie. Si la colonie possède des unités terrestres et véhicules terrestres, elles doivent être derrière le bouclier. Elles ne prennent pas de dégâts tant que le bouclier est actif. Ça doit sûrement changer l'équilibrage mais c'est plus logique. »
+
+- **Règle** (raids et hordes) : tant que le bouclier du Dôme tient, les défenseurs au sol (Infanterie, véhicules terrestres) tirent sans être touchés, ni par les tirs, ni par les missiles d'assaut. Ce qui vole reste exposé. L'abri se juge au début de chaque salve : bouclier tombé, tout le monde peut être touché dès la suivante. Sans bouclier, rien ne change.
+- **Code** : `combat.rs` (`Abri`, `echanger_abrites` ; `echanger` garde sa signature), `missiles.rs` (`salve` prend l'abri), `raids.rs`. Essais : `le_bouclier_abrite_les_defenseurs_au_sol`, et `banc_du_siege` (ignoré, il mesure).
+- **Équilibrage mesuré** (Aliare, colonie niveau 3) : la garnison finissait à 92–100 % de dégâts malgré le bouclier, elle n'en prend plus ; le bouclier s'use davantage par raid (13 → 21 PV par exemple). Pour vaincre **en un seul raid** une colonie avec garnison et bouclier de 60 PV, il faut 15 à 35 % de force en plus (4 véhicules et 4 tourelles : 25 → 33 buggys, 4 → 5 cuirassés ; 8 véhicules, 6 tourelles et 120 PV : 43 → 56 buggys, 6 → 10 cuirassés ; cas extrême, 2 véhicules sans tourelle : 3 → 12 buggys). **Deux ou trois raids de suite** percent toujours : le premier vide le bouclier (60 → 0 à 8 PV). Les missiles du Raider aussi (12 PV en Gen I, 20 en Gen II : 3 à 5 missiles pour 60 PV). Sans garnison et contre les hordes : inchangé. **Aucun chiffre n'est donc modifié.**
+- **Replay** : la garnison se poste en arc entre le mur et le bouclier, jamais dans un mur ; là où l'espace manque pour un engin, le bouclier s'écarte (10 % au plus, même forme). L'assaillant frappe le bouclier ; les vaisseaux des deux camps restent hors du dôme ; personne ne tombe derrière un bouclier qui tient, même dans un combat enregistré avant cette règle. Nouveau plan de caméra `abri` : la garnison ouvre le feu derrière la membrane. Boucliers de sept scènes de démonstration relevés pour garder leur histoire.
+- **Contrôles** : tests du dépôt, clippy et mise en forme ; sur les scènes à bouclier, personne hors de l'abri, dans un mur ou touché avant la chute ; aucun tir de la garnison à travers un contrefort.
+- **À faire par la conversation Raider** : dans `frappes.rs`, un missile lancé sur les renforts au sol devrait frapper le bouclier tant qu'il tient.
 - En local, pas envoyé.
