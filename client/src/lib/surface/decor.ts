@@ -174,7 +174,7 @@ void main() {
   }
   if (mucus > 0.01) c *= 1.0 + mucus * battement * 0.09;
 
-  // Les marais (essai) : on n'y passe pas, et cela se voit. Une vase sombre, des flaques qui prennent le ciel, des roseaux
+  // D1756, les marais (essai) : on n'y passe pas, et cela se voit. Une vase sombre, des flaques qui prennent le ciel, des roseaux
   // couchés par le vent, une brume basse. Sur la planète des sables, c'est du sable mouvant : il tourne et s'enfonce.
   if (uBourbe > 0.0) {
     float brut = textureLod(uMarais, mu, 0.0).r;

@@ -1,4 +1,4 @@
-// D1754 (essai) : la nuit de la vue Surface, partagée par le décor et les dangers, et les lumières des villes.
+// D1755 (essai) : la nuit de la vue Surface, partagée par le décor et les dangers, et les lumières des villes.
 
 /** À mettre dans un programme : où est le soleil, et la couleur des choses la nuit. */
 export const NUIT_GLSL = `

@@ -223,7 +223,7 @@ export class TerrainGL {
     this.recomposer();
   }
 
-  /** D1754 : le jour et la nuit ; nul : plein jour. */
+  /** D1755 : le jour et la nuit ; nul : plein jour. */
   eclairer(e: Eclairage | null): void {
     this.eclairage = e;
     if (this.surface !== null) this.surface.eclairage = e;

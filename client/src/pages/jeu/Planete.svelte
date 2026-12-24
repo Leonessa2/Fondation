@@ -1752,7 +1752,7 @@
       ...versSurgis.map((v) => ({ id: `ver-${v.id}`, sorte: 'ver_surgi', point: v.point, rayon: jeu.catalogue!.dangers.ver?.rayon_surgi_u ?? 90 })),
     ]);
   });
-  // D1754 (essai, éteint : attend l'avis de Preda) : le jour et la nuit. Développement seulement : __carte.nuit('jeu') suit
+  // D1755 (essai, éteint : attend l'avis de Preda) : le jour et la nuit. Développement seulement : __carte.nuit('jeu') suit
   // l'heure du jeu, __carte.nuit(22) la fixe, __carte.nuit(null) rend le plein jour.
   let nuitEssai = $state<'jeu' | number | null>(null);
   const LUEURS: Partial<Record<Lieu['couche'], [number, Lumiere['sorte']]>> = { capitale: [62, 0], metropole: [40, 0], superviseur: [13, 2], front: [13, 2], colon: [9, 1], base: [11, 1] };

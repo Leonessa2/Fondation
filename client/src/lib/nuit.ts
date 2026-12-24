@@ -1,4 +1,4 @@
-// D1754 (essai) : le jour et la nuit sur la vue Surface. L'heure est celle du jeu (D831 : un jour de jeu dure 1 h 52 réelles),
+// D1755 (essai) : le jour et la nuit sur la vue Surface. L'heure est celle du jeu (D831 : un jour de jeu dure 1 h 52 réelles),
 // comptée à la Capitale ; ailleurs elle change avec la longitude. La nuit fait donc le tour de la planète, d'est en ouest.
 // Rien que du dessin : aucune règle n'en dépend, et le serveur n'en sait rien.
 

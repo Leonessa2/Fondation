@@ -70,7 +70,7 @@ export class SurfaceGL {
   private ciel: Ciel = { nuages: [1, 1, 1], part: 1 };
   private parallele: { COMPLETION_STATUS_KHR: number } | null;
   effets: Effets | null = null;
-  /** D1754 : le soleil et ce qui s'allume la nuit ; nul : plein jour partout. */
+  /** D1755 : le soleil et ce qui s'allume la nuit ; nul : plein jour partout. */
   eclairage: Eclairage | null = null;
   private lumieres: Programme | null = null;
   private arriveeNuit = 0;
@@ -220,7 +220,7 @@ export class SurfaceGL {
     this.arriveeMatiere = 0;
   }
 
-  /** Essai : où sont les marais, case par case de 10 unités (255 : marais) ; nul : ils ne se dessinent pas. */
+  /** D1756 (essai) : où sont les marais, case par case de 10 unités (255 : marais) ; nul : ils ne se dessinent pas. */
   poserMarais(cases: Uint8Array | null): void {
     const gl = this.gl;
     if (this.marais !== null) gl.deleteTexture(this.marais);
