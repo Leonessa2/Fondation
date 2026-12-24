@@ -6,6 +6,7 @@
   import { route } from '../../lib/etat.svelte';
   import { IMAGES, PHOTOS_ESSAIM } from '../../lib/images';
   import { IMAGES_INFRA } from '../../lib/infrastructures';
+  import { vignette } from '../../lib/vignettes';
   import Lien from '../../lib/Lien.svelte';
   import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -26,10 +27,10 @@
   type Page = { vers: string; nom: string; image: string; ici: boolean };
   const pages = $derived.by((): Page[] => {
     const liste: Page[] = [];
-    if (mene) liste.push({ vers: CHEMIN_GOUVERNEMENT, nom: textes.jeu.gouvernement.titre, image: IMAGES.capitale, ici: lieu.vue === 'gouvernement' });
+    if (mene) liste.push({ vers: CHEMIN_GOUVERNEMENT, nom: textes.jeu.gouvernement.titre, image: vignette('rail_capitale', IMAGES.capitale), ici: lieu.vue === 'gouvernement' });
     if ((admin || gouvernement) && libre) {
       if (voitSuperviseurs(vue)) liste.push({ vers: CHEMIN_SUPERVISEURS, nom: textes.jeu.reseau.superviseurs, image: IMAGES.superviseur, ici: sorte === 'superviseurs' || lieu.vue === 'superviseur' });
-      liste.push({ vers: CHEMIN_BASTIONS, nom: textes.jeu.reseau.bastions, image: IMAGES.bastion, ici: sorte === 'bastions' || lieu.vue === 'bastion' });
+      liste.push({ vers: CHEMIN_BASTIONS, nom: textes.jeu.reseau.bastions, image: vignette('rail_bastion_roc', IMAGES.bastion), ici: sorte === 'bastions' || lieu.vue === 'bastion' });
       liste.push({ vers: CHEMIN_INFRASTRUCTURES, nom: textes.jeu.infra.titre, image: IMAGES_INFRA.mine, ici: lieu.vue === 'infrastructures' || lieu.vue === 'infrastructure' });
     }
     if (admin) {
@@ -51,7 +52,7 @@
 {#if pages.length > 0}
   <div class="etat" class:couche>
     <button class="ouvrir" class:actif={pages.some((p) => p.ici)} aria-expanded={ouvert} onclick={() => (ouvert = !ouvert)}>
-      {#if !couche}<img src={IMAGES.bastion} alt="" />{/if}
+      {#if !couche}<img src={vignette('rail_bastion_roc', IMAGES.bastion)} alt="" />{/if}
       <span class="nom">{t.etat_vues}</span>
     </button>
     {#if ouvert}

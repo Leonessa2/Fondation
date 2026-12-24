@@ -6,7 +6,7 @@
   import { cheminRapport } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { lire } from '../../lib/rapports.svelte';
-  import { auxCouleursDuJoueur } from '../../lib/scene3d';
+  import { auxCouleursDuJoueur } from '../../lib/replay-couleurs';
   import { attente, repliqueSuivante } from '../../lib/visio.svelte';
   import ReplayDefense from './ReplayDefense.svelte';
 

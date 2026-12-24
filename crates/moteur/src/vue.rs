@@ -283,7 +283,9 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
             let surcharge = bilan.surcharges.get(&fiche.id).copied().unwrap_or(0.0);
             let au_max = b.niveau >= regles.niveau_max;
             let (amelioration, refus) =
-                match actions::peut_ameliorer(d, &etat, fiche.id, maintenant) {
+                match actions::peut_ameliorer_avec(d, &etat, fiche.id, maintenant, || {
+                    bilan.etat_base_pct
+                }) {
                     Ok(cout) => (Some(cout), None),
                     Err(refus) => (
                         actions::cout_amelioration(d, fiche.id, b.niveau + 1).filter(|_| !au_max),

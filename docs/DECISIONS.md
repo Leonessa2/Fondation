@@ -24,6 +24,7 @@ Format inchangé : numéro · date · décision · pourquoi. Une décision ne ch
 | D1600–D1699 | `DECISIONS-D1600-D1699_worker.md` | Gameplay Worker (depuis le 22/12, Preda absent : PROVISOIRE) |
 | D1700–D1799 | `DECISIONS-D1700-D1799_code.md` | Code (depuis le 22/12, D1400–D1499 pleine ; PROVISOIRE, à confirmer par Preda) |
 | D1800–D1899 | `DECISIONS-D1800-D1899_raider.md` | Branche locale « raider-support » (ligues Raider, Support et Logistic, 23/12) |
+| D1900–D1999 | `DECISIONS-D1900-D1999_vitesse.md` | Branche locale « vitesse » (temps de chargement et optimisation, 24/12) |
 
 ⚠️ Numéros pris deux fois (par deux conversations) : D270, D271, D272 — les deux entrées sont gardées ; citer « D270 (Cartes six planètes) » pour lever le doute.
 

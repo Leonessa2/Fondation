@@ -8,11 +8,15 @@
 //!   dans la monnaie de la planète où elle se trouve (D987). Passage officiel : pas d'alerte, pas d'interception.
 //! - Les **mines industrielles**, près de Superviseurs : une flotte arrêtée devant y achète leurs roches brutes, cher.
 
+use std::sync::OnceLock;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::actions::Refus;
-use crate::donnees::{Donnees, Point};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::donnees::PLANETES_OUVERTES;
+use crate::donnees::{donnees_de, Donnees, Point};
 use crate::etat::{EtatBase, TUTO_LIBRE};
 
 /// L'Iris. PROVISOIRE (Q-K187).
@@ -468,13 +472,59 @@ fn place(d: &Donnees, centre: Point, decalage: [f64; 2]) -> Point {
     centre
 }
 
+/// La place de l'Iris, puis celles des mines, dans l'ordre de leurs fiches.
+type Places = (Point, Vec<Option<Point>>);
+
+/// D1902 : les places de chaque planète ouverte, cherchées une seule fois. Le navigateur les reçoit toutes faites : chercher
+/// où il y a de la terre ferme prenait un cinquième du démarrage du jeu.
+fn toutes() -> &'static [Places] {
+    static PLACES: OnceLock<Vec<Places>> = OnceLock::new();
+    PLACES.get_or_init(|| {
+        #[cfg(target_arch = "wasm32")]
+        return crate::donnees::prepare(4).expect("les places sont prêtes");
+        #[cfg(not(target_arch = "wasm32"))]
+        toutes_les_places()
+    })
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn toutes_les_places() -> Vec<Places> {
+    PLANETES_OUVERTES
+        .iter()
+        .map(|p| {
+            let d = donnees_de(p);
+            let mines = d.capitale.mines.iter().map(|m| placer_mine(d, m));
+            (placer_iris(d), mines.collect())
+        })
+        .collect()
+}
+
+/// Les places de ces chiffres-là, si ce sont ceux du jeu (un essai peut en avoir changé).
+fn gardees(d: &Donnees) -> Option<&'static Places> {
+    std::ptr::eq(d, donnees_de(&d.planete)).then(|| &toutes()[usize::from(d.rang_planete())])
+}
+
 /// L'Iris de la planète.
 pub fn point_iris(d: &Donnees) -> Point {
+    gardees(d).map_or_else(|| placer_iris(d), |p| p.0)
+}
+
+fn placer_iris(d: &Donnees) -> Point {
     place(d, d.carte.capitale, d.capitale.iris.decalage_u)
 }
 
 /// La place d'une mine sur la planète.
 pub fn point_mine(d: &Donnees, mine: &FicheMine) -> Option<Point> {
+    if let Some((_, places)) = gardees(d) {
+        let mines = &d.capitale.mines;
+        if let Some(rang) = mines.iter().position(|m| std::ptr::eq(m, mine)) {
+            return places[rang];
+        }
+    }
+    placer_mine(d, mine)
+}
+
+fn placer_mine(d: &Donnees, mine: &FicheMine) -> Option<Point> {
     let s = &d.carte.superviseurs;
     if s.is_empty() {
         return None;
@@ -813,7 +863,6 @@ pub fn vue(d: &Donnees) -> VueInfrastructures {
 mod tests {
     use super::*;
     use crate::actions::{jouer_avec, Action};
-    use crate::donnees::{donnees_de, PLANETES_OUVERTES};
     use crate::flottes::{Flotte, Vaisseau};
 
     const T: i64 = 1_797_206_400;
@@ -828,6 +877,21 @@ mod tests {
         flotte.soute.insert("carburant".into(), 500.0);
         etat.flottes.push(flotte);
         etat
+    }
+
+    /// D1902 : les places gardées en mémoire sont celles du calcul, et des chiffres modifiés ne s'y mêlent pas.
+    #[test]
+    fn les_places_des_mines_gardees_sont_les_bonnes() {
+        for planete in PLANETES_OUVERTES {
+            let d = donnees_de(planete);
+            assert_eq!(point_iris(d), placer_iris(d), "{planete}");
+            for m in &d.capitale.mines {
+                assert_eq!(point_mine(d, m), placer_mine(d, m), "{planete} : {}", m.id);
+            }
+            let mut autre = d.clone();
+            autre.carte.superviseurs.clear();
+            assert_eq!(point_mine(&autre, &autre.capitale.mines[0]), None);
+        }
     }
 
     #[test]

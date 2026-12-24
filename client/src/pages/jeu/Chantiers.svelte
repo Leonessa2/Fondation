@@ -14,12 +14,12 @@
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
   import { chantierDe, nomRegion, rangRegion, regionDe, regions } from '../../lib/regions';
   import type { Point } from '../../lib/carte';
-  import sRadars from '../../images/s_radars_sup.jpg';
-  import sVers from '../../images/s_sup_vers.jpg';
+  import sRadars from '../../images/s_radars_sup.webp';
+  import sVers from '../../images/s_sup_vers.webp';
   import { BANNIERES, IMAGES as IMG } from '../../lib/images';
   import imagePompe from '../../images/cen_pompe.webp';
   import imageGaz from '../../images/obj_gaz.jpg';
-  import imageMunitions from '../../images/obj_munitions.jpg';
+  import imageMunitions from '../../images/obj_munitions.webp';
   import textes from '../../textes/fr.json';
   import type { Chantiers } from '../../types/Chantiers';
   import type { ChantierVue } from '../../types/ChantierVue';

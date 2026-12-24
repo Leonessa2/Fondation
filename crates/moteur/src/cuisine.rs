@@ -149,6 +149,11 @@ pub struct ReglesCuisine {
     pub compagnie: String,
 }
 
+/// Toujours vrai : ce champ ne s'écrit jamais (`skip_serializing_if` garde sa place dans [`crate::compact`]).
+fn cache(_: &[String]) -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
@@ -159,7 +164,7 @@ pub struct FicheDenree {
     #[ts(optional)]
     pub frais_j: Option<f64>,
     /// Son code, caché : il ne part jamais vers le client.
-    #[serde(default, skip_serializing)]
+    #[serde(default, skip_serializing_if = "cache")]
     #[ts(skip)]
     pub(crate) code: Vec<String>,
 }

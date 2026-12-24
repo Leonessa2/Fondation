@@ -8,6 +8,9 @@ publish.workspace = true
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
-toml.workspace = true
 ts-rs.workspace = true
 libm.workspace = true
+
+# D1900 : le navigateur reçoit les chiffres déjà lus (moteur::compact) ; il n'embarque pas de quoi lire du TOML.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+toml.workspace = true

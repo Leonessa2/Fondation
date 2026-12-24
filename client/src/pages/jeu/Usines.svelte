@@ -21,7 +21,7 @@
   import type { VueBase } from '../../types/VueBase';
   import imagePompe from '../../images/cen_pompe.webp';
   import imageGaz from '../../images/obj_gaz.jpg';
-  import imageMunitions from '../../images/obj_munitions.jpg';
+  import imageMunitions from '../../images/obj_munitions.webp';
 
   let { vue }: { vue: VueBase } = $props();
 

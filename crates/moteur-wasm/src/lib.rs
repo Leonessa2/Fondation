@@ -7,6 +7,24 @@
 use moteur::etat::EtatBase;
 use wasm_bindgen::prelude::*;
 
+/// D1900 : au chargement, le moteur reçoit les chiffres du jeu, déjà lus par la construction (`build.rs`).
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen(start)]
+pub fn demarrer() {
+    macro_rules! paquet {
+        ($nom:literal) => {
+            include_bytes!(concat!(env!("OUT_DIR"), "/", $nom, ".bin"))
+        };
+    }
+    moteur::donnees::fournir([
+        paquet!("donnees"),
+        paquet!("carte_aliare"),
+        paquet!("carte_celean"),
+        paquet!("barrages"),
+        paquet!("places"),
+    ]);
+}
+
 /// Version du moteur chargé dans le navigateur (à comparer à celle du serveur).
 #[wasm_bindgen]
 pub fn version_moteur() -> String {

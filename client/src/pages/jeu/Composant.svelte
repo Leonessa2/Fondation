@@ -10,12 +10,12 @@
   import { BANNIERES, IMAGES } from '../../lib/images';
   import { aller } from '../../lib/etat.svelte';
   import Lien from '../../lib/Lien.svelte';
+  import { pages } from '../../lib/pages.svelte';
   import { batimentCache, batimentVise, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
   import { nouveaux } from '../../lib/rapports.svelte';
-  import Batiment from './Batiment.svelte';
   import BatimentAbsent from './BatimentAbsent.svelte';
   import Inventaire from './Inventaire.svelte';
   import Carnet from './Carnet.svelte';
@@ -101,7 +101,7 @@
 
     <div class="contenu">
       {#if ouvert}
-        <Batiment {vue} portrait={ouvert} {debut} />
+        <pages.batiment {vue} portrait={ouvert} {debut} />
       {:else}
         <!-- D1432 : un bâtiment que la base n'a pas : on dit pourquoi c'est le résumé qui s'ouvre. -->
         {#if batiment !== null}<BatimentAbsent {batiment} />{/if}

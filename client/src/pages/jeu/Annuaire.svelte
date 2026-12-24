@@ -11,12 +11,12 @@
   import {
     compteARebours,
     illustrationVitrine,
-    IMAGES_ENSEIGNES,
     ouvreDans,
     PICTOS,
     QUARTIERS,
     SIGNES_ENSEIGNES,
     varsMarque,
+    vignetteEnseigne,
     venduEnMetropole,
     type Enseigne,
   } from '../../lib/enseignes';
@@ -259,7 +259,7 @@
               <div class="tenue" class:ferme class:rond data-ens={e.id} style={varsMarque(e.id)}>
                 {#snippet carte()}
                   <span class="image">
-                    {#if IMAGES_ENSEIGNES[e.id]}<img src={IMAGES_ENSEIGNES[e.id]} alt="" loading="lazy" />{/if}
+                    {#if vignetteEnseigne(e.id)}<img src={vignetteEnseigne(e.id)} alt="" loading="lazy" />{/if}
                     {#if ouverte && attente > 0}
                       <span class="pastille etat">
                         <Icone trace={PICTOS.horloge} taille={14} />

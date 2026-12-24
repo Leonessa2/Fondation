@@ -724,4 +724,4 @@ Demande de Preda, le 24/12 : « tu peut travailler sur l'allégement des scene, 
 - **Contrôles** : 24 scènes comparées image par image, au plus 0,25 % de points nettement différents en 1366 × 768 (0,46 % à la taille d'un téléphone) et aucune erreur ; aucun tir à travers un mur ou un bouclier sur 11 327 ; 1024 × 768 et taille d'un téléphone vues sur PC. Pas d'essai sur un petit ordinateur réel.
 - **Essayé et laissé** : dessiner du plus près au plus loin (gain non prouvé) ; alléger la dernière passe (0,3 à 0,6 ms, ne vaut pas le risque de changer l'image).
 - **Outils** : `outils/modeles3d/profil.mjs` (ce que coûte chaque passe), `outils/modeles3d/dos.mjs` (aucune pièce ne disparaît avec les faces cachées).
-- **État** : en local, branche `rendu-3d`, pas envoyée, à valider par Preda. À réunir avec `main`, et avec `vitesse` qui touche aussi `cinema-moteur.js`, `cinema.js` et `cinema.html`.
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement), réunie avec `vitesse` (D1900 à D1910) ; à valider par Preda.

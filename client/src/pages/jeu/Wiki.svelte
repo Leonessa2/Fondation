@@ -34,7 +34,7 @@
   import imagePompe from '../../images/cen_pompe.webp';
   import sceneConstructeur from '../../images/scenes/scene-sc.webp';
   import imageGaz from '../../images/obj_gaz.jpg';
-  import imageMunitions from '../../images/obj_munitions.jpg';
+  import imageMunitions from '../../images/obj_munitions.webp';
 
   const t = textes.jeu.wiki;
   const c = jeu.catalogue!;

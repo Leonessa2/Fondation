@@ -4,6 +4,10 @@ Toutes sont **libres de droits** (licences Unsplash ou Pixabay : usage commercia
 Elles servent à donner l'ambiance en attendant **tes propres images**, qui les remplaceront.
 Copie des fichiers : `maquettes/images_provisoires/`.
 
+Depuis le 24/12/2026 (D1905), presque toutes les photos du jeu sont en `.webp` : mêmes images, mêmes dimensions, même nom, autre fin
+de nom. Une ligne qui cite encore un `.jpg` ou un `.png` parle de la même image. Les vignettes de `client/src/images/vignettes/` sont
+les mêmes images, plus petites : même source, même licence.
+
 Règle : aucune image de Nyne, SpaceOrigin, OGame ou d'un autre jeu. Deux images ont été écartées au tri
 (une au contenu inapproprié, une trop proche d'un personnage de jeu vidéo connu).
 

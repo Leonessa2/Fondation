@@ -115,9 +115,6 @@
   .pret.non b {
     color: #ffb547;
   }
-  :global(.fd.etroit) :global(.btn) {
-    min-height: 44px;
-  }
   .situation {
     display: flex;
     flex-wrap: wrap;

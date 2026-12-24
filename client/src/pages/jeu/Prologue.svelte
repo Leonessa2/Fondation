@@ -18,7 +18,7 @@
   import porte from '../../images/nef_ravitailleur.webp';
   import hangar from '../../images/nef_porte_vaisseaux.webp';
   import commandement from '../../images/ban_commandement.webp';
-  import superviseur from '../../images/sup_tour.jpg';
+  import superviseur from '../../images/sup_tour.webp';
   import teide from '../../images/planetes/teide.webp';
   import aliare from '../../images/planetes/aliare.webp';
   import celean from '../../images/planetes/celean.webp';

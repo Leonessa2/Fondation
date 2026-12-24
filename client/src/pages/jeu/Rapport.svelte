@@ -16,7 +16,7 @@
   import Lien from '../../lib/Lien.svelte';
   import { gains, lire, rapports, titre } from '../../lib/rapports.svelte';
   import { betes, bilan, campDuJoueur, cibleInterceptee, hordeGardee, issue, nomAdverse, nomTrain, pointsPerdus, prixReparation, raison } from '../../lib/rapport';
-  import { auxCouleursDuJoueur } from '../../lib/scene3d';
+  import { auxCouleursDuJoueur } from '../../lib/replay-couleurs';
   import { nomCible, nomStructure, titreStructure } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
