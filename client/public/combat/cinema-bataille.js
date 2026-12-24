@@ -547,7 +547,7 @@ export class Bataille {
     return (V && prend(V.membres)) || prend(this.tous.filter((m) => m.u.camp !== u.camp && !(m.fixe && s && s.genre !== 'ruche'))) || (u.camp === 'A' && s ? face() : null);
   }
   regard(e, fini) {
-    const { t, s } = this, u = e.u; let o = e.oeil; const suit = () => { if (!o) return null; if (o.m && !o.m.mort) o.p = this.lieu(o.m); else if (o.mur) o.p = this.but({ m: 'mur', dome: 1 }, e, 1)?.p || o.p; return o.p || null; };
+    const { t, s } = this, u = e.u; let o = e.oeil; const suit = () => { if (!o) return null; if (o.m && (!o.m.mort || this.tr)) o.p = this.lieu(o.m); /* au train, une cible détruite roule encore */ else if (o.mur) o.p = this.but({ m: 'mur', dome: 1 }, e, 1)?.p || o.p; return o.p || null; };
     if (fini) return suit(); const c = u.cible !== undefined ? this.unites[u.cible] : null;
     if (!o || (t >= (e.tient || 0) && (t >= o.fin || (o.m && (o.m.mort || !this.secteur(e, o.m) || (u.camp === 'A' && this.couvert(o.m.u)))) || (o.mur && c && t > (o.t0 || 0) + 1 && !this.ouvrage(u, c) && s.dome?.tt > o.t0)))) { o = this.choix(e, c); o = e.oeil = o ? { ...o, t0: t, fin: t + 2.6 + this.r() * 2.6 } : { t0: t, fin: t + .5 + this.r() * .3 }; }
     if (!o.m && !o.mur) { if (!u.abri || !s) return null; const a = Math.atan2(e.z - s.z, e.x - s.x) + .20 * Math.sin(t * .45 + e.sort * 6.3); return [e.x + Math.cos(a) * 9, this.h(e.x, e.z) + .4, e.z + Math.sin(a) * 9]; } // personne en vue : elle surveille le dehors
