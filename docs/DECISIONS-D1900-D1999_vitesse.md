@@ -80,3 +80,8 @@ Chez un Worker qui n'a encore rien fait de la journée, page ouverte sans touche
 - Mêmes commandes : 900 tirages comparés avant et après, 1 800 commandes identiques ; deux essais gardent la règle (`gardees_d_avance`, `les_commandes_du_jour_se_tirent_une_fois`).
 - Cette écriture se fait une fois les couvées relâchées : une action verrouille la base du joueur, puis les couvées ; l'ordre inverse bloquerait les deux (trouvé à la relecture, avant tout envoi ; essai `la_premiere_lecture_du_jour_laisse_passer_une_action`).
 - **À savoir** : `GET /api/base` rend la base telle qu'à la dernière action, et la page la fait avancer elle-même chaque seconde. Un calcul cher placé dans `temps::avancer` se paie donc à chaque seconde, chez tout le monde.
+
+**D1915 · 24/12/2026 · Les scènes des ateliers laissent dormir la page entre deux images.** Le moteur des scènes dessine trente images par seconde, mais la page se réveillait à chaque rafraîchissement de l'écran, pour ne rien dessiner. Elle attend maintenant l'image suivante (`client/src/pages/jeu/SceneFonctionnement.svelte`).
+- Temps de processeur, page ouverte sans toucher à rien, processeur ralenti quatre fois, 1024 × 768, moyenne de deux passages alternés : Fonderie 24 → 15 %, Façonneuse 30 → 17 %, Assembleuse 26 → 15 %, Constructeur 39 → 24 %.
+- Même rendu : cadence inchangée (34,8 ms entre deux images sur un écran à 144 Hz), et image identique au pixel près à la même heure sur la Fonderie, l'Assembleuse et le Constructeur.
+- Sans WebGL2, le dessin simple qui remplace la Fonderie passe lui aussi à trente images par seconde.
