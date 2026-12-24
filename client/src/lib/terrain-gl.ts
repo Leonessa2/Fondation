@@ -59,6 +59,7 @@ export class TerrainGL {
   private uEcran: WebGLUniformLocation | null = null;
   private uAlpha: WebGLUniformLocation | null = null;
   private aniso: EXT_texture_filter_anisotropic | null = null;
+  private anisoMax = 1;
   private textures = new Map<Source, Texture>();
   private octets = 0;
   private image = 0;
@@ -157,6 +158,9 @@ export class TerrainGL {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    // D1910 : demandé une fois, avant tout envoi. Le redemander après chaque image obligeait la page à attendre la carte graphique
+    // (0,7 s à l'ouverture de la carte).
+    if (this.aniso !== null) this.anisoMax = gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number;
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
@@ -275,8 +279,7 @@ export class TerrainGL {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const biais = REGLAGES[this.qualite].anisotropie;
     if (this.aniso !== null && biais > 1) {
-      const max = gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number;
-      gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(biais, max));
+      gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(biais, this.anisoMax));
     }
     this.textures.set(source, { tex, octets, vue: this.image });
     this.octets += octets;
