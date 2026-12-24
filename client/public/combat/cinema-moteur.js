@@ -204,10 +204,10 @@ export class Moteur {
   /** D1497 : un ouvrage qui s'effondre se dessine en neuf fois (le socle et huit blocs). Chacun reçoit la liste de ses seuls
    *  triangles, un peu large : la cassure exacte reste tracée par la matière. Sans cela, chaque bloc redessinait l'ouvrage entier. */
   morcelle(m, c) {
-    const { V, I, va, fam, cle } = m.src, B = V.buffer || V, S = new Int16Array(B, V.byteOffset || 0, V.byteLength >> 1), n = V.byteLength / 20 | 0, A = new Float32Array(n), R = new Float32Array(n), Y = new Float32Array(n), q = m.dem / 32767;
+    const { V, I, va, fam, cle } = m.src, B = V.buffer || V, S = new Int16Array(B, V.byteOffset || 0, V.byteLength >> 1), Q8 = new Uint8Array(B, V.byteOffset || 0, V.byteLength), n = V.byteLength / 20 | 0, A = new Float32Array(n), R = new Float32Array(n), Y = new Float32Array(n), q = m.dem / 32767;
     for (let i = 0; i < n; i++) { const x = S[i * 10] * q + m.mil[0], z = S[i * 10 + 2] * q + m.mil[2]; Y[i] = S[i * 10 + 1] * q + m.mil[1]; A[i] = Math.atan2(z, x) / 1.570796; R[i] = Math.hypot(x, z); }
     const P = Array.from({ length: 9 }, () => []), tour = (v) => v - 4 * Math.round(v / 4), met = (L, i) => L.push(I[i], I[i + 1], I[i + 2]);
-    for (let i = 0; i < I.length; i += 3) { const a = I[i], b = I[i + 1], d = I[i + 2], y0 = Math.min(Y[a], Y[b], Y[d]), y1 = Math.max(Y[a], Y[b], Y[d]); if (y0 < c * 1.55) met(P[0], i); if (y1 < c * .45) continue;
+    for (let i = 0; i < I.length; i += 3) { const a = I[i], b = I[i + 1], d = I[i + 2], y0 = Math.min(Y[a], Y[b], Y[d]), y1 = Math.max(Y[a], Y[b], Y[d]); const roc = Q8[a * 20 + 15] === 28; if (roc || y0 < c * 1.55) met(P[0], i); if (roc || y1 < c * .45) continue; /* D1738 : la falaise à laquelle un camp s'adosse ne tombe pas avec lui */
       const u = tour(A[b] - A[a]), w = tour(A[d] - A[a]), centre = Math.min(R[a], R[b], R[d]) < .06 || Math.abs(u) > 1.2 || Math.abs(w) > 1.2, lo = Math.floor(A[a] + Math.min(0, u, w) - .21), hi = Math.floor(A[a] + Math.max(0, u, w) + .21);
       for (let k = 0; k < 4; k++) { if (!centre) { let dans = 0; for (let s = lo; s <= hi; s++) if ((((s % 4) + 4) % 4) === k) dans = 1; if (!dans) continue; } if (y0 < c * 2.3 * 1.13) met(P[1 + k], i); if (y1 > c * 2.3 * .87) met(P[5 + k], i); } }
     const T = I.constructor, tot = new T(P.reduce((s, L) => s + L.length, 0)), parts = []; let o = 0; for (const L of P) { tot.set(L, o); const q = []; for (let i = 0; i < L.length; ) { const f = fam(L[i]), d = i; while (i < L.length && fam(L[i]) === f) i += 3; q.push([cle(f), o + d, i - d]); } parts.push(q); o += L.length; }

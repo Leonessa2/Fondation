@@ -17,6 +17,7 @@ pub mod abandon;
 pub mod actions;
 pub mod armes;
 pub mod ateliers;
+pub mod badges;
 pub mod barrages;
 pub mod batiments;
 pub mod batiments_etat;

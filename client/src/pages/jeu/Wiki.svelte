@@ -180,7 +180,7 @@
         ['generations', 'Générations et plans'],
         ['grades', 'Rang et grade'],
         ['reputation', 'Réputation'],
-        ['hauts-faits', 'Hauts faits'],
+        ['hauts-faits', 'Badges (hauts faits)'],
         ['choix', 'Choix de la prise en main'],
         ['carnet', 'Carnet de colonie'],
         ['tchat', 'Signal du tchat'],
@@ -571,10 +571,13 @@
           <p>Chaque colon a des points de <b>réputation</b>, affichés dans son Dossier. Les tâches en rapportent : +{nombre(c.capitale.reputation.survivant)} par survivant ramené, +{nombre(c.capitale.reputation.feu)} par feu éteint, +{nombre(c.capitale.reputation.desinfection)} par structure désinfectée, +{nombre(c.capitale.reputation.interception)} par pillard arrêté, +{nombre(c.capitale.reputation.ravitaillement_par_t)} par tonne livrée à un bastion et +{nombre(c.capitale.reputation.soutien)} par combat d’une flotte en soutien d’un bastion ou d’une structure de l’État attaqués (contre un joueur : s’il repart avec des dégâts à réparer). Chaque inscription au casier en coûte : camp de marché noir −{nombre(c.capitale.reputation.pertes.camp ?? 0)}, contrebande −{nombre(c.capitale.reputation.pertes.contrebande ?? 0)}, déchets non justifiés −{nombre(c.capitale.reputation.pertes.dechets ?? 0)}, police −{nombre(c.capitale.reputation.pertes.police ?? 0)}. Elle ne descend pas sous {nombre(c.capitale.reputation.plancher)}. Effacer son casier ne la rend pas.</p>
         </article>
         <article id="wiki-hauts-faits">
-          <h4>Hauts faits<small>D994 · D1129 · D1136</small></h4>
-          <p>Un haut fait s’obtient une fois ; le Canal Radio l’annonce et le dossier les montre.</p>
-          <p><b>Automatiques</b> : {c.capitale.haut_fait.filter((h) => h.auto).map((h) => nomHautFait(h.id)).join(', ')} (Blabla à {nombre(c.capitale.badges.blabla_messages)} messages sur le Canal Radio, Anniversaire à {nombre(c.capitale.badges.anniversaire_j)} jours, Nocturne pour une action entre {c.capitale.badges.nocturne_de_h} h et {c.capitale.badges.nocturne_a_h} h, Général à {nombre(c.capitale.badges.general)} hauts faits et cadeaux reçus, Galérien pour une flotte coincée par la marée depuis {duree(c.capitale.badges.galerien_s)} ou à sec, Prem’s au premier colon de la planète qui met en service un type de véhicule, Vintage pour un haut fait qui ne se décerne plus).</p>
-          <p>Les autres viennent du jeu ({c.capitale.haut_fait.filter((h) => !h.auto && !h.equipe).map((h) => nomHautFait(h.id)).join(', ')}) ou de l’<b>équipe d’animation</b> ({c.capitale.haut_fait.filter((h) => h.equipe).length} hauts faits : {c.capitale.haut_fait.filter((h) => h.equipe).map((h) => nomHautFait(h.id)).join(', ')}). Au Tiki Bar, on offre {c.tiki.cadeau.map((x) => (textes.jeu.tiki_bar.cadeaux as Record<string, { nom: string }>)[x.id]?.nom ?? x.id).join(', ')}.</p>
+          <h4>Badges (hauts faits)<small>D994 · D1129 · D1136 · D1740</small></h4>
+          <p>Un badge s’obtient une fois ; le Canal Radio l’annonce et le Dossier le montre, avec ceux qui restent à découvrir. Le jeu en compte {c.capitale.haut_fait.length}. Un autre colon n’en voit que les six derniers, et rien d’un badge caché qu’il n’a pas lui-même.</p>
+          <p><b>À paliers</b> (bronze, argent, or ; il compte une seule fois) : {c.capitale.haut_fait.filter((h) => h.seuils.length > 1).map((h) => `${nomHautFait(h.id)} (${h.seuils.map((s) => nombre(s)).join(', ')})`).join(', ')}.</p>
+          <p><b>Du jeu</b> : {c.capitale.haut_fait.filter((h) => !h.equipe && !h.cache && h.seuils.length <= 1).map((h) => nomHautFait(h.id)).join(', ')}. Blabla à {nombre(c.capitale.badges.blabla_messages)} messages sur le Canal Radio, Anniversaire à {nombre(c.capitale.badges.anniversaire_j)} jours, Nocturne pour une action entre {c.capitale.badges.nocturne_de_h} h et {c.capitale.badges.nocturne_a_h} h, Général à {nombre(c.capitale.badges.general)} badges et cadeaux reçus, Galérien pour une flotte coincée par la marée depuis {duree(c.capitale.badges.galerien_s)} ou à sec, Prem’s au premier colon de la planète qui met en service un type de véhicule, Vintage pour un badge qui ne se décerne plus.</p>
+          <p><b>Cachés</b> (seul un indice se lit avant de les avoir) : {c.capitale.haut_fait.filter((h) => h.cache).map((h) => nomHautFait(h.id)).join(', ')}. Grand air : {duree(c.capitale.badges.grand_air_s)} réelles sans jouer.</p>
+          <p><b>De l’équipe d’animation</b>, donnés à la main ({c.capitale.haut_fait.filter((h) => h.equipe).length}) : {c.capitale.haut_fait.filter((h) => h.equipe).map((h) => nomHautFait(h.id)).join(', ')}. Le panneau d’essai (/admin, onglet Badges) donne et retire n’importe quel badge à un colon ; il n’existe pas en production.</p>
+          <p>Au Tiki Bar, on offre {c.tiki.cadeau.map((x) => (textes.jeu.tiki_bar.cadeaux as Record<string, { nom: string }>)[x.id]?.nom ?? x.id).join(', ')}.</p>
         </article>
         <article id="wiki-choix">
           <h4>Choix de la prise en main<small>D1365, D1530, D1531</small></h4>
@@ -594,9 +597,9 @@
           <p>Un nouveau message du tchat (planète ou ligue) met un point rouge sur l’icône de l’onglet du navigateur, leur nombre devant son titre, et joue le son « message » au volume des effets, même si le jeu est dans un onglet caché. Ouvrir le Canal Radio vaut lecture. Le jeu relit le tchat toutes les 45 s (10 s canal ouvert).</p>
         </article>
         <article id="wiki-alertes">
-          <h4>Alertes, dossier public et signalements<small>D1444</small></h4>
+          <h4>Alertes, dossier public et signalements<small>D1444 · D1740</small></h4>
           <p><b>Alertes jeu fermé</b> : réglées appareil par appareil, coupées au départ, à la déconnexion et pendant la prise en main. Seulement une attaque annoncée (une horde, ou un pillard repéré) et une flotte arrivée. L’envoi passe par le service du navigateur et ne porte aucun texte : l’appareil demande ensuite au serveur quoi dire. Sur iPhone, le jeu doit être ajouté à l’écran d’accueil.</p>
-          <p><b>Dossier public</b> d’un colon : nom, grade, ligue et faits d’armes ; rien d’autre ne sort du serveur.</p>
+          <p><b>Dossier public</b> d’un colon : nom, grade, ligue, faits d’armes et six derniers badges ; rien d’autre ne sort du serveur.</p>
           <p><b>Signalement</b> d’un message : le serveur recopie lui-même le texte, et on ne signale que ce qu’on a pu lire. La liste est dans le panneau d’essai (jamais en production) ; classer ne sanctionne pas. Gardé 90 jours.</p>
         </article>
         <article id="wiki-ordre">

@@ -1128,6 +1128,148 @@ async fn l_equipe_d_animation_decerne_un_haut_fait(base: PgPool) {
     assert_eq!(apres.corps["etat"]["hauts_faits"][0]["id"], "coup_de_coeur");
 }
 
+/// D1740 : le panneau d'essai donne et reprend un badge ; un badge caché se tait dans le dossier public tant que le
+/// lecteur ne l'a pas ; une action ordinaire note la visite et fait tomber les badges automatiques.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn les_badges_se_donnent_se_reprennent_et_tombent_tout_seuls(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.comptes_temps = vec!["preda@exemple.fr".into()];
+    let banc = banc_avec(base.clone(), config);
+    let preda = banc.joueur_confirme("preda@exemple.fr", "Preda", MDP).await;
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    for joueur in [&preda, &helia] {
+        banc.appel(Method::GET, "/api/base", None, Some(joueur))
+            .await;
+    }
+    let commande = |qui: &str, corps: Value| {
+        let (banc, qui) = (&banc, qui.to_string());
+        async move {
+            banc.appel(Method::POST, "/api/admin", Some(corps), Some(&qui))
+                .await
+        }
+    };
+    let donner = |colon: &str, badge: &str, niveau: u8| json!({ "type": "donner_badge", "colon": colon, "badge": badge, "niveau": niveau });
+    let reprendre = |colon: &str, badge: &str| json!({ "type": "retirer_badge", "colon": colon, "badge": badge });
+    let badges = |pseudo: &'static str| {
+        let (banc, preda) = (&banc, preda.clone());
+        async move {
+            let panneau = banc
+                .appel(Method::GET, "/api/admin", None, Some(&preda))
+                .await;
+            let colons = panneau.corps["colons"].as_array().unwrap().clone();
+            let colon = colons.iter().find(|c| c["pseudo"] == pseudo).unwrap();
+            colon["badges"].as_array().unwrap().clone()
+        }
+    };
+
+    // Un colon ordinaire n'a pas le panneau.
+    let refus = commande(&helia, donner("Helia", "coup_de_coeur", 0)).await;
+    assert_eq!(refus.statut, StatusCode::NOT_FOUND);
+    assert!(badges("Helia").await.is_empty());
+
+    // Un badge de l'équipe, puis un badge à métal, relevé puis jamais abaissé.
+    let don = commande(&preda, donner("helia", "coup_de_coeur", 0)).await;
+    assert_eq!(don.statut, StatusCode::OK, "{:?}", don.corps);
+    for (niveau, statut) in [
+        (1, StatusCode::OK),
+        (3, StatusCode::OK),
+        (2, StatusCode::BAD_REQUEST),
+    ] {
+        let don = commande(&preda, donner("Helia", "videur", niveau)).await;
+        assert_eq!(don.statut, statut, "{niveau} {:?}", don.corps);
+    }
+    let siens = badges("Helia").await;
+    assert_eq!(siens.len(), 2);
+    assert_eq!(
+        (&siens[1]["id"], &siens[1]["niveau"]),
+        (&json!("videur"), &json!(3))
+    );
+    // Preda peut s'en donner un.
+    let a_soi = commande(&preda, donner("Preda", "melon", 0)).await;
+    assert_eq!(a_soi.corps["etat"]["hauts_faits"][0]["id"], "melon");
+    // Inconnus.
+    for corps in [
+        donner("Personne", "melon", 0),
+        donner("Helia", "inconnu", 0),
+        reprendre("Helia", "melon"),
+    ] {
+        assert_eq!(
+            commande(&preda, corps).await.statut,
+            StatusCode::BAD_REQUEST
+        );
+    }
+
+    // Un badge caché : « mystere » pour qui ne l'a pas, son nom pour qui l'a.
+    let cache = "souriez";
+    commande(&preda, donner("Helia", cache, 0)).await;
+    let dossier = |qui: String| {
+        let banc = &banc;
+        async move {
+            banc.appel(Method::GET, "/api/colons/Helia", None, Some(&qui))
+                .await
+                .corps
+        }
+    };
+    let vu = dossier(preda.clone()).await;
+    assert_eq!(vu["badges_total"], 3);
+    assert_eq!(vu["badges"][0]["id"], "mystere", "le plus récent d'abord");
+    assert_eq!(vu["badges"][1], json!({ "id": "videur", "niveau": 3 }));
+    assert!(!vu.to_string().contains(cache), "{vu}");
+    commande(&preda, donner("Preda", cache, 0)).await;
+    assert_eq!(dossier(preda.clone()).await["badges"][0]["id"], cache);
+
+    // Reprendre.
+    let repris = commande(&preda, reprendre("Helia", "videur")).await;
+    assert_eq!(repris.statut, StatusCode::OK, "{:?}", repris.corps);
+    assert_eq!(badges("Helia").await.len(), 2);
+
+    // Une action ordinaire : la visite est notée, le total de la base donne son badge.
+    sqlx::query(
+        "update bases set etat = jsonb_set(jsonb_set(etat, '{vu_le}', '1000'), '{trouvailles}', '25') \
+         where compte_id = (select id from comptes where pseudo = 'Helia')",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    let geste = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(json!({ "type": "transferer_ia" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(geste.statut, StatusCode::OK, "{:?}", geste.corps);
+    let siens = badges("Helia").await;
+    let tenu = |id: &str| siens.iter().any(|b| b["id"] == id);
+    assert!(tenu("ca_peut_servir"), "{siens:?}");
+    assert!(tenu("grand_air"), "{siens:?}");
+    let vu_le: i64 = sqlx::query_scalar(
+        "select (etat->>'vu_le')::bigint from bases where compte_id = (select id from comptes where pseudo = 'Helia')",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!(vu_le > 1_000);
+
+    // Un vote au Parlement : Isoloir.
+    sqlx::query("update bases set etat = jsonb_set(etat, '{tutoriel}', '100')")
+        .execute(&base)
+        .await
+        .unwrap();
+    let vote = banc
+        .appel(
+            Method::POST,
+            "/api/parlement/voter",
+            Some(json!({ "loi": "taxe_exotique", "choix": 1 })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(vote.statut, StatusCode::OK, "{:?}", vote.corps);
+    let siens = badges("Helia").await;
+    assert!(siens.iter().any(|b| b["id"] == "isoloir"), "{siens:?}");
+}
+
 /// D642 : au Tiki Bar, Helia offre un chaton à Varek : elle paie, il le reçoit ; pas à soi-même.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn un_cadeau_du_tiki_bar_passe_d_une_base_a_l_autre(base: PgPool) {
@@ -9927,7 +10069,17 @@ async fn dossier_public_et_signalement(base: PgPool) {
         .map(String::as_str)
         .collect();
     champs.sort_unstable();
-    assert_eq!(champs, ["faits", "grade", "ligue", "pseudo"]);
+    assert_eq!(
+        champs,
+        [
+            "badges",
+            "badges_total",
+            "faits",
+            "grade",
+            "ligue",
+            "pseudo"
+        ]
+    );
     assert_eq!(vu.corps["pseudo"], "Vera");
     let inconnu = banc
         .appel(Method::GET, "/api/colons/Personne", None, Some(&helia))
@@ -10225,7 +10377,12 @@ async fn un_colon_nourrit_les_garnisons(base: PgPool) {
         assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
         // La garnison ne prend que ce qui lui manque (la Capitale commence avec des rations).
         let journal = r.corps["etat"]["journal"].as_array().unwrap();
-        let n = journal.last().unwrap()["quoi"]["rations"].as_f64().unwrap();
+        // D1740 : l’annonce du badge Cantinier peut suivre.
+        let n = journal
+            .iter()
+            .rev()
+            .find_map(|m| m["quoi"]["rations"].as_f64())
+            .unwrap();
         assert!(n >= 1.0 && n <= a_bord, "{n}");
         total += n;
         gain += (n * d.flottes.unites.repas.achat * d.front.vivres.prime_pct / 100.0) as i64;

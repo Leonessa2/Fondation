@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1737.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1742.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -507,7 +507,7 @@ Demande de Preda : « tu te focalisera sur l'amelioration des units zerg ensuite
 - **Défaut corrigé pour tous les modèles** : sur une arête très fine, une couleur sortait de ses bornes et faisait une tache vive.
 - **Outils** : `outils/modeles3d/betes.mjs` (nouveau) remplace `unites.mjs` (retiré) ; les détails suivent leur membre sans os à eux (Grouillant : 53 os au lieu de 143, Béhémoth : 74 au lieu de 194).
 - **Contrôles** : aucun tir à travers un mur ou un bouclier sur 1 760 (base, déferlante, aérien) ; aucun modèle invalide ; même poids à charger ou un peu moins ; temps par image égal dans la Couvée (19,4 ms contre 19,6 à 1920 × 1080), pas plus lent dans la mêlée (mesures très variables, machine occupée).
-- **Reste à faire** : aspect à valider par Preda ; essai sur un vrai petit PC et un vrai téléphone.
+- **Reste à faire** : aspect validé par Preda le 24/12 (« tout est bon », D1737) ; essai sur un vrai petit PC et un vrai téléphone.
 - **Envoyé sur le site de test** le 24/12 (« Envoie sur le test », valable pour cet envoi seulement) : aa448ff8, en ligne dans 5215bc4 (`/api/sante` lu, 20 fichiers du replay identiques, scène « Unités contre unités » jouée en ligne). Première construction en échec : l'essai `une_mine_tombee_ralentit_la_capitale` dépendait de l'heure ; corrigé par la conversation de l'Excavation dans son envoi.
 
 ## D1727 — Replay 3D : les Marines d'un combat sans véhicule (24/12)
@@ -635,4 +635,69 @@ Demande de Preda (« Oui, corrige ») : quelques tirs traversaient encore un mur
 - **Au Superviseur** : un rayon parti au tout début de l'écroulement passait à travers la tour, que le jeu croyait déjà disparue. Les murs comptent encore une demi-seconde (`arret`, `cinema-bataille.js`).
 - **Ce qui ne change pas** : la façon de viser et de tirer sur des troupes.
 - **Mesures** : 14 scènes avec un ouvrage, plus de 12 800 tirs, aucun à travers un mur ni à travers le bouclier (quatre sur 7 385 avant) ; 24 scènes sans erreur d'affichage ; aucun tir au sol hors de l'axe du canon à la Couvée et au train en lecture normale ; vitesse identique au fort (15,7 à 16,1 ms, contre 15,6 à 16,1).
-- Envoyé sur `main` (site de test) le 24/12 avec l'accord de Preda (« Oui, envoie », pour cet envoi seulement).
+- Envoyé sur `main` (site de test) le 24/12 avec l'accord de Preda (« Oui, envoie », pour cet envoi seulement ; d77bed5a), en ligne à 11:53 UTC.
+
+## D1737 — Replay 3D : ce que Preda valide, et la suite (24/12)
+
+Réponse de Preda, le 24/12 : « tout es bon pour l'essaim, grand batiments et renfort, y a que le mucus qu'on pourrai peut etre encore ameliorer. le bouclier sa a un petit coté sympas on peut laisser. plans trop vide ok », puis « Il faudra aussi ajouté le Marché Noir ».
+
+- **Validés** : l'Essaim (D1726), les grands bâtiments (Métropole, Capitale, Superviseur, barrage) et les renforts devant le bouclier (D1731). Ne plus les refaire sans demande.
+- **Bouclier frappé de près** : l'image blanchit près d'une seconde à la Capitale. Preda aime l'effet : on le garde.
+- **À faire, dans une nouvelle conversation** : le mucus du replay, les plans où l'on voit surtout du sol nu (mine, usine, barrage), et le Marché Noir. Sa scène existe depuis D1490 sous le nom « Repaire » (`cinema.html#bastion`), mais elle est restée en dessous des autres ouvrages.
+- **Mucus** : cela ne concerne que celui du replay. Celui de la carte (colonie v17) reste la référence.
+
+## D1740 — Les 129 badges dans le jeu, et le panneau d'essai pour en donner (24/12)
+
+Demande de Preda, le 24/12 : « Je veut que tu intègre au jeu les badges qui ont etait créer dans la converse cowork, et que tu me donne la possibilité d'en attribuer dans le panneau admin. » Suite de son accord D460. Branche `badges`, dossier `code-badges`.
+
+- **Le catalogue** (`donnees/capitale.toml`, textes dans `fr.json`, images dans `client/src/images/badges/`) : 129 badges, dont 71 nouveaux ; 88 automatiques, 41 de l'équipe d'animation ; 14 à paliers (bronze, argent, or), 16 cachés. Les images de `maquettes/badges/images/` sont réduites à 320 px (3 Mo en tout), originaux intacts.
+- **Comment ils tombent** (`crates/moteur/src/badges.rs`) : au moment où le journal note l'événement ; sur un total que la base tient déjà (mesure et seuils dans les données) ; ou là où le serveur seul le sait (vote au Parlement, trésor d'une tempête). Les colons déjà en jeu reçoivent à leur prochaine action ceux que leurs totaux méritent. Aucune migration.
+- **Paliers** : un seul badge, qui change de métal et ne redescend jamais ; il compte une fois pour Général (Q-BAD2).
+- **Mon dossier** : deux onglets, Obtenus et À découvrir (D85, D91). Un badge caché n'y montre que son indice ; ceux de l'équipe n'apparaissent qu'une fois reçus.
+- **Dossier d'un autre colon** : ses six derniers badges (Q-D1) et leur nombre ; un badge caché qu'on n'a pas soi-même reste un point d'interrogation (Q-BAD3).
+- **Panneau d'essai (/admin), onglet Badges** : on choisit un colon, puis un badge ; Donner (avec le métal s'il a des paliers) ou Retirer. Il suit l'accès du panneau (`COMPTES_TEMPS`) : il n'existe pas en production, où l'équipe garde la route à clé (D641). Un badge automatique retiré revient si le colon le mérite encore.
+- **Défaut corrigé** : une action ordinaire ne notait pas la visite du colon (`vu_le`) et ne regardait pas les badges ; seuls certains comptoirs le faisaient. Un joueur actif pouvait donc passer pour absent dans la règle des colonies abandonnées (D1180).
+- **Légende** était marquée « équipe » alors que la loterie la décerne : elle passe chez les badges du jeu.
+- **PROVISOIRE** : tous les seuils (Q-BAD1, Q-BAD6), à régler en jouant.
+- Envoyé sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement).
+
+## D1738 — Replay 3D : le Marché noir refait, au niveau des grands ouvrages (24/12)
+
+**Demande de Preda** : « Il faudra aussi ajouté le Marché Noir. » La scène existait depuis D1490 sous le nom « Repaire », en dessous des autres ouvrages. Elle s'appelle maintenant « Marché noir » dans la liste ; son adresse ne change pas (`cinema.html#bastion`).
+
+- **Le camp** : un cargo blindé posé au pied d’une falaise, soute ouverte, prêt à repartir ; un seul grand filet de camouflage accroché à la roche et tendu par-dessus, une allée d'échoppes sous toiles rapiécées, un second rang contre le rempart. Autour : conteneurs dépareillés, brouilleur, guet, navette de contrebande, groupe électrogène.
+- **Ce qui le distingue de l'État** : ni emblème, ni fleur de lys, ni esplanade bétonnée. Il est sombre, de récupération, monté pour quelques jours : le camp temporaire et caché voulu par Preda.
+- **La falaise** : taillée en vrais blocs (cassures, bancs, éboulis au pied). Elle reste debout quand le camp tombe : seul le camp s'effondre.
+- **Les fumées**, dans toutes les scènes : le bord est déchiré et chaque bouffée a sa propre forme. L'ovale parfait que l'on voyait vers 20 s a disparu.
+- **Mesures** : 24 scènes sans erreur d'affichage ; sur cette scène, 773 tirs, aucun à travers un mur ni à travers le bouclier ; personne dans les murs ; les six tourelles tirent. Même poids à recevoir (1,4 Mo), 1,6 Mo de mémoire vidéo en plus. Une image : 16,9 ms contre 14,6 en qualité haute, 10,7 contre 11,6 en qualité basse.
+- **Regardé** en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse. Pas d'essai sur un vrai téléphone.
+- **Fichiers** : `cinema-marche.js` (le camp) et `cinema-roche.js` (la falaise, réutilisable).
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement) ; aspect à valider par Preda.
+
+## D1739 — Replay 3D : fini les plans trop vides, la caméra cherche son cadre (24/12)
+
+**Accord de Preda** : « plans trop vide ok ». À la mine, à l'usine et au barrage, la caméra montrait surtout du sol nu, les engins sur un bord.
+
+- **Une règle générale, pas des réglages scène par scène** : à chaque coupe, la caméra essaie des cadres voisins (tourner la tête, baisser l'œil, serrer) et garde l'image la mieux remplie. Elle découpe l'image en quarante cases : une troupe, une épave ou un pan de l'ouvrage remplit la sienne, un sol nu tout près de l'œil ne compte pas, et un grand vide d'un seul tenant coûte cher (`cadre` et `rempli`, `cinema.js`).
+- **Le choix des plans en tient compte** : entre deux plans possibles, le mieux rempli l'emporte.
+- **Rien n'a été ajouté dans le décor** pour combler les vides.
+- **Aussi corrigé** : à l'ouverture, la Métropole, la Capitale et la Couvée se voient presque entières (leur sommet était coupé). Quand la flotte vole pour l'essentiel (raffinerie), l'arrivée montre les vaisseaux.
+- **Ce qui ne change pas** : la caméra reste fixe pendant un plan, et la bataille elle-même est la même.
+- **Mesures** : 24 scènes sans erreur d'affichage ; 14 scènes avec un ouvrage, aucun tir à travers un mur ni le bouclier ; décor gardé en mémoire : 1,47 % de pixels différents au pire. Une image, en qualité haute : 16 à 20 ms à la mine contre 12 à 14 (elle montre maintenant les engins au premier plan), 15 ms à la mêlée d'unités contre 15 à 20. Mesuré sur un PC occupé par ailleurs. La recherche du cadre prend 15 à 35 ms, une seule fois par coupe.
+- **Regardé** : 18 scènes plan par plan, puis en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse.
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement) ; à valider par Preda.
+
+## D1741 — Replay 3D : le mucus de l'Essaim refait, plus vivant (24/12)
+
+**Demande de Preda** : « y a que le mucus qu'on pourrai peut etre encore ameliorer ». Cela ne concerne que le mucus du replay (`cinema.html#couvee` et `#deferlante`) ; celui de la carte (colonie v17) n'a pas été touché. La forme de la Couvée et celle des créatures n'ont pas changé.
+
+- **Les racines** : elles se divisent, plongent sous la peau, ressortent et s'amincissent, de toutes les épaisseurs. Les grosses sont faites de brins tordus. Avant, elles étaient lisses et toutes pareilles.
+- **La peau** : presque noire au creux, sang sombre sur les brins, lisse par endroits et fripée ailleurs. Un pouls lumineux part du cœur et suit les racines.
+- **Le bord** : ici une lèvre qui surplombe la terre, là une pellicule trouée qui laisse voir le sol. Il n'est plus rose uni.
+- **À contre-jour** : plus de mouchetis ni de grandes taches blanches.
+- **Ce qui pousse** : cinq espèces au lieu d'une (crosses, bouches, épines, voiles, cloques), en plus des œufs. Elles vivent en colonies d'une seule espèce, avec de la peau nue entre elles. Les grandes pousses restent basses devant la Couvée, pour ne pas cacher la bataille.
+- **La colonie infestée** : le mucus perce à plusieurs endroits, s'écoule par la porte, et des filets grimpent sur les murs avant la peau. Le métal reste visible par plaques.
+- **Mesures** : 24 scènes sans erreur d'affichage ; 14 scènes avec un ouvrage, 11 782 tirs, aucun à travers un mur ni le bouclier. Une image de la Couvée : 12,5 ms contre 14,4 en qualité haute, 8,4 contre 9,5 en qualité basse (même vitesse, aux écarts de mesure près). Même poids à recevoir (7,4 Mo), 1,6 Mo de mémoire vidéo en plus. La Couvée se prépare en 0,44 s contre 0,31.
+- **Regardé** en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse. Pas d'essai sur un vrai téléphone.
+- **Fichiers** : `cinema-mucus.js` (le relief), `cinema-programmes.js` (la peau), `cinema-nature.js` (les pousses), `cinema.js` (leur placement).
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement) ; aspect à valider par Preda.

@@ -4,7 +4,7 @@ const MAX = 3900;
  *  feu, 1 poussière, 2 fumée noire, 3 acide, 4 langues de feu, 5 gerbe de terre, 6 flammes entretenues. 0, 4, 5, 6 : p est leur pied. */
 export class Effets {
   constructor(hauteur) { this.h = hauteur; this.L = []; this.D = new Float32Array(MAX * 16); this.n = 0; this.lum = []; this.brules = new Float32Array(96); this.nb = 0; this.secousse = 0; this.flash = 0; this.Lp = new Float32Array(32); this.Lc = new Float32Array(24); this.r = Math.random; this.debris = []; this.foyers = new Map(); this.tour = 0; this.sable = [1, .88, .72]; }
-  a(o) { if (this.L.length < MAX - 200) { o.t = o.t || 0; o.v = o.v || [0, 0, 0]; o.g = o.g || 0; o.f = o.f || 0; o.rot = o.rot ?? this.r() * 6.3; o.vr = o.vr || 0; o.m ??= this.r() < .5 ? 1 : 0; this.L.push(o); } return o; }
+  a(o) { if (this.L.length < MAX - 200) { o.t = o.t || 0; o.v = o.v || [0, 0, 0]; o.g = o.g || 0; o.f = o.f || 0; o.rot = o.rot ?? this.r() * 6.3; o.vr = o.vr || 0; o.m ??= this.r(); this.L.push(o); } return o; }
   lumiere(p, r, c, vie) { this.lum.push({ p: [...p], r, c, t: 0, vie }); }
   /** La terre brûle, et se creuse (creux : profondeur sur rayon, voir cinema-terrain.js). brules : les 24 derniers, pour les plaies du mucus. */
   brule(x, z, r, f = 1, creux = .10) { const i = (this.nb++ % 24) * 4; this.brules.set([x, z, r, f], i); this.creuse?.(x, z, r, f, creux); }

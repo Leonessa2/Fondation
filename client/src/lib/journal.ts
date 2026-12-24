@@ -5,6 +5,7 @@ import textes from '../textes/fr.json';
 import type { Commande } from '../types/Commande';
 import type { Message } from '../types/Message';
 import type { VueBase } from '../types/VueBase';
+import { metalBadge, texteBadge } from './badges';
 import { aide, nomBut } from './carnet.svelte';
 import { contenuCargo, jeu, nomObjet, quantiteCourte } from './base.svelte';
 import { CHEMIN_DOSSIER, cheminBastion, cheminBatiment, cheminFlotte, cheminRapport, cheminSurface, cheminVue } from './ecrans';
@@ -340,8 +341,9 @@ export function lire(vue: VueBase, m: Message): Ligne {
     }
     case 'haut_fait': {
       // Un haut fait (D641).
-      const fiches: Record<string, { nom: string }> = textes.jeu.dossier.hauts_faits;
-      return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_haut_fait, { nom: fiches[q.id]?.nom ?? q.id }));
+      const nom = texteBadge(q.id).nom;
+      const metal = metalBadge(q.niveau).toLowerCase();
+      return ligne(tj.saison, 'ok', metal ? remplir(textes.jeu.planete.radio_haut_fait_metal, { nom, metal }) : remplir(textes.jeu.planete.radio_haut_fait, { nom }));
     }
     case 'camp_decouvert':
       // Un camp de marché noir découvert en passant (D638).
