@@ -273,22 +273,6 @@ pub fn marche_ville(ville: &str, maintenant: f64, stocks: &str) -> String {
         .unwrap_or_default()
 }
 
-/// D996 : la courbe d'une action (ou de l'indice de la planète si `compagnie` est vide), `[[instant, valeur]]` en JSON.
-#[wasm_bindgen]
-pub fn serie_bourse(planete: &str, compagnie: &str, debut: f64, fin: f64, points: u32) -> String {
-    let d = moteur::donnees::donnees();
-    let c = (!compagnie.is_empty()).then_some(compagnie);
-    serde_json::to_string(&moteur::bourse::serie(
-        d,
-        planete,
-        c,
-        debut as i64,
-        fin as i64,
-        points as usize,
-    ))
-    .unwrap_or_default()
-}
-
 /// D1112 : le résumé de combat d'une structure (`ResumeCombat`) : sa sorte (`colonie`, `couvee`, `bastion`,
 /// `superviseur`, `metropole`, `capitale`, `marche_noir`), son niveau, ses tourelles (liste JSON ; vide : celles de sa
 /// fiche) et son état. Chaîne vide pour une sorte inconnue.

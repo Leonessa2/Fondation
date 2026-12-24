@@ -166,58 +166,106 @@ id = "support"
 # un Chasseur, l’atelier du radar de bord et deux Radars (ses premières plateformes) ; le Ravitailleur passe au Logistic.
 cadeaux = [{ objet = "chasseur", quantite = 1.0 }, { objet = "veh_atelier", quantite = 1.0 }, { objet = "radar_perimetre_1", quantite = 2.0 }]
 
-# D983 (Preda, 14/12, N4) : la Bourse des Traders. Chaque compagnie a une action sur chaque planète ; son cours suit
-# une marche au hasard déterministe à partir d'epoque (1er décembre 2026) : chaque jour réel, au plus volatilite_pct %
-# autour de sa tendance, avec un rappel vers le prix de référence ; en ligne droite entre deux jours. L'indice d'une
-# planète (le « S&NP ») est la moyenne de ses actions rapportées à leur référence, base 1 000. Frais d'un ordre :
-# frais_pct %, moins frais_par_niveau par niveau de la Bourse, jamais sous frais_min_pct. PROVISOIRE (Q-K182).
+# D983 (Preda, 14/12, N4) puis D1850 (Preda, 24/12 : « développer le Trader avec la Bourse, les actions des entreprises de la
+# Métropole, des cours qui fluctuent légèrement d'une planète à l'autre, ainsi que des monnaies différentes ») : chaque
+# compagnie a une action sur chaque planète, dans sa monnaie. Une cloche toutes les cloche_s secondes ; le serveur tire les
+# mouvements au hasard. L'indice d'une planète (le « S&NP ») est la moyenne de ses actions rapportées à leur référence,
+# base 1 000. PROVISOIRE (Q-K182) : tous les chiffres, mesurés avec `simuler --trader`.
 [bourse]
-epoque = 1796083200
-volatilite_pct = 3.0
-rappel = 0.05
-# D996 : un frémissement d'heure en heure (au plus 0,8 %), pour les graphiques sur 24 h ; l'historique garde 200 gestes.
-horaire_pct = 0.8
+cloche_s = 900
+# La valeur commune d'une compagnie : son écart habituel à la référence, et le temps où il perd sa moitié.
+commun_pct = 3.8
+commun_demi_h = 330.0
+# L'écart propre à chaque planète : c'est lui que le Trader cherche.
+ecart_pct = 3.0
+ecart_demi_h = 16.0
+# Les nouvelles : par jour et par planète ; leur effet, dont nouvelle_choc tout de suite.
+nouvelles_jour = 4.0
+nouvelle_pct = 4.0
+nouvelle_forte_pct = 7.0
+nouvelle_choc = 0.3
+nouvelle_demi_h = 4.0
+nouvelle_oubli_h = 48.0
+sujets = 2
+fait_repos_h = 12.0
+# Le poids d'un ordre : poids_tx d'actions (plus tant par niveau de la Bourse) déplacent le cours de 100 % pour leur auteur,
+# et beaucoup moins pour les autres.
+poids_tx = 110000.0
+poids_par_niveau_tx = 2000.0
+poids_demi_h = 8.0
+poids_commun = 0.3
+passage_pct = 0.5
+# Le portefeuille permis (au prix de référence) ; passé plafond_niveau_plein, un niveau compte pour moitié.
+plafond_base_tx = 1500.0
+plafond_par_niveau_tx = 3800.0
+plafond_niveau_plein = 10
+# BIBLE §9.3 : 2 ordres en attente, plus un tous les 3 niveaux.
+ordres_base = 2
+ordres_tous_les = 3
+# D996 : l'historique garde 200 gestes.
 historique_max = 200
-frais_pct = 2.0
-frais_par_niveau = 0.05
-frais_min_pct = 0.5
+frais_pct = 0.7
+frais_par_niveau = 0.02
+frais_min_pct = 0.3
 
+# vivacite : combien elle bouge à côté des autres ; dividende_pct : ce qu'une action gardée 24 h verse. Les plus calmes
+# versent plus.
 [[bourse.compagnie]]
 id = "astrocasse"
 prix = 120.0
+vivacite = 1.2
+dividende_pct = 2.6
 
 [[bourse.compagnie]]
 id = "sellr"
 prix = 80.0
+vivacite = 0.7
+dividende_pct = 3.6
 
 [[bourse.compagnie]]
 id = "agency"
 prix = 60.0
+vivacite = 1.0
+dividende_pct = 3.0
 
 [[bourse.compagnie]]
 id = "coyotech"
 prix = 45.0
+vivacite = 1.3
+dividende_pct = 2.4
 
 [[bourse.compagnie]]
 id = "defense_steel"
 prix = 150.0
+vivacite = 1.0
+dividende_pct = 3.0
 
 [[bourse.compagnie]]
 id = "latter_electronics"
 prix = 95.0
+vivacite = 1.3
+dividende_pct = 2.4
 
 [[bourse.compagnie]]
 id = "total"
 prix = 70.0
+vivacite = 0.7
+dividende_pct = 3.6
 
 [[bourse.compagnie]]
 id = "coop_miniere"
 prix = 30.0
+vivacite = 1.0
+dividende_pct = 3.0
 
 [[bourse.compagnie]]
 id = "orebay"
 prix = 55.0
+vivacite = 1.0
+dividende_pct = 3.0
 
 [[bourse.compagnie]]
 id = "cashcaillou"
 prix = 25.0
+vivacite = 0.8
+dividende_pct = 3.4

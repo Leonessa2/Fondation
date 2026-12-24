@@ -7989,6 +7989,134 @@ async fn le_tchat_de_la_ligue(base: PgPool) {
     assert_eq!(lu.corps["messages_ligue"][0]["pseudo"], "Helia");
 }
 
+/// D1850, D1851 : le marché ouvre et sonne ; Varek (Trader) achète, son ordre pèse sur le cours de tous, ses actions passent
+/// sur Aliare, un ordre en attente s'exécute à la cloche sans lui ; Helia, sans Bourse, ne voit que les monnaies.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn la_bourse_sonne_et_passe_les_ordres(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        // Pas encore de marché : tout est à sa référence.
+        assert_eq!(lue.corps["etat"]["marche"]["le"], 0);
+    }
+    let texte: String = sqlx::query_scalar("select etat::text from bases where nom like '%Varek'")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+    etat.tutoriel = TUTO_LIBRE;
+    etat.tx = 100_000;
+    etat.ligue = Some(moteur::types::Ligue::Trader);
+    etat.installes.push(moteur::types::IdBatiment::Bourse);
+    sqlx::query("update bases set etat = $1::jsonb where nom like '%Varek'")
+        .bind(serde_json::to_string(&etat).unwrap())
+        .execute(&base)
+        .await
+        .unwrap();
+    // Un bastion de Teide vient de tomber : Defense Steel en profite, une seule fois.
+    for _ in 0..2 {
+        sqlx::query("insert into nouvelles (planete, genre, pillard, origine) values ('teide', 'bastion_tombe', '', '')")
+            .execute(&base)
+            .await
+            .unwrap();
+    }
+    serveur::marche::avancer(&base).await.unwrap();
+    // Entre deux cloches, rien ne bouge.
+    serveur::marche::avancer(&base).await.unwrap();
+    let cotations: i64 = sqlx::query_scalar("select count(*) from cotations")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    // Il ouvre avec une semaine de cotations.
+    assert_eq!(cotations, 672);
+    let faits: i64 = sqlx::query_scalar(
+        "select count(*) from nouvelles_bourse where compagnie = 'defense_steel' and sujet = 'bastion'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(faits, 1);
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    let cotes = lue.corps["etat"]["marche"]["cotes"].as_object().unwrap();
+    assert_eq!(cotes.len(), 3, "{cotes:?}");
+
+    let agir =
+        |action: Value| banc.appel(Method::POST, "/api/base/action", Some(action), Some(&varek));
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&varek))
+        .await;
+    let avant = lue.corps["etat"]["marche"]["cotes"]["teide:sellr"]
+        .as_f64()
+        .unwrap();
+    let achat = agir(json!({ "type": "acheter_actions", "planete": "teide", "compagnie": "sellr", "nombre": 10 })).await;
+    assert_eq!(achat.statut, StatusCode::OK, "{}", achat.corps);
+    // Payé au cours du marché (les buts du carnet lui versent des TX dans la même action).
+    let paye = achat.corps["etat"]["historique_bourse"][0]["montant_tx"]
+        .as_f64()
+        .unwrap();
+    assert!((paye / (800.0 * avant) - 1.015).abs() < 0.01, "{paye}");
+    assert_eq!(
+        achat.corps["etat"]["portefeuille"]["teide:sellr"]["nombre"],
+        10
+    );
+    // Le cours commun a monté un peu, pour tout le monde.
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&varek))
+        .await;
+    let apres = lue.corps["etat"]["marche"]["cotes"]["teide:sellr"]
+        .as_f64()
+        .unwrap();
+    assert!(
+        apres > avant && apres < avant * 1.01,
+        "{avant} puis {apres}"
+    );
+
+    let passage = agir(json!({ "type": "passer_actions", "planete": "teide", "vers": "aliare", "compagnie": "sellr", "nombre": 4 })).await;
+    assert_eq!(passage.statut, StatusCode::OK, "{}", passage.corps);
+    assert_eq!(passage.corps["etat"]["passages_bourse"][0]["nombre"], 4);
+    // Un achat à un prix déjà atteint, un autre qui ne le sera pas.
+    for limite in [1_000.0, 1.0] {
+        let ordre = agir(json!({ "type": "poser_ordre", "achat": true, "planete": "teide", "compagnie": "total", "nombre": 2, "limite": limite })).await;
+        assert_eq!(ordre.statut, StatusCode::OK, "{}", ordre.corps);
+    }
+    let trop = agir(json!({ "type": "poser_ordre", "achat": true, "planete": "teide", "compagnie": "total", "nombre": 2, "limite": 1.0 })).await;
+    assert_eq!(trop.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    // Un quart d'heure passe.
+    sqlx::query("update marche set cloche = cloche - 1, etat = jsonb_set(etat, '{cloche}', to_jsonb(cloche - 1))")
+        .execute(&base)
+        .await
+        .unwrap();
+    serveur::marche::avancer(&base).await.unwrap();
+    let texte: String = sqlx::query_scalar("select etat::text from bases where nom like '%Varek'")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    let etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+    assert_eq!(etat.ordres_bourse.len(), 1);
+    assert_eq!(etat.portefeuille["teide:total"].nombre, 2);
+
+    // Les courbes : réservées à ceux qui ont une Bourse.
+    let courbe = "/api/bourse/courbes?quoi=sellr&heures=24";
+    let refus = banc.appel(Method::GET, courbe, None, Some(&helia)).await;
+    assert_eq!(refus.statut, StatusCode::NOT_FOUND);
+    for quoi in ["sellr", "indice", "monnaie"] {
+        let courbe = format!("/api/bourse/courbes?quoi={quoi}&heures=24");
+        let vue = banc.appel(Method::GET, &courbe, None, Some(&varek)).await;
+        assert_eq!(vue.statut, StatusCode::OK, "{}", vue.corps);
+        let points = vue.corps["planetes"]["celean"].as_array().unwrap();
+        // Une journée de quarts d'heure.
+        assert!(points.len() > 90, "{}", points.len());
+    }
+}
+
 /// D985 : Varek (Trader, avec une Bourse) met une offre de prêt ; Helia la prend ; une vente de Helia au Comptoir en
 /// rembourse une part, que Varek touche en rechargeant sa base, une seule fois.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]

@@ -601,6 +601,23 @@ pub struct EtatBase {
     /// D996 : les derniers gestes à la Bourse (ordres, prêts, remboursements, changes), le plus récent à la fin.
     #[serde(default)]
     pub historique_bourse: Vec<crate::bourse::GesteBourse>,
+    /// D1850 : ses actions en route vers une autre planète, ses dividendes gagnés mais pas encore versés (par planète), ce
+    /// que ses ordres pèsent encore sur ses cours, et (D1851) ses ordres en attente.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub passages_bourse: Vec<crate::bourse::Passage>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub dividendes: BTreeMap<String, f64>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub poids_bourse: BTreeMap<String, crate::bourse::Poids>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ordres_bourse: Vec<crate::bourse::OrdreBourse>,
+    /// D1850 : le marché commun des actions et des monnaies ; le serveur l'écrit à chaque lecture et avant chaque action.
+    #[serde(default)]
+    pub marche: crate::cotations::MarcheVu,
+    /// Le poids de ses ordres, que le serveur ajoute au marché après l'action. Jamais enregistré.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub mouvements_bourse: Vec<(String, f64)>,
     /// Depuis quand (secondes) : on ne change qu'une fois tous les 7 jours.
     #[serde(default)]
     #[ts(type = "number")]
@@ -1207,6 +1224,12 @@ impl EtatBase {
             ligue: None,
             portefeuille: BTreeMap::new(),
             historique_bourse: Vec::new(),
+            passages_bourse: Vec::new(),
+            dividendes: BTreeMap::new(),
+            poids_bourse: BTreeMap::new(),
+            ordres_bourse: Vec::new(),
+            marche: Default::default(),
+            mouvements_bourse: Vec::new(),
             prets: Vec::new(),
             locations: Vec::new(),
             devises: BTreeMap::new(),

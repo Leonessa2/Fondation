@@ -13,10 +13,6 @@ frais_pct: number,
  */
 frais_bourse_pct: number, 
 /**
- * Le plus qu'un TX s'écarte en un jour, en %.
+ * D1850 : l'écart habituel d'un TX avec le Px (en %), et le temps (heures) où il en perd la moitié.
  */
-volatilite_pct: number, 
-/**
- * La part de l'écart qui revient chaque jour vers 1 Px.
- */
-rappel: number, };
+ecart_pct: number, demi_h: number, };

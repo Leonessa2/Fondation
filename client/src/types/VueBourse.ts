@@ -12,4 +12,12 @@ planetes: Array<string>, cours: Array<CoursVu>, indices: { [key in string]: numb
 /**
  * L'écart de chaque indice avec il y a 24 h, en %.
  */
-variations_indices: { [key in string]: number }, frais_pct: number, };
+variations_indices: { [key in string]: number }, frais_pct: number, 
+/**
+ * D1850 : ce que valent ses actions au prix de référence, et ce que permet sa Bourse.
+ */
+engage_tx: number, plafond_tx: number, ordres_max: number, 
+/**
+ * D1850 : la durée d'un passage qui partirait maintenant, par « départ:arrivée » (secondes).
+ */
+passages_s: Record<string, number>, };

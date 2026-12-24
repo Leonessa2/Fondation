@@ -789,14 +789,14 @@ exotique_pct = 0.0
 gains_tx = [10000, 6000, 4000]
 
 # D987 (Preda, 14/12, R10 : « la monnaie fixe de référence est le Px, les monnaies de chaque planète fluctuent ») :
-# le bureau de change de la Capitale. Chaque planète a ses TX ; un TX vaut chaque jour un peu plus ou un peu moins
-# d'un Px (au plus volatilite_pct % d'écart en un jour, rappel × l'écart revient vers 1 chaque jour) ; le Px est fixe.
+# le bureau de change de la Capitale. Chaque planète a ses TX ; un TX vaut un peu plus ou un peu moins d'un Px (D1850 : le
+# marché commun ; écart habituel ecart_pct %, qui perd sa moitié en demi_h heures) ; le Px est fixe.
 # Changer coûte frais_pct % à la Capitale, frais_bourse_pct % à la Bourse d'un Trader. PROVISOIRE (Q-K185).
 [change]
 frais_pct = 3.0
 frais_bourse_pct = 1.0
-volatilite_pct = 1.0
-rappel = 0.08
+ecart_pct = 1.5
+demi_h = 120.0
 
 # D989 (Preda, 14/12, N9 : « Iris (une stargate verrouillée par un iris) sur la map surface ; des mines industrielles
 # qui vendent des roches brutes, chaque mine a deux ou trois gisements différents et vend très cher » ; « le Logistique,
@@ -805,7 +805,10 @@ rappel = 0.08
 # peage_tx dans la monnaie de la planète d'où elle part (au retour : celle de son escale, D987). Les mines sont près
 # d'un Superviseur (son rang, modulo leur nombre) ; on y achète au kg avec une flotte arrêtée devant.
 # PROVISOIRE (Q-K187) : places, péage, durée, roches et prix (les roches brutes se revendent 0,2 à 0,4 TX/kg).
+# D1849 (Preda, 24/12 : « l'iris je suis pas sûr de l'implanter, il faudrait faire sans pour l'instant ») : fermée. Elle n'est
+# plus sur la carte et aucune flotte n'y entre ; une flotte déjà passée rentre par elle.
 [iris]
+ouverte = false
 decalage_u = [90.0, 0.0]
 peage_tx = 250
 duree_s = 600

@@ -863,7 +863,10 @@
       // D989 : l'Iris et les mines industrielles de la Capitale, sur la couche de la Capitale.
       ...(vue.infrastructures
         ? [
-            { id: 'iris', couche: 'capitale' as const, nom: t.iris, point: vue.infrastructures.iris, texte: remplir(t.iris_texte, { tx: nombre(jeu.catalogue!.capitale.iris.peage_tx), temps: duree(jeu.catalogue!.capitale.iris.duree_s) }), infra: 'iris' as const },
+            // D1849 : absente tant qu'elle est fermée.
+            ...(vue.infrastructures.iris
+              ? [{ id: 'iris', couche: 'capitale' as const, nom: t.iris, point: vue.infrastructures.iris, texte: remplir(t.iris_texte, { tx: nombre(jeu.catalogue!.capitale.iris.peage_tx), temps: duree(jeu.catalogue!.capitale.iris.duree_s) }), infra: 'iris' as const }]
+              : []),
             ...vue.infrastructures.mines.map((m) => ({
               id: m.id,
               couche: 'capitale' as const,

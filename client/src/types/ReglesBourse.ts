@@ -6,21 +6,48 @@ import type { Cotee } from "./Cotee";
  */
 export type ReglesBourse = { 
 /**
- * Le premier jour de cotation (secondes Unix) : avant, chaque action est à son prix de référence.
+ * D1850 : le temps entre deux cloches, en secondes réelles.
  */
-epoque: number, 
+cloche_s: number, 
 /**
- * L'écart d'un jour sur l'autre, au plus (en % de la tendance).
+ * L'écart habituel (en %) de la valeur commune d'une compagnie, et le temps (heures) où il perd sa moitié.
  */
-volatilite_pct: number, 
+commun_pct: number, commun_demi_h: number, 
 /**
- * Le rappel quotidien vers le prix de référence (0 à 1).
+ * L'écart habituel d'une planète avec les autres, et le temps où il perd sa moitié.
  */
-rappel: number, 
+ecart_pct: number, ecart_demi_h: number, 
 /**
- * D996 : le frémissement d'heure en heure, au plus (en %), pour qu'un graphique sur 24 h ne soit pas une droite.
+ * Les nouvelles : combien par jour et par planète, leur effet (en %), la part qui passe tout de suite, le temps où
+ * le reste perd sa moitié, celui où l'effet s'oublie, et le nombre de sujets écrits par compagnie et par sens.
  */
-horaire_pct: number, 
+nouvelles_jour: number, nouvelle_pct: number, nouvelle_forte_pct: number, nouvelle_choc: number, nouvelle_demi_h: number, nouvelle_oubli_h: number, sujets: number, 
+/**
+ * D1852 : après un fait de la planète, une compagnie n'en ressent pas d'autre avant tant d'heures.
+ */
+fait_repos_h: number, 
+/**
+ * Un ordre de `poids_tx` (au prix de référence) déplace le cours de 100 % pour son auteur ; ce poids perd sa moitié
+ * en `poids_demi_h` heures. Tous les Traders ensemble ressentent `poids_commun` de ce que pèsent les ordres.
+ */
+poids_tx: number, 
+/**
+ * En plus par niveau de la Bourse : ses ordres passent mieux.
+ */
+poids_par_niveau_tx: number, poids_demi_h: number, poids_commun: number, 
+/**
+ * Ce que coûte le passage d'actions vers une autre planète, en % de leur valeur.
+ */
+passage_pct: number, 
+/**
+ * Le portefeuille permis, au prix de référence : une base, plus tant par niveau de la Bourse, et la moitié passé
+ * `plafond_niveau_plein`.
+ */
+plafond_base_tx: number, plafond_par_niveau_tx: number, plafond_niveau_plein: number, 
+/**
+ * Les ordres en attente permis : une base, plus un tous les tant de niveaux.
+ */
+ordres_base: number, ordres_tous_les: number, 
 /**
  * D996 : les gestes gardés dans l'historique de la Bourse.
  */

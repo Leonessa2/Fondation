@@ -716,6 +716,8 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
     base.activite = activite(&mut connexion, &planete, maintenant).await?;
     // D287 : le stock d'exotique des Métropoles, pour leurs cours.
     base.stocks_exotiques = stocks_exotiques(&mut connexion).await?;
+    // D1850 : les cours et les monnaies.
+    crate::marche::lire(&mut connexion, &mut base, false).await?;
     // D994 : le stock des mines de la planète.
     base.manques_mines = manques_mines(&mut connexion, &planete).await?;
     // D289 : ce qui a été livré aux commandes des Métropoles.
@@ -872,6 +874,12 @@ pub async fn agir(
     }
     // D287 : le stock d'exotique des Métropoles ; ce que l'action y vend s'y ajoute après.
     base.stocks_exotiques = stocks_exotiques(&mut transaction).await?;
+    // D1850 : les cours et les monnaies.
+    let ordre = matches!(
+        action,
+        Action::AcheterActions { .. } | Action::VendreActions { .. }
+    );
+    crate::marche::lire(&mut transaction, &mut base, ordre).await?;
     base.manques_mines = manques_mines(&mut transaction, &planete).await?;
     // D289 : ce qui a été livré aux commandes ; ce que l'action livre s'y ajoute après.
     base.commandes_livrees = commandes_livrees(&mut transaction).await?;
@@ -999,6 +1007,8 @@ pub async fn agir(
         prendre_tresor(&mut transaction, &planete, &tempete, id).await?;
         moteur::capitale::accorder(d, &mut base, "apres_la_tempete", instant);
     }
+    // D1850 : son ordre pèse sur le cours de tous.
+    crate::marche::peser(&mut transaction, &mut base).await?;
     let ventes = std::mem::take(&mut base.ventes_exotiques);
     ajouter_ventes_exotiques(&mut transaction, d, &ventes, instant).await?;
     let achats = std::mem::take(&mut base.achats_mines);
@@ -1922,6 +1932,7 @@ pub(crate) async fn ma_base(
     // D827 : les feux de la Tempête solaire déjà éteints sur la planète.
     etat.feux_eteints = crate::superviseurs::feux_eteints(&mut *connexion, &planete).await?;
     etat.stocks_exotiques = stocks_exotiques(&mut *connexion).await?;
+    crate::marche::lire(&mut *connexion, &mut etat, false).await?;
     etat.manques_mines = manques_mines(&mut *connexion, &planete).await?;
     etat.commandes_livrees = commandes_livrees(&mut *connexion).await?;
     couvees(&mut *connexion, &planete, compte_id, &mut etat, instant).await?;
