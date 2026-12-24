@@ -33,7 +33,7 @@ export function ouSUtilise(c: Donnees, objet: string): string[] {
   if (categorie === 'combustible') lieux.add(t.chaudieres);
   if (categorie === 'equipement') lieux.add(t.lignes_centrale);
   if (categorie === 'outil') lieux.add(t.outils_centrale);
-  if (objet.startsWith('robx_')) lieux.add(nomBatiment('foreuse'));
+  if (objet.startsWith('robx_') || categorie === 'mecha') lieux.add(nomBatiment('foreuse'));
   if (objet.startsWith('robx_')) lieux.add(t.maintenance);
   if (categorie === 'baie' || categorie === 'personnel') lieux.add(nomBatiment('commandement'));
 

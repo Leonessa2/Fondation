@@ -5,7 +5,6 @@ import { Effets } from './effets.js';
 import { Rendu3D, QUALITES } from './rendu3d.js';
 import { Sons } from './sons.js';
 import { Affichage } from './affichage.js';
-import { SYNTY } from './synty.js';
 import { ETAGES, EQUIPEMENTS, CHASSIS, FAMILLES, MINERAIS, VIDE, RIEN, AXE, SOL, L } from './regles.js';
 
 const lien = window.parent.__excavation;
@@ -63,7 +62,7 @@ function compter(i) { const M = MINERAIS[contenu[i]]; bilan.cubes++; if (M?.kg) 
 async function sortir() { if (ferme) return; ferme = true; $('#jeu').hidden = true; envoyer([], [], true); garder(); await file; if (!m.chantier) ecrire(CLE, null); lien.fermer(bilan); }
 
 // ——— L'image : la qualité suit la machine ———
-const LENT = matchMedia('(prefers-reduced-motion: reduce)').matches, PLONGEE = 5.4, HAUTEUR = 11.5;
+const LENT = matchMedia('(prefers-reduced-motion: reduce)').matches, PLONGEE = 5.4, HAUTEUR = 10.4;
 const fx = new Effets(), sons = new Sons(), cam = { x: AXE, y: 27, h: 12, r: 1, z: -2.6, lat: 0, plan: 0.6 };
 let gele = false, avant = 0, reste = 0, T = 0, loupe = 1, demandes = {}; const touches = new Set(), tenus = new Set();
 const MARCHES = [['haute', 1], ['haute', 0.8], ['moyenne', 1], ['moyenne', 0.8], ['basse', 1], ['basse', 0.8], ['basse', 0.62]]; let marche = 0, toile = $('#mine'), rendu = null, qualite = 'haute', images = [], tour = 0, pret = false, perdu = 0, attendu = null, sans = false;
@@ -127,7 +126,7 @@ function pas(dt, c) { m.pas(dt, c); evenements(); fx.continu(m, dt, rendu?.point
 /** Un seul œil, sans coupure : la colonie, le puits, l'étage, la cale, puis le mécha. */
 function camera(dt, W, H) {
   const e = m.exo, r = W / H, s = m.sol(), D = m.mode, tel = innerWidth < 700; let x = AXE, y = s, h = 12, pose = 1, z = -2.6, lat = 0, k = 3.2, noir = 0, kh = 2.8; const pl = 0.6;
-  if (D === 'pilote' || D === 'rentre' || D === 'panne') { h = cl(HAUTEUR / Math.max(r, 0.66), HAUTEUR, 18) * (D === 'panne' ? 0.66 : 1) * loupe; x = e.x + e.vx * 0.22; y = e.y + e.vy * 0.18 - 0.25; pose = 0; z = -0.9; k = 4.5; }
+  if (D === 'pilote' || D === 'rentre' || D === 'panne') { const f = e.fore?.[0], v = Math.min(1, Math.hypot(e.vx, e.vy) / 9), k1 = 1 - Math.exp(-dt * 1.6); cam.av = (cam.av ?? 0) + ((D === 'pilote' && !e.base ? e.dir * 0.95 : 0) - (cam.av ?? 0)) * k1; cam.fo = (cam.fo ?? 0) + ((f ? 1 : 0) - (cam.fo ?? 0)) * k1; h = cl(HAUTEUR / Math.max(r, 0.66), HAUTEUR, 18) * (D === 'panne' ? 0.66 : 1) * loupe * (1 + 0.07 * v - 0.06 * cam.fo); x = e.x + e.vx * 0.22 + cam.av + (LENT ? 0 : 0.05 * Math.sin(T * 0.43)); y = e.y + e.vy * (e.vy > 0 ? 0.26 : 0.16) - 0.25 + (LENT ? 0 : 0.04 * Math.sin(T * 0.61 + 1)); if (f) { x += cl(f.x + 0.5 - e.x, -1, 1) * 0.35; y += cl(f.y + 0.5 - e.y, -1, 1) * 0.45; } pose = 0; z = -0.9; k = 4.5; }
   else if (D === 'eveil') {
     const t = m.temps, a = lis(-PLONGEE + 0.5, -2.7, t), b = lis(-1.5, 0.5, t), c = lis(0.2, 3.4, t); h = mel(5.8, 6.8, c); y = s + 2.75; pose = -1.15; z = -3.0; lat = mel(0.36, -0.06, c); if (tel) h *= 1.5;
     // la plongée : la colonie, puis l'étage au travail, puis la cale
@@ -148,7 +147,7 @@ addEventListener('pagehide', garder);
 
 /** L'image d'abord, puis le serveur, puis la descente. La première fois de la visite, on plonge depuis la colonie. */
 async function ouvrir() {
-  requestAnimationFrame(tic); if (SYNTY.absent) return impossible('Les modèles du mécha ne sont pas sur ce serveur'); const n = depart(); if (n < 0) return impossible('La descente demande une carte graphique');
+  requestAnimationFrame(tic); const n = depart(); if (n < 0) return impossible('La descente demande une carte graphique');
   qualite = MARCHES[(marche = n)][0]; await affichage(qualite); if (sans || ferme) return; const { ok, texte } = await lien.descendre(); if (!ok) return impossible(texte); if (ferme) return;
   coups0 = m.munitions; if (!m.prendre()) return impossible('Le mécha demande plus d’énergie que son générateur n’en donne'); let vue = false; try { vue = !!sessionStorage.getItem('fondation-descente-vue'); sessionStorage.setItem('fondation-descente-vue', '1'); } catch { /* sans mémoire */ } if (!vue && !LENT) m.temps = -PLONGEE;
 }

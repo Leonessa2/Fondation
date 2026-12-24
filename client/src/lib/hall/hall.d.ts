@@ -8,7 +8,7 @@ export class Hall {
   /** Faux : pas de WebGL 2. */
   readonly pret: boolean;
   cam: { a: number; h: number; d: number };
-  charger(gabarit: string, etapes: { id: string; outil: OutilMontage }[], bras: number): boolean;
+  charger(gabarit: string, objet: string, etapes: { id: string; outil: OutilMontage }[], bras: number): boolean;
   dessiner(t: number, plan: PlanHall, o: { surligne?: string | null; vif?: number; dpr?: number; holo?: boolean }): PoseBras[] | null;
   /** Où tombe un point du hall sur la toile, en pixels CSS. */
   ecran(p: [number, number, number]): [number, number];

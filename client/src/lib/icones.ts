@@ -98,6 +98,8 @@ export const CATEGORIES: Record<string, Dessin> = {
   combustible: { trace: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 0 3 2 4 3 4 0-3-1-6 0-9z', couleur: '#ffb547' },
   equipement: { trace: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M12 2v4 M12 18v4 M2 12h4 M18 12h4', couleur: '#4aa8ff' },
   robot: { trace: 'M7 8h10v9H7z M12 4v4 M9 12h.01 M15 12h.01 M5 12H3 M21 12h-2 M9 17v3 M15 17v3', couleur: '#e0803a' },
+  /** D1652 : les châssis et les équipements du mécha. */
+  mecha: { trace: 'M8 4h8v7H8z M10 7h4 M8 6H5v7 M16 6h3v7 M10 11l-2 5v4H6 M14 11l2 5v4h2', couleur: '#e0803a' },
   baie: { trace: 'M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h8', couleur: '#43d1ff' },
   personnel: { trace: 'M12 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6 M5 21c0-4 3-7 7-7s7 3 7 7', couleur: '#5fe0a0' },
   equipage: { trace: 'M12 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6 M5 21c0-4 3-7 7-7s7 3 7 7', couleur: '#5fe0a0' },

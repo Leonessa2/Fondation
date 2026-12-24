@@ -346,7 +346,8 @@ impl Piste {
     }
 
     /// Le meilleur plan trouvé : on part de plans posés au plus tôt, puis d'autres posés au hasard des bras (D1636 : le
-    /// plus tôt mène parfois tous les départs dans le même creux), et on déplace une étape tant que ça aide.
+    /// plus tôt mène parfois tous les départs dans le même creux), et on déplace une étape tant que ça aide. D1652 : quand
+    /// plus rien ne se déplace, on en échange deux ; sans cela, un plan sur six avait mieux que « le meilleur ».
     fn chercher(&self, nb: usize) -> (f64, Vec<Vec<usize>>) {
         let n = self.temps.len();
         let mut graine = 0x9e37_79b9_u32;
@@ -417,7 +418,7 @@ impl Piste {
                         plan[b].insert(i, e);
                     }
                 }
-                if !gagne {
+                if !gagne && !self.echanger(&mut plan, &mut temps) {
                     break;
                 }
             }
@@ -426,6 +427,28 @@ impl Piste {
             }
         }
         mieux
+    }
+
+    /// Échange deux étapes du plan si cela raccourcit le montage ; vrai au premier échange utile.
+    fn echanger(&self, plan: &mut [Vec<usize>], temps: &mut f64) -> bool {
+        let places: Vec<(usize, usize)> = plan
+            .iter()
+            .enumerate()
+            .flat_map(|(b, l)| (0..l.len()).map(move |i| (b, i)))
+            .collect();
+        for (x, &(a, i)) in places.iter().enumerate() {
+            for &(b, j) in &places[x + 1..] {
+                let (p, q) = (plan[a][i], plan[b][j]);
+                (plan[a][i], plan[b][j]) = (q, p);
+                let t = self.duree(plan);
+                if t < *temps - 1e-9 {
+                    *temps = t;
+                    return true;
+                }
+                (plan[a][i], plan[b][j]) = (p, q);
+            }
+        }
+        false
     }
 }
 

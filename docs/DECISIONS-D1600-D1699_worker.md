@@ -344,3 +344,32 @@ Joueur « Commandes », 42 jours simulés, moyenne de 5 parties, avec puis sans 
 - **Pas encore** : châssis et équipements à la Métropole, galeries et défense vues de la base, descentes sous −200 m, colonie à la ligue du joueur.
 - **Mesuré** (simulateur, 90 jours, une partie par cas, huit types de joueurs ; avant → étages sans descente → avec le mécha), niveau de base au jour 89 : acharné 191 → 191 → 195 ; régulier 187 → 187 → 187 ; du soir 162 → 163 → 163 ; occasionnel 68 → 68 → 68 ; Trader 182 → 182 → 182 ; Logistic 184 → 184 → 184 ; Support 180 → 183 → 183 ; Raider 177 → 177 → 182. Mesuré avant la règle des 80 % de l'Entrepôt.
 - PROVISOIRE : contenu de −350 à −1000 m, foreuse « lourde » en attendant le choix de Preda (D1650).
+
+**D1652 · 23/12/2026 · Notre propre mécha ; ses châssis et équipements s'achètent et se fabriquent (Preda).** « peut-tu faire un mécha très semblable à celui de Synty afin qu'on se passe de ces modèles ? » ; « ok pour 1 mais il faudra aussi pouvoir les craft par le worker ». Codé dans `code-excavation`.
+- **Mécha** (`client/public/excavation/blindes.js`) : même style à facettes, même taille et même présence, mais une silhouette à nous, pas un décalque. Quatre châssis, quatre couleurs. Le sas et le matériel de l'étage sont redessinés aussi (`materiel.js`).
+- **Taille** : environ 5,7 m avec sa tête, la plus grande qui passe dans une galerie de 6 m ; un ROBX en fait 2. Dans la cale, il attend genoux pliés, tenu aux épaules par deux bras ancrés dans la paroi ; ils ne le lâchent qu'au départ.
+- **Plus aucun modèle Synty** dans le jeu : la route `/modeles/`, l'outil de conversion et les fichiers du serveur disparaissent. La production ne dépend plus de la réponse de Synty.
+- **Objets** : chaque châssis et chaque équipement est un objet de l'Entrepôt (`mecha_…`, famille « mécha »), vendu par la Coop Minière et repris par elle. Livré par cargo, comme le reste ; aucun bouton de boutique dans l'Excavation.
+- **Worker** : quinze recettes au Constructeur (rayon Mécha). Les châssis ont leur propre plan de montage en treize étapes ; on voit le vrai mécha s'assembler, sur un bâti. La version supérieure d'un équipement demande la version de base.
+- **Montage sur le mécha** : depuis la fiche de l'objet ou l'onglet Étages. Un châssis prend la place de l'ancien, qui retourne à l'Entrepôt ; ce que le nouveau ne porte pas passe en réserve, avec son niveau.
+- **Images** : seize photos prises dans la descente, avec nos modèles.
+- **Meilleur plan de montage** : la recherche essaie aussi d'échanger deux étapes ; avant, environ un plan sur six avait mieux que « le meilleur ». Les étoiles sont plus justes.
+- PROVISOIRE (Q-K360) : prix, recettes et niveaux requis.
+- **Mesuré** (simulateur, 90 jours, une seule partie par cas ; mécha de départ → mécha équipé), niveau de base au jour 89 : acharné 195 → 191 ; régulier 187 → 187 ; du soir 163 → 158 ; occasionnel 68 → 68 ; Trader 182 → 183 ; Logistic 186 → 186 ; Support 180 → 181 ; Raider 182 → 183. TX en caisse le même jour : régulier 531 000 → 521 000 ; Trader 448 000 → 401 000. Équiper le mécha coûte donc un peu de marge et n'avance pas la base : c'est du confort (moins d'allers-retours, meilleure défense). Le joueur du soir, qui a peu de TX, le sent le plus.
+- **Worker** (tableau des marges du simulateur) : aucune pièce du mécha parmi les principales productions des Workers simulés ; elles ne prennent donc la place de rien.
+
+**D1653 · 24/12/2026 · La descente « digne d'un triple A » (Preda).** « reprends et fonctionne en totale autonomie […] améliore pour que ce soit digne d'un triple A ». Codé dans `code-excavation`, image seulement : aucune règle, aucun chiffre du jeu ne change. L'aspect de la roche, validé par Preda, n'est pas touché.
+- **Projecteur du mécha** : un vrai faisceau, avec sa propre ombre portée. Il se pose sur la paroi, éclaire ce qu'on regarde, et laisse le reste dans le noir.
+- **Cale** : au réveil, deux projecteurs fixés sous le sas s'allument l'un après l'autre sur le mécha, un chaud et un froid.
+- **Lave** : croûte de basalte et fissures qui respirent, air qui tremble au-dessus ; la roche en découpe le bord, jamais le carré de la case.
+- **Bouches de galerie** : un vrai tunnel bordé de roche brisée, au lieu d'un disque noir.
+- **Mécha** : flammes de tuyère, poussière sous les pas, jambes qui encaissent à l'atterrissage, étincelles et secousse quand la foreuse mord une bête ; la bête touchée s'éclaire.
+- **Panne** : le phare hoquette et meurt, le feu de détresse rouge bat, des courts-circuits éclairent la roche, le mécha s'affaisse. Avant, l'écran devenait noir.
+- **Blocs des ROBX** : pris dans un front de roche brisée. De près, ils avaient l'air en l'air devant la paroi.
+- **Dans le noir** : bêtes et minerais gardent un volume sombre au lieu d'une tache noire.
+- **Dalles et étais prévus** : des hologrammes transparents, plus des tôles noires.
+- **Caméra** : plus près, elle regarde un peu devant le mécha, s'approche quand il fore, recule quand il va vite. Le réglage « moins d'animations » du système coupe le léger flottement.
+- **Coupe sous la colonie** : elle s'assombrit et se refroidit avec la profondeur, avec des couches.
+- **Lisibilité** : les coins s'assombrissent doucement sous les chiffres, sans cadre.
+- **Mesuré** (banc, 1366 × 768, un seul PC partagé, quatre passes avant et quatre après, dont deux avant les dernières retouches ; millisecondes par image, bruit d'environ 0,5) : qualité haute, cale 4,9 → 5,8, étage 5,3 → 5,5, forage 4,0 → 4,1, combat 3,5 → 3,6 ; moyenne, cale 3,1 → 3,6, forage 3,1 → 3,5 ; basse, cale 2,6 → 2,7, forage 2,7 → 2,4 (dans le bruit). Aucun modèle ni aucune image en plus à télécharger. Le projecteur n'a pas d'ombre portée en qualité basse.
+- **Vérifié dans le vrai jeu** en 1366 × 768, 1024 × 768 et 390 × 844, sans erreur.

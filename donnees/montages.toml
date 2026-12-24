@@ -45,7 +45,7 @@ etapes = [
 
 [[gabarit]]
 id = "bloc"
-objets = ["veh_poste", "veh_generateur", "veh_turbine", "veh_moteur", "veh_combat", "veh_structure", "veh_atelier", "moteur_m4", "moteur_z8", "reacteur_dorsal", "charge_breche", "kit_*_n1", "pompe_*", "chaudiere_*", "turbine_*"]
+objets = ["mecha_stock*", "mecha_tir*", "mecha_plaque*", "mecha_sonar", "mecha_soudeur", "mecha_phare*", "mecha_prop*", "mecha_gene*", "mecha_fore2", "veh_poste", "veh_generateur", "veh_turbine", "veh_moteur", "veh_combat", "veh_structure", "veh_atelier", "moteur_m4", "moteur_z8", "reacteur_dorsal", "charge_breche", "kit_*_n1", "pompe_*", "chaudiere_*", "turbine_*"]
 etapes = [
   { id = "berceau", nom = "Berceau", outil = "soudure", zone = "bas", apres = [], poids = 4, pour = ["plaque", "poutre", "barre", "plaque_r", "pompe_2", "pompe_3", "pompe_4", "chaudiere_2", "chaudiere_3", "chaudiere_4", "turbine_2", "turbine_3", "turbine_4"] },
   { id = "attaches", nom = "Attaches", outil = "vissage", zone = "bas", apres = ["berceau"], poids = 3, pour = ["fixation", "vis"] },
@@ -232,6 +232,27 @@ etapes = [
   { id = "toit", nom = "Toit", outil = "vissage", zone = "toit", apres = ["caisse"], poids = 13, pour = ["composite"] },
   { id = "vitres", nom = "Vitres", outil = "levage", zone = "avant", apres = ["cabine"], poids = 9 },
   { id = "feux", nom = "Feux et radio", outil = "cablage", zone = "avant", apres = ["vitres", "toit"], poids = 11 },
+]
+
+# D1652 : les châssis du mécha de l'Excavation, montés sur leur bâti par le bassin.
+[[gabarit]]
+id = "mecha"
+exposant = 0.0
+objets = ["mecha_porteur", "mecha_eclaireur", "mecha_foreur"]
+etapes = [
+  { id = "bassin", nom = "Bassin", outil = "soudure", zone = "milieu", apres = [], poids = 18, pour = ["poutre"] },
+  { id = "cuisses", nom = "Hanches et cuisses", outil = "levage", zone = "bas", apres = ["bassin"], poids = 13, pour = ["moteur_elec"] },
+  { id = "jambes", nom = "Jambes", outil = "vissage", zone = "bas", apres = ["cuisses"], poids = 13, pour = ["fixation"] },
+  { id = "pieds", nom = "Pieds", outil = "vissage", zone = "bas", apres = ["jambes"], poids = 9, pour = ["poutre"] },
+  { id = "colonne", nom = "Colonne", outil = "levage", zone = "milieu", apres = ["bassin"], poids = 12, pour = ["moteur_elec"] },
+  { id = "faisceaux", nom = "Faisceaux", outil = "cablage", zone = "arriere", apres = ["colonne"], poids = 15, pour = ["faisceau"] },
+  { id = "torse", nom = "Torse blindé", outil = "soudure", zone = "milieu", apres = ["faisceaux"], poids = 22, pour = ["plaque", "plaque_blindee", "titane"] },
+  { id = "bras_g", nom = "Bras gauche", outil = "levage", zone = "gauche", apres = ["torse"], poids = 13, pour = ["moteur_elec"] },
+  { id = "bras_d", nom = "Bras droit", outil = "levage", zone = "droite", apres = ["torse"], poids = 13, pour = ["moteur_elec"] },
+  { id = "pince", nom = "Pince", outil = "vissage", zone = "gauche", apres = ["bras_g"], poids = 10, pour = ["fixation"] },
+  { id = "foreuse", nom = "Porte-foreuse", outil = "vissage", zone = "droite", apres = ["bras_d"], poids = 11, pour = ["engrenage", "fixation"] },
+  { id = "cabine", nom = "Tête", outil = "levage", zone = "toit", apres = ["torse"], poids = 11, pour = ["composite", "capteur"] },
+  { id = "feux", nom = "Phares et tuyères", outil = "cablage", zone = "avant", apres = ["torse"], poids = 11, pour = ["composite"] },
 ]
 
 [[gabarit]]

@@ -82,7 +82,6 @@ caisses = ["stock2"]
 
 [[chassis]]
 id = "polyvalent"
-prix_tx = 0
 libres = 3
 vitesse = 5.6
 forage = 1.0
@@ -92,7 +91,6 @@ refuse = []
 
 [[chassis]]
 id = "porteur"
-prix_tx = 1800
 libres = 4
 vitesse = 5.0
 forage = 0.9
@@ -102,7 +100,6 @@ refuse = ["combat"]
 
 [[chassis]]
 id = "eclaireur"
-prix_tx = 1800
 libres = 2
 vitesse = 7.6
 forage = 1.0
@@ -112,7 +109,6 @@ refuse = ["structure"]
 
 [[chassis]]
 id = "foreur"
-prix_tx = 2600
 libres = 2
 vitesse = 4.9
 forage = 1.55
@@ -167,7 +163,6 @@ famille = "navigation"
 generation = 1
 effet = 3.6
 mw = 1.0
-prix_tx = 0
 depart = true
 
 [[equipement]]
@@ -176,7 +171,6 @@ famille = "navigation"
 generation = 2
 effet = 5.4
 mw = 2.0
-prix_tx = 1100
 
 [[equipement]]
 id = "gene1"
@@ -184,7 +178,6 @@ famille = "generateur"
 generation = 1
 effet = 12.0
 mw = 0.0
-prix_tx = 0
 depart = true
 
 [[equipement]]
@@ -193,7 +186,6 @@ famille = "generateur"
 generation = 2
 effet = 18.0
 mw = 0.0
-prix_tx = 1900
 
 [[equipement]]
 id = "prop1"
@@ -201,7 +193,6 @@ famille = "propulseur"
 generation = 1
 effet = 1.0
 mw = 3.0
-prix_tx = 0
 depart = true
 
 [[equipement]]
@@ -210,7 +201,6 @@ famille = "propulseur"
 generation = 2
 effet = 1.28
 mw = 4.0
-prix_tx = 1500
 
 [[equipement]]
 id = "fore1"
@@ -218,7 +208,6 @@ famille = "foreuse"
 generation = 1
 effet = 1.0
 mw = 4.0
-prix_tx = 0
 depart = true
 
 [[equipement]]
@@ -227,7 +216,6 @@ famille = "foreuse"
 generation = 2
 effet = 1.7
 mw = 6.0
-prix_tx = 1900
 
 [[equipement]]
 id = "stock1"
@@ -235,7 +223,6 @@ famille = "stockage"
 generation = 1
 effet = 7.0
 mw = 0.0
-prix_tx = 700
 frein = 0.03
 depart = true
 
@@ -245,7 +232,6 @@ famille = "stockage"
 generation = 2
 effet = 12.0
 mw = 1.0
-prix_tx = 1700
 frein = 0.04
 
 [[equipement]]
@@ -254,7 +240,6 @@ famille = "combat"
 generation = 1
 effet = 24.0
 mw = 3.0
-prix_tx = 0
 frein = 0.02
 portee = 9.0
 cadence = 0.09
@@ -267,7 +252,6 @@ famille = "combat"
 generation = 2
 effet = 42.0
 mw = 5.0
-prix_tx = 2200
 frein = 0.02
 portee = 11.0
 cadence = 0.26
@@ -281,7 +265,6 @@ famille = "structure"
 generation = 1
 effet = 35.0
 mw = 0.0
-prix_tx = 600
 frein = 0.06
 depart = true
 
@@ -291,7 +274,6 @@ famille = "structure"
 generation = 2
 effet = 70.0
 mw = 0.0
-prix_tx = 1400
 frein = 0.1
 
 [[equipement]]
@@ -300,7 +282,6 @@ famille = "atelier"
 generation = 1
 effet = 8.0
 mw = 2.0
-prix_tx = 900
 sonar = true
 
 [[equipement]]
@@ -309,4 +290,3 @@ famille = "atelier"
 generation = 2
 effet = 0.8
 mw = 3.0
-prix_tx = 1600

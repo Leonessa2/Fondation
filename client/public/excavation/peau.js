@@ -10,4 +10,4 @@ void main(){vec3 Vv=normalize(uOeil-vP),N=normalize(cross(dFdx(vP),dFdy(vP)));if
   else if(vM==4){a=uLueur*.10;e=uLueur*(.85+.25*sin(uTps*2.3+vD.y*9.))*(1.-mo);R=.3;}
   else if(vM==5){a=vec3(.02);R=.20;e=uLueur*(.35+.75*pow(nv,2.))*(1.-mo);}
   else{a=vec3(.120,.030,.035);S=vec3(.12,.03,.02)*.3;}
-  a*=1.-.35*mo;S*=1.-mo;vec3 c=eclaire(vP,N,Vv,a,R,0.,O,S)+a*O*vec3(.055,.060,.080)+vec3(.55,.75,1.)*lux(vP.xy)*pow(1.-nv,3.)*.10*O;o=vec4(c*vz+e*mix(.30,1.,vz),1.);}`;
+  a*=1.-.35*mo;S*=1.-mo;vec3 c=eclaire(vP,N,Vv,a,R,0.,O,S)+a*O*vec3(.055,.060,.080)+vec3(.55,.75,1.)*lux(vP.xy)*pow(1.-nv,3.)*.10*O;float bo=pow(1.-nv,2.5);c+=vec3(2.6,1.15,.42)*vD.z*vD.z*(.10+1.1*bo+.5*a);c=c*vz+(a*vec3(.050,.075,.125)*(.35+.65*max(N.y,0.)+.3*h)+vec3(.012,.020,.036)*bo*(.4+.6*max(N.y,0.)))*(1.-vz)*(1.-.5*mo);o=vec4(c+e*mix(.30,1.,vz),1.);}`;

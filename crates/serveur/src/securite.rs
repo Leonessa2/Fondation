@@ -39,9 +39,6 @@ pub async fn en_tetes(State(etat): State<Etat>, requete: Request, suite: Next) -
     } else if chemin.starts_with("/cartes/") && chemin != "/cartes/manifeste.json" {
         // D1118 : une tuile de carte change rarement (une reprise des Cartes) : une heure de cache.
         "public, max-age=3600"
-    } else if chemin == "/modeles/excavation.bin" {
-        // D1651 : son adresse porte sa version ; gardé par le navigateur du colon, jamais par un relais.
-        "private, max-age=31536000, immutable"
     } else if chemin.starts_with("/assets/") && !est_html {
         // Les fichiers de /assets/ portent une empreinte dans leur nom : cache long sans risque.
         "public, max-age=31536000, immutable"

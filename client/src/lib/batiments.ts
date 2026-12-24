@@ -3,6 +3,7 @@
 
 import { effetModuleTir, effetTourelle, lireTourelle } from './tourelles';
 import { lignesCuisine, VERBES } from './cuisine';
+import { OBJET, phraseObjet } from './excavation';
 import { facteurNiveau, ligneEnMarche, ligneSauvee, nbLignesFaconneuse, nomPieces, piecesParLigne } from './faconneuse';
 import textes from '../textes/fr.json';
 import type { Combustible } from '../types/Combustible';
@@ -653,7 +654,7 @@ export function rangees(vue: VueBase, catalogue: Donnees, id: IdBatiment): Range
 
 /** Le bâtiment où se pose une catégorie d'objet (aucun : il reste à l'Entrepôt). */
 export function destination(categorie: string): IdBatiment | null {
-  if (categorie === 'robot') return 'foreuse';
+  if (categorie === 'robot' || categorie === 'mecha') return 'foreuse';
   if (categorie === 'baie' || categorie === 'personnel' || categorie === 'ia') return 'commandement';
   if (categorie === 'combustible' || categorie === 'equipement' || categorie === 'outil') return 'centrale';
   if (categorie === 'vaisseau') return 'spatioport';
@@ -728,6 +729,7 @@ export function performance(catalogue: Donnees, ligne: Ligne): { pct: number; fr
 export function effetObjet(catalogue: Donnees, objet: string): string {
   if (ficheEquipier(catalogue, objet)) return effetEquipier(catalogue, objet);
   if (objet.startsWith('tourelle_')) return effetTourelle(catalogue, objet);
+  if (objet.startsWith(OBJET)) return phraseObjet(catalogue.excavation, objet);
   const tir = effetModuleTir(catalogue, objet);
   if (tir) return tir;
   const place = sorteDe(objet);
