@@ -183,10 +183,10 @@ float bras(vec2 p, float t, float g) {
   float deux = (q.x * q.x - q.y * q.y) / (r * r);
   vec2 q2 = tour(-1.5 * log(r) + t * 0.21) * p;
   vec2 q3 = tour(-0.7 * log(r) + t * 0.12) * p;
-  float n = D(q, 0.40, vec2(g, g * 4.1), 0.8).g * 0.30 + D(q2, 0.95, vec2(g * 2.0, g), 0.7).g * 0.28 + D(q3, 0.62, vec2(g, g * 6.0), 0.4).g * 0.26 + D(q3, 1.50, vec2(g * 3.0, g), 0.3).g * 0.16;
+  float n = D(q, 0.36, vec2(g, g * 4.1), 1.3).g * 0.34 + D(q2, 0.80, vec2(g * 2.0, g), 1.3).g * 0.28 + D(q3, 0.55, vec2(g, g * 6.0), 1.1).g * 0.26 + D(q3, 1.20, vec2(g * 3.0, g), 1.0).g * 0.12;
   float bande = 0.5 + 0.5 * deux;
   // Le corps est plein ; au-delà, deux bras s'ouvrent et se défont.
-  float corps = 1.04 - r * 0.86 + (bande - 0.5) * 0.92 * smoothstep(0.22, 0.85, r) + (n - 0.5) * 1.30;
+  float corps = 1.04 - r * 0.86 + (bande - 0.5) * 0.92 * smoothstep(0.22, 0.85, r) + (n - 0.5) * 1.75;
   float oeil = smoothstep(0.075, 0.150, r + (n - 0.5) * 0.04);
   return corps * oeil - (1.0 - oeil) * 0.35 - smoothstep(1.25, 1.90, r) * 0.95;
 }
@@ -1134,7 +1134,11 @@ vec4 effet(vec2 p, float r, float t, float g) {
 }`;
 
 const PLUIE = GOUTTES + `
-float averse(vec2 p, float t, float g) { return (volute(p * 0.85, VENT * t * 0.0055, g) - 0.5) * 1.6 + (nues(p * 0.9, t * 1.3, g) - 0.5) * 0.75 + 0.92 - length(p) * 0.66; }
+float averse(vec2 p, float t, float g) {
+  vec2 q = p - VENT * t * 0.012;
+  float tours = D(q, 0.24, vec2(g * 2.0, g) + vec2(0.0, 0.0012) * t, 1.3).g * 0.60 + D(tour(0.8) * q, 0.58, vec2(g, g * 5.0) - vec2(0.0, 0.0030) * t, 1.1).g * 0.40;
+  return (volute(p * 0.85, VENT * t * 0.0055, g) - 0.5) * 1.45 + (tours - 0.5) * 1.25 + 0.96 - length(p) * 0.66;
+}
 vec4 effet(vec2 p, float r, float t, float g) {
   vec4 c = vec4(0.0);
   float d = averse(p, t, g);
@@ -1154,7 +1158,7 @@ vec4 effet(vec2 p, float r, float t, float g) {
   }
   // Les nuées basses, trouées, éclairées par le nord-ouest.
   float l1 = averse(p + JOUR * 0.06, t, g), l2 = averse(p + JOUR * 0.18, t, g);
-  float jour = clamp(0.46 + (d - l1) * 1.35 + (d - l2) * 0.50, 0.0, 1.0);
+  float jour = clamp(0.46 + (d - l1) * 1.05 + (d - l2) * 0.60, 0.0, 1.0);
   float trou = smoothstep(0.40, 0.60, volute(p * 1.2 + 5.0, VENT * t * 0.0085, g + 0.17));
   sur(c, mix(vec3(0.16, 0.195, 0.255), vec3(0.70, 0.75, 0.81), jour), smoothstep(0.02, 0.62, d) * (0.22 + 0.74 * trou));
   c.rgb += vec3(0.72, 0.82, 0.92) * gouttes(p, t, g) * smoothstep(-0.02, 0.50, d);
