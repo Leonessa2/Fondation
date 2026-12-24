@@ -198,6 +198,29 @@ pub fn mail_deja_inscrit(config: &Config, destinataire: &str) -> Mail {
     }
 }
 
+/// D1714 : le compte vient d'être supprimé (aucun lien : il n'y a plus rien à ouvrir).
+pub fn mail_compte_supprime(destinataire: &str, pseudo: &str) -> Mail {
+    let pseudo_html = echapper_html(pseudo);
+    Mail {
+        destinataire: destinataire.to_string(),
+        sujet: "Fondation — ton compte est supprimé".into(),
+        texte: format!(
+            "Au revoir, {pseudo}.\n\nTon compte Fondation et ta base sont supprimés, comme tu l'as demandé. \
+             Cette adresse n'est plus enregistrée.\n\n\
+             Si ce n'était pas toi, quelqu'un connaît ton mot de passe : change-le partout où tu l'utilises."
+        ),
+        html: gabarit(
+            "Ton compte est supprimé",
+            &[
+                &format!("Au revoir, <strong>{pseudo_html}</strong>."),
+                "Ton compte Fondation et ta base sont supprimés, comme tu l'as demandé. Cette adresse n'est plus enregistrée.",
+            ],
+            None,
+            "Si ce n'était pas toi, quelqu'un connaît ton mot de passe : change-le partout où tu l'utilises.",
+        ),
+    }
+}
+
 pub fn mail_mot_de_passe(config: &Config, destinataire: &str, pseudo: &str, jeton: &str) -> Mail {
     let lien = format!("{}/nouveau-mot-de-passe?jeton={jeton}", config.url_publique);
     let pseudo_html = echapper_html(pseudo);

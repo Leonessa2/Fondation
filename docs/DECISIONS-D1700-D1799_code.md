@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1742.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1744.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -256,6 +256,44 @@ La caméra reste posée, jamais au ras du sol. Pendant l'arrivée, l'assaut avan
 **Reste** : dans un combat où il ne reste presque personne, un plan peut encore finir vide (1 sur 529).
 
 **État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
+
+## D1714 — Supprimer son compte depuis les Réglages (23/12/2026)
+
+**Demande de Preda** : « oui fait le », à la proposition de coder la suppression de compte dans les Réglages, sans rien mettre en ligne. Les boutiques d'Apple et de Google l'exigent ; elle sert aussi pour le RGPD.
+
+### Ce que voit le joueur
+- **Où** : en bas des Réglages, au téléphone comme sur PC. Pendant la prise en main, où les Réglages sont cachés : dans le menu du compte.
+- **Comment** : « Supprimer mon compte », puis son mot de passe et « Supprimer pour toujours ».
+- **Effet** : immédiat, sans délai pour revenir en arrière. Un mail le confirme. L'adresse et le pseudo redeviennent libres.
+
+### Ce qui s'efface
+Le compte, ses sessions sur tous les appareils, sa base, ses messages du tchat, ses votes, ses dons, ses places dans les classements. Son nom quitte aussi les nouvelles, les opérations de la semaine et l'historique des colis. Sur l'appareil : le bloc-note et les réglages gardés par le jeu.
+
+### Ce qui reste, pour ne léser personne (choix de Claude)
+- **Flottes** : celle qui le raidait est de retour à son escale ; celle qui le couvrait, ou poursuivait un pillard dans l'un de ses raids ou l'une de ses attaques contre l'État, est libre. Ses attaques en route contre l'État s'annulent ; une salve tirée sur sa base se perd et rend son emplacement. Les combats dont l'heure est venue se jouent d'abord.
+- **Fret** : un envoi qui lui était adressé revient à son expéditeur ; un envoi à lui déjà pris arrive quand même.
+- **Prêts** : le prêteur garde ce qui était remboursé ; l'assurance (D1447) couvre le reste au bout de 7 jours, comme pour une colonie abandonnée. Tout de suite, deux comptes complices videraient le Trésor.
+- **Planète** : ses convois arrivent aux bastions, les coups déjà portés aux Superviseurs comptent toujours, les hordes en marche vers lui rentrent à leur couvée, les drapeaux qu'il avait pris rentrent chez leurs colons.
+- **Journaux des autres colons** : ils gardent son nom dans leurs 50 derniers messages, qui s'effacent d'eux-mêmes.
+
+### Comment c'est fait
+- `suppression.rs`, `POST /api/compte/supprimer` : tout dans une seule transaction, 5 essais de mot de passe par 10 minutes ; à refaire (3 fois au plus) si un raid part au même instant.
+- Migration **0095** (0089 à l'origine) : les registres figés (colis, pillages, interceptions) refusaient toute modification, donc aussi d'oublier un joueur : la base aurait refusé de supprimer quiconque avait pillé un train. Ils l'acceptent maintenant pendant une suppression, et seulement là.
+- Toute nouvelle table liée à un joueur doit dire ce qu'elle devient à son départ, et toute nouvelle flotte engagée chez un autre doit lui être rendue (`suppression.rs`).
+
+**Reste** : pendant le prologue (avant que la base existe), aucun écran ne le propose encore ; le serveur, lui, l'accepte.
+
+Pour une sortie en boutique, il faudra aussi une page de confidentialité : le jeu n'en a pas.
+
+### Corrigé au passage
+- PC : le menu du compte dépassait déjà le bas de l'écran, Réglages ouverts ; il défile. Les Réglages du Smartphone défilent aussi.
+- Rapport du Gouvernement : il compte toujours les livraisons d'un joueur parti.
+
+**Contrôles** : 82 tests de parcours du serveur (dont quatre nouveaux), 162 tests internes du serveur, contrôle du client. Vu à l'écran en 1366 × 768, 1024 × 768 et téléphone, dans le Smartphone et pendant la prise en main ; un compte d'essai supprimé pour de vrai sur une copie locale. Le mail a été vu dans le journal, pas dans une boîte aux lettres.
+
+**Réunie avec la version actuelle le 24/12** : elle tient compte des attaques interceptables (D1827), des opérations de la semaine (D1829) et des missiles en vol (D1844), arrivés depuis. Un essai de plus : un joueur part pendant que son attaque est poursuivie et qu'une salve vole vers lui. Contrôles refaits : 100 parcours, 182 essais du serveur, 1 245 du moteur, vue à l'écran aux trois tailles, un compte d'essai supprimé pour de vrai en local.
+
+**État** : local, branche `finitions` (dossier `code-badges`), pas envoyée. L'ancienne branche `suppression-compte` (dossier `code-compte`) ne sert plus.
 
 ## D1715 — Replay 3D : une image nette en qualité basse (23/12/2026)
 
@@ -701,3 +739,14 @@ Demande de Preda, le 24/12 : « Je veut que tu intègre au jeu les badges qui on
 - **Regardé** en 1366 × 768, 1024 × 768, sur un écran de téléphone simulé et en qualité basse. Pas d'essai sur un vrai téléphone.
 - **Fichiers** : `cinema-mucus.js` (le relief), `cinema-programmes.js` (la peau), `cinema-nature.js` (les pousses), `cinema.js` (leur placement).
 - **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement) ; aspect à valider par Preda.
+
+## D1743 — Finitions : plus d'IA dans les textes, NNN partout, images trop proches d'autres univers (24/12/2026)
+
+Suite d'une proposition de Claude, acceptée par Preda (« ok tu peut tout faire, gére toi »).
+
+- **Aucune IA dans l'Empire** (D442, D443) : « IA de bord » s'appelle « Pilote automatique » ; l'Hexatag est une empreinte humaine, sa catégorie « Aide de camp ». Seuls les textes changent, pas les noms dans les données ni le code. Les plaisanteries sur les androïdes restent.
+- **NNN** remplace PNN dans tous les textes du jeu et du wiki (Q-PUB16).
+- **Portraits de l'Essaim** : sept rendus des modèles 3D du replay remplacent des photos d'insectes (Grouillant, Cracheur, Béhémoth, leurs formes ailées, la Ruche). Cafard, Vermine et Chancre gardent leur photo : pas encore de modèle 3D.
+- **Prédaciens** : la Caserne d'un bastion et le châssis « Escouade » montrent les Marines du replay, au lieu d'armures trop proches de Warhammer.
+- **Charge de brèche** : le texte anglais de l'image devient « Ce côté vers eux ».
+- **État** : en local, branche `finitions` (dossier `code-badges`), pas envoyée.

@@ -338,6 +338,551 @@ async fn mot_de_passe_oublie(base: PgPool) {
     assert_eq!(bon.statut, StatusCode::OK);
 }
 
+/// D1714 : `POST /api/compte/supprimer`.
+async fn supprimer(banc: &Banc, cookie: &str, mdp: &str) -> Reponse {
+    banc.appel(
+        Method::POST,
+        "/api/compte/supprimer",
+        Some(json!({ "mot_de_passe": mdp })),
+        Some(cookie),
+    )
+    .await
+}
+
+/// D1714 : le numéro d'un compte et celui de sa base.
+async fn numeros(base: &PgPool, pseudo: &str) -> (uuid::Uuid, uuid::Uuid) {
+    sqlx::query_as(
+        "select c.id, b.id from comptes c join bases b on b.compte_id = c.id where c.pseudo = $1",
+    )
+    .bind(pseudo)
+    .fetch_one(base)
+    .await
+    .unwrap()
+}
+
+/// D1714 : change l'état enregistré de la base d'un colon.
+async fn regler_base(base: &PgPool, id: uuid::Uuid, f: impl FnOnce(&mut moteur::etat::EtatBase)) {
+    let texte: String = sqlx::query_scalar("select etat::text from bases where id = $1")
+        .bind(id)
+        .fetch_one(base)
+        .await
+        .unwrap();
+    let mut etat = serde_json::from_str::<moteur::etat::EtatBase>(&texte).unwrap();
+    f(&mut etat);
+    sqlx::query("update bases set etat = $2::jsonb where id = $1")
+        .bind(id)
+        .bind(serde_json::to_string(&etat).unwrap())
+        .execute(base)
+        .await
+        .unwrap();
+}
+
+fn heure_reelle() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64
+}
+
+/// D1714 : le mot de passe est redemandé ; ensuite tout est effacé, les sessions fermées, et l'adresse et le nom
+/// redeviennent libres.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn supprimer_son_compte(base: PgPool) {
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    // Une deuxième session, sur un autre appareil.
+    let ailleurs = banc
+        .poster(
+            "/api/connexion",
+            json!({ "email": "helia@exemple.fr", "mot_de_passe": MDP }),
+        )
+        .await
+        .cookie
+        .unwrap();
+
+    let personne = banc
+        .poster("/api/compte/supprimer", json!({ "mot_de_passe": MDP }))
+        .await;
+    assert_eq!(personne.statut, StatusCode::UNAUTHORIZED);
+    let refus = supprimer(&banc, &helia, "pas-le-bon-mot").await;
+    assert_eq!(refus.statut, StatusCode::FORBIDDEN);
+    assert_eq!(refus.corps["erreur"], "mot_de_passe_incorrect");
+    let moi = banc
+        .appel(Method::GET, "/api/moi", None, Some(&helia))
+        .await;
+    assert_eq!(moi.statut, StatusCode::OK, "rien n'a changé");
+
+    let mails = banc.nombre_de_mails();
+    let fait = supprimer(&banc, &helia, MDP).await;
+    assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
+    assert_eq!(fait.cookie.as_deref(), Some("fondation="));
+    assert_eq!(banc.nombre_de_mails(), mails + 1);
+    assert_eq!(
+        banc.courrier.mails_en_memoire()[mails].destinataire,
+        "helia@exemple.fr"
+    );
+    for cookie in [&helia, &ailleurs] {
+        let moi = banc
+            .appel(Method::GET, "/api/moi", None, Some(cookie))
+            .await;
+        assert_eq!(moi.statut, StatusCode::UNAUTHORIZED);
+    }
+    let (comptes, bases): (i64, i64) =
+        sqlx::query_as("select (select count(*) from comptes), (select count(*) from bases)")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert_eq!((comptes, bases), (1, 1), "il ne reste que Varek");
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&varek))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK, "{:?}", lue.corps);
+
+    // La même adresse et le même nom servent à nouveau, pour une base neuve ; ce compte sans base s'efface aussi.
+    let encore = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let fait = supprimer(&banc, &encore, MDP).await;
+    assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
+}
+
+/// D1714 : cinq mots de passe faux, et il faut attendre.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn supprimer_son_compte_ne_se_devine_pas(base: PgPool) {
+    let banc = banc(base);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    for _ in 0..5 {
+        let refus = supprimer(&banc, &helia, "pas-le-bon-mot").await;
+        assert_eq!(refus.statut, StatusCode::FORBIDDEN);
+    }
+    let trop = supprimer(&banc, &helia, MDP).await;
+    assert_eq!(trop.statut, StatusCode::TOO_MANY_REQUESTS);
+}
+
+/// D1714 : les prêts, le fret, les convois, les hordes et les registres des autres survivent au départ d'Helia.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_compte_supprime_ne_coute_rien_aux_autres(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.rapports_cle = Some("une-cle-de-rapports-assez-longue".into());
+    let banc = banc_avec(base.clone(), config);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        banc.appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+    }
+    let (compte_h, h) = numeros(&base, "Helia").await;
+    let (_, v) = numeros(&base, "Varek").await;
+    regler_base(&base, v, |e| {
+        e.tutoriel = moteur::etat::TUTO_LIBRE;
+        e.tx = 1_000;
+        e.commandes.clear();
+    })
+    .await;
+    let t = heure_reelle();
+    let executer = |requete: &'static str| {
+        let base = base.clone();
+        async move {
+            sqlx::query(requete)
+                .bind(h)
+                .bind(v)
+                .bind(t)
+                .execute(&base)
+                .await
+                .unwrap_or_else(|e| panic!("{requete} : {e}"));
+        }
+    };
+    // Varek a prêté 1 000 TX à Helia, qui en a rendu 200 (pas encore touchés).
+    executer(
+        "insert into prets_traders (offre, preteur, emprunteur, montant_tx, taux_pct, jours, verse_tx) \
+         select 1, $2, $1, 1000, 10, 7, 200 where $3 > 0",
+    )
+    .await;
+    executer("insert into tresor (planete, tx) select 'teide', 5000 where $1 <> $2 and $3 > 0")
+        .await;
+    // Le fret : d'Helia à Varek, un envoi arrivé et un que personne n'a pris ; de Varek à Helia, un à la bourse.
+    executer(
+        "insert into fret_envois (planete, expediteur, destinataire, objet, quantite, poids_kg, prix_tx, cree_le, \
+         limite, gare_depart, gare_arrivee, arrivee) values \
+         ('teide', $1, $2, 'plaque', 10, 10, 50, $3 - 100, $3 - 50, 'superviseur:0', 'superviseur:0', $3 - 10), \
+         ('teide', $1, $2, 'plaque', 20, 20, 50, $3, $3 + 7200, 'superviseur:0', 'superviseur:0', null), \
+         ('teide', $2, $1, 'plaque', 30, 30, 70, $3, $3 + 7200, 'superviseur:0', 'superviseur:0', null)",
+    )
+    .await;
+    // Une course de Varek pillée par Helia, dont Varek a rattrapé la flotte : les registres figés.
+    executer(
+        "with c as (insert into colis (planete, proprietaire, contenu, poids_kg, prix_tx, etat, lieu, cree_le, maj_le, \
+           evenement, acteur, detail) \
+           values ('teide', $2, '{\"plaque\": 1}', 1, 1, 'pille', 'route', $3, $3, 'pille', $1, \
+             'colon Avant-poste de Helia') returning id), \
+         k as (insert into courses (colis, planete, expediteur, urgence, prix_tx, gare_depart, gare_arrivee, retrait, \
+           etat, depose_le, pille_par) \
+           select id, 'teide', $2, 'normale', 1, 'superviseur:0', 'superviseur:0', 'moi', 'pillee', $3, $1 from c \
+           returning id) \
+         insert into pillages (course, attaquant, flotte, logistic, depart, rencontre, pille) \
+         select id, $1, 0, $2, $3, $3, true from k",
+    )
+    .await;
+    executer(
+        "insert into pillages_interceptions (pillage, intercepteur, flotte, rencontre, pilleur_detruit) \
+         select id, $1, 0, $3, false from pillages where $2 <> $1",
+    )
+    .await;
+    // Un convoi d'Helia en route vers un bastion, un drapeau de Varek dans ses mains.
+    sqlx::query(
+        "insert into bastion_livraisons (planete, bastion, compte_id, instant, arrivee, munitions_kg, carburant_kg, \
+         plaques, voie, prime_tx, civisme) values ('teide', 0, $1, $2, $2 + 7200, 100, 0, 0, 'moi', 0, 1)",
+    )
+    .bind(compte_h)
+    .bind(t)
+    .execute(&base)
+    .await
+    .unwrap();
+    executer(
+        "insert into drapeaux (semaine, colon, origine, detenteur, flotte) \
+         select 1, $2, 'teide', $1, 0 where $3 > 0",
+    )
+    .await;
+    // Une horde de trois unités marche vers sa base, depuis une couvée vivante.
+    let stock_avant: Option<f64> = sqlx::query_scalar(
+        "select (stock->>'unites')::float8 from couvees where planete = 'teide' and ruche = 0",
+    )
+    .fetch_optional(&base)
+    .await
+    .unwrap()
+    .flatten();
+    sqlx::query(
+        "insert into hordes (planete, ruche, cible, aerienne, unites, chemin, depart, arrivee, appliquee) \
+         values ('teide', 0, 'base:' || $1::text, false, '[[\"gru\", 3]]', '[]', $2 - 60, $2 + 7200, false)",
+    )
+    .bind(compte_h)
+    .bind(t)
+    .execute(&base)
+    .await
+    .unwrap();
+
+    let fait = supprimer(&banc, &helia, MDP).await;
+    assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
+
+    // L'envoi arrivé l'attend toujours ; celui qu'il destinait à Helia lui revient ; l'autre a disparu.
+    let fret = banc
+        .appel(Method::GET, "/api/fret", None, Some(&varek))
+        .await;
+    let envois = fret.corps["envois"].as_array().unwrap();
+    let mut vus: Vec<(f64, bool, bool, String)> = envois
+        .iter()
+        .map(|e| {
+            (
+                e["quantite"].as_f64().unwrap(),
+                e["de_moi"].as_bool().unwrap(),
+                e["pour_moi"].as_bool().unwrap(),
+                e["expediteur"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect();
+    vus.sort_by(|a, b| a.0.total_cmp(&b.0));
+    assert_eq!(
+        vus,
+        [
+            (10.0, false, true, String::new()),
+            (30.0, true, true, "Avant-poste de Varek".to_string()),
+        ]
+    );
+
+    // Il reprend son envoi : ses 30 plaques et son prix (70 TX), et les 200 TX qu'Helia avait remboursés. L'assurance du
+    // reste attend sept jours, comme pour une colonie abandonnée.
+    let prets = banc
+        .appel(Method::GET, "/api/prets", None, Some(&varek))
+        .await;
+    assert_eq!(prets.corps["accordes"][0]["emprunteur"], "");
+    let mien = envois
+        .iter()
+        .find(|e| e["de_moi"] == true)
+        .and_then(|e| e["id"].as_str())
+        .unwrap();
+    let repris = banc
+        .appel(
+            Method::POST,
+            "/api/fret/annuler",
+            Some(json!({ "envoi": mien })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(repris.statut, StatusCode::OK, "{:?}", repris.corps);
+    assert_eq!(repris.corps["etat"]["tx"], 1_270);
+    executer(
+        "update prets_traders set parti_le = now() - interval '8 days' where $1 <> $2 and $3 > 0",
+    )
+    .await;
+    executer(
+        "insert into offres_pret (id, preteur, planete, montant_tx, taux_pct, jours) \
+         select 9, $2, 'teide', 5, 5, 3 where $1 <> $2 and $3 > 0",
+    )
+    .await;
+    let assure = banc
+        .appel(
+            Method::POST,
+            "/api/prets/retirer",
+            Some(json!({ "offre": 9 })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(assure.statut, StatusCode::OK, "{:?}", assure.corps);
+    assert_eq!(
+        // L'offre retirée rend ses 5 TX et son assurance (1 TX).
+        assure.corps["etat"]["tx"],
+        2_076,
+        "le reste du capital (800 TX), payé par le Trésor"
+    );
+
+    // Les registres gardent leurs lignes, sans Helia ; ils restent figés pour tout le reste.
+    let restes: (i64, i64, i64, i64, i64) = sqlx::query_as(
+        "select (select count(*) from pillages where attaquant is null and logistic is not null), \
+         (select count(*) from pillages_interceptions where intercepteur is null), \
+         (select count(*) from colis_historique where detail like '%Helia%' or acteur = $1), \
+         (select count(*) from bastion_livraisons where compte_id is null), \
+         (select count(*) from drapeaux where detenteur = colon and flotte is null)",
+    )
+    .bind(h)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(restes, (1, 1, 0, 1, 1));
+    for requete in [
+        "update pillages set pille = false",
+        "delete from pillages",
+        "delete from colis_historique",
+    ] {
+        assert!(
+            sqlx::query(requete).execute(&base).await.is_err(),
+            "{requete}"
+        );
+    }
+
+    // Le rapport du Gouvernement compte toujours son convoi.
+    let requete = Request::builder()
+        .uri("/api/rapports/teide?camp=gouvernement")
+        .header("x-cle-rapports", "une-cle-de-rapports-assez-longue")
+        .body(Body::empty())
+        .unwrap();
+    let rapport = banc.app.clone().oneshot(requete).await.unwrap();
+    assert_eq!(rapport.status(), StatusCode::OK);
+
+    // La horde est rentrée : ses trois unités sont dans le stock de sa couvée.
+    let hordes: i64 =
+        sqlx::query_scalar("select count(*) from hordes where cible like 'base:' || $1")
+            .bind(compte_h.to_string())
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert_eq!(hordes, 0);
+    let retour: f64 = sqlx::query_scalar(
+        "select coalesce(sum(quantite), 0)::float8 from etat_registre where cause = 'retour_horde'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(retour, if stock_avant.is_some() { 3.0 } else { 0.0 });
+    // Plus aucune trace de son nom ni de son numéro dans ce que tout le monde partage.
+    let traces: i64 = sqlx::query_scalar(
+        "select (select count(*) from comptes where pseudo = 'Helia') \
+         + (select count(*) from colis where acteur = $1 or detail like '%Helia%') \
+         + (select count(*) from nouvelles where pillard like '%Helia%')",
+    )
+    .bind(h)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(traces, 0);
+}
+
+/// D1714 : une flotte partie raider une colonie supprimée retrouve son escale ; une flotte qui poursuivait un pillard
+/// parti pour de bon, ou qui couvrait sa base, est libre.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_compte_supprime_rend_les_flottes(base: PgPool) {
+    use moteur::couvertures::Couverture;
+    use moteur::etat::EtatBase;
+    use moteur::flottes::{Flotte, Saut, Vaisseau};
+    use moteur::interceptions::Poursuite;
+    use moteur::raids::RaidEnRoute;
+
+    let banc = banc(base.clone());
+    let mut cookies = Vec::new();
+    for (email, pseudo) in [
+        ("tom@exemple.fr", "Tom"),
+        ("ilsa@exemple.fr", "Ilsa"),
+        ("varek@exemple.fr", "Varek"),
+    ] {
+        let cookie = banc.joueur_confirme(email, pseudo, MDP).await;
+        banc.appel(Method::GET, "/api/base", None, Some(&cookie))
+            .await;
+        cookies.push(cookie);
+    }
+    let (_, tom) = numeros(&base, "Tom").await;
+    let (_, ilsa) = numeros(&base, "Ilsa").await;
+    let (_, varek) = numeros(&base, "Varek").await;
+    let t = heure_reelle();
+    let raider = |cible: uuid::Uuid, nom: &str| {
+        let mut f = Flotte::vide([0.0, 0.0]);
+        f.vaisseaux
+            .push(Vaisseau::d_usine(moteur::donnees::donnees(), "buggy"));
+        f.saut = Some(Saut {
+            ville: "port_selene".into(),
+            depart: 0,
+            arrivee: 1,
+            retour: false,
+            alerte: false,
+            risque_pct: 0.0,
+            resolu: true,
+            zone: None,
+            raid: Some(RaidEnRoute {
+                base: cible.to_string(),
+                nom: nom.into(),
+                point: [100.0, 100.0],
+                depart: t - 60,
+                arrivee: t + 7_200,
+                demi_tour: None,
+                charge: false,
+                pille: Default::default(),
+                detour: Vec::new(),
+                eclaireur: false,
+            }),
+            pillage: None,
+            iris: false,
+        });
+        f
+    };
+    let etat_de = |id: uuid::Uuid| {
+        let base = base.clone();
+        async move {
+            let texte: String = sqlx::query_scalar("select etat::text from bases where id = $1")
+                .bind(id)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+            serde_json::from_str::<EtatBase>(&texte).unwrap()
+        }
+    };
+    let partir = |attaquant: uuid::Uuid, cible: uuid::Uuid| {
+        let base = base.clone();
+        async move {
+            sqlx::query_scalar::<_, i64>(
+                "insert into raids (attaquant, flotte, cible, depart, arrivee) values ($1, 0, $2, $3, $4) returning id",
+            )
+            .bind(attaquant)
+            .bind(cible)
+            .bind(t - 60)
+            .bind(t + 7_200)
+            .fetch_one(&base)
+            .await
+            .unwrap()
+        }
+    };
+
+    // Ilsa raide Tom ; Varek la poursuit, et couvre aussi Tom avec une autre flotte.
+    regler_base(&base, ilsa, |e| {
+        e.flottes = vec![raider(tom, "Avant-poste de Tom")];
+    })
+    .await;
+    let raid = partir(ilsa, tom).await;
+    regler_base(&base, varek, |e| {
+        let chez_lui = e.position(moteur::donnees::donnees());
+        let mut chasse = Flotte::vide(chez_lui);
+        chasse
+            .vaisseaux
+            .push(Vaisseau::d_usine(moteur::donnees::donnees(), "buggy"));
+        let mut garde = chasse.clone();
+        chasse.poursuite = Some(Poursuite {
+            raid,
+            pillard: "Avant-poste d’Ilsa".into(),
+            planete: "teide".into(),
+            cible: "Avant-poste de Tom".into(),
+            point: [50.0, 50.0],
+            rencontre: t + 3_600,
+            embuscade: false,
+        });
+        garde.couverture = Some(Couverture {
+            base: tom.to_string(),
+            nom: "Avant-poste de Tom".into(),
+            point: chez_lui,
+            combattu: false,
+            structure: false,
+        });
+        e.flottes = vec![chasse, garde];
+    })
+    .await;
+    sqlx::query(
+        "insert into interceptions (raid, intercepteur, flotte, rencontre) values ($1, $2, 0, $3)",
+    )
+    .bind(raid)
+    .bind(varek)
+    .bind(t + 3_600)
+    .execute(&base)
+    .await
+    .unwrap();
+    sqlx::query("insert into couvertures (couvreur, flotte, cible) values ($1, 1, $2)")
+        .bind(varek)
+        .bind(tom)
+        .execute(&base)
+        .await
+        .unwrap();
+
+    let fait = supprimer(&banc, &cookies[0], MDP).await;
+    assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
+    let e = etat_de(ilsa).await;
+    assert_eq!(e.flottes[0].escale(t + 60), Some("port_selene"));
+    let journal = serde_json::to_string(&e.journal).unwrap();
+    assert!(journal.contains("raid_annule"), "{journal}");
+    let e = etat_de(varek).await;
+    assert!(e.flottes[0].poursuite.is_none());
+    assert!(e.flottes[1].couverture.is_none());
+
+    // Ilsa raide maintenant Varek, qui la poursuit ; c'est elle, la pillarde, qui s'en va.
+    regler_base(&base, ilsa, |e| {
+        e.flottes = vec![raider(varek, "Avant-poste de Varek")];
+    })
+    .await;
+    let raid = partir(ilsa, varek).await;
+    regler_base(&base, varek, |e| {
+        e.flottes[0].poursuite = Some(Poursuite {
+            raid,
+            pillard: "Avant-poste d’Ilsa".into(),
+            planete: "teide".into(),
+            cible: "Avant-poste de Varek".into(),
+            point: [50.0, 50.0],
+            rencontre: t + 3_600,
+            embuscade: false,
+        });
+    })
+    .await;
+    sqlx::query(
+        "insert into interceptions (raid, intercepteur, flotte, rencontre) values ($1, $2, 0, $3)",
+    )
+    .bind(raid)
+    .bind(varek)
+    .bind(t + 3_600)
+    .execute(&base)
+    .await
+    .unwrap();
+    let fait = supprimer(&banc, &cookies[1], MDP).await;
+    assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
+    let e = etat_de(varek).await;
+    assert!(e.flottes[0].poursuite.is_none());
+    let journal = serde_json::to_string(&e.journal).unwrap();
+    assert!(journal.contains("pillard_echappe"), "{journal}");
+    let (raids, interceptions): (i64, i64) =
+        sqlx::query_as("select (select count(*) from raids), (select count(*) from interceptions)")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert_eq!((raids, interceptions), (0, 0));
+}
+
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn code_d_invitation(base: PgPool) {
     let mut config = Config::pour_tests();
@@ -11609,6 +12154,89 @@ async fn une_attaque_sur_l_etat_s_intercepte(base: PgPool) {
     // La flotte d'Ilsa est rapatriée.
     let r = appel(Method::GET, "/api/base", None, &ilsa).await;
     assert!(r.corps["etat"]["flottes"][0]["saut"].is_null());
+}
+
+/// D1714 : Ilsa part alors que Vera poursuit son attaque sur un Superviseur (D1827), que l'opération de la semaine et les
+/// nouvelles la nomment, et qu'une salve de Vera vole vers sa base : la flotte et la salve de Vera sont rendues, son nom oublié.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_attaquant_de_l_etat_qui_part_rend_ses_poursuivants(base: PgPool) {
+    let banc = banc(base.clone());
+    let (vera, ilsa) = raider_et_support(&banc, &base, (1, 6)).await;
+    let attaque = json!({ "flotte": 0, "planete": "teide", "superviseur": 0 });
+    let r = banc
+        .appel(Method::POST, "/api/saboter", Some(attaque), Some(&ilsa))
+        .await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let id: i64 = sqlx::query_scalar("select id from sabotages")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    let chasse = json!({ "raid": -id, "flotte": 0 });
+    let r = banc
+        .appel(Method::POST, "/api/intercepter", Some(chasse), Some(&vera))
+        .await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    assert!(r.corps["etat"]["flottes"][0]["poursuite"].is_object());
+
+    // Un coup d'Ilsa déjà porté, qui compte toujours après elle.
+    for requete in [
+        "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, degats, resolu) \
+         select id, 0, 'teide', 1, 1, now() - interval '1 hour', 12, true from bases where nom = 'Avant-poste d’Ilsa'",
+        "insert into nouvelles (planete, genre, pillard, origine, paru_le, defenseur) \
+         values ('aliare', 'defense', 'Avant-poste de Vera', 'teide', now(), 'Avant-poste d’Ilsa')",
+        "insert into operations (semaine, planete, visee, cible, objectif) \
+         values (1, 'teide', 'aliare', 'superviseur:0', 100)",
+        "insert into gestes_operation (semaine, planete, base, camp, geste, valeur, points, contre) \
+         select 1, 'teide', id, 'defense', 'ote', 10, 10, 'Avant-poste d’Ilsa' from bases where nom = 'Avant-poste de Vera'",
+        "insert into tirs (tireur, courte, planete, cible, nom, sur, generation, nombre, depuis_x, depuis_y, x, y, depart, \
+         entree, arrivee) select v.id, false, 'aliare', 'base:' || i.id, i.nom, 'bouclier', 1, 2, 0, 0, 10, 10, 1, 2, \
+         extract(epoch from now())::bigint + 3600 from bases v, bases i \
+         where v.nom = 'Avant-poste de Vera' and i.nom = 'Avant-poste d’Ilsa'",
+    ] {
+        sqlx::query(requete)
+            .execute(&base)
+            .await
+            .unwrap_or_else(|e| panic!("{requete} : {e}"));
+    }
+
+    let fait = supprimer(&banc, &ilsa, MDP).await;
+    assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
+    let r = banc
+        .appel(Method::GET, "/api/base", None, Some(&vera))
+        .await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    assert!(r.corps["etat"]["flottes"][0]["poursuite"].is_null());
+    au_journal(&base, "Avant-poste de Vera", "pillard_echappe").await;
+    let restent: (i64, i64, f64) = sqlx::query_as(
+        "select (select count(*) from interceptions), (select count(*) from sabotages where not resolu), \
+         (select sum(degats) from sabotages where attaquant is null)",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(restent, (0, 0, 12.0));
+    let nomment: i64 = sqlx::query_scalar(
+        "select (select count(*) from nouvelles where defenseur is not null) \
+         + (select count(*) from gestes_operation where contre is not null)",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(nomment, 0);
+    // Les pages qui lisent ces registres répondent toujours.
+    for page in ["/api/menaces", "/api/superviseurs/teide", "/api/operation"] {
+        let r = banc.appel(Method::GET, page, None, Some(&vera)).await;
+        assert_eq!(r.statut, StatusCode::OK, "{page} : {:?}", r.corps);
+    }
+
+    // La salve arrive là où il n'y a plus personne : elle se perd.
+    les_salves_arrivent(&base).await;
+    au_journal(&base, "Avant-poste de Vera", "tir_perdu").await;
+    let en_vol: i64 = sqlx::query_scalar("select count(*) from tirs where not resolu")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(en_vol, 0);
 }
 
 /// D1827 : la flotte en route vers une structure peut faire demi-tour ; elle rentre à son escale sans l'avoir abîmée.

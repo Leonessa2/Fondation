@@ -185,6 +185,7 @@
         ['carnet', 'Carnet de colonie'],
         ['tchat', 'Signal du tchat'],
         ['alertes', 'Alertes, dossier public et signalements'],
+        ['suppression', 'Suppression d’un compte'],
         ['ordre', 'Voix de l’Ordre'],
       ],
     },
@@ -601,6 +602,11 @@
           <p><b>Alertes jeu fermé</b> : réglées appareil par appareil, coupées au départ, à la déconnexion et pendant la prise en main. Seulement une attaque annoncée (une horde, ou un pillard repéré) et une flotte arrivée. L’envoi passe par le service du navigateur et ne porte aucun texte : l’appareil demande ensuite au serveur quoi dire. Sur iPhone, le jeu doit être ajouté à l’écran d’accueil.</p>
           <p><b>Dossier public</b> d’un colon : nom, grade, ligue, faits d’armes et six derniers badges ; rien d’autre ne sort du serveur.</p>
           <p><b>Signalement</b> d’un message : le serveur recopie lui-même le texte, et on ne signale que ce qu’on a pu lire. La liste est dans le panneau d’essai (jamais en production) ; classer ne sanctionne pas. Gardé 90 jours.</p>
+        </article>
+        <article id="wiki-suppression">
+          <h4>Suppression d’un compte<small>D1714</small></h4>
+          <p>Dans les Réglages (dans le menu du compte pendant la prise en main), avec le mot de passe. Immédiate et définitive : le compte, la base, les messages du tchat, les votes et les classements s’effacent, un mail le confirme, l’adresse et le pseudo redeviennent libres. Le nom quitte aussi les nouvelles, les opérations de la semaine et l’historique des colis ; les journaux des autres colons le gardent dans leurs 50 derniers messages.</p>
+          <p><b>Pour les autres colons</b> : une flotte partie raider la base est de retour à son escale, une flotte qui la couvrait, ou qui poursuivait son pillard ou l’une de ses attaques, est libre ; une salve tirée sur elle se perd. Un envoi de fret qui lui était adressé revient à son expéditeur ; un envoi déjà pris arrive. Ses convois arrivent aux bastions, ses attaques en route contre l’État s’annulent, les hordes en marche vers la base rentrent à leur couvée. Son emprunt est couvert par l’assurance au bout de {duree(c.metropole.peuplement.abandon_s)}.</p>
         </article>
         <article id="wiki-ordre">
           <h4>Voix de l’Ordre<small>D873 · D881</small></h4>
@@ -1372,11 +1378,11 @@
           <p>Chaque planète a sa <b>monnaie</b>, au nom fait de sa première lettre et d’un x : {Object.entries(textes.jeu.monnaies).filter(([p]) => p !== 'px').map(([p, nom]) => `${nom} (${(textes.jeu.planetes as Record<string, string>)[p] ?? p})`).join(', ')} ; Thalys prend sa deuxième lettre, le T étant à Teide. Partout dans ce Wiki, « TX » est la monnaie de la planète du colon. Une monnaie vaut chaque jour un peu plus ou un peu moins d’un <b>Px</b>, la monnaie fixe de référence (au plus {nombre(c.capitale.change.volatilite_pct)} % d’écart en un jour, ramené peu à peu vers 1 Px). Le <b>Bureau de change</b> de la Capitale change la monnaie d’une planète contre celle d’une autre ou contre des Px, avec {nombre(c.capitale.change.frais_pct)} % de frais ; un Trader change à {nombre(c.capitale.change.frais_bourse_pct)} % dans sa Bourse. Les actions d’une autre planète se paient dans sa monnaie.</p>
         </article>
         <article id="wiki-prets">
-          <h4>Prêts<small>D985 · D1191 · D1362 · D1419 · D1447</small></h4>
+          <h4>Prêts<small>D985 · D1191 · D1362 · D1419 · D1447 · D1714</small></h4>
           <p><b>Floresance</b>, à la Capitale, prête à tous les colons, un prêt à la fois, jusqu’à {nombre(c.capitale.prets.plafond_base_tx)} TX plus {nombre(c.capitale.prets.plafond_par_niveau_tx)} par niveau de la base ; elle propose {c.capitale.prets.propositions_pct.map((p) => `${nombre(p)} %`).join(', ')} de ce plafond (selon la taille de la colonie), <b>sans échéance</b>, au taux du jour ({nombre(c.capitale.prets.taux_pct, 1)} % de référence, qui s’en écarte chaque jour d’au plus {nombre(c.capitale.prets.variation_pct)} %) ; aucun autre prêt pendant la prise en main.</p>
           <p>À la fin de la prise en main, la horde repoussée, l’Aide de camp fait prendre le <b>crédit de développement</b> ({nombre(c.capitale.prets.depart_tx)} TX à {nombre(c.capitale.prets.depart_taux_pct)} %, sans échéance, une seule fois ; il ne compte pas dans « un prêt à la fois ») : de quoi enchaîner les premières améliorations, une Fonderie, un second véhicule (les abonnements de la Régie se prennent plus tard, une fois libre). {nombre(c.capitale.prets.part_ventes_pct)} % de chaque vente encaissée rembourse ({nombre(c.capitale.prets.depart_part_pct)} % pour le crédit de développement), le plus ancien prêt d’abord ; passé l’échéance d’un prêt de Trader, le reste dû prend {nombre(c.capitale.prets.penalite_pct)} % et toute vente y passe ; on peut aussi rembourser à la main.</p>
           <p>Un <b>Trader</b> qui a une Bourse prête aussi ses TX ({c.capitale.prets.trader_offres_max} offres au plus, jusqu’à {nombre(c.capitale.prets.trader_montant_max_tx)} TX, de {nombre(c.capitale.prets.trader_taux_min_pct)} à {nombre(c.capitale.prets.trader_taux_max_pct)} %, {c.capitale.prets.trader_jours_max} jours au plus) : ses offres paraissent chez Floresance, le montant quitte sa base dès l’offre, et les remboursements lui sont versés au fil des ventes de l’emprunteur.</p>
-          <p><b>Assurance</b> : le Trader paie {nombre(c.capitale.prets.assurance_pct, 1)} % du prêt en l’offrant (rendus s’il retire l’offre), versés au Trésor quand le prêt est pris. Si l’emprunteur ne joue plus (colonie abandonnée, {duree(c.metropole.peuplement.abandon_s)} sans rien faire), le Trésor rend au Trader le capital qui manque, sans l’intérêt et dans la limite de sa caisse. L’emprunteur doit toujours : ce qu’il rembourse à son retour va d’abord au Trésor.</p>
+          <p><b>Assurance</b> : le Trader paie {nombre(c.capitale.prets.assurance_pct, 1)} % du prêt en l’offrant (rendus s’il retire l’offre), versés au Trésor quand le prêt est pris. Si l’emprunteur ne joue plus (colonie abandonnée ou compte supprimé, depuis {duree(c.metropole.peuplement.abandon_s)}), le Trésor rend au Trader le capital qui manque, sans l’intérêt et dans la limite de sa caisse. L’emprunteur doit toujours : ce qu’il rembourse à son retour va d’abord au Trésor.</p>
         </article>
         <article id="wiki-tiki">
           <h4>Tiki Bar<small>D751 · D1128</small></h4>

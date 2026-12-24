@@ -210,7 +210,7 @@ impl Faits {
         };
 
         // Les livraisons des colons au front sur 24 h : par bastion, et qui a livré.
-        type Livraison = (i32, Uuid, f64);
+        type Livraison = (i32, Option<Uuid>, f64);
         let livraisons: Vec<Livraison> = sqlx::query_as(
             "select bastion, compte_id, munitions_kg + carburant_kg + plaques from bastion_livraisons \
              where planete = $1 and cree_le > now() - interval '24 hours'",
@@ -542,7 +542,7 @@ impl Faits {
         .bind(planete)
         .fetch_all(&mut *c)
         .await?;
-        let livreurs: BTreeSet<Uuid> = livraisons.iter().map(|l| l.1).collect();
+        let livreurs: BTreeSet<Uuid> = livraisons.iter().filter_map(|l| l.1).collect();
         let mut zones: BTreeMap<String, (ZoneColons, f64)> = moteur::regions::regions(d)
             .into_iter()
             .map(|region| {

@@ -581,6 +581,13 @@
         { "touche": "[Échap]", "quoi": "Fermer ce qui est ouvert" }
       ]
     },
+    "suppression": {
+      "ouvrir": "Supprimer mon compte",
+      "effet": "Ton compte, ta base et tes messages s’effacent tout de suite. Personne ne pourra les récupérer.",
+      "confirmer": "Supprimer pour toujours",
+      "garder": "Garder mon compte",
+      "parti": "Compte supprimé"
+    },
     "cadre": {
       "menu": "Ouvrir le menu du compte",
       "fermer_menu": "Fermer le menu",
@@ -9942,6 +9949,8 @@
     "planete_pleine": "Cette planète est pleine : choisis-en une autre.",
     "serveur_complet": "Les trois planètes sont pleines : un nouveau système va s’ouvrir bientôt.",
     "identifiants_incorrects": "Adresse ou mot de passe incorrect.",
+    "mot_de_passe_incorrect": "Mot de passe incorrect.",
+    "suppression_a_refaire": "Un autre colon agit sur ta base en ce moment. Réessaie dans un instant.",
     "email_non_confirme": "Ton adresse n’est pas encore confirmée.",
     "lien_invalide": "Ce lien a déjà servi ou il a expiré.",
     "trop_de_demandes": "Trop d’essais. Patiente quelques minutes avant de recommencer.",

@@ -3,7 +3,11 @@
 /**
  * Un envoi tel que le colon le voit.
  */
-export type EnvoiFret = { id: string, expediteur: string, 
+export type EnvoiFret = { id: string, 
+/**
+ * Vide si l’expéditeur a supprimé son compte (D1714).
+ */
+expediteur: string, 
 /**
  * Vide pour un envoi à un bastion.
  */

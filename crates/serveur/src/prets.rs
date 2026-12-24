@@ -37,6 +37,7 @@ pub struct OffrePret {
 #[derive(Serialize, TS)]
 #[ts(export)]
 pub struct PretAccorde {
+    /// Vide si l’emprunteur a supprimé son compte (D1714).
     pub emprunteur: String,
     #[ts(type = "number")]
     pub montant_tx: i64,
@@ -100,8 +101,8 @@ pub async fn lister(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
     .fetch_all(&mut *c)
     .await?;
     let accordes: Vec<(String, i64, f64, i32, i64, i64)> = sqlx::query_as(
-        "select b.nom, p.montant_tx, p.taux_pct, p.jours, p.verse_tx, p.assure_tx from prets_traders p \
-         join bases b on b.id = p.emprunteur where p.preteur = $1 order by p.cree_le desc limit 50",
+        "select coalesce(b.nom, ''), p.montant_tx, p.taux_pct, p.jours, p.verse_tx, p.assure_tx from prets_traders p \
+         left join bases b on b.id = p.emprunteur where p.preteur = $1 order by p.cree_le desc limit 50",
     )
     .bind(id)
     .fetch_all(&mut *c)
@@ -304,8 +305,19 @@ pub(crate) async fn noter_versements(
     Ok(())
 }
 
-/// Un prêt encore à découvert, et la base de son emprunteur : offre, montant, versé, déjà rendu, état, horloge.
-type Decouvert = (i64, i64, i64, i64, String, i64, i16, i64);
+/// Un prêt encore à découvert : offre, montant, versé, déjà rendu, puis la base de son emprunteur (état et horloge), et
+/// s'il a supprimé son compte (D1714) depuis assez longtemps.
+type Decouvert = (
+    i64,
+    i64,
+    i64,
+    i64,
+    Option<String>,
+    Option<i64>,
+    Option<i16>,
+    Option<i64>,
+    bool,
+);
 
 /// D1447 : pour les prêts de ce Trader dont l'emprunteur est inactif (colonie abandonnée), le Trésor de la planète rend le
 /// capital qui manque, dans la limite de sa caisse (le reste aux gestes suivants).
@@ -316,25 +328,34 @@ async fn assurer(
     instant: i64,
 ) -> Resultat<()> {
     let prets: Vec<Decouvert> = sqlx::query_as(
-        "select p.offre, p.montant_tx, p.verse_tx, p.assure_tx, b.etat::text, b.decalage_s, b.vitesse, b.vitesse_depuis \
-         from prets_traders p join bases b on b.id = p.emprunteur \
+        "select p.offre, p.montant_tx, p.verse_tx, p.assure_tx, b.etat::text, b.decalage_s, b.vitesse, b.vitesse_depuis, \
+         coalesce(p.parti_le <= now() - make_interval(secs => $2), false) \
+         from prets_traders p left join bases b on b.id = p.emprunteur \
          where p.preteur = $1 and p.verse_tx + p.assure_tx < p.montant_tx for update of p",
     )
     .bind(id)
+    .bind(etat.donnees().metropole.peuplement.abandon_s as f64)
     .fetch_all(&mut *c)
     .await?;
     let mut recu = 0;
-    for (offre, montant, verse, deja, texte, decalage_s, vitesse, vitesse_depuis) in prets {
-        let Ok(emprunteur) = serde_json::from_str::<EtatBase>(&texte) else {
-            continue;
+    for (offre, montant, verse, deja, texte, decalage_s, vitesse, vitesse_depuis, parti) in prets {
+        // D1714 : parti pour de bon, il est couvert au bout du même délai qu'une colonie abandonnée.
+        let inactif = match (texte, decalage_s, vitesse, vitesse_depuis) {
+            (Some(texte), Some(decalage_s), Some(vitesse), Some(vitesse_depuis)) => {
+                let Ok(emprunteur) = serde_json::from_str::<EtatBase>(&texte) else {
+                    continue;
+                };
+                let heure = crate::bases::Horloge {
+                    decalage_s,
+                    vitesse,
+                    vitesse_depuis,
+                }
+                .heure(crate::bases::maintenant_ms());
+                moteur::abandon::inactif(emprunteur.donnees(), &emprunteur, heure)
+            }
+            _ => parti,
         };
-        let heure = crate::bases::Horloge {
-            decalage_s,
-            vitesse,
-            vitesse_depuis,
-        }
-        .heure(crate::bases::maintenant_ms());
-        if !moteur::abandon::inactif(emprunteur.donnees(), &emprunteur, heure) {
+        if !inactif {
             continue;
         }
         let caisse: i64 = sqlx::query_scalar("select tx from tresor where planete = $1 for update")
