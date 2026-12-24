@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1721.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1725.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -442,3 +442,41 @@ Mines, raffineries, usines, résidences : aucune, tout passe. L'Arsenal et le Re
 ## D1721 · 23/12/2026 · Replay 3D : un cratère n'apparaît plus coupé en deux
 
 **D1721 · 23/12/2026** (vu en montrant les scènes d'attaque à Preda) En plan fixe (D1499), le décor est repeint par sixièmes d'image ; un cratère tout neuf apparaissait donc tranche par tranche, avec une coupure nette au sol pendant quelques images. Les six tranches se peignent maintenant dans un second décor, montré une fois complet ; cratères et traces n'y entrent qu'à la première tranche. Le calcul par image ne change pas ; il faut un décor de plus en mémoire vidéo (environ 12 Mo en 1366 × 768). Un cratère se voit au plus douze images après l'explosion, sous la boule de feu.
+
+## D1722 · 23/12/2026 · Replay 3D : les tourelles des ouvrages tirent toutes, et souvent
+
+**Demande de Preda (23/12)** : « la residence a quelques problemes, ces tourelles ne tirent pas souvent, meme probleme avec le superviseur j'ai l impression ».
+
+**Causes** : les tourelles se partageaient les coups du rapport dans leur ordre de construction, donc toujours les mêmes tiraient ; plusieurs, posées bas derrière un mur, ne voyaient personne ; et chacune attendait autant qu'il y en ait trois ou douze.
+
+- **Des affûts plus hauts** : mine, raffinerie, usine, résidences et arsenal portent leurs tourelles sur de vraies tours d'affût (pièce `affut`, `cinema-pieces.js`), qui voient par-dessus le mur. Même modèle de tourelle partout.
+- **Chacune son secteur** : une tourelle guette les ennemis qu'elle voit vraiment et tourne vers eux avant de tirer (`guette`, `gardes`, `cinema-bataille.js`).
+- **Une cadence par type d'attaque** (`CADENCE`), un peu plus vive quand l'ouvrage a peu de tourelles.
+- **Résultat** (`outils/modeles3d/tourelles.mjs`, nouveau) : résidences 5,7 tirs par tourelle et par 10 s (avant 2,1), Superviseur 4,8 (avant 2,4). Une tourelle des résidences, tournée vers l'arrière, tire encore peu.
+- Rien ne change au combat : le rapport du serveur décide toujours des coups qui comptent. Tirs contrôlés sur huit ouvrages : 3 sur environ 6 600 traversent encore un mur (deux obus de Ravageur au bastion, une rafale de Faucon au fort).
+
+## D1723 · 23/12/2026 · Replay 3D : Marines, véhicules et vaisseaux redessinés de plus près
+
+**Demande de Preda (23/12)** : « les marines peuent etre largement ameliorer », « peut tu augmenter encore la qualiter des units et vehicules ? »
+
+- **Marines** (`cinema-marine.js`, refait) : armure en plaques courbes superposées sur une ossature sombre (cuissardes, grèves, genouillères, cuirasse, épaulières en lames avec leur rotule, bloc d'énergie), casque à visière dorée panoramique, fusil détaillé. Mêmes gestes, même taille.
+- **Véhicules** (`cinema-vehicules.js`) : tôles de blindage posées sur chaque face avec leurs joints, pneus galbés à crampons, garde-boue courbes, phares à lentille.
+- **Vaisseaux** : tôles et joints fins sur la Valkyrie, carénages à arêtes et pales sur le Frelon, entrées d'air, caissons d'aile et canon sur le Faucon.
+- **Matières** (`cinema-programmes.js`) : ombre cuite dans les creux, arêtes usées, crasse dans les joints, boue en bas, vernis sur la peinture ; lampes en diodes.
+- **Petits appareils** : version légère à part. Le Marine y passe de 14 200 à 10 700 triangles, plus léger qu'avant ; de loin, 4 100 à 4 500 partout.
+- **Coût** : de près, sur un bon PC, Marine 27 000 triangles (avant 14 200), Char 23 700 (19 700), Fox 26 400 (17 000), Ravageur 36 400 (26 600). Aucun fichier de plus à télécharger : ces modèles sont fabriqués par le code.
+- **Aspect validé par Preda le 23/12** (« j'ai vue tes rendue et c'est super »). Reste à faire : essai sur un vrai petit PC et un vrai téléphone.
+
+## D1724 — Replay 3D : bâtiments et unités au niveau d'un grand jeu (24/12/2026)
+
+**Demande de Preda** : « reprend et fonctionne en totalk autonomie je repars me couché. aléliore units et batimentspr que ce soit digne d'un triple A ».
+
+- **La lumière autour des ouvrages** (`cinema-champ.js`, nouveau) : au chargement, on calcule ce que chaque point voit du ciel et ce que les lampes voisines lui envoient. Cours, dessous et ruelles s'assombrissent ; lampes, fours et fenêtres éclairent les murs et le sol autour d'eux. S'éteint avec l'ouvrage.
+- **Les tôles** (`cinema-programmes.js`) : joints fins au bord biseauté, sous-plaques, trappes boulonnées, ouïes, rivets, numéros au pochoir, usure seulement aux arêtes, coulures. Tôles plus grandes et joints discrets sur la Métropole et la Capitale, qui lisaient « briques ».
+- **Les lampes** : tubes derrière un verre dépoli, au lieu d'une grille de points. **Les cours** : vraies dalles, taches d'huile, traces de pneus.
+- **Résidences** refaites : loggias creuses, bandeaux de fenêtres, oriels, climatiseurs, terrasses plantées là où il manque un module, rez-de-chaussée allumé.
+- **Mine** : tas de déblais en vrai tout-venant. **Superviseur** : baies vitrées encadrées (l'ancienne traversait la coque). **Barrage** : eau en filets fins.
+- **Unités** : armure des Marines à deux tons avec joints gravés et crasse aux jambes ; tôles, trappes et rivets sur les vaisseaux ; camp rouge plus sombre.
+- **Non touchés** : la forme du bastion et celle du bouclier, validées le 23/12.
+- **Contrôles** : 1 tir sur 6 973 traverse un mur, au bastion `fort`, comme avant (huit ouvrages) ; aucun modèle invalide. À 1920 × 1080, de 0,2 à 0,7 ms de plus par image ; en qualité basse, 8,5 ms contre 7,7 (Résidences). Sur petit PC simulé, les Résidences, scène la plus alourdie, démarrent en 6,7 s contre 5,8 ; 2 Mo de mémoire vidéo en plus.
+- **Reste à faire** : aspect à valider par Preda ; essai sur un vrai petit PC et un vrai téléphone. En local, pas envoyé.

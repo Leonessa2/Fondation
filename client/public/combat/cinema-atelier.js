@@ -114,7 +114,7 @@ export class Atelier {
     return this;
   }
   /** Une peau tendue sur des anneaux de points (même nombre partout) : lisse, sauf aux arêtes vives. mat : matière ou (i, j) => matière. */
-  peau(R, mat, { vif = 0.78, bouts = [1, 1], mb } = {}) {
+  peau(R, mat, { vif = 0.78, bouts = [1, 1], mb, us } = {}) {
     if (this.m) R = R.map((L) => L.map(this.m));
     const n = R[0].length, J = R.length - 1, q = [];
     let sens = 0;
@@ -122,8 +122,8 @@ export class Atelier {
     if (sens < 0) q.forEach((L) => L.forEach((v, i) => { L[i] = [-v[0], -v[1], -v[2]]; }));
     const no = (j, i, dj, di) => { const v = q[j][i]; let s = [0, 0, 0]; for (const a of [j, j + dj]) for (const b of [i, (i + di + n) % n]) { const w = q[a]?.[b]; if (w && len(w) > 0.5 && dot(w, v) > vif) s = add(s, w); } return len(s) > 0.1 ? nrm(s) : v; };
     for (let j = 0; j < J; j++) for (let i = 0; i < n; i++) {
-      if (len(q[j][i]) < 0.5) continue; const k = (i + 1) % n, d = this.n, M = typeof mat === 'function' ? mat(i, j) : mat;
-      this.som(R[j][i], no(j, i, -1, -1), M, 0); this.som(R[j][k], no(j, i, -1, 1), M, 0); this.som(R[j + 1][k], no(j, i, 1, 1), M, 0); this.som(R[j + 1][i], no(j, i, 1, -1), M, 0);
+      if (len(q[j][i]) < 0.5) continue; const k = (i + 1) % n, d = this.n, M = typeof mat === 'function' ? mat(i, j) : mat, U = us ? us(i, j) : 0;
+      this.som(R[j][i], no(j, i, -1, -1), M, U); this.som(R[j][k], no(j, i, -1, 1), M, U); this.som(R[j + 1][k], no(j, i, 1, 1), M, U); this.som(R[j + 1][i], no(j, i, 1, -1), M, U);
       if (sens < 0) { this.tri(d, d + 2, d + 1); this.tri(d, d + 3, d + 2); } else { this.tri(d, d + 1, d + 2); this.tri(d, d + 2, d + 3); }
     }
     const av = this.m; this.m = null; const M0 = mb ?? (typeof mat === 'function' ? mat(0, 0) : mat);
@@ -182,13 +182,27 @@ export class Atelier {
     }
     return this;
   }
+  /** D1723 : l'ombre des creux, cuite une fois pour toutes : ce que chaque point voit du ciel autour de lui. On remplit une grille grossière avec les
+   *  triangles, puis on y lance seize rayons courts par point. Quelques millisecondes au chargement, rien ensuite : les petits appareils y gagnent autant.
+   *  R : portée des rayons, en part de la plus grande dimension. Rend une valeur de 0 (au fond d'un creux) à 1 par point. */
+  creux(R = .11, N = 72) {
+    const V = this.V, J = this.J, n = this.n, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const v = V[i * 7 + k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; }
+    const L = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), c = L / N, X = Math.ceil((hi[0] - lo[0]) / c) + 3, Y = Math.ceil((hi[1] - lo[1]) / c) + 3, Z = Math.ceil((hi[2] - lo[2]) / c) + 3, G = new Uint8Array(X * Y * Z), ox = lo[0] - c, oy = lo[1] - c, oz = lo[2] - c;
+    for (let i = 0; i < this.ni; i += 3) { const a = J[i] * 7, b = J[i + 1] * 7, d = J[i + 2] * 7, ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[d] - V[a], vy = V[d + 1] - V[a + 1], vz = V[d + 2] - V[a + 2], m = Math.max(1, Math.ceil(Math.max(Math.abs(ux) + Math.abs(uy) + Math.abs(uz), Math.abs(vx) + Math.abs(vy) + Math.abs(vz)) / (c * .9)));
+      for (let p = 0; p <= m; p++) for (let q = 0; q <= m - p; q++) { const s = p / m, t = q / m; G[(((V[a] + ux * s + vx * t - ox) / c) | 0) + X * ((((V[a + 1] + uy * s + vy * t - oy) / c) | 0) + Y * (((V[a + 2] + uz * s + vz * t - oz) / c) | 0))] = 1; } }
+    const D = Array.from({ length: 16 }, (_, i) => { const y = 1 - (i + .5) / 16 * .92, r = Math.sqrt(1 - y * y), w = i * 2.39996; return [Math.cos(w) * r, y, Math.sin(w) * r]; }), pas = Math.max(3, Math.round((R * L) / c)), O = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const o = i * 7, nx = V[o + 3], ny = V[o + 4], nz = V[o + 5]; let tx, ty, tz; if (Math.abs(ny) > .9) { tx = 0; ty = nz; tz = -ny; } else { tx = nz; ty = 0; tz = -nx; } const l = 1 / (Math.hypot(tx, ty, tz) || 1); tx *= l; ty *= l; tz *= l; const bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx, x = (V[o] - ox) / c + nx * 1.7, y = (V[o + 1] - oy) / c + ny * 1.7, z = (V[o + 2] - oz) / c + nz * 1.7; let s = 0, w = 0;
+      for (const e of D) { const dx = tx * e[0] + nx * e[1] + bx * e[2], dy = ty * e[0] + ny * e[1] + by * e[2], dz = tz * e[0] + nz * e[1] + bz * e[2]; w += e[1]; for (let k = 0; k < pas; k++) { const g = (x + dx * k) | 0, h = (y + dy * k) | 0, j = (z + dz * k) | 0; if (g < 0 || h < 0 || j < 0 || g >= X || h >= Y || j >= Z) break; if (G[g + X * (h + Y * j)]) { s += e[1] * (1 - (k / pas) * .75); break; } } }
+      O[i] = 1 - s / w; }
+    return O;
+  }
   /** Les tampons, au même format que m3/*.bin : position, usure, normale, occultation, couleur, matière, os. */
-  fini() {
-    const n = this.n, V = this.V, M = this.M; let m = 0; for (let i = 0, q = 0; i < n; i++, q += 7) m = Math.max(m, Math.abs(V[q]), Math.abs(V[q + 1]), Math.abs(V[q + 2]));
+  fini({ creux = 0 } = {}) {
+    const n = this.n, V = this.V, M = this.M, C = creux ? this.creux(creux) : null; let m = 0; for (let i = 0, q = 0; i < n; i++, q += 7) m = Math.max(m, Math.abs(V[q]), Math.abs(V[q + 1]), Math.abs(V[q + 2]));
     const dem = m * 1.001, T = new ArrayBuffer(n * 20), W = new Int16Array(T), B = new Uint8Array(T), k = 32767 / dem, r = (v) => Math.round(v * 127);
     for (let i = 0, q = 0, p = 0; i < n; i++, q += 7, p += 20) {
       const w = p >> 1, mat = M[i * 3]; W[w] = Math.round(V[q] * k); W[w + 1] = Math.round(V[q + 1] * k); W[w + 2] = Math.round(V[q + 2] * k); B[p + 6] = M[i * 3 + 1] ? 255 : 0;
-      B[p + 8] = r(V[q + 3]); B[p + 9] = r(V[q + 4]); B[p + 10] = r(V[q + 5]); B[p + 11] = Math.round(127 * Math.min(1, 0.72 + 0.28 * Math.max(0, V[q + 4] + 0.6))); B[p + 12] = B[p + 13] = B[p + 14] = 128;
+      B[p + 8] = r(V[q + 3]); B[p + 9] = r(V[q + 4]); B[p + 10] = r(V[q + 5]); B[p + 11] = Math.round(127 * Math.min(1, 0.72 + 0.28 * Math.max(0, V[q + 4] + 0.6)) * (C ? .20 + .80 * Math.min(1, C[i] * 1.22) : 1)); B[p + 12] = B[p + 13] = B[p + 14] = 128;
       B[p + 15] = mat; B[p + 16] = M[i * 3 + 2]; B[p + 17] = Math.min(255, Math.round((mat === 10 ? V[q + 6] : V[q + 6] / dem) * 255));
     }
     return { V: T, I: this.J.slice(0, this.ni), mil: [0, 0, 0], dem, nv: n };
@@ -201,3 +215,16 @@ export const sig = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), 2 / e);
 export const bombe = (m, c, u, S, mat, { n = 20, e = 2.15, x0 = [1, 0, 0], ...o } = {}) => { u = nrm(u); const x = nrm(sub(x0, u.map((v) => v * dot(x0, u)))), v = cross(u, x); return m.peau(S.map(([d, a, b]) => Array.from({ length: n }, (_, i) => { const w = ((i + .5) / n) * Math.PI * 2; return add(add(add(c, u, d), x, sig(Math.cos(w), e) * a), v, sig(Math.sin(w), e) * b); })), mat, { vif: .72, ...o }); };
 /** Dessine f sur un plan : en o, face à n, y vers le haut, z vers dehors. */
 export const sur = (m, o, n, f) => { n = nrm(n); const h = nrm(sub([0, 1, 0], n.map((v) => v * n[1]))), d = cross(h, n), av = m.m; m.m = (p) => { const q = add(add(add(o, d, p[0]), h, p[1]), n, p[2]); return av ? av(q) : q; }; f(m); m.m = av; };
+/** D1723 : une écaille de blindage : un morceau de coque épais, posé autour de l'axe a-b, de l'angle w0 à w1. Ses angles sont coupés, son bord est abattu et le
+ *  métal y est à nu ; deux écailles qui se recouvrent laissent donc voir leur épaisseur et leur jeu. S : [t le long de a-b, rayon devant, derrière, de côté,
+ *  décalage vers l'avant] ; ref : ce qui est « devant » (angle 0) ; ep : épaisseur ; c : coupe des angles ; dos : nombre de pas du dessous, quand on le voit. */
+export const ecaille = (m, a, b, S, w0, w1, mat, { n = 10, ep = .012, bi = ep * .42, c = .14, e = 2.8, ref = [1, 0, 0], dos = 0, creuse = 0, mb = mat, fin = 1 } = {}) => {
+  const petit = Atelier.leger && fin; if (petit) n = Math.max(2, Math.ceil(n * .55)); /* petits appareils : les angles restent coupés, le bord n'est plus abattu */
+  if (w0 > w1) [w0, w1] = [w1, w0]; const d = sub(b, a), lg = len(d), u = nrm(d), f = nrm(sub(ref, u.map((v) => v * dot(ref, u)))), s = cross(u, f), t0 = S[0][0], t1 = S[S.length - 1][0];
+  const sec = (t) => { let i = 0; while (i < S.length - 2 && t > S[i + 1][0]) i++; const A = S[i], B = S[i + 1], k = Math.max(0, Math.min(1, (t - A[0]) / (B[0] - A[0] || 1))); return [1, 2, 3, 4].map((j) => (A[j] || 0) + ((B[j] || 0) - (A[j] || 0)) * k); };
+  const P = (q, t, w, h) => { const [av, ar, co, dv] = q, C = Math.cos(w), Z = Math.sin(w), A = C > 0 ? av : ar, x = sig(C, e) * A, z = sig(Z, e) * co, nx = (Math.sign(C) * Math.pow(Math.abs(C), 2 - 2 / e)) / A, nz = (Math.sign(Z) * Math.pow(Math.abs(Z), 2 - 2 / e)) / co, l = Math.hypot(nx, nz) || 1; return add(add(add(a, d, t), f, dv + x + (nx / l) * h), s, z + (nz / l) * h); };
+  const ry = sec((t0 + t1) / 2), ra = (ry[0] + ry[2]) / 2, cu = fin ? c * (w1 - w0) : 0, cl = Math.min((cu * ra) / lg, (t1 - t0) * .3), db = bi / lg, dw = bi / ra, L = petit ? [[t0, cu, 1], [t0 + cl, 0, 1], [t1 - cl, 0, 1], [t1, cu, 1]] : fin ? [[t0, cu, 0], [t0 + db, cu, 1], [t0 + cl, 0, 1], ...S.slice(1, -1).filter(([t]) => t > t0 + cl * 1.2 && t < t1 - cl * 1.2).map(([t]) => [t, 0, 1]), [t1 - cl, 0, 1], [t1 - db, cu, 1], [t1, cu, 0]] : S.map(([t]) => [t, 0, 1]);
+  const bo = fin && !petit, N = fin ? n : Math.max(3, Math.round(n * .45)), R = L.map(([t, k, h]) => { const q = sec(t), A = w0 + k, B = w1 - k, O = []; if (bo) O.push(P(q, t, A, ep - bi)); for (let i = 0; i <= N; i++) O.push(P(q, t, (bo ? A + dw : A) + ((B - A - (bo ? 2 * dw : 0)) * i) / N, h ? ep : ep - bi)); if (bo) O.push(P(q, t, B, ep - bi)); const D = Math.max(1, dos); for (let i = D; i >= 0; i--) O.push(P(q, t, A + ((B - A) * i) / D, -creuse)); return O; });
+  const no = N + 1 + (bo ? 2 : 0), D = Math.max(1, dos); if (dos) for (const [L2, q] of [[R[0], 1], [R[R.length - 1], 0]]) for (let i = 0; i < D; i++) { const j0 = Math.round((i * (no - 1)) / D), j1 = Math.round(((i + 1) * (no - 1)) / D), F = [...L2.slice(j0, j1 + 1), L2[no + D - 1 - i], L2[no + D - i]], v = cross(sub(F[1], F[0]), sub(F[F.length - 1], F[0])), o = dot(v, u) > 0; for (let k = 0; k < j1 - j0; k++) { const A = L2[j0 + k], B = L2[j0 + k + 1], I0 = F[F.length - 1], I1 = F[F.length - 2], a = k / (j1 - j0), b2 = (k + 1) / (j1 - j0), p = add(I0, sub(I1, I0), a), g = add(I0, sub(I1, I0), b2), Q = [A, B, g, p]; m.face(o === !q ? Q : Q.reverse(), mat, 0); } }
+  return m.peau(R, (i) => (i >= no - 1 ? mb : mat), { vif: .80, mb: mat, bouts: dos ? [0, 0] : [1, 1], us: bo ? (i, j) => (i === 0 || i === no - 2 || (i < no - 1 && (j === 0 || j === L.length - 2)) ? 1 : 0) : undefined });
+};
