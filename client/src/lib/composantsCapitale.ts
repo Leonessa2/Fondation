@@ -3,7 +3,7 @@
 // et le Périmètre rassemblent ce que la page Usines montrait. Sans Gare (D1164 : ses trains partent d'elle-même).
 import { BATIMENTS, COMBUSTIBLES, PIECES } from './icones';
 import { BANNIERES, IMAGES, photoObjet } from './images';
-import munitions from '../images/obj_munitions.jpg';
+import munitions from '../images/obj_munitions.webp';
 
 export type IdComposant =
   | 'centrale'

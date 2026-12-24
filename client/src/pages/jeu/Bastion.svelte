@@ -49,7 +49,7 @@
   import type { GesteBastion } from '../../types/GesteBastion';
   import type { VueBase } from '../../types/VueBase';
   import { nomStructure } from '../../lib/villes';
-  import imageBastion from '../../images/front_bastion.jpg';
+  import imageBastion from '../../images/front_bastion.webp';
   import NettoyerBastion from './NettoyerBastion.svelte';
   import GestesEntrepot from './GestesEntrepot.svelte';
   import ZoneStockage from './ZoneStockage.svelte';

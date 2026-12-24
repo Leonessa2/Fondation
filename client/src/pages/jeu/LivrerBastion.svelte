@@ -31,7 +31,7 @@
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
   import type { VueBase } from '../../types/VueBase';
-  import imageSup from '../../images/s_radars_sup.jpg';
+  import imageSup from '../../images/s_radars_sup.webp';
 
   let { vue, numero, fermer }: { vue: VueBase; numero: number; fermer: () => void } = $props();
 

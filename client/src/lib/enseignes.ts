@@ -3,31 +3,32 @@
 
 import { BANNIERES, photoObjet } from './images';
 import { nomObjet } from './base.svelte';
-import hAgency from '../images/h_agency.jpg';
+import { vignette } from './vignettes';
+import hAgency from '../images/h_agency.webp';
 // D1176 (Q-K225 : « carte blanche pour son apparence ») : le vieux hangar, déjà dans le jeu (bannière de l'Entrepôt).
 import hBazar from '../images/ban_entrepot.webp';
-import hAstrocasse from '../images/h_astrocasse.jpg';
-import hAvis from '../images/h_avis.jpg';
-import hComptoir from '../images/h_comptoir.jpg';
-import hCoopMiniere from '../images/h_coop_miniere.jpg';
-import hCoyotech from '../images/h_coyotech.jpg';
-import hDefenseSteel from '../images/h_defense_steel.jpg';
-import hLatter from '../images/h_latter_electronics.jpg';
-import hOpenSecurity from '../images/h_open_security.jpg';
-import hPreums from '../images/h_preums.jpg';
-import hRecyclage from '../images/h_recyclage.jpg';
-import hRepair from '../images/h_repair.jpg';
-import hSellr from '../images/h_sellr.jpg';
-import hTikiBar from '../images/h_tiki_bar.jpg';
-import hTotal from '../images/h_total.jpg';
+import hAstrocasse from '../images/h_astrocasse.webp';
+import hAvis from '../images/h_avis.webp';
+import hComptoir from '../images/h_comptoir.webp';
+import hCoopMiniere from '../images/h_coop_miniere.webp';
+import hCoyotech from '../images/h_coyotech.webp';
+import hDefenseSteel from '../images/h_defense_steel.webp';
+import hLatter from '../images/h_latter_electronics.webp';
+import hOpenSecurity from '../images/h_open_security.webp';
+import hPreums from '../images/h_preums.webp';
+import hRecyclage from '../images/h_recyclage.webp';
+import hRepair from '../images/h_repair.webp';
+import hSellr from '../images/h_sellr.webp';
+import hTikiBar from '../images/h_tiki_bar.webp';
+import hTotal from '../images/h_total.webp';
 // Illustrations sci-fi à la place des photos réelles sur les pages d'enseigne (D746 à D748, docs/IMAGES.md).
-import sCharbon from '../images/s_charbon.jpg';
+import sCharbon from '../images/s_charbon.webp';
 // D747 : s_laser2 remplace s_laser (qui montrait un robot araignée).
-import sLaser from '../images/s_laser2.jpg';
-import sMitrailleuse from '../images/s_mitrailleuse.jpg';
-import sObus from '../images/s_obus.jpg';
-import sRadar from '../images/s_radar.jpg';
-import sUv from '../images/s_uv.jpg';
+import sLaser from '../images/s_laser2.webp';
+import sMitrailleuse from '../images/s_mitrailleuse.webp';
+import sObus from '../images/s_obus.webp';
+import sRadar from '../images/s_radar.webp';
+import sUv from '../images/s_uv.webp';
 
 /** Les quartiers d'une Métropole (D73, maquette v4 D577), chacun avec sa couleur et son image provisoire. */
 export const QUARTIERS: { id: string; couleur: string; image: string | undefined }[] = [
@@ -99,6 +100,17 @@ export const IMAGES_ENSEIGNES: Record<string, string | undefined> = {
   tiki_bar: hTikiBar,
   avis: hAvis,
 };
+
+/** D1905 : les mêmes en petit, pour les cartes de la Métropole. */
+const VIGNETTES: Record<string, string> = {
+  sellr: 'h_sellr',
+  orebay: 'h_sellr',
+  cashcaillou: 'h_sellr',
+  bazar: 'ban_entrepot',
+};
+export function vignetteEnseigne(id: string): string | undefined {
+  return IMAGES_ENSEIGNES[id] && vignette(VIGNETTES[id] ?? `h_${id}`, IMAGES_ENSEIGNES[id]);
+}
 
 /** L'enseigne d'une compagnie ; Sellr par défaut (une ancienne commande, par exemple). */
 export function enseigneDe(compagnie: string): Enseigne {
