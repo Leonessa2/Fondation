@@ -1719,11 +1719,14 @@
   $effect(() => {
     if (moteur !== null && qualiteCarte !== '2d') moteur.qualite = qualiteCarte;
   });
+  /** La marée des matières animées ; dans la prise en main, celle que la démonstration montre (D1753). */
+  const mareeMatiere = $derived(guide ? (presente === 'maree' && maree > 0.5 ? ('a' as const) : ('mi' as const)) : vue.temps_maree);
+  const saisonMatiere = $derived(vue.saison);
   // D1750 : où sont l'eau, la forêt et le mucus, pour les animer : calculé ici, d'après les fonds que la carte charge déjà.
   $effect(() => {
     if (!glActif || !enCalques) return;
     const m = moteur;
-    const [p, saison, eau, fine] = [planete, vue.saison, guide ? ('mi' as const) : vue.temps_maree, qualiteCarte === 'haute'];
+    const [p, saison, eau, fine] = [planete, saisonMatiere, mareeMatiere, qualiteCarte === 'haute'];
     if (m === null) return;
     let vivant = true;
     void chargerMatiere(p, saison, eau, fine).then((matiere) => {

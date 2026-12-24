@@ -58,6 +58,9 @@ export class SurfaceGL {
   private matiere: WebGLTexture | null = null;
   private cleMatiere = '';
   private arriveeMatiere = 0;
+  /** La carte des matières qui attend que l'eau se calme, et l'instant où elle est arrivée. */
+  private suivante: Matiere | null = null;
+  private releve = 0;
   private mer: Mer = 'eau';
   private ciel: Ciel = { nuages: [1, 1, 1], part: 1 };
   private parallele: { COMPLETION_STATUS_KHR: number } | null;
@@ -168,17 +171,28 @@ export class SurfaceGL {
   }
 
   /** La carte des matières ; nulle : le terrain reste immobile. */
-  poserMatiere(m: Matiere | null): void {
+  poserMatiere(m: Matiere | null, releve = false): void {
     const gl = this.gl;
     if (m === null) {
       if (this.matiere !== null) gl.deleteTexture(this.matiere);
-      this.matiere = null;
+      this.matiere = this.suivante = null;
       this.cleMatiere = '';
       return;
     }
-    if (m.cle === this.cleMatiere) return;
-    // Une autre marée ou une autre saison de la même planète : l'animation ne repart pas de zéro.
-    const suite = this.matiere !== null && this.cleMatiere.split('/')[0] === m.cle.split('/')[0];
+    if (m.cle === this.cleMatiere) {
+      // Revenue à la même marée avant l'échange : l'eau repart d'où elle en était.
+      if (this.suivante !== null) this.arriveeMatiere = performance.now() - Math.max(0, 900 - (performance.now() - this.releve));
+      this.suivante = null;
+      return;
+    }
+    // Une autre marée ou une autre saison de la même planète : l'eau se calme, la carte change, l'eau repart (l'image de l'eau
+    // se fond en 2,5 s, Planete.svelte). Changer d'un coup faisait sauter l'écume et les reflets.
+    if (!releve && this.matiere !== null && this.cleMatiere.split('/')[0] === m.cle.split('/')[0]) {
+      if (this.suivante === null) this.releve = performance.now();
+      this.suivante = m;
+      return;
+    }
+    this.suivante = null;
     if (this.matiere !== null) gl.deleteTexture(this.matiere);
     this.matiere = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
@@ -192,7 +206,7 @@ export class SurfaceGL {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
     this.cleMatiere = m.cle;
-    if (!suite) this.arriveeMatiere = 0;
+    this.arriveeMatiere = 0;
   }
 
   /** Vrai s'il y a de quoi animer. */
@@ -236,6 +250,8 @@ export class SurfaceGL {
     const gl = this.gl;
     const [w, h] = this.taille;
     const x = this.decor;
+    const calme = this.suivante === null ? 1 : 1 - (performance.now() - this.releve) / 900;
+    if (this.suivante !== null && calme <= 0) this.poserMatiere(this.suivante, true);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
     gl.disable(gl.BLEND);
@@ -255,7 +271,7 @@ export class SurfaceGL {
     const niveau = (rep: number) => Math.max(0, Math.log2((512 * rep) / (echelle * MONDE[0])));
     gl.uniform2f(this.u(x, 'uNiveau'), niveau(ax), niveau(bx));
     if (this.arriveeMatiere === 0) this.arriveeMatiere = performance.now();
-    gl.uniform1f(this.u(x, 'uForce'), Math.min(1, (performance.now() - this.arriveeMatiere) / 900));
+    gl.uniform1f(this.u(x, 'uForce'), Math.min(1, (performance.now() - this.arriveeMatiere) / 900) * (calme > 0 ? calme : 1));
     gl.uniform1i(this.u(x, 'uMer'), MERS[this.mer]);
     gl.uniform3f(this.u(x, 'uNuage'), ...this.ciel.nuages);
     gl.uniform1f(this.u(x, 'uPart'), nuages ? this.ciel.part : 0);
