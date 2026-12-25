@@ -432,7 +432,6 @@ pub async fn saboter(
         (instant, arrivee),
     )
     .await?;
-    // Une embuscade tendue : le radar de bord a peut-être prévenu (D692).
     let base = crate::raids::relire(&etat, id).await.unwrap_or(base);
     Ok(Json(ReponseBase {
         nom,

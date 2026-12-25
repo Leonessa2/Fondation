@@ -38,4 +38,8 @@ nom?: string,
 /**
  * D1431 : la ration entamée d'une unité (`rations.rs`).
  */
-repas?: Repas, };
+repas?: Repas, 
+/**
+ * D1775 : l'heure où son Quai a fini de charger ou de décharger.
+ */
+quai?: number, };

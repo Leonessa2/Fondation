@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1770.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1780.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -938,4 +938,35 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - L'arrivée de 5,6 s ne se joue plus qu'une fois par appareil (avant : une fois par visite) ; ensuite la vue s'ouvre posée sur la planète. Ses programmes graphiques et son image passent avant ceux des autres. L'aspect ne change pas ; même retouche dans `maquettes/audit-ui/v4/sources/espace_moteur.js`.
 - **Mesuré** sur ce PC, navigateur neuf : la planète prête à environ 1,6 s, contre 2,1 à 2,5 s suivies de l'arrivée ; à la réouverture, 0,05 s contre 0,12 s.
 - **Vérifié** (D1767 à D1769) : essais du moteur et du serveur, écrans en 1366 × 768, 1024 × 768 et au téléphone, quatre ligues, huit étapes de la prise en main. Horde d'essai : un Worker ne voit ni son trajet ni sa cible, un Support voit les deux. Réunie avec D1860 à D1863 : dépannages, entretien et escorte entrent aussi au relevé des TX.
-- **État** : branche `retours-25`, dossier `code-retours`, réunie avec D1863 ; en local, envoi sur le test à demander.
+- **État** : envoyée sur `main` le 25/12 (`97fdbbda`), avec l'écran des colis (D1864), accord de Preda (« regarde si tu peux grouper et envoie »).
+
+**D1770 · 25/12/2026 · Sellr n'achète que du minerai** — Preda : « on ne devrait pouvoir y vendre que du minerai ; actuellement je peux vendre des plaques et des pompes ».
+- Sellr ne reprend que le minerai et la roche. Lingots, pièces, ferraille, machines, kits et équipements se revendent à **AstroCasse**, au même prix qu'avant (liste « Rachat » sous son catalogue). Agency, le Bazar et Defense Steel ne reprennent toujours rien (D1128, D1444).
+- **Choix PROVISOIRES du Code** : AstroCasse ; les denrées, le compost et les épluchures ne se revendent plus à personne (Q-K366).
+
+**D1771 · 25/12/2026 · Les compagnies ouvrent sur leur catalogue** — Preda : « afficher en premier leur catalogue et pas leur service ». LePlein et le Centre de Recyclage compris ; chez Open Security et Agency, les locations passent après le catalogue.
+
+**D1772 · 25/12/2026 · Plus d'embuscade** — Preda : « je ne veux pas de fonctionnalité embuscade ». D691 est retirée partout (ordre, serveur, textes ; migration **0099**). Couper la route d'un pillard ou d'une horde reste. Le badge « derrière le buisson » s'obtient en interceptant.
+
+**D1773 · 25/12/2026 · Hordes terrestres hors radar cachées** — Preda : « je ne dois pas voir les hordes terrestres si elles ne sont pas dans le radar de mes flottes ou colonie ».
+- Carte et choix de cible d'un missile : une horde au sol ne se voit que dans le rayon de la colonie, d'une flotte ou d'une plateforme de surveillance du joueur. Une horde aérienne se voit toujours.
+- **PROVISOIRE** : l'approche d'une horde sur la page d'un bastion (ligue Logistic) et les alertes ne changent pas ; l'interface cache, le serveur envoie encore les données.
+
+**D1774 · 25/12/2026 · Éclipse : la carte s'ouvre de nuit** — Preda : « il faudrait qu'elle me mette direct nuit ». Plus de fondu, et le terrain simple du début porte aussi l'ombre.
+
+**D1775 · 25/12/2026 · Le stockage s'améliore, le Quai donne la vitesse** — Preda : « il faut pouvoir améliorer son stockage dans les véhicules ; le quai des véhicules détermine à quelle vitesse on charge / décharge ». Répond à Q-K335.
+- Bouton « Améliorer le stockage » toujours montré (à la base, flotte arrêtée). Le Quai s'améliore aussi.
+- Un Quai de niveau 1 passe **25 kg par seconde** (28 au niveau 2) ; les Quais d'une flotte s'ajoutent. La cargaison est à bord tout de suite, mais la flotte reste « Au Quai » : un départ attend la fin, un raid est refusé. Rien ne change pendant la prise en main. Vitesse PROVISOIRE.
+
+**D1776 · 25/12/2026 · Barre de stockage** — Preda : « une barre qui montre à combien de % je suis ou que je dépasse ». Sur la page de la flotte : le pourcentage, et la part en trop en rouge au-delà du repère des 100 %.
+
+**D1777 · 25/12/2026 · Ramasser ce qui tient** — Preda : « ça me marque plus de place en soute alors que j'ai 410 / 500 kg ».
+- **Cause** : le butin grandit avec le niveau du colon ; dès qu'il dépassait la limite de surcharge à lui seul, tout était refusé, appels de détresse comme épaves. La flotte prend maintenant ce qui tient, surcharge comprise, sans jamais dépasser ce qu'elle soulève.
+- **Mesuré** (simulateur, 45 jours) : trouvailles de 816 à 1 182 pour le joueur le plus assidu ; niveau de base 151 contre 154, mais caisse de 520 000 à 870 000 TX. Pour un joueur régulier, ventes par jour de 21 500 à 23 900 TX. Côté Worker, chiffres identiques.
+
+**D1778 · 25/12/2026 · Survivants aux Résidences** — Preda : « ramenés à la Capitale, à la Métropole ou dans les Résidences ». Les Résidences les accueillent, même prime.
+
+**D1779 · 25/12/2026 · Écran de récompense d'un badge** — Preda : « un écran de récompense qui apparaît et qui met en valeur le badge que j'ai obtenu ». Le badge en grand, son nom, son texte ; plusieurs se suivent ([Entrée], [Échap] ferme tout). Il attend la fin d'un combat rejoué ou d'une fenêtre ouverte. Un appareil neuf ne rejoue pas les badges déjà obtenus.
+
+- **Vérifié** (D1770 à D1779) : essais du moteur et du serveur, simulateur, écrans en 1366 × 768, 1024 × 768 et au téléphone, ouverture de la carte filmée pendant une vraie éclipse.
+- **État** : dans la branche `retours-25`, envoi à demander.

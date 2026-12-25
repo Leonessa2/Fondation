@@ -173,7 +173,6 @@ pub fn application(etat: Etat) -> Router {
         .route("/couvrir", post(raids::couvrir))
         .route("/soutenir", post(soutiens::soutenir))
         .route("/desinfecter", post(soutiens::desinfecter))
-        .route("/embusquer", post(raids::embusquer))
         .route("/demi-tour", post(raids::demi_tour))
         .route("/interet/recuperer", post(bases::recuperer_interet))
         .route("/butin/recuperer", post(bases::recuperer_butin))

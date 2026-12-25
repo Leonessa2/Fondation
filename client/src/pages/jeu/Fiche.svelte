@@ -59,6 +59,8 @@
     estA,
     flottesFormees,
     ficheEquipement,
+    debitQuai,
+    QUAI,
     ficheVaisseau,
     manquants,
     melangePossible,
@@ -502,6 +504,7 @@
       remplir(textes.jeu.vehicule.ameliore, { nom: nomEmplacement, n: niveau + 1 }),
     );
   }
+  const flotteALaBase = (n: number) => !!vue.etat.flottes[n] && !!vue.base && estA(vue.etat.flottes[n], vue.base) && vue.etat.flottes[n].trajet === null;
   /** D1606 : les kits de l'Entrepôt qui mettraient cet emplacement plus haut, du plus haut au plus bas ; à la base. */
   function kitsPour(flotte: number, id: string, niveau: number): string[] {
     const f = vue.etat.flottes[flotte];
@@ -1807,6 +1810,10 @@
         <dl class="kvl">
           <dt>{t.niveau}</dt>
           <dd>{cout === null ? niveau : `${niveau} → ${niveau + 1}`}</dd>
+          {#if id === QUAI}
+            <dt>{textes.jeu.vehicule.quai_vitesse}</dt>
+            <dd>{cout === null ? '' : `${nombre(debitQuai(niveau))} → `}{remplir(textes.jeu.vehicule.quai_debit, { v: nombre(debitQuai(cout === null ? niveau : niveau + 1)) })}</dd>
+          {/if}
           {#if capacite > 0}<dt>{t.stockage}</dt>{/if}
           {#if capacite > 0}<dd>{cout === null ? poids(capacite) : `${poids(capacite)} → ${poids((capacite * croissance(niveau + 1)) / croissance(niveau))}`}</dd>{/if}
           {#if cout !== null}
@@ -1822,6 +1829,7 @@
           <p class="note wa">{remplir(textes.jeu.vehicule.recharge_en_cours, { temps: rebours((v.recharges?.[id] ?? 0) - vue.maintenant) })}</p>
         {/if}
         {#if cout !== null && vue.etat.tx < cout}<p class="note wa">{blocages.tx_insuffisants ?? ''}</p>{/if}
+        {#if cout !== null && !flotteALaBase(s.flotte)}<p class="note wa">{textes.jeu.vehicule.ameliorer_base}</p>{/if}
         </div>
         <div class="zone actions" data-titre={t.zone_actions}>
         {#if cout === null}
@@ -1829,7 +1837,7 @@
         {:else}
           <button
             class="btn plein bloc"
-            disabled={jeu.occupe || vue.etat.tx < cout || (v.recharges?.[id] ?? 0) > vue.maintenant}
+            disabled={jeu.occupe || vue.etat.tx < cout || (v.recharges?.[id] ?? 0) > vue.maintenant || !flotteALaBase(s.flotte)}
             onclick={() => ameliorerEquipement(s.flotte, s.position, id, niveau)}
           >
             {textes.jeu.vehicule.ameliorer_fiche}

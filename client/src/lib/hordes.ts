@@ -4,7 +4,10 @@
 import textes from '../textes/fr.json';
 import type { Horde } from '../types/Horde';
 import { jeu } from './base.svelte';
-import type { Point } from './carte';
+import { distanceCarte, type Point } from './carte';
+import type { VueBase } from '../types/VueBase';
+import { rayonPlateforme } from './arrivees';
+import { detectionDe, flottesFormees, placeDe } from './flottes';
 import { nomGenre } from './combat.svelte';
 import { bastions } from './front';
 import { nomInfra } from './infrastructures';
@@ -38,6 +41,22 @@ export function fait(h: Horde, instant: number): number {
 
 export function ouEst(h: Horde, instant: number): Point {
   return pointA(h.chemin, fait(h, instant));
+}
+
+/**
+ * D1773 (Preda, 25/12 : « je ne dois pas voir les hordes terrestres si elles ne sont pas dans le radar de mes flottes ou
+ * colonie ») : une horde au sol ne se voit que dans un des cercles de la carte : la colonie, une flotte, une plateforme de
+ * surveillance. Une horde aérienne se voit toujours.
+ */
+export function hordeVue(vue: VueBase, h: Horde, instant: number): boolean {
+  if (h.aerienne) return true;
+  const ici = ouEst(h, instant);
+  const dans = (centre: Point, rayon: number) => rayon > 0 && distanceCarte(centre, ici) <= rayon;
+  return (
+    dans(vue.base, vue.bilan.vue_u) ||
+    flottesFormees(vue).some((f) => !f.flotte.saut && dans(placeDe(f.flotte, instant), detectionDe(f.flotte, vue.bilan.portee_radar_x))) ||
+    (vue.etat.plateformes ?? []).some((p) => p.fin > instant && dans(p.point as Point, rayonPlateforme(p)))
+  );
 }
 
 /**

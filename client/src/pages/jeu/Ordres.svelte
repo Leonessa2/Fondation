@@ -112,8 +112,12 @@
       });
     }
     const survivants = flotte.soute.survivant ?? 0;
-    // D1178 : la Capitale les reçoit aussi.
-    const accueils = [...Object.values(jeu.catalogue!.carte.villes), jeu.catalogue!.carte.capitale];
+    // D1178 : la Capitale les reçoit aussi ; D1778 : et les Résidences.
+    const accueils = [
+      ...Object.values(jeu.catalogue!.carte.villes),
+      jeu.catalogue!.carte.capitale,
+      ...(vue.infrastructures?.mines ?? []).filter((m) => m.sorte === 'habitation').map((m) => m.point),
+    ];
     if (survivants > 0 && accueils.some((lieu) => estA(flotte, lieu))) {
       const prime = survivants * jeu.catalogue!.evenements.regles.prime_survivant_tx;
       liste.push({

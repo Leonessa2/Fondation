@@ -689,13 +689,12 @@ pub enum Evenement {
     /// Le pillard que la flotte poursuivait a fait demi-tour à temps : elle ne le rattrapera pas (D693).
     PillardEchappe { flotte: usize, pillard: String },
     /// Son radar de bord (D692, D43) prévient la flotte en route qu'un colon la prend en chasse :
-    /// qui, et l'heure de la rencontre ; `embuscade` si on l'attend sur sa route.
+    /// qui, et l'heure de la rencontre.
     Poursuivie {
         flotte: usize,
         intercepteur: String,
         #[ts(type = "number")]
         rencontre: i64,
-        embuscade: bool,
     },
     /// Le Superviseur qui a repéré un pillard d'une autre planète en route vers la base donne l'alerte
     /// (D605, D808) : lequel (rang sur la carte), qui, d'où, combien de véhicules, l'heure d'arrivée.

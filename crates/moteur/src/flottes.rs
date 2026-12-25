@@ -185,6 +185,10 @@ pub struct Vaisseau {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub repas: Option<crate::rations::Repas>,
+    /// D1775 : l'heure où son Quai a fini de charger ou de décharger.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(type = "number", optional)]
+    pub quai: Option<i64>,
 }
 
 fn oui() -> bool {
@@ -242,7 +246,14 @@ impl Vaisseau {
             combats: 0,
             nom: None,
             repas: None,
+            quai: None,
         }
+    }
+
+    /// D1775 : ce que son Quai passe par seconde, à son niveau (une unité charge à la main : comme au niveau 1).
+    pub fn quai_kg_s(&self, d: &Donnees) -> f64 {
+        let r = &d.flottes.regles;
+        r.quai_kg_s * r.facteur_stockage(self.niveau(d, QUAI).max(1))
     }
 
     /// D1115 : un Châssis-Unit (une escouade), pas un véhicule.
@@ -699,10 +710,6 @@ pub struct Flotte {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub couverture: Option<crate::couvertures::Couverture>,
-    /// En embuscade (D691, D52) : elle attend en posture d'attaque et engage le premier pillard qui passe.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub embuscade: Option<crate::interceptions::Embuscade>,
     /// D1420 : partie couper la route de cette horde de l'Essaim : elle l'attend sur son chemin.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional, type = "number")]
@@ -856,7 +863,6 @@ impl Flotte {
             repartir: true,
             poursuite: None,
             couverture: None,
-            embuscade: None,
             horde: None,
             chasse: None,
             colis: None,
@@ -892,7 +898,6 @@ impl Flotte {
         self.trajet = None;
         self.poursuite = None;
         self.couverture = None;
-        self.embuscade = None;
         self.horde = None;
         self.position = base;
     }
@@ -1148,6 +1153,39 @@ impl Flotte {
             .sum()
     }
 
+    /// D1775 : l'heure où tous ses Quais ont fini (0 : rien n'est jamais passé).
+    pub fn fin_du_quai(&self) -> i64 {
+        self.vaisseaux
+            .iter()
+            .filter_map(|v| v.quai)
+            .max()
+            .unwrap_or(0)
+    }
+
+    /// D1775 : ce qui a changé dans chaque véhicule depuis `avant` passe par son Quai, à la suite de ce qui y passe déjà. Les
+    /// liquides vont à la Cuve : ils ne comptent pas.
+    pub fn passer_au_quai(&mut self, d: &Donnees, avant: &Flotte, maintenant: i64) {
+        if self.vaisseaux.len() != avant.vaisseaux.len() {
+            return;
+        }
+        for (v, a) in self.vaisseaux.iter_mut().zip(&avant.vaisseaux) {
+            let objets: std::collections::BTreeSet<&String> =
+                v.soute.keys().chain(a.soute.keys()).collect();
+            let kg: f64 = objets
+                .into_iter()
+                .filter(|o| !d.liquide(o))
+                .map(|o| {
+                    let q = |v: &Vaisseau| v.soute.get(o).copied().unwrap_or(0.0);
+                    (q(v) - q(a)).abs() * d.poids_kg(o)
+                })
+                .sum();
+            if kg > 1e-6 {
+                let duree = (kg / v.quai_kg_s(d).max(1e-6)).ceil() as i64;
+                v.quai = Some(v.quai.unwrap_or(0).max(maintenant) + duree);
+            }
+        }
+    }
+
     /// Dit pourquoi la flotte ne peut pas partir (rien : elle peut).
     pub fn depart_possible(&self, d: &Donnees) -> Result<(), Refus> {
         // D981 : une station déployée se replie d'abord.
@@ -1355,7 +1393,6 @@ impl Flotte {
         // Un nouvel ordre abandonne la poursuite d'un pillard (D688) ou la couverture d'un allié (D689).
         self.poursuite = None;
         self.couverture = None;
-        self.embuscade = None;
         self.horde = None;
         self.position = self.position_a(maintenant);
         if let Some(t) = self.trajet.take() {
@@ -1399,18 +1436,14 @@ pub fn barrages_en_route(d: &Donnees, etat: &mut EtatBase, anciennes: &[crate::m
             continue;
         };
         let (attaque, front) = (t.attaque, t.front);
-        let (poursuite, couverture, embuscade) = (
-            f.poursuite.clone(),
-            f.couverture.clone(),
-            f.embuscade.clone(),
-        );
+        let (poursuite, couverture) = (f.poursuite.clone(), f.couverture.clone());
         match preparer_en_route(d, etat, n, but, quand) {
             Some(mut nouveau) => {
                 nouveau.attaque = attaque;
                 nouveau.front = front;
                 let f = &mut etat.flottes[n];
                 f.partir(nouveau, quand);
-                (f.poursuite, f.couverture, f.embuscade) = (poursuite, couverture, embuscade);
+                (f.poursuite, f.couverture) = (poursuite, couverture);
             }
             None => {
                 if let Some(t) = etat.flottes[n].trajet.as_mut() {
@@ -1608,6 +1641,8 @@ fn preparer_avec(
     if crate::fret::colis_retient(d, flotte, but) {
         return None;
     }
+    // D1775 : encore au Quai, elle part quand il a fini.
+    let maintenant = maintenant.max(flotte.fin_du_quai());
     let libre = etat.tutoriel >= TUTO_LIBRE;
     // La horde et les dangers qu'on ne franchit pas se contournent (D615) ; pas de danger pendant la prise en main.
     let actifs = if libre {

@@ -244,7 +244,7 @@ fn vendre(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte, choix: impl Fn(
     let articles: Vec<Materiau> = e
         .entrepot
         .iter()
-        .filter(|(o, q)| **q >= 1.0 && choix(o) && d.rachat(o, "sellr").is_some())
+        .filter(|(o, q)| **q >= 1.0 && choix(o) && d.valeur(o).is_some())
         .map(|(o, q)| Materiau {
             objet: o.clone(),
             quantite: (q.min(libre.get(o).copied().unwrap_or(0.0)) - garde(o)).floor(),
@@ -255,23 +255,42 @@ fn vendre(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte, choix: impl Fn(
         return;
     }
     // L'argent arrive avec la livraison : on compte la valeur du lot.
-    let valeur: f64 = articles
-        .iter()
-        .map(|a| a.quantite * d.rachat(&a.objet, "sellr").unwrap_or(0.0))
-        .sum();
-    let compagnie = "sellr".to_string();
-    if agir(
-        d,
-        e,
-        Action::VendreLot {
-            compagnie,
-            articles,
-        },
-        t,
-        c,
-    ) {
-        c.ventes += valeur;
+    for (compagnie, articles) in par_compagnie(d, articles) {
+        let valeur: f64 = articles
+            .iter()
+            .map(|a| a.quantite * d.valeur(&a.objet).unwrap_or(0.0))
+            .sum();
+        if agir(
+            d,
+            e,
+            Action::VendreLot {
+                compagnie,
+                articles,
+            },
+            t,
+            c,
+        ) {
+            c.ventes += valeur;
+        }
     }
+}
+
+/// D1770 : Sellr ne prend que le minerai ; le reste va à la compagnie qui en vend, un lot chacune, le plus gros d'abord.
+pub fn par_compagnie(d: &Donnees, articles: Vec<Materiau>) -> Vec<(String, Vec<Materiau>)> {
+    let mut lots: BTreeMap<String, Vec<Materiau>> = BTreeMap::new();
+    for a in articles {
+        if let Some(c) = d.repreneur(&a.objet) {
+            lots.entry(c.to_string()).or_default().push(a);
+        }
+    }
+    let vaut = |l: &[Materiau]| -> f64 {
+        l.iter()
+            .map(|a| a.quantite * d.valeur(&a.objet).unwrap_or(0.0))
+            .sum()
+    };
+    let mut lots: Vec<_> = lots.into_iter().collect();
+    lots.sort_by(|a, b| vaut(&b.1).total_cmp(&vaut(&a.1)));
+    lots
 }
 
 /// Ce qui se fabrique avec ce qu'on a, et sa valeur par heure d'atelier.
@@ -295,7 +314,7 @@ fn meilleurs(d: &Donnees, e: &EtatBase) -> Vec<(f64, IdBatiment, String, String,
         let par_h = machines.get(&b).map_or(0.0, |m| m.capacite_h) * choisie.map_or(1.0, temps);
         let par_h = par_h.max(1.0);
         for r in recettes {
-            let Some(prix) = d.rachat(&r.sortie, "sellr") else {
+            let Some(prix) = d.valeur(&r.sortie) else {
                 continue;
             };
             let Ok(ch) = chaine::prevoir(d, e, b, &r.id, r.quantite as u32) else {

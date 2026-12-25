@@ -379,6 +379,7 @@ mod tests {
             combats: 0,
             nom: None,
             repas: None,
+            quai: None,
         });
         etat.flottes.clear();
         etat.flottes.push(f);

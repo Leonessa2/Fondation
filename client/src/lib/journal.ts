@@ -723,7 +723,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(
         tj.radar,
         'alerte',
-        remplir(q.embuscade ? tj.poursuivie_embuscade : tj.poursuivie, {
+        remplir(tj.poursuivie, {
           nom: nomFlotte(vue, q.flotte),
           intercepteur: q.intercepteur,
           temps: duree(Math.max(0, q.rencontre - m.instant)),

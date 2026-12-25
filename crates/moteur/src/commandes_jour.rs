@@ -200,13 +200,13 @@ fn tirer(
             // Un seul objet trop gros, ou un objet déjà commandé : écarté tout de suite (D1914).
             let utile = |x: &RecetteFaconneuse| {
                 !liste.iter().any(|c| c.objet == x.sortie)
-                    && d.rachat(&x.sortie, "sellr").is_some_and(|prix| {
+                    && d.valeur(&x.sortie).is_some_and(|prix| {
                         let par_lot = prix * x.quantite;
                         (valeur / par_lot).round().max(1.0) * par_lot <= valeur * 1.5
                     })
             };
             for x in faisables(d, etat, b, maintenant, utile) {
-                let Some(prix) = d.rachat(&x.sortie, "sellr") else {
+                let Some(prix) = d.valeur(&x.sortie) else {
                     continue;
                 };
                 let par_lot = prix * x.quantite;
@@ -347,7 +347,7 @@ mod tests {
             let liste = etat.commandes_jour.liste.clone();
             assert_eq!(liste.len(), 3, "jour {jour} : {liste:?}");
             for c in &liste {
-                let sellr = d.rachat(&c.objet, "sellr").unwrap() * f64::from(c.quantite);
+                let sellr = d.valeur(&c.objet).unwrap() * f64::from(c.quantite);
                 assert!(c.prix_tx as f64 > sellr * 1.3, "{c:?}");
                 assert!(
                     d.metropole.articles.iter().any(|a| a.compagnie == c.client),
@@ -441,7 +441,7 @@ mod tests {
             let liste = faisables(d, &etat, b, 0, |_| true);
             eprintln!("{b:?} : {}", liste.len());
             for x in liste {
-                let prix = d.rachat(&x.sortie, "sellr").map(|p| p * x.quantite);
+                let prix = d.valeur(&x.sortie).map(|p| p * x.quantite);
                 eprintln!(
                     "  {} {prix:?} TX, {:?} kg",
                     x.id,

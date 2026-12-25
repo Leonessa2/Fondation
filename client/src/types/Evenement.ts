@@ -82,7 +82,7 @@ charge?: boolean, } | { "type": "sabotage", flotte: number, superviseur: number,
 /**
  * D829 : une Métropole (`metropole:ID`) ou la Capitale (`capitale`) plutôt qu'un Superviseur.
  */
-cible?: string, } | { "type": "demi_tour", flotte: number, cible: string, retour: number, } | { "type": "pillard_echappe", flotte: number, pillard: string, } | { "type": "poursuivie", flotte: number, intercepteur: string, rencontre: number, embuscade: boolean, } | { "type": "alerte_superviseur", superviseur: number, pillard: string, planete: string, vehicules: number, arrivee: number, } | { "type": "couverture_combat", flotte: number, base: string, attaquant: string, 
+cible?: string, } | { "type": "demi_tour", flotte: number, cible: string, retour: number, } | { "type": "pillard_echappe", flotte: number, pillard: string, } | { "type": "poursuivie", flotte: number, intercepteur: string, rencontre: number, } | { "type": "alerte_superviseur", superviseur: number, pillard: string, planete: string, vehicules: number, arrivee: number, } | { "type": "couverture_combat", flotte: number, base: string, attaquant: string, 
 /**
  * Le pillard est tombé à 0 %.
  */

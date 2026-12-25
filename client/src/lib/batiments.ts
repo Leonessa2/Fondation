@@ -778,7 +778,7 @@ export function effetObjet(catalogue: Donnees, objet: string): string {
   // D1433 : les plats de la Cuisine en sont aussi, plus nourrissants.
   const km = objet === repas.objet ? repas.km : repas.plats.find((p) => p.objet === objet)?.km;
   if (km) return remplir(u.ration, { km: nombre(km), pct: nombre((repas.ration_pct * km) / repas.km) });
-  // D1439 : le Quai d'un véhicule, indispensable.
+  // D1439 : le Quai d'un véhicule, indispensable ; D1775 : il règle la vitesse de chargement.
   if (objet === 'veh_quai') return textes.jeu.vehicule.quai_aide;
   // D1450 : sa Cuve aussi : son carburant s'y range et s'y brûle.
   if (objet === 'veh_cuve') return textes.jeu.vehicule.cuve_aide;

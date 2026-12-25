@@ -87,3 +87,5 @@ Lesquels garder ou changer ?
 **Q-K363 · 25/12 · Les chiffres des tournées (D1859).** Paie, délais, nombre de demandes par jour, minutes de manœuvre : décidés par Claude et mesurés (`ligues.toml`, `[tournees]`), à revoir quand de vrais joueurs auront joué.
 
 **Q-K364 · 25/12 · Les chiffres des pannes, de l'entretien et de l'escorte (D1860 à D1862).** Fréquence et besoins des convois, durée et nombre des contrats, parts de l'escorte : décidés par Claude et mesurés ; à revoir après les premiers essais de vrais joueurs.
+
+**Q-K366 · 25/12 · Qui rachète ce que Sellr ne prend plus (D1770).** Lingots, pièces, machines et équipements vont à AstroCasse ; les denrées et le compost ne se revendent plus. PROVISOIRE : garder.

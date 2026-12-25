@@ -87,7 +87,7 @@ pub fn deployer(d: &mut Donnees) {
             });
             d.metropole.articles.push(Article {
                 objet: objet(&k.id, n),
-                compagnie: "sellr".into(),
+                compagnie: "astrocasse".into(),
                 ligue: None,
                 aussi: Vec::new(),
                 achat: None,

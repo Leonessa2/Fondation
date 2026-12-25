@@ -3,6 +3,7 @@
 // ses versions réduites (mipmaps) et, si possible, un filtrage en biais (anisotrope) : plus de scintillement en reculant,
 // et un glissement au rythme de l'écran. La carte choisit quoi poser (Planete.svelte) ; ce module ne fait que poser.
 
+import { OMBRE_GLSL } from './surface/eclipse-gl';
 import { REGLAGES, type Qualite } from './qualite-carte';
 import { quandUneFusionArrive, quiALesTextures } from './tuiles';
 import { chrono } from './diagnostic-carte';
@@ -38,8 +39,10 @@ in vec2 aCoin;
 uniform vec4 uRect;
 uniform vec2 uEcran;
 out vec2 vUv;
+out vec2 vP;
 void main() {
   vec2 p = uRect.xy + aCoin * uRect.zw;
+  vP = p;
   vec2 c = p / uEcran * 2.0 - 1.0;
   gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
   vUv = aCoin;
@@ -48,11 +51,17 @@ void main() {
 const PIXELS = `#version 300 es
 precision highp float;
 in vec2 vUv;
+in vec2 vP;
 uniform sampler2D uImage;
 uniform float uAlpha;
+/** Le coin de l'écran sur la carte, et l'échelle. */
+uniform vec3 uCoin;
+${OMBRE_GLSL}
 out vec4 couleur;
 void main() {
   couleur = texture(uImage, vUv) * uAlpha;
+  // D1774 : pendant une éclipse, le terrain simple (avant que le décor animé soit prêt) est déjà dans l'ombre.
+  if (uOmbre.z > 0.0) couleur.rgb = mix(couleur.rgb, dansLOmbre(couleur.rgb), nuitA(hauteur((uCoin.xy + vP / uCoin.z) / vec2(4800.0, 3000.0))));
 }`;
 
 /** Au plus tant d'octets envoyés à la carte graphique par image (au moins un morceau passe toujours). */
@@ -65,6 +74,8 @@ export class TerrainGL {
   private uRect: WebGLUniformLocation | null = null;
   private uEcran: WebGLUniformLocation | null = null;
   private uAlpha: WebGLUniformLocation | null = null;
+  private uCoin: WebGLUniformLocation | null = null;
+  private uOmbre: WebGLUniformLocation | null = null;
   private aniso: EXT_texture_filter_anisotropic | null = null;
   private anisoMax = 1;
   private textures = new Map<Source, Texture>();
@@ -181,6 +192,8 @@ export class TerrainGL {
     this.uRect = gl.getUniformLocation(p, 'uRect');
     this.uEcran = gl.getUniformLocation(p, 'uEcran');
     this.uAlpha = gl.getUniformLocation(p, 'uAlpha');
+    this.uCoin = gl.getUniformLocation(p, 'uCoin');
+    this.uOmbre = gl.getUniformLocation(p, 'uOmbre');
     this.tampon = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.tampon);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
@@ -529,6 +542,10 @@ export class TerrainGL {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.uniform2f(this.uEcran, largeur, hauteur);
+    // Dans l'image cachée, le terrain reste de jour : le décor animé pose l'ombre lui-même.
+    const [milieu, part] = this.eclairage === null || this.surPose || this.vue === null ? [0, 0] : this.eclairage.ombre();
+    gl.uniform3f(this.uOmbre, ((milieu % 1) + 1) % 1, part, part > 0 ? 1 : 0);
+    gl.uniform3f(this.uCoin, this.vue?.x ?? 0, this.vue?.y ?? 0, this.vue?.echelle ?? 1);
     gl.activeTexture(gl.TEXTURE0);
     for (const p of poses) {
       const t = this.textures.get(p.source);

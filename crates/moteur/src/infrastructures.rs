@@ -515,6 +515,15 @@ fn placer_iris(d: &Donnees) -> Point {
     place(d, d.carte.capitale, d.capitale.iris.decalage_u)
 }
 
+/// D1778 : les Résidences de l'État sur la planète.
+pub fn residences(d: &Donnees) -> impl Iterator<Item = Point> + '_ {
+    d.capitale
+        .mines
+        .iter()
+        .filter(|m| m.sorte() == "habitation")
+        .filter_map(|m| point_mine(d, m))
+}
+
 /// La place d'une mine sur la planète.
 pub fn point_mine(d: &Donnees, mine: &FicheMine) -> Option<Point> {
     if let Some((_, places)) = gardees(d) {

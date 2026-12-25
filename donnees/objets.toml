@@ -44,7 +44,7 @@ categorie = "ressource"
 vrac = true
 poids_kg = 1.0
 
-# Ce que le Recycleur récupère en broyant les déchets (D552) ; Sellr la rachète.
+# Ce que le Recycleur récupère en broyant les déchets (D552) ; AstroCasse la rachète.
 [[objet]]
 id = "ferraille"
 categorie = "ressource"

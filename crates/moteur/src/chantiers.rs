@@ -169,7 +169,7 @@ pub fn detection_pct(d: &Donnees, etat: &EtatBase) -> f64 {
 
 /// Les points de civisme d'un don.
 pub fn points(d: &Donnees, objet: &str, tx: i64, quantite: f64) -> i64 {
-    let prix = d.article(objet).and_then(|a| a.vente).unwrap_or(0.0);
+    let prix = d.valeur(objet).unwrap_or(0.0);
     let valeur = tx + (quantite * prix).round() as i64;
     valeur * d.chantiers.points_par_100_tx / 100
 }

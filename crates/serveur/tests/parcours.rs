@@ -808,7 +808,6 @@ async fn un_compte_supprime_rend_les_flottes(base: PgPool) {
             cible: "Avant-poste de Tom".into(),
             point: [50.0, 50.0],
             rencontre: t + 3_600,
-            embuscade: false,
         });
         garde.couverture = Some(Couverture {
             base: tom.to_string(),
@@ -860,7 +859,6 @@ async fn un_compte_supprime_rend_les_flottes(base: PgPool) {
             cible: "Avant-poste de Varek".into(),
             point: [50.0, 50.0],
             rencontre: t + 3_600,
-            embuscade: false,
         });
     })
     .await;
@@ -1257,7 +1255,7 @@ async fn la_base_du_joueur(base: PgPool) {
     let passe = agir(helia.clone(), json!({ "type": "passer_tutoriel" })).await;
     assert_eq!(passe.corps["etat"]["tutoriel"], 100);
     assert_eq!(passe.corps["etat"]["commandement"]["ia"], true);
-    let vendre = json!({ "type": "vendre", "objet": "lingot_fer", "compagnie": "sellr", "quantite": 1000000 });
+    let vendre = json!({ "type": "vendre", "objet": "lingot_fer", "compagnie": "astrocasse", "quantite": 1000000 });
     let refus = agir(helia.clone(), vendre).await;
     assert_eq!(refus.statut, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(refus.corps["erreur"], "objet_absent");
@@ -3711,207 +3709,6 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
     assert_eq!(lignes, 1);
 }
 
-/// D691 : Tom met sa flotte en embuscade devant sa base ; Ilsa part le raider, sa route passe à
-/// portée : l'embuscade l'engage avant qu'elle n'arrive. D692 : le radar de bord d'Ilsa la prévient.
-#[sqlx::test(migrator = "serveur::MIGRATIONS")]
-async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
-    use moteur::etat::{EtatBase, TUTO_FINI};
-    use moteur::flottes::{Flotte, Saut, Vaisseau};
-    use moteur::types::IdBatiment;
-
-    let banc = banc(base.clone());
-    let tom = banc.joueur_confirme("tom@exemple.fr", "Tom", MDP).await;
-    let reponse = banc
-        .poster(
-            "/api/inscription",
-            json!({ "email": "ilsa@exemple.fr", "pseudo": "Ilsa", "mot_de_passe": MDP, "planete": "aliare" }),
-        )
-        .await;
-    assert_eq!(reponse.statut, StatusCode::OK);
-    let jeton = banc.jeton_du_dernier_mail();
-    let ilsa = banc
-        .poster("/api/confirmation", json!({ "jeton": jeton }))
-        .await
-        .cookie
-        .unwrap();
-    let lire = |cookie: String| {
-        let banc = &banc;
-        async move {
-            banc.appel(Method::GET, "/api/base", None, Some(&cookie))
-                .await
-        }
-    };
-    lire(ilsa.clone()).await;
-    lire(tom.clone()).await;
-
-    fn buggy(tourelles: f64) -> Vaisseau {
-        let d = moteur::donnees::donnees();
-        let mut v = Vaisseau::d_usine(d, "buggy");
-        for (e, objet, n) in [
-            ("veh_poste", "ia_bord", 1.0),
-            ("veh_generateur", "cellule_energie", 3.0),
-            ("veh_moteur", "moteur_m4", 1.0),
-            ("veh_combat", "tourelle_magique_0", tourelles),
-        ] {
-            if !v.equipements.iter().any(|x| x == e) {
-                v.equipements.push(e.into());
-            }
-            v.contenus.insert(e.into(), [(objet.to_string(), n)].into());
-        }
-        v
-    }
-    fn major(e: &mut EtatBase) {
-        e.tutoriel = TUTO_FINI;
-        for id in [IdBatiment::Fusionneur, IdBatiment::Faconneuse] {
-            e.batiments.get_mut(&id).unwrap().niveau = 10;
-        }
-    }
-    let regler = |nom: &'static str, f: Box<dyn Fn(&mut EtatBase)>| {
-        let base = base.clone();
-        async move {
-            let (id, texte): (uuid::Uuid, String) =
-                sqlx::query_as("select id, etat::text from bases where nom = $1")
-                    .bind(nom)
-                    .fetch_one(&base)
-                    .await
-                    .unwrap();
-            let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
-            f(&mut etat);
-            sqlx::query("update bases set etat = $2::jsonb where id = $1")
-                .bind(id)
-                .bind(serde_json::to_string(&etat).unwrap())
-                .execute(&base)
-                .await
-                .unwrap();
-        }
-    };
-    regler(
-        "Avant-poste de Tom",
-        Box::new(|e: &mut EtatBase| {
-            major(e);
-            let chez_lui = e.position(moteur::donnees::donnees());
-            let mut f = Flotte::vide(chez_lui);
-            // D1129 : à sec, une flotte ne part pas.
-            f.soute.insert("carburant".into(), 200.0);
-            f.soute.insert("munitions_magique".into(), 100.0);
-            for _ in 0..3 {
-                f.vaisseaux.push(buggy(3.0));
-            }
-            e.flottes = vec![f];
-        }),
-    )
-    .await;
-    regler(
-        "Avant-poste d’Ilsa",
-        Box::new(|e: &mut EtatBase| {
-            major(e);
-            let mut f = Flotte::vide([0.0, 0.0]);
-            // D1129 : à sec, une flotte ne part pas.
-            f.soute.insert("carburant".into(), 200.0);
-            f.soute.insert("munitions_magique".into(), 100.0);
-            let mut radar = buggy(1.0);
-            radar.equipements.push(moteur::flottes::RADAR.into());
-            radar.contenus.insert(
-                moteur::flottes::RADAR.into(),
-                [(moteur::flottes::OBJET_RADAR.to_string(), 1.0)].into(),
-            );
-            f.vaisseaux.push(radar);
-            f.saut = Some(Saut {
-                ville: "port_selene".into(),
-                depart: 0,
-                arrivee: 1,
-                retour: false,
-                alerte: false,
-                risque_pct: 0.0,
-                resolu: true,
-                zone: None,
-                raid: None,
-                pillage: None,
-                iris: false,
-            });
-            e.flottes = vec![f];
-        }),
-    )
-    .await;
-
-    // Tom se met en embuscade là où il est : devant sa base, sur la route de tout pillard qui vient.
-    let chez_tom = lire(tom.clone()).await.corps["etat"]["flottes"][0]["position"].clone();
-    let embusque = banc
-        .appel(
-            Method::POST,
-            "/api/embusquer",
-            Some(json!({ "flotte": 0, "x": chez_tom[0], "y": chez_tom[1] })),
-            Some(&tom),
-        )
-        .await;
-    assert_eq!(embusque.statut, StatusCode::OK, "{:?}", embusque.corps);
-    assert!(embusque.corps["etat"]["flottes"][0]["embuscade"].is_object());
-    // Ilsa ne peut pas s'embusquer avec une flotte en escale.
-    let refus = banc
-        .appel(
-            Method::POST,
-            "/api/embusquer",
-            Some(json!({ "flotte": 0, "x": 100.0, "y": 100.0 })),
-            Some(&ilsa),
-        )
-        .await;
-    assert_eq!(
-        refus.statut,
-        StatusCode::UNPROCESSABLE_ENTITY,
-        "{:?}",
-        refus.corps
-    );
-
-    let parti = banc
-        .appel(
-            Method::POST,
-            "/api/raid",
-            Some(json!({ "flotte": 0, "base": "Avant-poste de Tom" })),
-            Some(&ilsa),
-        )
-        .await;
-    assert_eq!(parti.statut, StatusCode::OK, "{:?}", parti.corps);
-    let tendues: i64 = sqlx::query_scalar("select count(*) from interceptions where not resolu")
-        .fetch_one(&base)
-        .await
-        .unwrap();
-    assert_eq!(tendues, 1, "l'embuscade attend Ilsa");
-    // Son radar de bord la prévient tout de suite (D692), une seule fois.
-    let alertes = |corps: &serde_json::Value| {
-        corps["etat"]["journal"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter(|m| m["quoi"]["type"] == "poursuivie")
-            .cloned()
-            .collect::<Vec<_>>()
-    };
-    let prevenue = alertes(&parti.corps);
-    assert_eq!(prevenue.len(), 1, "{:?}", parti.corps["etat"]["journal"]);
-    assert_eq!(prevenue[0]["quoi"]["intercepteur"], "Avant-poste de Tom");
-    assert_eq!(prevenue[0]["quoi"]["embuscade"], true);
-    assert_eq!(alertes(&lire(ilsa.clone()).await.corps).len(), 1);
-    sqlx::query("update interceptions set rencontre = (select depart from raids limit 1)")
-        .execute(&base)
-        .await
-        .unwrap();
-    let apres = lire(tom.clone()).await;
-    let combat = apres.corps["etat"]["combats"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .rev()
-        .find(|c| c.get("interception").is_some())
-        .cloned()
-        .expect("l'embuscade est au rapport de Tom");
-    assert_eq!(combat["interception"]["embuscade"], true);
-    assert_eq!(combat["interception"]["pillard"], "Avant-poste d’Ilsa");
-    // La flotte reste en embuscade pour le pillard suivant.
-    let f0 = &apres.corps["etat"]["flottes"][0];
-    assert!(f0["embuscade"].is_object());
-    assert!(f0.get("poursuite").is_none());
-}
-
 /// D693 : Ilsa raide Tom, Tom lui coupe la route ; Ilsa fait demi-tour à temps et le sème.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
@@ -4057,6 +3854,13 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
         .await;
     assert_eq!(chasse.statut, StatusCode::OK, "{:?}", chasse.corps);
     assert!(chasse.corps["etat"]["flottes"][0]["poursuite"].is_object());
+    // D692 : le radar de bord d'Ilsa la prévient.
+    let prevenue = lire(ilsa.clone()).await;
+    assert!(prevenue.corps["etat"]["journal"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|m| m["quoi"]["type"] == "poursuivie"));
     // Tom ne fait pas demi-tour : il n'a pas de raid.
     let refus = banc
         .appel(

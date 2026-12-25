@@ -1332,6 +1332,8 @@ pub enum Refus {
     EmplacementOccupe,
     /// D952 : la flotte est déjà partie raider ou piller.
     FlotteOccupee,
+    /// D1775 : ses véhicules chargent ou déchargent encore.
+    AuQuai,
     /// D952 : la flotte n'atteint aucun point de la ligne avant le train.
     TrainTropRapide,
     /// D953 : aucune route de lignes ouvertes entre ces gares (Superviseurs trop abîmés).
@@ -1542,6 +1544,14 @@ pub fn jouer_avec(
     for f in &mut essai.flottes {
         f.ranger(d);
     }
+    // D1775 : le Quai de chaque véhicule met du temps à charger et à décharger.
+    if avant >= TUTO_LIBRE && au_quai(action) {
+        for (n, f) in essai.flottes.iter_mut().enumerate() {
+            if let Some(a) = etat.flottes.get(n) {
+                f.passer_au_quai(d, a, maintenant);
+            }
+        }
+    }
     // D1433 : les denrées déchargées prennent leur date de péremption.
     crate::cuisine::conserver(d, &mut essai, maintenant);
     crate::stockage::deja_su(d, etat, &mut essai);
@@ -1551,6 +1561,20 @@ pub fn jouer_avec(
     }
     *etat = essai;
     Ok(())
+}
+
+/// D1775 : les ordres qui font passer une cargaison par le Quai des véhicules : à la base, dans une ville, à une mine.
+fn au_quai(action: &Action) -> bool {
+    match action {
+        Action::Lot { actions } => actions.iter().any(au_quai),
+        Action::ChargerSoute { .. }
+        | Action::DechargerObjet { .. }
+        | Action::Decharger { .. }
+        | Action::VendreEscale { .. }
+        | Action::AcheterSurPlace { .. }
+        | Action::AcheterMine { .. } => true,
+        _ => false,
+    }
 }
 
 /// D1354 : secondes entre les tourelles posées et l'arrivée de la horde (le temps que l'IA l'annonce).
@@ -1938,25 +1962,19 @@ pub fn recuperer_dans(
         etat.trouvailles += 1;
         return Ok(());
     }
-    // D1438 : une flotte pleine ramasse en surcharge ; le Réservoir, lui, ne déborde pas : le liquide en trop est perdu.
-    let mut pris = false;
-    for (objet, quantite) in contenu {
-        let poids = d.poids_kg(&objet);
-        let quantite = if d.liquide(&objet) && poids > 0.0 {
-            let place = choisie.reservoir_max_kg(d) - choisie.liquides_kg(d);
-            quantite.min((place / poids).max(0.0))
+    // D1438 : une flotte pleine ramasse en surcharge ; le Réservoir, lui, ne déborde pas. D1777 : ce qui ne tient pas reste
+    // sur place, au lieu de tout refuser (l'appel de détresse d'un colon avancé dépassait la limite d'un seul véhicule).
+    let pris = crate::evenements::ce_qui_tient(d, choisie, &contenu);
+    if pris.is_empty() {
+        return Err(if contenu.keys().all(|o| d.liquide(o)) {
+            Refus::ReservoirPlein
         } else {
-            quantite
-        };
-        if quantite > 1e-6 {
-            *choisie.soute.entry(objet).or_insert(0.0) += quantite;
-            pris = true;
-        }
+            Refus::SoutePleine
+        });
     }
-    if !pris {
-        return Err(Refus::ReservoirPlein);
+    for (objet, quantite) in pris {
+        *choisie.soute.entry(objet).or_insert(0.0) += quantite;
     }
-    choisie.debordee(d)?;
     etat.trouvailles += 1;
     Ok(())
 }
@@ -3489,11 +3507,11 @@ fn appliquer(
                 return Err(Refus::ObjetAbsent);
             }
             let niveau = vaisseau.niveau(d, equipement);
-            // D1439 : sans stockage (le Quai), rien à améliorer.
-            let sans_stockage = d
-                .flottes
-                .equipement(equipement)
-                .is_some_and(|e| e.stockage_kg <= 0.0);
+            // Sans stockage, rien à améliorer ; D1775 : sauf le Quai, qui charge et décharge plus vite.
+            let sans_stockage = equipement != flottes::QUAI
+                && d.flottes
+                    .equipement(equipement)
+                    .is_some_and(|e| e.stockage_kg <= 0.0);
             if sans_stockage || niveau >= d.flottes.regles.niveau_max {
                 return Err(Refus::NiveauMax);
             }
@@ -3645,6 +3663,8 @@ fn appliquer(
                 return Err(Refus::NeVolePas);
             }
             choisie.depart_possible(d)?;
+            // D1775 : encore au Quai, elle saute quand il a fini.
+            let maintenant = maintenant.max(choisie.fin_du_quai());
             let duree = destination.duree_s(maintenant);
             // On ne part qu'avec de quoi revenir : le retour, s'il partait dès l'arrivée.
             // Puis le vol depuis le point où elle se pose jusqu'à la Métropole (D852).
@@ -3764,8 +3784,11 @@ fn appliquer(
                 .carte
                 .villes
                 .values()
-                .chain(std::iter::once(&d.carte.capitale))
-                .any(|lieu| choisie.est_a(d, *lieu))
+                .copied()
+                .chain(std::iter::once(d.carte.capitale))
+                // D1778 (Preda, 25/12) : et les Résidences de l'État.
+                .chain(crate::infrastructures::residences(d))
+                .any(|lieu| choisie.est_a(d, lieu))
             {
                 return Err(Refus::PasSurPlace);
             }
@@ -4159,6 +4182,7 @@ fn appliquer(
                 .destination(&planete.id)
                 .ok_or(Refus::HorsDePortee)?;
             choisie.depart_possible(d)?;
+            let maintenant = maintenant.max(choisie.fin_du_quai());
             let duree = destination.duree_s(maintenant);
             bruler_carburant(d, choisie, duree)?;
             choisie.saut = Some(flottes::Saut {
@@ -7154,6 +7178,57 @@ mod tests {
         let avant = etat.tx;
         jouer(&mut etat, &deposer, T0).unwrap();
         assert_eq!(etat.tx - avant, 2 * d.evenements.regles.prime_survivant_tx);
+        // D1778 : les Résidences aussi.
+        let residences: Vec<_> = crate::infrastructures::residences(d).collect();
+        assert_eq!(residences.len(), 3);
+        for lieu in residences {
+            etat.flottes[n].soute.insert("survivant".into(), 1.0);
+            etat.flottes[n].position = lieu;
+            jouer(&mut etat, &deposer, T0).unwrap();
+        }
+    }
+
+    /// D1775 (Preda, 25/12 : « le quai des véhicules détermine à quelle vitesse on charge / décharge ») : charger prend le temps
+    /// du Quai, un départ donné entre-temps attend la fin, et un Quai amélioré va plus vite.
+    #[test]
+    fn le_quai_d_un_vehicule_charge_a_sa_vitesse() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        etat.tx = 100_000;
+        let mut flotte = Flotte::vide(etat.position(d));
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        flotte.soute.insert("carburant".into(), 40.0);
+        etat.flottes = vec![flotte];
+        etat.ajouter("ferraille", 1_000.0);
+        let charger = Action::ChargerSoute {
+            flotte: 0,
+            objet: "ferraille".into(),
+            quantite: 250.0,
+            position: None,
+        };
+        let debit = d.flottes.regles.quai_kg_s;
+        let passe = (250.0 / debit).ceil() as i64;
+        jouer(&mut etat, &charger, T0).unwrap();
+        assert_eq!(etat.flottes[0].fin_du_quai(), T0 + passe);
+        // Le suivant passe derrière.
+        jouer(&mut etat, &charger, T0).unwrap();
+        assert_eq!(etat.flottes[0].fin_du_quai(), T0 + 2 * passe);
+        let but = [etat.position(d)[0] + 20.0, etat.position(d)[1]];
+        if let Some(t) = flottes::preparer(d, &etat, 0, but, T0) {
+            assert_eq!(t.depart, T0 + 2 * passe);
+        }
+        let apres = T0 + 2 * passe;
+        let mieux = Action::AmeliorerEquipement {
+            flotte: 0,
+            position: 0,
+            equipement: flottes::QUAI.into(),
+        };
+        jouer(&mut etat, &mieux, apres).unwrap();
+        assert!(etat.flottes[0].vaisseaux[0].quai_kg_s(d) > debit);
+        jouer(&mut etat, &Action::Decharger { flotte: 0 }, apres).unwrap();
+        assert!(etat.flottes[0].fin_du_quai() < apres + 2 * passe);
+        assert!(etat.flottes[0].fin_du_quai() > apres);
     }
 
     /// D1171 (Preda, 17/12, Q-K239 : « les vaisseaux de combat doivent pouvoir faire l'aller-retour avec une marge pour

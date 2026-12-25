@@ -18,7 +18,7 @@ nom: string, point: [number, number], depart: number, arrivee: number,
 demi_tour?: number, 
 /**
  * D1135 : le retour chargé du pillard après son raid (un demi-tour pris à l'arrivée, au pas de la flotte chargée) :
- * il se poursuit et se tend des embuscades comme à l'aller.
+ * il se poursuit comme à l'aller.
  */
 charge?: boolean, 
 /**

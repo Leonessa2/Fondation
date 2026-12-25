@@ -709,7 +709,7 @@ mod tests {
                     if let Some((_, g)) = crate::actions::generation_de(objet) {
                         assert!(g <= 2, "{objet} au niveau {niveau}");
                     }
-                    q * d.rachat(objet, "sellr").unwrap_or(0.0)
+                    q * d.valeur(objet).unwrap_or(0.0)
                 })
                 .sum()
         };

@@ -55,6 +55,9 @@
     vole,
     CUVE,
     stockageKg,
+    debitQuai,
+    finQuai,
+    QUAI,
     tourellesAcceptees,
     masseVehicule,
     vitesseRoute,
@@ -68,6 +71,7 @@
   import { basculer as ouvrirFiche, estSelection, ui } from '../../lib/interface.svelte';
   import { actif, effetEquipier, epuise, ficheEquipier, formeDe, gainNavigation } from '../../lib/equipage';
   import { lireTourelle } from '../../lib/tourelles';
+  import JaugeStockage from './circuit/JaugeStockage.svelte';
   import Lien from '../../lib/Lien.svelte';
   import ImageObjet from './ImageObjet.svelte';
   import Repere from '../../lib/Repere.svelte';
@@ -112,6 +116,8 @@
   const prise = $derived(vue.prises_maree.find((p) => p.flotte === numero) ?? null);
   /** D981 : le genre de la station de la flotte, s'il y en a une. */
   const genreStation = $derived(flotte?.vaisseaux.map((v) => jeu.catalogue!.flottes.vaisseau.find((f) => f.id === v.modele)?.station).find((g) => g != null) ?? null);
+  /** D1775 : ce que ses Quais mettent encore à charger ou à décharger, en secondes. */
+  const auQuai = $derived(flotte && !flotte.saut ? Math.max(0, finQuai(flotte) - vue.maintenant) : 0);
   const reste = $derived(flotte?.trajet ? Math.max(0, flotte.trajet.arrivee - vue.maintenant) : 0);
   /** À l'étape du déchargement, la flotte n'est peut-être pas encore rentrée. */
   const attendRetour = $derived(etape === TUTO.DECHARGER && flotte?.trajet != null);
@@ -389,11 +395,9 @@
     <!-- Les boutons ouvrent la fiche dans le visiophone : prix, effet, confirmation (D548). -->
     <!-- D969 (Preda, 14/12) : un seul bouton « Équipement » ; le panneau améliore ou démonte. -->
     <div class="actions">
-      {#if aLaBase || id !== 'soute'}
         <button class="btn sm" class:plein={estSelection(sel)} title={cout === null ? (ficheEquipement(id)?.stockage_kg === 0 ? undefined : tv.niveau_max) : remplir(tv.ameliorer, { n: niveauDe(vehicule, id) + 1 })} onclick={() => ouvrirFiche(sel)}>
-          {id === 'soute' ? tv.bouton_equipement : remplir(tv.regler, { nom: nomObjet(id) })}
+          {id === 'soute' ? tv.bouton_stockage : remplir(tv.regler, { nom: nomObjet(id) })}
         </button>
-      {/if}
     </div>
   {/if}
 {/snippet}
@@ -508,7 +512,7 @@
           {/if}
         {:else if flotte.poursuite && flotte.poursuite.rencontre > vue.maintenant}
           <!-- Partie couper la route d'un pillard (D688). -->
-          {remplir(flotte.poursuite.embuscade ? textes.jeu.embuscade.proie : textes.jeu.interception.statut, { pillard: flotte.poursuite.pillard })}
+          {remplir(textes.jeu.interception.statut, { pillard: flotte.poursuite.pillard })}
           <b>{rebours(flotte.poursuite.rencontre - vue.maintenant)}</b>
         {:else if flotte.escorte?.fin}
           <!-- D1862 : partie avec le train d'un Logistic. -->
@@ -518,10 +522,6 @@
           <!-- D1420 : partie couper la route d'une horde de l'Essaim. -->
           {textes.jeu.hordes.statut}
           {#if flotte.trajet}<b>{rebours(reste)}</b>{/if}
-        {:else if flotte.embuscade}
-          <!-- En embuscade (D691) : elle attend le premier pillard qui passe. -->
-          {flotte.trajet ? textes.jeu.embuscade.en_route : textes.jeu.embuscade.en_poste}
-          {#if flotte.trajet}<b>{rebours(reste)}</b>{/if}
         {:else if flotte.couverture}
           <!-- Partie couvrir un voisin (D689), ou en soutien d'une structure (D1122). -->
           {#if flotte.couverture.structure}
@@ -530,6 +530,10 @@
             {remplir(flotte.trajet ? textes.jeu.couverture.en_route : textes.jeu.couverture.en_poste, { base: flotte.couverture.nom })}
           {/if}
           {#if flotte.trajet}<b>{rebours(reste)}</b>{/if}
+        {:else if auQuai > 0}
+          <!-- D1775 : elle charge ou décharge ; un départ déjà donné attend la fin. -->
+          {tv.au_quai}{but && flotte.trajet ? ` › ${nomLieu(vue, but)}` : ''}
+          <b>{rebours(auQuai)}</b>
         {:else if but && flotte.trajet}
           {remplir(t.en_route, { lieu: nomLieu(vue, but) })}
           {#if flotte.trajet.barrage === null}<b>{rebours(reste)}</b>{/if}
@@ -680,7 +684,7 @@
       </div>
       <div class="mesures-flotte">
         {@render jauge(tv.masse, `${poids(masse.masse)} / ${poids(masse.portance)}`, ratio(masse.masse, masse.portance), masse.masse > masse.portance ? '#ff6b6b' : '#43d1ff')}
-        {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place, surcharge > 0 ? '#ff6b6b' : '#43d1ff')}
+        {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))} · ${nombre(ratio(soute(flotte), souteMax(flotte)))} %`, place, surcharge > 0 ? '#ff6b6b' : '#43d1ff')}
         {@render jauge(t.reservoir, `${nombre(liquides(flotte))} / ${poids(reservoirMax(flotte))}${libre && reservoir ? ` · ${nombre(porteeCarburant(flotte))} km` : ''}`, ratio(liquides(flotte), reservoirMax(flotte)), sec ? '#ffb347' : '#43d1ff')}
         <p class="vitesse"><span>{tv.vitesse}</span><b>{remplir(t.kmh, { n: nombre(vitesseFlotte * (1 + gain / 100)) })}</b>{#if gain > 0}<em class="gain" title={textes.jeu.equipage.effets.navigation.replace('{pct}', nombre(gain, 1))}>+{nombre((vitesseFlotte * gain) / 100)}</em>{/if}</p>
         {#if surcharge > 0}
@@ -851,7 +855,7 @@
           <h3>{tv.usage}</h3>
           {@render jauge(tv.energie, `${nombre(c!.mw, 1)} / ${mw(c!.mwFourni)}`, ratio(c!.mw, c!.mwFourni), c!.mw > c!.mwFourni + 1e-9 ? '#ff6b6b' : '#43d1ff')}
           {@render jauge(tv.taches, `${c!.cpu} / ${c!.cpuFourni}`, ratio(c!.cpu, c!.cpuFourni), c!.cpu > c!.cpuFourni ? '#ff6b6b' : '#43d1ff')}
-          {@render jauge(tv.stock, `${nombre(porteVehicule(vehicule))} / ${poids(souteVehicule(vehicule))}`, ratio(porteVehicule(vehicule), souteVehicule(vehicule)), surchargePct(flotte, rang) > 0 ? '#ff6b6b' : '#43d1ff')}
+          {@render jauge(tv.stock, `${nombre(porteVehicule(vehicule))} / ${poids(souteVehicule(vehicule))} · ${nombre(ratio(porteVehicule(vehicule), souteVehicule(vehicule)))} %`, ratio(porteVehicule(vehicule), souteVehicule(vehicule)), surchargePct(flotte, rang) > 0 ? '#ff6b6b' : '#43d1ff')}
           {#if reservoirVehicule(vehicule) > 0}
             {@render jauge(t.reservoir, `${nombre(porteVehicule(vehicule, true))} / ${poids(reservoirVehicule(vehicule))}`, ratio(porteVehicule(vehicule, true), reservoirVehicule(vehicule)), sec ? '#ffb347' : '#43d1ff')}
           {/if}
@@ -900,6 +904,7 @@
               <b>{ficheVaisseau(vehicule.modele)?.unite ? tv.sac_a_dos : tv.soute}</b>
               <span>{#if !ficheVaisseau(vehicule.modele)?.unite}{tv.niveau} {niveauDe(vehicule, 'soute')} · {/if}{poids(souteVehicule(vehicule))}</span>
             </div>
+            {#if souteVehicule(vehicule) > 0}<div class="plein-soute"><JaugeStockage kg={porteVehicule(vehicule)} max={souteVehicule(vehicule)} couleur="#43d1ff" /></div>{/if}
             <div class="contenu">
               {#if flotte.mission && solo}
                 <span class="tuile">
@@ -970,6 +975,7 @@
                 {#if sorte.mw}<span class:ok={a.mw > 0} class:wa={a.mw === 0}>{remplir(tv.fournit, { v: mw(a.mw) })}</span>{/if}
                 {#if sorte.portance}<span class:ok={a.portance > 0} class:wa={a.portance === 0}>{remplir(tv.souleve, { v: poids(a.portance) })}</span>{/if}
                 {#if sorte.puissance}<span class:ok={a.puissance > 0}>{remplir(tv.puissance_de, { v: nombre(a.puissance) })}</span>{/if}
+                {#if id === QUAI}<span class="ok">{remplir(tv.quai_debit, { v: nombre(debitQuai(niveauDe(vehicule, id)), 0) })}</span>{/if}
                 {#if e.propulsion}<span class="ok">{types[e.propulsion]}</span>{/if}
                 {#if e.mw > 0}<span>{remplir(tv.prend, { v: mw(e.mw) })}</span>{/if}
                 {#if e.cpu > 0}<span>{remplir(tv.prend, { v: `${e.cpu} CPU` })}</span>{/if}
@@ -1461,6 +1467,12 @@
     color: #5fe0a0;
   }
   .etroit .apports,
+  .plein-soute {
+    flex: 1 1 100%;
+    order: 9;
+    padding: 0 12px 10px;
+    box-sizing: border-box;
+  }
   .etroit .contenu {
     padding-left: 10px;
   }

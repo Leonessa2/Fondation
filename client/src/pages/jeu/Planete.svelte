@@ -108,7 +108,7 @@
   import type { Saison } from '../../types/Saison';
   import type { Horde } from '../../types/Horde';
   import { voitCours, voitEtat, voitTrajetHorde } from '../../lib/acces';
-  import { cibleEnMots, fait as faitHorde, nombreUnites, ouEst, rayonHorde, texteHorde } from '../../lib/hordes';
+  import { cibleEnMots, fait as faitHorde, hordeVue, nombreUnites, ouEst, rayonHorde, texteHorde } from '../../lib/hordes';
   import '../../lib/dangers-dessins.css';
   import { PICTOS_DANGERS } from '../../lib/dangers-pictos';
   import { dessinVibration } from '../../lib/vibration-ver';
@@ -588,11 +588,6 @@
   const td = textes.jeu.depannage;
   const plateformes = $derived(visite ? [] : (vue.etat.plateformes ?? []).filter((p) => p.fin > instant));
   const autresPostes = $derived(veilleMontree && !visite ? veille!.postes.filter((p) => p.base !== jeu.nom && p.fin > instant) : []);
-  // L'embuscade (D691, D52) : sur un point choisi, la flotte attend le premier pillard qui passe.
-  const te = textes.jeu.embuscade;
-  async function embusquer(numero: number, [x, y]: Point): Promise<void> {
-    await demander(() => api.embusquer({ flotte: numero, x, y }), remplir(te.parti, { nom: nomFlotte(vue, numero) }));
-  }
   const etape = $derived(vue.etat.tutoriel);
   const guide = $derived(etape < TUTO.LIBRE);
 
@@ -1354,7 +1349,7 @@
     visite || !coucheVisible('essaim')
       ? []
       : (vue.etat.hordes ?? [])
-          .filter((h) => h.depart <= instant && instant < h.arrivee)
+          .filter((h) => h.depart <= instant && instant < h.arrivee && hordeVue(vue, h, instant))
           .map(
             (h): Lieu => ({
               id: `horde-${h.id}`,
@@ -3549,7 +3544,7 @@
               <div>
                 <dt>{tr.radar}</dt>
                 <dd class="alerte">
-                  {remplir(f.flotte.saut!.raid!.demi_tour != null && !f.flotte.saut!.raid!.charge ? tr.rattrape : p.embuscade ? tr.poursuivie_embuscade : tr.poursuivie, {
+                  {remplir(f.flotte.saut!.raid!.demi_tour != null && !f.flotte.saut!.raid!.charge ? tr.rattrape : tr.poursuivie, {
                     intercepteur: p.intercepteur,
                     temps: rebours(p.rencontre - instant),
                   })}
@@ -3739,19 +3734,6 @@
             <button class="btn plein" disabled={jeu.occupe} onclick={() => (livrerBastion = n)}>{textes.jeu.front.livrer}</button>
           {/if}
         {/if}
-      {/if}
-      {#if fiche.id === 'libre' && menee && libreCarte && !guide && !visite && combattants(menee.flotte) > 0}
-        <!-- L'embuscade (D691, D52) : aucune cible fixe, la flotte attend en posture d'attaque. -->
-        {@const f = menee}
-        {#if f.flotte.embuscade && estA(f.flotte, fiche.point) && !f.flotte.trajet}
-          <span class="flotte alerte">{te.en_poste}</span>
-        {:else}
-          <!-- D1432 : éteinte si la flotte ne peut pas y aller ; la raison est dessous. -->
-          <button class="btn plein rouge" disabled={jeu.occupe || (!ici && apercu === null)} onclick={() => void embusquer(f.numero, fiche!.point)}>
-            {remplir(te.embusquer, { nom: nomFlotte(vue, f.numero) })}
-          </button>
-        {/if}
-        <p class="aide">{te.aide}</p>
       {/if}
       {#if !visite && libreCarte && !guide && soutenable(fiche)}
         <!-- D1122 : soutenir une structure de la planète : sur place, la flotte se bat avec elle. -->
@@ -3975,7 +3957,7 @@
         {/if}
         {#if ruche !== null && repousse(vue, ruche) === null}
           <!-- D899 : la horde que cette couvée a lancée, si elle marche encore. -->
-          {@const sienne = (vue.etat.hordes ?? []).find((h) => h.ruche === ruche && h.depart <= instant && instant < h.arrivee)}
+          {@const sienne = (vue.etat.hordes ?? []).find((h) => h.ruche === ruche && h.depart <= instant && instant < h.arrivee && hordeVue(vue, h, instant))}
           {#if sienne && voitTrajetHorde(vue, sienne)}
             <p class="aide">{remplir(th.sienne, { voie: sienne.aerienne ? th.voie_air : th.voie_sol, cible: cibleEnMots(sienne), temps: dureeJeuReel(sienne.arrivee - instant) })}</p>
           {/if}
@@ -4177,13 +4159,11 @@
         <span class="quoi">
           {#if deplacement && !ui.etroit}{masqueTerre !== null ? t.deplacement_aide_terre : t.deplacement_aide}
           {:else if menee.flotte.poursuite && menee.flotte.poursuite.rencontre > instant}
-            {remplir(menee.flotte.poursuite.embuscade ? te.proie_court : textes.jeu.interception.statut_court, {
+            {remplir(textes.jeu.interception.statut_court, {
               temps: rebours(menee.flotte.poursuite.rencontre - instant),
             })}
           {:else if menee.flotte.horde != null}
             {th.statut}
-          {:else if menee.flotte.embuscade}
-            {menee.flotte.trajet ? te.en_route : te.en_poste}
           {:else if menee.flotte.couverture?.structure}
             {remplir(menee.flotte.trajet ? ts.en_route : ts.en_poste, { nom: nomCouvert(menee.flotte.couverture) })}
           {:else if menee.flotte.couverture}

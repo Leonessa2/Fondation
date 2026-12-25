@@ -54,8 +54,8 @@ export function titre(combat: Combat): string {
   if (combat.interception) {
     const i = combat.interception;
     return campDuJoueur(combat) === 'assaillant'
-      ? remplir(i.embuscade ? t.titre_embuscade : t.titre_interception, { pillard: i.pillard })
-      : remplir(i.embuscade ? t.titre_embuscade_subie : t.titre_interceptee, { intercepteur: i.intercepteur });
+      ? remplir(t.titre_interception, { pillard: i.pillard })
+      : remplir(t.titre_interceptee, { intercepteur: i.intercepteur });
   }
   if (combat.train) {
     const { pilleur, logistic } = combat.train;

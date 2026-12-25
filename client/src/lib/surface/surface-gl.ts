@@ -76,7 +76,6 @@ export class SurfaceGL {
   fixe = false;
   attend = false;
   private lumieres: Programme | null = null;
-  private arriveeOmbre = 0;
   private marais: WebGLTexture | null = null;
   bourbe: Bourbe = BOURBES.teide;
 
@@ -321,10 +320,8 @@ export class SurfaceGL {
   private uniOmbre(x: Programme): void {
     const e = this.eclairage;
     const [milieu, part] = e === null ? [0, 0] : e.ombre();
-    // Elle vient en fondu : la carte montre d'abord le terrain simple, le temps que les programmes soient prêts.
-    if (e === null) this.arriveeOmbre = 0;
-    else if (this.arriveeOmbre === 0) this.arriveeOmbre = performance.now();
-    this.gl.uniform3f(this.u(x, 'uOmbre'), ((milieu % 1) + 1) % 1, part, e === null ? 0 : this.fixe ? 1 : Math.min(1, (performance.now() - this.arriveeOmbre) / 1200));
+    // D1774 : pas de fondu. L'ombre entre d'elle-même par le bord, et une carte ouverte pendant l'éclipse est tout de suite de nuit.
+    this.gl.uniform3f(this.u(x, 'uOmbre'), ((milieu % 1) + 1) % 1, part, e === null ? 0 : 1);
   }
 
   /** Les lumières des lieux habités, toutes en un seul dessin. Elles s'ajoutent au terrain, dans l'ombre seulement. */

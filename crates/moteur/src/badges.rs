@@ -1359,7 +1359,6 @@ mod tests {
                     flotte: 0,
                     intercepteur: nom(),
                     rencontre: 9,
-                    embuscade: false,
                 },
                 &["clignotant"],
             ),

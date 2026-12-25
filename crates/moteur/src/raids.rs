@@ -38,7 +38,7 @@ pub struct RaidEnRoute {
     #[ts(optional, type = "number")]
     pub demi_tour: Option<i64>,
     /// D1135 : le retour chargé du pillard après son raid (un demi-tour pris à l'arrivée, au pas de la flotte chargée) :
-    /// il se poursuit et se tend des embuscades comme à l'aller.
+    /// il se poursuit comme à l'aller.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(as = "Option<bool>", optional)]
     pub charge: bool,
@@ -342,6 +342,10 @@ pub fn partir_par(
     }
     if combat::combattants(d, flotte).is_empty() {
         return Err(Refus::SansArme);
+    }
+    // D1775 : elle finit d'abord de charger ou de décharger.
+    if flotte.fin_du_quai() > maintenant {
+        return Err(Refus::AuQuai);
     }
     let depuis = ici.carte.villes.get(&ville).copied().unwrap_or(point);
     let vitesse = flotte.vitesse_u_s(d, tutoriel).max(1e-6);

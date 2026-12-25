@@ -8,7 +8,7 @@
   import { cheminSurface, cheminVue, SUJET_BASE } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { nombre, rebours, remplir } from '../../lib/format';
-  import { cibleEnMots, nombreUnites } from '../../lib/hordes';
+  import { cibleEnMots, hordeVue, nombreUnites } from '../../lib/hordes';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { menaces } from '../../lib/menaces.svelte';
@@ -56,7 +56,7 @@
       if (quand !== null) lignes.push({ cle: `raid${m.id}`, nom: m.pillard, detail: m.mienne ? t.ta_base : nomCible(m.structure ?? m.cible, jeu.planete), quand, cible: { type: 'flotte', raid: m.id }, lieu: `pillard${m.id}` });
     }
     for (const h of vue.etat.hordes ?? []) {
-      const quand = h.arrivee > instant && h.depart <= instant ? rencontreHorde(vue, h, instant) : null;
+      const quand = h.arrivee > instant && h.depart <= instant && hordeVue(vue, h, instant) ? rencontreHorde(vue, h, instant) : null;
       if (quand !== null) lignes.push({ cle: `horde${h.id}`, nom: `${textes.jeu.hordes.nom_sol} · ${nombre(nombreUnites(h))}`, detail: cibleEnMots(h), quand, cible: { type: 'horde', horde: h.id }, lieu: `horde-${h.id}` });
     }
     return lignes.sort((x, y) => x.quand! - y.quand!);

@@ -23,6 +23,10 @@ amelioration_tx: number, croissance_cout: number, croissance_stockage: number, n
  */
 amelioration_recharge_s: number, croissance_recharge: number, 
 /**
+ * D1775 : ce qu'un Quai de véhicule de niveau 1 charge ou décharge par seconde réelle.
+ */
+quai_kg_s: number, 
+/**
  * D1606 : au-delà de ce niveau, tout grandit plus doucement : le coût et la recharge × ces croissances par niveau,
  * le stockage de `stockage_doux` de plus par niveau (1 = celui du niveau doux).
  */

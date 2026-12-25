@@ -476,7 +476,7 @@ function donneesInterception(vue: VueBase, combat: Combat, i: IssueInterception)
       : { k: t.replay.blesse_k, h: i.charge ? t.replay.blesse_charge_h : t.replay.blesse_h, txt: remplir(i.charge ? t.replay.blesse_charge : t.replay.blesse, valeurs) };
   return {
     duel: true,
-    titre: i.embuscade ? textes.jeu.embuscade.titre_replay : t.titre_replay,
+    titre: t.titre_replay,
     lieu: decor(i.planete),
     who: intercepteur ? [t.replay.ta_flotte, t.replay.pillard] : [t.replay.intercepteur, t.replay.ta_flotte],
     noms: [i.intercepteur, i.pillard],

@@ -15,8 +15,8 @@
   import { cuveMax } from '../../lib/batiments';
   import { cheminFlotte } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
-  import { deborde, destination, estA, flottesFormees, liquides, nomFlotte, nomLieu, nomNumerote, placeDe, porteVehicule, surchargePct, reservoirMax, reservoirVehicule, soute, souteMax, souteVehicule } from '../../lib/flottes';
-  import { nombre, poids, remplir } from '../../lib/format';
+  import { deborde, destination, estA, flottesFormees, liquides, nomFlotte, nomLieu, nomNumerote, placeDe, porteVehicule, surchargePct, reservoirMax, reservoirVehicule, soute, souteMax, souteVehicule, tempsQuai } from '../../lib/flottes';
+  import { duree, nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, dessinObjet, SIGNES } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
@@ -326,6 +326,7 @@
             {#if poidsLiquide > 0}
               <p class="mono" class:ba={poidsLiquide > placeCuve + 1e-6}>{remplir(t.poids_cuve, { kg: poids(poidsLiquide), place: poids(Math.max(0, placeCuve)) })}</p>
             {/if}
+            {#if !debut && poidsSolide > 0}<p class="mono">{textes.jeu.vehicule.au_quai} · {duree(tempsQuai(choisi.v, poidsSolide))}</p>{/if}
             {#if surchargera}<p class="alerte">{t.surcharge_avertit}</p>{/if}
             <button bind:this={boutonCharger} class="btn plein" class:clignote={etape === TUTO.CHARGER_PIECES && pret()} disabled={jeu.occupe || trop} onclick={() => void charger()}>
               {t.transferer}

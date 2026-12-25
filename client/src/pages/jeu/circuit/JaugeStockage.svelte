@@ -22,8 +22,14 @@
     <span class="sur">{poids(kg)} / {poids(max)}</span>
   </span>
   <span class="tube" role="meter" aria-label={nom || textes.jeu.stockage.rempli} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(Math.min(100, part))}>
-    <span class="niveau" class:mince={part > 0 && part < 2} style:width="{Math.min(100, part)}%"></span>
-    <i style:left="25%"></i><i style:left="50%"></i><i style:left="75%"></i>
+    {#if part > 100 + 1e-6}
+      <!-- D1776 : en surcharge, la barre montre ce qui tient, puis ce qui dépasse. -->
+      <span class="niveau tient" style:width="{10000 / part}%"></span>
+      <span class="niveau trop" style:left="{10000 / part}%" style:width="{100 - 10000 / part}%"></span>
+    {:else}
+      <span class="niveau" class:mince={part > 0 && part < 2} style:width="{part}%"></span>
+      <i style:left="25%"></i><i style:left="50%"></i><i style:left="75%"></i>
+    {/if}
   </span>
 </div>
 
@@ -75,6 +81,13 @@
     background: linear-gradient(180deg, color-mix(in srgb, var(--teinte) 75%, #fff), var(--teinte) 45%, color-mix(in srgb, var(--teinte) 60%, #02060e));
     box-shadow: 0 0 12px color-mix(in srgb, var(--teinte) 60%, transparent);
     transition: width 0.6s ease;
+  }
+  .niveau.tient {
+    --teinte: #ffb547;
+  }
+  .niveau.trop {
+    border-left: 2px solid #02060e;
+    box-sizing: border-box;
   }
   .niveau.mince {
     min-width: 3px;

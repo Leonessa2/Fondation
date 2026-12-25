@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 use crate::bases::{enregistrer, lire_etat, maintenant_ms, Horloge};
 use crate::erreurs::Resultat;
-use crate::raids::{AIntercepter, But, LigneBase, LigneProie, Pendante, Proie};
+use crate::raids::{AIntercepter, But, LigneBase, LigneProie, Pendante};
 
 /// Une attaque pas encore jouée.
 #[derive(sqlx::FromRow)]
@@ -176,7 +176,7 @@ pub(crate) async fn revenir(
     Ok(())
 }
 
-/// Une flotte part attaquer la structure `cible` : sa ligne, puis les embuscades tendues sur sa route (D691).
+/// Une flotte part attaquer la structure `cible` : sa ligne.
 pub(crate) async fn partir(
     pool: &sqlx::PgPool,
     mut transaction: sqlx::Transaction<'_, sqlx::Postgres>,
@@ -202,43 +202,9 @@ pub(crate) async fn partir(
     enregistrer(&mut transaction, base_id, base).await?;
     transaction.commit().await?;
     // L'attaque est partie, quoi qu'il arrive ensuite.
-    if let Err(erreur) = guetter(pool, id, instant).await {
-        tracing::error!("attaque {id} : embuscades non tendues : {erreur}");
-    }
     if let Err(erreur) = resoudre_une(pool, id).await {
         tracing::error!("attaque {id} : alerte non donnée : {erreur}");
     }
-    Ok(())
-}
-
-/// Les flottes en embuscade de la planète visée guettent sa route.
-async fn guetter(pool: &sqlx::PgPool, id: i64, instant: i64) -> Resultat<()> {
-    let mut transaction = pool.begin().await?;
-    let Some((flotte, attaquant, cible, _, planete, _, _)) =
-        a_intercepter(&mut transaction, id).await?
-    else {
-        return Ok(());
-    };
-    let (nom, origine, texte): (String, String, String) =
-        sqlx::query_as("select nom, planete, etat::text from bases where id = $1")
-            .bind(attaquant)
-            .fetch_one(&mut *transaction)
-            .await?;
-    let base = lire_etat(&texte)?;
-    let n = usize::try_from(flotte).unwrap_or(usize::MAX);
-    if let Some((route, ville, _)) = crate::raids::raid_en_route(&base, n, &cible, None) {
-        let depuis = donnees_de(&planete).carte.villes.get(&ville);
-        let proie = Proie {
-            raid: -id,
-            pillard: &nom,
-            planete: &origine,
-            cible: &cible,
-            depuis: depuis.copied().unwrap_or(route.point),
-            route: &route,
-        };
-        crate::raids::guetter(&mut transaction, &planete, attaquant, &proie, instant).await?;
-    }
-    transaction.commit().await?;
     Ok(())
 }
 
@@ -394,7 +360,7 @@ pub(crate) async fn resoudre_une(pool: &sqlx::PgPool, id: i64) -> Resultat<()> {
             &mut transaction,
             &pendantes,
             &lignes,
-            (-id, l.attaquant, n),
+            (l.attaquant, n),
             maintenant,
             &mut etats,
             &mut changees,

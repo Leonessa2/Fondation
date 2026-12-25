@@ -9,7 +9,7 @@ reste ici que des choix de jeu. Rien ne bloque : chaque point a sa proposition. 
 
 3. **Q-K326 · Le Labo.** Composants de chaque recherche, autres recherches. Preda (21/12) : « je ne sais pas encore ».
 4. **Q-K272 · À quoi sert la réputation.** Preda (21/12) : « pas encore d'idée précise ». Proposition : 100 = −5 % aux enseignes ; 250 = missions spéciales ; 500 = deux fois moins de contrôles ; 1 000 = badge et classement ; sous −100 = deux fois plus de contrôles.
-5. **Q-K335 · Le Quai des véhicules (D1439).** Indispensable, sans autre effet. Lui en donner un ? Proposition : non pour l'instant.
+5. ~~Q-K335 · Le Quai des véhicules~~ : répondu le 25/12, il donne la vitesse de chargement (D1775).
 6. **Q-K337 · L'alliage se façonne (D1609).** Six pièces de structure en fer ou en métal de la planète (règle d'avant : un seul métal par pièce). Proposition : garder.
 7. **Q-K338 · Les commandes des compagnies aux Workers (D1616).** Trois clients, mieux payées que Sellr, sans pénalité. Proposition : garder.
 8. ~~Q-K339 · Le mini-jeu du Constructeur~~ : répondu le 22/12, le plan de montage (D1628).

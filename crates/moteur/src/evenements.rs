@@ -471,19 +471,23 @@ pub fn ramasser(
 
 /// D1415 (Q-K310) : la part d'un butin qu'une flotte peut emporter : les objets entiers d'abord (machines, moules), du plus
 /// léger au plus lourd, puis le vrac, chaque sorte à proportion de la place qui reste ; les liquides vont au Réservoir.
-fn ce_qui_tient(
+/// D1777 : tout ce qui se ramasse sur la carte suit cette règle, les survivants d'un appel de détresse compris.
+pub(crate) fn ce_qui_tient(
     d: &Donnees,
     flotte: &crate::flottes::Flotte,
     contenu: &BTreeMap<String, f64>,
 ) -> BTreeMap<String, f64> {
     let mut pris = BTreeMap::new();
+    // Jamais plus que ce qu'elle soulève : elle resterait sur place.
+    let mut souleve = (flotte.portance_kg(d) - flotte.charge_kg(d)).max(0.0);
     let places = [
         // D1438 : la soute se surcharge.
         (false, flotte.soute_limite_kg(d) - flotte.fret_kg(d)),
         (true, flotte.reservoir_max_kg(d) - flotte.liquides_kg(d)),
     ];
     for (liquide, place) in places {
-        let mut libre = place.max(0.0);
+        let place = place.clamp(0.0, souleve.max(0.0));
+        let mut libre = place;
         let (vrac, mut entiers): (Vec<_>, Vec<_>) = contenu
             .iter()
             .filter(|(objet, _)| d.liquide(objet) == liquide)
@@ -508,6 +512,7 @@ fn ce_qui_tient(
                 pris.insert(objet.clone(), quantite * part);
             }
         }
+        souleve -= place - (libre - total * part).max(0.0);
     }
     pris
 }
@@ -832,6 +837,33 @@ mod tests {
             ..flotte.clone()
         };
         assert_eq!(ce_qui_tient(d, &vide, &petit), petit);
+    }
+
+    /// D1777 (Preda, 25/12 : « ça me marque plus de place en soute alors que j'ai 410 / 500 kg ») : un appel de détresse trop
+    /// grand pour la flotte se prend en partie, surcharge comprise, au lieu d'être refusé.
+    #[test]
+    fn un_appel_de_detresse_se_prend_en_partie() {
+        use crate::flottes::{Flotte, Vaisseau};
+        let d = donnees();
+        let mut appel = (0..(24 * 30))
+            .flat_map(|h| actifs(d, &Activite::new(), 1_800_000_000 + h * 3600))
+            .next()
+            .expect("un butin dans le mois");
+        appel.sorte = "detresse".into();
+        appel.contenu = BTreeMap::from([("survivant".to_string(), 40.0)]);
+        let mut etat = crate::etat::EtatBase::neuve(0);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        let mut flotte = Flotte::vide(appel.point);
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        flotte.soute.insert("ferraille".into(), 410.0);
+        assert_eq!(flotte.soute_max_kg(d), 500.0);
+        etat.flottes = vec![flotte];
+        ramasser(d, &mut etat, 0, &appel).unwrap();
+        let f = &etat.flottes[0];
+        // 1 000 kg avec la surcharge, 80 kg chacun.
+        assert_eq!(f.soute["survivant"], 7.0);
+        assert_eq!(f.soute["ferraille"], 410.0);
+        f.depart_possible(d).unwrap();
     }
 
     /// D977 : le butin d'une épave se ramasse à la mesure du colon (niveau du Commandement).

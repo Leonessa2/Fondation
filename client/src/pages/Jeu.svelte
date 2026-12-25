@@ -60,6 +60,7 @@
   import type { EtatPrologue } from '../types/EtatPrologue';
   import FinChapitre from './jeu/FinChapitre.svelte';
   import GrandMoment from './jeu/GrandMoment.svelte';
+  import BadgeObtenu from './jeu/BadgeObtenu.svelte';
   import Montee from './jeu/Montee.svelte';
   import { deplierBarres, tasser } from '../lib/tasser.svelte';
   import Alerte from './jeu/Alerte.svelte';
@@ -682,6 +683,7 @@
     <FinChapitre />
     <Montee bas={ui.etroit ? hautBas : 0} />
     <GrandMoment />
+    <BadgeObtenu />
     <Alerte />
     {#if ui.colon !== null}{#key ui.colon}<DossierColon pseudo={ui.colon} />{/key}{/if}
 

@@ -62,14 +62,14 @@
   // L'enlèvement légal des déchets de l'Entrepôt (D664) : le prix au kg plus la course ; la facture
   // compte pour le contrôleur de la Capitale (D658).
   const dechets = $derived(
-    // D750 (Q14) : le Centre n'enlève que les déchets (recyclage.enleve) ; la ferraille se vend chez Sellr.
+    // D750 (Q14) : le Centre n'enlève que les déchets (recyclage.enleve) ; la ferraille se vend à AstroCasse (D1770).
     catalogue.recyclage.enleve
       .map((objet) => ({ objet, kg: (vue.etat.entrepot as Record<string, number>)[objet] ?? 0 }))
       .filter((d) => d.kg > 0),
   );
   const ferraille = $derived((vue.etat.entrepot as Record<string, number>).ferraille ?? 0);
   const acheteur = $derived(
-    (catalogue.metropole.ville.find((v) => v.id === vue.etat.metropole) ?? catalogue.metropole.ville[0]).acheteur,
+    catalogue.metropole.article.find((a) => a.objet === 'ferraille' && a.vente !== null && a.vente !== undefined)?.compagnie ?? '',
   );
   const kgDechets = $derived(dechets.reduce((s, d) => s + d.kg, 0));
   $effect(() => {
@@ -122,8 +122,7 @@
   <p class="note">{remplir(tv.enlever_texte, { prix: String(regles.enlevement_kg_tx).replace('.', ',') })}</p>
   {#if dechets.length === 0}
     <p class="note fine">
-      {tv.aucun_dechet}{#if ferraille > 0}
-        {remplir(tv.ferraille, { kg: poids(ferraille), nom: compagnies[acheteur]?.nom ?? acheteur })}{/if}
+      {tv.aucun_dechet}{#if ferraille > 0}{' '}{remplir(tv.ferraille, { kg: poids(ferraille), nom: compagnies[acheteur]?.nom ?? acheteur })}{/if}
     </p>
   {:else}
     <ul class="objets">

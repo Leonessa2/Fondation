@@ -87,7 +87,7 @@ les autres joueurs peuvent t'aider (commerce, couverture, ligues) ou t'embêter 
   Durée = distance ÷ vitesse de la flotte. Vitesse de la flotte = vitesse de son **vaisseau le plus lent**.
 - **Entre planètes** : un **saut** (jump) avec temps de vol fonction de la position orbitale.
   La progression se suit sur une **carte 3D** du système.
-- **Ordres** (D51 à D53) : Déplacer, Attaquer (raid, bombardement, interception ou embuscade selon la cible), Immobiliser,
+- **Ordres** (D51 à D53) : Déplacer, Attaquer (raid, bombardement, interception selon la cible), Immobiliser,
   Rentrer à la base, Récupérer en soute (arrêté sur une ressource), Hyperespace. Cible = clic, coordonnées tapées ou repère.
 - **Saut** (D55, provisoire) : moteur de saut requis, état ≥ 50 %, carburant selon la durée, hors combat ; 2 min de charge sur place ;
   pendant le saut la flotte n'est plus sur aucune carte de surface, seulement dans la vue Espace.
@@ -566,7 +566,7 @@ Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par
 - Un vaisseau mis à 0 % par une interception **perd le contenu de sa soute**, puis est rapatrié comme d'habitude.
 - Alerte et visibilité de l'intercepteur seulement avec un composant de détection à bord ou si un Superviseur de sa planète le repère.
 - Impossible d'échapper à un poursuivant plus rapide, sauf en rentrant à sa base avant le point d'interception.
-- Ordre « Attaquer » sur la route d'une flotte = interception, refusée si on n'arrive pas avant elle ; sur un point vide = **embuscade** (D52).
+- Ordre « Attaquer » sur la route d'une flotte = interception, refusée si on n'arrive pas avant elle ; sur un point vide : rien (embuscade retirée, D1772).
 - Pour s'organiser, les joueurs partagent une fréquence (pas de canal de groupe séparé) ; n'importe qui peut l'écouter s'il la trouve,
   le Centre d'espionnage brouille la sienne (D42).
 - **Sonar et PNN (D826)** : pas d'alerte donnée à l'avance. Le **sonar** des Superviseurs ne montre une flotte ennemie sur la
@@ -574,7 +574,7 @@ Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par
   l'on poursuit déjà reste suivie. **PNN** (Preda Network News) annonce le raid à toute la planète **une fois qu'il a eu lieu**.
 - **Dans le jeu (D688, première version)** : les pillards en route vers une colonie sont sur la carte de la planète, pour tous ses
   colons, dans le rayon du sonar (D826) ; « Intercepter avec F… » envoie une flotte armée au premier point de sa route qu'elle atteint avant lui ; la rencontre
-  est un combat au sol ; qui touche le pillard touche toute la prime sur sa tête. **Embuscade (D691)** : « Embuscade avec F… »
+  est un combat au sol ; qui touche le pillard touche toute la prime sur sa tête. **Embuscade (D691), retirée le 25/12 (D1772)** : « Embuscade avec F… »
   sur un point libre ; la flotte engage le premier pillard dont la route passe à portée. **Radar de bord (D692)** : un équipement
   de véhicule (CoyoTech, cadeau Support) ; le pillard qui le porte est prévenu au Canal Radio de chaque poursuite (qui, et quand).
   **Demi-tour (D693)** : le pillard peut rentrer à son escale ; il sème les poursuivants qui arrivent au point de rencontre

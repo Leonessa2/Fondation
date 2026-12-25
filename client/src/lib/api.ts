@@ -104,7 +104,6 @@ import type { ReponseAppels } from '../types/ReponseAppels';
 import type { ReponseDepannage } from '../types/ReponseDepannage';
 import type { DemandeSoutien } from '../types/DemandeSoutien';
 import type { DemandeSuppression } from '../types/DemandeSuppression';
-import type { DemandeEmbuscade } from '../types/DemandeEmbuscade';
 import type { DemandeDemiTour } from '../types/DemandeDemiTour';
 import type { DemandeTicket } from '../types/DemandeTicket';
 import type { Loterie } from '../types/Loterie';
@@ -358,7 +357,6 @@ export const api = {
   soutenir: (demande: DemandeSoutien) => appel<ReponseBase>('POST', '/soutenir', demande),
   // D1127 : désinfecter une structure d'État infestée de sa planète (même demande : la flotte et la structure).
   desinfecter: (demande: DemandeSoutien) => appel<ReponseBase>('POST', '/desinfecter', demande),
-  embusquer: (demande: DemandeEmbuscade) => appel<ReponseBase>('POST', '/embusquer', demande),
   /** Le pillard fait demi-tour sur la route de son raid (D693). */
   demiTour: (demande: DemandeDemiTour) => appel<ReponseBase>('POST', '/demi-tour', demande),
 };

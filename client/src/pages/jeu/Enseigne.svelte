@@ -119,10 +119,10 @@
   // D1432 (Z16) : un seul onglet ne sert à rien : le Centre de Recyclage n'a pas de catalogue tant qu'il est à 0.
   const onglets = $derived(libre && ((abonnements && (acheteur || id === 'total')) || (id === 'recyclage' && catalogueN > 0)));
   let onglet = $state<'catalogue' | 'services'>('catalogue');
-  const servicesDabord = $derived(libre && ((id === 'total' && abonnements) || id === 'recyclage'));
   $effect(() => {
-    // LePlein et le Centre de Recyclage ouvrent sur leurs services (D748).
-    onglet = servicesDabord ? 'services' : 'catalogue';
+    // D1771 (Preda, 25/12) : une enseigne ouvre toujours sur son catalogue.
+    void id;
+    onglet = 'catalogue';
   });
   const servicesN = $derived(id === 'recyclage' ? 3 : 1);
 
@@ -405,8 +405,6 @@
   {/if}
 
   <div class="contenu">
-    <!-- D986 : les locations de Sellr, Open Security et Agency. -->
-    {#if id === 'open_security' || id === 'agency'}<Locations {vue} compagnie={id} />{/if}
     {#if id === 'tiki_bar'}
       <TikiBar {vue} />
     {:else if id === 'comptoir'}
@@ -414,7 +412,11 @@
     {:else if id === 'open_security'}
       <OpenSecurity {vue} {ville} />
     {:else if id === 'recyclage'}
-      {#if onglet === 'services'}<div class="services"><CentreRecyclage {vue} bind:kg={kgDechets} /></div>{/if}
+      {#if onglets && onglet === 'catalogue'}
+        <Vitrine {vue} {ville} {enseigne} sansTitre />
+      {:else}
+        <div class="services"><CentreRecyclage {vue} bind:kg={kgDechets} /></div>
+      {/if}
     {:else if id === 'total'}
       {#if onglet === 'services'}
         <!-- L'abonnement de LePlein (D644) : le combustible se choisit avant de souscrire (D748). -->
@@ -526,6 +528,8 @@
       {#if id === 'agency'}<div class="kits"><Office {vue} /></div>{/if}
       <Vitrine {vue} {ville} {enseigne} />
     {/if}
+    <!-- D986 : les locations d'Open Security et d'Agency ; D1771 : après le catalogue. -->
+    {#if id === 'open_security' || id === 'agency'}<Locations {vue} compagnie={id} />{/if}
   </div>
   {#if ui.etroit && libre && vend}<PanierTelephone {vue} {ville} enseigne={id} />{/if}
 </div>

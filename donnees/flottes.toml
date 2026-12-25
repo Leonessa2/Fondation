@@ -45,6 +45,9 @@ stockage_doux = 0.05
 # niveau 2, environ 26 min vers le niveau 10.
 amelioration_recharge_s = 60.0
 croissance_recharge = 1.5
+# D1775 (Preda, 25/12 : « le quai des véhicules détermine à quelle vitesse on charge / décharge ») : ce qu'un Quai de niveau 1
+# passe par seconde réelle ; chaque niveau le multiplie comme un stockage. PROVISOIRE : 500 kg en 20 s.
+quai_kg_s = 25.0
 
 # Le saut vers une autre planète (BIBLE §3.3, D55, D598). Seules Aliare et Celean, dans le système
 # d'Hélia, sont à portée : les portes de saut vers Orvande et Kessir sont fermées. Les planètes
@@ -474,9 +477,6 @@ prime_raid_pct = 50.0
 # Intercepter le pillard en route (D688) rapporte toute la prime qui reste (D673 : raider sa base,
 # « prime moins importante »).
 prime_interception_pct = 100.0
-# Une flotte en embuscade (D691, D52) engage le pillard dont la route passe à moins de cette distance
-# (10 u = 1 km, D831). PROVISOIRE.
-rayon_embuscade_u = 90.0
 
 # Saboter un Superviseur (BIBLE §12.2, D817 ; Preda, 07/12 : « il faudrait une infrastructure sur la carte pour
 # que la planète ennemie puisse s'en prendre : ce seront les Superviseurs ; quand son état tombe à 0 %, les
@@ -1431,7 +1431,7 @@ origine = { cellule_energie = 2.0 }
 
 # D1439 (Preda, 21/12 : « il faut un quai obligatoire pour le Bâtiments-Véhicule-Terran & Bâtiments-Véhicule-Zerg ») : le
 # Quai, par où le véhicule charge et décharge. Il n'a pas de stockage (comme celui de la colonie), ne prend ni MW ni CPU
-# et ne s'améliore pas. PROVISOIRE (Q-K335).
+# et son niveau dit à quelle vitesse on charge et décharge (D1775). PROVISOIRE (Q-K335).
 [[equipement]]
 id = "veh_quai"
 requis = true

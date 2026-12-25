@@ -1962,8 +1962,8 @@ consigne_pct = 50.0
 attente_h = 0.5
 
 # D1616 : les commandes d'un Worker, une par rang : pour demain, sous deux jours, sous trois jours. Elles se renouvellent à
-# l'heure de celles de la Capitale. Chacune demande, par jour, pour valeur_tx de marchandise (prix de Sellr) par kilo de roche
-# que son Excavation sort en une heure, sans dépasser roche_part_max de cette roche, et paie prime_pct de plus que Sellr ; la
+# l'heure de celles de la Capitale. Chacune demande, par jour, pour valeur_tx de marchandise (prix de rachat) par kilo de roche
+# que son Excavation sort en une heure, sans dépasser roche_part_max de cette roche, et paie prime_pct de plus que ce prix ; la
 # dernière ajoute un lot. PROVISOIRE : durées, valeurs, primes, clients, lots.
 [commandes_jour]
 

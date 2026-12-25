@@ -169,16 +169,6 @@
       "choisir": "Région",
       "ma_region": "{nom} (ta base)"
     },
-    "embuscade": {
-      "embusquer": "Embuscade avec {nom}",
-      "parti": "{nom} part en embuscade.",
-      "aide": "La flotte attaquera la première flotte hostile à portée.",
-      "en_route": "Part en embuscade",
-      "en_poste": "En embuscade",
-      "proie": "Embuscade · le pillard de {pillard} passe dans",
-      "proie_court": "Embuscade · {temps}",
-      "titre_replay": "Embuscade"
-    },
     "soutien": {
       "soutenir": "Soutenir avec {nom}",
       "confirmer": "Confirmer le soutien",
@@ -496,7 +486,6 @@
       "en_route": "{nom} en route : arrivée dans {temps}",
       "radar": "Radar",
       "poursuivie": "{intercepteur} te coupe la route · rencontre dans {temps}",
-      "poursuivie_embuscade": "{intercepteur} t’attend en embuscade · rencontre dans {temps}",
       "rattrape": "{intercepteur} te rattrape quand même · rencontre dans {temps}",
       "demi_tour": "{nom} fait demi-tour : de retour à l’escale dans {temps}",
       "retour_charge": "{nom} rentre chargé : à l’escale dans {temps}",
@@ -1613,6 +1602,7 @@
         "en_route": "En route · {temps}"
       },
       "vitrine": {
+        "reprend": "Rachat",
         "filtres": "Trier le catalogue",
         "tout": "Tout",
         "utile": "Utile à ma colonie",
@@ -1803,7 +1793,7 @@
       "capitale": { "nom": "la Capitale", "metier": "Passe la commande du jour de la planète.", "slogan": "" },
       "sellr": {
         "nom": "Sellr",
-        "metier": "Rachète ton minerai, tes lingots et tes pièces.",
+        "metier": "Rachète ton minerai.",
         "slogan": "Bien payé, bien traité, et à deux pas de chez vous."
       },
       "orebay": {
@@ -1863,7 +1853,7 @@
       },
       "astrocasse": {
         "nom": "AstroCasse",
-        "metier": "Coques de vaisseaux, toutes classes. Équipements non fournis.",
+        "metier": "Vend des coques, toutes classes. Rachète lingots, pièces et machines.",
         "slogan": "Des coques solides. Le reste, c’est votre affaire."
       },
       "coyotech": {
@@ -1989,6 +1979,7 @@
       "retrait_interdit": "Tu ne peux pas retirer ce colis : l’expéditeur ne l’a pas laissé à toi.",
       "emplacement_train_pris": "Le train prend ton dernier emplacement de flotte : libère-le.",
       "flotte_occupee": "Cette flotte est occupée.",
+      "au_quai": "La flotte est encore au Quai.",
       "pilleur_hors_atteinte": "Ta flotte n’atteint aucun point de sa route avant qu’il n’arrive au train.",
       "pilleur_parti": "Ce pilleur est déjà intercepté, ou il a fini.",
       "train_trop_rapide": "Ta flotte n’atteint aucun point de sa ligne avant lui.",
@@ -2863,7 +2854,7 @@
       "change_ferme": "Le change de la Bourse est réservé aux Traders.",
       "nouvelles": {
         "astrocasse": {"hausse":["Un armateur commande douze coques. Il a payé d’avance, ce qui inquiète tout le monde.","La fissure du modèle 4 était décorative."],"baisse":["Une coque livrée sans fond. Le client avait décoché l’option.","Grève des soudeurs : ils demandent des masques."]},
-        "sellr": {"hausse":["Les colons vendent plus que jamais. Sellr aussi, au même endroit, plus cher.","Record de ventes de compost. Personne ne sait qui l’achète."],"baisse":["Un entrepôt Sellr a perdu ses clés, puis son stock.","Un audit trouve deux prix sur la même étiquette."]},
+        "sellr": {"hausse":["Les colons vendent plus que jamais. Sellr aussi, au même endroit, plus cher.","Record de ventes de calcaire. Personne ne sait qui l’achète."],"baisse":["Un entrepôt Sellr a perdu ses clés, puis son stock.","Un audit trouve deux prix sur la même étiquette."]},
         "agency": {"hausse":["Trois quartiers à bâtir avant l’hiver.","Une pompe Agency a tenu un an. L’action s’envole."],"baisse":["Un bâtiment clés en main livré sans porte.","Les ouvriers à la mission ont accompli la leur : partir."]},
         "coyotech": {"hausse":["Le nouvel atelier règle les moteurs tout seul. Il choisit aussi la musique.","CoyoTech rachète un concurrent qu’elle surveillait depuis longtemps."],"baisse":["CoyoTech dit ne rien voir. Pour une fois, c’est vrai.","Mille véhicules rappelés pour un bruit."]},
         "defense_steel": {"hausse":["La Garde commande des lasers par caisses entières.","L’Essaim approche : les carnets se remplissent."],"baisse":["Une semaine calme. Les actionnaires sont consternés.","Un laser a refusé de tirer pour motif personnel."]},
@@ -2961,7 +2952,7 @@
       "champignons_verts": "Une denrée de la Cuisine, des serres hydroponiques. Périt vite.",
       "proteine": "Née dans une cuve, elle n’a jamais vu le soleil. Elle ne périt pas : elle n’a jamais vraiment vécu.",
       "gel_nutritif": "Transparent, tiède et patient. Ne périt pas.",
-      "compost": "Les denrées oubliées à l’Entrepôt. Sellr en reprend, le nez pincé.",
+      "compost": "Les denrées oubliées à l’Entrepôt. Personne n’en veut, même le nez pincé.",
       "epluchures": "Ce que les machines de la Cuisine laissent derrière elles.",
       "tarte_fraises": "Cinquante kilos de fraises pour trois tartes. Personne n’a demandé où est passé le reste.",
       "galette_racines": "Se mange, se lance, et cale une porte. Dans cet ordre.",
@@ -3010,7 +3001,7 @@
       "minerai_brut": "Un caillou plein de promesses. Surtout de promesses.",
       "eau": "Sans goût, sans odeur, sans rien. Le Parlement étudie une taxe sur ce dernier point.",
       "scories": "Ce qui reste quand on a tout pris. Comme ta paie après la Régie des réseaux.",
-      "ferraille": "Un jour, ce fut un vaisseau, un grille-pain ou un collègue. Sellr ne pose pas de questions.",
+      "ferraille": "Un jour, ce fut un vaisseau, un grille-pain ou un collègue. AstroCasse ne pose pas de questions.",
       "lingot_fer": "Lourd, froid, honnête. Le seul employé de la colonie qui ne demande jamais d’augmentation.",
       "lingot_cuivre": "Conduit l’électricité, la chaleur et, d’après les mineurs, la chance. Les deux premiers sont prouvés.",
       "uranium": "Brille dans le noir. Toi aussi, si tu le gardes trop près.",
@@ -3402,8 +3393,8 @@
         "debris_fer": "Se refond à la Fonderie.",
         "debris_alliage": "Se refond à la Fonderie.",
         "debris_cuivre": "Se refond à la Fonderie.",
-        "compost": "Des denrées périmées. Sellr le rachète.",
-        "epluchures": "Restes de la Cuisine. Sellr les rachète.",
+        "compost": "Des denrées périmées.",
+        "epluchures": "Restes de la Cuisine.",
         "munitions": "Alimentent les tourelles des bastions du front.",
         "charge_breche": "Fait céder un barrage d’une autre planète. Interdite par le régime.",
         "missile_assaut": "Se tire du Lance-missiles d’un Raider, jusque sur une autre planète.",
@@ -3414,7 +3405,7 @@
         "habitant": "Vit à la Résidence de la Capitale.",
         "humain": "Donne du CPU au Commandement.",
         "recrue": "Il en faut dix pour une escouade.",
-        "survivant": "À déposer dans une Métropole ou à la Capitale, contre une prime.",
+        "survivant": "À déposer dans une Métropole, une Résidence ou à la Capitale, contre une prime.",
         "escouade": "Dix Prédaciens, la garnison d’un bastion.",
         "tourelle_garnison": "Défend un bastion.",
         "robot_ouvrier": "Un robot de l’État. Il répare ses structures.",
@@ -3643,7 +3634,7 @@
         "main_dans_le_sac": { "nom": "Pris la main dans le sac", "texte": "Encore au camp quand les forces de l’ordre sont arrivées.", "condition": "Être encore au camp quand la police arrive." },
         "ferrailleur": { "nom": "Ferrailleur", "texte": "Premier arrivé sur une épave publique.", "condition": "Arriver le premier sur une épave publique." },
         "exterminateur": { "nom": "Exterminateur", "texte": "A détruit un nid de l’Essaim avant l’éclosion.", "condition": "Nettoyer un nid ou un camp de bandits." },
-        "bon_samaritain": { "nom": "Bon Samaritain", "texte": "A ramené des survivants en Métropole.", "condition": "Ramener des survivants dans une Métropole." },
+        "bon_samaritain": { "nom": "Bon Samaritain", "texte": "A ramené des survivants à l’abri.", "condition": "Déposer des survivants dans une Métropole, une Résidence ou à la Capitale." },
         "coup_de_coeur": { "nom": "Coup de cœur", "texte": "Décerné par l’équipe d’animation." },
         "legende_locale": { "nom": "Légende locale", "texte": "Décerné par l’équipe d’animation à un colon dont on parle." },
         "blabla": { "nom": "Blabla", "texte": "Vous parlez, et vous parlez, parlez, parlez… tout le temps.", "condition": "300 messages envoyés sur le Canal Radio." },
@@ -3845,7 +3836,7 @@
         "jour_ferie": { "nom": "Jour férié", "texte": "Vous avez travaillé un 1er mai. Le muguet dormait, et vous l’avez réveillé avec l’Excavation.", "indice": "Ce jour-là, même les fleurs ne font rien." },
         "ca_n_existe_pas": { "nom": "Ça n’existe pas", "texte": "Vous avez joué un 29 février. La plupart des années, ce jour n’a pas lieu et ce badge non plus.", "indice": "Revenez dans quatre ans, ou un peu avant." },
         "vieux_soldat": { "nom": "Vieux soldat", "texte": "Cette escouade a survécu à vingt combats. Elle raconte les vingt à chaque repas, avec les bruits.", "condition": "Garder une escouade en vie pendant vingt combats." },
-        "derriere_le_buisson": { "nom": "Derrière le buisson", "texte": "Votre flotte attend un pillard derrière un buisson. Hier, il n’y avait pas de buisson à cet endroit.", "condition": "Tendre une embuscade sur la route des pillards." },
+        "derriere_le_buisson": { "nom": "Derrière le buisson", "texte": "Votre flotte attend un pillard derrière un buisson. Hier, il n’y avait pas de buisson à cet endroit.", "condition": "Couper la route d’un pillard." },
         "cle_sous_le_pot": { "nom": "La clé sous le pot", "texte": "Vous avez pillé trois fois le même colon. Il vous laisse la clé, et un mot pour arroser les fleurs.", "condition": "Piller trois fois la même colonie." },
         "toit_ouvrant": { "nom": "Toit ouvrant", "texte": "Votre colonie est tombée pendant un raid. Vous avez maintenant un toit ouvrant, et il ne se referme pas.", "condition": "Voir sa colonie tomber à 0 % pendant un raid." },
         "sous_cloche": { "nom": "Sous cloche", "texte": "La vague s’est cassé le nez sur votre bouclier. Dedans tout va bien, mais il faudrait aérer.", "condition": "Repousser une vague avec le bouclier allumé." },
@@ -3977,6 +3968,11 @@
       "collection": "Collection : {n} / {total}",
       "continuer": "Continuer",
       "entree": "Entrée"
+    },
+    "badge_obtenu": {
+      "titre": "Badge obtenu",
+      "titre_metal": "Badge obtenu · {metal}",
+      "suivant": "Badge suivant"
     },
     "fin_chapitre": {
       "termine": "Chapitre {n} sur {total} terminé",
@@ -6878,7 +6874,10 @@
       "manque_marine": "Prends-les à l’Entrepôt, ou chez Defense Steel.",
       "types_unite": { "terre": "À pied (Preda-Sol)", "air": "En vol (Preda-Air)", "aucun": "Ne bouge pas" },
       "cuve_aide": "Le carburant du véhicule.",
-      "quai_aide": "Sans Quai, il ne part pas.",
+      "quai_aide": "Il charge et décharge. Sans lui, le véhicule ne part pas.",
+      "au_quai": "Au Quai",
+      "quai_debit": "{v} kg/s",
+      "quai_vitesse": "Chargement",
       "soute_aide": "Indispensable, il ne se démonte pas.",
       "passer_a": "Passer à {nom}",
       "passer": "Passer",
@@ -6914,7 +6913,8 @@
       "ameliore": "{nom} : niveau {n}.",
       "niveau_max": "Niveau maximal",
       "ameliorer_fiche": "Améliorer maintenant",
-      "bouton_equipement": "Équipement",
+      "bouton_stockage": "Améliorer le stockage",
+      "ameliorer_base": "À la base, flotte arrêtée.",
       "code": "Code",
       "points": "Points att. / déf.",
       "pv": "PV",
@@ -7959,7 +7959,7 @@
         "besoins_note": "Chaque besoin se livre en entier, contre la prime du Trésor."
       },
       "sellr": {
-        "titre": "Vendre ton Entrepôt chez Sellr",
+        "titre": "Vendre ton minerai chez Sellr",
         "detail": "{n} objets · ≈ {tx} TX après taxe et course",
         "detail_un": "1 objet · ≈ {tx} TX après taxe et course",
         "couvre": "De quoi tout couvrir.",
@@ -9945,8 +9945,6 @@
       "titre_raid_subi": "Raid subi · {attaquant}",
       "titre_interception": "Interception · {pillard}",
       "titre_interceptee": "Interceptée · {intercepteur}",
-      "titre_embuscade": "Embuscade · {pillard}",
-      "titre_embuscade_subie": "Embuscade de {intercepteur}",
       "ligne_interception": "{date} · {intercepteur} coupe la route de {pillard} ({planete_pillard}) qui visait {cible} · {planete} · combat au sol",
       "ligne_interception_charge": "{date} · {intercepteur} rattrape {pillard} ({planete_pillard}) qui rentrait chargé de {cible} · {planete} · combat au sol",
       "pillard_arrete_charge": "Ses véhicules sont à 0 % : il perd sa soute et le butin pris à {cible}.",
@@ -10339,7 +10337,6 @@
       "sabotage_structure": "{nom} a saboté {cible} : état {pct} %. Ses défenses ont riposté, −{riposte} % d’état par véhicule. De retour à l’escale.",
       "pillard_echappe": "Le pillard de {pillard} a fait demi-tour à temps : {nom} ne le rattrapera pas.",
       "poursuivie": "Radar de {nom} : {intercepteur} te prend en chasse, rencontre dans {temps}.",
-      "poursuivie_embuscade": "Radar de {nom} : {intercepteur} t’attend en embuscade sur ta route, rencontre dans {temps}.",
       "alerte_superviseur": "Alerte : un pillard {planete}, {pillard}, roule vers ta base avec 1 véhicule. Arrivée dans {temps}.",
       "alerte_superviseur_n": "Alerte : un pillard {planete}, {pillard}, roule vers ta base avec {n} véhicules. Arrivée dans {temps}.",
       "saison": "NNN",

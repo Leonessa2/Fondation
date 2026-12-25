@@ -1580,8 +1580,6 @@ pub struct ReglesRaid {
     pub prime_raid_pct: f64,
     /// La part de la prime touchée en interceptant le pillard (D688), en %.
     pub prime_interception_pct: f64,
-    /// Une flotte en embuscade engage le pillard qui passe à moins de cette distance (D691).
-    pub rayon_embuscade_u: f64,
 }
 
 /// Un genre de l'Essaim : combien par ruche (plus par niveau), sa puissance, son blindage.
@@ -1774,6 +1772,8 @@ pub struct ReglesFlottes {
     /// `amelioration_recharge_s × croissance_recharge^(niveau atteint - 2)`, en secondes réelles.
     pub amelioration_recharge_s: f64,
     pub croissance_recharge: f64,
+    /// D1775 : ce qu'un Quai de véhicule de niveau 1 charge ou décharge par seconde réelle.
+    pub quai_kg_s: f64,
     /// D1606 : au-delà de ce niveau, tout grandit plus doucement : le coût et la recharge × ces croissances par niveau,
     /// le stockage de `stockage_doux` de plus par niveau (1 = celui du niveau doux).
     pub niveau_doux: u32,
@@ -2205,6 +2205,37 @@ impl Donnees {
             .iter()
             .find(|a| a.objet == objet && a.compagnie == compagnie)
             .and_then(|a| a.vente)
+    }
+
+    /// D1770 : ce que vaut un produit de la base (minerai, pièces, équipements des ateliers) : seulement ce que son repreneur
+    /// ne vend pas lui-même. C'est là que les commandes du jour choisissent (D1616).
+    pub fn valeur(&self, objet: &str) -> Option<f64> {
+        self.metropole
+            .articles
+            .iter()
+            .filter(|a| {
+                a.objet == objet
+                    // La plaque et le fil s'achètent aussi (D982), mais sortent d'abord de la Façonneuse.
+                    && (a.achat.is_none() || matches!(objet, "plaque" | "fil"))
+                    && matches!(a.compagnie.as_str(), "sellr" | "astrocasse")
+            })
+            .find_map(|a| a.vente)
+    }
+
+    /// D1770 : la compagnie d'une Métropole qui reprend cet objet : Sellr pour le minerai.
+    pub fn repreneur(&self, objet: &str) -> Option<&str> {
+        let mut repris = self
+            .metropole
+            .articles
+            .iter()
+            .filter(|a| a.objet == objet && a.vente.is_some())
+            .map(|a| a.compagnie.as_str());
+        let premier = repris.next()?;
+        Some(if repris.any(|c| c == "sellr") {
+            "sellr"
+        } else {
+            premier
+        })
     }
 
     /// Le cours du jour d'un objet dans une Métropole (D582) : un facteur autour de 1, arrondi au

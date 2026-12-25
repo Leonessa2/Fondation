@@ -1012,7 +1012,7 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
         }
         // D1148 : la Fonderie prend la ferrite à l'Entrepôt ; rien à charger.
     }
-    // Vente : tout ce que Sellr rachète, sauf ce qui sert à la base.
+    // Vente : tout ce que les compagnies reprennent, sauf ce qui sert à la base.
     let b = bilan::calculer_avec(d, etat);
     let plein = b.entrepot_kg / b.entrepot_capacite_kg.max(1.0);
     let deborde = plein > 0.9;
@@ -1033,7 +1033,7 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
             "scories" | "charbon" | "carburant" | "lingot_cuivre" | "minerai_brut" => f64::INFINITY,
             "ferrite" if fonderie => f64::INFINITY,
             o if o.starts_with("munitions") => f64::INFINITY,
-            // D1601 : Sellr rachète aussi les équipements ; ce qui s'achète en boutique ne se revend pas (il vient de l'acheter).
+            // D1601 : les équipements se revendent aussi ; ce qui s'achète en boutique ne se revend pas (il vient de l'acheter).
             o if d
                 .metropole
                 .articles
@@ -1049,7 +1049,7 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
     let articles: Vec<Materiau> = etat
         .entrepot
         .iter()
-        .filter(|(o, _)| d.rachat(o, "sellr").is_some())
+        .filter(|(o, _)| d.valeur(o).is_some())
         .map(|(o, q)| Materiau {
             objet: o.clone(),
             quantite: (q - garder(o)).floor(),
@@ -1058,7 +1058,7 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
         .collect();
     let valeur: f64 = articles
         .iter()
-        .map(|a| a.quantite * d.rachat(&a.objet, "sellr").unwrap_or(0.0))
+        .map(|a| a.quantite * d.valeur(&a.objet).unwrap_or(0.0))
         .sum();
     if valeur >= 60.0 {
         if confort
@@ -1076,15 +1076,13 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
                 false,
             );
         }
-        j.essai(
-            etat,
-            &Action::VendreLot {
-                compagnie: "sellr".into(),
+        for (compagnie, articles) in crate::worker::par_compagnie(d, articles) {
+            let lot = Action::VendreLot {
+                compagnie,
                 articles,
-            },
-            t,
-            true,
-        );
+            };
+            j.essai(etat, &lot, t, true);
+        }
     }
     // Les déchets : gardés pour l'inspection, évacués quand ils prennent plus d'un quart de l'Entrepôt.
     let dechets = etat.stock("scories") + etat.stock("ferraille");

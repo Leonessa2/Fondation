@@ -374,12 +374,30 @@ export function souteVehicule(v: Vaisseau): number {
   return (ficheVaisseau(v.modele)?.soute_kg ?? 0) * croissance(niveauDe(v, 'soute'));
 }
 
+/** D1775 : le Quai d'un véhicule : son niveau dit à quelle vitesse il charge et décharge. */
+export const QUAI = 'veh_quai';
+
+/** Ce que passe un Quai de ce niveau, en kg par seconde. Miroir de `Vaisseau::quai_kg_s`. */
+export function debitQuai(niveau: number): number {
+  return jeu.catalogue!.flottes.regles.quai_kg_s * croissance(niveau);
+}
+
+/** Ce que passer ces kg prend au Quai de ce véhicule, en secondes. */
+export function tempsQuai(v: Vaisseau, kg: number): number {
+  return kg > 1e-6 ? Math.ceil(kg / debitQuai(niveauDe(v, QUAI))) : 0;
+}
+
+/** L'heure où tous les Quais de la flotte ont fini (0 : rien n'est passé). */
+export function finQuai(flotte: Flotte): number {
+  return Math.max(0, ...flotte.vaisseaux.map((v) => v.quai ?? 0));
+}
+
 /** Prix de l'amélioration au niveau suivant (null : niveau maximal). */
 export function coutAmelioration(v: Vaisseau, id: string): number | null {
   const r = jeu.catalogue!.flottes.regles;
   const niveau = Math.max(1, niveauDe(v, id));
-  // D1439 : sans stockage (le Quai), rien à améliorer.
-  if (ficheEquipement(id)?.stockage_kg === 0) return null;
+  // Sans stockage, rien à améliorer ; D1775 : sauf le Quai, qui charge et décharge plus vite.
+  if (id !== QUAI && ficheEquipement(id)?.stockage_kg === 0) return null;
   if (niveau >= r.niveau_max) return null;
   return Math.round(r.amelioration_tx * r.croissance_cout ** (Math.min(niveau, r.niveau_doux) - 1) * r.croissance_cout_douce ** Math.max(0, niveau - r.niveau_doux));
 }

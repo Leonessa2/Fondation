@@ -2,7 +2,6 @@
 import type { Chasse } from "./Chasse";
 import type { ColisAbord } from "./ColisAbord";
 import type { Couverture } from "./Couverture";
-import type { Embuscade } from "./Embuscade";
 import type { Escorte } from "./Escorte";
 import type { Interception } from "./Interception";
 import type { Poursuite } from "./Poursuite";
@@ -53,10 +52,6 @@ poursuite?: Poursuite,
  * Partie couvrir la base d'un autre colon de sa planète (D689) : arrivée, elle la défend.
  */
 couverture?: Couverture, 
-/**
- * En embuscade (D691, D52) : elle attend en posture d'attaque et engage le premier pillard qui passe.
- */
-embuscade?: Embuscade, 
 /**
  * D1420 : partie couper la route de cette horde de l'Essaim : elle l'attend sur son chemin.
  */
