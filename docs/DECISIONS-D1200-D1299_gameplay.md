@@ -639,10 +639,18 @@ bâtiments fait par Claude. Raffinerie et Fusionneur (D1233) en ligne sur le tes
 
 **D1235 · 25/12/2026 · Quai et Labo, scènes animées en maquette** (Preda : « oui met les deux puis fait la suite ») — choix des deux bâtiments
 fait par Claude, à juger par Preda avant de les mettre en jeu.
-- **Quai** (20 s) : un cargo posé dans le hall, soute ouverte ; un portique roulant à mât rigide (aucun câble) sort une caisse, la pose sur le
-  tapis, prend la suivante et la descend dans la soute.
-- **Labo** (27 s) : un bras porte tour à tour trois composants de la paillasse au plateau, un anneau de lecture monte et redescend autour d'eux,
-  puis chacun retourne à sa place. Centrifugeuse, écrans sans texte, armoire froide. Une matière ajoutée : l'émail, blanc sans écailles.
-- Boucles sans saut. Coût, Très haute puis Basse : 3,5 / 0,5 ms et 3,7 / 0,4 ms.
+- Première version refusée (« c'est bof ») : un seul bras et trois composants au Labo, un petit cargo vu en entier au Quai.
+- **Consigne de Preda** : un labo **industriel** où des centaines d'androïdes travaillent ; un quai vu comme un **chantier naval**, où l'on comprend
+  qu'on charge des vaisseaux ou des véhicules **sans jamais en voir la forme entière**.
+- Deuxième version refusée aussi : « non c'était pas une bonne idée pour le labo », et au Quai « je ne veux pas d'androïde, il faut que ce soit
+  tout automatique avec des bras, comme le reste ». **Règle : aucun personnage dans les scènes d'atelier**, seulement des machines.
+- **Quai** : troisième version refusée aussi (chantier naval à quatre bras) : « ce n'est pas le rôle du Quai que de réparer le véhicule », et un bras
+  qui pose sur un tapis qui pourrait entrer tout seul ne sert à rien. **Règle : la scène montre le vrai rôle du bâtiment (ici : charger et
+  décharger), et chaque machine y est utile.** Quatrième version en maquette.
+- **Labo** (22 s) : **le prototype éclaté**, choisi par Preda parmi trois pistes (les autres : banc d'essai d'un moteur, accélérateur). Une machine en
+  cinq tronçons sur un rail ; deux bras les écartent et les passent au lecteur, un troisième sort le cœur lumineux, puis tout est remonté. Un
+  témoin s'allume sur le banc pour chaque pièce lue.
+- **Labo dans le jeu**, envoyé sur le test avec l'Entrepôt et la Cuisine (D1234), accord de Preda du 25/12.
+- Moteur : 1024 pièces mobiles possibles au lieu de 256. Boucles sans saut. Coût, Très haute puis Basse : Quai 3,9 / 0,8 ms, Labo 3,8 / 0,7 ms.
 - **Correctif du moteur** (dans la branche, pour toutes les scènes) : si la carte graphique lâche une scène, l'image fixe s'affiche aussitôt,
   au lieu d'une surface blanche.

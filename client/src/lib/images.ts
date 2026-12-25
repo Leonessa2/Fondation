@@ -19,6 +19,7 @@ import vigRaffinerie from '../images/scenes/vignette-rf.webp';
 import vigFusionneur from '../images/scenes/vignette-fu.webp';
 import vigEntrepot from '../images/scenes/vignette-en.webp';
 import vigCuisine from '../images/scenes/vignette-cu.webp';
+import vigLabo from '../images/scenes/vignette-la.webp';
 import banForeuse from '../images/ban_foreuse.webp';
 import banPerimetre from '../images/ban_perimetre.webp';
 import banQuai from '../images/ban_quai.webp';
@@ -379,6 +380,7 @@ export const VIGNETTES: Partial<Record<IdBatiment, string>> = {
   fusionneur: vigFusionneur,
   entrepot: vigEntrepot,
   cuisine: vigCuisine,
+  labo: vigLabo,
 };
 
 /** Photo d'un équipement de la Centrale (salle des machines). */

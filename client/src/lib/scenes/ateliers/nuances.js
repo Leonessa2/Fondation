@@ -56,7 +56,7 @@ void main(){ vec4 a,b,c,d; lire(a,b,c,d); vec3 w=mat3(a.xyz,b.xyz,c.xyz)*aP+d.xy
 
 export const F_SCENE = (NL) => TETE + BRUIT + `
 centroid in vec3 vP, vN, vO, vON; centroid in float vE; in vec3 vND; flat in ivec3 vM; flat in vec4 vQ; in vec3 vL; out vec4 o;
-uniform vec4 uMB[48], uMP[48]; uniform vec3 uV, uK, uKC, uTeinte; uniform vec4 uLP[${NL}], uLC[${NL}], uFl[6]; uniform float uMir, uS, uLod, uNeonY, uNeonZ, uNeonF, uExt; uniform vec2 uRes;
+uniform vec4 uMB[64], uMP[64]; uniform vec3 uV, uK, uKC, uTeinte; uniform vec4 uLP[${NL}], uLC[${NL}], uFl[6]; uniform float uMir, uS, uLod, uNeonY, uNeonZ, uNeonF, uExt; uniform vec2 uRes;
 uniform highp sampler2DShadow uO; uniform sampler2D uG, uAO, uSC, uSP, uRf; uniform vec4 uSol; uniform vec2 uOpx, uBal; uniform int uTaps, uNL, uRefl; uniform vec3 uFroid;
 const float PI=3.14159265;
 float ombre(vec3 n){

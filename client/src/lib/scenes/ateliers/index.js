@@ -10,12 +10,13 @@ import { raffinerie } from './raffinerie.js';
 import { fusionneur } from './fusionneur.js';
 import { entrepot } from './entrepot.js';
 import { cuisine } from './cuisine.js';
+import { labo } from './labo.js';
 import { faconneuse } from './faconneuse.js';
 import { assembleuse } from './assembleuse.js';
 import { constructeur } from './constructeur.js';
 
 const POSTE = { moule: 'lingot', metal: 'fer' }; // le poste de coulée : forme et métal de la recette
-const SCENES = { o: () => fonderie(POSTE), sf: faconneuse, sa: assembleuse, sc: constructeur, ce: centrale, re: recycleur, rf: raffinerie, fu: fusionneur, en: entrepot, cu: cuisine };
+const SCENES = { o: () => fonderie(POSTE), sf: faconneuse, sa: assembleuse, sc: constructeur, ce: centrale, re: recycleur, rf: raffinerie, fu: fusionneur, en: entrepot, cu: cuisine, la: labo };
 const VUES = {}; let FIGE = null, HORLOGE = null, PLAFOND = 0;
 export { NIVEAUX, CADRE };
 

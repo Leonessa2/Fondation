@@ -13,7 +13,7 @@ const XS = 0.75; // caisse arrêtée devant le premier ; le second est deux pas 
 const GRUES = [{ k: 0, x: XS, A: [9, 2], B: [12, 1], d: 0 }, { k: 2, x: XS + 2 * P, A: [16, 1], B: [14, 2], d: 1 }]; // cases [colonne, étage]
 
 /** Une charge posée à zéro : 0 et 1 circulent sur le tapis, les autres ne quittent pas les rayons. */
-function charge(G, t, actif = true, lot = 0) {
+export function charge(G, t, actif = true, lot = 0) {
   const patins = (h = 0.035) => { G.en(M.canon); for (const x of [-0.31, 0.31]) G.boite([x, h, 0], [0.05, h, 0.33], 0.008); };
   if (t < 2) {
     patins(0.056); G.dans([0, 0.04, 0], [0, 0, 0], () => { G.en(t ? M.nuit : M.clair).boite([0, 0.33, 0], [0.40, 0.255, 0.33], 0.028);

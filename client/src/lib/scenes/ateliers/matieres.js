@@ -46,9 +46,12 @@ const T = [
   ['fruit', [0.42, 0.030, 0.022], 0.34, 0, 0, 0, 0],
   ['verdure', [0.115, 0.250, 0.045], 0.46, 0, 0, 0, 0],
   ['fonte', [0.36, 0.375, 0.40], 0.40, 1, 0.7, 3, 0],
+  ['email', [0.44, 0.455, 0.47], 0.40, 0, 0.22, 2, 0],
+  ['coque', [0.74, 0.76, 0.78], 0.34, 0, 0.10, 2, 0],
+  ['veille', [0.12, 0.52, 0.80], 0.3, 0, 0, 5, 1.0],
   ['racine', [0.44, 0.215, 0.085], 0.58, 0, 0, 0, 0],
 ];
 export const M = Object.fromEntries(T.map((t, i) => [t[0], i]));
-const B = new Float32Array(192), P = new Float32Array(192);
+const B = new Float32Array(256), P = new Float32Array(256);
 T.forEach(([, c, ru, me, us, mo, w], i) => { B.set([...c, ru], i * 4); P.set([me, us, mo, w], i * 4); });
 export const MATIERES = { B, P };

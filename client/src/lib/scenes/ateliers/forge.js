@@ -40,15 +40,18 @@ export function pose(o, r) {
 
 const AXES = { x: [0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0], y: ID, z: [1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0] };
 
+/** Pièces mobiles au plus dans une scène (la pièce 0 est le décor). */
+export const PIECES = 1024;
+
 export class Forge {
   constructor() {
     this.cap = 1 << 15; this.nv = 0;
-    this.f = new Float32Array(this.cap * 3); this.no = new Int8Array(this.cap * 4); this.a = new Uint8Array(this.cap * 4);
+    this.f = new Float32Array(this.cap * 3); this.no = new Int8Array(this.cap * 4); this.a = new Uint16Array(this.cap * 4);
     this.ind = new Uint32Array(1 << 16); this.ni = 0;
     this.m = ID; this.pile = []; this.matiere = 2; this.piece = 0; this.us = 1;
   }
   sommet(p, n, e) {
-    if (this.nv === this.cap) { this.cap *= 2; const g = (T, o, k) => { const t = new T(this.cap * k); t.set(o); return t; }; this.f = g(Float32Array, this.f, 3); this.no = g(Int8Array, this.no, 4); this.a = g(Uint8Array, this.a, 4); }
+    if (this.nv === this.cap) { this.cap *= 2; const g = (T, o, k) => { const t = new T(this.cap * k); t.set(o); return t; }; this.f = g(Float32Array, this.f, 3); this.no = g(Int8Array, this.no, 4); this.a = g(Uint16Array, this.a, 4); }
     const i = this.nv++, q = mat.pt(this.m, p), d = v3.nrm(mat.dir(this.m, n));
     this.f[i * 3] = q[0]; this.f[i * 3 + 1] = q[1]; this.f[i * 3 + 2] = q[2];
     for (let k = 0; k < 3; k++) this.no[i * 4 + k] = Math.round(d[k] * 127);
@@ -98,6 +101,18 @@ export class Forge {
       const i = this.sommet(T([sx * h[0], sy * (h[1] - r), sz * (h[2] - r)]), N(0, sx), 1), j = this.sommet(T([sx * (h[0] - r), sy * h[1], sz * (h[2] - r)]), N(1, sy), 1), l = this.sommet(T([sx * (h[0] - r), sy * (h[1] - r), sz * h[2]]), N(2, sz), 1);
       if (sx * sy * sz > 0) this.tri(i, j, l); else this.tri(i, l, j);
     }
+    return this;
+  }
+
+  /** Petit pavé adouci, 44 triangles : pour ce qui se compte par centaines. `pince` comme `boite`. */
+  pave(c, h, r = 0.01, pince) {
+    r = Math.min(r, h[0] * 0.6, h[1] * 0.6, h[2] * 0.6); const id = {};
+    const S = (k, x, y, z) => { const s = [x, y, z], p = [0, 1, 2].map((i) => s[i] * (h[i] - (i === k ? 0 : r))); if (pince) { const u = (p[1] / h[1]) * 0.5 + 0.5; p[0] *= 1 + (pince[0] - 1) * u; p[2] *= 1 + (pince[1] - 1) * u; } const n = [0, 0, 0]; n[k] = s[k]; return (id[k + ',' + s] ??= this.sommet([c[0] + p[0], c[1] + p[1], c[2] + p[2]], n, 0.12)); };
+    const V = (k, a, sa, b, sb, d, sd) => { const s = [0, 0, 0]; s[a] = sa; s[b] = sb; s[d] = sd; return S(k, ...s); };
+    for (let k = 0; k < 3; k++) { const a = (k + 1) % 3, b = (k + 2) % 3;
+      for (const s of [-1, 1]) { const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => V(k, k, s, a, u, b, v)); s > 0 ? this.quad(q[0], q[1], q[2], q[3]) : this.quad(q[3], q[2], q[1], q[0]); }
+      for (const sa of [-1, 1]) for (const sb of [-1, 1]) { const i0 = V(a, a, sa, b, sb, k, -1), i1 = V(a, a, sa, b, sb, k, 1), i2 = V(b, a, sa, b, sb, k, 1), i3 = V(b, a, sa, b, sb, k, -1); sa * sb > 0 ? this.quad(i3, i2, i1, i0) : this.quad(i0, i1, i2, i3); } }
+    for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { const i = S(0, x, y, z), j = S(1, x, y, z), l = S(2, x, y, z); x * y * z > 0 ? this.tri(i, j, l) : this.tri(i, l, j); }
     return this;
   }
 
