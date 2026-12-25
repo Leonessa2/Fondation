@@ -755,11 +755,26 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
         debris_kg: debris.values().sum(),
     };
     crate::journal::noter(etat, combat.instant, raconte);
+    // D1748 : deux badges que le message ne suffit pas à décider (la flotte du pillard est-elle tombée ?).
+    if combat.flotte_detruite {
+        crate::capitale::accorder(d, etat, "essuyez_vos_pieds", combat.instant);
+    } else if les_mains_vides(d, combat) {
+        crate::capitale::accorder(d, etat, "frigo_vide", combat.instant);
+    }
     let mut garde = combat.clone();
     if let Some(r) = garde.raid.as_mut() {
         r.debris = debris;
     }
     garder(d, etat, &garde, Camp::Defenseur);
+}
+
+/// D1748 : le pillard a ouvert la colonie, sa flotte est debout, et il n'y avait rien à prendre.
+fn les_mains_vides(d: &Donnees, combat: &Combat) -> bool {
+    let seuil = d.flottes.combat.raid.seuil_pillage_pct;
+    !combat.flotte_detruite
+        && combat.raid.as_ref().is_some_and(|issue| {
+            issue.base_apres_pct <= seuil + 1e-9 && kg_pille(d, &issue.pille) <= 1e-6
+        })
 }
 
 /// La flotte de l'assaillant revient de son raid : blessée, chargée de son pillage ; à 0 %, sa soute perdue, elle est
@@ -826,6 +841,9 @@ pub fn mener(
         retour,
     };
     crate::journal::noter(etat, combat.instant, raconte);
+    if les_mains_vides(d, combat) {
+        crate::capitale::accorder(d, etat, "visite_guidee", combat.instant);
+    }
     garder(d, etat, combat, Camp::Assaillant);
 }
 
@@ -1003,6 +1021,40 @@ mod tests {
         assert!(base.stock("debris_fer") >= 1.0);
         let garde = base.combats.last().unwrap().raid.as_ref().unwrap();
         assert_eq!(garde.debris["debris_fer"], base.stock("debris_fer"));
+    }
+
+    /// D1748 : Essuyez vos pieds si la flotte du pillard tombe, Frigo vide s'il passe et ne trouve rien ; sinon rien.
+    #[test]
+    fn un_raid_subi_vaut_un_badge_selon_son_issue() {
+        let ici = donnees_de("aliare");
+        let obtenus = |degats_pct: f64, minerai: bool, tombe: bool| {
+            let mut base = cible();
+            base.degats_pct = degats_pct;
+            if !minerai {
+                base.entrepot.clear();
+            }
+            base.tourelles = vec!["tourelle_percante_2".to_string(); if tombe { 12 } else { 0 }];
+            let mut combat = jouer(ici, &raiders(3, 2), 0, &base, 1_000.0, 5_000, &[], 0.0);
+            combat.flotte_detruite = tombe;
+            subir(ici, &mut base, &combat);
+            // Le pillard, de son côté.
+            let mut pillard = cible();
+            pillard.flottes = vec![raiders(3, 2)];
+            mener(ici, &mut pillard, 0, &combat, None);
+            [base, pillard].map(|b| {
+                let ids = b.hauts_faits.iter().map(|h| h.id.clone());
+                ids.filter(|id| id != "toit_ouvrant").collect::<Vec<_>>()
+            })
+        };
+        let vide: [&str; 0] = [];
+        assert_eq!(obtenus(70.0, true, false), [vide, vide]);
+        assert_eq!(
+            obtenus(70.0, false, false),
+            [["frigo_vide"], ["visite_guidee"]]
+        );
+        let [colonie, pillard] = obtenus(0.0, false, true);
+        assert_eq!(colonie, ["essuyez_vos_pieds"]);
+        assert_eq!(pillard, vide);
     }
 
     #[test]

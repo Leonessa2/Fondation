@@ -180,7 +180,7 @@
              ouverte depuis la Fonderie en gardait la coulée (B-ASS). -->
         {#if scene}
           {#key scene}
-            <SceneFonctionnement cle={scene} coule={scene === 'o' && (machine?.debit_h ?? 0) > 0} moule={coulee(vue).moule} metal={coulee(vue).metal} />
+            <SceneFonctionnement cle={scene} moule={coulee(vue).moule} metal={coulee(vue).metal} />
           {/key}
         {/if}
       </div>

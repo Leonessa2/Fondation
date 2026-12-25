@@ -1395,6 +1395,37 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
         .bind(tombee)
         .execute(&mut *transaction)
         .await?;
+    // D1748 : La clé sous le pot, trois pillages de la même colonie (celui-ci compris).
+    if kg > 0.0 && !base_a.hauts_faits.iter().any(|h| h.id == "cle_sous_le_pot") {
+        let pillages: i64 = sqlx::query_scalar(
+            "select count(*) from raids where attaquant = $1 and cible = $2 and resolu and pille_kg > 0",
+        )
+        .bind(attaquant)
+        .bind(cible)
+        .fetch_one(&mut *transaction)
+        .await?;
+        if pillages >= 3 {
+            moteur::capitale::accorder(base_a.donnees(), &mut base_a, "cle_sous_le_pot", arrivee);
+        }
+    }
+    // D1749 : Le faux ami, un cadeau offert puis un raid ; Réponse courte, il l'a raidé il y a moins d'un jour.
+    if base_c.cadeaux.iter().any(|x| x.de == a.2) {
+        moteur::capitale::accorder(base_a.donnees(), &mut base_a, "faux_ami", arrivee);
+    }
+    if !base_a.hauts_faits.iter().any(|h| h.id == "reponse_courte") {
+        let raide: bool = sqlx::query_scalar(
+            "select exists(select 1 from raids where attaquant = $2 and cible = $1 and resolu and not retour \
+             and (pille_kg > 0 or tombee) and arrivee between $3 - 86400 and $3)",
+        )
+        .bind(attaquant)
+        .bind(cible)
+        .bind(arrivee)
+        .fetch_one(&mut *transaction)
+        .await?;
+        if raide {
+            moteur::capitale::accorder(base_a.donnees(), &mut base_a, "reponse_courte", arrivee);
+        }
+    }
     enregistrer(&mut transaction, a.0, &base_a).await?;
     enregistrer(&mut transaction, c.0, &base_c).await?;
     sauver(&mut transaction, &etats, &changees).await?;

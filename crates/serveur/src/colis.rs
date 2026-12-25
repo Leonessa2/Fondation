@@ -232,6 +232,8 @@ pub async fn emballer(
     .bind(moi.instant)
     .execute(&mut *transaction)
     .await?;
+    // D1748.
+    moi.badge("trop_de_ruban");
     enregistrer(&mut transaction, moi.id, &moi.etat).await?;
     transaction.commit().await?;
     Ok(moi.reponse(&etat, &connecte))

@@ -124,6 +124,15 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] Pubs : DA unifiée des dernières séries (D429, 07/12)
 - [x] Pubs : réclames rétro et Gazette illustrées d’images (D430, 07/12)
 - [x] Pubs : défauts du détecteur de design corrigés (D431, 07/12)
+- [x] Pubs : remises au lore du jeu actuel (D432, 23/12)
+- [x] Pubs : rendu amélioré, 13 itérations (D433, 23/12)
+- [x] Pubs : vérification du lore finie, radio, visiophone et néons revus (D434, 23/12)
+- [x] Pubs : dix nouvelles pubs, 161 au total (D435, 23/12)
+- [x] Pubs : images du jeu et rendu refait, 16 itérations (D436, 23/12)
+- [x] Pubs : audit pub par pub, 145 gardées, 16 écartées, mises en page, logos, images créées, séries (D437 à D441, 23/12)
+- [x] Pubs : univers sans IA, vrais modèles 3D du jeu, 147 pubs (D442 à D448, 23/12)
+- [x] Pubs : planche 2 « La saison des ligues », douze pubs grand format, 159 au total (D449 à D451, 23/12)
+- [x] Pubs : page 2 du canevas, visionneuse et douze pubs de plus « Un mot suffit », 171 au total (D452, D453, 24/12)
 - [ ] Pubs : bible visuelle + images phares, montage en plans, son (PUBS.md § 8)
 - [ ] Pubs in-game dans la maquette principale (écran de bord) puis dans le code
 - [x] Vue Composant mobile (MobileGestion) remise à jour : mêmes bâtiments, recharges, Centrale mobile (D140, v3.53 publiée le 03/12)
@@ -213,7 +222,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 ## Phase 8 — Monde vivant
 - [~] Événements (tempêtes, biomasse, purificateurs, révolution, blackout…) — Blackout de la Capitale codé (D811) et Relais NNN blindé (D812) ; la tempête déterre des trésors (D813) ; les vers des sables qui chassent les flottes au sol, vus par leurs vibrations (D820, remplace D814 et D819) ; Tempête solaire, feux et pluie (D815)
 - [ ] Bourse des compagnies et règles cachées
-- [ ] Personnages RP, publicités, IA planétaire, NNN
+- [~] Personnages RP, publicités, voix planétaire (Angie), NNN — pubs en maquette : 337 pubs, univers sans IA, vrais modèles 3D, 190 en grand format avec leur visionneuse (D442 à D478, 25/12) ; 319 badges dessinés : 129 en ligne (88 automatiques, 41 de l'équipe d'animation ; D454, D456, D460, D1740), 190 de plus programmés le 25/12, envoi sur le test accordé (D475, D479, D480, D1748, D1749) ; reste l'écran de bord du jeu
 - [~] Capitale et infrastructures planétaires — bâtiments de la Capitale en vue Composant, Régie des réseaux (électricité, eau, gaz) branchée à la Centrale (D697), Décrets et registre des lois (D698), Effort de Guerre première version (D699) et bonus de la gagnante (D800), Classements (D801, Workers et Supports comptés D802, colonne « 7 J » D803), prime Support votée au Parlement (D804), chemin des drapeaux en transit (D805), tchat planétaire (D806), taxe des Superviseurs (D807), Blackout (D811), Relais NNN blindé (D812)
 
 ## Phase 9 — Sortie

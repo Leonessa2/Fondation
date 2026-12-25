@@ -31,4 +31,12 @@ roche_1337_kg: number,
 /**
  * D1740 : Grand air, le temps réel sans jouer.
  */
-grand_air_s: number, };
+grand_air_s: number, 
+/**
+ * D1748 : Encore cinq minutes, une action entre ces heures réelles.
+ */
+cinq_minutes_de_h: bigint, cinq_minutes_a_h: bigint, 
+/**
+ * D1748 : Cent jours, l'âge du compte en jours réels.
+ */
+cent_jours_j: number, };

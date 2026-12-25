@@ -3,8 +3,8 @@
   // charge qu'une fois la page prête, seulement si l'atelier produit et si la machine le peut (`imageFixe`), et il
   // s'arrête dès qu'on ne le voit plus ou qu'on ne touche plus à rien. À l'arrêt : l'image fixe, froide (Batiment.svelte).
   import { untrack } from 'svelte';
-  import { chargerMoteur, imageFixe, tientEnHaute } from '../../lib/scenes/choix';
-  import type { CleScene } from '../../lib/scenes/moteur';
+  import { chargerMoteur, imageFixe } from '../../lib/scenes/choix';
+  import type { CleScene } from '../../lib/scenes/ateliers/index';
   import imageO from '../../images/scenes/scene-o.webp';
   import imageSf from '../../images/scenes/scene-sf.webp';
   import imageSc from '../../images/scenes/scene-sc.webp';
@@ -16,16 +16,14 @@
   /** Sans geste depuis ce temps, l'image se fige. PROVISOIRE. */
   const REPOS_MS = 90_000;
   let hote: HTMLDivElement;
-  let moteur = $state<typeof import('../../lib/scenes/moteur') | null>(null);
+  let moteur = $state<typeof import('../../lib/scenes/ateliers/index') | null>(null);
   /** Le rendu a dessiné ses premières images : il prend la place de l'image fixe. */
   let montree = $state(false);
-  /** Premier moteur en qualité Moyenne : ses bords sont en escalier, on l'adoucit. */
-  let doux = $state(true);
 
-  $effect(() => moteur?.regler(moule, metal, marche));
+  $effect(() => moteur?.regler(moule, metal));
 
   $effect(() => {
-    if (!marche || untrack(() => imageFixe(cle))) return;
+    if (!marche || untrack(imageFixe)) return;
     const scene = cle;
     let fini = false;
     let vue = true;
@@ -54,13 +52,11 @@
     vigie.observe(hote);
     document.addEventListener('visibilitychange', reprendre);
     const demarrer = async () => {
-      const m = await chargerMoteur(scene);
+      const m = await chargerMoteur();
       if (fini) return;
-      // Le moteur des ateliers choisit seul sa qualité, « Haute » au mieux ; le premier part de « Moyenne ».
-      const premier = scene === 'o';
-      m.plafonner(premier ? 2 : 1);
-      doux = premier;
-      m.regler(moule, metal, true);
+      // Le moteur choisit seul sa qualité, « Haute » au mieux.
+      m.plafonner(1);
+      m.regler(moule, metal);
       // `?cyc=0.42` dans l'adresse fige le cycle, pour comparer des captures (D1142).
       const cyc = new URLSearchParams(location.search).get('cyc');
       m.figer(cyc === null ? null : Number(cyc));
@@ -78,14 +74,10 @@
         m.dessiner(scene, t);
         if (!montree && cadre.dataset.etat === 'prêt' && ++images > 8) {
           // Le moteur a chronométré ses premières images : trop lourd ici, l'image fixe reste.
-          if (imageFixe(scene)) {
+          if (imageFixe()) {
             boucle = null;
             m.liberer(scene);
             return;
-          }
-          if (premier && tientEnHaute(scene)) {
-            m.plafonner(1);
-            doux = false;
           }
           montree = true;
         }
@@ -112,12 +104,11 @@
       moteur?.liberer(scene);
       moteur = null;
       montree = false;
-      doux = true;
     };
   });
 </script>
 
-<div class="scene" class:montree class:doux bind:this={hote}><img src={IMAGES[cle]} alt="" width="1396" height="404" /></div>
+<div class="scene" class:montree bind:this={hote}><img src={IMAGES[cle]} alt="" width="1396" height="404" /></div>
 
 <style>
   /* Couvre la bannière (420 px de haut) sans déformer la scène : le bord gauche reste celui de la scène. */
@@ -144,9 +135,6 @@
   }
   .montree > :global(.fo-vue) {
     opacity: 1;
-  }
-  .doux > :global(.fo-vue canvas) {
-    filter: blur(0.6px);
   }
   .scene :global(.fo-qual) {
     display: none;

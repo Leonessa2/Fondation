@@ -239,6 +239,7 @@ Le club de soutien réel (BIBLE §9.2) a sa pub dans le ton du jeu, au plus une 
 ## Q-PUB6 · L'Impératrice n'est jamais montrée (05/12/2026, D411) — choix provisoire
 Dans les pubs, l'Impératrice Preda n'a ni visage ni portrait : seulement sa parole et son sceau (couronne + fleur de lys). Raison : plus
 mystérieux et plus crédible qu'un personnage dessiné. À valider par Preda ; s'il veut un portrait, l'ajouter à IMAGES-A-PRODUIRE.md.
+Complété le 24/12 (D467) : une **statue** colossale existe à Fort-Couronne dans la pub « Elle veille » : manteau ouvert, haute couronne, capuche **vide**. Toujours aucun visage. Elle n'est que dans la pub, pas dans le jeu.
 
 ## Q-PUB7 · Éléments proposés par les nouvelles pubs (05/12/2026, D412) — choix provisoire
 Ces pubs montrent des choses qui ne sont pas encore décidées dans la Bible ; elles restent des propositions tant que Preda ne valide pas :
@@ -315,6 +316,25 @@ coordonnées oui ; vrais noms de joueurs non (on garde des noms inventés), en a
 ## Q-PUB12 · Le nom « PrédaCola » (06/12/2026, D425) — choix provisoire
 La règle D414 interdit de nommer l'Impératrice. « PrédaCola » vient de « Prédacien » (le peuple), comme une marque nationale.
 **Choix provisoire** : on garde « PrédaCola ». Si tu préfères éviter toute ressemblance avec son nom : « Colonia Cola » ou « Frontière Cola ».
+
+## Q-PUB13 · Deux pubs en avance sur le jeu (23/12/2026, D434) — choix provisoire
+« Ce lac n'a pas de nom » (le premier colon baptise un lieu) et « Le Grand Registre » (fin de cycle du serveur) parlent de règles de la
+BIBLE qui ne sont pas encore codées. **Choix provisoire** : elles restent au catalogue, avec la mention « à diffuser quand ce sera dans le jeu ».
+
+## Q-PUB14 · Le drapeau d'Aliare et les logos des compagnies (23/12/2026, D438, D439) — choix provisoire
+Le drapeau d'Aliare n'existait pas : choix provisoire, un soleil doré bas sur deux dunes sombres, fond rouge brique. Les 45 logos (Sellr, Preum's,
+Defense Steel, Latter…) sont dessinés pour les pubs. S'ils te plaisent, ils peuvent servir partout dans le jeu ; sinon, dis lesquels refaire.
+
+## Q-PUB15 · L'Édit du Silence, Angie et l'Hexatag (23/12/2026, D443) — choix provisoire
+Les IA sont interdites (D442). Il fallait une raison à deux voix que le joueur entend tous les jours. **Choix provisoires** :
+- l'interdit s'appelle **l'Édit du Silence** : « Une machine obéit. Elle ne répond pas. » ;
+- **Angie** est la voix de l'Intendance, portée par quarante standardistes. Autre idée : une vraie femme, qui ne dort jamais, et personne ne demande pourquoi ;
+- **l'Aide de camp** de l'Hexatag est l'empreinte d'un officier (trente ans de Légions). Autre idée : une vraie IA clandestine, et le joueur est hors la loi sans le savoir ;
+- **les androïdes** (Latter) sont mécaniques : ils exécutent, ils ne pensent pas.
+
+## Q-PUB16 · NNN ou PNN ? (23/12/2026, D449) — choix provisoire
+Le journal télévisé s'appelle **NNN** dans dix textes du jeu et **PNN** dans quatre (bouton de la radio, aide du sabotage, page d'administration). **Choix provisoire** : NNN partout
+dans les pubs, comme avant. Dans le jeu : NNN partout aussi (D1743, 24/12).
 
 ## Q-RAD · Le relief masque le radar des Superviseurs (08/12/2026, atelier d'idées) — proposition à juger
 Idée de Preda : les montagnes bloquent les ondes des Superviseurs et ouvrent des passages sans détection ; parade : une flotte radar
@@ -556,3 +576,25 @@ Décision de Preda (10/12) : les tourelles ne se posent que dans la base, sur de
 - **Q-TD27** — Carte remplie : le labyrinthe de départ est tiré au hasard (une graine) puis gardé ; est-ce la même carte pour tous les avant-postes, une par planète, ou une par joueur ? Le joueur peut-il démonter et reposer sans limite (seulement le temps des robots) ?
 - **Q-TD26** — Entrées de la base : un côté compte 4 grosses cases, il n'y a donc pas de milieu. La maquette met l'entrée face à la 3e case en tournant, ce qui décale les quatre entrées en moulinet. On garde, ou chaque entrée fait 2 cases de large au milieu du côté, ou le joueur choisit sa case ?
 
+## Q-BAD · Badges automatiques (24/12/2026, D454) — choix provisoires
+- **Q-BAD1** — Seuils des neuf badges à paliers (bronze, argent, or) : raids 10, 50, 200 ; pillards interceptés 5, 25, 100 ; heures de couverture 24, 250, 1 000 ;
+  vagues repoussées 10, 50, 200 ; points d'intérêt 10, 50, 200 ; trouvailles 25, 100, 400 ; pièces 1 000, 25 000, 500 000 ; ventes 50 000, 500 000, 5 000 000 TX ;
+  réputation 100, 400, 1 000. À recaler sur les vrais totaux des joueurs après quelques semaines.
+- **Q-BAD2** — Un badge à paliers compte **une fois** pour Général (60 badges et cadeaux), pas trois.
+- **Q-BAD3** — Dans le dossier d'un autre colon, un badge caché qu'on n'a pas soi-même reste un point d'interrogation : sinon la surprise ne tient qu'une journée.
+- **Q-BAD4** — « Pas de trêve » : 24 et 25 décembre, heure de Paris, comme Nocturne.
+- ~~**Q-BAD5** — Les 41 badges de l'équipe d'animation : même style d'images ?~~ **Oui**, Preda, 24/12 (« tu peux également faire ceux de l'équipe animation ») : D456.
+- **Q-BAD6** — Seuils des cinq nouveaux badges à paliers : combats gagnés 25, 150, 600 ; objets différents du Constructeur 10, 40, 100 (il y a 105 recettes) ; goûts à la Cuisine
+  20, 100, 400 ; niveau du Commandement 25, 60, 100 ; étoiles des épreuves de ligue 10, 50, 200. À recaler comme Q-BAD1.
+- **Q-BAD7** — « Grand air » (24 h sans jouer) se juge en heures réelles, avant que `vu_le` soit remis à jour. « Bonne année » : 1er janvier, heure de Paris, comme Pas de trêve.
+- **Q-BAD8** — Badges de l'équipe : la bulle et le métal sont dans l'image. Rien à choisir au moment de donner le badge ; si l'équipe veut choisir le métal elle-même, il faudra trois images par badge.
+- **Q-BAD9** — Seuils des trois badges à paliers de D471 (à valider avec eux) : courses livrées à temps 5, 30, 150 ; points de civisme 50, 500, 2 500 (100 TX donnés = 1 point) ; imprévus réglés 7, 30, 100 (un par jour réel : l'or demande
+  donc trois mois). Covoiturage : 8 survivants d'un seul voyage, soit deux appels de détresse pour une petite colonie. À recaler comme Q-BAD1.
+- **Q-BAD10** — « Frigo vide » : la colonie passe sous le seuil de pillage (25 %), la flotte du pillard est encore debout, et rien n'est pillé. À décider dans `raids::subir` : le message `RaidSubi` ne dit pas si la flotte est tombée (D472).
+- **Q-BAD11** — « Place gardée » est le seul badge sans blague : une escouade morte au combat. Choix provisoire : on le garde grave. **Réglé le 25/12 : gardé tel quel (D475).**
+- **Q-BAD12** — Seuils de D472 : cadeaux reçus 5, 20, 60 (L'étagère) ; colonie à 5 % d'état ou moins (N'éternuez pas). « Vendredi 13 » et « 1er avril » : date de Paris, comme Pas de trêve.
+- **Q-BAD13** — Seuils de D473 : trois plateformes (Oiseau de nuit), trois flottes toutes en route (Embouteillage), action à un tiers sous son prix d'achat (Long terme), cinq infractions au casier (Carte de fidélité), 2 h à 4 h du matin, heure de Paris (Encore cinq minutes) ; 31 octobre, date de Paris.
+- **Q-BAD14** — « La mite » (D474) : zéro TX exactement, après au moins une vente. « 14 février », « 1er mai » et « 29 février » : date de Paris ; le 29 février ne revient qu'en 2028.
+- **Q-BAD15** — Seuils de D476 : vingt combats survécus (Vieux soldat), trois pillages de la même colonie (La clé sous le pot), huit véhicules dans une flotte (Convoi exceptionnel : le Spatioport a 2 places, plus une tous les 10 niveaux), soute à 99 % (Assis dessus), cinq articles au panier (Juste une vis), −200 de réputation (Le paillasson : le plancher est à −500), dix premiers d'un classement (La photo). « 14 juillet », « lundi 9 h » et « 22 h 22 » : heure de Paris.
+- **Q-BAD16** — Seuils de D477 : 25, 75 et 150 badges (Poches pleines), une vague repoussée qui ôte 50 % (Et la cuisine), une action vendue moitié plus cher (Je le savais), cent jours de compte (Cent jours), 12 h 30 à 13 h 30 (Des miettes), 999 999 TX exactement (Sous le canapé), 14 mars (La tarte) ; heure de Paris. « Un autre Gérard » : sans tenir compte des majuscules ni de l'accent.
+- **Q-BAD17** — Seuils de D480 : vingt-cinq bêtes à terre en un combat (Vue dégagée), un contre cinq (Et alors ?), trois missiles au moins dans la salve (Gros bisous), une heure après la défaite (Tête baissée), vingt-quatre heures (Réponse courte), arme au niveau 30 (On ne juge pas), ruche de niveau 25 (Au-dessus de la cheminée), 25, 60 et 100 niveaux de Centrale (L'Étincelle), 200 caractères (La tirade : la longueur maximale d'un message). « Dix-huit heures » : la même heure que la prière de D415. Les deux phrases à écrire sur le Canal Radio se lisent sans tenir compte des majuscules ni des accents. Le jeu devra apprendre trois familles de plus : `culte`, `role`, `fracas`.

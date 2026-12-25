@@ -1815,6 +1815,182 @@ async fn les_badges_se_donnent_se_reprennent_et_tombent_tout_seuls(base: PgPool)
     assert!(siens.iter().any(|b| b["id"] == "isoloir"), "{siens:?}");
 }
 
+/// Le colon de cette réponse a-t-il ce badge ?
+fn a_le_badge(corps: &Value, id: &str) -> bool {
+    let tenus = corps["etat"]["hauts_faits"].as_array();
+    tenus.is_some_and(|l| l.iter().any(|h| h["id"] == id))
+}
+
+/// D1749 : une phrase du Canal Radio vaut son badge, tout de suite et une seule fois.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn une_phrase_du_canal_radio_vaut_un_badge(base: PgPool) {
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    banc.appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    sqlx::query("update bases set etat = jsonb_set(etat, '{tutoriel}', '100')")
+        .execute(&base)
+        .await
+        .unwrap();
+    for (texte, badge) in [
+        ("Bonjour", false),
+        ("gloire a l'imperatrice", true),
+        ("Gloire à l’Impératrice !", true),
+    ] {
+        sqlx::query("update tchat set envoye_le = envoye_le - interval '1 minute'")
+            .execute(&base)
+            .await
+            .unwrap();
+        let dit = banc
+            .appel(
+                Method::POST,
+                "/api/tchat",
+                Some(json!({ "texte": texte })),
+                Some(&helia),
+            )
+            .await;
+        assert_eq!(dit.statut, StatusCode::OK, "{:?}", dit.corps);
+        let n: i64 = sqlx::query_scalar(
+            "select count(*) from bases, jsonb_array_elements(etat->'hauts_faits') h where h->>'id' = 'gloire'",
+        )
+        .fetch_one(&base)
+        .await
+        .unwrap();
+        assert_eq!(n, i64::from(badge), "{texte}");
+    }
+}
+
+/// D1748 : les badges que seules les tables du serveur connaissent : le civisme, un colis oublié en gare, les courses livrées à
+/// temps, la musique coupée et une annonce retirée du Comptoir.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn les_badges_que_seul_le_serveur_connait(base: PgPool) {
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for joueur in [&helia, &varek] {
+        banc.appel(Method::GET, "/api/base", None, Some(joueur))
+            .await;
+    }
+    sqlx::query(
+        "update bases set etat = jsonb_set(jsonb_set(jsonb_set(etat, '{tutoriel}', '100'), '{commandes}', '[]'), \
+         '{entrepot,robx_1}', '3')",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    let agir = |qui: &str| {
+        let (banc, qui) = (&banc, qui.to_string());
+        async move {
+            let geste = json!({ "type": "choisir_metropole", "ville": "port_selene" });
+            let fait = banc
+                .appel(Method::POST, "/api/base/action", Some(geste), Some(&qui))
+                .await;
+            assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
+            fait.corps
+        }
+    };
+    let regler = |musique: f64| {
+        let banc = &banc;
+        let helia = helia.clone();
+        async move {
+            let reglages = json!({ "texte": 100, "conseils": true, "musique": musique, "effets": 0.5,
+                "favoris": [], "tus": [], "rapports_lus": [] });
+            let garde = banc
+                .appel(Method::POST, "/api/reglages", Some(reglages), Some(&helia))
+                .await;
+            assert_eq!(garde.statut, StatusCode::OK, "{:?}", garde.corps);
+        }
+    };
+    const TOUS: [&str; 5] = [
+        "premiere_pierre",
+        "oublie_en_gare",
+        "pile_a_l_heure",
+        "en_sourdine",
+        "attachement",
+    ];
+    // Rien encore : la musique joue, quarante-neuf points de civisme, quatre courses à l'heure et une en retard.
+    regler(0.1).await;
+    sqlx::query(
+        "insert into chantier_dons (planete, chantier, base_id, niveau, tx, quantite, points) \
+         select 'teide', 'x', id, 1, 0, 0, 49 from bases where nom like '%Helia'",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    let livrer = |n: i32, limite: i64| {
+        let base = base.clone();
+        async move {
+            sqlx::query(
+                "with h as (select id from bases where nom like '%Helia'), v as (select id from bases where nom like '%Varek'), \
+                 k as (insert into colis (planete, proprietaire, contenu, poids_kg, prix_tx, etat, lieu, cree_le, maj_le, evenement) \
+                   select 'teide', v.id, '{}'::jsonb, 1, 1, 'en_gare', 'x', 0, 0, 'x' from v, generate_series(1, $1) returning id) \
+                 insert into courses (colis, planete, expediteur, urgence, prix_tx, gare_depart, gare_arrivee, retrait, etat, \
+                   depose_le, transporteur, charge_le, limite_livraison, arrivee) \
+                 select k.id, 'teide', v.id, 'normale', 1, 'a', 'b', 'moi', 'arrivee', 0, h.id, 10, $2, 100 from k, h, v",
+            )
+            .bind(n)
+            .bind(limite)
+            .execute(&base)
+            .await
+            .unwrap();
+        }
+    };
+    livrer(4, 100).await;
+    livrer(1, 99).await;
+    let avant = agir(&helia).await;
+    for id in TOUS {
+        assert!(!a_le_badge(&avant, id), "{id}");
+    }
+    // Le point, la course et le geste qui manquaient.
+    regler(0.0).await;
+    sqlx::query("update chantier_dons set points = 50")
+        .execute(&base)
+        .await
+        .unwrap();
+    livrer(1, 100).await;
+    let apres = agir(&helia).await;
+    for id in ["premiere_pierre", "pile_a_l_heure", "en_sourdine"] {
+        assert!(
+            a_le_badge(&apres, id),
+            "{id} {:?}",
+            apres["etat"]["hauts_faits"]
+        );
+    }
+    // Un colis que Varek a laissé en gare part à la seconde main.
+    assert!(!a_le_badge(&agir(&varek).await, "oublie_en_gare"));
+    sqlx::query(
+        "update courses set etat = 'seconde_main' where id = (select id from courses limit 1)",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    assert!(a_le_badge(&agir(&varek).await, "oublie_en_gare"));
+    // Son annonce au Comptoir, retirée.
+    let vente = banc
+        .appel(
+            Method::POST,
+            "/api/comptoir/vendre",
+            Some(json!({ "objet": "robx_1", "quantite": 1.0, "prix_tx": 10 })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(vente.statut, StatusCode::OK, "{:?}", vente.corps);
+    let annonce: uuid::Uuid = sqlx::query_scalar("select id from comptoir_annonces")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    let retiree = banc
+        .appel(
+            Method::POST,
+            "/api/comptoir/retirer",
+            Some(json!({ "annonce": annonce.to_string() })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(retiree.statut, StatusCode::OK, "{:?}", retiree.corps);
+    assert!(a_le_badge(&retiree.corps, "attachement"));
+}
+
 /// D642 : au Tiki Bar, Helia offre un chaton à Varek : elle paie, il le reçoit ; pas à soi-même.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn un_cadeau_du_tiki_bar_passe_d_une_base_a_l_autre(base: PgPool) {
@@ -2551,6 +2727,32 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
         .await
         .unwrap();
     assert_eq!(photos, nb_bases, "une seule photo par jour");
+    // D1748 : première des colons de Teide, Helia n'est sur la photo qu'avec des points et la prise en main finie, et n'y gagne
+    // qu'un badge.
+    // D1749 : première, elle a aussi « La place est prise ».
+    for (tutoriel, points, photos) in [("100", 0_i64, 0), ("1", 9, 0), ("100", 9, 1), ("100", 9, 1)]
+    {
+        sqlx::query(
+            "update bases set etat = jsonb_set(etat, '{tutoriel}', $1::jsonb), points = $2",
+        )
+        .bind(tutoriel)
+        .bind(points)
+        .execute(&base)
+        .await
+        .unwrap();
+        sqlx::query("delete from classements_jour")
+            .execute(&base)
+            .await
+            .unwrap();
+        serveur::classements::photographier(&base).await.unwrap();
+        let tenus: i64 = sqlx::query_scalar(
+            "select count(*) from bases, jsonb_array_elements(etat->'hauts_faits') h where h->>'id' in ('la_photo', 'trone')",
+        )
+        .fetch_one(&base)
+        .await
+        .unwrap();
+        assert_eq!(tenus, 2 * photos, "tutoriel {tutoriel}, {points} points");
+    }
     sqlx::query(
         "insert into classements_jour (jour, sorte, base_id, valeur)          select (now() at time zone 'utc')::date - 7, 'colons', id, 0 from bases",
     )
@@ -2826,6 +3028,14 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
         parti.corps["etat"]["flottes"][0]["saut"]["raid"]["nom"],
         "Avant-poste de Tom"
     );
+    // D1748 : elle l'a déjà pillé deux fois, il y a longtemps.
+    sqlx::query(
+        "insert into raids (attaquant, flotte, cible, depart, arrivee, resolu, pille_kg) \
+         select attaquant, 0, cible, n, n, true, 5 from raids, generate_series(1, 2) n",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
     // D826 : plus d'alerte au départ du raid (D808, D809 retirées).
     let prevenu = lire(tom.clone()).await;
     assert!(!prevenu.corps["etat"]["journal"]
@@ -2871,6 +3081,9 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
     let ilsa_apres = lire(ilsa.clone()).await;
     let f0 = &ilsa_apres.corps["etat"]["flottes"][0];
     assert_eq!(f0["saut"]["raid"]["charge"], true, "{f0:?}");
+    // D1748 : La clé sous le pot, au troisième pillage ; Tom, pillé, ne l'a pas.
+    assert!(a_le_badge(&ilsa_apres.corps, "cle_sous_le_pot"));
+    assert!(!a_le_badge(&apres.corps, "cle_sous_le_pot"));
     sqlx::query("update raids set arrivee = depart where retour and not resolu")
         .execute(&base)
         .await
@@ -2935,6 +3148,11 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
     );
 
     // Tom lui rend la monnaie de sa pièce : une part de la prime.
+    regler(
+        "Avant-poste d’Ilsa",
+        Box::new(|e: &mut EtatBase| moteur::tiki::recevoir(e, "chaton", "Avant-poste de Tom", 1)),
+    )
+    .await;
     let flotte = raiders("cendrelune");
     regler(
         "Avant-poste de Tom",
@@ -2962,6 +3180,11 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
         .await
         .unwrap();
     let tom_apres = lire(tom.clone()).await;
+    // D1749 : Tom répond dans la journée à celle qui l'a pillé, et à qui il avait offert un chaton.
+    assert!(a_le_badge(&tom_apres.corps, "reponse_courte"));
+    assert!(a_le_badge(&tom_apres.corps, "faux_ami"));
+    assert!(!a_le_badge(&ilsa_apres.corps, "reponse_courte"));
+    assert!(!a_le_badge(&ilsa_apres.corps, "faux_ami"));
     let tx_apres = tom_apres.corps["etat"]["tx"].as_i64().unwrap();
     assert!(
         tx_apres > tx_avant,
@@ -5911,6 +6134,7 @@ async fn les_colis_et_leur_historique(base: PgPool) {
     assert_eq!(fait.corps["etat"]["entrepot"]["munitions"], 100.0);
     assert_eq!(fait.corps["etat"]["entrepot"]["plaque"], 6.0);
     assert_eq!(fait.corps["etat"]["tx"], 1_000 - prix);
+    assert!(a_le_badge(&fait.corps, "trop_de_ruban"), "D1748");
     let liste = banc
         .appel(Method::GET, "/api/colis", None, Some(&helia))
         .await;
@@ -8797,6 +9021,7 @@ async fn predamillion_se_joue_se_tire_et_paie(base: PgPool) {
         .await;
     assert_eq!(joue.statut, StatusCode::OK, "{:?}", joue.corps);
     assert_eq!(tx(&joue.corps), tx(&avant.corps) - r.prix_tx);
+    assert!(a_le_badge(&joue.corps, "un_de_ces_jours"), "D1748");
     for _ in 1..r.tickets_semaine {
         let encore = banc
             .appel(

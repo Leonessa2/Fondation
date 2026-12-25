@@ -515,6 +515,19 @@ pub(crate) async fn payer(
     .fetch_all(&mut *c)
     .await?;
     etat.tx += prix.iter().sum::<i64>();
+    // D1748 : Pile à l'heure, toutes les courses qu'il a livrées à temps, recomptées quand une nouvelle est payée.
+    let mesure = moteur::badges::MesureBadge::CoursesLivrees;
+    if !prix.is_empty() && moteur::badges::attendu(etat.donnees(), etat, mesure) {
+        let livrees: i64 = sqlx::query_scalar(
+            "select count(*) from courses where transporteur = $1 and paye \
+             and etat in ('prise', 'arrivee', 'retiree', 'seconde_main') and pille_le is null \
+             and arrivee <= limite_livraison",
+        )
+        .bind(base_id)
+        .fetch_one(&mut *c)
+        .await?;
+        moteur::badges::au_total(etat.donnees(), etat, mesure, livrees as f64, instant);
+    }
     // D959 : une course perdue en route (la flotte de l'expéditeur est tombée) lui rend son prix.
     let rendus: Vec<i64> = sqlx::query_scalar(
         "update courses set paye = true where expediteur = $1 and etat = 'perdue' and not paye returning prix_tx",

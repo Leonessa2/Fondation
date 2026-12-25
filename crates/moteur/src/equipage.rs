@@ -198,6 +198,12 @@ pub fn regler(d: &Donnees, etat: &mut EtatBase, id: &str, t: i64) {
         }
     }
     let forme = forme_a(d, etat, id, t);
+    // D1748 : Il conduit aussi, un équipier que son trajet vient d'épuiser.
+    if let Situation::Route(effort, _) = situation(d, etat, id) {
+        if epuise(d, effort.competence, forme) {
+            crate::capitale::accorder(d, etat, "il_conduit_aussi", t);
+        }
+    }
     if let Some(e) = etat.equipage.get_mut(id) {
         if t >= e.le {
             e.forme = forme;
@@ -364,6 +370,10 @@ mod tests {
         assert!((trajet.parcouru(arrivee as f64) - total).abs() < 1e-6);
         crate::temps::avancer_avec(d, &mut etat, arrivee + 1);
         assert_eq!(etat.equipage["graham"].forme, 0.0);
+        // D1748 : lui a gagné Il conduit aussi ; celui qui ne pilotait pas, non.
+        crate::temps::avancer_avec(d, &mut sans, lent + 1);
+        let dort_debout = |e: &EtatBase| e.hauts_faits.iter().any(|h| h.id == "il_conduit_aussi");
+        assert!(dort_debout(&etat) && !dort_debout(&sans));
         // Épuisé : il ne pilote plus au départ suivant.
         assert!(equipe_au_depart(d, &etat, 0, arrivee + 1).is_empty());
     }

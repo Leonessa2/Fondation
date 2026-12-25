@@ -195,7 +195,7 @@ async fn servir() -> Result<(), String> {
             }
             // La photo du jour des classements de la Capitale (D803).
             if let Err(erreur) = serveur::classements::photographier(&base).await {
-                tracing::error!("photo des classements : {erreur}");
+                tracing::error!("photo des classements : {erreur:?}");
             }
         }
     });

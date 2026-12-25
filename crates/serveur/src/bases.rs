@@ -12,6 +12,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use axum::extract::{Query, State};
 use axum::Json;
 use moteur::actions::{self, Action};
+use moteur::badges::MesureBadge;
 use moteur::etat::EtatBase;
 use serde::{Deserialize, Serialize};
 use sqlx::Connection as _;
@@ -1906,6 +1907,12 @@ pub(crate) struct MaBase {
 }
 
 impl MaBase {
+    /// D1748 : donne un badge que la route seule sait mérité.
+    pub(crate) fn badge(&mut self, id: &str) {
+        let d = self.etat.donnees();
+        moteur::capitale::accorder(d, &mut self.etat, id, self.instant);
+    }
+
     pub(crate) fn reponse(self, etat: &Etat, connecte: &Connecte) -> Json<ReponseBase> {
         Json(ReponseBase {
             nom: self.nom,
@@ -1983,13 +1990,34 @@ async fn visite(
     instant: i64,
     vitesse: i64,
 ) -> Resultat<()> {
-    let (messages, anciennete_j): (i32, f64) = sqlx::query_as(
-        "select b.messages_tchat, extract(epoch from now() - c.cree_le)::float8 / 86400 \
+    // D1748 : le civisme et les colis oubliés en gare, comptés seulement tant qu'un badge les attend.
+    let d = etat.donnees();
+    let attend = |mesure| moteur::badges::attendu(d, etat, mesure);
+    type Ligne = (i32, f64, i64, i64, bool);
+    let (messages, anciennete_j, civisme, oublies, sans_musique): Ligne = sqlx::query_as(
+        "select b.messages_tchat, extract(epoch from now() - c.cree_le)::float8 / 86400, \
+         case when $2 then (select coalesce(sum(points), 0)::bigint from chantier_dons \
+             where planete = b.planete and base_id = b.id) else 0::bigint end, \
+         case when $3 then (select count(*) from courses \
+             where expediteur = b.id and etat = 'seconde_main') else 0::bigint end, \
+         coalesce(c.reglages->'musique' = '0'::jsonb, false) \
          from bases b join comptes c on c.id = b.compte_id where b.id = $1",
     )
     .bind(id)
+    .bind(attend(MesureBadge::Civisme))
+    .bind(attend(MesureBadge::SecondeMain))
     .fetch_one(&mut *connexion)
     .await?;
+    // Les dons de cette action ne sont pas encore inscrits.
+    let dons = etat.dons_chantiers.iter().map(|don| don.points);
+    let civisme =
+        civisme + dons.sum::<i64>() + etat.plaques_civisme.iter().map(|p| p.1).sum::<i64>();
+    for (mesure, total) in [
+        (MesureBadge::Civisme, civisme),
+        (MesureBadge::SecondeMain, oublies),
+    ] {
+        moteur::badges::au_total(d, etat, mesure, total as f64, instant);
+    }
     // L'absence, avant que `vu_le` soit remis à jour ; en temps réel si l'horloge d'essai va plus vite.
     let absence_s = match etat.vu_le {
         0 => 0,
@@ -2001,6 +2029,7 @@ async fn visite(
         anciennete_j: anciennete_j.max(0.0) as u32,
         reel: maintenant_ms().div_euclid(1000),
         absence_s,
+        sans_musique,
     };
     moteur::capitale::hauts_faits_auto(etat.donnees(), etat, compteurs, instant);
     Ok(())
@@ -2350,6 +2379,7 @@ pub async fn retirer_comptoir(
     .await?;
     let (objet, quantite) = retiree.ok_or_else(|| regle(actions::Refus::AnnoncePartie))?;
     moteur::comptoir::reprendre(&mut moi.etat, &objet, quantite);
+    moi.badge("attachement");
     enregistrer(&mut transaction, moi.id, &moi.etat).await?;
     transaction.commit().await?;
     Ok(moi.reponse(&etat, &connecte))
