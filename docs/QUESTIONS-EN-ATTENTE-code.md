@@ -21,7 +21,7 @@ reste ici que des choix de jeu. Rien ne bloque : chaque point a sa proposition. 
 14. ~~Q-K347 · Le bouclier du Superviseur~~ : répondu le 23/12, « Enceinte ouverte ».
 15. **Q-K348 · Un trophée à la couvée mère (D1588).** La quête de la toxine ne donne que de la réputation. Proposition : un trophée, sans TX, à la dernière étape.
 16. **Q-K351 · Une opération commune et des quêtes de ligue.** Laissées de côté dans la réponse du 23/12 sur le Raider, le Support et le Logistic. Proposition : attendre que les trois métiers aient été joués.
-17. **Q-K361 · Le métier du Logistic (D1848).** Train à plusieurs charges pour l'État et les colons, escorte du Support. Proposition : oui (`PLAN-TRADER-LOGISTIC.md`). Le Trader, lui, est tranché le 24/12 : la Bourse (D1849).
+17. ~~Q-K361 · Le métier du Logistic (D1848)~~ : répondu le 25/12, « Envoie puis Logistic » (D1859).
 
 Répondu le 21/12 : Marines (D1417), drones (D1418), abonnements (D1419), hordes et essaimage (D1420), Guerre des drapeaux (D1422), réinstallation (D1423), stockage (D1424), munitions et carburant (D1425), biomasse et débris (D1426), Radar gardé ; Aide de camp : rien d'autre pour l'instant ; fret vers le front : non ; noms Item-Terran : gardés.
 

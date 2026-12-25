@@ -4,6 +4,7 @@ import type { ReglesBourse } from "./ReglesBourse";
 import type { ReglesColis } from "./ReglesColis";
 import type { ReglesCourses } from "./ReglesCourses";
 import type { ReglesLignes } from "./ReglesLignes";
+import type { ReglesTournees } from "./ReglesTournees";
 import type { ReglesTrain } from "./ReglesTrain";
 
 /**
@@ -34,6 +35,10 @@ courses: ReglesCourses,
  * D953 : les lignes des Superviseurs (capacité, péages, abonnement).
  */
 lignes: ReglesLignes, 
+/**
+ * D1859 : les tournées du train et le carnet de l'État.
+ */
+tournees: ReglesTournees, 
 /**
  * D983 : la Bourse des Traders.
  */

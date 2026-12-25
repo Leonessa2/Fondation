@@ -369,6 +369,14 @@ pub enum Evenement {
     ColisDepose { flotte: usize, gare: String },
     /// D959 : la flotte qui portait un colis est tombée en route : il est perdu.
     ColisPerdu { flotte: usize },
+    /// D1859 : le train rentre de tournée : ses livraisons, celles à l'heure, celles perdues en route, sa paie.
+    TourneeFinie {
+        livrees: u32,
+        a_l_heure: u32,
+        perdues: u32,
+        #[ts(type = "number")]
+        paie_tx: i64,
+    },
     /// D1479 : le train du Logistic a été attaqué par un pilleur.
     TrainAttaque {
         pilleur: String,

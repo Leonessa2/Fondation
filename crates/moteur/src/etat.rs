@@ -629,6 +629,12 @@ pub struct EtatBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub train: Option<crate::fret::Train>,
+    /// D1859 : les demandes de fret de l'État qui l'attendent à sa Gare, et la tournée en cours de son train.
+    #[serde(default)]
+    pub carnet_fret: crate::tournees::CarnetFret,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub tournee: Option<crate::tournees::Tournee>,
     /// D953 : l'abonnement aux lignes des Superviseurs court jusqu'à cet instant (plus de péage).
     #[serde(default)]
     #[ts(type = "number")]
@@ -1240,6 +1246,8 @@ impl EtatBase {
             ligue_depuis: 0,
             cadeaux_ligue: Vec::new(),
             train: None,
+            carnet_fret: Default::default(),
+            tournee: None,
             abonnement_lignes: 0,
             colis_deposes: Vec::new(),
             mission: None,

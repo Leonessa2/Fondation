@@ -280,6 +280,9 @@ pub struct ReseauEtat {
     /// La dernière répartition de la production de la Capitale (D864), pour la page des usines.
     #[serde(default)]
     pub production: Production,
+    /// D1859 : ses marchandises dans les trains des Logistics, jusqu'à leur livraison.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fret: Vec<crate::tournees::FretColon>,
     /// Les stocks de l'État hors des gares et des trains : la Capitale. Le serveur
     /// les garde dans la table `etat_stocks` (lieu → objet → quantité).
     #[serde(skip)]
@@ -652,6 +655,7 @@ pub fn avancer(
         fab_le = t;
         envois_capitale(d, r, res, t, ctx, &mut bilan);
         pillages(res, t, &mut bilan);
+        crate::tournees::decharger(res, t, &mut bilan);
         rouler(d, res, t, &mut bilan);
         let attente = livrer(d, r, res, t, ctx, &mut bilan);
         convoyer_villes(d, r, res, t, &mut bilan);
@@ -676,6 +680,9 @@ pub fn avancer(
             if let Some(f) = e.livre_le {
                 suite = suite.min(f);
             }
+        }
+        for f in &res.fret {
+            suite = suite.min(f.arrive_le);
         }
         if let Some(q) = reveil {
             suite = suite.min(q);

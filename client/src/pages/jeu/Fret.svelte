@@ -18,6 +18,7 @@
   import type { VueBase } from '../../types/VueBase';
   import Convoi from './Convoi.svelte';
   import ImageObjet from './ImageObjet.svelte';
+  import Tournees from './Tournees.svelte';
 
   // D1403 (Preda, 20/12 : la Gare « permet de gérer ses propres trains et les commandes en cours ou à prendre ») : le
   // train et la bourse du Logisticien sont à la Gare ; les envois de chacun (les siens, ceux à retirer) restent au Quai.
@@ -203,7 +204,9 @@
   <!-- D965 : plus de titre « Fret · gares des Superviseurs » au Quai (demande de Preda) ; les blocs restent. -->
 
   {#if logistic && lieu === 'gare'}
-    {#if train}<Convoi {vue} />{/if}
+    <!-- D1859 : l'onglet Fret, ce sont les tournées ; le train s'équipe dans le sien. -->
+    {#if train && partie !== 'fret'}<Convoi {vue} />{/if}
+    {#if voir('fret')}<Tournees {vue} />{/if}
     {#if train === null && voir('fonction')}
     <div class="bloc train">
       <h4>{t.train}</h4>
@@ -347,7 +350,7 @@
       </div>
     {/if}
 
-    {#if voir('fret')}
+    {#if voir('fret') && (ouverts.length > 0 || courses.length > 0)}
     <div class="bloc">
       <h4>{t.bourse} · {ouverts.length}</h4>
       {#if ouverts.length === 0}

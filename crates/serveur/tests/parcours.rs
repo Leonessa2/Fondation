@@ -6739,6 +6739,335 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
         .is_err());
 }
 
+/// D1859 : le carnet de l'État d'un Logistic, sa tournée (péage payé, plaques prises à la Capitale), et une flotte d'une autre
+/// planète qui pille son train : ce qui restait à bord n'est ni livré ni payé.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_logistic_part_en_tournee(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_FINI, TUTO_LIBRE};
+    use moteur::flottes::{Flotte, Saut, Vaisseau};
+    use moteur::tournees::{GesteTournee, MotifFret};
+    use moteur::types::{IdBatiment, Ligue};
+
+    let banc = banc(base.clone());
+    let toren = banc.joueur_confirme("toren@exemple.fr", "Toren", MDP).await;
+    let reponse = banc
+        .poster(
+            "/api/inscription",
+            json!({ "email": "ilsa@exemple.fr", "pseudo": "Ilsa", "mot_de_passe": MDP, "planete": "aliare" }),
+        )
+        .await;
+    assert_eq!(reponse.statut, StatusCode::OK);
+    let jeton = banc.jeton_du_dernier_mail();
+    let ilsa = banc
+        .poster("/api/confirmation", json!({ "jeton": jeton }))
+        .await
+        .cookie
+        .unwrap();
+    for cookie in [&toren, &ilsa] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    let regler = |nom: &'static str, f: Box<dyn Fn(&mut EtatBase)>| {
+        let base = base.clone();
+        async move {
+            let (id, texte): (uuid::Uuid, String) =
+                sqlx::query_as("select id, etat::text from bases where nom = $1")
+                    .bind(nom)
+                    .fetch_one(&base)
+                    .await
+                    .unwrap();
+            let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+            f(&mut etat);
+            sqlx::query("update bases set etat = $2::jsonb where id = $1")
+                .bind(id)
+                .bind(serde_json::to_string(&etat).unwrap())
+                .execute(&base)
+                .await
+                .unwrap();
+            id
+        }
+    };
+    // Sans ligue, son carnet reste vide.
+    let vide = banc
+        .appel(Method::POST, "/api/tournees/carnet", None, Some(&toren))
+        .await;
+    assert_eq!(vide.statut, StatusCode::OK, "{:?}", vide.corps);
+    let nu: EtatBase = serde_json::from_value(vide.corps["etat"].clone()).unwrap();
+    assert!(nu.carnet_fret.demandes.is_empty());
+    let id_toren = regler(
+        "Avant-poste de Toren",
+        Box::new(|e: &mut EtatBase| {
+            e.tutoriel = TUTO_LIBRE;
+            e.ligue = Some(Ligue::Logistic);
+            e.carnet.push("ligue".into());
+            e.installes.push(IdBatiment::Gare);
+            e.tx = 5_000;
+            e.commandes.clear();
+            e.ajouter("chassis_train", 1.0);
+            e.ajouter("moteur_rail", 1.0);
+            e.ajouter("wagon", 4.0);
+            e.ajouter("carburant", 2_000.0);
+        }),
+    )
+    .await;
+    let service = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(json!({ "type": "mettre_train_en_service", "wagons": 4 })),
+            Some(&toren),
+        )
+        .await;
+    assert_eq!(service.statut, StatusCode::OK, "{:?}", service.corps);
+
+    // Deux Superviseurs manquent de plaques, la Capitale en a.
+    sqlx::query("update etat_stocks set quantite = 0 where planete = 'teide' and lieu like 'gare:%' and objet = 'plaque'")
+        .execute(&base)
+        .await
+        .unwrap();
+    sqlx::query(
+        "insert into etat_stocks (planete, lieu, objet, quantite) values ('teide', 'capitale', 'plaque', 50000) \
+         on conflict (planete, lieu, objet) do update set quantite = excluded.quantite",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    let carnet = banc
+        .appel(Method::POST, "/api/tournees/carnet", None, Some(&toren))
+        .await;
+    assert_eq!(carnet.statut, StatusCode::OK, "{:?}", carnet.corps);
+    let etat: EtatBase = serde_json::from_value(carnet.corps["etat"].clone()).unwrap();
+    let d = moteur::donnees::donnees();
+    let demandes = &etat.carnet_fret.demandes;
+    assert_eq!(demandes.len(), d.ligues.tournees.places(1));
+    let plaques = demandes
+        .iter()
+        .find(|x| x.motif == MotifFret::Reserve || x.motif == MotifFret::Reparation)
+        .expect("une demande de plaques")
+        .clone();
+    let autre = demandes
+        .iter()
+        .find(|x| x.id != plaques.id && x.wagons + plaques.wagons <= 4)
+        .unwrap()
+        .clone();
+    // Relu, il ne change pas.
+    let encore = banc
+        .appel(Method::POST, "/api/tournees/carnet", None, Some(&toren))
+        .await;
+    let relu: EtatBase = serde_json::from_value(encore.corps["etat"].clone()).unwrap();
+    assert_eq!(relu.carnet_fret.demandes, *demandes);
+
+    let g = |demande: u32, livrer: bool| GesteTournee { demande, livrer };
+    let partir = |gestes: Vec<GesteTournee>| {
+        banc.appel(
+            Method::POST,
+            "/api/tournees/partir",
+            Some(json!({ "gestes": gestes })),
+            Some(&toren),
+        )
+    };
+    let refuse = partir(vec![g(999, false), g(999, true)]).await;
+    assert_eq!(refuse.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let capitale = || async {
+        sqlx::query_scalar::<_, f64>(
+            "select quantite from etat_stocks where planete = 'teide' and lieu = 'capitale' and objet = 'plaque'",
+        )
+        .fetch_one(&base)
+        .await
+        .unwrap()
+    };
+    let gestes = vec![
+        g(autre.id, false),
+        g(plaques.id, false),
+        g(plaques.id, true),
+        g(autre.id, true),
+    ];
+    let prevu =
+        moteur::tournees::essayer(&relu, &gestes, encore.corps["maintenant"].as_i64().unwrap())
+            .plan
+            .unwrap();
+    let depart = partir(gestes.clone()).await;
+    assert_eq!(depart.statut, StatusCode::OK, "{:?}", depart.corps);
+    let parti: EtatBase = serde_json::from_value(depart.corps["etat"].clone()).unwrap();
+    let tournee = parti.tournee.clone().unwrap();
+    // L'écran et le serveur calculent la même tournée.
+    assert_eq!(tournee.etapes, prevu.etapes);
+    assert_eq!(parti.tx, relu.tx - prevu.peage_tx - prevu.carburant_tx);
+    assert_eq!(parti.carnet_fret.demandes.len(), demandes.len() - 2);
+    // Les plaques sont dans son train : au registre, et tenues par le réseau jusqu'à leur gare.
+    let prises: f64 = sqlx::query_scalar(
+        "select coalesce(sum(quantite), 0) from etat_registre where de = 'capitale' and vers = 'tournee:' || $1::text",
+    )
+    .bind(id_toren)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let de_plaques: f64 = [&plaques, &autre]
+        .iter()
+        .filter(|x| x.objet == "plaque")
+        .map(|x| x.quantite)
+        .sum();
+    assert_eq!(prises, de_plaques);
+    assert!(capitale().await <= 50_000.0 - de_plaques + 1e-6);
+    let tenues: String = sqlx::query_scalar(
+        "select (etat -> 'fret')::text from etat_trains where planete = 'teide'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!(tenues.contains(&plaques.vers.replace("superviseur:", "gare:")));
+    assert_eq!(
+        partir(gestes).await.statut,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+
+    // Le train charge demain : Ilsa (Aliare), Major, en escale à Port Sélène, a le temps de lui couper la route.
+    regler(
+        "Avant-poste de Toren",
+        Box::new(|e: &mut EtatBase| {
+            let t = e.tournee.as_mut().unwrap();
+            // Il est au premier arrêt où il est chargé, et repart dans une journée.
+            let k = t.etapes.iter().position(|x| !x.wagons.is_empty()).unwrap();
+            let ici = t.etapes[k].arrivee;
+            t.depart -= ici + 1;
+            t.etapes[k].depart += 86_400;
+            for x in &mut t.etapes[k + 1..] {
+                x.arrivee += 90_000;
+                x.depart += 90_000;
+            }
+            for l in &mut t.livraisons {
+                l.le += 90_000;
+            }
+            t.fin += 90_000;
+        }),
+    )
+    .await;
+    let mut tenues: serde_json::Value = serde_json::from_str(&tenues).unwrap();
+    for f in tenues.as_array_mut().unwrap() {
+        f["arrive_le"] = json!(f["arrive_le"].as_i64().unwrap() + 90_000);
+    }
+    sqlx::query(
+        "update etat_trains set etat = jsonb_set(etat, '{fret}', $1::jsonb) where planete = 'teide'",
+    )
+    .bind(tenues.to_string())
+    .execute(&base)
+    .await
+    .unwrap();
+    regler(
+        "Avant-poste d’Ilsa",
+        Box::new(|e: &mut EtatBase| {
+            let d = moteur::donnees::donnees();
+            e.tutoriel = TUTO_FINI;
+            for id in [IdBatiment::Fusionneur, IdBatiment::Faconneuse] {
+                e.batiments.get_mut(&id).unwrap().niveau = 10;
+            }
+            let mut f = Flotte::vide([0.0, 0.0]);
+            f.soute.insert("carburant".into(), 200.0);
+            f.soute.insert("munitions_magique".into(), 100.0);
+            for _ in 0..3 {
+                let mut v = Vaisseau::d_usine(d, "buggy");
+                v.equipements.push("veh_combat".into());
+                v.contenus.insert(
+                    "veh_combat".into(),
+                    [("tourelle_magique_0".to_string(), 2.0)].into(),
+                );
+                f.vaisseaux.push(v);
+            }
+            f.saut = Some(Saut {
+                ville: "port_selene".into(),
+                depart: 0,
+                arrivee: 1,
+                retour: false,
+                alerte: false,
+                risque_pct: 0.0,
+                resolu: true,
+                zone: None,
+                raid: None,
+                pillage: None,
+                iris: false,
+            });
+            e.flottes = vec![f];
+        }),
+    )
+    .await;
+    let course = format!("tournee:{id_toren}");
+    let vus = banc
+        .appel(Method::GET, "/api/trains/teide", None, Some(&ilsa))
+        .await;
+    let vu = vus.corps["trains"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["course"] == course)
+        .unwrap_or_else(|| panic!("{:?}", vus.corps))
+        .clone();
+    assert_eq!(vu["logistic"], "Avant-poste de Toren");
+    assert!(vu["poids_kg"].as_f64().unwrap() > 0.0);
+    assert!(vu["objets"].as_array().unwrap().is_empty());
+    // Toren voit toujours le sien.
+    let siens = banc
+        .appel(Method::GET, "/api/trains/teide", None, Some(&toren))
+        .await;
+    assert!(siens.corps["trains"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|t| t["course"] == course));
+    let pille = banc
+        .appel(
+            Method::POST,
+            "/api/piller-train",
+            Some(json!({ "flotte": 0, "course": course })),
+            Some(&ilsa),
+        )
+        .await;
+    assert_eq!(pille.statut, StatusCode::OK, "{:?}", pille.corps);
+    let en_route = &pille.corps["etat"]["flottes"][0]["saut"]["pillage"];
+    assert_eq!(en_route["pille"], true, "{en_route:?}");
+    let encore = banc
+        .appel(
+            Method::POST,
+            "/api/piller-train",
+            Some(json!({ "flotte": 0, "course": course })),
+            Some(&ilsa),
+        )
+        .await;
+    assert_eq!(encore.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let pillages: i64 = sqlx::query_scalar("select count(*) from pillages where tournee and pille")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(pillages, 1);
+    let tenues: String = sqlx::query_scalar(
+        "select (etat -> 'fret')::text from etat_trains where planete = 'teide'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!(tenues.contains("pille_le"), "{tenues}");
+
+    // La journée passée : rien n'est payé, le train est à sa dernière gare.
+    let lu = banc
+        .appel(Method::GET, "/api/base", None, Some(&toren))
+        .await;
+    let mut fin: EtatBase = serde_json::from_value(lu.corps["etat"].clone()).unwrap();
+    let avant = fin.tx;
+    moteur::tournees::avancer(&mut fin, i64::MAX);
+    assert!(fin.tournee.is_none());
+    assert_eq!(fin.tx, avant);
+    assert!(fin.journal.iter().any(|m| matches!(
+        &m.quoi,
+        moteur::journal::Evenement::TourneeFinie {
+            livrees: 0,
+            perdues: 2,
+            paie_tx: 0,
+            ..
+        }
+    )));
+}
+
 /// D953 : les lignes des Superviseurs : le péage de chaque Superviseur traversé (au Trésor), la ligne coupée par un
 /// Superviseur trop abîmé, l'abonnement qui supprime le péage.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]

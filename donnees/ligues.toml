@@ -160,6 +160,123 @@ prix_tx = 60
 prise_h = 24.0
 livraison_h = 3.0
 
+# D1859 (Preda, 24/12, « oui » au plan du Logistic, PLAN-TRADER-LOGISTIC § 4) : le carnet de l'État et les tournées du train. Le
+# carnet garde toujours `carnet` demandes (une de plus tous les carnet_tous_les niveaux de la Gare) ; il en vient de nouvelles
+# au rythme du palier : pleins gains jusqu'au niveau 10, puis moins vite. Une demande paie fixe_tx + km_tx par km et par wagon,
+# ponctuel_pct % de plus à l'heure, retard_pct % de moins en retard. Son délai : (delai_s + son trajet direct) × un nombre entre
+# delai_min et delai_max, compté depuis le départ du train. Un arrêt prend arret_s ; livrer un wagon qui n'est pas en queue,
+# manoeuvre_s par wagon à écarter. À sec, il finit son tronçon a_sec_x fois plus lentement : jamais bloqué. Un pilleur
+# n'emporte pas plus, en valeur, que pille_part de la paie perdue : deux complices y perdent toujours. besoin_part : la
+# part des demandes tirées des vrais besoins de l'État, pareilles au plus pour la même marchandise ; un Superviseur veut
+# reserve_x fois sa réserve de plaques, la Capitale demande ce qui passe sous capitale_pct % de la sienne, et exotique_kg d'écart
+# entre deux Métropoles valent un voyage. PROVISOIRE (Q-K363) : tous les chiffres, mesurés avec `simuler --logistic`.
+[tournees]
+carnet = 8
+carnet_tous_les = 10
+demandes_max = 8
+reguliere = 3
+fixe_tx = 100.0
+km_tx = 0.65
+ponctuel_pct = 25.0
+retard_pct = 50.0
+arret_s = 120
+manoeuvre_s = 120
+a_sec_x = 2.0
+delai_s = 900
+delai_min = 1.2
+delai_max = 3.4
+pille_part = 0.8
+besoin_part = 0.6
+pareilles = 3
+reserve_x = 2.0
+capitale_pct = 60.0
+exotique_kg = 2000.0
+
+[[tournees.palier]]
+niveau = 1
+par_jour = 6.0
+wagons = 2
+
+[[tournees.palier]]
+niveau = 5
+par_jour = 10.0
+wagons = 2
+
+[[tournees.palier]]
+niveau = 10
+par_jour = 12.0
+wagons = 3
+
+[[tournees.palier]]
+niveau = 20
+par_jour = 14.0
+wagons = 3
+
+[[tournees.palier]]
+niveau = 30
+par_jour = 15.0
+wagons = 3
+
+[[tournees.palier]]
+niveau = 50
+par_jour = 15.5
+wagons = 4
+
+[[tournees.palier]]
+niveau = 100
+par_jour = 17.5
+wagons = 4
+
+[[tournees.marchandise]]
+objet = "lingot_fer"
+wagon_kg = 18000.0
+
+[[tournees.marchandise]]
+objet = "lingot_cuivre"
+wagon_kg = 16000.0
+
+[[tournees.marchandise]]
+objet = "poutre"
+wagon_kg = 12000.0
+
+[[tournees.marchandise]]
+objet = "circuit"
+wagon_kg = 4000.0
+
+[[tournees.marchandise]]
+objet = "composite"
+wagon_kg = 7000.0
+
+[[tournees.marchandise]]
+objet = "eau"
+wagon_kg = 18000.0
+superviseur = true
+
+[[tournees.marchandise]]
+objet = "carburant"
+wagon_kg = 15000.0
+superviseur = true
+
+[[tournees.marchandise]]
+objet = "cable_b"
+wagon_kg = 6000.0
+superviseur = true
+
+[[tournees.marchandise]]
+objet = "capteur"
+wagon_kg = 3000.0
+superviseur = true
+
+[[tournees.marchandise]]
+objet = "cellule_energie"
+wagon_kg = 9000.0
+superviseur = true
+
+[[tournees.marchandise]]
+objet = "robot_ouvrier"
+wagon_kg = 5000.0
+superviseur = true
+
 [[ligue]]
 id = "support"
 # D1815 (Preda, 23/12 : « le Support est au contraire un défenseur », « le Logistic va transporter, ravitailler, réparer ») : au Support,

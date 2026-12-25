@@ -2071,6 +2071,8 @@ pub struct FichierLigues {
     pub courses: crate::fret::ReglesCourses,
     /// D953 : les lignes des Superviseurs (capacité, péages, abonnement).
     pub lignes: crate::lignes::ReglesLignes,
+    /// D1859 : les tournées du train et le carnet de l'État.
+    pub tournees: crate::tournees::ReglesTournees,
     /// D983 : la Bourse des Traders.
     pub bourse: crate::bourse::ReglesBourse,
 }
