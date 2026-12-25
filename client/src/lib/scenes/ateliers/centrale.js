@@ -3,6 +3,7 @@
 import { Forge, mat, v3 } from './forge.js';
 import { mur, mobilier, peindreSol } from './hall.js';
 import { cl, etincelles, fumees, hasard, mix, ph } from './gestes.js';
+import { coulee } from './embleme.js';
 import { M } from './matieres.js';
 
 const T = 8, TAU = 2 * Math.PI, BX = -4.75, ZF = 0.75, YG = 0.80; // chaudière : centre, façade, dessus de la grille
@@ -10,11 +11,12 @@ const PASC = 0.2, NC = 9, LG = 1.45; // colonnes de charbon sur la grille ; demi
 const PX = -1.55, PZ = 0.62, YV = 1.52, RM = 0.15, LB = 0.62; // pompes : vilebrequin, manivelle, bielle
 const YA = 1.62, X0 = 0.55, X1 = 4.0, NE = 9, NP = 30; // arbre de la turbine, étages, ailettes
 const XA = 6.05, YT = 3.05, FINC = [BX - 1.30, 3.36], PASM = 0.225, NM = 12; // alternateur ; tapis de charbon
+const ZB = -1.00, XR = -1.78, ZR = -0.92, RE = 0.46, YR = 0.80, HR = 1.12; // ballon en retrait du tapis ; réservoir d'eau : axe, rayon, bas du verre droit, hauteur
 const rayon = (x) => mix(0.62, 1.16, ph(x, X0, X1));
 
 export function centrale() {
   const F = new Forge(), G = new Forge(); let np = 1; const noms = {}, P = (n) => (noms[n] ??= np++), R = hasard(313);
-  mur(F, -2.9, { neonY: 2.35, graine: 9, travees: 'acbeadcbea' }); mobilier(F, 'futs', -1.5, -2.2); mobilier(F, 'servante', 0.0, -2.45);
+  mur(F, -2.9, { neonY: 2.35, graine: 9, travees: 'acbeadcbea' }); coulee(F, [1.95, 1.66, -2.90], 0.27, M.blindage); mobilier(F, 'futs', -0.6, -2.3); mobilier(F, 'servante', 0.75, -2.45);
 
   // ── la chaudière : un mur d'acier et de tubes autour d'une gueule de feu
   const bas = 0.62, haut = 1.62, ZD = -1.55, W = 2.05, H = 2.62;
@@ -35,9 +37,9 @@ export function centrale() {
     for (const y of [1.84, 2.42]) F.en(M.poli).cyl([0, y, ZF + 0.07], 0.075, W, { axe: 'x', seg: 20 }); for (const x of [-1.5, -0.5, 0.5, 1.5]) for (const y of [1.84, 2.42]) F.en(M.canon).cyl([x, y, ZF + 0.07], 0.095, 0.035, { axe: 'x' });
     // dessus : passerelle, garde-corps à taille humaine, ballon de vapeur, soupapes
     F.en(M.grille).boite([0, H + 0.02, 0.38], [W, 0.02, 0.34], 0.008); for (let x = -0.55; x <= W + 0.01; x += 0.325) F.en(M.ambre).cyl([x, H + 0.2, 0.68], 0.012, 0.18, { seg: 8 }); for (const y of [0.2, 0.38]) F.en(M.ambre).cyl([(W - 0.55) / 2, H + y, 0.68], 0.012, (W + 0.55) / 2, { axe: 'x', seg: 8 });
-    F.en(M.blindage).tour([0.15, 3.1, -0.62], [[0, -1.92], [0.30, -1.84], [0.45, -1.62], [0.45, 1.62], [0.30, 1.84], [0, 1.92]], { axe: 'x', seg: 48, ch: 0.02 }); for (const x of [-1.45, -0.75, -0.05, 0.65, 1.35]) F.en(M.acier).bague([0.15 + x, 3.1, -0.62], 0.475, 0.44, 0.045, { axe: 'x', seg: 48 }).couronne([0.15 + x + 0.045, 3.1, -0.62], 0.462, 16, 0.011, 'x', 1);
-    for (const x of [-1.2, 1.4]) F.en(M.canon).boite([x, H + 0.12, -0.62], [0.12, 0.14, 0.4], 0.02);
-    for (const x of [-0.2, 0.5]) { F.en(M.laiton).cyl([x, 3.62, -0.62], 0.075, 0.09).cyl([x, 3.75, -0.62], 0.05, 0.06); F.en(M.poli).boite([x + 0.1, 3.83, -0.62], [0.17, 0.014, 0.022], 0.006); F.en(M.noir).cyl([x + 0.25, 3.8, -0.62], 0.045, 0.035); }
+    F.en(M.blindage).tour([0.15, 3.1, ZB], [[0, -1.92], [0.30, -1.84], [0.45, -1.62], [0.45, 1.62], [0.30, 1.84], [0, 1.92]], { axe: 'x', seg: 48, ch: 0.02 }); for (const x of [-1.45, -0.75, -0.05, 0.65, 1.35]) F.en(M.acier).bague([0.15 + x, 3.1, ZB], 0.475, 0.44, 0.045, { axe: 'x', seg: 48 }).couronne([0.15 + x + 0.045, 3.1, ZB], 0.462, 16, 0.011, 'x', 1);
+    for (const x of [-1.2, 1.4]) F.en(M.canon).boite([x, H + 0.12, ZB], [0.12, 0.14, 0.4], 0.02);
+    for (const x of [-0.2, 0.5]) { F.en(M.laiton).cyl([x, 3.62, ZB], 0.075, 0.09).cyl([x, 3.75, ZB], 0.05, 0.06); F.en(M.poli).boite([x + 0.1, 3.83, ZB], [0.17, 0.014, 0.022], 0.006); F.en(M.noir).cyl([x + 0.25, 3.8, ZB], 0.045, 0.035); }
     // échelle sur le flanc droit de la façade, hublots
     for (const s of [-1, 1]) F.en(M.ambre).cyl([1.80 + s * 0.09, 1.6, ZF + 0.18], 0.012, 1.02, { seg: 8 }); for (let y = 0.7; y < 2.6; y += 0.1) F.en(M.ambre).cyl([1.80, y, ZF + 0.18], 0.008, 0.09, { axe: 'x', seg: 6 });
     for (const x of [-1.3, -0.65, 0, 0.65, 1.3]) { F.en(M.ouies).boite([x, 0.3, ZF + 0.066], [0.24, 0.13, 0.008], 0.004); }
@@ -69,10 +71,15 @@ export function centrale() {
   G.dans([0.96, 0, 0], () => { G.en(M.canon).bague([0, 0, 0], 0.52, 0.42, 0.07, { axe: 'x', seg: 56 }).cyl([0, 0, 0], 0.11, 0.09, { axe: 'x' }); G.en(M.ambre); for (let k = 0; k < 5; k++) G.dans([0, 0, 0], [(k / 5) * TAU, 0, 0], () => G.boite([0, 0.26, 0], [0.03, 0.18, 0.04], 0.012)); });
   for (const k of [0, 1, 2]) { G.sur(P('bielle' + k)).en(M.acier).cyl([0, 0, 0], 0.085, 0.045, { axe: 'x' }).boite([0, -LB / 2, 0], [0.03, LB / 2 - 0.07, 0.045], 0.014).cyl([0, -LB, 0], 0.06, 0.05, { axe: 'x' }); G.sur(P('piston' + k)).en(M.canon).boite([0, 0, -0.04], [0.085, 0.07, 0.13], 0.02).en(M.poli).cyl([0, -0.28, 0], 0.062, 0.24); }
 
+  // ── l'eau : un réservoir de verre qui nourrit les pompes ; la vapeur refroidie sous la turbine y retombe en filet
+  F.sur(0).dans([XR, 0, ZR], () => { F.en(M.nuit).cyl([0, 0.07, 0], 0.60, 0.07, { seg: 8 }); for (let k = 0; k < 4; k++) F.dans([0, 0, 0], [0, Math.PI / 4 + (k * Math.PI) / 2, 0], () => F.en(M.ambre).boite([0.535, 1.02, 0], [0.028, 0.94, 0.04], 0.01)); F.en(M.nuit).bague([0, YR, 0], 0.57, RE + 0.003, 0.03).bague([0, YR + 0.62, 0], 0.57, RE + 0.003, 0.018); F.en(M.poli).bague([0, YR + HR, 0], 0.57, RE - 0.02, 0.028); F.en(M.acier).cyl([0, 0.28, 0], 0.10, 0.16).couronne([0, YR + HR + 0.02, 0], 0.52, 12, 0.012); });
+  F.en(M.cuivre).tuyau([[XR, 0.24, ZR], [XR, 0.24, -0.30], [PX - 0.3, 0.24, -0.30], [PX - 0.3, 0.42, 0]], 0.075, { coude: 0.14, seg: 16 }); F.en(M.cuivre).tuyau([[0.2, 0.42, -1.05], [-0.62, 0.42, -1.05], [-0.62, 2.30, -1.05], [XR + 0.16, 2.30, ZR - 0.08], [XR + 0.16, 2.08, ZR - 0.08]], 0.065, { coude: 0.16, seg: 16 }); F.en(M.laiton).bague([XR + 0.16, 2.09, ZR - 0.08], 0.088, 0.05, 0.03);
+  { const v = []; for (let i = 0; i <= 10; i++) { const a = (i / 10) * (Math.PI / 2); v.push([RE * Math.sin(a), -RE * Math.cos(a)]); } G.sur(P('eau')).en(M.cornue).tour([0, 0, 0], [...v, [RE, HR], [RE - 0.03, HR], [RE - 0.03, 0.4]], { seg: 48, ch: 0 }); G.sur(P('surfeau')).en(M.cornue).tour([0, 0, 0], [[RE - 0.029, 0], [0, 0]], { seg: 48, ch: 0 }); G.sur(P('retour')).en(M.filet).cyl([0, 0.5, 0], 0.040, 0.5, { ch: 0, seg: 14 }); }
+
   // ── la vapeur : du ballon à la turbine
-  F.sur(0).en(M.blindage).tuyau([[BX + 2.0, 3.1, -0.62], [-0.9, 3.1, -0.62], [X0 - 0.22, 3.1, -0.62], [X0 - 0.22, 3.1, 0], [X0 - 0.22, 2.1, 0]], 0.165, { coude: 0.32, seg: 24 });
-  for (const x of [-2.4, -1.5, -0.6]) F.en(M.acier).cyl([x, 3.1, -0.62], 0.2, 0.035, { axe: 'x' }).couronne([x + 0.035, 3.1, -0.62], 0.183, 10, 0.011, 'x', 1); F.en(M.acier).cyl([X0 - 0.22, 2.5, 0], 0.21, 0.04);
-  F.en(M.nuit).boite([-1.05, 1.42, -0.95], [0.07, 1.42, 0.07], 0.02).boite([-1.05, 2.86, -0.75], [0.09, 0.04, 0.26], 0.012); F.en(M.rouge).boite([-1.05, 2.2, -0.875], [0.02, 0.02, 0.006], 0.004);
+  F.sur(0).en(M.blindage).tuyau([[BX + 2.0, 3.1, ZB], [-0.9, 3.1, ZB], [X0 - 0.22, 3.1, ZB], [X0 - 0.22, 3.1, 0], [X0 - 0.22, 2.1, 0]], 0.165, { coude: 0.32, seg: 24 });
+  for (const x of [-2.4, -1.5, -0.6]) F.en(M.acier).cyl([x, 3.1, ZB], 0.2, 0.035, { axe: 'x' }).couronne([x + 0.035, 3.1, ZB], 0.183, 10, 0.011, 'x', 1); F.en(M.acier).cyl([X0 - 0.22, 2.5, 0], 0.21, 0.04);
+  F.en(M.nuit).boite([-1.05, 1.42, -0.95], [0.07, 1.42, 0.07], 0.02).boite([-1.05, 2.88, ZB], [0.13, 0.05, 0.13], 0.012); F.en(M.rouge).boite([-1.05, 2.2, -0.875], [0.02, 0.02, 0.006], 0.004);
 
   // ── le groupe turbo-alternateur sur sa table
   F.en(M.blindage).boite([3.75, 0.27, 0], [3.95, 0.27, 1.12], 0.04); F.en(M.acier).boite([3.75, 0.56, 0], [3.9, 0.025, 1.07], 0.012); for (let x = 0.4; x < 7.6; x += 0.8) { F.en(M.canon).boite([x - 0.4, 0.27, 1.124], [0.014, 0.23, 0.006], 0.003); } F.en(M.danger).boite([3.75, 0.485, 1.126], [3.9, 0.026, 0.005], 0.003); for (const x of [0.8, 3.2, 5.6]) F.en(M.ouies).boite([x, 0.24, 1.126], [0.3, 0.12, 0.008], 0.004);
@@ -111,6 +118,8 @@ export function centrale() {
     for (let i = 0; i < visC; i++) { const b = blocs[i % NM], d = (i - NM * c) * PASM, z = -0.02 + b.z; if (d >= 0) E.met(P('bloc' + i), mat.mul(mat.pos(FINC[0] - d, FINC[1] + b.r * 0.5, z), mat.ry(b.a))); else { const t = -d / VM, y = FINC[1] + b.r * 0.5 - 4.9 * t * t; if (y > 2.86) E.met(P('bloc' + i), mat.mul(mat.mul(mat.pos(FINC[0] + VM * t + 0.02, y, z), mat.rz(-3 * t)), mat.ry(b.a))); } }
     // pompes : bielle et manivelle
     const th = TAU * 6 * c; E.met(P('vilo'), mat.mul(mat.pos(PX, YV, PZ), mat.rx(th))); for (let k = 0; k < 3; k++) { const a = th + k * (TAU / 3), y = RM * Math.cos(a), z = RM * Math.sin(a), f = Math.asin(z / LB), x = PX + (k - 1) * 0.42; E.met(P('bielle' + k), mat.mul(mat.pos(x, YV + y, PZ + z), mat.rx(f))).met(P('piston' + k), mat.pos(x, YV + y - LB * Math.cos(f), PZ)); }
+    // le réservoir : le niveau respire au rythme des pompes, le condensat y retombe
+    { const n = 0.72 + 0.012 * onde(s, 6), ys = YR + n; E.met(P('eau'), mat.pos(XR, YR, ZR), [0.50, TAU * 2 * c, n, 99]).met(P('surfeau'), mat.pos(XR, ys, ZR), [0.50, TAU * 2 * c, 0.01, 99]).met(P('retour'), mat.mul(mat.pos(XR + 0.16, ys - 0.01, ZR - 0.08), mat.ech(1, 2.07 - ys, 1)), [0.70, 0, 9, 99]); }
     // l'arbre tourne d'un seul bloc ; il tremble à peine
     E.met(P('rotor'), mat.mul(mat.pos(0, YA + 0.003 * onde(s, 40), 0), mat.rx(TAU * 7 * c)));
     for (let k = 0; k < 6; k++) E.met(P('onde' + k), mat.pos(0, 0, 0), [0.25 + 1.5 * Math.max(0, Math.sin(TAU * 7 * c * 2 - (k / 6) * Math.PI * 2)) ** 3]);
@@ -124,7 +133,7 @@ export function centrale() {
     T, cible: [0.45, 1.86, -0.05], ech: 0.0121, fixe: F.fini(), mobile: G.fini(), sol, neon: [2.344, -2.8], cle: { dir: [-0.42, 0.86, 0.46], col: [3.0, 3.15, 3.4] }, boite: [-9.4, 10.2, 4.3, -3.4, 3.4], teinte: [0.020, 0.030, 0.044], expo: 1.0,
     flaques: new Float32Array([BX, 0.8, 3.0, 0.6, PX, 0.6, 2.2, 0.95, 2.4, 0.2, 2.8, 1.0, 6.0, 0.2, 2.6, 0.95, -7.6, 0.2, 2.2, 0.5, 0.13, 0, 0, 0]),
     etincelles: etincelles(T, [{ t0: 0, t1: T, n: 260, vie: 1.1, taille: 0.8, force: 0.9, trainee: 0.03, o: (t, r) => [BX + (r() - 0.5) * 2.2, YG + 0.15, 0.6], v: (t, r) => [(r() - 0.5) * 0.9, 1.2 + 1.6 * r(), 0.5 + 0.9 * r()] }], appui),
-    fumees: fumees(T, [...[-0.2, 0.5].map((x, i) => ({ t0: 1 + i * 3.6, t1: 2.2 + i * 3.6, n: 34, o: () => [BX + x, 3.84, -0.62], v: (t, r) => [(r() - 0.3) * 0.5, 1.9 + 0.6 * r(), 0.2 * r()], vie: 1.8, r0: 0.05, r1: 0.5, monte: 0.25, frein: 2.2, col: [0.60, 0.68, 0.78], a: 0.2 })),
+    fumees: fumees(T, [...[-0.2, 0.5].map((x, i) => ({ t0: 1 + i * 3.6, t1: 2.2 + i * 3.6, n: 34, o: () => [BX + x, 3.84, ZB], v: (t, r) => [(r() - 0.3) * 0.5, 1.9 + 0.6 * r(), 0.2 * r()], vie: 1.8, r0: 0.05, r1: 0.5, monte: 0.25, frein: 2.2, col: [0.60, 0.68, 0.78], a: 0.2 })),
       { t0: 0, t1: T, n: 60, o: (t, r) => [X0 + 0.15 + 2.8 * r() ** 2, YA + 0.75, (r() - 0.5) * 0.7], v: (t, r) => [0.5, 0.5, 0.1 * r()], vie: 1.5, r0: 0.07, r1: 0.38, monte: 0.35, frein: 1.8, col: [0.58, 0.68, 0.80], a: 0.10 }]), pose,
   };
 }

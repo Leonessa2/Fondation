@@ -678,3 +678,57 @@ qu'elle soit le plus legere possible sans perdre en qualiter. et essaye d'amelio
 - **Quai** : retouches demandées par Preda. Plus de caisses sur le pont ni de réacteur. À droite, la coque s'arrondit en proue et la **vitre
   courbe en est la peau**, dans la continuité de la silhouette, sans rien qui dépasse ni antenne.
 - Coût mesuré côte à côte, Très haute puis Moyenne : Quai 3,9 → 3,1 et 1,2 → 0,9 ms ; Labo 2,5 → 2,4 et 0,8 → 0,8 ms (scène plus riche).
+
+**D1237 · 25/12/2026 · Labo « Grand Œuvre », cinq scènes corrigées, une fleur de lys partout** (retours de Preda du 25/12) — en maquette, à juger, rien dans le jeu
+- **Labo, réinventé côté alchimie** (36 s) : le minerai de la colonie arrive par le mur du fond ; un bras le verse dans un grand creuset de verre ;
+  des cornues de verre et de cuivre y ajoutent leurs essences, le bain change de couleur sous les arcs ; un treuil en tire lentement un cristal
+  et le pose sur la ligne qui repart vers la colonie. Trois minerais, trois cristaux : turquoise, or, rubis.
+- **Fusionneur** : les aimants passaient à travers les modules du lot voisin. Lots plus serrés : aucun contact sur tout le cycle (281 avant).
+- **Centrale** : le ballon de vapeur recule, le tapis de charbon est dégagé. L'eau se voit : un réservoir de verre nourrit les pompes, et la vapeur
+  refroidie y retombe en filet.
+- **Cuisine** : plus de seconde cuisson. Après la presse, un tunnel enveloppe chaque barquette de papier kraft et en fait une ration ; un bras les
+  empile sur un monte-charge, qui descend d'une couche par cycle vers les réserves.
+- **Entrepôt** (36 s) : une ligne d'arrivée, une ligne de départ. Un transstockeur range ce qui arrive, l'autre sort une charge rangée plus tôt.
+- **Passe de critique** : liquides plus profonds (veines, fond sombre, moins de grain), eau couleur d'eau, étincelles et arcs au Labo, éclair du
+  Fusionneur adouci : on voit le module naître. Labo 1,9 ms et Cuisine 2,1 ms par image en Haute, 0,6 ms en Basse (RTX 2080 SUPER).
+- **Fleur de lys** : un seul petit emblème par scène, sur le mur, une machine ou la coque (fonction `lys` de `hall.js`).
+
+**D1238 · 25/12/2026 · Centrale et Labo recomposés, emblèmes sculptés** (retours de Preda du 25/12 au soir) — en maquette, à juger, rien dans le jeu ; remplace le Labo et la Centrale de D1237
+- **Refusé** : le Labo « Grand Œuvre » (mise en scène mitigée), puis un essai de grande sphère de verre à anneaux (« très laid »), abandonné.
+- **Labo** (16 s) : une recherche devient réelle. Une couronne projette le plan de lumière au centre d'un cercle ; un bras y pose un par un les quatre
+  composants venus de la colonie, un autre les soude ; le métal remplace la lumière, un anneau scelle l'ensemble, le prototype part à droite.
+- **Centrale** (8 s) : le feu brûle à vue sous un grand tambour de verre où l'eau bout ; la vapeur entre par le haut de la volute et fait tourner une
+  grande roue à trente aubes, vue de face ; l'alternateur est derrière ; une pompe ramène l'eau.
+- **Emblème** : une petite fleur de lys taillée, coulée dans le métal de son support, ton sur ton ; Preda la veut **très discrète** : ni doré, ni lumière,
+  ni médaillon (fonction `coulee` de `moteur/embleme.js`).
+- Haute 1,9 ms, Basse 0,6 ms par image (RTX 2080 SUPER) ; boucles sans saut.
+
+**D1239 · 25/12/2026 · Retour aux premières versions, aliments moins plastiques** — sur le test le 25/12 ; annule le Labo et la Centrale de D1238
+- **Preda préfère les premières versions** : Labo « prototype éclaté » (celui du jeu, D1235) et Centrale à turbine ouverte (celle du jeu, avec le tapis
+  de charbon dégagé et le réservoir d'eau de D1237). Ne plus les recomposer sans demande. Les deux essais écartés sont dans `essais/`.
+- **Cuisine** : vraies tranches (peau, chair, cœur, pépins ; rondes, demies, quartiers), légumes à teinte inégale et tachée, ragoût épais avec herbes et
+  yeux de gras. Haute 2,0 ms, Basse 0,6 ms par image.
+- L'emblème très discret de D1238 est gardé dans les douze scènes.
+- **Peinture usée partout** (demande de Preda : « l'infrastructure est usée ») : éclats, métal à nu, un peu de rouille, rayures et coulures sur les bras,
+  les machines et, plus légèrement, les murs. Ce qui sort des lignes reste neuf (pièces marquées, `marque`).
+
+**D1240 · 25/12/2026 · Labo : la salle d'autopsie de l'Essaim** — idée de Preda ; sur le test le 25/12
+- Les carcasses arrivent du front par un sas, sur des plateaux. Une arche les lit en coupe, un laser les ouvre, une seringue prélève leur essence et la
+  verse au carrousel d'analyse, puis un four les réduit en cendres. Trois bêtes différentes (Grouillant, Cracheur, une volante), cycle de 36 s.
+- Ce sont les bêtes validées du replay (D1726), dans leur pose de mort, tirées par `outils/carcasses.mjs` (72 Ko en ligne pour les trois depuis D1241).
+- **L'ancienne scène du Labo (prototype éclaté) est gardée pour le Lance-missiles** (`moteur/lance-missiles.js`), à la demande de Preda. Remplace D1239 pour le Labo.
+- Haute 2,2 ms, Basse 0,7 ms par image (RTX 2080 SUPER).
+
+**D1241 · 25/12/2026 · Fusionneur : la presse à cinq enclumes ; chargement des scènes** — sur le test le 25/12, aspect à valider
+- Demande de Preda : une scène plus travaillée, cohérente et réaliste, sans l'anneau du fond « qui sert pas à grand chose ».
+- Un bras prend une **plaque** au distributeur et la loge au centre d'une table tournante. L'autre bras pose autour **cinq batteries identiques** (la
+  règle du jeu). Cinq vérins en étoile les poussent sur la plaque, une **seconde plaque** s'enfile par-dessus avec ses tirants, et la presse soude le
+  tout. L'ensemble sort encore rouge, refroidit et s'allume sur le tapis. Cycle de 25,5 s.
+- Les deux plaques viennent des retours de Preda : le résultat doit être cohérent, « pour pas que sa es l air magique ». La pièce finale est exactement
+  les cinq batteries entre leurs deux plaques, et chaque élément se voit arriver.
+- L'ancienne scène est dans `essais/fusionneur-deux-aimants.js`. Haute 2,6 ms, Basse 1,0 ms par image (RTX 2080 SUPER).
+- **Chargement** : chaque page ne télécharge que sa scène. Le programme de la carte graphique, qui faisait presque toute l'attente, ne contient plus que les
+  matières utiles : un commun à huit ateliers, un propre à la Fonderie, à la Centrale, à la Cuisine et au Labo. Première scène prête en 1,3 s au lieu de
+  2,3 s, les suivantes du même programme en 0,15 s ; plus long blocage de la page 0,12 s au lieu de 0,5 s. Image identique (écart mesuré : 2 sur 255 au
+  plus sur onze scènes ; au Labo, l'arrondi des bêtes).
+- Les bêtes du Labo sont pliées (`moteur/plis.js`) : 72 Ko au lieu de 159, mêmes triangles.

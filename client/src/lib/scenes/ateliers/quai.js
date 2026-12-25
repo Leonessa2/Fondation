@@ -4,6 +4,7 @@
 import { Forge, mat, v3 } from './forge.js';
 import { brasRobot, convoyeur, peindreSol } from './hall.js';
 import { cles, clesPolaires, fumees, hasard, souple } from './gestes.js';
+import { coulee } from './embleme.js';
 import { M } from './matieres.js';
 
 const T = 24, H = T / 2, TAU = 2 * Math.PI, ZB = -0.42; // ZB : bord du quai (le quai est à zéro, la fosse en dessous)
@@ -131,6 +132,7 @@ export function quai() {
 
   const verrou = (nom, L) => { G.sur(N(nom)).marque(140); for (const [a, c] of L) { G.en(M.canon).cyl([a, 2 * CH[1] + 0.006, c], 0.036, 0.005); G.en(M.cyan).cyl([a, 2 * CH[1] + 0.010, c], 0.022, 0.003); } };
   for (const w of visses) w.L.forEach((c, i) => verrou('v' + w.k + i, [c])); for (const n of ['vm', 'va', 'vb', 'vc', 'vp']) verrou(n, COINS.map(([a, c]) => [n === 'vm' || n === 'va' ? -a : a, c]));
+  F.sur(0); coulee(F, [1.52, 0.64, -0.664], 0.18, M.coque);
   const sol = peindreSol({ rect: [-9, ZB, 20, 3.8], zones: [[XS - 2.4, ZT - 0.60, 4.8, 1.20, true]], traces: [[-6, 2.5, 6, 2.6, 0.16]] });
   const FROID = [0.80, 0.90, 1], CYAN = [0.30, 0.74, 1], CHAUD = [1, 0.74, 0.44], PUITS = [0.62, 0.86, 1], BRAISE = [1, 0.55, 0.22], HB = 2 * CH[1] + 0.012, yB = YT + 0.002 + HB, yN = YN + 0.002 + HB, yV = YV + HB;
   // une moitié : prend au tapis, descend dans la cale sur la navette de gauche, reprend sur celle de droite, repose au tapis

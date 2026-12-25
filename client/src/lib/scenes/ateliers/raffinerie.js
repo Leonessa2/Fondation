@@ -3,6 +3,7 @@
 import { Forge, mat, v3 } from './forge.js';
 import { convoyeur, mobilier, mur, peindreSol, pupitre } from './hall.js';
 import { doux, etincelles, fumees, hasard, mix, ph, souple } from './gestes.js';
+import { coulee } from './embleme.js';
 import { M } from './matieres.js';
 
 const T = 8, TAU = 2 * Math.PI, V = 9 / T; // tapis : dix pas de chevrons par cycle
@@ -77,7 +78,7 @@ const POUSSE = [0, 1, 2].map((g) => PIERRES.map((p, i) => (p.g === g ? (((i / N)
 
 export function raffinerie() {
   const F = new Forge(), G = new Forge(); let np = 1; const noms = {}, P = (n) => (noms[n] ??= np++);
-  mur(F, -2.9, { neonY: 2.35, graine: 9, travees: 'cbaedcabec' }); mobilier(F, 'futs', 3.25, -2.25); mobilier(F, 'caisses', 7.3, -2.2);
+  mur(F, -2.9, { neonY: 2.35, graine: 9, travees: 'cbaedcabec' }); coulee(F, [2.85, 1.75, -2.90], 0.27, M.blindage); mobilier(F, 'futs', 3.25, -2.25); mobilier(F, 'caisses', 7.3, -2.2);
 
   /** Tapis montant : bande mobile, longerons, tambour de tête, béquilles. */
   const rampe = (nom, a, b, z, hw, bequilles) => {

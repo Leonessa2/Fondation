@@ -4,6 +4,7 @@
 import { Forge, mat, v3 } from './forge.js';
 import { mobilier, brasRobot, mur, peindreSol, rouleaux } from './hall.js';
 import { cl, clesPolaires, cles, doux, etincelles, fumees, mix, ph } from './gestes.js';
+import { coulee } from './embleme.js';
 import { M } from './matieres.js';
 
 const T = 11, XW = -5.6, XA = -1.4, TIRS = [7.0, 7.12, 7.24, 7.36, 7.48, 7.6], up = (q, d) => [q[0], q[1] + d, q[2]], fr = (x) => x - Math.floor(x);
@@ -71,7 +72,7 @@ function chariot(g) {
 
 export function constructeur() {
   const F = new Forge(), G = new Forge(); let np = 1; const noms = {}, P = (n) => (noms[n] ??= np++);
-  mur(F, -2.9, { neonY: 2.35, graine: 3, travees: 'dabcaebbda', ouvertures: [[-3.2, 0.40, 0.72, 1.32], [3.2, 0.40, 0.72, 1.32]] });
+  mur(F, -2.9, { neonY: 2.35, graine: 3, travees: 'dabcaebbda', ouvertures: [[-3.2, 0.40, 0.72, 1.32], [3.2, 0.40, 0.72, 1.32]] }); coulee(F, [2.00, 1.38, -2.90], 0.27, M.blindage);
   mobilier(F, 'gaz', -5.1, -2.5); mobilier(F, 'caisses', -7.2, -2.35, 0.1); mobilier(F, 'servante', 0.15, -2.5);
   const bras = BASES.map((b, k) => brasRobot(F, G, P, 'R' + k, b, k === 3 ? { L1: 1.7, L2: 1.6 } : {}));
   // outils : trois ventouses, une visseuse

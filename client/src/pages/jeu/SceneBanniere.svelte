@@ -87,7 +87,7 @@
     };
     // Après tout le reste de la page.
     const calme = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 800));
-    const attente = setTimeout(() => calme(() => void (fini || demarrer())), 900);
+    const attente = setTimeout(() => calme(() => void (fini || demarrer())), 350);
     return () => {
       fini = true;
       clearTimeout(attente);

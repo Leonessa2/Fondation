@@ -4,6 +4,7 @@
 import { Forge, mat, v3 } from './forge.js';
 import { convoyeur, mobilier, mur, peindreSol } from './hall.js';
 import { cl, doux, etincelles, fumees, mix, ph, souple } from './gestes.js';
+import { coulee } from './embleme.js';
 import { M } from './matieres.js';
 
 const T = 7, PAS = 4.5, AV = 1.6, YT = 0.9, FOUR = -4.5, SCIE = 0, PRESSE = 4.5, RL = 0.56, YL = 0.872 + RL;
@@ -30,7 +31,7 @@ const epaisseur = (s) => { const [a, b] = FRAPPES; return s < a ? EPAIS[0] : s <
 
 export function faconneuse() {
   const F = new Forge(), G = new Forge(); let np = 1; const noms = {}, P = (n) => (noms[n] ??= np++);
-  mur(F, -2.4, { neonY: 2.35, graine: 5, travees: 'acbebdcabe' });
+  mur(F, -2.4, { neonY: 2.35, graine: 5, travees: 'acbebdcabe' }); coulee(F, [-0.88, 1.93, -2.40], 0.25, M.nuit);
   mobilier(F, 'servante', -2.45, -1.9); mobilier(F, 'futs', 2.75, -1.95); mobilier(F, 'lingots', 7.1, -1.55, 0.05); mobilier(F, 'gaz', -7.6, -1.95);
   // quatre brins de tapis : les brins doubles laissent passer la lame et portent chacun sa moitié de lingot
   convoyeur(F, G, P('tapisA'), { x0: -12, x1: -5.72, z: 0, y: YT, hw: 0.52, bout: [false, true], pieds: 1.8, pied0: 0.7 });

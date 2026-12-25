@@ -1,87 +1,130 @@
-// Labo : le prototype éclaté. Une machine posée sur un rail, en cinq tronçons montés sur chariots. Deux bras écartent les tronçons un à
-// un puis les passent au lecteur ; un troisième sort le cœur, que les deux autres éclairent ; puis tout est remonté. Cycle de 22 s.
-import { Forge, mat } from './forge.js';
-import { brasRobot, mobilier, mur, peindreSol, pupitre } from './hall.js';
-import { cles, clesPolaires, fumees, ph, souple } from './gestes.js';
+// Labo : la salle d'autopsie de l'Essaim. Les carcasses arrivent du front sur des plateaux d'acier ; une arche les lit en coupe, un bras les
+// ouvre au laser, un autre prélève leur essence et la verse au carrousel d'analyse ; puis le four les réduit en cendres. Trois bêtes, une par
+// pas de 12 s : cycle de 36 s. Les bêtes sont celles du replay (D1726), voir outils/carcasses.mjs.
+import { Forge, mat, v3 } from './forge.js';
+import { brasRobot, mobilier, mur, peindreSol, pupitre, rouleaux } from './hall.js';
+import { cles, clesPolaires, etincelles, fumees, hasard, ph, souple } from './gestes.js';
+import { coulee } from './embleme.js';
+import { CARCASSES } from './carcasses.js';
+import { deplier } from './plis.js';
 import { M } from './matieres.js';
 
-const T = 22, TAU = 2 * Math.PI, XC = 0.95, Y = 1.16, Z = -0.45, R = 0.60; // centre et axe du prototype, rayon des coques
-const YR = 0.42, KN = 0.80, PRISE = KN + 0.215, HAUT = 0.28; // dessus du rail ; bouton de prise au-dessus de l'axe ; du même axe au poignet
-const REPOS = [-1.10, -0.575, 0, 0.625, 1.20], ECART = [-1.30, -0.60, 0, 0.60, 1.30]; // place des tronçons fermés, et chemin parcouru
-const LEVEE = 0.74;
+const P = 12, T = 3 * P, TAU = 2 * Math.PI, PAS = 2.6, X0 = -4.85, Z = -0.35, YT = 0.70; // un pas, le cycle ; écart des postes, premier poste, axe et dessus de la ligne
+const XA = X0 + 2 * PAS, XF = X0 + 3 * PAS, YB = YT + 0.115; // poste d'analyse, four, fond du plateau où repose la bête
+const BETES = [['gru', 1.00, 0.10, 0], ['cra', 1.00, 3.05, 1], ['ail', 0.79, 1.62, 2]]; // nom, échelle, tour, essence
+const ESSENCE = [[0.62, 0.16, 1.0], [0.42, 1.0, 0.10], [1.0, 0.42, 0.06]]; // violet, acide, ambre
+const LG = 1.03, BAS = 0.60, HAUT = 2.02, ZF = 0.44, ZD = -1.30; // four : demi-longueur du foyer, bouche en façade, avant et arrière
 
-/** Les cinq tronçons, centrés sur l'axe ; l'emboîtement de chacun disparaît dans le voisin quand la machine est fermée. */
-function troncon(G, n) {
-  const o = { axe: 'x', seg: 64 }, t = (m, p, q = {}) => G.en(m).tour([0, 0, 0], p, { ...o, ch: 0.014, ...q }), vis = (x, r, k) => { for (let i = 0; i < k; i++) G.dans([x, 0, 0], [(i / k) * TAU, 0, 0], () => G.en(M.acier).pave([0, 0, r], [0.014, 0.014, 0.007], 0.004)); };
-  if (n === 0) { // nez : ogive, prise d'air, emboîtement à ailettes
-    t(M.email, [[0, -0.43], ...Array.from({ length: 13 }, (_, i) => { const a = (0.08 + (0.92 * i) / 12) * (Math.PI / 2); return [R * Math.sin(a), 0.10 - 0.53 * Math.cos(a)]; }), [R, 0.35], [0.46, 0.35]], { ch: 0.004 }); t(M.nuit, [[0, -0.47], [0.13, -0.46], [0.17, -0.40], [0, -0.38]]); G.en(M.ambre).bague([0.20, 0, 0], R + 0.006, R - 0.04, 0.030, o); vis(0.29, R, 14);
-    G.en(M.canon).cyl([0.45, 0, 0], 0.40, 0.11, o); for (let k = 0; k < 20; k++) G.dans([0.45, 0, 0], [(k / 20) * TAU, 0, 0], () => G.en(M.poli).pave([0, 0, 0.43], [0.095, 0.010, 0.045], 0.004)); G.en(M.cyan).bague([0.565, 0, 0], 0.30, 0.27, 0.008, o);
-  } else if (n === 1) { // étage à turbine
-    G.en(M.blindage).bague([0, 0, 0], R, 0.50, 0.175, o); G.en(M.nuit).bague([0, 0, 0], R + 0.008, R - 0.03, 0.055, o); vis(-0.12, R, 16); vis(0.12, R, 16); G.en(M.acier).cyl([0.02, 0, 0], 0.15, 0.24, o); for (let k = 0; k < 16; k++) G.dans([0.10, 0, 0], [(k / 16) * TAU, 0, 0], () => G.en(M.poli).dans([0, 0, 0.32], [0, 0, 0.6], () => G.pave([0, 0, 0], [0.010, 0.055, 0.175], 0.005)));
-  } else if (n === 2) { // cage du cœur : deux flasques, des barres, ouverte sur le dessus
-    for (const q of [-1, 1]) { G.en(M.email).bague([q * 0.335, 0, 0], R, 0.34, 0.065, o); G.en(M.nuit).bague([q * 0.335, 0, 0], R + 0.007, R - 0.03, 0.022, o); G.en(M.bobine).cyl([q * 0.50, 0, 0], 0.40, 0.100, o); G.en(M.acier).cyl([q * 0.615, 0, 0], 0.43, 0.016, o).cyl([q * 0.66, 0, 0], 0.16, 0.05, o); G.en(M.canon).boite([q * 0.22, -0.26, 0], [0.030, 0.10, 0.16], 0.015); }
-    for (const a of [0.95, 1.75, 2.55, 3.73, 4.53, 5.33]) G.dans([0, 0, 0], [a, 0, 0], () => { G.en(M.ambre).boite([0, 0.54, 0], [0.30, 0.036, 0.036], 0.012); });
-  } else if (n === 3) { // étage des bobines
-    G.en(M.email).bague([0, 0, 0], R, 0.47, 0.225, o); G.en(M.ambre).bague([-0.12, 0, 0], R + 0.006, R - 0.03, 0.022, o); vis(0.16, R, 14); for (let k = 0; k < 5; k++) G.dans([0.02, 0, 0], [-0.7 + k * 0.42, 0, 0], () => G.en(M.ouies).boite([0, 0, R + 0.002], [0.075, 0.085, 0.008], 0.004));
-    for (let k = 0; k < 3; k++) G.en(M.cuivre).tore([0.29 + k * 0.085, 0, 0], 0.36, 0.040, { axe: 'x', seg: 48, n: 10 }); G.en(M.acier).cyl([0.36, 0, 0], 0.30, 0.17, o); for (let k = 0; k < 6; k++) G.dans([0, 0, 0], [(k / 6) * TAU, 0, 0], () => G.en(M.poli).cyl([0.50, 0, 0.20], 0.030, 0.045, { axe: 'x' }));
-  } else { // queue : cône et tuyère
-    t(M.email, [[0.46, -0.35], [R, -0.35], ...Array.from({ length: 10 }, (_, i) => { const a = (i / 9) * 1.05; return [R * Math.cos(a), -0.08 + 0.38 * Math.sin(a)]; }), [0.27, 0.26]], { ch: 0.006 }); G.en(M.nuit).bague([-0.20, 0, 0], R + 0.007, R - 0.03, 0.050, o); vis(-0.30, R, 14); t(M.canon, [[0.28, 0.20], [0.30, 0.28], [0.44, 0.50], [0.48, 0.60], [0.45, 0.60], [0.40, 0.50], [0.24, 0.28]], { ch: 0.006 }); G.en(M.acier).bague([0.40, 0, 0], 0.402, 0.35, 0.016, o).bague([0.58, 0, 0], 0.492, 0.44, 0.022, o);
-  }
+const PEAUX = [M.bpeau, M.bchitine, M.bcorne, M.bglande, M.boeil, M.bpeau, M.baile];
+const lues = {};
+/** Une bête : ses points, ses triangles, et la hauteur de son dos en un lieu. */
+function bete(nom) {
+  if (lues[nom]) return lues[nom]; const { S, I } = deplier(CARCASSES[nom]);
+  return (lues[nom] = { S, I });
+}
+const repere = ([, e, a]) => mat.mul(mat.ry(a), mat.ech(e, e, e));
+const dos = (k, x, z) => { const R = repere(BETES[k]); let y = 0.06; for (const [p] of bete(BETES[k][0]).S) { const q = mat.pt(R, p); if (Math.hypot(q[0] - x, q[2] - z) < 0.075 && q[1] > y) y = q[1]; } return y; };
+function sculpte(G, nom) { const { S, I } = bete(nom), N = S.map(([p, n, m, e]) => { G.en(PEAUX[m] ?? M.bpeau); return G.sommet(p, n, e); }); for (let i = 0; i < I.length; i += 3) G.tri(N[I[i]], N[I[i + 1]], N[I[i + 2]]); }
+
+function plateau(G) {
+  G.en(M.acier).boite([0, 0.045, 0], [0.94, 0.030, 0.70], 0.012); for (let k = 0; k < 9; k++) G.en(M.canon).boite([-0.80 + k * 0.20, 0.078, 0], [0.010, 0.006, 0.60], 0.003);
+  for (const s of [-1, 1]) { G.en(M.clair).boite([0, 0.095, s * 0.70], [0.96, 0.050, 0.026], 0.012).boite([s * 0.94, 0.095, 0], [0.026, 0.050, 0.70], 0.012); G.en(M.ambre).boite([s * 0.60, 0.095, 0.735], [0.12, 0.030, 0.012], 0.006); }
 }
 
 export function labo() {
   const F = new Forge(), G = new Forge(); let np = 1; const noms = {}, N = (n) => (noms[n] ??= np++);
   mur(F, -2.9, { neonY: 2.35, graine: 45, travees: 'cadbaecdab' });
 
-  // ── le rail : banc bas, deux guides polis, cinq témoins en façade
-  const A = XC - 3.05, B = XC + 3.25, m = (A + B) / 2, l = (B - A) / 2;
-  F.sur(0).en(M.nuit).boite([m, 0.20, Z], [l, 0.17, 0.40], 0.03); F.en(M.acier).boite([m, 0.02, Z], [l + 0.08, 0.02, 0.50], 0.008); F.en(M.blindage).boite([m, 0.375, Z], [l + 0.03, 0.020, 0.44], 0.010); F.en(M.canon).boite([m, 0.397, Z], [l - 0.05, 0.004, 0.12], 0.002); for (const z of [-0.26, 0.26]) F.en(M.poli).boite([m, 0.408, Z + z], [l - 0.04, 0.014, 0.030], 0.005); for (const x of [A + 0.05, B - 0.05]) F.en(M.ambre).boite([x, 0.45, Z], [0.035, 0.055, 0.34], 0.012);
-  F.en(M.danger).boite([m, 0.375, Z + 0.441], [l, 0.013, 0.004], 0.002); for (let x = A + 0.45; x < B; x += 0.90) F.en(M.blindage).boite([x, 0.19, Z + 0.402], [0.40, 0.115, 0.008], 0.008);
-  for (let k = 0; k < 5; k++) { const x = XC + REPOS[k] + ECART[k]; F.en(M.canon).boite([x, 0.20, Z + 0.412], [0.15, 0.045, 0.008], 0.008); G.sur(N('t' + k)).en(M.cyan).boite([x, 0.20, Z + 0.422], [0.115, 0.018, 0.004], 0.003); }
-  // tronçons, chariots et boutons de prise
-  for (let k = 0; k < 5; k++) {
-    G.sur(N('p' + k)); troncon(G, k); const w = [0.24, 0.13, 0.28, 0.17, 0.24][k], x0 = [0.12, 0, 0, 0, -0.18][k], yb = YR - Y;
-    G.en(M.blindage).boite([x0, yb + 0.065, 0], [w, 0.040, 0.34], 0.014); for (const x of [-1, 1]) for (const z of [-0.26, 0.26]) G.en(M.canon).boite([x0 + x * (w - 0.06), yb + 0.020, z], [0.05, 0.026, 0.055], 0.008); G.en(M.ambre).dans([x0, 0, 0], () => { for (const q of [-1, 1]) G.dans([0, 0, 0], [q * 0.42, 0, 0], () => G.boite([0, -R - 0.030, 0], [w * 0.62, 0.038, 0.10], 0.012)); }); G.en(M.nuit).boite([x0, yb + 0.105, 0], [w * 0.55, 0.045, 0.24], 0.014);
-    if (k !== 2) G.en(M.acier).boite([x0, R + 0.018, 0], [0.085, 0.024, 0.085], 0.010).cyl([x0, R + 0.075, 0], 0.034, 0.060).en(M.poli).cyl([x0, KN - 0.045, 0], 0.060, 0.045);
+  // ── la ligne : rouleaux d'un bout à l'autre, et le sas du front
+  rouleaux(F, { a: -9.5, b: 10.5, c: Z, y: YT, hw: 0.76, pieds: 1.3 });
+  for (const s of [-1, 1]) { F.sur(0).en(M.nuit).boite([-3.55, 1.25, Z + s * 1.12], [0.26, 1.25, 0.17], 0.03); F.en(M.neon).boite([-3.28, 1.25, Z + s * 1.12], [0.004, 0.75, 0.016], 0.003); }
+  F.en(M.nuit).boite([-3.55, 2.62, Z], [0.32, 0.22, 1.34], 0.04); F.en(M.danger).boite([-3.55, 2.50, Z + 1.343], [0.30, 0.035, 0.005], 0.002);
+  for (let k = 0; k < 6; k++) F.en(M.acier).cyl([-3.55 + (k % 2 ? 0.12 : -0.12), 2.37, Z - 0.75 + k * 0.30], 0.030, 0.045); // buses de désinfection
+
+  // ── l'arche : un anneau ouvert en bas, porté par deux patins sur rails
+  for (const s of [-1, 1]) { F.sur(0).en(M.nuit).boite([XA, 0.05, Z + s * 1.02], [1.42, 0.05, 0.13], 0.02); F.en(M.poli).boite([XA, 0.112, Z + s * 1.02], [1.38, 0.014, 0.040], 0.005); }
+  { const o = { axe: 'x', seg: 56, de: 0, a: TAU }, yc = 1.00, n = 34, d0 = -0.60, d1 = Math.PI + 0.60;
+    G.sur(N('arche')); for (let i = 0; i < n; i++) { const a = d0 + ((d1 - d0) * (i + 0.5)) / n; G.dans([0, yc, 0], [-a, 0, 0], () => { const l = ((d1 - d0) / n) * 0.55; G.en(i % 6 === 0 ? M.blindage : M.clair).boite([0, 0, 1.10], [0.150, 1.18 * l, 0.085], 0.012); if (i % 6 === 3) G.en(M.ambre).boite([0, 0, 1.19], [0.09, 0.9 * l, 0.012], 0.005); }); }
+    for (const s of [-1, 1]) { G.en(M.nuit).boite([0, 0.24, s * 1.02], [0.20, 0.13, 0.11], 0.025); G.en(M.canon).boite([0, 0.36, s * 0.99], [0.13, 0.10, 0.075], 0.02); }
+    G.sur(N('fil')); for (let i = 0; i < 28; i++) { const a = -0.42 + ((Math.PI + 0.84) * (i + 0.5)) / 28; G.dans([0, yc, 0], [-a, 0, 0], () => G.en(M.cyan).boite([0, 0, 1.010], [0.012, 0.066, 0.004], 0.002)); } void o; }
+
+  // ── les bras : le laser à gauche, la seringue à droite
+  const BL = [XA + 0.80, 0, -2.12], BS = [XA - 1.00, 0, -2.12], bL = brasRobot(F, G, N, 'l', BL), bS = brasRobot(F, G, N, 's', BS);
+  G.sur(N('laser')).en(M.canon).cyl([0, -0.16, 0], 0.070, 0.045).en(M.clair).boite([0, -0.27, 0], [0.075, 0.080, 0.075], 0.018).en(M.poli).cyl([0, -0.375, 0], 0.040, 0.030, { r2: 0.060 }); G.en(M.rouge).boite([0, -0.27, 0.077], [0.010, 0.050, 0.004], 0.002);
+  G.sur(N('seringue')).en(M.canon).cyl([0, -0.155, 0], 0.075, 0.040); for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU + 0.5; G.en(M.acier).cyl([0.072 * Math.cos(a), -0.32, 0.072 * Math.sin(a)], 0.011, 0.14); } G.en(M.acier).cyl([0, -0.465, 0], 0.082, 0.020).en(M.canon).cyl([0, -0.505, 0], 0.045, 0.025, { r2: 0.060 }).en(M.poli).cyl([0, -0.66, 0], 0.007, 0.14, { r2: 0.014 });
+  G.sur(N('dose')).en(M.liqueur).cyl([0, 0.125, 0], 0.052, 0.125, { ch: 0.004 });
+
+  // ── le carrousel d'analyse, au pied du four
+  const XC = XA - 0.10, ZC = -2.12, YC = 1.30;
+  F.sur(0).en(M.nuit).boite([XC, 0.56, ZC], [0.33, 0.56, 0.30], 0.03); F.en(M.blindage).boite([XC, 1.16, ZC], [0.36, 0.035, 0.33], 0.012); F.en(M.ecran).boite([XC - 0.02, 0.86, ZC + 0.302], [0.20, 0.10, 0.005], 0.003); F.en(M.acier).cyl([XC, 1.22, ZC], 0.10, 0.05);
+  G.sur(N('tour')).en(M.acier).cyl([0, 0, 0], 0.29, 0.022).en(M.poli).cyl([0, 0.20, 0], 0.045, 0.20); for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU; G.en(M.canon).cyl([0.205 * Math.sin(a), 0.035, 0.205 * Math.cos(a)], 0.070, 0.022); G.en(M.poli).bague([0.205 * Math.sin(a), 0.335, 0.205 * Math.cos(a)], 0.068, 0.052, 0.010); G.en(M.acier).cyl([0.262 * Math.sin(a), 0.19, 0.262 * Math.cos(a)], 0.007, 0.15); }
+  for (let k = 0; k < 6; k++) G.sur(N('fiole' + k)).en(M.liqueur).cyl([0, 0.13, 0], 0.050, 0.13, { ch: 0.004 });
+
+  // ── le four : une gueule large en façade, une porte à guillotine de chaque côté
+  F.sur(0); const zc = (ZF + ZD) / 2, zd = (ZF - ZD) / 2, L = LG + 0.20;
+  F.en(M.nuit).boite([XF, 0.25, zc], [L + 0.05, 0.25, zd + 0.06], 0.035); F.en(M.nuit).boite([XF, (HAUT + 2.40) / 2, zc], [L, (2.40 - HAUT) / 2, zd], 0.03); F.en(M.nuit).boite([XF, 1.25, ZD - 0.02], [L, 1.14, 0.08], 0.02);
+  F.en(M.ceram).boite([XF, 1.32, ZD + 0.10], [LG, 0.70, 0.045], 0.012); for (let k = 0; k < 5; k++) for (const y of [1.30, 1.66]) F.en(M.canon).cyl([XF - 0.80 + k * 0.40, y, ZD + 0.17], 0.060, 0.045, { axe: 'z' });
+  for (const s of [-1, 1]) { F.en(M.nuit).boite([XF + s * (LG + 0.10), 1.30, ZF - 0.10], [0.10, 0.74, 0.10], 0.02); F.en(M.nuit).boite([XF + s * (LG + 0.10), 1.30, ZD + 0.12], [0.10, 0.74, 0.12], 0.02); F.en(M.canon).boite([XF + s * (LG + 0.08), 1.31, ZF + 0.03], [0.10, 0.80, 0.055], 0.02); for (let y = 0.66; y < 2.1; y += 0.17) F.en(M.acier).vis([XF + s * (LG + 0.08), y, ZF + 0.088], 0.018, 'z'); }
+  F.en(M.canon).boite([XF, HAUT + 0.07, ZF + 0.03], [LG + 0.18, 0.09, 0.06], 0.02).boite([XF, BAS - 0.03, ZF + 0.04], [LG + 0.18, 0.055, 0.07], 0.018); F.en(M.danger).boite([XF, 0.44, ZF + 0.064], [L, 0.030, 0.005], 0.002); F.en(M.ambre).boite([XF, 2.27, zc], [L + 0.02, 0.045, zd + 0.02], 0.012);
+  for (let k = -1; k <= 1; k++) F.en(M.canon).cyl([XF + k * 0.51, 1.30, ZF + 0.03], 0.018, 0.70); // barreaux
+  for (const s of [-1, 1]) for (const z of [ZF - 0.14, ZD + 0.14]) F.en(M.acier).boite([XF + s * (L + 0.03), 1.75, z], [0.040, 1.25, 0.045], 0.010); for (const s of [-1, 1]) { for (const q of [-1, 1]) { F.en(M.acier).boite([XF + s * (L + 0.03), 3.02, zc + q * (zd / 2 + 0.04)], [0.055, 0.05, zd / 2 - 0.02], 0.012); F.en(M.canon).cyl([XF + s * (L + 0.03), 3.02, zc + q * 0.075], 0.070, 0.040, { axe: 'x' }); } G.sur(N('porte' + s)).en(M.clair).boite([0, 0.62, 0], [0.028, 0.62, zd - 0.17], 0.010); G.en(M.ambre).boite([s * 0.030, 0.16, 0], [0.008, 0.07, zd - 0.24], 0.004).boite([s * 0.030, 1.08, 0], [0.008, 0.07, zd - 0.24], 0.004); for (const y of [0.42, 0.62, 0.82]) G.en(M.blindage).boite([s * 0.030, y, 0], [0.010, 0.030, zd - 0.26], 0.004); G.en(M.poli).cyl([0, 1.74, 0], 0.020, 0.52); }
+  F.en(M.blindage).cyl([XF + 0.35, 2.48, ZD + 0.42], 0.33, 0.08, { r2: 0.27 }); F.en(M.acier).cyl([XF + 0.35, 3.4, ZD + 0.42], 0.23, 1.15); for (const y of [2.85, 3.4]) F.en(M.canon).bague([XF + 0.35, y, ZD + 0.42], 0.26, 0.22, 0.035);
+  F.en(M.canon).boite([XF - 0.62, 2.50, zc + 0.1], [0.28, 0.10, 0.34], 0.02); F.en(M.ouies).boite([XF - 0.62, 2.50, zc + 0.445], [0.24, 0.07, 0.006], 0.003);
+  coulee(F, [4.12, 1.08, -2.90], 0.27, M.blindage);
+
+  // ── plateaux, bêtes, cendres
+  for (let k = 0; k < 7; k++) { G.sur(N('p' + k)).marque(3); plateau(G); }
+  BETES.forEach(([nom], k) => { for (const c of 'ab') { G.sur(N(c + k)).marque(40 + k); sculpte(G, nom); } });
+  for (let k = 0; k < 4; k++) { G.sur(N('cendre' + k)).marque(50).en(M.cendre); const q = hasard(97), n = 40, m = 12, f = [0, 1, 2, 3].map(() => q() * TAU), H = (r, a) => Math.max(0, 1 - r) ** 0.8 * 0.16 * (1 + 0.35 * Math.sin(3 * a + f[0]) + 0.3 * Math.sin(9 * r + 2 * a + f[1])) + 0.022 * Math.sin(17 * r + 7 * a + f[2]) * Math.sin(11 * a + f[3]) * (1 - r), A = (r, a) => { const w = r * (1 + 0.16 * Math.sin(2 * a + f[1]) + 0.09 * Math.sin(5 * a + f[2])); return [0.72 * w * Math.cos(a), H(r, a), 0.50 * w * Math.sin(a)]; }, V = [];
+    for (let i = 0; i <= m; i++) for (let l = 0; l < n; l++) { const r = i / m, a = (l / n) * TAU, p = A(r, a), b = v3.sub(A(Math.min(1, r + 0.04), a), A(Math.max(0, r - 0.04), a)), c = v3.sub(A(Math.max(r, 0.05), a + 0.08), A(Math.max(r, 0.05), a - 0.08)); V.push(G.sommet(p, v3.nrm(v3.cross(c, b)), 0.4)); }
+    for (let i = 0; i < m; i++) for (let l = 0; l < n; l++) { const a = i * n + l, b = i * n + ((l + 1) % n); G.quad(V[a], V[b], V[b + n], V[a + n]); }
+    for (let i = 0; i < 9; i++) { const a = q() * TAU, r = 0.2 + 0.6 * q(); G.en(i % 3 ? M.cendre : M.bcorne).dans([0.62 * r * Math.cos(a), H(r, a) + 0.010, 0.42 * r * Math.sin(a)], [q() * 0.4, q() * 6, (q() - 0.5) * 0.5], () => G.cyl([0, 0, 0], 0.013 + 0.012 * q(), 0.05 + 0.07 * q(), { axe: 'x', r2: 0.006 })); } }
+
+  pupitre(F, XA - 1.75, 1.55, 0.15); mobilier(F, 'futs', 6.4, -2.2); mobilier(F, 'gaz', -2.6, -2.35); mobilier(F, 'caisses', -6.0, -2.1);
+
+  // ── le geste des bras, bête par bête : la découpe suit le dos, l'aiguille y plonge
+  const COUPE = [-0.42, -0.28, -0.14, 0, 0.14, 0.28], ici = (k, x) => (k === 2 ? [0.02, x * 0.9 + 0.05] : [x, 0.02]), PI = [0.02, 0.02, 0.02];
+  const OUT = 0.44, AIG = 0.80, gestes = BETES.map((_, k) => {
+    const C = COUPE.map((x) => { const [a, b] = ici(k, x); return [XA + a, YB + dos(k, a, b), Z + b]; }), H = PI[k], pi = [XA + H, YB + dos(k, H, 0.02), Z + 0.02], RL = [XA + 1.05, 2.50, -1.05], RS = [XA - 0.55, 2.55, -1.25], sur = (p, h) => [p[0], p[1] + h, p[2]], haut = Math.max(...C.map((c) => c[1])) + OUT + 0.14, fi = [XC, YC + 0.44 + AIG - 0.12, ZC + 0.205];
+    return { C, pi, L: clesPolaires(BL, [[0, RL], [4.5, RL], [5.2, [C[5][0], haut, C[5][2]]], [6.7, [C[0][0], haut, C[0][2]]], [7.3, RL], [P, RL]]), S: clesPolaires(BS, [[0, RS], [7.15, RS], [7.95, sur(pi, AIG + 0.16)], [8.25, sur(pi, AIG - 0.10)], [9.2, sur(pi, AIG - 0.10)], [9.5, sur(pi, AIG + 0.22)], [10.3, sur(fi, 0.14)], [10.55, fi], [11.2, fi], [11.4, sur(fi, 0.14)], [P, RS]]) };
+  });
+  const xArche = (s) => cles([[0, [-1.18]], [2.55, [-1.18]], [3.7, [1.02]], [4.85, [-1.18]], [P, [-1.18]]], s, souple)[0];
+
+  const sol = peindreSol({ rect: [-10, -2.9, 20, 7.2], zones: [[XF - 1.45, -1.55, 2.9, 2.55, true], [XA - 1.5, 0.55, 3.0, 0.42, true]], caniveaux: [[-9, 1.95, 18, 0.16]], traces: [[-7, 2.7, 9, 2.9, 0.16]] });
+  const FROID = [0.86, 0.93, 1], CYAN = [0.22, 0.72, 1.0], FEU = [1, 0.42, 0.10], ROUGE = [1, 0.10, 0.05], fen = (s, a, b, d = 0.3) => ph(s, a, a + d) * (1 - ph(s, b - d, b)), bat = (s, n, p = 0) => 0.5 + 0.5 * Math.sin(TAU * n * (s / P) + p), RIEN = mat.ech(0, 0, 0);
+  function pose(t, E) {
+    const n = Math.floor(t / P) % 3, s = t % P, u = souple(s / 2.5), sp = (i) => (((n - i) % 3) + 3) % 3, xi = (i) => X0 + (i - 1 + u) * PAS;
+    for (let i = 0; i < 7; i++) E.met(N('p' + i), mat.pos(xi(i), YT, Z));
+    // les bêtes : trois en attente ou à l'analyse, une au feu
+    const lu = fen(s, 2.7, 4.8, 0.25), feu = fen(s, 2.7, 10.6, 0.7), br = ph(s, 3.0, 9.6);
+    for (let i = 0; i < 3; i++) E.met(N('a' + sp(i)), mat.mul(mat.pos(xi(i), YB, Z), repere(BETES[sp(i)])), [0, i === 2 ? lu : 0, XA + xArche(s)]);
+    for (let k = 0; k < 3; k++) { const oui = k === sp(3), f = 1 - 0.84 * souple(br * 1.05 - 0.08); E.met(N('b' + k), oui && br < 1 ? mat.mul(mat.mul(mat.pos(xi(3), YB, Z), mat.ech(1 - 0.22 * br, f, 1 - 0.22 * br)), repere(BETES[k])) : RIEN, [br, 0, 0]); }
+    const c3 = souple((s - 6.2) / 3.4); E.met(N('cendre0'), c3 > 0 ? mat.mul(mat.pos(xi(3), YB - 0.03, Z), mat.ech(0.75 + 0.25 * c3, c3, 0.75 + 0.25 * c3)) : RIEN, [0.34 * feu + 0.24]); E.met(N('cendre1'), mat.pos(xi(4), YB - 0.03, Z), [0.24 * (1 - ph(s, 0, 7))]); for (const i of [5, 6]) E.met(N('cendre' + (i - 3)), mat.pos(xi(i), YB - 0.03, Z), [0]);
+    // l'arche et sa lame de lumière
+    const xa = XA + xArche(s); E.met(N('arche'), mat.pos(xa, 0, Z)).met(N('fil'), mat.pos(xa, 0, Z), [0.10 + 1.5 * lu]); if (lu > 0.01) { E.balai = [1, 0, xa, lu, YT, 2.0, Z, 0.80]; E.lampe([xa, 1.55, Z + 0.1], 1.5, CYAN, 4.2 * lu, 0.25); }
+    // le laser : le trait, la fente qui rougeoie puis s'éteint
+    const g = gestes[sp(2)], WL = g.L(s, souple), rl = bL(E, WL, 0); E.met(N('laser'), rl.mw); const cu = fen(s, 5.22, 6.68, 0.08);
+    const dosA = () => { const v = Math.min(4.999, 5 * (1 - souple(ph(s, 5.2, 6.7)))), i = Math.floor(v); return g.C[i][1] + (g.C[i + 1][1] - g.C[i][1]) * (v - i); };
+    if (cu > 0) { const b = [WL[0], WL[1] - 0.41, WL[2]], q = [WL[0], dosA(), WL[2]]; E.trait(b, q, 0.010, ROUGE, 5 * cu); E.trait(b, q, 0.040, ROUGE, 0.35 * cu); E.halo(q, 0.12, FEU, 2.2 * cu * (0.7 + 0.3 * bat(s, 90))); E.lampe([q[0], q[1] + 0.16, q[2] + 0.12], 1.0, FEU, 2.4 * cu, 0.1); }
+    for (let i = 0; i < 6; i++) { const ti = 5.2 + ((5 - i) / 5) * 1.5; if (s > ti) E.halo(v3.add(g.C[i], [0, -0.01, 0]), 0.045, FEU, 1.6 * Math.exp(-(s - ti) * 2.2)); }
+    // la seringue : elle tire l'essence de la bête, puis la verse dans la fiole de devant
+    const WS = g.S(s, souple), rs = bS(E, WS, 0), dose = souple((s - 8.3) / 0.9) * (1 - souple((s - 10.6) / 0.6)), col = ESSENCE[sp(2)]; E.met(N('seringue'), rs.mw); E.met(N('dose'), dose > 0.01 ? mat.mul(rs.mw, mat.mul(mat.pos(0, -0.445, 0), mat.ech(1, dose, 1))) : RIEN, [0.9, ...col]); if (dose > 0.05) E.halo([WS[0], WS[1] - 0.36, WS[2]], 0.20, col, 0.35 * dose);
+    // le carrousel avance d'une fiole par pas, pendant le transport
+    const ro = u * TAU / 6; E.met(N('tour'), mat.mul(mat.pos(XC, YC, ZC), mat.ry(ro))); for (let i = 0; i < 6; i++) { const a = ((i - 1 + u) / 6) * TAU, q = i === 0 ? 0 : 1, niv = i === 0 ? 0 : i === 1 ? souple((s - 10.6) / 0.6) : i === 5 ? 1 - ph(s, 3, 9) : q, c = ESSENCE[i === 1 ? sp(2) : (sp(2) + 4 - i + 3) % 3]; E.met(N('fiole' + i), niv > 0.01 ? mat.mul(mat.pos(XC + 0.205 * Math.sin(a), YC + 0.058, ZC + 0.205 * Math.cos(a)), mat.ech(1, niv, 1)) : RIEN, [0.75, ...c]); }
+    E.lampe([XC, YC + 0.30, ZC + 0.50], 1.2, ESSENCE[sp(2)], (0.5 + 1.0 * dose) * souple(s / 1.2) * (1 - souple((s - 11) / 0.9)), 0); // éteinte quand la couleur change
+    // le four : portes, brûleurs, flammes
+    const ouv = Math.max(1 - souple((s - 2.2) / 0.55), souple((s - 11.35) / 0.6)); for (const q of [-1, 1]) E.met(N('porte' + q), mat.pos(XF + q * (L + 0.03), YT - 0.02 + 1.02 * ouv, zc));
+    const veille = 0.30, k = veille + (1 - veille) * feu, tr = 0.88 + 0.12 * bat(s, 31) * bat(s, 47, 1); for (let i = 0; i < 18; i++) { const x = XF - 0.90 + (i * 1.80) / 17, z = Z + [-0.55, 0.05, -0.28, 0.42, -0.10][i % 5], h = [0.62, 1, 0.75][i % 3] * (0.24 + 0.72 * feu) * (0.72 + 0.28 * bat(s, 17 + (i % 5) * 4, i * 1.9)); E.trait([x, YT + 0.02, z], [x + 0.05 * Math.sin(i * 2.3), YT + 0.02 + h, z], 0.11 + 0.08 * feu, [1, 0.88, 0.76], (0.8 + 1.5 * feu) * tr, 4); }
+    E.lampe([XF, 1.18, Z + 0.15], 1.9, FEU, 9 * k * tr, 0.35); E.lampe([XF, 0.85, ZF + 0.75], 2.6, FEU, 4.2 * k * tr, 0.20);
+    E.chaleur?.([XF, 1.9, ZF], 0.9, 0.5 * feu);
+    E.lampe([XA + 0.1, 3.1, 0.95], 3.2, FROID, 3.6, 0.05); E.lampe([XA - 2.4, 2.7, 0.9], 2.6, FROID, 2.4, 0); E.lampe([-4.8, 2.8, 0.6], 3.0, FROID, 1.8, 0); E.lampe([6.4, 2.9, 0.8], 3.2, FROID, 2.0, 0);
   }
-  // le cœur : cylindre de lumière entre deux embouts, et sa tige de prise
-  G.sur(N('coeur')).en(M.acier).cyl([-0.235, 0, 0], 0.165, 0.040, { axe: 'x' }).cyl([0.235, 0, 0], 0.165, 0.040, { axe: 'x' }).en(M.canon).boite([0, 0.185, 0], [0.24, 0.020, 0.050], 0.010).en(M.acier).cyl([0, 0.46, 0], 0.030, 0.27).en(M.poli).cyl([0, KN - 0.045, 0], 0.060, 0.045); for (let k = 0; k < 6; k++) G.dans([0, 0, 0], [(k / 6) * TAU + 0.5, 0, 0], () => G.en(M.poli).cyl([0, 0.150, 0], 0.012, 0.20, { axe: 'x' }));
-  G.sur(N('lumiere')).en(M.cyan).cyl([0, 0, 0], 0.120, 0.195, { axe: 'x', seg: 40 });
-
-  // ── trois bras, socles derrière le rail
-  const BASES = [[XC - 1.55, 0, -1.98], [XC, 0, -2.02], [XC + 1.60, 0, -1.98]], bras = BASES.map((b, k) => brasRobot(F, G, N, 'r' + k, b));
-  for (let k = 0; k < 3; k++) { G.sur(N('outil' + k)).en(M.canon).cyl([0, -0.155, 0], 0.066, 0.045).en(M.ambre).boite([0, -0.182, 0], [0.13, 0.020, 0.05], 0.010); if (k !== 1) G.en(M.email).boite([0, -0.180, 0.105], [0.115, 0.036, 0.050], 0.014); if (k !== 1) G.sur(N('lec' + k)).en(M.cyan).boite([0, -0.219, 0.105], [0.090, 0.004, 0.014], 0.002); for (const q of [-1, 1]) G.sur(N('d' + k + q)).en(M.acier).boite([q * 0.016, -0.252, 0], [0.018, 0.056, 0.040], 0.007).en(M.noir).boite([-q * 0.006, -0.272, 0], [0.006, 0.030, 0.034], 0.003); }
-
-  pupitre(F, -2.75, 1.35, 0.15); mobilier(F, 'servante', -4.3, -2.2); mobilier(F, 'gaz', 5.9, -2.3); mobilier(F, 'caisses', -5.6, -2.0);
-
-  // ── le ballet. Chaque transport : [tronçon, départ, arrivée, de, vers] ; le bras suit le bouton en ligne droite.
-  const PORTE = [[0, 1.3, 2.7, 0, 1], [1, 4.8, 5.8, 0, 1], [1, 14.9, 15.9, 1, 0], [0, 17.8, 19.2, 1, 0]], ecart = (s, k) => { const i = k > 2 ? 4 - k : k; let e = 0; for (const [n, a, b, x, y] of PORTE) if (n === i && s >= a) e = x + (y - x) * souple((s - a) / (b - a)); return e; };
-  const X = (k, e) => XC + REPOS[k] + [0.12, 0, 0, 0, -0.18][k] + ECART[k] * e, P = (k, e, h = 0) => [X(k, e), Y + PRISE + h, Z];
-  const lateral = (n, j, rep, vise) => { // n : tronçon du bout, j : tronçon voisin ; les deux bras de côté dansent en miroir
-    const lit = (k, d, h = 0.20) => [X(k, 1) + d, Y + PRISE + h, Z - 0.10];
-    return clesPolaires(BASES[n ? 2 : 0], [[0, rep], [0.75, P(n, 0, HAUT)], [1.1, P(n, 0)], [1.3, P(n, 0)], [2.7, P(n, 1)], [2.95, P(n, 1)], [3.3, P(n, 1, HAUT)], [4.15, P(j, 0, HAUT)], [4.5, P(j, 0)], [4.8, P(j, 0)], [5.8, P(j, 1)], [6.05, P(j, 1)], [6.4, lit(j, -0.10)], [7.5, lit(j, 0.10)], [8.3, lit(n, -0.11)], [9.6, lit(n, 0.11)], [10.5, vise], [13.4, vise], [14.3, P(j, 1, HAUT)], [14.65, P(j, 1)], [14.9, P(j, 1)], [15.9, P(j, 0)], [16.15, P(j, 0)], [16.5, P(j, 0, HAUT)], [17.25, P(n, 1, HAUT)], [17.6, P(n, 1)], [17.8, P(n, 1)], [19.2, P(n, 0)], [19.45, P(n, 0)], [19.8, P(n, 0, HAUT)], [20.7, rep], [T, rep]]); };
-  const gA = lateral(0, 1, [XC - 1.75, 2.45, -1.0], [XC - 0.62, 2.62, -0.62]), gB = lateral(4, 3, [XC + 1.80, 2.45, -1.0], [XC + 0.62, 2.62, -0.62]), RC = [XC, 2.72, -1.22];
-  const PC = (h) => [XC, Y + PRISE + h, Z], gC = clesPolaires(BASES[1], [[0, RC], [9.3, RC], [10.1, PC(HAUT)], [10.5, PC(0)], [10.75, PC(0)], [11.75, PC(LEVEE)], [13.1, PC(LEVEE)], [14.1, PC(0)], [14.3, PC(0)], [14.6, PC(HAUT)], [15.4, RC], [T, RC]]);
-  const prise = (s, L) => { let o = 1; for (const [a, b] of L) o = Math.min(o, 1 - souple((s - a) / 0.18) * (1 - souple((s - b) / 0.18))); return 0.066 + 0.045 * o; }, SERRE = [[1.11, 2.74], [4.52, 5.84], [14.68, 15.94], [17.61, 19.24]];
-
-  const sol = peindreSol({ rect: [-10, -2.9, 20, 7.2], zones: [[A - 0.22, Z - 0.72, 2 * l + 0.44, 1.42, true]], caniveaux: [[-9, 1.95, 18, 0.16]], traces: [[-7, 2.7, 9, 2.9, 0.16]] });
-  const FROID = [0.86, 0.93, 1], CYAN = [0.22, 0.72, 1.0], fen = (s, a, b, d = 0.3) => ph(s, a, a + d) * (1 - ph(s, b - d, b));
-  const LUS = [9.4, 7.3, 12.8, 7.3, 9.4]; // instant où chaque tronçon est lu : son témoin s'allume
-  function pose(s, E) {
-    const vif = fen(s, 11.3, 13.2, 0.4), fin = fen(s, 19.5, 21.8, 0.6), pouls = 0.9 + 0.1 * Math.sin(TAU * 11 * (s / T));
-    for (let k = 0; k < 5; k++) { E.met(N('p' + k), mat.pos(XC + REPOS[k] + ECART[k] * ecart(s, k), Y, Z)); E.met(N('t' + k), mat.pos(0, 0, 0), [0.06 + 1.1 * ph(s, LUS[k], LUS[k] + 0.25) * (1 - ph(s, 21.2, 21.8)), 0, 0]); }
-    const h = LEVEE * souple((s - 10.75) / 1.0) * (1 - souple((s - 13.1) / 1.0)), yc = Y + h, force = (0.55 + 0.9 * vif + 0.8 * fin) * pouls; E.met(N('coeur'), mat.pos(XC, yc, Z)).met(N('lumiere'), mat.pos(XC, yc, Z), [force, 0, 0]); E.lampe([XC, yc, Z + 0.10], 1.5 + 0.5 * vif, CYAN, 2.4 + 3.6 * vif + 2.2 * fin, 0.22);
-    [gA, gC, gB].forEach((g, k) => { let W = g(s, souple); if (k !== 1) for (const [n, a, b] of PORTE) if (s >= a && s <= b) { const t = k ? 4 - n : n; W = P(t, ecart(s, t)); }
-      const r = bras[k](E, W, 0), o = prise(s, k === 1 ? [[10.52, 14.12]] : SERRE); E.met(N('outil' + k), r.mw); for (const q of [-1, 1]) E.met(N('d' + k + q), mat.mul(r.mw, mat.pos(q * o, 0, 0)));
-      if (k === 1) return; const lu = Math.max(fen(s, 6.35, 7.6), fen(s, 8.2, 9.7)), v = Math.max(lu, vif); E.met(N('lec' + k), r.mw, [0.05 + 1.5 * v, 0, 0]); if (v < 0.02) return; const S0 = [W[0], W[1] - 0.225, W[2] + 0.105];
-      if (lu > 0.02) { for (let i = -3; i <= 3; i++) { const a = 0.18 + i * 0.20; E.trait([S0[0] + i * 0.025, S0[1], S0[2]], [W[0] + i * 0.030, Y + (R + 0.01) * Math.cos(a), Z + (R + 0.01) * Math.sin(a)], 0.007, CYAN, 0.75 * lu); } E.lampe([W[0], S0[1] - 0.10, S0[2] + 0.22], 1.0, CYAN, 3.0 * lu, 0.12); }
-      else { const d = k ? 1 : -1; for (let i = -2; i <= 2; i++) E.trait([S0[0] - d * 0.05, S0[1], S0[2]], [XC + d * 0.05 + i * 0.07, yc + 0.10, Z + 0.05], 0.007, CYAN, 0.9 * vif); } });
-    E.lampe([XC, 3.1, 0.95], 3.2, FROID, 3.4, 0.05); E.lampe([XC - 2.3, 2.6, 0.9], 2.5, FROID, 2.3, 0); E.lampe([XC + 2.5, 2.6, 0.9], 2.5, FROID, 2.3, 0); E.lampe([-4.8, 2.8, 0.6], 3.0, FROID, 1.8, 0); E.lampe([6.4, 2.9, 0.8], 3.2, FROID, 2.0, 0);
-  }
-  const VAP = [0.56, 0.68, 0.78], jet = (t0, x) => ({ t0, t1: t0 + 0.8, n: 16, o: (t, r) => { const a = r() * TAU; return [x, Y + 0.5 * Math.cos(a), Z + 0.5 * Math.sin(a)]; }, v: (t, r) => [(r() - 0.5) * 0.5, 0.25 * r(), 0.5 * r()], vie: 1.4, r0: 0.05, r1: 0.32, monte: 0.18, frein: 1.8, col: VAP, a: 0.13 });
+  const coupe = (d, t) => { const C = gestes[(d / P + 1) % 3].C, v = Math.max(0, Math.min(4.999, 5 * (1 - souple((t - d - 5.2) / 1.5)))), i = Math.floor(v); return v3.mix(C[i], C[i + 1], v - i); };
+  const GIVRE = [0.56, 0.68, 0.78], pas = [0, 1, 2].map((n) => n * P);
   return {
     T, cible: [1.30, 1.34, -0.05], ech: 0.0092, fixe: F.fini(), mobile: G.fini(), sol, neon: [2.344, -2.8], cle: { dir: [-0.42, 0.86, 0.46], col: [3.0, 3.2, 3.5] }, boite: [-8.8, 10.0, 3.4, -3.4, 3.4], teinte: [0.022, 0.032, 0.046], expo: 1.02,
-    flaques: new Float32Array([-4.4, 1.6, 2.4, 0.7, -0.6, 1.5, 2.4, 0.8, 2.6, 1.5, 2.6, 0.9, 6.2, 1.4, 2.8, 0.8, 0.13, 0, 0, 0, 0.13, 0, 0, 0]),
-    etincelles: new Float32Array(0), fumees: fumees(T, [jet(1.35, XC - 0.75), jet(1.35, XC + 0.85), jet(4.85, XC - 0.40), jet(4.85, XC + 0.40), jet(19.1, XC - 0.75), jet(19.1, XC + 0.85)]), pose,
+    flaques: new Float32Array([-4.4, 1.6, 2.4, 0.7, -0.6, 1.5, 2.4, 0.8, 2.6, 1.5, 2.6, 0.7, 6.2, 1.4, 2.8, 0.8, 0.13, 0, 0, 0, 0.13, 0, 0, 0]),
+    etincelles: etincelles(T, pas.flatMap((d) => [{ t0: d + 5.25, t1: d + 6.65, n: 50, vie: 0.6, taille: 0.5, force: 0.8, trainee: 0.02, o: (t) => coupe(d, t), v: (t, r) => [(r() - 0.5) * 1.3, 0.8 + 1.0 * r(), 0.3 + 0.8 * r()] }, { t0: d + 3.2, t1: d + 10.2, n: 70, vie: 1.1, taille: 0.7, force: 0.9, trainee: 0.03, o: (t, r) => [XF + (r() - 0.5) * 1.8, 1.0, ZF], v: (t, r) => [(r() - 0.5) * 0.7, 0.9 + 1.3 * r(), 0.3 + 0.7 * r()] }]), () => 0),
+    fumees: fumees(T, pas.flatMap((d) => [{ t0: d, t1: d + P, n: 22, o: (t, r) => [-2.25 + (r() - 0.5) * 1.6, YB + 0.10, Z + 0.55], v: (t, r) => [(r() - 0.5) * 0.2, -0.05, 0.25 * r()], vie: 2.4, r0: 0.08, r1: 0.34, monte: 0.02, frein: 1.6, col: GIVRE, a: 0.10 }, { t0: d + 5.3, t1: d + 6.7, n: 12, o: (t) => coupe(d, t), v: (t, r) => [(r() - 0.5) * 0.1, 0.5, 0], vie: 1.6, r0: 0.03, r1: 0.24, monte: 0.3, frein: 1.5, col: [0.42, 0.40, 0.42], a: 0.20 }, { t0: d + 11.5, t1: d + 14, n: 16, o: (t, r) => [XF + L + 0.1, 1.45, Z + (r() - 0.5) * 0.9], v: (t, r) => [0.5 * r(), 0.4, 0.1], vie: 1.9, r0: 0.08, r1: 0.42, monte: 0.35, frein: 1.5, col: [0.40, 0.36, 0.34], a: 0.18 }])), pose,
   };
 }

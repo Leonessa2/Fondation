@@ -5,6 +5,7 @@ import { MATIERES } from './matieres.js';
 import { PIECES, v3 } from './forge.js';
 
 export const NL = 10;
+const COMMUN = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16]; // les motifs du programme partagé
 /** Le cadre des scènes et l'angle commun à tous les ateliers (D1206) : 35° sans perspective. */
 export const CADRE = { L: 1396, H: 404, EL: 0.6109, YAW: 0.16 };
 const { EL, YAW } = CADRE;
@@ -73,6 +74,8 @@ function peindreGrain() {
   return new Uint8Array(d.buffer);
 }
 let GRAIN = null;
+/** Peint le grain d'avance, pendant que la carte graphique compile. */
+export const grainer = () => { GRAIN ||= peindreGrain(); };
 
 export class Rendu {
   /** Rend null si la machine ne peut pas : pas de WebGL2, pas de cible en virgule flottante. */
@@ -85,8 +88,15 @@ export class Rendu {
     this.canvas = canvas; this.gl = gl; this.P = {}; this.rt = null; this.L = 0; this.H = 0; this.ansi = gl.getExtension('EXT_texture_filter_anisotropic'); this.par = gl.getExtension('KHR_parallel_shader_compile');
     this.vide = gl.createVertexArray(); this.multi = gl.getExtension('WEBGL_multi_draw');
     const p = this.programme.bind(this);
-    p('ombre', S.V_OMBRE, S.F_VIDE); p('pre', S.V_PRE, S.F_PRE); p('ao', S.V_PLEIN, S.F_AO); p('aoflou', S.V_PLEIN, S.F_AOFLOU); p('scene', S.V_SCENE, S.F_SCENE(NL)); p('decode', S.V_PLEIN, S.F_DECODE); p('air', S.V_PLEIN, S.F_AIR(NL)); p('copie', S.V_PLEIN, S.F_COPIE);
+    p('ombre', S.V_OMBRE, S.F_VIDE); p('pre', S.V_PRE, S.F_PRE); p('ao', S.V_PLEIN, S.F_AO); p('aoflou', S.V_PLEIN, S.F_AOFLOU); p('decode', S.V_PLEIN, S.F_DECODE); p('air', S.V_PLEIN, S.F_AIR(NL)); p('copie', S.V_PLEIN, S.F_COPIE);
     p('etincelle', S.V_ETINCELLE, S.F_ETINCELLE); p('fumee', S.V_FUMEE, S.F_FUMEE); p('lueur', S.V_LUEUR, S.F_LUEUR); p('baisse', S.V_PLEIN, S.F_BAISSE); p('monte', S.V_PLEIN, S.F_MONTE); p('final', S.V_PLEIN, S.F_FINAL);
+  }
+  /** Le programme de la scène : le commun, que huit ateliers partagent (le navigateur le garde), ou un propre à ses matières ; il se compile
+   *  pendant que le reste se prépare. */
+  preparer(sc) {
+    const mo = new Set(), vus = new Set(); for (const g of [sc.fixe, sc.mobile]) for (let i = 1; i < g.nv * 4; i += 4) vus.add(g.att[i]); for (const m of vus) mo.add(Math.round(MATIERES.P[m * 4 + 2]));
+    if ([...mo].every((m) => COMMUN.includes(m))) for (const m of COMMUN) mo.add(m);
+    const cle = [...mo].sort((a, b) => a - b).join(); if (cle === this.motifs) return; this.motifs = cle; if (this.P.scene) this.gl.deleteProgram(this.P.scene.pr); this.programme('scene', S.V_SCENE, S.F_SCENE(NL, mo));
   }
   programme(nom, vs, fs) {
     const gl = this.gl, pr = gl.createProgram(), sh = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([t, s]) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(pr, o); return o; });

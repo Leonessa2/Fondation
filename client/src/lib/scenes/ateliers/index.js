@@ -1,23 +1,16 @@
 // Entrée du moteur des scènes d'atelier (Fonderie, Façonneuse, Assembleuse, Constructeur). Même usage que l'ancien moteur du jeu : `creer`
 // rend un cadre à placer dans la page, `dessiner` calcule une image, `figer` arrête le cycle, `plafonner` borne la qualité,
 // `liberer` rend la carte graphique. La qualité se choisit seule d'après le coût mesuré, ou au bouton ; trop lent : image fixe.
-import { Rendu, NIVEAUX, CADRE } from './rendu.js';
+import { Rendu, NIVEAUX, CADRE, grainer } from './rendu.js';
 import { Etat } from './gestes.js';
-import { fonderie } from './fonderie.js';
-import { centrale } from './centrale.js';
-import { recycleur } from './recycleur.js';
-import { raffinerie } from './raffinerie.js';
-import { fusionneur } from './fusionneur.js';
-import { entrepot } from './entrepot.js';
-import { cuisine } from './cuisine.js';
-import { quai } from './quai.js';
-import { labo } from './labo.js';
-import { faconneuse } from './faconneuse.js';
-import { assembleuse } from './assembleuse.js';
-import { constructeur } from './constructeur.js';
 
 const POSTE = { moule: 'lingot', metal: 'fer' }; // le poste de coulée : forme et métal de la recette
-const SCENES = { o: () => fonderie(POSTE), sf: faconneuse, sa: assembleuse, sc: constructeur, ce: centrale, re: recycleur, rf: raffinerie, fu: fusionneur, en: entrepot, cu: cuisine, qu: quai, la: labo };
+/** Chaque scène a son fichier, demandé seulement par la page qui la montre. */
+const FICHIERS = {
+  o: () => import('./fonderie.js').then((m) => () => m.fonderie(POSTE)), sf: () => import('./faconneuse.js').then((m) => m.faconneuse), sa: () => import('./assembleuse.js').then((m) => m.assembleuse), sc: () => import('./constructeur.js').then((m) => m.constructeur),
+  ce: () => import('./centrale.js').then((m) => m.centrale), re: () => import('./recycleur.js').then((m) => m.recycleur), rf: () => import('./raffinerie.js').then((m) => m.raffinerie), fu: () => import('./fusionneur.js').then((m) => m.fusionneur),
+  en: () => import('./entrepot.js').then((m) => m.entrepot), cu: () => import('./cuisine.js').then((m) => m.cuisine), qu: () => import('./quai.js').then((m) => m.quai), la: () => import('./labo.js').then((m) => m.labo), lm: () => import('./lance-missiles.js').then((m) => m.lanceMissiles),
+};
 const VUES = {}; let FIGE = null, HORLOGE = null, PLAFOND = 0;
 export { NIVEAUX, CADRE };
 
@@ -45,9 +38,10 @@ function libeller(V) { const n = V.R ? NIVEAUX[niveauDe(V)].nom : 'Image fixe', 
 /** Prend une carte graphique toute neuve : à la création, ou quand on quitte l'image fixe au bouton. */
 function allumer(V) {
   V.can?.remove(); const can = (V.can = document.createElement('canvas')); poser(can); can.style.opacity = 0; V.bouton.before(can); V.box.dataset.etat = 'préparation';
-  Object.assign(V, { niveau: MEM.ms ? Math.min(FIXE - 1, choisir(MEM.ms)) : 2, sc: null, images: 0, mesures: [], verif: false, vu: true, tic: 0, ecart: 16.7, der: 0, ms: 0 });
+  Object.assign(V, { niveau: MEM.ms ? Math.min(FIXE - 1, choisir(MEM.ms)) : 2, sc: null, brute: null, etape: 0, images: 0, mesures: [], verif: false, vu: true, tic: 0, ecart: 16.7, der: 0, ms: 0 });
   can.addEventListener('webglcontextlost', () => { if (V.can === can) fixer(V, 'image fixe'); });
   V.R = Rendu.creer(can); if (!V.R) return fixer(V, 'sans 3D');
+  if (!V.faire) FICHIERS[V.cle]().then((f) => { V.faire = f; }, (e) => { console.warn('Scène ' + V.cle + ' :', e.message); fixer(V, 'échec'); });
   V.obs = new IntersectionObserver((e) => { V.vu = e[e.length - 1].isIntersecting; }); V.obs.observe(V.box); libeller(V);
 }
 /** L'image fixe reste seule à l'écran, et la carte graphique est rendue. */
@@ -57,7 +51,9 @@ export function dessiner(cle, t) {
   const V = VUES[cle]; if (!V || !V.R) return false;
   if (V.R.gl.isContextLost()) { fixer(V, 'image fixe'); return false; } // carte perdue : sans cela, surface blanche à l'écran
   if (!V.sc) {
-    try { if (!V.R.pret()) return false; const a = performance.now(); V.sc = SCENES[cle](); V.R.charger(V.sc); V.prepa = performance.now() - a; V.box.dataset.etat = 'prêt'; } catch (e) { console.warn('Scène ' + cle + ' :', e.message); fixer(V, 'échec'); return false; }
+    try { // une étape par image, pour ne jamais figer la page : sculpter et lancer la compilation, peindre le grain, puis charger quand tout est compilé
+      if (!V.faire) return false; const neuf = V.box.dataset.etat !== 'prêt'; if (!V.brute) { V.brute = V.faire(); V.R.preparer(V.brute); if (neuf) return false; } if (V.etape === 0) { grainer(); V.etape = 1; if (neuf) return false; } if (!V.R.pret()) return false;
+      V.sc = V.brute; V.brute = null; V.R.charger(V.sc); V.box.dataset.etat = 'prêt'; } catch (e) { console.warn('Scène ' + cle + ' :', e.message); fixer(V, 'échec'); return false; }
   }
   if (FIGE === null && V.force === null) { // cadence : 60 à 75 images par seconde si l'image est légère, 30 à 36 sinon ; rien hors de l'écran
     if (!V.vu) return false; if (V.der) V.ecart += (Math.min(50, Math.max(4, t - V.der)) - V.ecart) * 0.05; V.der = t; const but = V.ms && V.ms < 4 ? 75 : 36, saut = Math.max(1, Math.ceil(1000 / V.ecart / but - 0.05)); if (V.images > 1 && V.tic++ % saut) return false;

@@ -3,6 +3,7 @@
 import { Forge, mat } from './forge.js';
 import { convoyeur, mobilier, mur, peindreSol, pupitre } from './hall.js';
 import { cl, doux, etincelles, fumees, hasard, mix, ph, souple } from './gestes.js';
+import { coulee } from './embleme.js';
 import { M } from './matieres.js';
 
 const T = 8, TAU = 2 * Math.PI, XP = -5.35, XB = -1.75, YE = 0.72, PAS = 2.7; // prise sur le tapis, broyeur, tapis d'arrivée
@@ -44,7 +45,7 @@ function croute(G, n, h, graine) {
 
 export function recycleur() {
   const F = new Forge(), G = new Forge(); let np = 1; const noms = {}, P = (n) => (noms[n] ??= np++);
-  mur(F, -2.9, { neonY: 2.35, graine: 4, travees: 'becadbcaeb' }); mobilier(F, 'futs', -7.3, -2.2); mobilier(F, 'gaz', 0.6, -2.35);
+  mur(F, -2.9, { neonY: 2.35, graine: 4, travees: 'becadbcaeb' }); F.dans([-1.46, 2.20, -1.036], [-0.315, 0, 0], () => coulee(F, [0, 0, 0], 0.24, M.blindage)); mobilier(F, 'futs', -7.3, -2.2); mobilier(F, 'gaz', 0.6, -2.35);
 
   // ── l'arrivée : le tapis et ses brassées d'épaves
   convoyeur(F, G, P('tapisE'), { x0: -12, x1: XP + 1.05, z: 0, y: YE, hw: 0.62, bout: [false, true], pieds: 1.7, pied0: 0.7 });
