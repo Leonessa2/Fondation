@@ -1040,148 +1040,170 @@ vec4 effet(vec2 p, float r, float t, float g) {
   return c * smoothstep(1.68, 1.35, r);
 }`;
 
-const VER_SURGI = BOUFFEE + `
-/** Le sol crevé autour du trou : un bourrelet de terre soulevée, le vide au milieu. */
+const VER_SURGI = LOIN + BOUFFEE + `
+// Le ver est une vraie forme en volume : son corps suit un arc penché qui sort du sable et y replonge.
+const float ARC = 0.74, GROS = 0.200, FOND = 0.13, LONG = 4.3, TOURNEE = 15.0;
+const vec3 AU = vec3(-0.905, 0.425, 0.0), AW = vec3(-0.340, -0.724, 0.600), AK = vec3(0.255, 0.543, 0.800);
+const vec3 SOLEIL = vec3(-0.424, -0.566, 0.707);
+const vec2 CENTRE = vec2(0.06, 0.20);
+float lointain = 0.0, avance = 0.0, ouvre = 1.0, graine = 0.0;
+/** La place d'un point sur la bête : l'angle le long de l'arc, le tour du corps, la distance à son axe. */
+vec3 repere(vec3 q) {
+  q -= vec3(CENTRE, -FOND);
+  float u = dot(q, AU), w = dot(q, AW), k = dot(q, AK), ro = length(vec2(u, w)) - ARC;
+  return vec3(atan(w, -u), atan(k, ro), length(vec2(ro, k)));
+}
+float tourne(float f) { return f < -1.5708 ? f + 6.28318 : f; }
+/** Le profil : un museau rond, une nuque plus forte, un cou, puis la queue qui s'effile. */
+float profil(float b) {
+  float nez = clamp(b / 0.50, 0.0, 1.0);
+  return GROS * (0.96 + 0.10 * exp(-carre((b - 0.55) / 0.20)) + 0.06 * smoothstep(0.9, 1.9, b)) * pow(nez * (2.0 - nez), 0.55) * pow(clamp((LONG - b) / 2.3, 0.0, 1.0), 0.50);
+}
+/** La fente entre deux mâchoires : sa distance, le long du museau. */
+float fente(vec3 m, float wd) {
+  float a = abs(mod(m.y - 0.93 + 1.0472, 2.0944) - 1.0472);
+  return m.z * sin(min(a, 1.5)) - (0.010 + 0.062 * ouvre) * smoothstep(0.34, 0.02, wd);
+}
+/** Les anneaux de la bête, inégaux, un peu de travers. */
+float anneau(float an, float wd) { return wd * 11.0 + 0.55 * sin(wd * 7.0 + graine * 30.0) + 0.30 * sin(wd * 17.0 + graine * 11.0) + 0.22 * sin(an * 2.0 + wd * 4.0) + 0.12 * sin(an * 5.0 + wd * 9.0); }
+/** Le corps sans sa peau : ce qu'il faut pour les ombres. */
+float masse(vec3 q) {
+  vec3 m = repere(q);
+  float b = avance - tourne(m.x);
+  return max(m.z - profil(max(b, 0.0)), max(-b, b - LONG) * ARC);
+}
+/** Le corps avec ses anneaux, ses plis et sa gueule ouverte. dans : 1 à l'intérieur de la gueule. */
+float bete(vec3 q, out float dans) {
+  vec3 m = repere(q);
+  float b = avance - tourne(m.x), wd = b * ARC, r = profil(max(b, 0.0));
+  vec2 pe = vec2(m.y * GROS, wd);
+  // Des anneaux inégaux qui se recouvrent comme des tuiles, fendus de plis.
+  float rang = anneau(m.y, wd), fr = fract(rang), fort = (0.45 + 0.55 * hasard(vec2(floor(rang), 7.0))) * (1.0 - 0.30 * lointain);
+  float peau = ((fr - 0.5) * 0.015 - 0.012 * smoothstep(0.16, 0.0, fr) - 0.008 * smoothstep(0.90, 1.0, fr)) * fort;
+  peau += (D(pe, 0.8, vec2(graine, 0.3), 1.0).r - 0.5) * 0.050 + (D(pe * vec2(0.42, 1.0), 2.4, vec2(0.7, graine), 0.5).a - 0.5) * 0.017;
+  // Sous le sable, la peau se lisse : seule la masse compte.
+  peau *= smoothstep(-0.02, 0.17, q.z);
+  float d = m.z - r - peau * smoothstep(0.02, 0.10, r);
+  // Trois mâchoires épaisses, qui s'écartent quand il jaillit ; entre elles, la gueule.
+  dans = 0.0;
+  if (wd < 0.36) {
+    float fe = fente(m, wd) + 0.004 * sin(wd * 150.0) * smoothstep(0.30, 0.10, wd);
+    dans = -fe > d - 0.003 ? 1.0 : 0.0;
+    d = max(d, -fe);
+  }
+  return max(d, (b - LONG) * ARC);
+}
+/** Le sable crevé aux deux bouts : des bourrelets inégaux, et la traînée tombée du corps entre les deux. */
 float leve(vec2 p, float g) {
-  float r = length(p), n = D(p, 0.42, vec2(g, g * 3.0), 1.8).r - 0.5, m = D(p, 1.3, vec2(g * 4.0, g), 0.9).r - 0.5;
-  float a = r + n * 0.26;
-  return exp(-carre((a - 0.60) / 0.20)) * (0.75 + m * 1.3) + 0.22 * exp(-carre((a - 0.95) / 0.20)) * (1.0 + m * 2.0) - smoothstep(0.56, 0.34, a) * 0.9;
+  float n = (D(p, 0.55, vec2(g, g * 3.0), 0.9).r - 0.5) * 0.6 + (D(p.yx, 1.3, vec2(g, g * 2.0), 0.7).r - 0.5) * 0.6, m = D(p, 1.2, vec2(g * 4.0, g), 1.0).r - 0.5, h = 0.0;
+  for (int k = 0; k < 2; k++) {
+    vec2 e = p - CENTRE - AU.xy * (k == 0 ? -0.72 : 0.72) - vec2(-0.05, -0.12);
+    float a = length(e * vec2(1.0, 1.15)) + n * 0.30;
+    h += exp(-carre((a - 0.30) / 0.13)) * (0.80 + m * 1.0) + 0.30 * exp(-carre((a - 0.54) / 0.20)) * (1.0 + m * 1.6) - smoothstep(0.30, 0.0, a) * 0.62;
+  }
+  vec2 l = p - CENTRE - vec2(0.02, 0.06);
+  float lo_ = dot(l, AU.xy), tr = dot(l, vec2(-AU.y, AU.x)) + n * 0.25;
+  return h + 0.42 * exp(-carre(tr / 0.13)) * smoothstep(0.62, 0.35, abs(lo_)) * (0.8 + m * 1.4);
 }
 vec4 effet(vec2 p, float r, float t, float g) {
   vec4 c = vec4(0.0);
+  graine = g;
   float eau = smoothstep(0.35, 0.75, liquide(p)), terre = 1.0 - eau, noy = max(eau, auLarge());
   float n0 = D(p, 0.8, vec2(g, g * 2.0), 1.2).r - 0.5, n1 = D(p, 2.2, vec2(g * 3.0, g), 0.5).a - 0.5;
   vec4 pa = terroir(-p, R * 1.1);
   float lp = dot(pa.rgb, LUM), neige = smoothstep(0.0, 0.07, pa.b - pa.r) * smoothstep(0.30, 0.45, lp) * terre;
-  vec3 terreau = mix(mix(vec3(0.40, 0.30, 0.20), vec3(pa.r, min(pa.g, pa.r * 0.86), min(pa.b, pa.r * 0.72)) * (0.38 / max(lp, 0.1)), 0.62), vec3(0.60, 0.65, 0.73), neige);
-  // Le sol : il se bombe, craque en étoile, et la terre du fond s'y répand.
-  float h = leve(p, g), pas = max(0.022, 1.3 / R), pente = clamp((h - leve(p + JOUR * pas, g)) / pas * 0.13, -1.0, 1.0), cache = 0.0;
-  for (int k = 1; k < 4; k++) cache = max(cache, leve(p + JOUR * 0.07 * float(k), g) - h - 0.34 * float(k));
-  float portee = smoothstep(1.35, 0.85, r + n0 * 0.4);
-  float a = atan(p.y, p.x), rayon = abs(D(vec2(cos(a), sin(a)) * 0.42 + p * 0.55, 0.9, vec2(g * 5.0, g), 1.2).r - 0.5);
-  sur(c, sol(vec2(0.0, max(h, 0.0) * 0.05)), portee * terre);
-  sur(c, terreau * mix(0.20, 0.45, neige), smoothstep(0.026, 0.004, rayon) * smoothstep(1.22, 0.80, r) * terre * 0.22);
-  sur(c, terreau * (0.92 + n0 * 0.6 + n1 * 0.8), smoothstep(1.05, 0.70, r + n0 * 0.55 + n1 * 0.15) * terre * 0.95);
-  sur(c, min(terreau * 1.9 + 0.10, vec3(0.98)), max(pente, 0.0) * portee * terre * 0.62);
-  sur(c, vec3(0.030, 0.024, 0.030), (max(-pente, 0.0) * 0.70 + smoothstep(0.0, 0.25, cache) * 0.40) * portee * terre);
-  sur(c, vec3(0.018, 0.012, 0.012), smoothstep(0.52, 0.36, r + n0 * 0.20) * terre * 0.92);
-  // En mer, l'eau bouillonne en couronnes qui s'écartent.
+  vec3 terreau = mix(mix(vec3(0.40, 0.31, 0.21), vec3(pa.r, min(pa.g, pa.r * 0.88), min(pa.b, pa.r * 0.74)) * (0.42 / max(lp, 0.1)), 0.72), vec3(0.74, 0.80, 0.88), neige);
+  // De loin, la bête grossit un peu et ses ombres s'éclaircissent : elle doit rester lisible.
+  lointain = loin();
+  p /= 1.0 + 0.40 * lointain;
+  r /= 1.0 + 0.40 * lointain;
+  // Il jaillit, passe en arc, replonge ; puis tout recommence.
+  float x = fract(t / TOURNEE);
+  avance = 0.16 + x * (2.62 + LONG);
+  ouvre = smoothstep(2.9, 1.7, avance) * (0.88 + 0.12 * sin(t * 2.3));
+  // Le sol soulevé, à la couleur du pays, éclairé du nord-ouest.
+  float h = leve(p, g), pas = max(0.020, 1.3 / R), pente = clamp((h - leve(p + JOUR * pas, g)) / pas * 0.12, -1.0, 1.0);
+  float dedans = 0.0;
+  for (int k = 0; k < 2; k++) dedans = max(dedans, smoothstep(0.42, 0.26, length(p - CENTRE - AU.xy * (k == 0 ? -0.72 : 0.72) - vec2(-0.05, -0.12)) + n0 * 0.2));
+  float bouge = max(dedans, smoothstep(0.02, 0.50, abs(h) + n0 * 0.22 + n1 * 0.10)) * smoothstep(1.50, 1.05, r);
+  sur(c, terreau * (1.02 + n0 * 0.4 + n1 * 0.8), bouge * terre * 0.88);
+  sur(c, min(terreau * 1.75 + 0.08, vec3(0.98)), max(pente, 0.0) * bouge * terre * 0.50);
+  sur(c, vec3(0.040, 0.030, 0.032), max(-pente, 0.0) * bouge * terre * 0.52);
+  sur(c, terreau * mix(0.24, 0.48, neige), smoothstep(-0.12, -0.62, h) * terre * 0.80);
   if (eau > 0.01) {
-    float ec = D(p, 0.95, vec2(g, 0.4) + vec2(0.011, 0.007) * t, 1.5).r, onde = pow(0.5 + 0.5 * sin(r * 15.0 - t * 3.2 + n0 * 5.0), 3.0);
-    sur(c, vec3(0.015, 0.060, 0.090), smoothstep(1.05, 0.55, r + n0 * 0.3) * eau * 0.60);
-    sur(c, vec3(0.92, 0.97, 1.0), (smoothstep(0.92, 0.52, r + n0 * 0.5) * smoothstep(0.30, 0.62, ec) + onde * smoothstep(1.35, 0.65, r) * smoothstep(0.40, 0.66, ec) * 0.75) * eau * 0.85);
+    float ec = D(p, 0.95, vec2(g, 0.4) + vec2(0.011, 0.007) * t, 1.5).r, ba = smoothstep(0.02, 0.45, h + n0 * 0.4) + 0.55 * smoothstep(-0.05, -0.4, h);
+    sur(c, vec3(0.012, 0.055, 0.085), smoothstep(1.05, 0.55, r + n0 * 0.5) * eau * 0.45);
+    sur(c, vec3(0.90, 0.96, 1.0), ba * smoothstep(0.32, 0.60, ec) * eau * 0.88);
   }
-  // Le corps jaillit du trou, se courbe et cherche sa proie ; de temps en temps il se dresse d'un coup et rugit.
-  float rug = smoothstep(0.0, 0.35, fract(t / 7.0) * 7.0) * smoothstep(2.6, 1.3, fract(t / 7.0) * 7.0);
-  vec2 pied = vec2(0.20, 0.27), tete = vec2(-0.34 + 0.15 * sin(t * 0.47), -0.50 + 0.07 * cos(t * 0.71)) + vec2(-0.05, -0.09) * rug;
-  tete += vec2(sin(t * 33.0), cos(t * 29.0)) * 0.006 * rug;
-  vec2 axe = normalize(tete - pied), flan = vec2(-axe.y, axe.x), cou = pied + (tete - pied) * 0.52 + flan * (0.17 * sin(t * 0.47 + 0.9) + 0.10);
-  // Le pied est tout entier dans l'eau, ou tout entier dans la terre : le rivage ne le coupe pas.
-  float mouille = max(smoothstep(0.35, 0.75, liquide(pied)), auLarge());
-  // Son ombre s'allonge au sud-est.
-  for (int k = 0; k < 8; k++) { float f = float(k) / 7.0; sur(c, vec3(0.010, 0.010, 0.016), smoothstep(0.36, 0.16, length(p - pied - vec2(0.62, 0.70) * f - (cou - pied) * 0.4 * f)) * 0.24); }
-  // Peint de la tête vers le pied : chaque tranche ne montre que ce que les précédentes laissent voir.
-  vec4 k_ = vec4(0.0);
-  float ann = 17.0;
-  int na = int(min(uMarge * 100.0, 56.0));
-  for (int k = 0; k < na && k_.a < 0.98; k++) {
-    float f = 1.0 - float(k) / 55.0, gf = 1.0 - f;
-    vec2 o = pied * gf * gf + cou * 2.0 * gf * f + tete * f * f, e = p - o;
-    float ba = atan(e.y, e.x), irrg = D(vec2(cos(ba), sin(ba)) * 0.22 + vec2(0.0, f * 0.9), 0.80, vec2(g * 5.0, g), 1.4).r - 0.5, fa_ = f * ann + irrg * 1.3 + 0.35 * sin(f * 23.0 + g * 40.0), fr = fract(fa_), no = floor(fa_);
-    // Chaque anneau se bombe et déborde sur le suivant.
-    float ra = (0.285 - 0.075 * f - 0.020 * sin(f * 9.0) + 0.030 * smoothstep(0.80, 1.0, f) + irrg * 0.050) * (0.955 + 0.050 * sqrt(clamp(sin(fr * 3.14159), 0.0, 1.0)));
-    float l = length(e);
-    if (l > ra * 1.02) continue;
-    vec2 d = e / max(l, 1e-3);
-    float dosx = dot(d, flan), bord = l / ra;
-    float an = atan(d.y, d.x), cuir = D(vec2(an * 0.30, f * 1.1), 1.5, vec2(g, 0.3), 0.7).a, tache = D(vec2(an * 0.20, f * 0.8), 0.62, vec2(g * 3.0, 0.7), 1.0).r;
-    float jour = clamp(dot(vec3(flan * dosx, sqrt(max(0.0, 1.0 - dosx * dosx)) * 0.92), normalize(vec3(JOUR, 0.80))) + 0.10 + 0.14 * dot(axe, JOUR) * (fr - 0.5), 0.0, 1.0);
-    vec3 peau = mix(vec3(0.190, 0.150, 0.120), vec3(0.480, 0.390, 0.300), clamp(tache * 1.7 - 0.35 + (hasard(vec2(no, 3.0)) - 0.5) * 0.18, 0.0, 1.0));
-    // Le ventre est plus clair et plissé ; les flancs portent des plaques de corne sombres.
-    float plaque = smoothstep(0.42, 0.62, abs(dosx)) * smoothstep(0.10, 0.24, fr) * smoothstep(0.94, 0.80, fr);
-    peau = mix(peau, terreau * 0.95, 0.30);
-    peau = mix(peau, vec3(0.170, 0.138, 0.118), plaque * 0.45);
-    // Des rides fines en long, des croûtes de sable dans les creux et sur le dessus.
-    float ride = D(vec2(an * 0.9, f * 0.7), 2.4, vec2(g * 3.0, 0.4), 0.2).a, croute = smoothstep(0.50, 0.66, D(vec2(an * 0.35, f * 1.7), 1.1, vec2(g, 0.8), 0.8).r + 0.10 * (1.0 - fr));
-    peau = mix(peau * (0.62 + 0.76 * ride), terreau * 1.12, croute * 0.55);
-    vec3 col = peau * (0.20 + 1.55 * jour) * (0.55 + 0.90 * cuir);
-    col *= mix(0.50, 1.0, smoothstep(0.0, 0.34, fr) * smoothstep(1.0, 0.86, fr)) * mix(0.55, 1.0, smoothstep(0.02, 0.42, f));
-    col += vec3(1.0, 0.90, 0.74) * (pow(jour, 9.0) * 0.06 + plaque * pow(jour, 5.0) * 0.05) * smoothstep(0.15, 0.5, fr);
-    // La lumière du ciel ourle le côté à l'ombre.
-    col += vec3(0.16, 0.20, 0.27) * smoothstep(0.88, 1.0, bord) * (1.0 - jour) * 0.22;
-    // Sous la tête, son ombre tombe sur le cou.
-    col *= mix(1.0, 0.42, smoothstep(0.66, 0.92, f));
-    col = mix(col, mix(terreau * (0.35 + 0.9 * jour), vec3(0.80, 0.90, 0.94) * (0.55 + 0.5 * jour), mouille), smoothstep(0.26, 0.02, f + n1 * mix(0.35, 0.10, mouille)) * 0.88);
-    float al = smoothstep(1.0, 1.0 - max(0.02, 1.5 / (ra * R)), bord);
-    k_ += vec4(col, 1.0) * al * (1.0 - k_.a);
+  float haut = ARC * AW.z + GROS * 1.25 - FOND, dehors = 0.0, d = 1.0, z = haut, bid = 0.0;
+  // Son ombre sur le sol, vraie : elle s'écarte de lui là où il est haut.
+  float libre = 1.0;
+  int no = int(min(uMarge * 100.0, 16.0));
+  float s_ = 0.03;
+  for (int k = 0; k < no; k++) {
+    float m = masse(vec3(p, 0.02) + SOLEIL * s_);
+    libre = min(libre, 0.5 + 0.5 * m / (0.020 + s_ * 0.10));
+    if (libre < 0.02 || s_ > 1.1) break;
+    s_ += clamp(m * 0.9, 0.025, 0.16);
   }
-  c = k_ + c * (1.0 - k_.a);
-  // La gueule, vue de trois quarts : une collerette de lèvres, puis des rangs de crocs courbes, puis la gorge.
-  vec2 e = p - tete;
-  e = vec2(dot(e, flan), dot(e, axe));
-  e.y = (e.y - 0.030) / 0.84;
-  e /= 0.262 * (1.0 + 0.09 * rug);
-  vec2 jl = vec2(dot(JOUR, flan), dot(JOUR, axe));
-  float l = length(e), an = atan(e.y, e.x), jour = dot(e / max(l, 1e-3), jl), bat = 0.80 + 0.045 * sin(t * 1.6) + 0.11 * rug;
-  if (l < 1.12) {
-    float irr = D(e / max(l, 1e-3) * 0.5, 0.45, vec2(g, g * 3.0), 1.6).r - 0.5;
-    // Un bourrelet de peau ridée borde la gueule, sans découpe régulière.
-    float lob = 0.0, bordl = 1.02 + irr * 0.20, pli_ = D(vec2(cos(an), sin(an)) * 0.55, 1.7, vec2(g * 2.0, g), 0.5).a;
-    float cor = clamp(0.40 + jour * 0.58 + irr * 0.6, 0.0, 1.0) * (0.45 + 1.10 * pli_), rond = (l - bat) / max(bordl - bat, 0.05);
-    vec3 levre = mix(vec3(0.085, 0.064, 0.052), mix(vec3(0.500, 0.395, 0.300), terreau * 1.1, 0.35), clamp(cor * (0.55 + 0.75 * sin(clamp(rond, 0.0, 1.0) * 3.0)), 0.0, 1.0));
-    levre += vec3(1.0, 0.9, 0.75) * pow(clamp(jour, 0.0, 1.0), 4.0) * 0.05 * smoothstep(0.35, 0.6, rond) * smoothstep(0.95, 0.7, rond);
-    float bx = 1.6 / (0.30 * R);
-    sur(c, levre, smoothstep(bordl + bx, bordl - bx, l));
-    // Dedans, la lumière s'inverse : la paroi opposée au jour la reçoit. La chair est humide, plissée en anneaux.
-    float rr = l * (1.0 + irr * 0.12), x = rr / bat, prof_ = smoothstep(1.0, 0.18, x);
-    float plis = 0.5 + 0.5 * sin(an * 24.0 + irr * 18.0 + x * 3.0), gorge = 0.5 + 0.5 * sin(log(max(x, 0.05)) * 13.0 + t * 1.5);
-    vec3 chair = mix(vec3(0.055, 0.032, 0.027), vec3(0.265, 0.165, 0.128), clamp(0.40 - jour * 0.50 + plis * 0.20 + gorge * 0.16, 0.0, 1.0)) * (1.0 - 0.97 * smoothstep(0.15, 0.78, prof_));
-    chair += vec3(1.0, 0.72, 0.62) * pow(clamp(-jour, 0.0, 1.0), 6.0) * smoothstep(0.55, 0.9, plis) * smoothstep(0.35, 0.70, x) * 0.12;
-    sur(c, chair, smoothstep(1.0 + bx, 1.0 - bx, x));
-    // Trois rangs de crocs, du fond vers le bord : longs, courbes, inégaux.
-    for (int k = 2; k >= 0; k--) {
-      float f = float(k), nb = 31.0 - f * 7.0, base = 1.02 - f * 0.235, av0 = (an + f * 0.41) * nb / 6.28318;
-      for (int m = 0; m < 2; m++) {
-        float cel = floor(av0 + (m == 0 ? 0.0 : fract(av0) > 0.5 ? 1.0 : -1.0)), no = mod(cel, nb), ha = hasard(vec2(no, f + 5.0)), hb = hasard(vec2(no, f + 15.0));
-        float lon = (0.27 - f * 0.055) * (0.35 + 0.90 * ha), pr = (base - x) / lon;
-        if (pr < 0.0 || pr > 1.0) continue;
-        float cx = (av0 - cel - 0.5) * 2.0 - (hb - 0.5) * 0.5 - (hb - 0.5) * 0.9 * pr * pr, la = 0.46 * pow(1.0 - pr, 0.85) * (0.55 + 0.55 * hb);
-        float px = 2.0 / (max(x, 0.12) * bat * 6.283 / nb * 0.30 * R);
-        float flanc = clamp(0.5 + cx / max(la, 0.04) * 0.55 * sign(dot(vec2(-e.y, e.x), jl)), 0.0, 1.0);
-        vec3 os = mix(vec3(0.215, 0.160, 0.110), vec3(0.700, 0.620, 0.490), clamp(flanc * 0.85 + 0.12, 0.0, 1.0));
-        os = mix(vec3(0.165, 0.105, 0.075), os, smoothstep(0.0, 0.30, pr)) * (1.0 - f * 0.36) * (0.70 + 0.50 * ha);
-        sur(c, vec3(0.020, 0.004, 0.006), smoothstep(la + 0.42, la, abs(cx - 0.12)) * 0.55);
-        sur(c, os, smoothstep(la + px, la - px, abs(cx)) * 0.92);
-      }
+  float pres = masse(vec3(p, 0.0));
+  sur(c, mix(vec3(0.020, 0.016, 0.024), vec3(0.004, 0.022, 0.040), noy), max((1.0 - smoothstep(0.0, 1.0, libre)) * 0.72, exp(-max(pres, 0.0) * 9.0) * 0.45) * (1.0 - 0.35 * lointain));
+  // Le regard descend tout droit, comme partout sur la carte, jusqu'à la bête ou jusqu'au sable.
+  int nr = int(min(uMarge * 100.0, 34.0));
+  float bas = max(h, 0.0) * 0.050 - 0.01;
+  for (int k = 0; k < nr; k++) {
+    d = bete(vec3(p, z), dehors);
+    if (d < 0.0025 || z < bas) break;
+    z -= max(d * 0.72, 0.002);
+  }
+  if (d < 0.012 && z > bas) {
+    vec3 q = vec3(p, z), m = repere(q);
+    float b = avance - tourne(m.x), wd = b * ARC, ec = max(0.0040, 1.3 / R);
+    vec2 ke = vec2(1.0, -1.0);
+    vec3 no_ = normalize(ke.xyy * bete(q + ke.xyy * ec, bid) + ke.yyx * bete(q + ke.yyx * ec, bid) + ke.yxy * bete(q + ke.yxy * ec, bid) + ke.xxx * bete(q + ke.xxx * ec, bid));
+    float lumiere = 1.0, s2 = 0.05;
+    for (int k = 0; k < no; k++) {
+      float mm = masse(q + no_ * 0.02 + SOLEIL * s2);
+      lumiere = min(lumiere, 0.5 + 0.5 * mm / (0.015 + s2 * 0.12));
+      if (lumiere < 0.02 || s2 > 0.7) break;
+      s2 += clamp(mm, 0.03, 0.14);
     }
-    // Des filets de bave quand il rugit.
-    float bave = smoothstep(0.035, 0.0, abs(sin(an * 3.0 + g * 20.0 + irr))) * smoothstep(1.0, 0.8, x) * smoothstep(0.35, 0.6, x) * rug;
-    sur(c, vec3(0.85, 0.80, 0.70), bave * 0.35);
+    lumiere = smoothstep(0.0, 1.0, lumiere);
+    float jour = max(dot(no_, SOLEIL), 0.0) * lumiere, ciel = 0.5 + 0.5 * no_.z, renvoi = max(0.0, -no_.z * 0.4 + 0.35) * smoothstep(0.35, 0.0, z);
+    vec2 pe = vec2(m.y * GROS, wd);
+    float tache = D(pe, 0.7, vec2(g * 3.0, 0.7), 1.2).r, fin = D(pe * vec2(0.5, 1.0), 2.4, vec2(0.7, g), 0.3).a, ra_ = anneau(m.y, wd), fr = fract(ra_), fort = (0.45 + 0.55 * hasard(vec2(floor(ra_), 7.0))) * (1.0 - 0.30 * lointain);
+    // Un cuir gris-brun, plus sombre sur le dos, usé et clair au bord des anneaux, noir dans les plis.
+    vec3 peau = mix(vec3(0.120, 0.104, 0.094), vec3(0.330, 0.290, 0.245), clamp(tache * 2.0 - 0.60 + 0.22 * fort * smoothstep(0.55, 0.90, fr), 0.0, 1.0)) * (0.62 + 0.76 * fin);
+    peau = mix(peau, vec3(0.300, 0.245, 0.205), smoothstep(1.7, 2.8, abs(m.y)) * 0.55);
+    peau *= 1.0 - 0.50 * fort * (1.0 - smoothstep(0.0, 0.18, fr) * smoothstep(1.0, 0.94, fr));
+    // Le sable reste sur ce qui regarde le ciel, et surtout près du trou.
+    float poudre_ = smoothstep(0.50, 0.95, no_.z) * smoothstep(0.42, 0.62, D(pe, 1.0, vec2(0.2, g * 2.0), 0.8).r + 0.22 * smoothstep(0.30, 0.0, z));
+    peau = mix(peau, mix(terreau * 0.98, peau * 0.55, noy), poudre_ * 0.62);
+    vec3 col = peau * (vec3(1.0, 0.94, 0.84) * jour * (2.05 + 0.9 * lointain) + vec3(0.40, 0.46, 0.56) * ciel * (0.62 + 0.35 * lointain) + terreau * renvoi * 0.9);
+    col += vec3(1.0, 0.95, 0.86) * pow(max(dot(no_, normalize(SOLEIL + vec3(0.0, 0.0, 1.0))), 0.0), mix(18.0, 46.0, noy)) * lumiere * mix(0.08, 0.40, noy) * (0.4 + fin);
+    if (dehors > 0.5) {
+      // Dans la fente : une rangée de crocs courts au bord, la chair sombre, puis le noir de la gorge.
+      float bord_ = (profil(max(b, 0.0)) - m.z) / 0.050, croc = smoothstep(0.10, -0.10, bord_ - 1.15 * (1.0 - abs(fract(wd * 30.0 + 0.3 * sin(wd * 40.0)) * 2.0 - 1.0)) - 0.10);
+      vec3 chair = mix(vec3(0.150, 0.070, 0.055), vec3(0.012, 0.008, 0.008), smoothstep(0.2, 1.8, bord_));
+      chair = mix(chair, vec3(0.560, 0.500, 0.400), croc * smoothstep(0.33, 0.24, wd));
+      col = chair * (jour * 1.7 + 0.42 * ciel);
+    }
+    // Le pied se perd dans le sable qui coule, ou dans l'écume.
+    float enfoui = smoothstep(0.165, 0.01, z - bas + n1 * 0.10 + n0 * 0.06);
+    col = mix(col, mix(terreau * (0.42 + 1.0 * jour), vec3(0.86, 0.93, 0.97) * (0.6 + 0.4 * jour), noy), enfoui * 0.85);
+    // Le contour fond d'un point dans le décor.
+    sur(c, col, smoothstep(0.02, 0.30, no_.z) * smoothstep(-0.004, 0.035, z - bas + n1 * 0.04));
   }
-  // Des mottes sautent du trou quand il se dresse.
-  float am = fract(t / 7.0) * 7.0;
-  int nm = int(min(uMarge * 100.0, 12.0));
-  if (am < 1.7) for (int k = 0; k < nm; k++) {
-    vec3 h = alea(floor(t / 7.0) * 17.0 + float(k) + 90.0);
-    float am2 = h.x * 6.283, vm = am / (1.0 + 0.6 * h.y);
-    if (vm > 1.0) continue;
-    vec2 pm = pied + vec2(cos(am2), sin(am2)) * (0.30 + (0.55 + 0.45 * h.z) * vm) + vec2(-0.10, -0.42) * vm * (1.0 - vm) * 2.0;
-    vec2 em = tour(am * 5.0 + h.z * 6.0) * (p - pm);
-    float tm = 0.016 + 0.024 * h.y * h.y;
-    sur(c, vec3(0.02), smoothstep(tm * 1.8, tm * 0.4, length(p - pm - vec2(0.05, 0.07) * (0.3 + 4.0 * vm * (1.0 - vm)))) * 0.4);
-    sur(c, mix(terreau, vec3(0.85, 0.93, 0.97), noy) * (0.75 + 0.7 * h.z), smoothstep(tm, tm * 0.6, max(abs(em.x), abs(em.y) * 1.3)));
-  }
-  // La poussière jaillit du trou, retombe tout autour et part sous le vent ; en mer, des gerbes.
-  vec3 poudre = mix(mix(terreau * 1.75 + 0.06, vec3(0.88, 0.93, 0.98), neige), vec3(0.95, 0.98, 1.0), noy);
-  int nb = int(min(uMarge * 100.0, 12.0));
+  // Là où il sort et là où il plonge, le sable vole ; en mer, des gerbes.
+  vec3 poudre = mix(mix(terreau * 1.65 + 0.05, vec3(0.88, 0.93, 0.98), neige), vec3(0.95, 0.98, 1.0), noy);
+  float sort = smoothstep(-0.25, 0.25, avance) * smoothstep(LONG + 0.5, LONG - 0.2, avance), entre = smoothstep(2.65, 3.1, avance) * smoothstep(LONG + 3.7, LONG + 3.0, avance);
+  int nb = int(min(uMarge * 100.0, 18.0));
   for (int k = 0; k < nb; k++) {
-    float ka = float(k), tt = t / 3.8 + ka * 0.7548777, vie = fract(tt);
+    float ka = float(k), tt = t / 3.4 + ka * 0.7548777, vie = fract(tt), cote = k % 2 == 0 ? -1.0 : 1.0;
     vec2 h2 = hasard2(vec2(ka + 3.0, floor(tt) + floor(g * 700.0)));
-    // Jamais devant la gueule : la poussière reste au pied, surtout au sud.
-    float an2 = 0.25 + 2.7 * h2.x + (k % 3 == 0 ? 3.0 : 0.0);
-    vec2 e2 = p - vec2(cos(an2), sin(an2)) * (0.50 + 0.32 * sqrt(vie)) - normalize(VENT) * vie * 0.30;
-    vec2 ce = p - e2 - tete;
-    rouler(c, e2, (0.10 + 0.17 * pow(vie, 0.6)) * (0.8 + 0.5 * h2.y), smoothstep(0.0, 0.10, vie) * smoothstep(1.0, 0.30, vie) * smoothstep(0.55, 0.80, length(ce)) * 0.80, h2 + vec2(0.0, vie * 0.05), mix(poudre * 0.42, vec3(0.42, 0.56, 0.64), max(noy, neige)), min(poudre, vec3(0.98)), 0.0);
+    float an2 = h2.x * 6.283, force = cote < 0.0 ? sort : entre;
+    vec2 e2 = p - CENTRE - AU.xy * 0.72 * cote - vec2(-0.05, -0.08) - vec2(cos(an2), sin(an2)) * (0.17 + 0.24 * sqrt(vie)) - normalize(VENT) * vie * 0.26;
+    rouler(c, e2, (0.055 + 0.150 * pow(vie, 0.6)) * (0.75 + 0.5 * h2.y), smoothstep(0.0, 0.10, vie) * pow(1.0 - vie, 1.3) * (0.20 + 0.78 * force), h2 + vec2(0.0, vie * 0.05), mix(poudre * 0.48, vec3(0.42, 0.56, 0.64), max(noy, neige)), min(poudre, vec3(0.98)), 0.0);
   }
   return c;
 }`;
@@ -1297,93 +1319,72 @@ vec4 effet(vec2 p, float r, float t, float g) {
   return c;
 }`;
 
-const RADIATION = LOIN + CRATERE + BOUFFEE + `
-/** Un gravat : un bloc de béton rond, à demi enfoui, avec son ombre. */
-void eclat(inout vec4 c, vec2 e, float ta, vec3 h, float bat, float terre) {
-  if (dot(e, e) > ta * ta * 9.0) return;
-  sur(c, vec3(0.020, 0.018, 0.018), smoothstep(1.35, 0.45, length(e - vec2(0.36, 0.48) * ta) / ta) * 0.30);
-  vec2 q = tour(h.x * 6.283) * e / ta * vec2(1.0, 1.25 + 0.4 * h.y);
-  float d = length(q) - 0.62 + (D(e / ta, 0.26, h.xy, 1.2).r - 0.5) * 1.25, px = 1.5 / (ta * R);
-  float jour = clamp(0.48 + 0.55 * dot(e / ta, JOUR), 0.0, 1.0);
-  vec3 beton = mix(vec3(0.215, 0.205, 0.185), vec3(0.620, 0.595, 0.535), jour) * (0.70 + 0.60 * D(e / ta, 0.40, h.yx, 1.0).r);
-  sur(c, beton, smoothstep(px + 0.06, -px - 0.06, d) * mix(0.6, 1.0, terre));
+const RADIATION = LOIN + `
+/** L'étendue morte : une tache irrégulière, jamais un rond. */
+float champ(vec2 p, float g) {
+  float s = 0.0, a0 = g * 6.283;
+  for (int k = 0; k < 5; k++) {
+    float f = float(k), an = a0 + f * 2.39996;
+    vec3 h = alea(f + 41.0);
+    vec2 e = tour(a0 * 1.7) * (p - vec2(cos(an), sin(an)) * (0.22 + 0.17 * f));
+    s += exp(-dot(e * vec2(1.0, 1.35), e * vec2(1.0, 1.35)) / carre(0.44 + 0.18 * h.x));
+  }
+  return s;
 }
 vec4 effet(vec2 p, float r, float t, float g) {
   vec4 c = vec4(0.0);
   float lo = loin();
-  // Un lac pris dans la zone s'est asséché : verdi, il passerait pour de l'acide. Seul le large reste de l'eau.
+  // Un lac pris dans la zone s'est asséché. Seul le large reste de l'eau.
   float terre = 1.0 - auLarge() * max(smoothstep(0.35, 0.75, liquide(p)), smoothstep(0.25, 0.45, textureLod(uMatiere, (uVue.xy + (uCentre.xy + p * R) / uVue.z) / vec2(4800.0, 3000.0), 4.0).r));
-  float a = atan(p.y, p.x), n1 = D(p, 0.55, vec2(g * 2.0, g), 1.6).r - 0.5, n2 = D(p, 1.5, vec2(g, g * 3.0), 0.9).r - 0.5;
-  float ro = r + 0.07 * sin(a * 2.0 + g * 40.0) + 0.04 * sin(a * 3.0 + g * 90.0) + n1 * 0.26 + n2 * 0.07;
-  float mort = smoothstep(1.30, 0.50, ro), lisiere = smoothstep(1.62, 1.10, ro) * (1.0 - mort);
-  vec2 air = (textureLod(uVagues, p * 0.80 + vec2(0.018, -0.030) * t, niveau(0.80) + 1.2).xy - 0.5) * 2.0;
-  vec3 s = sol(air * 0.014 * mort);
-  float lum = dot(s, LUM);
+  float n1 = D(p, 0.55, vec2(g * 2.0, g), 1.4).r - 0.5, n2 = D(p, 1.6, vec2(g, g * 3.0), 0.7).r - 0.5, n3 = D(p, 4.2, vec2(g * 5.0, g), 0.3).a - 0.5;
+  vec3 s = sol(vec2(0.0));
   vec4 pa = terroir(vec2(0.0), 14.0);
+  float lum = dot(s, LUM), lm = dot(pa.rgb, LUM), relief = (lum - lm) / max(lm, 0.08);
+  // La mort suit le relief : elle s'arrête sur une crête, descend dans un creux.
+  vec2 tordu = (D(p, 0.42, vec2(g, g * 7.0), 2.2).rb - 0.5) * 0.24;
+  float ch = champ(p + tordu, g) + n1 * 0.42 + n2 * 0.50 + n3 * 0.34 - relief * 0.16;
+  float mort = smoothstep(0.46, 1.08, ch), lisiere = smoothstep(0.18, 0.60, ch) * (1.0 - mort), coeur = smoothstep(0.95, 2.1, ch);
   float vert = smoothstep(0.0, 0.10, pa.g - max(pa.r, pa.b));
   // À la lisière la vie recule : le feuillage roussit, puis tombe.
-  sur(c, mix(s, vec3(0.36, 0.235, 0.115) * (0.45 + 1.7 * lum), 0.78), lisiere * terre * vert * 0.88);
-  // La terre morte : cendre et sol nu, le relief du pays reste entier dessous.
-  vec3 cendre = min(vec3(lum) * vec3(1.02, 0.97, 0.87) * 1.05 + vec3(0.165, 0.158, 0.140), vec3(0.64, 0.62, 0.57));
-  cendre *= 0.86 + n2 * 0.9 + n1 * 0.4;
-  sur(c, mix(mix(s, vec3(lum) * vec3(0.62, 0.74, 0.72) + vec3(0.035, 0.050, 0.045), 0.80), cendre, terre), mort * 0.95);
-  // Le souffle a couché la terre en rayons, sombres près du cœur.
-  float rai = D(vec2(cos(a), sin(a)) * 0.55 + p * 0.12, 1.1, vec2(g * 7.0, g), 1.0).r;
-  sur(c, vec3(0.055, 0.050, 0.045), smoothstep(0.46, 0.62, rai) * smoothstep(0.95, 0.25, r + n1 * 0.2) * terre * 0.16);
-  // Le cratère de la chute, et ses rebonds.
-  for (int k = 0; k < 3; k++) {
-    vec3 h = alea(float(k) + 61.0);
-    float an = h.x * 6.283;
-    if (k == 0) cratere(c, p, 0.46 * (1.0 + 0.25 * lo), g, 0.60, terre);
-    else cratere(c, p - vec2(cos(an), sin(an)) * (0.62 + 0.20 * h.y), 0.085 + 0.05 * h.z, h.y, 0.5, terre);
-  }
-  float pouls = 0.80 + 0.20 * sin(t * 1.15 + g * 20.0) + 0.06 * sin(t * 7.3);
-  // Le cœur d'un réacteur, crevé : une coque sombre à demi enfouie, et la lumière qui s'en échappe.
-  vec2 q = p / (0.250 * (1.0 + 0.35 * lo));
-  float rq = length(q), aq = atan(q.y, q.x), px = 1.4 / (0.250 * R);
-  c.rgb += (s * 0.7 + 0.12) * vec3(0.86, 0.95, 0.48) * exp(-r * r * 9.0) * 0.85 * pouls;
-  c.rgb += (s * 0.7 + 0.08) * vec3(0.70, 0.82, 0.38) * exp(-r * r * 1.9) * (0.13 + 0.20 * lo) * pouls;
-  if (rq < 2.2) {
-    // Un puits rond de béton, fendu par endroits, au bord usé.
-    float usure = D(vec2(cos(aq), sin(aq)) * 0.30, 0.50, vec2(g * 3.0, g), 2.0).r - 0.5, trou = 0.0;
-    float dehors = 0.97 + usure * 0.12, dedans = 0.66 + usure * 0.10;
-    sur(c, vec3(0.012), smoothstep(1.45, 0.75, length(q - vec2(0.20, 0.26))) * 0.70);
-    // Le fond, blanc au centre, vert pâle contre la paroi.
-    float ch = smoothstep(0.66, 0.0, rq + (D(q, 0.25, vec2(g) + 0.010 * t, 1.0).r - 0.5) * 1.1 + 0.07 * sin(aq * 3.0 + g * 50.0 + t * 0.2));
-    sur(c, mix(mix(vec3(0.050, 0.056, 0.040), vec3(0.52, 0.60, 0.22), smoothstep(0.02, 0.50, ch * pouls)), vec3(1.0, 1.0, 0.88), smoothstep(0.30, 0.72, ch * pouls)), smoothstep(dedans + 0.10, dedans - 0.02, rq));
-    // La coque : une paroi épaisse, déchirée, éclairée du nord-ouest dehors et par le cœur dedans.
-    float coque = smoothstep(dedans - px, dedans + px, rq) * smoothstep(dehors + px, dehors - px, rq);
-    float mi = clamp((rq - dedans) / max(dehors - dedans, 0.05), 0.0, 1.0), jour = clamp(0.40 + 0.55 * dot(q / max(rq, 1e-3), JOUR) * (mi * 2.0 - 0.6), 0.0, 1.0);
-    vec3 metal = mix(vec3(0.095, 0.098, 0.096), vec3(0.620, 0.610, 0.570), jour) * (0.70 + 0.60 * D(q, 0.30, vec2(g, 0.4), 0.8).r);
-    metal = mix(metal, vec3(0.34, 0.20, 0.11), smoothstep(0.50, 0.68, D(q, 0.42, vec2(0.3, g), 1.0).r) * 0.55);
-    metal += vec3(0.66, 0.80, 0.34) * smoothstep(0.35, 0.0, mi) * 0.42 * pouls;
-    sur(c, metal, coque * mix(0.75, 1.0, terre));
-    c.rgb += vec3(0.80, 0.92, 0.50) * exp(-rq * rq * 2.2) * 0.26 * pouls;
-  }
-  // Les morceaux de la coque, projetés tout autour.
-  int ne = int(min(uMarge * 100.0, 9.0));
+  sur(c, mix(s, vec3(0.40, 0.255, 0.115) * (0.42 + 1.8 * lum), 0.80), lisiere * terre * vert * 0.92);
+  sur(c, s * vec3(0.80, 0.78, 0.74), lisiere * terre * (1.0 - vert) * 0.75);
+  // La terre morte : le même pays, vidé de sa couleur, noirci et creusé ; aucun voile par-dessus.
+  float l2 = max(lm * (1.0 + relief * 1.35), 0.0);
+  vec3 cendre = mix(mix(vec3(0.66, 0.60, 0.52), pa.rgb / max(lm, 0.08) * 0.62, 0.45), vec3(0.80, 0.78, 0.70), vert) * l2 * (1.0 + n2 * 0.9 + n3 * 0.5) + vec3(0.022, 0.020, 0.018);
+  cendre = mix(cendre, cendre * vec3(0.66, 0.62, 0.57), coeur * 0.70);
+  // Là où rien ne pousse, le sol a croûté : des écailles soulevées, éclairées du nord-ouest.
+  vec2 pc = p + tordu * 0.6;
+  float pas = 2.0 / R, c0 = D(pc, 0.95, vec2(g * 2.0, g), 0.8).r * 0.62 + D(pc.yx, 2.1, vec2(g, 0.2), 0.5).r * 0.38, c1 = D(pc + JOUR * pas, 0.95, vec2(g * 2.0, g), 0.8).r * 0.62 + D((pc + JOUR * pas).yx, 2.1, vec2(g, 0.2), 0.5).r * 0.38;
+  cendre *= 1.0 + clamp((c0 - c1) * 4.6, -0.45, 0.50) * (1.0 - vert * 0.8) * (1.0 - 0.72 * lo);
+  // Des plaques de sel pâle, sèches, dans les fonds.
+  cendre = mix(cendre, vec3(0.66, 0.62, 0.48) * (0.40 + 1.0 * l2), smoothstep(0.13, 0.26, n1 * 0.35 + n2 * 0.60 + n3 * 0.45) * 0.34);
+  sur(c, mix(mix(s, vec3(lum) * vec3(0.62, 0.74, 0.72) + vec3(0.030, 0.042, 0.040), 0.75), cendre, terre), mort * mix(0.42 * smoothstep(0.45, 1.5, ch), 0.96, terre));
+  // Le sol luit dans ses creux, par plaques qui respirent lentement.
+  float plaque = smoothstep(0.03, 0.20, D(p, 0.9, vec2(g * 6.0, g * 2.0), 1.2).r - 0.5 + n3 * 0.10), souffle = 0.60 + 0.40 * sin(t * 0.8 + n1 * 22.0 + g * 20.0);
+  c.rgb += vec3(0.62, 0.78, 0.26) * plaque * coeur * souffle * (0.115 * (1.0 - 0.5 * lo) + 0.55 * clamp(-relief, 0.0, 1.0)) * mix(0.6, 1.0, terre);
+  // Des éclats brûlants, à demi enfouis, éclairent la terre autour d'eux.
+  int ne = int(min(uMarge * 100.0, 20.0));
   for (int k = 0; k < ne; k++) {
-    vec3 h = alea(float(k) + 21.0);
-    float an = float(k) * 2.39996 + g * 6.283, rk = 0.50 + 0.17 * sqrt(float(k)) + 0.14 * (h.x - 0.5);
-    eclat(c, p - vec2(cos(an), sin(an)) * rk, (0.046 + 0.060 * h.z * h.z) * (1.0 + 0.5 * lo), h, 0.62 + 0.38 * sin(t * (0.8 + h.y * 0.9) + h.z * 6.283), terre);
+    float f = float(k);
+    vec3 h = alea(f + 21.0);
+    float an = f * 2.39996 + g * 6.283 + (h.y - 0.5) * 1.2, rk = 0.95 * sqrt((f + 0.4) / 20.0) * (0.70 + 0.5 * h.x);
+    vec2 ou = vec2(cos(an), sin(an)) * rk, e = p - ou;
+    float ta = (0.009 + 0.015 * h.z * h.z) * (1.0 + 0.7 * lo), d2 = dot(e, e);
+    if (d2 > ta * ta * 220.0 || champ(ou, g) < 1.05) continue;
+    float bat = 0.62 + 0.38 * sin(t * (0.7 + h.y * 1.3) + h.x * 6.283) + 0.10 * sin(t * 9.0 + h.y * 30.0);
+    c.rgb += (min(s, vec3(0.34)) * 1.25 + 0.045) * vec3(0.80, 1.0, 0.42) * (exp(-d2 / (ta * ta * 34.0)) * 0.42 + exp(-d2 / (ta * ta * 7.0)) * 0.55) * bat * (1.0 - 0.35 * lo) * (0.55 + 0.75 * clamp(1.0 + relief, 0.2, 1.6));
+    vec2 q = tour(h.y * 6.283) * e / ta * vec2(0.75, 1.2);
+    float l = length(q) + (D(e / ta, 0.25, h.xy, 1.2).r - 0.5) * 0.9;
+    sur(c, mix(vec3(0.60, 0.72, 0.22), vec3(1.0, 1.0, 0.84), smoothstep(0.70, 0.10, l)) * (0.55 + 0.50 * bat), smoothstep(1.05, 0.25, l) * (0.45 + 0.50 * bat));
   }
-  // Une vapeur pâle monte du cœur, éclairée par-dessous, et se couche sous le vent.
-  int nv = int(min(uMarge * 100.0, 8.0));
-  for (int k = 0; k < nv; k++) {
-    float ka = float(k), tt = t / 7.5 + ka * 0.7548777, vie = fract(tt);
-    vec2 h = hasard2(vec2(ka + 5.0, floor(tt) + floor(g * 700.0)));
-    vec2 e = p - (h - 0.5) * 0.16 - normalize(VENT) * (0.10 + vie * 0.92) - vec2(0.0, -0.10) * vie;
-    vec3 chaude = vec3(0.30, 0.36, 0.15) * exp(-vie * 4.5);
-    rouler(c, e, 0.070 + 0.200 * pow(vie, 0.7), smoothstep(0.0, 0.14, vie) * smoothstep(1.0, 0.25, vie) * 0.74, h + vec2(0.0, vie * 0.06), vec3(0.205, 0.215, 0.170) + chaude, min(vec3(0.700, 0.715, 0.600) + chaude, vec3(1.0)), 0.0);
-  }
-  // Des particules crépitent partout.
-  float e = clamp(R / 60.0, 0.8, 2.2);
+  // Des particules crépitent au ras du sol.
+  float ech = clamp(R / 60.0, 0.8, 2.2);
   for (int k = 0; k < 2; k++) {
-    float pas = (10.0 + float(k) * 6.0) * e;
-    vec2 ce = (p * R + vec2(sin(t * 0.7 + float(k)) * 2.0, t * (4.0 + float(k) * 3.0)) * e) / pas + float(k) * 9.3;
+    float pas = (10.0 + float(k) * 6.0) * ech;
+    vec2 ce = (p * R + vec2(sin(t * 0.7 + float(k)) * 2.0, t * (4.0 + float(k) * 3.0)) * ech) / pas + float(k) * 9.3;
     vec3 h = vec3(hasard2(ce), hasard(ce + 33.0));
-    float vie = fract(t * (0.40 + h.x * 0.55) + h.z), x = length((fract(ce) - 0.2 - h.xy * 0.6) * pas) / e;
-    c.rgb += vec3(0.86, 1.0, 0.56) * (smoothstep(0.8, 0.2, x) + 0.14 * exp(-x * 0.7)) * step(0.68, h.z) * smoothstep(0.0, 0.10, vie) * smoothstep(0.70, 0.25, vie) * smoothstep(1.10, 0.20, r) * 0.75;
+    float vie = fract(t * (0.40 + h.x * 0.55) + h.z), x = length((fract(ce) - 0.2 - h.xy * 0.6) * pas) / ech;
+    c.rgb += vec3(0.86, 1.0, 0.56) * (smoothstep(0.8, 0.2, x) + 0.14 * exp(-x * 0.7)) * step(0.72, h.z) * smoothstep(0.0, 0.10, vie) * smoothstep(0.70, 0.25, vie) * mort * 0.70;
   }
   return c;
 }`;
