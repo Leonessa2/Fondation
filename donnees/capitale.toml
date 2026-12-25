@@ -104,6 +104,8 @@ equipe = true
 # `maquettes/badges/badges.json` (D454, D456). `mesure` et `seuils` : lu sur un total de la base ; trois seuils = bronze,
 # argent, or, et le badge change de métal. Sans mesure : il tombe avec un événement du journal (`badges.rs`), ou là où le
 # serveur le sait. `cache` : on n'en voit que l'indice. Seuils PROVISOIRES (Q-BAD1, Q-BAD6).
+# D1748 (Preda, 25/12, D475 : « je garde tout ») : 80 de plus (D471 à D474), rangés dans les mêmes rubriques. Seuils
+# PROVISOIRES (Q-BAD9, Q-BAD10, Q-BAD12 à Q-BAD14). Puis 65 de plus le même jour (D476, D477 : « tu peux intégrer aussi »).
 
 # La guerre.
 [[haut_fait]]
@@ -159,6 +161,120 @@ id = "debout_la_garde"
 auto = true
 
 
+# D1748 (Preda, 25/12, D475).
+[[haut_fait]]
+id = "chasse_aux_mouches"
+auto = true
+
+[[haut_fait]]
+id = "apres_la_fermeture"
+auto = true
+
+[[haut_fait]]
+id = "incognito"
+auto = true
+
+[[haut_fait]]
+id = "place_gardee"
+auto = true
+
+[[haut_fait]]
+id = "operation_reussie"
+auto = true
+
+[[haut_fait]]
+id = "attention_au_chien"
+auto = true
+
+[[haut_fait]]
+id = "essuyez_vos_pieds"
+auto = true
+
+[[haut_fait]]
+id = "a_cote"
+auto = true
+
+[[haut_fait]]
+id = "service_apres_vol"
+auto = true
+
+[[haut_fait]]
+id = "pot_de_fleurs"
+auto = true
+
+[[haut_fait]]
+id = "livre_chaud"
+auto = true
+
+[[haut_fait]]
+id = "drapeau_a_pied"
+auto = true
+
+[[haut_fait]]
+id = "match_nul"
+auto = true
+
+[[haut_fait]]
+id = "bien_attrape"
+auto = true
+
+[[haut_fait]]
+id = "oiseau_de_nuit"
+auto = true
+mesure = "plateformes"
+seuils = [3]
+
+[[haut_fait]]
+id = "c_etait_pour_vous"
+auto = true
+
+[[haut_fait]]
+id = "un_lapin"
+auto = true
+
+[[haut_fait]]
+id = "vous_tombez_bien"
+auto = true
+
+[[haut_fait]]
+id = "art_moderne"
+auto = true
+
+# D1748 (Preda, 25/12, D476 et D477).
+[[haut_fait]]
+id = "vieux_soldat"
+auto = true
+mesure = "combats_unite"
+seuils = [20]
+
+[[haut_fait]]
+id = "derriere_le_buisson"
+auto = true
+
+[[haut_fait]]
+id = "cle_sous_le_pot"
+auto = true
+
+[[haut_fait]]
+id = "toit_ouvrant"
+auto = true
+
+[[haut_fait]]
+id = "lampe_de_salon"
+auto = true
+
+[[haut_fait]]
+id = "moins_de_bruit"
+auto = true
+
+[[haut_fait]]
+id = "visite_guidee"
+auto = true
+
+[[haut_fait]]
+id = "grandes_oreilles"
+auto = true
+
 # L’Essaim.
 [[haut_fait]]
 id = "mur_porteur"
@@ -194,6 +310,56 @@ auto = true
 id = "fete_des_meres"
 auto = true
 
+
+# D1748 (Preda, 25/12, D475).
+[[haut_fait]]
+id = "omelette"
+auto = true
+
+[[haut_fait]]
+id = "heureux_evenement"
+auto = true
+
+[[haut_fait]]
+id = "ne_pas_deranger"
+auto = true
+
+[[haut_fait]]
+id = "colocataire"
+auto = true
+
+[[haut_fait]]
+id = "sans_une_rayure"
+auto = true
+
+[[haut_fait]]
+id = "pique_nique"
+auto = true
+
+# D1748 (Preda, 25/12, D476 et D477).
+[[haut_fait]]
+id = "sous_cloche"
+auto = true
+
+[[haut_fait]]
+id = "etat_des_lieux"
+auto = true
+
+[[haut_fait]]
+id = "et_la_cuisine"
+auto = true
+
+[[haut_fait]]
+id = "les_gants"
+auto = true
+
+[[haut_fait]]
+id = "allergie"
+auto = true
+
+[[haut_fait]]
+id = "halte"
+auto = true
 
 # La route.
 [[haut_fait]]
@@ -242,6 +408,98 @@ seuils = [1]
 id = "apres_la_tempete"
 auto = true
 
+
+# D1748 (Preda, 25/12, D475).
+[[haut_fait]]
+id = "pile_a_l_heure"
+auto = true
+mesure = "courses_livrees"
+seuils = [5, 30, 150]
+
+[[haut_fait]]
+id = "controle_des_billets"
+auto = true
+
+[[haut_fait]]
+id = "fragile"
+auto = true
+
+[[haut_fait]]
+id = "creme_solaire"
+auto = true
+
+[[haut_fait]]
+id = "fin_du_barbecue"
+auto = true
+
+[[haut_fait]]
+id = "oublie_en_gare"
+auto = true
+mesure = "seconde_main"
+seuils = [1]
+
+[[haut_fait]]
+id = "embouteillage"
+auto = true
+mesure = "flottes_dehors"
+seuils = [3]
+
+[[haut_fait]]
+id = "gare_sur_la_plage"
+auto = true
+
+[[haut_fait]]
+id = "tout_droit"
+auto = true
+
+# D1748 (Preda, 25/12, D476 et D477).
+[[haut_fait]]
+id = "gerard"
+auto = true
+
+[[haut_fait]]
+id = "compartiment_fumeur"
+auto = true
+
+[[haut_fait]]
+id = "au_bout_de_la_corde"
+auto = true
+
+[[haut_fait]]
+id = "assis_dessus"
+auto = true
+mesure = "soute_pct"
+seuils = [99]
+
+[[haut_fait]]
+id = "convoi_exceptionnel"
+auto = true
+mesure = "vehicules_flotte"
+seuils = [8]
+
+[[haut_fait]]
+id = "il_conduit_aussi"
+auto = true
+
+[[haut_fait]]
+id = "rien_a_declarer"
+auto = true
+
+[[haut_fait]]
+id = "clignotant"
+auto = true
+
+[[haut_fait]]
+id = "du_lest"
+auto = true
+
+[[haut_fait]]
+id = "dans_le_tiroir"
+auto = true
+
+[[haut_fait]]
+id = "trop_de_ruban"
+auto = true
 
 # L’atelier et le sous-sol.
 [[haut_fait]]
@@ -297,6 +555,70 @@ id = "rat_de_laboratoire"
 auto = true
 
 
+# D1748 (Preda, 25/12, D475).
+[[haut_fait]]
+id = "tout_est_dedans"
+auto = true
+
+[[haut_fait]]
+id = "en_bouteille"
+auto = true
+mesure = "etoiles_speciale"
+seuils = [3]
+
+[[haut_fait]]
+id = "arret_de_travail"
+auto = true
+mesure = "mecha_en_panne"
+seuils = [1]
+
+[[haut_fait]]
+id = "service_en_salle"
+auto = true
+mesure = "commandes_jour"
+seuils = [3]
+
+[[haut_fait]]
+id = "grille_pain"
+auto = true
+
+[[haut_fait]]
+id = "gardez_la_monnaie"
+auto = true
+
+# D1748 (Preda, 25/12, D476 et D477).
+[[haut_fait]]
+id = "un_etage_en_moins"
+auto = true
+
+[[haut_fait]]
+id = "la_pause"
+auto = true
+
+[[haut_fait]]
+id = "nouveau_costume"
+auto = true
+
+[[haut_fait]]
+id = "bientot"
+auto = true
+
+[[haut_fait]]
+id = "dans_le_carton"
+auto = true
+
+[[haut_fait]]
+id = "au_balai"
+auto = true
+
+[[haut_fait]]
+id = "cinq_heures_pile"
+auto = true
+
+[[haut_fait]]
+id = "plan_b"
+auto = true
+
 # Les affaires.
 [[haut_fait]]
 id = "tiroir_caisse"
@@ -341,6 +663,96 @@ mesure = "ligues"
 seuils = [5]
 
 
+# D1748 (Preda, 25/12, D475).
+[[haut_fait]]
+id = "marchand_de_sable"
+auto = true
+
+[[haut_fait]]
+id = "a_demain"
+auto = true
+
+[[haut_fait]]
+id = "main_verte"
+auto = true
+mesure = "dividendes"
+seuils = [1]
+
+[[haut_fait]]
+id = "les_bons_comptes"
+auto = true
+
+[[haut_fait]]
+id = "long_terme"
+auto = true
+mesure = "perte_action_pct"
+seuils = [33]
+
+[[haut_fait]]
+id = "prix_d_ami"
+auto = true
+
+[[haut_fait]]
+id = "ouvert_la_nuit"
+auto = true
+
+[[haut_fait]]
+id = "la_mite"
+auto = true
+
+# D1748 (Preda, 25/12, D476 et D477).
+[[haut_fait]]
+id = "avec_le_sourire"
+auto = true
+
+[[haut_fait]]
+id = "juste_une_vis"
+auto = true
+
+[[haut_fait]]
+id = "a_la_peche"
+auto = true
+
+[[haut_fait]]
+id = "la_poule"
+auto = true
+mesure = "ventes_a_perte"
+seuils = [1]
+
+[[haut_fait]]
+id = "deux_messieurs"
+auto = true
+mesure = "prets_en_retard"
+seuils = [1]
+
+[[haut_fait]]
+id = "page_214"
+auto = true
+
+[[haut_fait]]
+id = "roche_d_origine"
+auto = true
+
+[[haut_fait]]
+id = "gros_stylo"
+auto = true
+mesure = "prets_offerts"
+seuils = [1]
+
+[[haut_fait]]
+id = "attachement"
+auto = true
+
+[[haut_fait]]
+id = "je_le_savais"
+auto = true
+mesure = "belles_ventes"
+seuils = [1]
+
+[[haut_fait]]
+id = "un_de_ces_jours"
+auto = true
+
 # La cité.
 [[haut_fait]]
 id = "citoyen_modele"
@@ -384,6 +796,158 @@ auto = true
 mesure = "etoiles_ligue"
 seuils = [10, 50, 200]
 
+
+# D1748 (Preda, 25/12, D475).
+[[haut_fait]]
+id = "premiere_pierre"
+auto = true
+mesure = "civisme"
+seuils = [50, 500, 2500]
+
+[[haut_fait]]
+id = "rien_a_signaler"
+auto = true
+
+[[haut_fait]]
+id = "jour_des_poubelles"
+auto = true
+
+[[haut_fait]]
+id = "covoiturage"
+auto = true
+
+[[haut_fait]]
+id = "avis_d_expulsion"
+auto = true
+
+[[haut_fait]]
+id = "comme_prevu"
+auto = true
+mesure = "imprevus"
+seuils = [7, 30, 100]
+
+[[haut_fait]]
+id = "sevre"
+auto = true
+
+[[haut_fait]]
+id = "casque_obligatoire"
+auto = true
+
+[[haut_fait]]
+id = "sous_le_tapis"
+auto = true
+
+[[haut_fait]]
+id = "papiers"
+auto = true
+
+[[haut_fait]]
+id = "etagere"
+auto = true
+mesure = "cadeaux_recus"
+seuils = [5, 20, 60]
+
+[[haut_fait]]
+id = "n_eternuez_pas"
+auto = true
+mesure = "degats_pct"
+seuils = [95]
+
+[[haut_fait]]
+id = "chambre_d_hotes"
+auto = true
+
+[[haut_fait]]
+id = "oeufs_frais"
+auto = true
+
+[[haut_fait]]
+id = "carte_de_fidelite"
+auto = true
+mesure = "infractions"
+seuils = [5]
+
+[[haut_fait]]
+id = "allo"
+auto = true
+
+[[haut_fait]]
+id = "cinq_minutes"
+auto = true
+
+[[haut_fait]]
+id = "le_pull"
+auto = true
+
+[[haut_fait]]
+id = "beau_caillou"
+auto = true
+
+# D1748 (Preda, 25/12, D476 et D477).
+[[haut_fait]]
+id = "a_votre_sante"
+auto = true
+
+[[haut_fait]]
+id = "cedez_le_passage"
+auto = true
+
+[[haut_fait]]
+id = "la_photo"
+auto = true
+
+[[haut_fait]]
+id = "haute_surveillance"
+auto = true
+
+[[haut_fait]]
+id = "le_paillasson"
+auto = true
+mesure = "mauvaise_reputation"
+seuils = [200]
+
+[[haut_fait]]
+id = "mode_d_emploi"
+auto = true
+
+[[haut_fait]]
+id = "lundi_matin"
+auto = true
+
+[[haut_fait]]
+id = "la_veste"
+auto = true
+
+[[haut_fait]]
+id = "la_preferee"
+auto = true
+
+[[haut_fait]]
+id = "travaux_publics"
+auto = true
+
+[[haut_fait]]
+id = "avec_le_ticket"
+auto = true
+
+[[haut_fait]]
+id = "des_miettes"
+auto = true
+
+[[haut_fait]]
+id = "en_sourdine"
+auto = true
+
+[[haut_fait]]
+id = "cent_jours"
+auto = true
+
+[[haut_fait]]
+id = "poches_pleines"
+auto = true
+mesure = "badges"
+seuils = [25, 75, 150]
 
 # Cachés : un indice, et c’est tout (D454, D456).
 [[haut_fait]]
@@ -463,6 +1027,103 @@ cache = true
 
 [[haut_fait]]
 id = "souriez"
+auto = true
+cache = true
+
+# D1748 (Preda, 25/12, D475).
+[[haut_fait]]
+id = "frigo_vide"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "detrousse"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "plus_tard"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "maison_hantee"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "prenez_un_ticket"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "ni_repris"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "vendredi_13"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "poisson_d_avril"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "des_bonbons"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "vous_ne_saurez_jamais"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "diner_pour_un"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "jour_ferie"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "ca_n_existe_pas"
+auto = true
+cache = true
+
+# D1748 (Preda, 25/12, D476 et D477).
+[[haut_fait]]
+id = "bouquet_final"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "vingt_deux"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "introuvable"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "un_autre_gerard"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "sous_le_canape"
+auto = true
+cache = true
+
+[[haut_fait]]
+id = "la_tarte"
 auto = true
 cache = true
 
@@ -672,6 +1333,11 @@ galerien_s = 10800
 # D1740 : 1 337 (la roche brute de l'Entrepôt, au kilo près) et Grand air (le temps réel sans jouer). PROVISOIRE (Q-BAD7).
 roche_1337_kg = 1337
 grand_air_s = 86400
+# D1748 : Encore cinq minutes, une action entre ces heures (à Paris). PROVISOIRE (Q-BAD13).
+cinq_minutes_de_h = 2
+cinq_minutes_a_h = 4
+# D1748 : Cent jours, l'âge du compte en jours réels.
+cent_jours_j = 100
 
 # Les réseaux de la Capitale (D697, Preda 07/12 : « permettre au joueur dans sa Centrale de se connecter
 # au réseau de la Capitale s'il a souscrit un abonnement à la Capitale pour l'électricité, le gaz, l'eau »).

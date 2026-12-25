@@ -388,6 +388,8 @@ pub async fn tirer(
         point: but.point,
     };
     tirs::lancer(d, &mut base, salve, tir);
+    // D1748 : un 14 juillet, c'est un feu d'artifice.
+    moteur::badges::a_la_salve(d, &mut base, reel, instant);
     enregistrer(&mut transaction, moi.0, &base).await?;
     transaction.commit().await?;
     Ok(Json(ReponseBase {

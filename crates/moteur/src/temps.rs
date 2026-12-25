@@ -537,7 +537,12 @@ fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
             c.maintenance_pct_h
         };
         let gain = etat.commandement.maintenance.len() as f64 * vitesse * pas;
+        let pris = etat.a_purger();
         etat.entretenir(gain);
+        // D1748 : État des lieux, un bâtiment rendu par l'Essaim.
+        if pris.is_some_and(|id| !etat.corrompu(id)) {
+            crate::capitale::accorder(d, etat, "etat_des_lieux", etat.calcule_le);
+        }
         if etat.degats_pct <= 0.0 && etat.a_purger().is_none() {
             etat.commandement.reparation = false;
         }

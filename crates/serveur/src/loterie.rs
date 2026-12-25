@@ -360,6 +360,8 @@ pub async fn jouer(
         r.prix_tx - loterie::part_cagnotte(r),
     )
     .await?;
+    // D1748.
+    moi.badge("un_de_ces_jours");
     enregistrer(&mut transaction, moi.id, &moi.etat).await?;
     transaction.commit().await?;
     Ok(moi.reponse(&etat, &connecte))

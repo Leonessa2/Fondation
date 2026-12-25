@@ -1395,6 +1395,19 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
         .bind(tombee)
         .execute(&mut *transaction)
         .await?;
+    // D1748 : La clé sous le pot, trois pillages de la même colonie (celui-ci compris).
+    if kg > 0.0 && !base_a.hauts_faits.iter().any(|h| h.id == "cle_sous_le_pot") {
+        let pillages: i64 = sqlx::query_scalar(
+            "select count(*) from raids where attaquant = $1 and cible = $2 and resolu and pille_kg > 0",
+        )
+        .bind(attaquant)
+        .bind(cible)
+        .fetch_one(&mut *transaction)
+        .await?;
+        if pillages >= 3 {
+            moteur::capitale::accorder(base_a.donnees(), &mut base_a, "cle_sous_le_pot", arrivee);
+        }
+    }
     enregistrer(&mut transaction, a.0, &base_a).await?;
     enregistrer(&mut transaction, c.0, &base_c).await?;
     sauver(&mut transaction, &etats, &changees).await?;

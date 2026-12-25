@@ -428,7 +428,11 @@ mod tests {
         assert!(issue.base_apres_pct >= seul.raid.as_ref().unwrap().base_apres_pct);
         assert!(aide.flotte_detruite);
         defendre(d, &mut couvreur, 0, &aide, 0, 1.0);
-        let dernier = couvreur.journal.last().unwrap();
+        // Les badges gagnés viennent après (D1748).
+        let badge = |m: &&crate::journal::Message| {
+            !matches!(m.quoi, crate::journal::Evenement::HautFait { .. })
+        };
+        let dernier = couvreur.journal.iter().rev().find(badge).unwrap();
         assert!(matches!(
             &dernier.quoi,
             crate::journal::Evenement::CouvertureCombat { repousse: true, .. }

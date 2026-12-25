@@ -253,6 +253,8 @@ pub fn embusquer(
         arrivee
     };
     etat.flottes[numero].embuscade = Some(Embuscade { point });
+    // D1748.
+    crate::capitale::accorder(d, etat, "derriere_le_buisson", maintenant);
     Ok(arrivee)
 }
 
@@ -632,6 +634,7 @@ mod tests_embuscade {
         let vers = [ici[0] + 400.0, ici[1]];
         // Sur place : pas de trajet, en embuscade tout de suite.
         assert_eq!(embusquer(d, &mut e, 0, ici, 900), Ok(900));
+        assert_eq!(e.hauts_faits[0].id, "derriere_le_buisson");
         let r = raid(depuis, vers);
         let (point, quand) =
             guet(d, &e.flottes[0], depuis, &r, 900).expect("le pillard passe à portée");
@@ -686,8 +689,10 @@ mod tests_embuscade {
         );
         assert!(e.flottes[0].vaisseaux[0].fonctionne(d).is_ok());
         assert!(alerter(&mut e, 0, "Vera", (5_000, true), 1_200));
-        let dernier = e.journal.last().expect("une alerte");
+        // D1748 : puis Clignotant, son badge.
+        let dernier = e.journal.iter().rev().nth(1).expect("une alerte");
         assert_eq!(dernier.instant, 1_200);
+        assert_eq!(e.hauts_faits.last().unwrap().id, "clignotant");
         assert_eq!(
             dernier.quoi,
             crate::journal::Evenement::Poursuivie {
@@ -994,8 +999,11 @@ mod tests {
             assert!(f.saut.as_ref().unwrap().raid.is_some());
         }
         prevenir(&mut ici, &combat);
+        // D1748 : le pillard tombé, À votre santé suit le message.
+        let sauve = usize::from(detruit);
+        assert_eq!(ici.hauts_faits.len(), sauve);
         assert!(matches!(
-            ici.journal.last().unwrap().quoi,
+            ici.journal.iter().rev().nth(sauve).unwrap().quoi,
             crate::journal::Evenement::RaidIntercepte { .. }
         ));
     }

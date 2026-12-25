@@ -276,6 +276,11 @@ pub struct ReglesBadges {
     /// D1740 : Grand air, le temps réel sans jouer.
     #[ts(type = "number")]
     pub grand_air_s: i64,
+    /// D1748 : Encore cinq minutes, une action entre ces heures réelles.
+    pub cinq_minutes_de_h: i64,
+    pub cinq_minutes_a_h: i64,
+    /// D1748 : Cent jours, l'âge du compte en jours réels.
+    pub cent_jours_j: u32,
 }
 
 /// Ce que le serveur sait du colon et que la base ignore (D990).
@@ -289,6 +294,8 @@ pub struct Compteurs {
     pub reel: i64,
     /// D1740 : les secondes réelles depuis sa dernière action.
     pub absence_s: i64,
+    /// D1748 : il a mis la musique du jeu à zéro, dans les réglages de son compte.
+    pub sans_musique: bool,
 }
 
 /// D990 : décerne les hauts faits automatiques que le colon vient de mériter. Rend ceux qui sont nouveaux.
@@ -345,6 +352,46 @@ pub fn hauts_faits_auto(
         "nombre_1337",
         (roche_kg - r.roche_1337_kg).abs() < 0.5,
     );
+    // D1748 : la nuit, les jours du calendrier (à Paris), le premier message et le portefeuille vide.
+    let nuit = r.cinq_minutes_de_h..r.cinq_minutes_a_h;
+    donner(
+        etat,
+        "cinq_minutes",
+        compteurs.reel > 0 && nuit.contains(&heure),
+    );
+    let jour_semaine = crate::heure::jour_semaine(compteurs.reel);
+    let vendredi_13 = matches!(date, Some((_, 13))) && jour_semaine == 5;
+    donner(etat, "vendredi_13", vendredi_13);
+    for (id, fete) in [
+        ("diner_pour_un", (2, 14)),
+        ("ca_n_existe_pas", (2, 29)),
+        ("la_tarte", (3, 14)),
+        ("poisson_d_avril", (4, 1)),
+        ("jour_ferie", (5, 1)),
+        ("des_bonbons", (10, 31)),
+    ] {
+        donner(etat, id, date == Some(fete));
+    }
+    donner(etat, "allo", compteurs.messages > 0);
+    // Une colonie commence sans rien : seulement après une première vente.
+    let ruine = etat.tx == 0 && etat.ventes_tx > 0.0;
+    donner(etat, "la_mite", ruine);
+    // D1748 : les heures que ces badges portent dans leur texte, à la minute près.
+    let minute = (compteurs.reel > 0).then(|| crate::heure::minute_paris(compteurs.reel));
+    let entre = |de: i64, a: i64| minute.is_some_and(|m| (de..a).contains(&m));
+    donner(
+        etat,
+        "lundi_matin",
+        jour_semaine == 1 && entre(9 * 60, 10 * 60),
+    );
+    donner(etat, "des_miettes", entre(12 * 60 + 30, 13 * 60 + 30));
+    donner(etat, "vingt_deux", entre(22 * 60 + 22, 22 * 60 + 23));
+    donner(etat, "cent_jours", compteurs.anciennete_j >= r.cent_jours_j);
+    donner(etat, "en_sourdine", compteurs.sans_musique);
+    // D1748 : Introuvable et Sous le canapé, les nombres de leur texte.
+    let ferraille_kg = etat.stock("ferraille") * d.poids_kg("ferraille");
+    donner(etat, "introuvable", (ferraille_kg - 404.0).abs() < 0.5);
+    donner(etat, "sous_le_canape", etat.tx == 999_999);
     // Ceux qui se lisent sur un total de la base ; Général après eux, il les compte.
     nouveaux.extend(crate::badges::a_l_etat(d, etat, instant));
     if etat.hauts_faits.len() + cadeaux >= r.general && accorder(d, etat, "general", instant) {
@@ -795,8 +842,13 @@ mod tests {
             anciennete_j: r.anniversaire_j - 1,
             reel: midi,
             absence_s: 0,
+            sans_musique: false,
         };
-        assert!(hauts_faits_auto(d, &mut etat, c, 10).is_empty());
+        // À un jour de l'anniversaire, les cent jours sont passés depuis longtemps.
+        assert_eq!(
+            hauts_faits_auto(d, &mut etat, c, 10),
+            vec!["allo", "cent_jours"]
+        );
         c.messages += 1;
         c.anciennete_j += 1;
         // 6 h à Paris (5 h UTC) : Nocturne.
@@ -808,7 +860,11 @@ mod tests {
         for i in 0..r.general {
             crate::tiki::recevoir(&mut etat, "fleurs", &format!("c{i}"), 40);
         }
-        assert_eq!(hauts_faits_auto(d, &mut etat, c, 50), vec!["general"]);
+        // D1748 : autant de cadeaux, c'est aussi L'étagère.
+        assert_eq!(
+            hauts_faits_auto(d, &mut etat, c, 50),
+            vec!["etagere", "general"]
+        );
         // D994 : Galérien, une flotte coincée par la marée depuis assez longtemps.
         let mut f = crate::flottes::Flotte::vide([0.0, 0.0]);
         f.trajet = Some(crate::flottes::Trajet {

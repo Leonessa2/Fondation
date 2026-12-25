@@ -1524,6 +1524,10 @@ pub fn jouer_avec(
     // D1433 : les denrées déchargées prennent leur date de péremption.
     crate::cuisine::conserver(d, &mut essai, maintenant);
     crate::stockage::deja_su(d, etat, &mut essai);
+    // D1748 : les badges que vaut ce geste.
+    for id in crate::badges::de_l_action(etat, &essai, action) {
+        crate::capitale::accorder(d, &mut essai, id, maintenant);
+    }
     *etat = essai;
     Ok(())
 }
@@ -7722,8 +7726,11 @@ mod tests {
             (combat.instant, combat.ruche, combat.flotte),
             (arrivee, 0, n)
         );
-        // Le Canal Radio le raconte, à l'heure du combat (D610).
-        let raconte = etat.journal.last().unwrap();
+        // Le Canal Radio le raconte, à l'heure du combat (D610) ; les badges gagnés viennent après (D1748).
+        let badge = |m: &&crate::journal::Message| {
+            !matches!(m.quoi, crate::journal::Evenement::HautFait { .. })
+        };
+        let raconte = etat.journal.iter().rev().find(badge).unwrap();
         assert_eq!(raconte.instant, arrivee);
         assert!(matches!(
             raconte.quoi,

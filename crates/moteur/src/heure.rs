@@ -62,6 +62,16 @@ pub fn mois_et_jour(t: i64) -> (i64, i64) {
     (mois, jour)
 }
 
+/// D1748 : le jour de la semaine à Paris à l'instant `t`, de 0 (dimanche) à 6 (samedi) ; le 1er janvier 1970 était un jeudi.
+pub fn jour_semaine(t: i64) -> i64 {
+    (jour(t) + 4).rem_euclid(7)
+}
+
+/// D1748 : les minutes depuis minuit à Paris à l'instant `t`.
+pub fn minute_paris(t: i64) -> i64 {
+    (t + decalage_paris_h(t) * 3600).rem_euclid(JOUR_S) / 60
+}
+
 /// L'heure (de 0 à 23) à Paris à l'instant `t` (secondes Unix).
 pub fn heure_paris(t: i64) -> i64 {
     (t + decalage_paris_h(t) * 3600).rem_euclid(JOUR_S) / 3600
@@ -87,5 +97,9 @@ mod tests {
         assert_eq!(heure_paris(jour_de(2026, 7, 16) * JOUR_S + 18 * 3600), 20);
         assert_eq!(annee_de(jour_de(2028, 2, 29)), 2028);
         assert_eq!(jour_de(1970, 1, 1), 0);
+        // D1748 : le 13 février 2026 est un vendredi, jusqu'à minuit à Paris (23 h UTC).
+        let soir = jour_de(2026, 2, 13) * JOUR_S + 22 * 3600;
+        assert_eq!((jour_semaine(soir), jour_semaine(soir + 3600)), (5, 6));
+        assert_eq!(minute_paris(soir + 1_320), 23 * 60 + 22);
     }
 }

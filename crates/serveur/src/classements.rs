@@ -255,9 +255,11 @@ pub async fn classements(
 
 /// La photo du jour des classements (D803) : les valeurs de chaque base, une fois par jour et par
 /// classement ; les photos de plus de huit jours partent. Appelée par la boucle horaire du serveur.
-pub async fn photographier(base: &PgPool) -> Result<(), sqlx::Error> {
+/// D1748 : les dix premiers de chaque planète y gagnent le badge « La photo ».
+pub async fn photographier(base: &PgPool) -> Resultat<()> {
     let mut connexion = base.acquire().await?;
-    for (sorte, _) in SORTES {
+    let mut sur_la_photo: Vec<Uuid> = Vec::new();
+    for (sorte, ligue) in SORTES {
         let deja: bool = sqlx::query_scalar(
             "select exists(select 1 from classements_jour where sorte = $1 and jour = (now() at time zone 'utc')::date)"
         )
@@ -268,6 +270,7 @@ pub async fn photographier(base: &PgPool) -> Result<(), sqlx::Error> {
             continue;
         }
         let v = valeurs(&mut connexion, sorte).await?;
+        sur_la_photo.extend(dix_premiers(&v, ligue));
         let ids: Vec<Uuid> = v.iter().map(|c| c.id).collect();
         let valeurs: Vec<f64> = v.iter().map(|c| c.valeur).collect();
         sqlx::query(
@@ -284,6 +287,50 @@ pub async fn photographier(base: &PgPool) -> Result<(), sqlx::Error> {
     sqlx::query("delete from classements_jour where jour < (now() at time zone 'utc')::date - 8")
         .execute(&mut *connexion)
         .await?;
+    drop(connexion);
+    sur_la_photo.sort_unstable();
+    sur_la_photo.dedup();
+    donner_la_photo(base, &sur_la_photo).await
+}
+
+/// D1748 : les bases aux dix premiers rangs du classement de leur planète, tel que la page l'affiche. Sans rien à compter, on
+/// n'est premier de rien.
+fn dix_premiers(classees: &[Classee], ligue: Option<&str>) -> Vec<Uuid> {
+    let classe = |c: &&Classee| c.valeur > 0.0 && (ligue.is_none() || c.ligue.as_deref() == ligue);
+    let mut ids = Vec::new();
+    for planete in moteur::donnees::PLANETES_OUVERTES {
+        let la: Vec<&Classee> = classees
+            .iter()
+            .filter(|c| c.planete == planete)
+            .filter(classe)
+            .collect();
+        let entrees: Vec<(f64, &str)> = la.iter().map(|c| (c.valeur, c.pseudo.as_str())).collect();
+        let premiers = rangs(&entrees).into_iter().filter(|(_, rang)| *rang <= 10);
+        ids.extend(premiers.map(|(n, _)| la[n].id));
+    }
+    ids
+}
+
+/// D1748 : donne « La photo » à ceux qui ne l'ont pas, la prise en main finie ; une base à la fois.
+async fn donner_la_photo(base: &PgPool, ids: &[Uuid]) -> Resultat<()> {
+    const PHOTO: &str = "la_photo";
+    let sans: Vec<Uuid> = sqlx::query_scalar(
+        "select id from bases where id = any($1) and (etat->>'tutoriel')::int >= $2 \
+         and not coalesce(etat->'hauts_faits' @> jsonb_build_array(jsonb_build_object('id', $3::text)), false)",
+    )
+    .bind(ids)
+    .bind(i32::from(moteur::etat::TUTO_LIBRE))
+    .bind(PHOTO)
+    .fetch_all(base)
+    .await?;
+    for id in sans {
+        let mut transaction = base.begin().await?;
+        crate::bases::changer_badges(&mut transaction, id, |etat, instant| {
+            moteur::capitale::accorder(etat.donnees(), etat, PHOTO, instant)
+        })
+        .await?;
+        transaction.commit().await?;
+    }
     Ok(())
 }
 

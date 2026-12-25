@@ -2586,6 +2586,10 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
             };
             let repoussee = defense.repoussee;
             crate::journal::noter(etat, vague.arrivee, issue);
+            // D1748 : Sous cloche, une vague repoussée derrière un bouclier allumé et chargé.
+            if repoussee && defense.bouclier.is_some() && !vague.tutoriel {
+                crate::capitale::accorder(d, etat, "sous_cloche", vague.arrivee);
+            }
             // D1588 : la horde d'un nid réveillé par la toxine : l'étape est faite si elle est repoussée.
             if let Some(toxine) = &vague.toxine {
                 crate::toxine::conclure(d, etat, toxine, repoussee, vague.arrivee);
@@ -2896,6 +2900,43 @@ mod tests {
         assert!(crate::dome::pv_max(d, &etat) > max);
     }
 
+    /// D1748 : Sous cloche, une vague repoussée derrière un bouclier allumé et chargé, pas derrière un bouclier éteint.
+    #[test]
+    fn une_vague_repoussee_derriere_le_bouclier_vaut_sous_cloche() {
+        let d = donnees();
+        let badge = |bouclier: bool, tourelles: usize| {
+            let mut etat = EtatBase::neuve(0);
+            etat.tutoriel = crate::etat::TUTO_LIBRE;
+            crate::temps::avancer_avec(d, &mut etat, 4_990);
+            etat.bouclier = bouclier;
+            etat.bouclier_pv = crate::dome::pv_max(d, &etat);
+            etat.tourelles = vec![crate::armes::VIEUX_STOCK.to_string(); tourelles];
+            etat.ajouter("perimetre:munitions_magique", 1_000.0);
+            etat.vague = Some(Vague {
+                ruche: 0,
+                arrivee: 5_000,
+                unites: vec![(crate::hordes::unites(d, 1, false)[0].0.clone(), 1)],
+                aerienne: false,
+                tutoriel: false,
+                toxine: None,
+            });
+            arrivee_vague(d, &mut etat);
+            let repoussee = etat
+                .combats
+                .last()
+                .unwrap()
+                .defense
+                .as_ref()
+                .unwrap()
+                .repoussee;
+            let tenu = etat.hauts_faits.iter().any(|h| h.id == "sous_cloche");
+            (repoussee, tenu)
+        };
+        assert_eq!(badge(true, 6), (true, true));
+        assert_eq!(badge(false, 6), (true, false));
+        assert_eq!(badge(true, 0), (false, false));
+    }
+
     /// D1437 : sans vague, rien à estimer ; avec des gardes en poste à son arrivée, la base fait au moins aussi bien, et
     /// l'estimation ne change rien à l'état.
     #[test]
@@ -3134,8 +3175,11 @@ mod tests {
         crate::actions::jouer(&mut etat, &crate::actions::Action::ReparerBase, 0).unwrap();
         let tx = etat.tx;
         let heures = 100.0 / (2.0 * d.production.commandement.purge_pct_h);
+        let rendu = |e: &EtatBase| e.hauts_faits.iter().any(|h| h.id == "etat_des_lieux");
+        crate::temps::avancer_avec(d, &mut etat, (heures * 1800.0) as i64);
+        assert!(etat.corrompu(IdBatiment::Foreuse) && !rendu(&etat));
         crate::temps::avancer_avec(d, &mut etat, (heures * 3600.0) as i64 + 120);
-        assert!(!etat.corrompu(IdBatiment::Foreuse));
+        assert!(!etat.corrompu(IdBatiment::Foreuse) && rendu(&etat), "D1748");
         assert!(!etat.commandement.reparation);
         assert!(etat.tx >= tx);
     }

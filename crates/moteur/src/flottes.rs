@@ -928,6 +928,13 @@ impl Flotte {
             && trajets::distance(self.position, lieu) <= d.flottes.regles.portee_u
     }
 
+    /// D1748 : elle roule, vole ou saute en ce moment (son raid compris) ; en escale ou arrêtée, non.
+    pub fn en_route(&self, instant: i64) -> bool {
+        let trajet = self.trajet.as_ref().and_then(|t| t.fin());
+        let saute = |s: &Saut| s.arrivee > instant || s.raid.is_some() || s.pillage.is_some();
+        trajet.is_some_and(|fin| fin > instant) || self.saut.as_ref().is_some_and(saute)
+    }
+
     /// La Métropole d'une autre planète où la flotte est en escale à cet instant (pas partie en raid, D685, ni piller
     /// un train, D952).
     pub fn escale(&self, instant: i64) -> Option<&str> {

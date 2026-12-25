@@ -1,19 +1,26 @@
-//! Les badges qui tombent tout seuls (D1740 ; Preda, 24/12, D460 : 88 automatiques, 41 de l'équipe d'animation). Un badge est
-//! un haut fait (`capitale.rs`). Les automatiques se gagnent de trois façons :
+//! Les badges qui tombent tout seuls (D1740 ; Preda, 24/12, D460 : 88 automatiques, 41 de l'équipe d'animation ; D1748,
+//! D475 à D477 : 145 automatiques de plus). Un badge est un haut fait (`capitale.rs`). Les automatiques se gagnent de quatre
+//! façons :
 //! - au moment où le journal note l'événement (`du_journal`, appelé par `journal::noter`) ;
 //! - sur un total que la base tient déjà (`a_l_etat`, à chaque écriture du serveur) : sa mesure et ses seuils sont dans
 //!   `donnees/capitale.toml`. Un seuil : obtenu ou non. Trois seuils : bronze, argent, or, et le badge change de métal ;
-//! - à l'endroit où le serveur seul le sait (le vote d'une loi, le trésor d'une tempête, Prem's, Légende).
+//! - sur un geste du colon, une fois accepté (`de_l_action`, appelé par `actions::jouer_avec`) ;
+//! - à l'endroit où le serveur seul le sait (le vote d'une loi, le trésor d'une tempête, Prem's, Légende), ou sur un total
+//!   que seules ses tables tiennent (`au_total`).
 
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::capitale::accorder_niveau;
+use crate::actions::Action;
+use crate::bourse::{GenreGeste, GesteBourse};
+use crate::capitale::{accorder_niveau, FicheHautFait};
 use crate::donnees::Donnees;
-use crate::etat::EtatBase;
+use crate::etat::{EtatBase, TUTO_LIBRE};
+use crate::flottes::Flotte;
 use crate::journal::Evenement;
+use crate::tirs::ContreTir;
 use crate::types::IdBatiment;
 
 /// Ce qu'un badge compte dans la base.
@@ -54,6 +61,47 @@ pub enum MesureBadge {
     /// La part des buts atteints au carnet de colonie (1 : tous).
     Carnet,
     EtoilesLigue,
+    /// D1748 : les cadeaux reçus d'autres colons.
+    CadeauxRecus,
+    /// Les imprévus réglés.
+    Imprevus,
+    /// Les étoiles de sa meilleure commande spéciale de la semaine.
+    EtoilesSpeciale,
+    MechaEnPanne,
+    /// Les commandes du jour livrées, encore affichées.
+    CommandesJour,
+    /// Les dividendes de l'historique de la Bourse.
+    Dividendes,
+    DegatsPct,
+    Plateformes,
+    /// Ses flottes, si toutes sont en route.
+    FlottesDehors,
+    /// La plus forte perte d'une action gardée, en % de son prix d'achat.
+    PerteActionPct,
+    /// Les lignes du casier.
+    Infractions,
+    /// Tenus par les tables du serveur (`au_total`) : les courses livrées à temps, le civisme, les colis oubliés en gare.
+    CoursesLivrees,
+    Civisme,
+    SecondeMain,
+    /// Les combats de sa plus vieille unité encore en vie.
+    CombatsUnite,
+    /// Sa soute la plus pleine, en %.
+    SoutePct,
+    /// Les véhicules de sa plus grande flotte.
+    VehiculesFlotte,
+    /// Les ventes à perte de l'historique de la Bourse.
+    VentesAPerte,
+    /// Les ventes à moitié plus cher que le prix payé, ou mieux.
+    BellesVentes,
+    /// Les prêts offerts aux autres colons, à l'historique de la Bourse.
+    PretsOfferts,
+    /// Les prêts dont l'échéance est passée.
+    PretsEnRetard,
+    /// La réputation, comptée vers le bas.
+    MauvaiseReputation,
+    /// Les badges obtenus.
+    Badges,
 }
 
 fn part(faits: usize, total: usize) -> f64 {
@@ -62,6 +110,11 @@ fn part(faits: usize, total: usize) -> f64 {
     } else {
         faits as f64 / total as f64
     }
+}
+
+/// Les gestes de l'historique de la Bourse qui répondent à la question.
+fn gestes(etat: &EtatBase, bon: impl Fn(&GesteBourse) -> bool) -> f64 {
+    etat.historique_bourse.iter().filter(|g| bon(g)).count() as f64
 }
 
 /// Où en est la base sur une mesure.
@@ -121,6 +174,99 @@ pub fn mesurer(d: &Donnees, etat: &EtatBase, mesure: MesureBadge, instant: i64) 
             )
         }
         MesureBadge::EtoilesLigue => f64::from(etat.etoiles_ligue),
+        // Les bases d'avant D990 n'ont pas le total.
+        MesureBadge::CadeauxRecus => (etat.cadeaux_total as usize).max(etat.cadeaux.len()) as f64,
+        MesureBadge::Imprevus => f64::from(etat.incidents.n),
+        MesureBadge::EtoilesSpeciale => {
+            let etoiles = etat.speciales.liste.iter().map(|s| s.etoiles);
+            f64::from(etoiles.max().unwrap_or(0))
+        }
+        MesureBadge::MechaEnPanne => f64::from(u8::from(
+            etat.excavation.mecha.as_ref().is_some_and(|m| m.panne),
+        )),
+        MesureBadge::CommandesJour => {
+            let liste = &etat.commandes_jour.liste;
+            liste.iter().filter(|c| c.livree).count() as f64
+        }
+        MesureBadge::Dividendes => gestes(etat, |g| g.genre == GenreGeste::Dividende),
+        MesureBadge::DegatsPct => etat.degats_pct,
+        MesureBadge::Plateformes => {
+            let tenues = etat.plateformes.iter().filter(|p| p.fin > instant);
+            tenues.count() as f64
+        }
+        MesureBadge::FlottesDehors => {
+            let siennes = || etat.flottes.iter().filter(|f| !f.vaisseaux.is_empty());
+            if siennes().all(|f| f.en_route(instant)) {
+                siennes().count() as f64
+            } else {
+                0.0
+            }
+        }
+        MesureBadge::PerteActionPct => crate::bourse::pire_perte_pct(d, etat, instant),
+        MesureBadge::Infractions => etat.casier.len() as f64,
+        MesureBadge::CombatsUnite => {
+            let vehicules = etat.flottes.iter().flat_map(|f| &f.vaisseaux);
+            let unites = vehicules.filter(|v| v.est_unite(d));
+            f64::from(unites.map(|v| v.combats).max().unwrap_or(0))
+        }
+        // La prise en main donne une flotte déjà chargée.
+        MesureBadge::SoutePct if etat.tutoriel < TUTO_LIBRE => 0.0,
+        MesureBadge::SoutePct => {
+            let pleine = |f: &Flotte| 100.0 * f.fret_kg(d) / f.soute_max_kg(d);
+            let flottes = etat.flottes.iter().filter(|f| f.soute_max_kg(d) > 0.0);
+            flottes.map(pleine).fold(0.0, f64::max)
+        }
+        MesureBadge::VehiculesFlotte => {
+            let vehicules = |f: &Flotte| f.vaisseaux.iter().filter(|v| !v.est_unite(d)).count();
+            etat.flottes.iter().map(vehicules).max().unwrap_or(0) as f64
+        }
+        MesureBadge::VentesAPerte => gestes(etat, |g| {
+            g.genre == GenreGeste::Vente && g.gain_tx.is_some_and(|gain| gain < 0)
+        }),
+        // Payé 100, vendu 150 : le gain vaut un tiers de ce qui est reçu.
+        MesureBadge::BellesVentes => gestes(etat, |g| {
+            let gain = g.gain_tx.unwrap_or(0);
+            g.genre == GenreGeste::Vente && gain > 0 && gain * 3 >= g.montant_tx
+        }),
+        MesureBadge::PretsOfferts => gestes(etat, |g| g.genre == GenreGeste::PretOffert),
+        MesureBadge::PretsEnRetard => etat.prets.iter().filter(|p| p.penalite).count() as f64,
+        MesureBadge::MauvaiseReputation => -(etat.reputation as f64),
+        MesureBadge::Badges => etat.hauts_faits.len() as f64,
+        // La base ne les connaît pas : le serveur les apporte (`au_total`).
+        MesureBadge::CoursesLivrees | MesureBadge::Civisme | MesureBadge::SecondeMain => 0.0,
+    }
+}
+
+/// Le badge de cette fiche n'est pas encore au plus haut : il reste quelque chose à mesurer.
+fn a_gagner(etat: &EtatBase, fiche: &FicheHautFait) -> bool {
+    let tenu = etat.hauts_faits.iter().find(|h| h.id == fiche.id);
+    tenu.is_none_or(|h| h.niveau < fiche.niveau_max())
+}
+
+/// Donne le badge de cette fiche, au métal que vaut ce total. Rend vrai s'il y a du nouveau.
+fn relever(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    fiche: &FicheHautFait,
+    valeur: f64,
+    instant: i64,
+) -> bool {
+    let atteints = fiche.seuils.iter().filter(|s| valeur >= **s).count() as u8;
+    atteints > 0 && accorder_niveau(d, etat, &fiche.id, atteints, instant)
+}
+
+/// D1748 : vrai si un badge attend encore ce total. Sinon, le serveur n'a pas à le compter.
+pub fn attendu(d: &Donnees, etat: &EtatBase, mesure: MesureBadge) -> bool {
+    let mut fiches = d.capitale.hauts_faits.iter();
+    fiches.any(|f| f.mesure == Some(mesure) && a_gagner(etat, f))
+}
+
+/// D1748 : un total que seules les tables du serveur tiennent.
+pub fn au_total(d: &Donnees, etat: &mut EtatBase, mesure: MesureBadge, valeur: f64, instant: i64) {
+    for fiche in &d.capitale.hauts_faits {
+        if fiche.mesure == Some(mesure) && a_gagner(etat, fiche) {
+            relever(d, etat, fiche, valeur, instant);
+        }
     }
 }
 
@@ -129,14 +275,11 @@ pub fn a_l_etat(d: &Donnees, etat: &mut EtatBase, instant: i64) -> Vec<String> {
     let mut nouveaux = Vec::new();
     for fiche in &d.capitale.hauts_faits {
         let Some(mesure) = fiche.mesure else { continue };
-        // Déjà au plus haut : rien à mesurer.
-        let tenu = etat.hauts_faits.iter().find(|h| h.id == fiche.id);
-        if tenu.is_some_and(|h| h.niveau >= fiche.niveau_max()) {
+        if !a_gagner(etat, fiche) {
             continue;
         }
         let valeur = mesurer(d, etat, mesure, instant);
-        let atteints = fiche.seuils.iter().filter(|s| valeur >= **s).count() as u8;
-        if atteints > 0 && accorder_niveau(d, etat, &fiche.id, atteints, instant) {
+        if relever(d, etat, fiche, valeur, instant) {
             nouveaux.push(fiche.id.clone());
         }
     }
@@ -160,7 +303,7 @@ pub fn du_journal(etat: &EtatBase, quoi: &Evenement) -> [Option<&'static str>; 2
         Evenement::TrainPille { pille, .. } => [si(*pille, "diligence"), None],
         Evenement::DrapeauxDeposes { n, .. } => [si(*n > 0, "souvenir_de_voyage"), None],
         Evenement::DrapeauVole { .. } => un("ou_est_le_drapeau"),
-        // Une autre structure qu'un Superviseur a sa cible.
+        // Une autre structure qu'un Superviseur a sa cible (`du_journal_d1748`).
         Evenement::Sabotage {
             etat_pct,
             riposte_pct,
@@ -175,14 +318,21 @@ pub fn du_journal(etat: &EtatBase, quoi: &Evenement) -> [Option<&'static str>; 2
         Evenement::DemiTour { .. } => un("demi_tour"),
         Evenement::Victoire { .. } => un("defile"),
         // L'Essaim et les vers.
-        Evenement::Combat { ruche_detruite, .. } => [si(*ruche_detruite, "apiculteur"), None],
+        Evenement::Combat {
+            ruche_detruite,
+            flotte_detruite,
+            ..
+        } => [
+            si(*ruche_detruite, "apiculteur"),
+            si(*flotte_detruite && !ruche_detruite, "allergie"),
+        ],
         Evenement::RencontreHorde {
             reste,
             flotte_detruite,
             ..
         } => [
             si(*reste == 0 && !flotte_detruite, "priorite_a_droite"),
-            None,
+            si(*flotte_detruite, "pique_nique"),
         ],
         Evenement::VagueArretee { .. } => un("annule"),
         Evenement::NidReveille {
@@ -197,12 +347,12 @@ pub fn du_journal(etat: &EtatBase, quoi: &Evenement) -> [Option<&'static str>; 2
         Evenement::VerSeme { .. } => un("il_court_toujours"),
         Evenement::VerAttaque { .. } => un("aperitif"),
         // La route.
-        Evenement::FeuEteint { .. } => un("pompier"),
+        Evenement::FeuEteint { brasier } => [Some("pompier"), si(*brasier, "fin_du_barbecue")],
         Evenement::ColisDepose { .. } => un("chef_de_gare"),
         Evenement::DepannageRecu { .. } => un("panne_seche"),
         Evenement::DepannageMene { .. } => un("depanneur"),
         Evenement::Affamees { .. } => un("regime_sec"),
-        Evenement::Poursuite { semee, .. } => [si(*semee, "retroviseur"), None],
+        Evenement::Poursuite { semee, .. } => [si(*semee, "retroviseur"), si(!semee, "papiers")],
         // L'atelier et le sous-sol.
         Evenement::StockagePresquePlein { batiment, .. } => {
             [si(*batiment == IdBatiment::Entrepot, "grenier_plein"), None]
@@ -230,14 +380,235 @@ pub fn du_journal(etat: &EtatBase, quoi: &Evenement) -> [Option<&'static str>; 2
         Evenement::LoterieGagnee { rang, .. } => [si(*rang >= 1, "lot_de_consolation"), None],
         Evenement::CasierEfface { .. } => un("page_blanche"),
         // La cité.
-        Evenement::CadeauOffert { .. } => un("main_sur_le_coeur"),
+        Evenement::CadeauOffert { cadeau, .. } => [
+            Some("main_sur_le_coeur"),
+            si(cadeau == "poupee_maudite", "avec_le_ticket"),
+        ],
         Evenement::CadeauRecu { cadeau, .. } => {
             [si(cadeau == "poupee_maudite", "elle_est_chez_vous"), None]
         }
         Evenement::RationsGarnison { .. } => un("cantinier"),
         Evenement::CivismePlaques { .. } => un("rustine"),
         Evenement::Reinstallee { .. } => un("retour_de_vacances"),
+        _ => du_journal_d1748(etat, quoi),
+    }
+}
+
+/// D1748 (Preda, 25/12, D475 à D477) : la suite de `du_journal`. Le message ne suffit pas à décider Frigo vide, Essuyez vos
+/// pieds et Visite guidée (`raids`), ni Sous cloche (`combat::arrivee_vague`).
+fn du_journal_d1748(etat: &EtatBase, quoi: &Evenement) -> [Option<&'static str>; 2] {
+    let si = |vrai: bool, id: &'static str| vrai.then_some(id);
+    let un = |id: &'static str| [Some(id), None];
+    match quoi {
+        // La guerre.
+        Evenement::TirCourt {
+            contre: ContreTir::Missiles,
+            touches,
+            ..
+        } => [si(*touches > 0.0, "chasse_aux_mouches"), None],
+        Evenement::TirPerdu { .. } => un("a_cote"),
+        Evenement::SalveArretee { .. } => un("bien_attrape"),
+        Evenement::StructureFrappee { issue, .. } => {
+            [si(issue.structure_pct > 0.0, "art_moderne"), None]
+        }
+        Evenement::RaidRepousse { .. } => un("apres_la_fermeture"),
+        Evenement::Reconnaissance { .. } => un("incognito"),
+        Evenement::Observee { .. } => un("pot_de_fleurs"),
+        Evenement::UnitesMortes { .. } => un("place_gardee"),
+        Evenement::EtoileOperation { etoiles, .. } => {
+            [si(*etoiles >= 3, "operation_reussie"), None]
+        }
+        Evenement::CouvertureCombat { repousse, .. } => [si(*repousse, "attention_au_chien"), None],
+        Evenement::InterceptionMenee {
+            pillard_detruit,
+            flotte_detruite,
+            repris,
+            ..
+        } => [
+            si(!repris.is_empty(), "service_apres_vol"),
+            si(*pillard_detruit && *flotte_detruite, "match_nul"),
+        ],
+        Evenement::Interceptee { charge, .. } => [si(!charge, "vous_tombez_bien"), None],
+        Evenement::PillardEchappe { .. } => un("un_lapin"),
+        Evenement::DrapeauxPerdus { n, .. } => [si(*n > 0, "drapeau_a_pied"), None],
+        Evenement::MissilesAbattus { .. } => un("lampe_de_salon"),
+        Evenement::RaidSubi { base_pct, .. } => [si(*base_pct <= 1e-6, "toit_ouvrant"), None],
+        // Chargé, le pillard rentrait déjà : personne n'a été sauvé.
+        Evenement::RaidIntercepte {
+            pillard_detruit,
+            charge,
+            ..
+        } => [si(*pillard_detruit && !charge, "a_votre_sante"), None],
+        Evenement::Poursuivie { .. } => un("clignotant"),
+        Evenement::Interception { .. } => un("rien_a_declarer"),
+        Evenement::Sabotage {
+            cible: Some(cible), ..
+        } => [si(cible.starts_with("metropole:"), "travaux_publics"), None],
+        Evenement::Ravitaillement { .. } => un("livre_chaud"),
+        Evenement::ContremesuresPosees { .. } => un("casque_obligatoire"),
+        // L'Essaim.
+        Evenement::CouveeFrappee { .. } => un("omelette"),
+        Evenement::Eclosion { menace, .. } => [si(*menace, "heureux_evenement"), None],
+        Evenement::Nettoyage { manque, .. } => [si(!manque, "ne_pas_deranger"), None],
+        Evenement::Desinfection { manque, .. } => [si(*manque, "les_gants"), None],
+        // La démonstration de la prise en main ne raye jamais rien : elle ne compte pas.
+        Evenement::Vague {
+            repoussee,
+            degats_pct,
+            corrompus,
+            ..
+        } => {
+            let gagnee = *repoussee && etat.tutoriel >= TUTO_LIBRE;
+            [
+                si(!corrompus.is_empty(), "colocataire"),
+                si(gagnee && *degats_pct <= 0.0, "sans_une_rayure")
+                    .or(si(gagnee && *degats_pct >= 50.0, "et_la_cuisine")),
+            ]
+        }
+        // La route.
+        Evenement::TrainAttaque { pille, .. } => [si(!pille, "controle_des_billets"), None],
+        Evenement::ColisPerdu { .. } => un("fragile"),
+        Evenement::EauChargee { .. } => un("creme_solaire"),
+        Evenement::PriseParLaMaree { .. } => un("gare_sur_la_plage"),
+        Evenement::DangerTraverse {
+            retard_s,
+            degats_pct,
+            ..
+        } => [si(*retard_s > 0 && *degats_pct > 0.0, "tout_droit"), None],
+        Evenement::Bandits { gagne, .. } => [si(!gagne, "detrousse"), None],
+        Evenement::Survivants { nombre, .. } => [si(*nombre >= 8, "covoiturage"), None],
+        // L'atelier et les affaires.
+        Evenement::PremiereSortie { objet } => {
+            let kit = crate::kits::lire(etat.donnees(), objet);
+            [
+                si(kit.is_some_and(|(_, n)| n >= 10), "tout_est_dedans"),
+                None,
+            ]
+        }
+        Evenement::PleinAutomatique { .. } => un("gardez_la_monnaie"),
+        Evenement::VenteComptoir { .. } => un("marchand_de_sable"),
+        Evenement::VenteStation { .. } => un("ouvert_la_nuit"),
+        Evenement::AssurancePret { .. } => un("a_demain"),
+        Evenement::RemboursementsRecus { .. } => un("les_bons_comptes"),
+        // La cité.
+        Evenement::InspectionBase {
+            saisi, manque_kg, ..
+        } => {
+            let manque = *manque_kg > 0.0;
+            [
+                si(saisi.is_empty() && !manque, "rien_a_signaler"),
+                si(manque, "sous_le_tapis"),
+            ]
+        }
+        Evenement::DechetsEnleves { .. } => un("jour_des_poubelles"),
+        Evenement::FinAideNouveaux { .. } => un("sevre"),
+        Evenement::AbandonneeAttaquee {
+            flotte_detruite,
+            detruite,
+            ..
+        } => [
+            si(*detruite, "avis_d_expulsion"),
+            si(*flotte_detruite, "maison_hantee"),
+        ],
+        Evenement::DepotRecu { .. } => un("beau_caillou"),
+        Evenement::DepotRendu { refuse, .. } => [si(*refuse, "le_pull"), None],
+        Evenement::Incident {
+            id, option, issue, ..
+        } => [imprevu(id, option, *issue), None],
         _ => [None, None],
+    }
+}
+
+/// D1748 : le badge que vaut une réponse à un imprévu (`donnees/incidents.toml` ; l'issue 1 est la mauvaise surprise).
+fn imprevu(id: &str, option: &str, issue: usize) -> Option<&'static str> {
+    Some(match (id, option, issue) {
+        ("mise_a_jour", "reporter", _) => "plus_tard",
+        ("inspecteur", "attendre", _) => "prenez_un_ticket",
+        ("colporteur", "acheter", 1) => "ni_repris",
+        ("drone", "abattre", _) => "c_etait_pour_vous",
+        ("orage", "tourner", 1) => "grille_pain",
+        ("ville_sans_courant", "encherir", _) => "prix_d_ami",
+        ("mineurs", "heberger", _) => "chambre_d_hotes",
+        ("oeufs", "vendre", _) => "oeufs_frais",
+        ("fichier", "effacer", _) => "vous_ne_saurez_jamais",
+        _ => return None,
+    })
+}
+
+/// D1748 (D476, D477) : les badges que vaut un geste du colon, une fois accepté : `avant`, sa base avant lui, `apres`, après.
+/// Pendant la prise en main, rien que l'on demande de faire ne compte : seulement la passer.
+pub fn de_l_action(avant: &EtatBase, apres: &EtatBase, action: &Action) -> Vec<&'static str> {
+    let si = |vrai: bool, id: &'static str| if vrai { vec![id] } else { Vec::new() };
+    match action {
+        Action::Lot { actions } => {
+            let tous = actions.iter().map(|a| de_l_action(avant, apres, a));
+            tous.flatten().collect()
+        }
+        Action::PasserTutoriel => si(avant.tutoriel < TUTO_LIBRE, "mode_d_emploi"),
+        _ if avant.tutoriel < TUTO_LIBRE => Vec::new(),
+        // La route.
+        Action::RenommerVaisseau {
+            flotte, position, ..
+        } => {
+            let flotte = apres.flottes.get(*flotte);
+            let vehicule = flotte.and_then(|f| f.vaisseaux.get(*position));
+            match vehicule.and_then(|v| v.nom.as_deref()) {
+                Some(nom) if gerard(nom) => vec!["gerard", "un_autre_gerard"],
+                Some(_) => vec!["gerard"],
+                None => Vec::new(),
+            }
+        }
+        Action::MonterTourelleTrain { .. } => vec!["compartiment_fumeur"],
+        Action::RangerTrain => vec!["dans_le_tiroir"],
+        Action::Remorquer { .. } => vec!["au_bout_de_la_corde"],
+        Action::JeterObjet { .. } => vec!["du_lest"],
+        // La défense.
+        Action::ArmerContremesures { actif } => {
+            si(!actif && !avant.contremesures_coupees, "moins_de_bruit")
+        }
+        Action::PoserRadar { .. } => vec!["grandes_oreilles"],
+        Action::IntercepterHorde { .. } => vec!["halte"],
+        // L'atelier.
+        Action::Retrograder { .. } => vec!["un_etage_en_moins"],
+        Action::EquipeBatiment { .. } | Action::EquipeChantier => vec!["la_pause"],
+        Action::ChangerChassis { .. } => vec!["nouveau_costume"],
+        Action::AbandonnerPreparation { .. } => vec!["bientot"],
+        Action::DesinstallerBatiment { .. } => vec!["dans_le_carton"],
+        Action::AffecterMaintenance { .. } => vec!["au_balai"],
+        Action::QuitterChantier { .. } => vec!["cinq_heures_pile"],
+        Action::SauvegarderPlan { .. } => vec!["plan_b"],
+        // Les affaires.
+        Action::EmprunterFloresance { .. } => vec!["avec_le_sourire"],
+        Action::CommanderPanier { articles, .. } => {
+            let objets: BTreeSet<&str> = articles.iter().map(|a| a.objet.as_str()).collect();
+            si(objets.len() >= 5, "juste_une_vis")
+        }
+        Action::PoserOrdre { .. } => si(
+            apres.ordres_bourse.len() > avant.ordres_bourse.len(),
+            "a_la_peche",
+        ),
+        Action::AbonnerReseau { .. } => vec!["page_214"],
+        // Les fermes et les dépôts se servent du même geste.
+        Action::AcheterMine { mine, .. } => si(mine.starts_with("mine_"), "roche_d_origine"),
+        // La cité.
+        Action::LivrerBesoin { .. } => vec!["cedez_le_passage"],
+        Action::ContratSecurite { .. } => vec!["haute_surveillance"],
+        Action::RejoindreLigue { .. } => si(avant.ligue.is_some(), "la_veste"),
+        Action::ChoisirMetropole { .. } => si(apres.metropole != avant.metropole, "la_preferee"),
+        _ => Vec::new(),
+    }
+}
+
+/// Un véhicule nommé Gérard, avec ou sans accent.
+fn gerard(nom: &str) -> bool {
+    let nom = nom.to_lowercase().replace("e\u{301}", "e");
+    nom.replace('é', "e") == "gerard"
+}
+
+/// D1748 : Le bouquet final, une salve qui part un 14 juillet à Paris (`reel` : l'heure réelle, en secondes).
+pub fn a_la_salve(d: &Donnees, etat: &mut EtatBase, reel: i64, instant: i64) {
+    if crate::heure::mois_et_jour(reel) == (7, 14) {
+        crate::capitale::accorder(d, etat, "bouquet_final", instant);
     }
 }
 
@@ -254,15 +625,15 @@ mod tests {
         tenu.first().map(|h| h.niveau)
     }
 
-    /// Le catalogue de Preda : 88 automatiques et 41 de l'équipe, 14 à trois métaux, 16 cachés.
+    /// Le catalogue de Preda : 233 automatiques (D1740, D1748) et 41 de l'équipe, 19 à trois métaux, 35 cachés.
     #[test]
     fn le_catalogue_des_badges_est_complet() {
         let fiches = &donnees().capitale.hauts_faits;
         let ids: BTreeSet<&str> = fiches.iter().map(|f| f.id.as_str()).collect();
-        assert_eq!((fiches.len(), ids.len()), (129, 129));
+        assert_eq!((fiches.len(), ids.len()), (274, 274));
         assert_eq!(fiches.iter().filter(|f| f.equipe).count(), 41);
-        assert_eq!(fiches.iter().filter(|f| f.seuils.len() == 3).count(), 14);
-        assert_eq!(fiches.iter().filter(|f| f.cache).count(), 16);
+        assert_eq!(fiches.iter().filter(|f| f.seuils.len() == 3).count(), 19);
+        assert_eq!(fiches.iter().filter(|f| f.cache).count(), 35);
         for f in fiches {
             assert_eq!(f.mesure.is_some(), !f.seuils.is_empty(), "{}", f.id);
             assert!(matches!(f.seuils.len(), 0 | 1 | 3), "{}", f.id);
@@ -369,7 +740,11 @@ mod tests {
             (sabotage(0, 0, None), &["court_circuit"]),
             (sabotage(0, 12, None), &["court_circuit", "souriez"]),
             (sabotage(40, 0, None), &[]),
-            (sabotage(0, 12, Some("metropole:teide_1")), &[]),
+            (
+                sabotage(0, 12, Some("metropole:teide_1")),
+                &["travaux_publics"],
+            ),
+            (sabotage(0, 12, Some("capitale")), &[]),
             (nid("toxine_dose", true), &["tournee_generale"]),
             (
                 nid("toxine_mere", true),
@@ -407,24 +782,601 @@ mod tests {
             let obtenus: Vec<&str> = etat.hauts_faits.iter().map(|h| h.id.as_str()).collect();
             assert_eq!(obtenus, attendus, "{nom}");
         }
-        // Rien ne se perd en route : chaque badge nommé dans `du_journal` existe.
+        // Rien ne se perd en route : chaque badge nommé dans `du_journal`, et après, existe.
+        const AUTRES: [&str; 9] = [
+            "electricite",
+            "toxine_mere",
+            "poupee_maudite",
+            "Floresance",
+            "metropole:",
+            "mine_",
+            r"e\u{301}",
+            "e",
+            "",
+        ];
         let source = include_str!("badges.rs");
         let regles = source
             .split("pub fn du_journal")
             .nth(1)
             .and_then(|s| s.split("#[cfg(test)]").next())
             .unwrap();
+        let imprevu = |s: &str| {
+            let mut imprevus = d.incidents.incident.iter();
+            imprevus.any(|i| i.id == s || i.option.iter().any(|o| o.id == s))
+        };
         let nommes: BTreeSet<&str> = regles
             .split('"')
             .skip(1)
             .step_by(2)
-            .filter(|s| !["electricite", "toxine_mere", "poupee_maudite", "Floresance"].contains(s))
+            .filter(|s| !AUTRES.contains(s))
+            .filter(|s| !imprevu(s))
             .collect();
-        assert_eq!(nommes.len(), 41, "{nommes:?}");
+        assert_eq!(nommes.len(), 41 + 55 + 38, "{nommes:?}");
         for id in nommes {
             let fiche = d.capitale.hauts_faits.iter().find(|f| f.id == id);
             assert!(fiche.is_some_and(|f| f.auto), "{id}");
         }
+    }
+
+    /// D1748 : les événements des quatre-vingts nouveaux, et ce qui ne suffit pas à les donner.
+    #[test]
+    fn les_nouveaux_evenements_donnent_leurs_badges() {
+        use crate::frappes::IssueFrappe;
+        use Evenement as E;
+        let nom = || "Vera".to_string();
+        let court = |contre, touches| E::TirCourt {
+            contre,
+            nom: nom(),
+            n: 2,
+            generation: 1,
+            touches,
+            reste: 0.0,
+            tx: 0,
+        };
+        let structure = |structure_pct| E::StructureFrappee {
+            planete: "aliare".into(),
+            structure: "capitale".into(),
+            issue: IssueFrappe {
+                structure_pct,
+                ..Default::default()
+            },
+        };
+        let etoile = |etoiles| E::EtoileOperation { etoiles, tx: 0 };
+        let couverture = |repousse| E::CouvertureCombat {
+            flotte: 0,
+            base: nom(),
+            attaquant: nom(),
+            repousse,
+            flotte_detruite: false,
+        };
+        let interception = |pillard_detruit, flotte_detruite, kg: f64| E::InterceptionMenee {
+            flotte: 0,
+            pillard: nom(),
+            pillard_detruit,
+            flotte_detruite,
+            prime_tx: 0,
+            prime_ligue_tx: 0,
+            soin_ligue_tx: 0,
+            repris: (kg > 0.0)
+                .then(|| ("ferrite".to_string(), kg))
+                .into_iter()
+                .collect(),
+            charge: kg > 0.0,
+        };
+        let interceptee = |charge| E::Interceptee {
+            flotte: 0,
+            intercepteur: nom(),
+            cible: nom(),
+            flotte_detruite: false,
+            charge,
+        };
+        let eclosion = |menace| E::Eclosion {
+            point: [0.0, 0.0],
+            menace,
+        };
+        let nettoyage = |manque| E::Nettoyage {
+            flotte: 0,
+            bastion: 0,
+            manque,
+        };
+        let vague = |repoussee, degats_pct, pris: &[IdBatiment]| E::Vague {
+            repoussee,
+            degats_pct,
+            corrompus: pris.to_vec(),
+            biomasse_kg: 0.0,
+        };
+        let horde = |reste, flotte_detruite| E::RencontreHorde {
+            flotte: 0,
+            elle_attaque: true,
+            tuees: 1,
+            reste,
+            flotte_detruite,
+            biomasse_kg: 0.0,
+        };
+        let train = |pille| E::TrainAttaque {
+            pilleur: nom(),
+            pille,
+            flotte_detruite: false,
+        };
+        let danger = |retard_s, degats_pct| E::DangerTraverse {
+            flotte: 0,
+            sorte: "vers".into(),
+            retard_s,
+            degats_pct,
+        };
+        let bandits = |gagne| E::Bandits {
+            flotte: 0,
+            niveau: 1,
+            gagne,
+        };
+        let survivants = |nombre| E::Survivants {
+            nombre,
+            prime_tx: 0,
+        };
+        let sortie = |objet: &str| E::PremiereSortie {
+            objet: objet.into(),
+        };
+        let inspection = |saisi: &[(&str, f64)], manque_kg| E::InspectionBase {
+            saisi: saisi.iter().map(|(o, q)| (o.to_string(), *q)).collect(),
+            manque_kg,
+            amende_tx: 0,
+        };
+        let abandonnee = |detruite, flotte_detruite| E::AbandonneeAttaquee {
+            flotte: 0,
+            cible: nom(),
+            base_pct: 0.0,
+            pille_kg: 0.0,
+            flotte_detruite,
+            detruite,
+            debris_kg: 0.0,
+        };
+        let rendu = |refuse| E::DepotRendu {
+            par: nom(),
+            kg: 1.0,
+            refuse,
+        };
+        let poursuite = |semee| E::Poursuite {
+            flotte: 0,
+            semee,
+            saisi: Default::default(),
+            amende_tx: 0,
+        };
+        let imprevu = |id: &str, option: &str, issue| {
+            let incidents = &donnees().incidents.incident;
+            let fiche = incidents.iter().find(|i| i.id == id).expect(id);
+            let reponse = fiche.option.iter().find(|o| o.id == option).expect(option);
+            assert!(issue < reponse.issue.len(), "{id} {option} {issue}");
+            E::Incident {
+                id: id.into(),
+                option: option.into(),
+                issue,
+                tx: 0,
+            }
+        };
+        let combat = |ruche_detruite, flotte_detruite| E::Combat {
+            flotte: 0,
+            ruche: 0,
+            ruche_detruite,
+            flotte_detruite,
+        };
+        let offert = |cadeau: &str| E::CadeauOffert {
+            cadeau: cadeau.into(),
+            a: nom(),
+        };
+        let subi = |base_pct| E::RaidSubi {
+            attaquant: nom(),
+            base_pct,
+            pille_kg: 0.0,
+            debris_kg: 0.0,
+        };
+        let sauve = |pillard_detruit, charge| E::RaidIntercepte {
+            intercepteur: nom(),
+            pillard: nom(),
+            pillard_detruit,
+            charge,
+        };
+        let desinfection = |manque| E::Desinfection {
+            flotte: 0,
+            structure: "capitale".into(),
+            manque,
+            enleve_pct: 0.0,
+            reste_pct: 0.0,
+        };
+        let kit = |n| crate::kits::objet(&donnees().production.fusionneur.kits.kits[0].id, n);
+        let cas: Vec<(Evenement, &[&str])> = vec![
+            (court(ContreTir::Missiles, 1.0), &["chasse_aux_mouches"]),
+            (court(ContreTir::Missiles, 0.0), &[]),
+            (court(ContreTir::Horde, 4.0), &[]),
+            (
+                E::TirPerdu {
+                    planete: "aliare".into(),
+                    cible: nom(),
+                    n: 2,
+                },
+                &["a_cote"],
+            ),
+            (
+                E::SalveArretee {
+                    attaquant: nom(),
+                    par: nom(),
+                    n: 2,
+                },
+                &["bien_attrape"],
+            ),
+            (structure(4.0), &["art_moderne"]),
+            (structure(0.0), &[]),
+            (
+                E::RaidRepousse {
+                    flotte: 0,
+                    cible: nom(),
+                },
+                &["apres_la_fermeture"],
+            ),
+            (
+                E::Reconnaissance {
+                    flotte: 0,
+                    base: nom(),
+                    planete: "aliare".into(),
+                },
+                &["incognito"],
+            ),
+            (E::Observee { par: nom() }, &["pot_de_fleurs"]),
+            (
+                E::UnitesMortes {
+                    flotte: 0,
+                    n: 1,
+                    videe: false,
+                },
+                &["place_gardee"],
+            ),
+            (etoile(3), &["operation_reussie"]),
+            (etoile(2), &[]),
+            (couverture(true), &["attention_au_chien"]),
+            (couverture(false), &[]),
+            (interception(true, false, 0.0), &[]),
+            (interception(true, false, 9.0), &["service_apres_vol"]),
+            (interception(true, true, 0.0), &["match_nul"]),
+            (interception(false, true, 0.0), &[]),
+            (interceptee(false), &["vous_tombez_bien"]),
+            (interceptee(true), &[]),
+            (
+                E::PillardEchappe {
+                    flotte: 0,
+                    pillard: nom(),
+                },
+                &["un_lapin"],
+            ),
+            (E::DrapeauxPerdus { flotte: 0, n: 1 }, &["drapeau_a_pied"]),
+            (
+                E::Ravitaillement {
+                    bastion: 0,
+                    voie: crate::front::Voie::Moi,
+                    munitions_kg: 1.0,
+                    carburant_kg: 0.0,
+                    plaques: 0.0,
+                    arrivee: 0,
+                    acheminement_tx: 0,
+                },
+                &["livre_chaud"],
+            ),
+            (
+                E::ContremesuresPosees {
+                    structure: "capitale".into(),
+                    nombre: 1,
+                    tx: 0,
+                },
+                &["casque_obligatoire"],
+            ),
+            (
+                E::CouveeFrappee {
+                    ruche: 0,
+                    n: 2,
+                    generation: 1,
+                    pct: 3.0,
+                },
+                &["omelette"],
+            ),
+            (eclosion(true), &["heureux_evenement"]),
+            (eclosion(false), &[]),
+            (nettoyage(false), &["ne_pas_deranger"]),
+            (nettoyage(true), &[]),
+            (vague(true, 0.0, &[]), &["sans_une_rayure"]),
+            (vague(true, 0.5, &[]), &[]),
+            (vague(false, 0.0, &[]), &[]),
+            (vague(false, 80.0, &[IdBatiment::Foreuse]), &["colocataire"]),
+            (horde(3, true), &["pique_nique"]),
+            (horde(0, false), &["priorite_a_droite"]),
+            (horde(3, false), &[]),
+            (train(false), &["controle_des_billets"]),
+            (train(true), &[]),
+            (E::ColisPerdu { flotte: 0 }, &["fragile"]),
+            (E::EauChargee { litres: 5.0 }, &["creme_solaire"]),
+            (
+                E::PriseParLaMaree {
+                    flotte: 0,
+                    liberation: 9,
+                },
+                &["gare_sur_la_plage"],
+            ),
+            (danger(60, 2.0), &["tout_droit"]),
+            (danger(60, 0.0), &[]),
+            (danger(0, 2.0), &[]),
+            (bandits(false), &["detrousse"]),
+            (bandits(true), &[]),
+            (survivants(8), &["covoiturage"]),
+            (survivants(7), &[]),
+            (
+                E::FeuEteint { brasier: true },
+                &["pompier", "fin_du_barbecue"],
+            ),
+            (E::FeuEteint { brasier: false }, &["pompier"]),
+            (sortie(&kit(10)), &["tout_est_dedans"]),
+            (sortie(&kit(9)), &[]),
+            (sortie("plaque"), &[]),
+            (
+                E::PleinAutomatique {
+                    objet: "charbon".into(),
+                    quantite: 1.0,
+                },
+                &["gardez_la_monnaie"],
+            ),
+            (
+                E::VenteComptoir {
+                    objet: "plaque".into(),
+                    quantite: 1.0,
+                    net_tx: 1,
+                    acheteur: nom(),
+                },
+                &["marchand_de_sable"],
+            ),
+            (
+                E::VenteStation {
+                    objet: "plaque".into(),
+                    quantite: 1.0,
+                    net: 1,
+                    monnaie: "teide".into(),
+                    acheteur: nom(),
+                },
+                &["ouvert_la_nuit"],
+            ),
+            (E::AssurancePret { tx: 1 }, &["a_demain"]),
+            (E::RemboursementsRecus { tx: 1 }, &["les_bons_comptes"]),
+            (inspection(&[], 0.0), &["rien_a_signaler"]),
+            (inspection(&[], 40.0), &["sous_le_tapis"]),
+            (inspection(&[("aliarium", 1.0)], 0.0), &[]),
+            (
+                E::DechetsEnleves { kg: 1.0, tx: 1 },
+                &["jour_des_poubelles"],
+            ),
+            (E::FinAideNouveaux { fin: 9, points: 1 }, &["sevre"]),
+            (abandonnee(true, false), &["avis_d_expulsion"]),
+            (abandonnee(false, true), &["maison_hantee"]),
+            (abandonnee(false, false), &[]),
+            (E::DepotRecu { de: nom(), kg: 1.0 }, &["beau_caillou"]),
+            (rendu(true), &["le_pull"]),
+            (rendu(false), &[]),
+            (poursuite(true), &["retroviseur"]),
+            (poursuite(false), &["papiers"]),
+            (imprevu("mise_a_jour", "reporter", 0), &["plus_tard"]),
+            (imprevu("mise_a_jour", "installer", 0), &[]),
+            (imprevu("inspecteur", "attendre", 0), &["prenez_un_ticket"]),
+            (imprevu("colporteur", "acheter", 1), &["ni_repris"]),
+            (imprevu("colporteur", "acheter", 0), &[]),
+            (imprevu("drone", "abattre", 1), &["c_etait_pour_vous"]),
+            (imprevu("orage", "tourner", 1), &["grille_pain"]),
+            (imprevu("orage", "tourner", 0), &[]),
+            (
+                imprevu("ville_sans_courant", "encherir", 0),
+                &["prix_d_ami"],
+            ),
+            (imprevu("mineurs", "heberger", 0), &["chambre_d_hotes"]),
+            (imprevu("oeufs", "vendre", 1), &["oeufs_frais"]),
+            (imprevu("fichier", "effacer", 0), &["vous_ne_saurez_jamais"]),
+            // D476 et D477.
+            (vague(true, 50.0, &[]), &["et_la_cuisine"]),
+            (vague(true, 49.0, &[]), &[]),
+            (combat(false, true), &["allergie"]),
+            (combat(true, true), &["apiculteur"]),
+            (combat(false, false), &[]),
+            (
+                offert("poupee_maudite"),
+                &["main_sur_le_coeur", "avec_le_ticket"],
+            ),
+            (offert("chaton"), &["main_sur_le_coeur"]),
+            (
+                E::MissilesAbattus {
+                    par: nom(),
+                    planete: "aliare".into(),
+                    cible: nom(),
+                    abattus: 1,
+                    reste: 2,
+                },
+                &["lampe_de_salon"],
+            ),
+            (subi(0.0), &["toit_ouvrant"]),
+            (subi(12.0), &[]),
+            (sauve(true, false), &["a_votre_sante"]),
+            (sauve(true, true), &[]),
+            (sauve(false, false), &[]),
+            (
+                E::Poursuivie {
+                    flotte: 0,
+                    intercepteur: nom(),
+                    rencontre: 9,
+                    embuscade: false,
+                },
+                &["clignotant"],
+            ),
+            (
+                E::Interception {
+                    flotte: 0,
+                    ville: "x".into(),
+                },
+                &["rien_a_declarer"],
+            ),
+            (desinfection(true), &["les_gants"]),
+            (desinfection(false), &[]),
+        ];
+        let mut vus = BTreeSet::new();
+        for (quoi, attendus) in cas {
+            let mut etat = EtatBase::neuve(0);
+            etat.tutoriel = TUTO_LIBRE;
+            let nom = format!("{quoi:?}");
+            noter(&mut etat, 10, quoi);
+            let obtenus: Vec<&str> = etat.hauts_faits.iter().map(|h| h.id.as_str()).collect();
+            assert_eq!(obtenus, attendus, "{nom}");
+            vus.extend(attendus.iter().copied());
+        }
+        // Les 55 du premier lot, 9 des suivants, et cinq anciens (Pompier, Rétroviseur, Priorité à droite, Apiculteur, La main sur
+        // le cœur).
+        assert_eq!(vus.len(), 55 + 9 + 5, "{vus:?}");
+        // La vague de démonstration de la prise en main ne vaut rien.
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = TUTO_LIBRE - 1;
+        noter(&mut etat, 10, vague(true, 0.0, &[]));
+        assert!(etat.hauts_faits.is_empty());
+    }
+
+    /// D1748 (D476, D477) : les gestes du colon, et ce qui ne suffit pas à donner leur badge.
+    #[test]
+    fn les_gestes_du_colon_donnent_leurs_badges() {
+        use crate::actions::Materiau;
+        use crate::types::Ligue;
+        let d = donnees();
+        let mut avant = EtatBase::neuve(0);
+        avant.tutoriel = TUTO_LIBRE;
+        avant.metropole = "teide_1".into();
+        avant.flottes = dehors(d, 1);
+        let rien = |_: &mut EtatBase| {};
+        let nommer = |nom: &'static str| {
+            move |e: &mut EtatBase| {
+                e.flottes[0].vaisseaux[0].nom = (!nom.is_empty()).then(|| nom.to_string())
+            }
+        };
+        let vus = |avant: &EtatBase, geste: &dyn Fn(&mut EtatBase), action: &Action| {
+            let mut apres = avant.clone();
+            geste(&mut apres);
+            de_l_action(avant, &apres, action)
+        };
+        let renommer = Action::RenommerVaisseau {
+            flotte: 0,
+            position: 0,
+            nom: String::new(),
+        };
+        let panier = |n: usize, m: usize| Action::CommanderPanier {
+            compagnie: "x".into(),
+            articles: (0..n)
+                .map(|i| Materiau {
+                    objet: format!("objet_{}", i % m),
+                    quantite: 1.0,
+                })
+                .collect(),
+            ville: None,
+        };
+        let mine = |id: &str| Action::AcheterMine {
+            flotte: 0,
+            mine: id.into(),
+            objet: "x".into(),
+            quantite: 1.0,
+        };
+        let armer = |actif| Action::ArmerContremesures { actif };
+        let ligue = Action::RejoindreLigue {
+            ligue: Ligue::Raider,
+        };
+        let ordre = Action::PoserOrdre {
+            achat: true,
+            planete: "teide".into(),
+            compagnie: "sellr".into(),
+            nombre: 1,
+            limite: 1.0,
+        };
+        let ville = Action::ChoisirMetropole {
+            ville: "teide_2".into(),
+        };
+        let titine = nommer("Titine");
+        // Une action, ce qu'elle change, les badges attendus.
+        type Cas<'a> = (&'a Action, &'a dyn Fn(&mut EtatBase), &'a [&'a str]);
+        let cas: Vec<Cas> = vec![
+            (&renommer, &rien, &[]),
+            (&renommer, &titine, &["gerard"]),
+            (&ordre, &rien, &[]),
+            (&ligue, &rien, &[]),
+            (&ville, &rien, &[]),
+        ];
+        for (action, geste, attendus) in cas {
+            assert_eq!(vus(&avant, geste, action), attendus, "{action:?}");
+        }
+        for nom in ["Gérard", "gerard", "GÉRARD", "Ge\u{301}rard"] {
+            let deux = ["gerard", "un_autre_gerard"];
+            assert_eq!(vus(&avant, &nommer(nom), &renommer), deux, "{nom}");
+        }
+        assert_eq!(
+            vus(&avant, &|e| e.metropole = "teide_2".into(), &ville),
+            ["la_preferee"]
+        );
+        let pose = |e: &mut EtatBase| {
+            e.ordres_bourse.push(crate::bourse::OrdreBourse {
+                numero: 1,
+                achat: true,
+                planete: "teide".into(),
+                compagnie: "sellr".into(),
+                nombre: 1,
+                limite: 1.0,
+                protege: false,
+            })
+        };
+        assert_eq!(vus(&avant, &pose, &ordre), ["a_la_peche"]);
+        // Cinq fois la même vis ne font pas cinq articles.
+        let vide: [&str; 0] = [];
+        assert_eq!(vus(&avant, &rien, &panier(5, 5)), ["juste_une_vis"]);
+        assert_eq!(vus(&avant, &rien, &panier(5, 1)), vide);
+        assert_eq!(vus(&avant, &rien, &panier(4, 4)), vide);
+        assert_eq!(
+            vus(&avant, &rien, &mine("mine_legere")),
+            ["roche_d_origine"]
+        );
+        assert_eq!(vus(&avant, &rien, &mine("ferme_nord")), vide);
+        assert_eq!(vus(&avant, &rien, &armer(false)), ["moins_de_bruit"]);
+        assert_eq!(vus(&avant, &rien, &armer(true)), vide);
+        // Dans un lot, chaque geste compte.
+        let lot = Action::Lot {
+            actions: vec![armer(false), Action::RangerTrain],
+        };
+        assert_eq!(
+            vus(&avant, &rien, &lot),
+            ["moins_de_bruit", "dans_le_tiroir"]
+        );
+        avant.contremesures_coupees = true;
+        avant.ligue = Some(Ligue::Worker);
+        assert_eq!(vus(&avant, &rien, &armer(false)), vide);
+        assert_eq!(vus(&avant, &rien, &ligue), ["la_veste"]);
+        // Pendant la prise en main, seulement la passer ; après, on ne la passe plus.
+        assert_eq!(vus(&avant, &rien, &Action::PasserTutoriel), vide);
+        avant.tutoriel = TUTO_LIBRE - 1;
+        assert_eq!(vus(&avant, &nommer("Gérard"), &renommer), vide);
+        assert_eq!(
+            vus(&avant, &rien, &Action::PasserTutoriel),
+            ["mode_d_emploi"]
+        );
+    }
+
+    /// D1748 : un geste accepté donne son badge tout de suite ; un geste refusé, rien.
+    #[test]
+    fn un_geste_accepte_donne_son_badge() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = TUTO_LIBRE;
+        etat.flottes = dehors(d, 1);
+        let renommer = |position| Action::RenommerVaisseau {
+            flotte: 0,
+            position,
+            nom: " Gérard ".into(),
+        };
+        assert!(crate::actions::jouer(&mut etat, &renommer(3), 10).is_err());
+        assert_eq!(niveau(&etat, "gerard"), None);
+        crate::actions::jouer(&mut etat, &renommer(0), 20).unwrap();
+        assert_eq!(niveau(&etat, "gerard"), Some(0));
+        assert_eq!(niveau(&etat, "un_autre_gerard"), Some(0));
     }
 
     #[test]
@@ -440,6 +1392,104 @@ mod tests {
             noter(&mut etat, i as i64, finie);
         }
         assert_eq!(niveau(&etat, "rat_de_laboratoire"), Some(0));
+    }
+
+    /// `n` flottes en plein saut jusqu'à l'instant 90.
+    fn dehors(d: &Donnees, n: usize) -> Vec<crate::flottes::Flotte> {
+        let mut f = crate::flottes::Flotte::vide([0.0, 0.0]);
+        f.vaisseaux
+            .push(crate::flottes::Vaisseau::d_usine(d, "buggy"));
+        f.saut = Some(crate::flottes::Saut {
+            ville: "x".into(),
+            depart: 0,
+            arrivee: 90,
+            retour: true,
+            alerte: false,
+            risque_pct: 0.0,
+            resolu: true,
+            zone: None,
+            raid: None,
+            pillage: None,
+            iris: false,
+        });
+        vec![f; n]
+    }
+
+    /// D1748 : Embouteillage veut trois flottes, toutes en route ; un emplacement vide ne compte pas.
+    #[test]
+    fn une_flotte_restee_a_la_base_n_est_pas_dans_l_embouteillage() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        let combien = |etat: &EtatBase, t| mesurer(d, etat, MesureBadge::FlottesDehors, t);
+        etat.flottes = dehors(d, 3);
+        etat.flottes.push(crate::flottes::Flotte::vide([0.0, 0.0]));
+        assert_eq!(combien(&etat, 20), 3.0);
+        assert_eq!(combien(&etat, 90), 0.0, "arrivées");
+        etat.flottes[1].saut = None;
+        assert_eq!(combien(&etat, 20), 0.0);
+    }
+
+    /// D1748 : Long terme compare le cours d'aujourd'hui au prix payé ; sans cotation, on ne juge pas.
+    #[test]
+    fn une_action_qui_perd_un_tiers_est_un_placement_a_long_terme() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        let position = crate::bourse::Position {
+            nombre: 10,
+            cout_tx: 800.0,
+        };
+        etat.portefeuille.insert("teide:sellr".into(), position);
+        let perte = |etat: &EtatBase| mesurer(d, etat, MesureBadge::PerteActionPct, 20);
+        assert_eq!(perte(&etat), 0.0);
+        etat.marche.cotes.insert("teide:sellr".into(), 0.7);
+        assert!((perte(&etat) - 30.0).abs() < 1e-6, "{}", perte(&etat));
+        a_l_etat(d, &mut etat, 20);
+        assert_eq!(niveau(&etat, "long_terme"), None);
+        etat.marche.cotes.insert("teide:sellr".into(), 0.66);
+        a_l_etat(d, &mut etat, 30);
+        assert_eq!(niveau(&etat, "long_terme"), Some(0));
+        // Une action qui monte n'est pas une perte.
+        etat.marche.cotes.insert("teide:sellr".into(), 1.4);
+        assert_eq!(perte(&etat), 0.0);
+    }
+
+    /// D1748 : les totaux que le serveur apporte, comptés seulement tant qu'un badge les attend.
+    #[test]
+    fn les_totaux_du_serveur_donnent_leurs_badges() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        let courses = MesureBadge::CoursesLivrees;
+        for (total, attendu_) in [(4.0, None), (5.0, Some(1)), (150.0, Some(3))] {
+            assert!(attendu(d, &etat, courses));
+            au_total(d, &mut etat, courses, total, 10);
+            assert_eq!(niveau(&etat, "pile_a_l_heure"), attendu_);
+        }
+        assert!(!attendu(d, &etat, courses));
+        au_total(d, &mut etat, MesureBadge::Civisme, 500.0, 20);
+        assert_eq!(niveau(&etat, "premiere_pierre"), Some(2));
+        au_total(d, &mut etat, MesureBadge::SecondeMain, 0.0, 20);
+        assert_eq!(niveau(&etat, "oublie_en_gare"), None);
+        au_total(d, &mut etat, MesureBadge::SecondeMain, 1.0, 20);
+        assert_eq!(niveau(&etat, "oublie_en_gare"), Some(0));
+        assert!(!attendu(d, &etat, MesureBadge::SecondeMain));
+        assert_eq!(etat.hauts_faits.len(), 3);
+    }
+
+    fn vente(montant_tx: i64, gain_tx: i64) -> GesteBourse {
+        GesteBourse {
+            gain_tx: Some(gain_tx),
+            ..GesteBourse::simple(0, GenreGeste::Vente, montant_tx)
+        }
+    }
+
+    /// D1748 : un gain sous la moitié du prix payé n'est pas Je le savais ; une réputation au-dessus de −200, pas Le paillasson.
+    #[test]
+    fn juste_sous_le_seuil_rien_ne_tombe() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.historique_bourse = vec![vente(149, 49), vente(100, 0)];
+        etat.reputation = -199;
+        assert!(a_l_etat(d, &mut etat, 10).is_empty());
     }
 
     /// Les badges qui se lisent sur la base : chacun tombe quand sa mesure y est, pas avant.
@@ -477,6 +1527,116 @@ mod tests {
                 };
                 e.portefeuille.insert("teide:sellr".into(), position);
             }),
+            // D1748.
+            ("etagere", |_, e| e.cadeaux_total = 5),
+            ("comme_prevu", |_, e| e.incidents.n = 7),
+            ("en_bouteille", |_, e| {
+                let speciale = |etoiles| crate::speciales::SpecialeOuverte {
+                    id: "x".into(),
+                    fin: 90,
+                    prix_tx: [1, 2, 3],
+                    etoiles,
+                    mieux: None,
+                };
+                e.speciales.liste = vec![speciale(1), speciale(3)]
+            }),
+            ("arret_de_travail", |_, e| {
+                e.excavation.mecha = Some(crate::excavation::Mecha {
+                    chassis: "x".into(),
+                    equipements: Vec::new(),
+                    degats: 100.0,
+                    degats_le: 0,
+                    panne: true,
+                })
+            }),
+            ("service_en_salle", |_, e| {
+                let livree = |rang| crate::commandes_jour::CommandeJour {
+                    rang,
+                    fin: 90,
+                    client: "x".into(),
+                    batiment: IdBatiment::Assembleuse,
+                    objet: "plaque".into(),
+                    quantite: 1,
+                    prix_tx: 1,
+                    lot: None,
+                    livree: true,
+                };
+                e.commandes_jour.liste = (0..3).map(livree).collect()
+            }),
+            ("main_verte", |_, e| {
+                use crate::bourse::{GenreGeste, GesteBourse};
+                e.historique_bourse = vec![GesteBourse::simple(0, GenreGeste::Dividende, 3)]
+            }),
+            ("n_eternuez_pas", |_, e| e.degats_pct = 95.0),
+            ("oiseau_de_nuit", |_, e| {
+                let plateforme = crate::metiers::Plateforme {
+                    point: [0.0, 0.0],
+                    radar: "x".into(),
+                    fin: 90,
+                    rayon_u: None,
+                };
+                e.plateformes = vec![plateforme; 3]
+            }),
+            ("embouteillage", |d, e| e.flottes = dehors(d, 3)),
+            ("carte_de_fidelite", |_, e| {
+                let infraction = crate::capitale::Infraction {
+                    instant: 0,
+                    motif: "police".into(),
+                    amende_tx: 0,
+                };
+                e.casier = vec![infraction; 5]
+            }),
+            // D476 et D477.
+            ("vieux_soldat", |d, e| {
+                let mut v = crate::flottes::Vaisseau::d_usine(d, crate::flottes::ESCOUADE);
+                v.combats = 20;
+                e.flottes = vec![crate::flottes::Flotte::vide([0.0, 0.0])];
+                e.flottes[0].vaisseaux = vec![v];
+            }),
+            ("assis_dessus", |d, e| {
+                e.tutoriel = TUTO_LIBRE;
+                e.flottes = dehors(d, 1);
+                e.flottes[0].saut = None;
+                let kg = e.flottes[0].soute_max_kg(d);
+                e.flottes[0].soute.insert("ferraille".into(), kg);
+            }),
+            ("convoi_exceptionnel", |d, e| {
+                e.flottes = dehors(d, 1);
+                let v = e.flottes[0].vaisseaux[0].clone();
+                e.flottes[0].vaisseaux = vec![v; 8];
+            }),
+            ("la_poule", |_, e| {
+                e.historique_bourse = vec![vente(90, -10)]
+            }),
+            ("je_le_savais", |_, e| {
+                e.historique_bourse = vec![vente(149, 49), vente(150, 50)]
+            }),
+            ("gros_stylo", |_, e| {
+                e.historique_bourse = vec![GesteBourse::simple(0, GenreGeste::PretOffert, 3)]
+            }),
+            ("deux_messieurs", |_, e| {
+                e.prets = vec![crate::prets::Pret {
+                    preteur: crate::prets::Preteur::Floresance,
+                    capital_tx: 1,
+                    taux_pct: 0.0,
+                    du_tx: 1,
+                    debut: 0,
+                    echeance: Some(0),
+                    penalite: true,
+                }]
+            }),
+            ("le_paillasson", |_, e| e.reputation = -200),
+            ("poches_pleines", |d, e| {
+                let equipe = d.capitale.hauts_faits.iter().filter(|f| f.equipe);
+                for f in equipe.take(25) {
+                    let tenu = HautFait {
+                        id: f.id.clone(),
+                        instant: 0,
+                        niveau: 3,
+                    };
+                    e.hauts_faits.push(tenu);
+                }
+            }),
         ];
         for (id, geste) in cas {
             let mut etat = EtatBase::neuve(0);
@@ -504,15 +1664,97 @@ mod tests {
             hauts_faits_auto(d, &mut etat, compteurs, 10)
         };
         let vide: [&str; 0] = [];
-        assert_eq!(obtenus(jour(9, 12), 0, 0.0), vide);
+        assert_eq!(obtenus(jour(9, 10), 0, 0.0), vide);
         // Minuit passé à Paris, encore le 23 à Greenwich.
         assert_eq!(obtenus(jour(9, 23), 0, 0.0), ["pas_de_treve"]);
-        assert_eq!(obtenus(jour(11, 12), 0, 0.0), ["pas_de_treve"]);
-        assert_eq!(obtenus(jour(12, 12), 0, 0.0), vide);
-        assert_eq!(obtenus(jour(18, 12), 0, 0.0), ["bonne_annee"]);
-        assert_eq!(obtenus(jour(0, 12), 86_399, 0.0), vide);
-        assert_eq!(obtenus(jour(0, 12), 86_400, 0.0), ["grand_air"]);
-        assert_eq!(obtenus(jour(0, 12), 0, 1_337.3), ["nombre_1337"]);
-        assert_eq!(obtenus(jour(0, 12), 0, 1_338.0), vide);
+        assert_eq!(obtenus(jour(11, 10), 0, 0.0), ["pas_de_treve"]);
+        assert_eq!(obtenus(jour(12, 10), 0, 0.0), vide);
+        assert_eq!(obtenus(jour(18, 10), 0, 0.0), ["bonne_annee"]);
+        assert_eq!(obtenus(jour(0, 10), 86_399, 0.0), vide);
+        assert_eq!(obtenus(jour(0, 10), 86_400, 0.0), ["grand_air"]);
+        assert_eq!(obtenus(jour(0, 10), 0, 1_337.3), ["nombre_1337"]);
+        assert_eq!(obtenus(jour(0, 10), 0, 1_338.0), vide);
+        // D1748 : le calendrier. Le jour 0 est le 14 décembre 2026, un lundi.
+        for (n, id) in [
+            (60, vide.as_slice()),
+            (61, &vide),
+            (62, &["diner_pour_un"]),
+            (90, &["la_tarte"]),
+            (108, &["poisson_d_avril"]),
+            (120, &vide),
+            (138, &["jour_ferie"]),
+            (242, &["vendredi_13"]),
+            (321, &["des_bonbons"]),
+            (442, &["ca_n_existe_pas"]),
+        ] {
+            assert_eq!(obtenus(jour(n, 10), 0, 0.0), id, "jour {n}");
+        }
+        // Encore cinq minutes : de 2 h à 4 h à Paris (une heure de moins à Greenwich en hiver).
+        assert_eq!(obtenus(jour(1, 0), 0, 0.0), vide);
+        assert_eq!(obtenus(jour(1, 1), 0, 0.0), ["cinq_minutes"]);
+        assert_eq!(obtenus(jour(1, 2), 0, 0.0), ["cinq_minutes"]);
+        assert_eq!(obtenus(jour(1, 3), 0, 0.0), vide);
+        // D476 et D477 : les heures écrites dans les textes, à la minute (à Paris, une heure de plus en hiver).
+        let a = |n: i64, h: i64, min: i64| obtenus(jour(n, h) + min * 60, 0, 0.0);
+        assert_eq!(a(0, 7, 59), vide);
+        assert_eq!(a(0, 8, 0), ["lundi_matin"]);
+        assert_eq!(a(0, 9, 0), vide);
+        assert_eq!(a(1, 8, 30), vide, "un mardi");
+        assert_eq!(a(1, 11, 29), vide);
+        assert_eq!(a(1, 11, 30), ["des_miettes"]);
+        assert_eq!(a(1, 12, 30), vide);
+        assert_eq!(a(1, 21, 21), vide);
+        assert_eq!(a(1, 21, 22), ["vingt_deux"]);
+        assert_eq!(a(1, 21, 23), vide);
+        // Le 14 juillet 2027 à Paris (l'été, deux heures de plus) : le jour 212.
+        for (n, h, id) in [
+            (212, 21, Some(0)),
+            (212, 22, None),
+            (211, 21, None),
+            (211, 22, Some(0)),
+        ] {
+            let mut etat = EtatBase::neuve(0);
+            a_la_salve(d, &mut etat, jour(n, h), 10);
+            assert_eq!(niveau(&etat, "bouquet_final"), id, "{n} {h}");
+        }
+    }
+
+    /// D476 et D477 : 404 kg de ferraille, 999 999 TX, la musique coupée et cent jours.
+    #[test]
+    fn les_nombres_exacts_et_les_reglages() {
+        let d = donnees();
+        let obtenus = |ferraille: f64, tx: i64, c: Compteurs| {
+            let mut etat = EtatBase::neuve(0);
+            etat.entrepot.insert("ferraille".into(), ferraille);
+            etat.tx = tx;
+            hauts_faits_auto(d, &mut etat, c, 10)
+        };
+        let c = Compteurs::default();
+        let vide: [&str; 0] = [];
+        assert_eq!(obtenus(404.2, 5, c), ["introuvable"]);
+        assert_eq!(obtenus(405.0, 5, c), vide);
+        assert_eq!(obtenus(0.0, 999_999, c), ["sous_le_canape"]);
+        let muet = Compteurs {
+            sans_musique: true,
+            ..c
+        };
+        assert_eq!(obtenus(0.0, 5, muet), ["en_sourdine"]);
+        let vieux = |anciennete_j| Compteurs { anciennete_j, ..c };
+        assert_eq!(obtenus(0.0, 5, vieux(99)), vide);
+        assert_eq!(obtenus(0.0, 5, vieux(100)), ["cent_jours"]);
+    }
+
+    /// D1748 : le premier message au Canal Radio, et zéro TX une fois qu'on a vendu.
+    #[test]
+    fn un_premier_message_et_un_portefeuille_vide() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tx = 0;
+        let mut c = Compteurs::default();
+        assert!(hauts_faits_auto(d, &mut etat, c, 10).is_empty());
+        c.messages = 1;
+        assert_eq!(hauts_faits_auto(d, &mut etat, c, 20), ["allo"]);
+        etat.ventes_tx = 12.0;
+        assert_eq!(hauts_faits_auto(d, &mut etat, c, 30), ["la_mite"]);
     }
 }

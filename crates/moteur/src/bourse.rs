@@ -385,6 +385,22 @@ pub fn cours(
     Some(reference(d, compagnie)? * (part * cote).max(COTE_MIN))
 }
 
+/// D1748 : la plus forte perte d'une action gardée, en % de ce qu'elle a coûté (0 : aucune). Une base sans Bourse ne reçoit pas
+/// les cotations des actions : sans cotation, on ne juge pas.
+pub fn pire_perte_pct(d: &Donnees, etat: &EtatBase, instant: i64) -> f64 {
+    let perte = |(k, p): (&String, &Position)| {
+        let (planete, compagnie) = k.split_once(':')?;
+        let cotee = |id: &&str| etat.marche.cotes.contains_key(&cle(planete, id));
+        if p.cout_tx <= 0.0 || !parts(d, compagnie).0.iter().all(cotee) {
+            return None;
+        }
+        let vaut = cours(d, etat, planete, compagnie, instant)? * f64::from(p.nombre);
+        Some(100.0 * (1.0 - vaut / p.cout_tx))
+    };
+    let pertes = etat.portefeuille.iter().filter_map(perte);
+    pertes.fold(0.0, f64::max)
+}
+
 /// Les actions (au prix de référence) qui déplacent le cours de 100 % pour ce colon : plus à chaque niveau de sa Bourse.
 fn profondeur_tx(d: &Donnees, etat: &EtatBase, compagnie: &str) -> f64 {
     let r = &d.ligues.bourse;
