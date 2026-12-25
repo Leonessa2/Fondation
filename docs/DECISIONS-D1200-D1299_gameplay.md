@@ -614,3 +614,12 @@ maquette et même moteur que D1231, à la place des photos actuelles. PROVISOIRE
   il en sort un seul, plus gros, qui refroidit sous des buses.
 - Boucles sans saut. Coût par image, Très haute à Basse : 4,1 / 2,1 / 1,1 / 0,6 ms et 3,3 / 1,9 / 1,0 / 0,5 ms (RTX 2080 SUPER).
 - **Rien dans le jeu** tant que Preda ne les a pas jugées. Pas de son.
+
+**D1233 · 25/12/2026 · Raffinerie et Fusionneur en jeu, après une passe de critique** (Preda : « oui tu peut mettre les deux, puis fait une
+passe de critique et amelioration ») — même branchement que D1231 : bannière sur PC, bas du Fonctionnement au téléphone, vignettes.
+- **Raffinerie** : bacs entiers dans l'image, tambour clair avec un tube de lumière derrière les pierres (il était noir sur noir), concasseur
+  habillé (ouïes, trappes ambre), poussière deux fois plus légère pour voir la roche se casser, vérins de tri plus gros.
+- **Fusionneur** : chaque module est une cage d'acier autour d'un cœur, seul le cœur chauffe (le module entier avait l'air d'un bloc de
+  plastique rouge) ; voyants éteints pendant la chauffe, rallumés une fois froid ; refroidissement en potence, sans poteau devant, vapeur visible.
+- **Cadrage jugé dans le jeu, pas dans la maquette** : la fusion tombait derrière les onglets ; elle est remontée au centre de la bannière.
+  À 1024 px de large, l'encart des chiffres en couvre encore une partie.

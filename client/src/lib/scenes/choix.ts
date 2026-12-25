@@ -8,6 +8,8 @@ import imageSa from '../../images/scenes/scene-sa.webp';
 import imageSc from '../../images/scenes/scene-sc.webp';
 import imageCe from '../../images/scenes/scene-ce.webp';
 import imageRe from '../../images/scenes/scene-re.webp';
+import imageRf from '../../images/scenes/scene-rf.webp';
+import imageFu from '../../images/scenes/scene-fu.webp';
 
 /** Une image coûte au plus ce temps à la carte graphique, sinon la bannière garde l'image fixe. PROVISOIRE. */
 const MAX_MS = 10;
@@ -27,10 +29,28 @@ function mesuresAteliers(): { ms?: number; choix?: number | 'auto' } {
 /** Ce que coûte la qualité Basse du moteur des ateliers par rapport à la Moyenne. */
 const BASSE_ATELIERS = 0.65;
 
-export const SCENES: Partial<Record<string, CleScene>> = { fonderie: 'o', faconneuse: 'sf', assembleuse: 'sa', constructeur: 'sc', centrale: 'ce', recycleur: 're' };
+export const SCENES: Partial<Record<string, CleScene>> = {
+  fonderie: 'o',
+  faconneuse: 'sf',
+  assembleuse: 'sa',
+  constructeur: 'sc',
+  centrale: 'ce',
+  recycleur: 're',
+  raffinerie: 'rf',
+  fusionneur: 'fu',
+};
 
 /** L'image fixe de chaque scène, montrée avant le rendu 3D ou à sa place. */
-export const IMAGES_SCENES: Record<CleScene, string> = { o: imageO, sf: imageSf, sa: imageSa, sc: imageSc, ce: imageCe, re: imageRe };
+export const IMAGES_SCENES: Record<CleScene, string> = {
+  o: imageO,
+  sf: imageSf,
+  sa: imageSa,
+  sc: imageSc,
+  ce: imageCe,
+  re: imageRe,
+  rf: imageRf,
+  fu: imageFu,
+};
 
 /** D1144 : le poste de coulée montre le moule et le métal de la recette en cours à la Fonderie. */
 export function coulee(vue: VueBase): { moule: string; metal: string } {
