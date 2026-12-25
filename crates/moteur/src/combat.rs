@@ -350,6 +350,8 @@ pub fn garder(d: &Donnees, etat: &mut EtatBase, mut combat: Combat, camp: Camp) 
             continue;
         }
         let place = match u.vaisseau {
+            // D1862 : au rapport d'un train, les véhicules qui le défendent sont ceux de l'escorte, sans unité à aguerrir.
+            Some(_) if camp == Camp::Defenseur && combat.train.is_some() => None,
             Some(i) => {
                 let flotte = match &combat.interception {
                     Some(x) if camp == Camp::Defenseur => x.flotte_pillard,

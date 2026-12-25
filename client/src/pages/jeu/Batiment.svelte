@@ -12,7 +12,6 @@
   import { couleurEtat, enMaintenance, nomFamille, type Portrait, TEINTES, texteFrein, A_LIGNES, nombreLignes } from '../../lib/batiments';
   import { rangeesLignes } from '../../lib/lignes';
   import { CHEMIN_RESUME, cheminBatiment } from '../../lib/ecrans';
-  import { bastions } from '../../lib/front';
   import { aller } from '../../lib/etat.svelte';
   import { nbPostesFonderie } from '../../lib/faconneuse';
   import { duree, mw, nombre, remplir } from '../../lib/format';
@@ -137,7 +136,7 @@
       liste.push({ id: 'fonction', nom: train ? o.train : o.fonction, probleme: frein !== null && !discret });
       // La Gare du Logisticien (D1403) : son train, le ravitaillement des bastions, la bourse de fret.
       if (train) {
-        if (vue.etat.train && bastions().length > 0) liste.push({ id: 'ravitailler', nom: o.ravitailler });
+        if (vue.etat.train) liste.push({ id: 'ravitailler', nom: o.ravitailler });
         if (!tournees) liste.push({ id: 'fret', nom: o.fret });
       }
       // D917 (Preda : « l'Excavation et les autres bâtiments s'organisent comme la Centrale : une sous-page
@@ -160,6 +159,8 @@
       // D1651 : le sous-sol de la colonie, étage par étage, et le mécha.
       if (id === 'foreuse' && !debut) liste.push({ id: 'etages', nom: o.etages, probleme: Object.values(vue.etat.excavation?.attente ?? {}).some((q) => (q ?? 0) >= 0.5) });
       if (id === 'perimetre' && !debut) liste.push({ id: 'rapports', nom: o.rapports });
+      // D1864 : le Packageur se pose au Chantier ; ses colis aussi.
+      if (id === 'chantier' && !debut) liste.push({ id: 'colis', nom: o.colis });
       // D1433 : la Cuisine a son livre de recettes ; ses denrées et ses rations sont à l'Entrepôt.
       if (id === 'cuisine') liste.push({ id: 'livre', nom: textes.jeu.cuisine.livre }, { id: 'denrees', nom: o.stockage });
     }

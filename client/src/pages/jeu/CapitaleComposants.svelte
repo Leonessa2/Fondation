@@ -3,6 +3,7 @@
   // ceux d'une colonie. Le décor, la barre des bâtiments par famille, puis son résumé (état, chiffres clés, ce qui lui
   // manque, combat) ou la page d'un bâtiment (bannière, rôle, deux chiffres, onglets, état en une ligne). Le joueur
   // regarde seulement (D1164) : l'État décide, le joueur agit par les lois et les besoins du jour.
+  import { voitEtat } from '../../lib/acces';
   import { api } from '../../lib/api';
   import { agir, fiche as ficheObjet, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { couleurEtat } from '../../lib/batiments';
@@ -44,7 +45,10 @@
   const nomsInfra: Record<string, string> = textes.jeu.planete.mines;
   const planetes: Record<string, string> = textes.jeu.planetes;
 
-  const ouvert = $derived(fiche(id));
+  // D1767 (Preda, 25/12) : sa production, ses stocks et leurs pages : la ligue Logistic, et qui la gère ; les autres colons
+  // voient son état, son résumé de combat et ses bâtiments.
+  const vu = $derived(voitEtat(vue));
+  const ouvert = $derived(vu ? fiche(id) : null);
   const groupes = familles();
   const image = $derived(ouvert?.image ?? IMAGES.capitale);
 
@@ -118,6 +122,7 @@
     }
     // Les abonnements du colon à la Régie ne sont plus servis en entier.
     if (abonnements.length > 0 && servi < 0.999) liste.push({ texte: remplir(tu.pour_toi_deleste, { pct: pct(servi) }), bouton: t.bouton_regie, vers: '/capitale/reseaux', grave: true });
+    if (!vu) return liste;
     for (const f of abimees) {
       liste.push({
         texte: remplir(t.manque_infra, { nom: nomInfra(f), etat: nombre(f.etat_pct), ateliers: nomsAteliers(f.ateliers), perte: nombre(f.perte_pct) }),
@@ -201,13 +206,13 @@
       etatPct: etatCapitale,
       maintenant: vue.maintenant,
       tourelles: Math.max(0, tourellesStructure('capitale').length - (sonChantier?.gestion.reserve_tourelles ?? 0)),
-      vers: {
+      vers: !vu ? {} : {
         chantier: cheminComposantCapitale('chantier'),
         enceinte: cheminComposantCapitale('perimetre'),
         caserne: cheminComposantCapitale('caserne'),
         depot: cheminComposantCapitale('entrepot'),
       },
-      etats: p
+      etats: p && vu
         ? {
             caserne: remplir(t.etat_caserne, { n: nombre(p.stock.escouade ?? 0) }),
             depot: remplir(t.etat_depot, { pct: pct(reserve), n: nombre(p.en_route.length) }),
@@ -216,7 +221,7 @@
     }),
   );
   const lignesProduction = $derived.by((): LigneBatiment[] => {
-    if (!p) return [];
+    if (!p || !vu) return [];
     const prod = p;
     const liste: LigneBatiment[] = [
       {
@@ -401,7 +406,7 @@
         <header class="tete-base">
           <p class="sur">{remplir(t.sur, { planete: planetes[jeu.planete] ?? jeu.planete })}</p>
           <h2>{t.titre}</h2>
-          <p class="etat-base">{remplir(t.sous, { n: niveauCapitale, b: lignesInfra.length + (lignesProduction.length || COMPOSANTS.length - 4) })}</p>
+          <p class="etat-base">{remplir(t.sous, { n: niveauCapitale, b: lignesInfra.length + (vu ? lignesProduction.length || COMPOSANTS.length - 4 : 0) })}</p>
         </header>
         <nav class="onglets-page" aria-label={t.onglets_aide}>
           <Lien vers={CHEMIN_CAPITALE} classe="onglet">{t.onglets.services}</Lien>
@@ -414,7 +419,7 @@
         {:else}
           {@const prod = p}
           <div class="resume">
-            <div class="rangee">
+            {#if vu}<div class="rangee">
               <div class="etat cadre">
                 <div class="anneau">
                   <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
@@ -443,7 +448,7 @@
                 <li><span class="lab">{tu.relais}</span><span class="valeur">{pct(prod.part_relais)}<small> %</small></span></li>
                 <li><span class="lab">{tu.abonnes}</span><span class="valeur">{nombre(prod.abonnes)}</span></li>
               </ul>
-            </div>
+            </div>{/if}
             <div class="rangee">
               <section class="cadre">
                 <h3 class="lab">{t.manque}</h3>
@@ -469,7 +474,7 @@
                 {#if lid === 'enceinte' || lid === 'caserne' || lid === 'depot'}<GererVille id="capitale" chantier={sonChantier} partie={lid} onrendu={rendu} />{/if}
               {/snippet}
             </LignesBatiments>
-            <LignesBatiments titre={t.production} lignes={lignesProduction} voir={tb.voir} />
+            {#if vu}<LignesBatiments titre={t.production} lignes={lignesProduction} voir={tb.voir} />{/if}
           </div>
         {/if}
       {:else}

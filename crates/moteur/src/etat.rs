@@ -307,6 +307,12 @@ pub struct EtatBase {
     /// Le journal du Canal Radio (D610), du plus ancien au plus récent.
     #[serde(default)]
     pub journal: Vec<crate::journal::Message>,
+    /// D1768 : le relevé des TX, du plus ancien au plus récent, et le solde au dernier relevé.
+    #[serde(default)]
+    pub transactions: Vec<crate::transactions::Transaction>,
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub solde_releve: Option<i64>,
     /// D917 : les bâtiments dont le stockage a passé 90 % (déjà annoncé au Canal Radio) ; retirés sous 85 %.
     #[serde(default)]
     pub stockages_alertes: Vec<IdBatiment>,
@@ -639,6 +645,18 @@ pub struct EtatBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub tournee: Option<crate::tournees::Tournee>,
+    /// D1862 : les trains que ses flottes escortent.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<crate::escortes::MissionEscorte>>", optional)]
+    pub escortes: Vec<crate::escortes::MissionEscorte>,
+    /// D1861 : ce Logistic prend des clients pour l'entretien de leurs flottes.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub entretien_ouvert: bool,
+    /// D1860 : les convois de l'État déjà dépannés, par période.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(type = "Array<number>")]
+    pub pannes_faites: Vec<i64>,
     /// D953 : l'abonnement aux lignes des Superviseurs court jusqu'à cet instant (plus de péage).
     #[serde(default)]
     #[ts(type = "number")]
@@ -1157,6 +1175,8 @@ impl EtatBase {
             dons_chantiers: Vec::new(),
             equipage: BTreeMap::new(),
             journal: Vec::new(),
+            transactions: Vec::new(),
+            solde_releve: None,
             stockages_alertes: Vec::new(),
             points_interet: Vec::new(),
             points_interet_vus: 0,
@@ -1253,6 +1273,9 @@ impl EtatBase {
             train: None,
             carnet_fret: Default::default(),
             tournee: None,
+            pannes_faites: Vec::new(),
+            escortes: Vec::new(),
+            entretien_ouvert: false,
             abonnement_lignes: 0,
             colis_deposes: Vec::new(),
             mission: None,
@@ -2141,6 +2164,8 @@ impl EtatBase {
         } else {
             commande.net_tx
         };
+        let motif = if vente { "vente" } else { "cargo" };
+        crate::transactions::relever(self, commande.arrivee, motif, Some(&commande.objet));
         if commande.achat {
             for (objet, quantite) in commande.articles() {
                 // D1435 (Preda, 21/12) : toute livraison va à l'Entrepôt ou à la Cuve, le plein de LePlein compris.

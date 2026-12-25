@@ -57,6 +57,7 @@ export function donneesSalve(vue: VueBase, q: Salve) {
   const arretee = i.interceptes >= i.tires;
   return {
     base: true,
+    subi: q.type === 'frappe_subie',
     ...(structure ? { structure: dessinDe(structure) } : { ligue: ligueDeLaBase(vue, chezMoi ? undefined : cible), lance: chezMoi && aLanceMissiles(vue) }),
     contremesures: i.contremesures > 0,
     sante_base: structure ? [part((i.etat_pct + i.structure_pct) / 100), part(i.etat_pct / 100)] : [1, 1],

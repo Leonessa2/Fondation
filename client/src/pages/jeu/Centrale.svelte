@@ -15,6 +15,7 @@
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
   import Salle from './Salle.svelte';
+  import SceneFonctionnement from './SceneFonctionnement.svelte';
   import Programme from './Programme.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { TUTO } from '../../lib/visio.svelte';
@@ -165,6 +166,9 @@
   {/if}
 
   <!-- Combustible : le stock, puis l'ordre de priorité de gauche à droite. -->
+  <!-- D1231 : la scène de la Centrale, au téléphone seulement ; sur PC, elle est derrière le titre. -->
+  {#if compact && (onglet === null || onglet === 'machines')}<SceneFonctionnement cle="ce" />{/if}
+
   {#if onglet === null || onglet === 'chaudiere'}
   <section class="panel">
     <div class="ph">

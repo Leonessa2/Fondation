@@ -5,6 +5,7 @@
   // prime vaut la moitié de la valeur des ressources (D862). La marge : la flotte va elle-même au bastion. Le
   // confort : elle dépose au Superviseur le plus proche, un convoi l'emporte à heure fixe, et le colon paie
   // l'acheminement.
+  import { voitEtat } from '../../lib/acces';
   import { agir, apercuTrajet, jeu, enStock, fiche as ficheObjet, heure, lot } from '../../lib/base.svelte';
   import type { Point } from '../../lib/carte';
   import { estA, flottesFormees, liquides, nomFlotte, placeDe, reservoirMax, soute, souteMax } from '../../lib/flottes';
@@ -36,6 +37,8 @@
   let { vue, numero, fermer }: { vue: VueBase; numero: number; fermer: () => void } = $props();
 
   const t = textes.jeu.front;
+  /** D1767 : ce qu'il a déjà ne regarde que la ligue Logistic, et qui le gère. */
+  const vu = $derived(voitEtat(vue));
   const r = $derived(regles(numero));
   const instant = Math.floor(heure());
   const fiche = $derived(bastions()[numero]);
@@ -150,7 +153,7 @@
 <div class="fenetre" role="dialog" aria-label={`${t.livrer_titre} · ${nom}`}>
   <div class="tete">
     <div>
-      <span class="k">{remplir(t.livrer_tete, { nom, pct: Math.round(ravitaillement(b, numero)) })}</span>
+      <span class="k">{vu ? remplir(t.livrer_tete, { nom, pct: Math.round(ravitaillement(b, numero)) }) : nom}</span>
       <h1>{t.livrer_titre}</h1>
     </div>
     <button class="fermer" aria-label={t.fermer} onclick={fermer}><Icone trace={SIGNES.croix} taille={16} /></button>
@@ -193,7 +196,7 @@
               {:else}
                 <span class="m seul">{l.objet === 'plaque' ? nombre(n) : poids(n)}</span>
               {/if}
-              <span class="note">{remplir(t.place, { q: l.objet === 'plaque' ? nombre(l.place) : poids(l.place) })}</span>
+              {#if vu}<span class="note">{remplir(t.place, { q: l.objet === 'plaque' ? nombre(l.place) : poids(l.place) })}</span>{/if}
               {#if l.objet === 'carburant' && garde > 0}<span class="note">{remplir(t.garde_retour, { q: poids(Math.ceil(garde)) })}</span>{/if}
             </div>
           </div>

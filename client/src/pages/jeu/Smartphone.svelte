@@ -2,10 +2,8 @@
   // Le smartphone du colon (D743, D744, D746) : il s'ouvre sous son icône de la barre du haut, par-dessus
   // la page. Accueil (heure, morceau en cours, applis) et appli Playlist. Modèle : maquette v3.6
   // (`maquettes/principale/project/BarreBas.dc.html`), dans le style du jeu (tuiles à coin coupé, D746).
-  // Seuls Journal (le Canal radio), Playlist et Tiki Bar s'ouvrent ; les autres applis sont « à venir ».
+  // Seuls Journal (le Canal radio) et Playlist s'ouvrent ; les autres applis sont « à venir ».
   // Provisoire (D745) : la Playlist n'a pas encore de morceaux, le lecteur est seulement visuel.
-  import { cheminCompagnie } from '../../lib/ecrans';
-  import { aller } from '../../lib/etat.svelte';
   import { ui } from '../../lib/interface.svelte';
   import { allerA, basculer, choisir, minutes, MORCEAUX, musique, precedent, reglerVolume, suivant } from '../../lib/musique.svelte';
   import { DES_EFFETS, effets, reglerEffets, sonner } from '../../lib/son.svelte';
@@ -23,7 +21,7 @@
   const heure = $derived(maintenant.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
 
   const t = textes.jeu.smartphone;
-  type Appli = 'bloc_note' | 'messages' | 'journal' | 'calculs' | 'playlist' | 'ag' | 'tiki_bar' | 'reglages';
+  type Appli = 'bloc_note' | 'messages' | 'journal' | 'calculs' | 'playlist' | 'ag' | 'reglages';
   // Couleur et pictogramme de chaque appli (maquette V5).
   const APPLIS: { id: Appli; couleur: string; trace: string; prete: boolean }[] = [
     { id: 'bloc_note', couleur: '#2b6fd6', trace: 'M5 4h10l4 4v12H5zM8 12h8M8 16h5', prete: true },
@@ -32,7 +30,6 @@
     { id: 'calculs', couleur: '#e08a2e', trace: 'M6 3h12v18H6zM9 7h6M9 12h1M14 12h1M9 16h1M14 16h1', prete: false },
     { id: 'playlist', couleur: '#8a4fe0', trace: 'M4 9h16v11H4zM8 9l9-5M8 15a2 2 0 104 0 2 2 0 00-4 0M15 13h2M15 16h2', prete: true },
     { id: 'ag', couleur: '#f0b429', trace: 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z', prete: false },
-    { id: 'tiki_bar', couleur: '#d6455c', trace: 'M8 3h8l-4 8zM12 11v9M8 21h8', prete: true },
     { id: 'reglages', couleur: '#7d8794', trace: 'M12 15a3 3 0 100-6 3 3 0 000 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4', prete: true },
   ];
   const aides: Partial<Record<Appli, string>> = t.aides;
@@ -64,9 +61,6 @@
       // Le journal de la base vit dans le Canal radio (D610).
       ui.radio = true;
       fermer();
-    } else if (id === 'tiki_bar') {
-      fermer();
-      aller(cheminCompagnie('tiki_bar', 'port_selene'));
     }
   }
 </script>

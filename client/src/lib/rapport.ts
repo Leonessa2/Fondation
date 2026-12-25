@@ -27,7 +27,7 @@ export function campDuJoueur(combat: Combat): Camp {
   // L'interception (D688) : l'intercepteur attaque, le pillard se défend.
   if (combat.interception) return combat.interception.intercepteur === jeu.nom ? 'assaillant' : 'defenseur';
   // D1479 : le pilleur attaque, le Logistic a son train.
-  if (combat.train) return combat.train.logistic === jeu.nom ? 'defenseur' : 'assaillant';
+  if (combat.train) return combat.train.logistic === jeu.nom || combat.train.escorte?.base === jeu.nom ? 'defenseur' : 'assaillant';
   // D1828 : une flotte venue soutenir la structure revoit le combat depuis son camp.
   if (combat.structure?.soutien) return 'defenseur';
   return combat.defense ? 'defenseur' : 'assaillant';
@@ -105,6 +105,9 @@ export type Modele = { cle: string; nom: string; camp: Camp; joueur: boolean; un
 /** Le nom d'une unité au rapport : le véhicule (son modèle), ou le genre de l'Essaim, la tourelle, la base. */
 function nomUnite(vue: VueBase, combat: Combat, i: number): string {
   const u = combat.unites[i];
+  // D1862 : l'escorte du train, vue par un autre que son Support.
+  const escorte = combat.train?.escorte;
+  if (escorte && escorte.base !== jeu.nom && u.genre === 'soutien') return remplir(t.train.escorte_de, { base: escorte.base });
   const modele = modeleUnite(vue, combat, i);
   if (modele) return nomObjet(modele);
   const renfort = renfortDe(combat, i);
@@ -255,6 +258,8 @@ export function pointsPerdus(combat: Combat): number {
   const fin = combat.sante.at(-1) ?? [];
   const debut = combat.sante[0] ?? [];
   const moi = campDuJoueur(combat);
+  // D1862 : l'escorte de son train se répare chez le Support.
+  if (combat.train?.escorte && combat.train.logistic === jeu.nom) return 0;
   // Les véhicules du joueur : sa flotte, ou (raid subi, D685) les flottes garées à sa base.
   // Pas ceux d'un voisin en couverture (D689) : il les répare chez lui.
   const vehicule = (u: Combat['unites'][number], i: number) =>

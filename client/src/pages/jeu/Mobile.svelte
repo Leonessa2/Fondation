@@ -10,7 +10,7 @@
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, SIGNES } from '../../lib/icones';
-  import { BANNIERES, IMAGES } from '../../lib/images';
+  import { IMAGES, VIGNETTES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { pages } from '../../lib/pages.svelte';
   import { ongletVisible, resume } from '../../lib/onglets.svelte';
@@ -134,8 +134,8 @@
             vers={cheminBatiment(deplie && !debut ? null : p.id)}
             classe={p.id === vise && !deplie ? 'tete clignote' : 'tete'}
           >
-            {#if BANNIERES[p.id]}
-              <img src={BANNIERES[p.id]} alt="" />
+            {#if VIGNETTES[p.id]}
+              <img src={VIGNETTES[p.id]} alt="" />
             {:else}
               <span class="sans-image">
                 <Icone trace={BATIMENTS[p.id].trace} couleur={BATIMENTS[p.id].couleur} taille={28} />

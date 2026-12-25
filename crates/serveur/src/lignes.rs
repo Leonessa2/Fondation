@@ -185,6 +185,7 @@ pub async fn abonner(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
         return Err(regle(Refus::TxInsuffisants));
     }
     moi.etat.tx -= r.abonnement_tx;
+    moteur::transactions::relever(&mut moi.etat, moi.instant, "abonnement_lignes", None);
     moi.etat.abonnement_lignes = moi.etat.abonnement_lignes.max(moi.instant)
         + (r.abonnement_jours * 86_400.0).round() as i64;
     mouvement_tresor(&mut transaction, &moi.planete, r.abonnement_tx).await?;

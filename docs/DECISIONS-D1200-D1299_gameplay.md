@@ -592,3 +592,34 @@ ameliore la qualité visuelle des mise en scene de la façonneuse, assembleuse e
   forme de la recette (cinq formes, fer ou cuivre), vérin, refroidissement, sortie des déchets. L'hologramme bleu de la forme est
   retiré : le creux du moule la montre. Au téléphone, le cycle garde la même vitesse à l'arrêt.
 - L'ancien moteur (`lib/scenes/moteur.js`) et `outils/scenes-fonctionnement.mjs` sont supprimés.
+
+**D1231 · 25/12/2026 · Centrale et Recycleur : nouvelles scènes en maquette, vignettes du téléphone** (Preda : « ok pour 1 et 2,
+mais les scenes de la central et recycleur etait pas folle, si tu peut faire mieux hesite pas. non pas besoin pour le son ») —
+maquette `maquettes/atelier-idees/scenes-ateliers/`, moteur de D1230. Remplace les scènes de D1225 et D1227, jamais entrées dans le jeu.
+- **Centrale au charbon** (8 s, un seul plan) : trémie, grille à chaîne et gueule de feu ouverte ; pompe à trois pistons ; ballon de
+  vapeur ; turbine de neuf étages, carter ouvert d'un quart ; alternateur aux bobines de cuivre ; arcs entre les traversées de sortie.
+- **Recycleur** (8 s) : grappin à cinq griffes sur pont roulant, broyeur à deux rouleaux à crocs, éclats sur tapis montant, presse à
+  quatre colonnes, porte levée, balles de ferraille.
+- **Dans le jeu** (Preda, 25/12 : « Oui, envoie tout, puis poursuit avec d'autre batiment ») : bannière sur PC ; au téléphone, à la suite
+  de la Salle des machines pour la Centrale, en bas de la page pour le Recycleur. Vues en 1920 (Centrale), 1366, 1024 et 390. Pas de son.
+- **Vignettes** de la liste du téléphone : Fonderie, Façonneuse, Assembleuse et Constructeur montrent une vue tirée de leur scène
+  3D (`VIGNETTES`, `lib/images.ts`). Centrale et Recycleur aussi. Les autres emplois des photos ne changent pas.
+
+**D1232 · 25/12/2026 · Raffinerie et Fusionneur : nouvelles scènes en maquette** (Preda : « poursuit avec d'autre batiment ») — même
+maquette et même moteur que D1231, à la place des photos actuelles. PROVISOIRE : choix des deux bâtiments fait par Claude.
+- **Raffinerie** (8 s) : blocs de roche sur un tapis montant, concasseur à mâchoires et son volant, tambour à barreaux qui brasse les
+  pierres, portique de lecture, trois vérins qui poussent teidite (rose), ferrite (rouille) et cuprite (vert) dans leurs bacs ; les
+  déchets restent sur le tapis.
+- **Fusionneur** (8 s) : cinq modules identiques (D1605) soulevés et serrés entre deux aimants à bobines de cuivre, chauffés à blanc ;
+  il en sort un seul, plus gros, qui refroidit sous des buses.
+- Boucles sans saut. Coût par image, Très haute à Basse : 4,1 / 2,1 / 1,1 / 0,6 ms et 3,3 / 1,9 / 1,0 / 0,5 ms (RTX 2080 SUPER).
+- **Rien dans le jeu** tant que Preda ne les a pas jugées. Pas de son.
+
+**D1233 · 25/12/2026 · Raffinerie et Fusionneur en jeu, après une passe de critique** (Preda : « oui tu peut mettre les deux, puis fait une
+passe de critique et amelioration ») — même branchement que D1231 : bannière sur PC, bas du Fonctionnement au téléphone, vignettes.
+- **Raffinerie** : bacs entiers dans l'image, tambour clair avec un tube de lumière derrière les pierres (il était noir sur noir), concasseur
+  habillé (ouïes, trappes ambre), poussière deux fois plus légère pour voir la roche se casser, vérins de tri plus gros.
+- **Fusionneur** : chaque module est une cage d'acier autour d'un cœur, seul le cœur chauffe (le module entier avait l'air d'un bloc de
+  plastique rouge) ; voyants éteints pendant la chauffe, rallumés une fois froid ; refroidissement en potence, sans poteau devant, vapeur visible.
+- **Cadrage jugé dans le jeu, pas dans la maquette** : la fusion tombait derrière les onglets ; elle est remontée au centre de la bannière.
+  À 1024 px de large, l'encart des chiffres en couvre encore une partie.

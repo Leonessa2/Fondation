@@ -27,6 +27,7 @@
     ficheVaisseau,
     armureVehicule,
     manquants,
+    PROPULSION,
     masseFlotte,
     munitionsABord,
     melangePossible,
@@ -76,6 +77,7 @@
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { effetObjet } from '../../lib/batiments';
+  import Entretien from './Entretien.svelte';
   import Ordres from './Ordres.svelte';
   import Attaque from './Attaque.svelte';
   import Saut from './Saut.svelte';
@@ -96,6 +98,7 @@
   const base = $derived(vue.base);
   const etape = $derived(vue.etat.tutoriel);
   const libre = $derived(etape >= TUTO.LIBRE);
+  const tesc = textes.jeu.escorte;
 
   const flotte = $derived.by(() => {
     const trouvee = vue.etat.flottes[numero];
@@ -140,6 +143,14 @@
   // D1112 : le résumé de combat, le même que celui des structures (puissance cadence comprise, part du blindage).
   const rv = $derived(vehicule ? resumeVehicule(vehicule) : null);
   const manque = $derived(vehicule ? manquants(vehicule) : []);
+  /** D1768 (Preda, 25/12) : l'ordre des équipements, celui qui manque à sa place ; le Quai toujours en bas. Un Marine garde le sien. */
+  const ORDRE = ['veh_poste', 'veh_generateur', 'soute', 'veh_cuve', 'veh_atelier', 'veh_combat', 'veh_structure', 'veh_moteur', 'veh_turbine', PROPULSION];
+  const ordreDe = (id: string) => (id === 'veh_quai' ? ORDRE.length + 1 : ORDRE.includes(id) ? ORDRE.indexOf(id) : ORDRE.length);
+  const rangees = $derived.by((): string[] => {
+    if (!vehicule) return [];
+    if (ficheVaisseau(vehicule.modele)?.unite) return [...vehicule.equipements, 'marine', 'soute', ...manque];
+    return [...vehicule.equipements, 'soute', ...manque].sort((a, b) => ordreDe(a) - ordreDe(b));
+  });
   /** D1438 : la surcharge de la soute coûte de l'état, donc de la vitesse. */
   const surcharge = $derived(flotte ? surchargePct(flotte) : 0);
   const etat = $derived(vehicule && c && flotte ? Math.max(0, c.capacite - vehicule.degats_pct - surchargePct(flotte, rang)) : 0);
@@ -450,6 +461,28 @@
   {/if}
 {/snippet}
 
+<!-- D1861, D1862 : à la base : l'entretien par un Logistic, et pour un Support, l'offre d'escorte. -->
+{#snippet contrats(flotte: Flotte)}
+  {#if libre && estA(flotte, vue.base)}
+    {#if vue.etat.ligue === 'support' && !flotte.saut}
+      <section class="carte offre">
+        <div>
+          <h3>{tesc.titre}</h3>
+          <p class="note">{tesc.aide}</p>
+        </div>
+        <div class="boutons">
+          {#each jeu.catalogue!.metiers.support.escorte.parts_pct as part (part)}
+            {@const oui = flotte.escorte?.part_pct === part}
+            <button class="btn sm" class:plein={oui} aria-pressed={oui} disabled={jeu.occupe} onclick={() => void agir({ type: 'proposer_escorte', flotte: numero, part_pct: part })}>{nombre(part)} %</button>
+          {/each}
+          {#if flotte.escorte}<button class="btn sm ghost" disabled={jeu.occupe} onclick={() => void agir({ type: 'proposer_escorte', flotte: numero, part_pct: null })}>{tesc.retirer}</button>{/if}
+        </div>
+      </section>
+    {/if}
+    <Entretien {vue} cote="client" />
+  {/if}
+{/snippet}
+
 <!-- D1421 : où est la flotte, ce qu'on lui ordonne en route, et son carburant : sur le résumé, ou sur la page de son seul
      véhicule. -->
 {#snippet route(flotte: Flotte)}
@@ -477,6 +510,10 @@
           <!-- Partie couper la route d'un pillard (D688). -->
           {remplir(flotte.poursuite.embuscade ? textes.jeu.embuscade.proie : textes.jeu.interception.statut, { pillard: flotte.poursuite.pillard })}
           <b>{rebours(flotte.poursuite.rencontre - vue.maintenant)}</b>
+        {:else if flotte.escorte?.fin}
+          <!-- D1862 : partie avec le train d'un Logistic. -->
+          {remplir(tesc.statut, { logistic: vue.etat.escortes?.find((m) => m.flotte === numero)?.logistic ?? '' })}
+          <b>{rebours(Math.max(0, flotte.escorte.fin - vue.maintenant))}</b>
         {:else if flotte.horde != null}
           <!-- D1420 : partie couper la route d'une horde de l'Essaim. -->
           {textes.jeu.hordes.statut}
@@ -534,7 +571,7 @@
             {ts.titre}{#if sautCourt}{' · '}{remplir(ts.court_vers, { planete: (textes.jeu.planetes as Record<string, string>)[sautCourt.p] ?? sautCourt.p, temps: duree(sautCourt.d) })}{/if}
           </button>
         {/if}
-        {#if flotte.trajet && (libre || etape === TUTO.ARRETER)}
+        {#if flotte.trajet && !flotte.escorte?.fin && (libre || etape === TUTO.ARRETER)}
           <button
             class="btn sm"
             class:clignote={etape === TUTO.ARRETER && pret()}
@@ -545,7 +582,7 @@
           </button>
         {/if}
         <!-- D1152 : plus de bouton Remorquage ; à sec ou enlisée, l'Aide de camp propose les solutions dans le visiophone. -->
-        {#if libre && !aLaBase && !flotte.deployee && !prise && !(sec && !flotte.trajet)}
+        {#if libre && !aLaBase && !flotte.deployee && !flotte.escorte?.fin && !prise && !(sec && !flotte.trajet)}
           <button
             class="btn sm"
             disabled={jeu.occupe}
@@ -660,6 +697,7 @@
     </section>
 
     {@render route(flotte)}
+    {@render contrats(flotte)}
     <!-- D1452 : en saut, en escale ou en raid, c'est ce qu'il y a à faire : tout de suite sous l'état. -->
     {#if libre && flotte.saut}<Saut {vue} {numero} />{/if}
 
@@ -848,161 +886,161 @@
     </section>
 
     <!-- D1440 (Preda, 21/12) : « À l'arrêt » et ses gestes, sous la fiche du véhicule, au-dessus des équipements. -->
-    {#if solo}{@render route(flotte)}{/if}
+    {#if solo}{@render route(flotte)}{@render contrats(flotte)}{/if}
 
     <!-- Les équipements : un véhicule en est fait comme une base est faite de bâtiments. -->
     <section class="equipements" class:encadre={montre('vehicule:equipements')}>
       <h3>{tv.equipements}</h3>
-      {#each vehicule.equipements as id (id)}
-        {@const e = ficheEquipement(id)}
-        {#if e}
-          {@const a = apports(vehicule, id)}
-          {@const sorte = donne(id)}
-          <article>
-            <span class="vue">{@render image(id, 34)}</span>
-            <div class="nom"><b>{id === CUVE ? tv.cuve_reservoir : nomObjet(id)}</b><span>{tv.niveau} {niveauDe(vehicule, id)}</span></div>
-            <div class="apports">
-              <!-- Vide, un équipement ne donne rien : une Navigation sans personne, 0 CPU (D547). -->
-              {#if sorte.cpu}<span class:ok={a.cpu > 0} class:wa={a.cpu === 0}>{remplir(tv.fournit, { v: `${a.cpu} CPU` })}</span>{/if}
-              {#if sorte.mw}<span class:ok={a.mw > 0} class:wa={a.mw === 0}>{remplir(tv.fournit, { v: mw(a.mw) })}</span>{/if}
-              {#if sorte.portance}<span class:ok={a.portance > 0} class:wa={a.portance === 0}>{remplir(tv.souleve, { v: poids(a.portance) })}</span>{/if}
-              {#if sorte.puissance}<span class:ok={a.puissance > 0}>{remplir(tv.puissance_de, { v: nombre(a.puissance) })}</span>{/if}
-              {#if e.propulsion}<span class="ok">{types[e.propulsion]}</span>{/if}
-              {#if e.mw > 0}<span>{remplir(tv.prend, { v: mw(e.mw) })}</span>{/if}
-              {#if e.cpu > 0}<span>{remplir(tv.prend, { v: `${e.cpu} CPU` })}</span>{/if}
+      {#each rangees as id (id)}
+        {#if id === 'soute'}
+          <article class="soute">
+            <span class="vue"><img src={IMAGES.soute} alt="" /></span>
+            <div class="nom">
+              <!-- D1116 : le stockage d'une unité est son Sac à dos. -->
+              <b>{ficheVaisseau(vehicule.modele)?.unite ? tv.sac_a_dos : tv.soute}</b>
+              <span>{#if !ficheVaisseau(vehicule.modele)?.unite}{tv.niveau} {niveauDe(vehicule, 'soute')} · {/if}{poids(souteVehicule(vehicule))}</span>
             </div>
-            {#if id === CUVE}
-              <!-- D1450 : le carburant du véhicule est dans sa Cuve, pas dans son stockage. -->
-              <div class="stock">
-                <ZoneStockage
-                  contenu={enCuve}
-                  charge={porteVehicule(vehicule, true)}
-                  capacite={reservoirVehicule(vehicule)}
-                  aide={nomObjet('carburant')}
-                  sortir={libre ? (objet) => ouvrirFiche({ genre: 'soute', flotte: numero, position: rang, objet }) : null}
-                />
-                <!-- D1462 : ce que le carburant fait faire à la flotte, ou pourquoi elle ne part pas. -->
-                {#if libre && !flotte.saut}
-                  <span class="portee" class:sec={reservoir === null}>
-                    {#if reservoir}{remplir(solo ? t.cuve_portee : t.cuve_portee_flotte, { km: nombre(porteeCarburant(flotte)) })}
-                    {:else if tropFort}{remplir(t.reservoir_niveau, { nom: nomObjet(tropFort.objet), n: tropFort.niveau_min })}
-                    {:else}{sec ? t.reservoir_vide : t.reservoir_tuto}{/if}
-                  </span>
-                {/if}
-                {#if !solo && !flotte.trajet && enCuve.length > 0}{@render passage(flotte, enCuve[0][0])}{/if}
-              </div>
-            {/if}
-            <!-- Son stockage : ce qui le fait marcher (D546). D1439 : le Quai n'en a pas ; D1450 : dans la Cuve, l'eau des feux. -->
-            {#if e.stockage_kg > 0 && (id !== CUVE || contenuKg(vehicule, id) > 0)}
-              <div class="stock">
-                <ZoneStockage
-                  contenu={Object.entries(vehicule.contenus[id] ?? {}).map(([o, q]): [string, number] => [o, q ?? 0])}
-                  charge={contenuKg(vehicule, id)}
-                  capacite={stockageKg(vehicule, id)}
-                  aide={(id === 'veh_combat' && tourellesAcceptees(vehicule)) || e.accepte.slice(0, 3).map(nomObjet).join(', ')}
-                  encadre={montre('vehicule:stockage') && id === 'veh_poste'}
-                  sortir={libre ? (objet) => ouvrirFiche({ genre: 'contenu', flotte: numero, position: rang, equipement: id, objet }) : null}
-                  etiquette={(objet) => (ficheEquipier(jeu.catalogue!, objet) ? `${nombre(formeDe(vue, objet))} %` : null)}
-                  choisi={ui.selection?.genre === 'contenu' && ui.selection.flotte === numero && ui.selection.position === rang && ui.selection.equipement === id ? ui.selection.objet : null}
-                />
-                <!-- D1432 : le nom de l'objet choisi, que la case ne donne qu'au survol. -->
-                {#if ui.selection?.genre === 'contenu' && ui.selection.flotte === numero && ui.selection.position === rang && ui.selection.equipement === id}
-                  <b class="nom-choisi">{nomObjet(ui.selection.objet)}</b>
-                {/if}
-                <!-- D1746 : vide, le Poste de combat dit quelles tourelles il prend ; armé, ce qu'il lui reste à tirer. -->
-                {#if id === 'veh_combat' && contenuKg(vehicule, id) === 0 && tourellesAcceptees(vehicule)}
-                  <span class="note">{tv.tourelles_possibles} : {tourellesAcceptees(vehicule)}</span>
-                {/if}
-                {#if (id === 'veh_combat' || id === 'uni_armement') && contenuKg(vehicule, id) > 0 && etape >= TUTO.LIBRE}
-                  {#each munitionsABord(flotte, rang) as m (m.objet)}
-                    {@const kg = munitionsACharger(m)}
-                    <span class="portee munitions" class:sec={m.a < m.kg - 1e-6}>
-                      {remplir(tv.munitions_bord, { nom: nomObjet(m.objet), a: poids(m.a), kg: poids(m.kg) })}
-                      {#if kg >= 1}
-                        <button
-                          class="btn sm"
-                          disabled={jeu.occupe}
-                          onclick={() => void agir({ type: 'charger_soute', flotte: numero, position: rang, objet: m.objet, quantite: kg }, remplir(textes.jeu.chargement.charge, { nom: nomObjet(m.objet) }))}
-                        >
-                          {remplir(tv.charger_munitions, { kg: poids(kg) })}
-                        </button>
-                      {/if}
-                    </span>
-                  {/each}
-                {/if}
-              </div>
-            {:else if id !== CUVE || !libre}
-              <div class="stock note">{effetObjet(jeu.catalogue!, id)}</div>
-            {/if}
-            {@render actionsEquipement(id)}
-          </article>
-        {/if}
-      {/each}
-
-      {#if vehicule && aLaBase && ficheVaisseau(vehicule.modele)?.unite}
-        <!-- D1417 : ses armes, son armure, son sac, ses bottes ou son réacteur, pris à l'Entrepôt. -->
-        <article class="soute">
-          <span class="vue">{@render image('uni_armement', 34)}</span>
-          <div class="nom"><b>{tv.entrepot_marine}</b><span>{tv.entrepot_marine_aide}</span></div>
-          <div class="contenu">
-            {#each pourMarine as [objet, quantite] (objet)}
-              <button class="tuile" disabled={jeu.occupe} title={remplir(tv.installer, { nom: nomObjet(objet) })} onclick={() => monter(objet)}>
-                <span class="mini">{@render image(objet, 28)}</span>
-                <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
+            <div class="contenu">
+              {#if flotte.mission && solo}
+                <span class="tuile">
+                  <span class="mini"><Repere couche="mission" /></span>
+                  <span><b>{annonces[flotte.mission].titre}</b></span>
+                </span>
+              {/if}
+              {#each solides as [objet, quantite] (objet)}
+                <button
+                  class="tuile"
+                  class:clignote={etape === TUTO.MONTER && pret() && aInstallerTout.length <= 1 && installable(vehicule, objet)}
+                  disabled={(!installable(vehicule, objet) && !libre) || jeu.occupe}
+                  title={installable(vehicule, objet) ? remplir(tv.installer, { nom: nomObjet(objet) }) : nomObjet(objet)}
+                  onclick={() => (vehicule !== null && installable(vehicule, objet) ? monter(objet) : ouvrirFiche({ genre: 'soute', flotte: numero, position: rang, objet }))}
+                >
+                  <span class="mini">{@render image(objet, 28)}</span>
+                  <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
+                </button>
+              {/each}
+              {#if !(flotte.mission && solo) && solides.length === 0}<span class="note">{tv.vide}</span>{/if}
+              {#if !solo && !flotte.trajet && solides.length > 0}{@render passage(flotte, objetPasse, solides)}{/if}
+            </div>
+            {#if aInstallerTout.length > 1}
+              <button class="btn sm plein tout-installer" class:clignote={etape === TUTO.MONTER && pret()} disabled={jeu.occupe} onclick={() => void toutInstaller()}>
+                {tv.tout_installer}
               </button>
-            {/each}
-            {#if pourMarine.length === 0}<span class="note">{tv.entrepot_marine_vide}</span>{/if}
-          </div>
-        </article>
-      {/if}
-
-      <article class="soute">
-        <span class="vue"><img src={IMAGES.soute} alt="" /></span>
-        <div class="nom">
-          <!-- D1116 : le stockage d'une unité est son Sac à dos. -->
-          <b>{ficheVaisseau(vehicule.modele)?.unite ? tv.sac_a_dos : tv.soute}</b>
-          <span>{#if !ficheVaisseau(vehicule.modele)?.unite}{tv.niveau} {niveauDe(vehicule, 'soute')} · {/if}{poids(souteVehicule(vehicule))}</span>
-        </div>
-        <div class="contenu">
-          {#if flotte.mission && solo}
-            <span class="tuile">
-              <span class="mini"><Repere couche="mission" /></span>
-              <span><b>{annonces[flotte.mission].titre}</b></span>
-            </span>
+            {/if}
+            {#if !ficheVaisseau(vehicule.modele)?.unite}{@render actionsEquipement('soute')}{/if}
+          </article>
+        {:else if id === 'marine'}
+          {#if aLaBase}
+            <!-- D1417 : ses armes, son armure, son sac, ses bottes ou son réacteur, pris à l'Entrepôt. -->
+            <article class="soute">
+              <span class="vue">{@render image('uni_armement', 34)}</span>
+              <div class="nom"><b>{tv.entrepot_marine}</b><span>{tv.entrepot_marine_aide}</span></div>
+              <div class="contenu">
+                {#each pourMarine as [objet, quantite] (objet)}
+                  <button class="tuile" disabled={jeu.occupe} title={remplir(tv.installer, { nom: nomObjet(objet) })} onclick={() => monter(objet)}>
+                    <span class="mini">{@render image(objet, 28)}</span>
+                    <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
+                  </button>
+                {/each}
+                {#if pourMarine.length === 0}<span class="note">{tv.entrepot_marine_vide}</span>{/if}
+              </div>
+            </article>
           {/if}
-          {#each solides as [objet, quantite] (objet)}
-            <button
-              class="tuile"
-              class:clignote={etape === TUTO.MONTER && pret() && aInstallerTout.length <= 1 && installable(vehicule, objet)}
-              disabled={(!installable(vehicule, objet) && !libre) || jeu.occupe}
-              title={installable(vehicule, objet) ? remplir(tv.installer, { nom: nomObjet(objet) }) : nomObjet(objet)}
-              onclick={() => (vehicule !== null && installable(vehicule, objet) ? monter(objet) : ouvrirFiche({ genre: 'soute', flotte: numero, position: rang, objet }))}
-            >
-              <span class="mini">{@render image(objet, 28)}</span>
-              <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
-            </button>
-          {/each}
-          {#if !(flotte.mission && solo) && solides.length === 0}<span class="note">{tv.vide}</span>{/if}
-          {#if !solo && !flotte.trajet && solides.length > 0}{@render passage(flotte, objetPasse, solides)}{/if}
-        </div>
-        {#if aInstallerTout.length > 1}
-          <button class="btn sm plein tout-installer" class:clignote={etape === TUTO.MONTER && pret()} disabled={jeu.occupe} onclick={() => void toutInstaller()}>
-            {tv.tout_installer}
-          </button>
+        {:else if manque.includes(id)}
+          <article class="absent">
+            <span class="vue">{@render image(id, 34)}</span>
+            <div class="nom"><b>{nomObjet(id)}</b><span>{tv.manque}</span></div>
+            {#if installable(vehicule, id) && flotte.soute[id]}
+              <button class="btn sm" disabled={jeu.occupe} onclick={() => monter(id)}>{textes.jeu.fiche.installer}…</button>
+            {:else}
+              <p class="note">{ficheVaisseau(vehicule.modele)?.unite ? tv.manque_marine : tv.manque_quai}</p>
+            {/if}
+          </article>
+        {:else}
+          {@const e = ficheEquipement(id)}
+          {#if e}
+            {@const a = apports(vehicule, id)}
+            {@const sorte = donne(id)}
+            <article>
+              <span class="vue">{@render image(id, 34)}</span>
+              <div class="nom"><b>{id === CUVE ? tv.cuve_reservoir : nomObjet(id)}</b><span>{tv.niveau} {niveauDe(vehicule, id)}</span></div>
+              <div class="apports">
+                <!-- Vide, un équipement ne donne rien : une Navigation sans personne, 0 CPU (D547). -->
+                {#if sorte.cpu}<span class:ok={a.cpu > 0} class:wa={a.cpu === 0}>{remplir(tv.fournit, { v: `${a.cpu} CPU` })}</span>{/if}
+                {#if sorte.mw}<span class:ok={a.mw > 0} class:wa={a.mw === 0}>{remplir(tv.fournit, { v: mw(a.mw) })}</span>{/if}
+                {#if sorte.portance}<span class:ok={a.portance > 0} class:wa={a.portance === 0}>{remplir(tv.souleve, { v: poids(a.portance) })}</span>{/if}
+                {#if sorte.puissance}<span class:ok={a.puissance > 0}>{remplir(tv.puissance_de, { v: nombre(a.puissance) })}</span>{/if}
+                {#if e.propulsion}<span class="ok">{types[e.propulsion]}</span>{/if}
+                {#if e.mw > 0}<span>{remplir(tv.prend, { v: mw(e.mw) })}</span>{/if}
+                {#if e.cpu > 0}<span>{remplir(tv.prend, { v: `${e.cpu} CPU` })}</span>{/if}
+              </div>
+              {#if id === CUVE}
+                <!-- D1450 : le carburant du véhicule est dans sa Cuve, pas dans son stockage. -->
+                <div class="stock">
+                  <ZoneStockage
+                    contenu={enCuve}
+                    charge={porteVehicule(vehicule, true)}
+                    capacite={reservoirVehicule(vehicule)}
+                    aide={nomObjet('carburant')}
+                    sortir={libre ? (objet) => ouvrirFiche({ genre: 'soute', flotte: numero, position: rang, objet }) : null}
+                  />
+                  <!-- D1462 : ce que le carburant fait faire à la flotte, ou pourquoi elle ne part pas. -->
+                  {#if libre && !flotte.saut}
+                    <span class="portee" class:sec={reservoir === null}>
+                      {#if reservoir}{remplir(solo ? t.cuve_portee : t.cuve_portee_flotte, { km: nombre(porteeCarburant(flotte)) })}
+                      {:else if tropFort}{remplir(t.reservoir_niveau, { nom: nomObjet(tropFort.objet), n: tropFort.niveau_min })}
+                      {:else}{sec ? t.reservoir_vide : t.reservoir_tuto}{/if}
+                    </span>
+                  {/if}
+                  {#if !solo && !flotte.trajet && enCuve.length > 0}{@render passage(flotte, enCuve[0][0])}{/if}
+                </div>
+              {/if}
+              <!-- Son stockage : ce qui le fait marcher (D546). D1439 : le Quai n'en a pas ; D1450 : dans la Cuve, l'eau des feux. -->
+              {#if e.stockage_kg > 0 && (id !== CUVE || contenuKg(vehicule, id) > 0)}
+                <div class="stock">
+                  <ZoneStockage
+                    contenu={Object.entries(vehicule.contenus[id] ?? {}).map(([o, q]): [string, number] => [o, q ?? 0])}
+                    charge={contenuKg(vehicule, id)}
+                    capacite={stockageKg(vehicule, id)}
+                    aide={(id === 'veh_combat' && tourellesAcceptees(vehicule)) || e.accepte.slice(0, 3).map(nomObjet).join(', ')}
+                    encadre={montre('vehicule:stockage') && id === 'veh_poste'}
+                    sortir={libre ? (objet) => ouvrirFiche({ genre: 'contenu', flotte: numero, position: rang, equipement: id, objet }) : null}
+                    etiquette={(objet) => (ficheEquipier(jeu.catalogue!, objet) ? `${nombre(formeDe(vue, objet))} %` : null)}
+                    choisi={ui.selection?.genre === 'contenu' && ui.selection.flotte === numero && ui.selection.position === rang && ui.selection.equipement === id ? ui.selection.objet : null}
+                  />
+                  <!-- D1432 : le nom de l'objet choisi, que la case ne donne qu'au survol. -->
+                  {#if ui.selection?.genre === 'contenu' && ui.selection.flotte === numero && ui.selection.position === rang && ui.selection.equipement === id}
+                    <b class="nom-choisi">{nomObjet(ui.selection.objet)}</b>
+                  {/if}
+                  <!-- D1746 : vide, le Poste de combat dit quelles tourelles il prend ; armé, ce qu'il lui reste à tirer. -->
+                  {#if id === 'veh_combat' && contenuKg(vehicule, id) === 0 && tourellesAcceptees(vehicule)}
+                    <span class="note">{tv.tourelles_possibles} : {tourellesAcceptees(vehicule)}</span>
+                  {/if}
+                  {#if (id === 'veh_combat' || id === 'uni_armement') && contenuKg(vehicule, id) > 0 && etape >= TUTO.LIBRE}
+                    {#each munitionsABord(flotte, rang) as m (m.objet)}
+                      {@const kg = munitionsACharger(m)}
+                      <span class="portee munitions" class:sec={m.a < m.kg - 1e-6}>
+                        {remplir(tv.munitions_bord, { nom: nomObjet(m.objet), a: poids(m.a), kg: poids(m.kg) })}
+                        {#if kg >= 1}
+                          <button
+                            class="btn sm"
+                            disabled={jeu.occupe}
+                            onclick={() => void agir({ type: 'charger_soute', flotte: numero, position: rang, objet: m.objet, quantite: kg }, remplir(textes.jeu.chargement.charge, { nom: nomObjet(m.objet) }))}
+                          >
+                            {remplir(tv.charger_munitions, { kg: poids(kg) })}
+                          </button>
+                        {/if}
+                      </span>
+                    {/each}
+                  {/if}
+                </div>
+              {:else if id !== CUVE || !libre}
+                <div class="stock note">{effetObjet(jeu.catalogue!, id)}</div>
+              {/if}
+              {@render actionsEquipement(id)}
+            </article>
+          {/if}
         {/if}
-        {#if !ficheVaisseau(vehicule.modele)?.unite}{@render actionsEquipement('soute')}{/if}
-      </article>
-
-      {#each manque as id (id)}
-        <article class="absent">
-          <span class="vue">{@render image(id, 34)}</span>
-          <div class="nom"><b>{nomObjet(id)}</b><span>{tv.manque}</span></div>
-          {#if installable(vehicule, id) && flotte.soute[id]}
-            <button class="btn sm" disabled={jeu.occupe} onclick={() => monter(id)}>{textes.jeu.fiche.installer}…</button>
-          {:else}
-            <p class="note">{ficheVaisseau(vehicule.modele)?.unite ? tv.manque_marine : tv.manque_quai}</p>
-          {/if}
-        </article>
       {/each}
     </section>
 
@@ -1091,6 +1129,14 @@
     align-items: flex-start;
     gap: 10px;
     padding: 12px 14px;
+  }
+  .carte.offre {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .offre .note {
+    margin: 4px 0 0;
   }
   .carte.vide {
     border: 1px dashed rgba(67, 209, 255, 0.45);

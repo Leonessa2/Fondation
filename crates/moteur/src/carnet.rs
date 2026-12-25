@@ -134,6 +134,7 @@ pub fn aider(d: &Donnees, etat: &mut EtatBase, instant: i64) {
         }
         etat.carnet.push(but.id.clone());
         etat.tx += but.tx;
+        crate::transactions::relever(etat, instant, "aide_capitale", None);
         for (objet, quantite) in &but.objets {
             etat.ajouter(objet, *quantite);
         }

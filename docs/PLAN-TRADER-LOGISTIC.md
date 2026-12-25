@@ -114,17 +114,18 @@ Sur 10. Ma note mesure l'intérêt du métier à jouer : y a-t-il de vrais choix
 |---|---|---|---|
 | **Worker** | **8** | 8 | Le plus complet : ateliers, commandes, casse-têtes, Excavation à jouer. |
 | **Raider** | **7** | 7,5 | Route tracée à la main, éclaireur, missiles, vraie prise de risque. Mais une tournée est longue, et il attend une bonne cible. Les trains du Logistic lui en donneraient. |
-| **Support** | **6** | 7,5 avec l'escorte | Bon en défense, mais il dépend des attaques des autres : un jour calme, il s'ennuie. |
+| **Support** | **6** | **7**, escorte codée | Bon en défense, mais il dépend des attaques des autres : un jour calme, il s'ennuie. |
 | **Trader** | **3** | **7**, codé | De vrais choix chaque jour (où acheter, faire passer ou attendre, quelle nouvelle suivre), une voie calme, une voie active et, depuis D1856, un vrai risque. Ce qui le retient à 7 : tout se passe dans des tableaux, rien sur la carte, et les autres joueurs ne sentent pas sa présence. |
-| **Logistic** | **4** | 7,5 avec la section 4 | Une bonne base technique (train, lignes, dépannage), mais rien à faire seul et aucun choix en route. |
+| **Logistic** | **4** | **7,5**, codé | Une bonne base technique (train, lignes, dépannage), mais rien à faire seul et aucun choix en route. |
 
 Le but, « tous acceptables », est atteint quand aucun n'est sous 7.
 
 ## 9. Les lots
 
 1. **Fait, sur le site de test** : l'Iris fermée, la Bourse des trois planètes, les ordres en attente, les effets des attaques sur les cours, les caractères des compagnies, les petites compagnies et le S&NP.
-2. **Le Logistic, à valider** : carnet de l'État, train à plusieurs charges, ordre des wagons, ligne régulière.
-3. **Les liens, à valider** : escorte du Support, contrat d'entretien, appels des convois en panne.
+2. **Fait, sur le site de test** (D1859) : carnet de l'État, train à plusieurs charges, ordre des wagons, ligne régulière.
+3. **Fait, envoyé le 25/12** (D1860 à D1862) : appels des convois en panne, contrat d'entretien, escorte du Support.
+4. **Fait, en local** (D1864) : les colons expédient à nouveau leurs colis, et le Logistic les prend à sa Gare.
 
 À chaque lot : essais, simulateur, Wiki, écrans vérifiés en 1366 × 768, 1024 × 768 et téléphone.
 

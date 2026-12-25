@@ -468,6 +468,22 @@ pub enum Action {
         flotte: usize,
         oui: bool,
     },
+    /// D1862 : cette flotte du Support s'offre pour escorter un train, pour cette part de sa paie (aucune : elle ne s'offre plus).
+    ProposerEscorte {
+        flotte: usize,
+        #[serde(default)]
+        part_pct: Option<f64>,
+    },
+    /// D1861 : ce Logistic prend de nouveaux clients pour l'entretien de leurs flottes, ou n'en prend plus.
+    OuvrirEntretien {
+        oui: bool,
+    },
+    /// D1860 : la flotte d'un Logistic remet en route un convoi de l'État en panne.
+    DepannerConvoi {
+        flotte: usize,
+        #[ts(type = "number")]
+        convoi: i64,
+    },
     /// Récupérer le point d'intérêt où la flotte est arrêtée (D611) : son contenu va en soute.
     RecupererInteret {
         flotte: usize,
@@ -1062,6 +1078,10 @@ pub enum Refus {
     DepannageFini,
     /// D1814 : rien d'utile à cette flotte dans la soute du Logistic.
     RienPourElle,
+    /// D1860 : il manque des plaques ou du carburant pour ce convoi.
+    ConvoiIncomplet,
+    /// D1862 : l'escorte choisie n'est plus disponible à ce prix.
+    EscortePartie,
     /// D1814 : le propriétaire de la flotte n'a plus de TX pour payer.
     VoisinSansTx,
     /// On ne change de ligue qu'une fois tous les 7 jours (D584).
@@ -1508,6 +1528,7 @@ pub fn jouer_avec(
     let mut essai = etat.clone();
     let avant = essai.tutoriel;
     appliquer(d, &mut essai, action, maintenant)?;
+    crate::transactions::relever_action(&mut essai, action, maintenant);
     essai.avancer_tutoriel(d);
     // D1354 : les tourelles posées, la horde du chapitre 8 attaque vraiment, et les défenses la repoussent.
     if avant == TUTO_POSER_TOURELLES && essai.tutoriel == TUTO_CREDIT {
@@ -2377,6 +2398,7 @@ fn appliquer(
             }
             for action in actions {
                 appliquer(d, etat, action, maintenant)?;
+                crate::transactions::relever_action(etat, action, maintenant);
             }
             Ok(())
         }
@@ -3684,6 +3706,7 @@ fn appliquer(
             let f = etat.flottes.get_mut(rang).ok_or(Refus::DemandeInvalide)?;
             f.repartir = *actif;
             let en_route = f.saut.is_none()
+                && !f.en_escorte()
                 && f.trajet
                     .as_ref()
                     .is_some_and(|t| t.barrage.is_none() && t.arrivee > maintenant);
@@ -4159,6 +4182,9 @@ fn appliquer(
                 .get_mut(*flotte)
                 .filter(|f| f.trajet.is_some())
                 .ok_or(Refus::DemandeInvalide)?;
+            if flotte.en_escorte() {
+                return Err(Refus::FlotteOccupee);
+            }
             flotte.arreter(maintenant);
             if etat.tutoriel == TUTO_ARRETER {
                 etat.tutoriel = TUTO_CONTOURNER;
@@ -4605,6 +4631,13 @@ fn appliquer(
         }
         Action::AppelerDepannage { flotte, oui } => {
             crate::depannages::appeler(d, etat, *flotte, *oui)
+        }
+        Action::ProposerEscorte { flotte, part_pct } => {
+            crate::escortes::proposer(d, etat, *flotte, *part_pct)
+        }
+        Action::OuvrirEntretien { oui } => crate::entretiens::ouvrir(etat, *oui),
+        Action::DepannerConvoi { flotte, convoi } => {
+            crate::pannes::depanner(d, etat, *flotte, *convoi, maintenant)
         }
         Action::PoserTourelle { objet, ligne } => {
             if !etat.connecte(IdBatiment::Perimetre) {

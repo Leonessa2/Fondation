@@ -428,7 +428,7 @@ pub fn touche(combat: &Combat) -> bool {
 }
 
 /// Les dégâts du combat sur les véhicules d'un camp.
-fn blesser(flotte: &mut Flotte, combat: &Combat, camp: Camp) {
+pub(crate) fn blesser(flotte: &mut Flotte, combat: &Combat, camp: Camp) {
     let fin = combat.sante.last().cloned().unwrap_or_default();
     for (u, h) in combat.unites.iter().zip(&fin) {
         if let (true, Some(i)) = (u.camp == camp, u.vaisseau) {
@@ -462,6 +462,7 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
         }
     }
     etat.tx += issue.prime_tx + issue.prime_ligue_tx;
+    crate::transactions::relever(etat, combat.instant, "prime", None);
     // D1139 : arrêter un pillard (le toucher, ou le mettre à 0 %) rapporte de la réputation.
     if !combat.flotte_detruite && (issue.pillard_detruit || touche(combat)) {
         let gain = d.capitale.reputation.interception;

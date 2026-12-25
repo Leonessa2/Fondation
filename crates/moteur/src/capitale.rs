@@ -594,6 +594,7 @@ pub fn inspecter_base(d: &Donnees, etat: &mut EtatBase, instant: i64) {
         amende_tx += a;
         inscrire(etat, "dechets", a, instant);
     }
+    crate::transactions::relever(etat, instant, "amende", None);
     let note = crate::journal::Evenement::InspectionBase {
         saisi,
         manque_kg: manque_kg.round(),
@@ -628,6 +629,7 @@ pub fn poursuivre(d: &Donnees, etat: &mut EtatBase, rang: usize, arrivee: i64) {
         }
         amende_tx = r.amende_tx.min(etat.tx.max(0));
         etat.tx -= amende_tx;
+        crate::transactions::relever(etat, rattrape, "amende", None);
         inscrire(etat, "police", amende_tx, rattrape);
     }
     let note = crate::journal::Evenement::Poursuite {

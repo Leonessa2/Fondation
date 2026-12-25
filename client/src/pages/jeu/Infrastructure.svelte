@@ -2,6 +2,7 @@
   // D1157 : la fiche d'une infrastructure de la carte (« ils sont tous une armure, fortifiés ; même système que les
   // Superviseurs ») : son état, ce qu'elle fait perdre à la Capitale quand elle est abîmée, ses fortifications, et le
   // stock qu'elle vend (à part de celui de la Capitale).
+  import { voitEtat } from '../../lib/acces';
   import { api } from '../../lib/api';
   import { agir, jeu } from '../../lib/base.svelte';
   import { CHEMIN_INFRASTRUCTURES } from '../../lib/ecrans';
@@ -39,7 +40,9 @@
   });
   const fiche = $derived(liste?.find((f) => f.id === id) ?? null);
 
-  const contre = $derived(magasinEtat(vue, `infra:${id}`));
+  /** D1767 : ce qu'elle produit pour la Capitale, ses stocks et ses contre-mesures : la ligue Logistic, et qui la gère. */
+  const vu = $derived(voitEtat(vue));
+  const contre = $derived(vu ? magasinEtat(vue, `infra:${id}`) : null);
 
   // D1166 (D1164) : sa réparation ; un colon peut donner des plaques de son Entrepôt (autant qu'il en manque).
   const rr = $derived(jeu.catalogue!.capitale.ateliers_capitale.reparation);
@@ -88,7 +91,7 @@
       </div>
     </div>
     <div class="blocs">
-      <article>
+      {#if vu || f.sorte === 'barrage'}<article>
         <h3>{f.sorte === 'barrage' ? t.barrage_effet : t.effet}</h3>
         {#if f.sorte === 'barrage'}
           <!-- D1458 : ce que fait un barrage, et sa crue s'il a cédé. -->
@@ -114,7 +117,7 @@
         {/if}
         <p class="note">{remplir(t.effet_max, { p: nombre(f.part_pct) })}</p>
         {/if}
-      </article>
+      </article>{/if}
       {#if f.resume}
         <article>
           <h3>{t.armure}</h3>
@@ -148,14 +151,14 @@
       </article>
       {#if f.sorte !== 'barrage'}
       <article>
-        <h3>{t.stock}</h3>
+        <h3>{vu ? t.stock : t.en_vente}</h3>
         {#if f.articles.length === 0}
           <p class="note">{t.rien_a_vendre}</p>
         {:else}
           {#each f.articles as a, i (a.objet)}
             <p class="ligne">
               <span>{nomObjet(a.objet)} · {remplir(t.prix, { p: nombre(a.prix_tx, 2) })}</span>
-              <b>{remplir(t.stock_val, { q: poids(f.stock_kg[i] ?? 0), max: poids(f.stock_max_kg) })}</b>
+              <b>{vu ? remplir(t.stock_val, { q: poids(f.stock_kg[i] ?? 0), max: poids(f.stock_max_kg) }) : ''}</b>
             </p>
           {/each}
         {/if}

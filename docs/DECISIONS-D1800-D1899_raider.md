@@ -348,3 +348,31 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 - **Mesures** (`simuler --logistic`, trois connexions par jour), gain d'un bon joueur en TX par jour aux niveaux 1, 5, 10, 20, 30, 50 : 1 481, 2 363, 3 332, 3 819, 4 152, 4 892, soit comme le Trader.
 - **Pas encore** : les appels des convois routiers en panne, le contrat d'entretien, l'escorte du Support, et les colis des colons, qui n'ont plus d'écran pour expédier depuis D1196.
 - Migration 0097. PROVISOIRE (Q-K363) : tous les chiffres.
+
+**D1860 · 25/12/2026 · Les convois de l'État en panne.** Preda, 25/12 : « envoie et poursuit le développement ».
+- Une à deux fois par jour, un convoi des Métropoles tombe en panne sur sa route ; seul le Logistic du coin reçoit l'appel, qui dure quatorze heures. Une de ses flottes y porte les plaques et le carburant ; l'État paie au tarif du dépannage (D1814).
+- Le convoi ne repart qu'entier : rien ne se fait à moitié. Ce qu'il lui faut grandit avec le niveau de la Gare.
+- Mesuré, matériel acheté au marché : 1,5 convoi par jour, à 40 km en moyenne ; 167, 541, 770 et 1 143 TX de gain par jour aux niveaux 1, 10, 30 et 100.
+
+**D1861 · 25/12/2026 · Le contrat d'entretien des flottes.**
+- Un colon de n'importe quelle ligue signe pour sept jours avec un Logistic de sa planète. À chaque retour, ses flottes sont réparées et ravitaillées depuis l'Entrepôt du Logistic, au tarif du dépannage : 5 TX le point, contre 3 à la base. C'est le prix du confort.
+- Une remise en état par sortie. Sans stock, la flotte garde son tour et le Logistic voit ce qu'elle attend.
+- Deux clients, et un de plus tous les dix niveaux de Gare. Un seul contrat par client, sans renouvellement automatique ; le client peut le rompre.
+- Rien n'est créé : le client paie, le Logistic fournit. Migration 0098. Un compte supprimé emporte ses contrats (D1714).
+
+**D1862 · 25/12/2026 · Un Support escorte le train d'un Logistic.**
+- Le Support offre une flotte armée, à sa base, contre 10, 20, 30 ou 40 % de la paie. Le Logistic la choisit en partant. Elle voyage avec le train, sans ordre possible, rentre seule et s'offre de nouveau au même prix.
+- La part est prise sur la paie de chaque livraison : l'État n'ajoute rien. Attaqué, le train se bat avec son escorte. Le Support garde ses dégâts ; sa ligue lui verse la prime d'une interception.
+- Train pillé : plus rien pour personne après. Escorte détruite mais train passé : la part est due. Le pilleur voit le nombre de véhicules avant d'attaquer.
+- Mesuré, 300 combats par cas, train sans tourelle : un pilleur seul réussit toujours sans escorte, 8 fois sur 100 contre un véhicule, jamais contre deux. Cinq pilleurs passent encore 92 fois sur 100 contre trois véhicules, 28 fois contre cinq.
+- PROVISOIRE (Q-K364) : tous les chiffres de D1860 à D1862.
+
+**D1863 · 25/12/2026 · Replay 3D : le bleu est au joueur, même quand il se défend.** Preda, 25/12 : « Couleurs d'abord ».
+- La D1512 ne valait que pour les jauges : la 3D peignait toujours l'attaquant en bleu et le défenseur en rouge. Véhicules, soldats, missiles, débris et tirs suivent maintenant la même règle.
+- Face à l'Essaim, tous les humains sont en bleu. Les bâtiments gardent la couleur de leur ligue ou de l'État.
+
+**D1864 · 25/12/2026 · Les colis des colons retrouvent un écran.** Preda, 25/12 : « envoie puis enchaine ».
+- Depuis D1196, plus aucun écran ne permettait d'emballer, d'expédier ni de prendre une course : le Logistic n'avait aucun client joueur. Les règles (D949, D950, D959) n'ont pas changé.
+- L'expéditeur et le destinataire : sous-page **Colis** du Chantier, là où se pose le Packageur (D978). Toujours rien au Quai.
+- Le Logistic : les courses à prendre et ses livraisons, à sa Gare, onglet Fret, sous le carnet de l'État ; le bloc ne se montre que s'il y en a.
+- PROVISOIRE (Q-K365) : l'endroit. Pas encore : prévenir le destinataire quand un colis l'attend en gare.

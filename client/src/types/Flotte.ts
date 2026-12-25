@@ -3,6 +3,7 @@ import type { Chasse } from "./Chasse";
 import type { ColisAbord } from "./ColisAbord";
 import type { Couverture } from "./Couverture";
 import type { Embuscade } from "./Embuscade";
+import type { Escorte } from "./Escorte";
 import type { Interception } from "./Interception";
 import type { Poursuite } from "./Poursuite";
 import type { PrixEtal } from "./PrixEtal";
@@ -76,6 +77,14 @@ deployee: boolean,
  * D1814 : arrêtée loin de la base, elle appelle un Logistic pour la réparer et la ravitailler.
  */
 depannage?: boolean, 
+/**
+ * D1862 : proposée pour escorter un train, ou partie avec lui.
+ */
+escorte?: Escorte, 
+/**
+ * D1861 : elle est sortie depuis son dernier entretien : de retour à la base, le Logistic du contrat la remet en état.
+ */
+sortie?: boolean, 
 /**
  * D1461 : les prix de la station marchande (objet de sa soute → prix et monnaie).
  */

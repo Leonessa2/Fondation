@@ -89,7 +89,7 @@
   const retour = $derived(
     combat?.interception && campDuJoueur(combat) === 'defenseur'
       ? cheminFlotte(combat.interception.flotte_pillard)
-      : combat && campDuJoueur(combat) === 'defenseur' && !combat.structure
+      : combat && campDuJoueur(combat) === 'defenseur' && !combat.structure && combat.train?.escorte?.base !== jeu.nom
         ? cheminBatiment(combat.train ? 'gare' : 'perimetre')
         : cheminFlotte(combat?.flotte ?? 0),
   );

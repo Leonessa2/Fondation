@@ -9,6 +9,9 @@ import type { Peuplement } from '../types/Peuplement';
 import type { EtatPrologue } from '../types/EtatPrologue';
 import type { FicheSortie } from '../types/FicheSortie';
 import type { DemandeDepartTournee } from '../types/DemandeDepartTournee';
+import type { DemandeEntretien } from '../types/DemandeEntretien';
+import type { OffreEscorte } from '../types/OffreEscorte';
+import type { ReponseEntretiens } from '../types/ReponseEntretiens';
 import type { DemandeAdmin } from '../types/DemandeAdmin';
 import type { PanneauAdmin } from '../types/PanneauAdmin';
 import type { Classement } from '../types/Classement';
@@ -323,6 +326,12 @@ export const api = {
   abonnerLignes: () => appel<ReponseBase>('POST', '/lignes/abonner'),
   /** D1859 : le carnet de l'État d'un Logistic, à jour ; et son train qui part en tournée. */
   carnetTournees: () => appel<ReponseBase>('POST', '/tournees/carnet'),
+  /** D1862 : les flottes qui s'offrent pour escorter son train. */
+  escortes: () => appel<OffreEscorte[]>('GET', '/escortes'),
+  /** D1861 : les contrats d'entretien. */
+  entretiens: () => appel<ReponseEntretiens>('GET', '/entretiens'),
+  signerEntretien: (demande: DemandeEntretien) => appel<ReponseBase>('POST', '/entretiens/signer', demande),
+  rompreEntretien: () => appel<ReponseEntretiens>('POST', '/entretiens/rompre'),
   partirTournee: (demande: DemandeDepartTournee) => appel<ReponseBase>('POST', '/tournees/partir', demande),
   /** D957 : les pilleurs d'autres planètes en route vers un train de ma planète, et les intercepter. */
   pilleursTrains: () => appel<PilleursVus>('GET', '/pilleurs-trains'),

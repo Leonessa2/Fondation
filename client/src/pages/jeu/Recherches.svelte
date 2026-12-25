@@ -28,8 +28,10 @@
       .map((r) => r.id)
       .filter((id) => (gisements || !id.startsWith('gisement')) && (batiment === 'labo' || id.startsWith('nappe') === (batiment === 'centrale'))),
   );
-  const recherches = $derived(c.production.recherche.filter((r) => ids.includes(r.id)));
   const faite = (id: string | null | undefined) => !id || vue.etat.recherches.includes(id);
+  /** D1768 (Preda, 25/12) : une profondeur ne se montre qu'une fois celle d'avant faite. */
+  const recherches = $derived(c.production.recherche.filter((r) => ids.includes(r.id) && (faite(r.avant) || faite(r.id) || vue.etat.recherche?.id === r.id)));
+  const avant = (id: string | null | undefined) => c.production.recherche.find((r) => r.id === id)?.avant;
 
   /** D993 : combien de lignes creusent cette sorte de source (sous-sol ou gisement) à cette profondeur. */
   function lignesA(sousSol: boolean, niveaux: typeof p.sous_sol, m: number): number {
@@ -84,7 +86,7 @@
          creusent la même source. -->
     <dl class="sources">
       {#each sources as s (s.nom)}
-        {#each s.niveaux as n (n.m)}
+        {#each s.niveaux.filter((n) => faite(n.recherche) || faite(avant(n.recherche))) as n (n.m)}
           <dt>{s.nom} · {n.m === 0 ? t.surface : remplir(t.a_m, { m: n.m })}</dt>
           <dd>
             {remplir(s.chacun ? t.plafond_chacun : t.plafond, { m3: nombre(n.plafond_m3h), kg: nombre(n.plafond_m3h * p.kg_par_m3) })}

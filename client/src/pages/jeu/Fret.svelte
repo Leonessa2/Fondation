@@ -17,6 +17,8 @@
   import type { Lignes } from '../../types/Lignes';
   import type { VueBase } from '../../types/VueBase';
   import Convoi from './Convoi.svelte';
+  import Courses from './Courses.svelte';
+  import Entretien from './Entretien.svelte';
   import ImageObjet from './ImageObjet.svelte';
   import Tournees from './Tournees.svelte';
 
@@ -206,7 +208,8 @@
   {#if logistic && lieu === 'gare'}
     <!-- D1859 : l'onglet Fret, ce sont les tournées ; le train s'équipe dans le sien. -->
     {#if train && partie !== 'fret'}<Convoi {vue} />{/if}
-    {#if voir('fret')}<Tournees {vue} />{/if}
+    <!-- D1864 : les courses des colons, sous le carnet de l'État. -->
+    {#if voir('fret')}<Tournees {vue} /><Courses {vue} cote="logistic" />{/if}
     {#if train === null && voir('fonction')}
     <div class="bloc train">
       <h4>{t.train}</h4>
@@ -349,6 +352,8 @@
         </div>
       </div>
     {/if}
+
+    {#if train !== null && voir('ravitailler')}<Entretien {vue} cote="logistic" />{/if}
 
     {#if voir('fret') && (ouverts.length > 0 || courses.length > 0)}
     <div class="bloc">

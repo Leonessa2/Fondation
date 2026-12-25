@@ -302,6 +302,7 @@ pub(crate) async fn payer_desinfections(
     .await?;
     for (structure, part_pct, tx) in dues {
         base.tx += tx;
+        moteur::transactions::relever(base, instant, "prime", None);
         moteur::journal::noter(
             base,
             instant,

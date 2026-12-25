@@ -37,6 +37,8 @@ pub struct TrainEnRoute {
     pub arrivee: i64,
     pub tourelles: Vec<String>,
     pub munitions: BTreeMap<String, f64>,
+    /// D1862 : la flotte du Support qui l'escorte, dans l'état où elle sera.
+    pub escorte: Option<crate::escortes::EscorteEnRoute>,
 }
 
 impl TrainEnRoute {
@@ -93,6 +95,10 @@ pub struct IssueTrain {
     pub pille: bool,
     /// Ce que le pilleur emporte.
     pub butin: BTreeMap<String, f64>,
+    /// D1862 : le Support qui l'escortait.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub escorte: Option<crate::escortes::EscorteTrain>,
 }
 
 /// D957 : une flotte de la planète du train partie couper la route d'un pilleur : le combat, joué au départ, et le
@@ -141,6 +147,7 @@ pub fn train_etat(
             arrivee,
             tourelles: t.capitale_tourelles.clone(),
             munitions,
+            escorte: None,
         },
         contenu,
     ))
@@ -237,8 +244,33 @@ pub fn jouer(
         profils.push(combat::profil_tourelle(d, objet, &mut munitions));
         sante.push(1.0);
     }
-    // Ses tourelles gardent la motrice : tant qu'il en reste une debout, elle est moins touchée.
-    let gardes = [TOURELLE.to_string()];
+    // D1862 : son escorte se bat avec lui.
+    let mut escorte = None;
+    if let Some(e) = &train.escorte {
+        let premier = unites.len();
+        let mut soute = e.flotte.reserve();
+        for i in combat::combattants(d, &e.flotte) {
+            let v = &e.flotte.vaisseaux[i];
+            unites.push(UniteCombat {
+                camp: Camp::Defenseur,
+                genre: combat::SOUTIEN.into(),
+                vaisseau: Some(i),
+                modele: Some(v.modele.clone()),
+            });
+            profils.push(soute.profil(d, v));
+            sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
+        }
+        escorte = Some(crate::escortes::EscorteTrain {
+            base: e.base.clone(),
+            flotte: e.numero,
+            premier,
+            nombre: unites.len() - premier,
+            prime_tx: 0,
+            soin_tx: 0,
+        });
+    }
+    // Ses tourelles et son escorte gardent la motrice : tant qu'il en reste une debout, elle est moins touchée.
+    let gardes = [TOURELLE.to_string(), combat::SOUTIEN.to_string()];
     let regle = Cible {
         genre: MOTRICE,
         gardes: &gardes,
@@ -264,6 +296,7 @@ pub fn jouer(
         train: Some(IssueTrain {
             motrice_detruite: motrice_tombee,
             pille: motrice_tombee && !flotte_detruite,
+            escorte: escorte.filter(|e| e.nombre > 0),
             ..IssueTrain::default()
         }),
         horde: None,
@@ -536,6 +569,7 @@ fn rapport(d: &Donnees, p: PillageTrain, ville: &str) -> Combat {
             motrice_detruite: combat.ruche_detruite,
             pille: p.pille,
             butin: p.butin,
+            escorte: None,
         });
         combat.ruche_detruite = false;
     }
@@ -733,6 +767,7 @@ mod tests {
                 arrivee: 1_000 + dans + 3_600,
                 tourelles: vec![objet.to_string(); tourelles],
                 munitions,
+                escorte: None,
             },
             ici,
         )

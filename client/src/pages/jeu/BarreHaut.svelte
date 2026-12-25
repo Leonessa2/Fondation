@@ -11,6 +11,7 @@
     CHEMIN_DOSSIER,
     CHEMIN_WIKI,
     CHEMIN_METROPOLE,
+    CHEMIN_TRANSACTIONS,
     CHEMIN_PLANETE,
     CHEMIN_RESUME,
     cheminBatiment,
@@ -140,7 +141,7 @@
     // D1345 : l'État de la colonie attend la fin de la prise en main : les Dégâts, que l'IA explique, disent la même chose à l'envers.
     const depuis = { tx: TUTO.OUVRIR_METROPOLE, etat: TUTO.LIBRE, degats: TUTO.ACTIVER_QUAI, watt: TUTO.REBRANCHER_COMMANDEMENT, cpu: TUTO.RETAPER };
     const toutes: Ressource[] = [
-      { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: CHEMIN_METROPOLE },
+      { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: etape >= TUTO.LIBRE ? CHEMIN_TRANSACTIONS : CHEMIN_METROPOLE },
       // D1197 (Preda, 18/12) : l'état de la colonie à la place de l'Entrepôt (D750, D934).
       { cle: 'etat', valeur: `${nombre(b.etat_base_pct)}\u00a0%`, alerte: b.etat_base_pct < 50, vers: CHEMIN_RESUME, bulle: t.etat_bulle, barre: { pct: b.etat_base_pct, couleur: couleurEtat(b.etat_base_pct) } },
       // D1416 (Preda, 21/12) : les dégâts à côté de l'état. D1551 (Preda, 22/12 : « il manque dans le header la signalisation de la
@@ -149,7 +150,8 @@
         cle: 'degats',
         valeur: `${nombre(vue.etat.degats_pct)}\u00a0%`,
         alerte: vue.etat.degats_pct >= 0.5,
-        vers: etape >= TUTO.LIBRE ? CHEMIN_RESUME : cheminBatiment('commandement'),
+        // D1768 (Preda, 25/12) : les dégâts mènent au Chantier, là où l'on répare.
+        vers: cheminBatiment(etape >= TUTO.LIBRE ? 'chantier' : 'commandement'),
         bulle: t.degats_bulle,
         barre: { pct: vue.etat.degats_pct, couleur: '#ff7b6b' },
       },

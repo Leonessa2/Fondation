@@ -5,7 +5,7 @@
   import { untrack } from 'svelte';
   import { arrivees as flottesArrivees, rayonPlateforme } from '../../lib/arrivees';
   import { avisToxine, doseAuNid } from '../../lib/toxine.svelte';
-  import { agir, apercuTrajet, bilanCarburant, casesAtteignables, casesCrue, demander, heure, jeu, nomObjet, objetCompte, publics } from '../../lib/base.svelte';
+  import { agir, apercuTrajet, bilanCarburant, casesAtteignables, casesCrue, demander, heure, jeu, nomObjet, publics } from '../../lib/base.svelte';
   import {
     coordonnees,
     lireCoordonnees,
@@ -63,9 +63,8 @@
   import type { EtatSuperviseur } from '../../types/EtatSuperviseur';
   import type { CibleTir } from '../../types/CibleTir';
   import type { Menace } from '../../types/Menace';
-  import type { AppelDepannage } from '../../types/AppelDepannage';
   import type { Plateforme } from '../../types/Plateforme';
-  import { appels, cleAppel, depanner, direBesoins, peutAider, prixAu } from '../../lib/depannages.svelte';
+  import { appelsDe, cleAppel, depanner, direAppel, nomAppel, peutAider, prixAu, type Appel } from '../../lib/depannages.svelte';
   import { IMAGES } from '../../lib/images';
   import type { Butin } from '../../types/Butin';
   import type { CampNoir } from '../../types/CampNoir';
@@ -108,6 +107,7 @@
   import type { Maree } from '../../types/Maree';
   import type { Saison } from '../../types/Saison';
   import type { Horde } from '../../types/Horde';
+  import { voitCours, voitEtat, voitTrajetHorde } from '../../lib/acces';
   import { cibleEnMots, fait as faitHorde, nombreUnites, ouEst, rayonHorde, texteHorde } from '../../lib/hordes';
   import '../../lib/dangers-dessins.css';
   import { PICTOS_DANGERS } from '../../lib/dangers-pictos';
@@ -336,7 +336,7 @@
       poids: poids(tv.poids_kg),
       n: tv.tourelles,
       temps: dureeJeuReel(Math.max(0, tv.arrivee - lent)),
-    });
+    }) + (tv.escorte ? remplir(textes.jeu.escorte.vue, { n: tv.escorte }) : '');
   }
   async function pillerTrain(numero: number, tv: TrainVu): Promise<void> {
     await demander(
@@ -635,7 +635,7 @@
     /** D1165 : une infrastructure de l'État abîmée. */
     abimee?: boolean;
     /** D1814 : la flotte d'un voisin qui appelle un Logistic. */
-    appel?: AppelDepannage;
+    appel?: Appel;
     /** D1812 : une de mes plateformes de surveillance, ou celle d'un autre Support (D1838). */
     plateforme?: Plateforme;
     poseePar?: string;
@@ -703,22 +703,16 @@
       }),
   );
   const textesButinsDetails: Record<string, string> = t.butins_details;
-  /** Ce qu'on récupère sur un point d'intérêt (D611, D631) : « Ferraille 60 kg, Plaque ×10 ». */
-  function contenuInteret(p: PointInteret): string {
-    const fiche = jeu.catalogue!.flottes.point_interet.find((s) => s.id === p.sorte);
-    const contenu = Object.keys(p.contenu ?? {}).length > 0 ? p.contenu : (fiche?.contenu ?? {});
-    return Object.entries(contenu)
-      .map(([objet, q]) => objetCompte(objet, q ?? 0))
-      .join(', ');
-  }
+  /** D1767 : l'état, les rations et les contre-mesures des structures de l'État : la ligue Logistic et qui les gère. */
+  const etatVu = $derived(voitEtat(vue));
   const mission = $derived(visite ? null : (vue.missions.find((m) => m.id === vue.etat.mission) ?? null));
   // --- Les flottes (D544) ------------------------------------------------------------------------
   // Une flotte en saut ou en escale n'est sur aucune carte de surface (D598).
   const flottes = $derived(visite ? [] : flottesFormees(vue).filter((f) => !f.flotte.saut));
   /** Celle à qui l'on donne des ordres. D1462 (Preda, 21/12 : « j'aimerais être libre, sans avoir de flotte sélectionnée ») :
    *  aucune tant qu'on n'en a pas choisi une, sauf pendant la prise en main. */
-  // D1572 : une seule flotte et un lieu ouvert : c'est elle, sans avoir à la choisir ; la carte s'ouvre toujours libre.
-  const menee = $derived(flottes.find((f) => f.numero === ui.flotte) ?? (guide || (flottes.length === 1 && ui.lieuCarte !== null) ? flottes[0] : null) ?? null);
+  // D1767 (Preda, 25/12) : un clic sur un lieu ne choisit jamais de flotte, même quand on n'en a qu'une.
+  const menee = $derived(flottes.find((f) => f.numero === ui.flotte) ?? (guide ? flottes[0] : null) ?? null);
   untrack(() => {
     if (!ordre.garde) ui.flotte = -1;
     ordre.garde = false;
@@ -813,8 +807,8 @@
           point: b.point as Point,
           texte: '',
           bastion: i,
-          // D1556 : en noir et blanc ; son liseré ne se colore que s'il va mal.
-          front: statut === 'ok' ? undefined : COULEURS_FRONT[statut],
+          // D1556 : en noir et blanc ; son liseré ne se colore que s'il va mal. D1767 : son état ne regarde que le Logistic.
+          front: statut === 'ok' || (!etatVu && statut !== 'infecte') ? undefined : COULEURS_FRONT[statut],
         };
       }),
       ...carte.superviseurs.map((point, i) => ({
@@ -826,12 +820,12 @@
         prise: prises.has(`superviseur:${i}`) ? planete : undefined,
       })),
       // D1814 : les flottes qui appellent un Logistic.
-      ...(visite ? [] : appels.liste).map((a) => ({
+      ...(visite ? [] : appelsDe(vue)).map((a) => ({
         id: cleAppel(a),
         couche: 'mission' as const,
-        nom: remplir(td.titre, { base: a.base }),
+        nom: remplir(a.convoi === undefined ? td.titre : td.titre_convoi, { base: nomAppel(a.base) }),
         point: a.point as Point,
-        texte: td.texte,
+        texte: a.convoi === undefined ? td.texte : td.texte_convoi,
         appel: a,
       })),
       // D1812 : mes plateformes de surveillance, avec les Superviseurs : elles voient là où eux ne voient pas.
@@ -873,11 +867,10 @@
               couche: 'capitale' as const,
               nom: (t.mines as Record<string, string>)[m.id] ?? nomDeInfra(m.id),
               point: m.point,
-              // D1104 : une ferme hydroponique dit ce qu'elle vend cette saison, puis aux autres.
+              // D1104, D1767 : une ferme hydroponique dit ce qu'elle vend cette saison, rien des autres.
               texte: m.ferme
                 ? remplir(t.ferme_texte, {
                     maintenant: m.article.filter((a) => a.saison === vue.saison).map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} ${monnaie.sigle}/kg`).join(', ') || '—',
-                    saisons: m.article.map((a) => `${(t.saisons as Record<string, string>)[a.saison ?? ''] ?? ''} : ${nomObjet(a.objet)}`).join(', '),
                   })
                 : m.sorte === 'barrage'
                   ? t.barrage_texte
@@ -892,7 +885,7 @@
               // D1458 : un barrage abîmé retient encore ; rompu, sa crue inonde la carte jusqu'à sa réparation.
               if (f && l.infra === 'barrage') return { ...l, texte: `${l.texte} ${texteBarrage(f)}` };
               return f && f.etat_pct < 99.5
-                ? { ...l, texte: `${l.texte} ${remplir(t.infra_abimee, { etat: nombre(f.etat_pct), perte: nombre(f.perte_pct) })}` }
+                ? { ...l, texte: `${l.texte} ${remplir(etatVu ? t.infra_abimee : t.infra_abimee_etat, { etat: nombre(f.etat_pct), perte: nombre(f.perte_pct) })}` }
                 : l;
             }),
           ]
@@ -1368,11 +1361,12 @@
               couche: 'essaim',
               nom: h.essaimage != null ? th.nom_essaimage : h.aerienne ? th.nom_air : th.nom_sol,
               point: ouEst(h, instant),
-              texte: texteHorde(h, instant),
+              texte: texteHorde(h, instant, voitTrajetHorde(vue, h)),
               horde: h,
             }),
           ),
   );
+  const trajetsHordes = $derived(hordesCarte.filter((l) => voitTrajetHorde(vue, l.horde!)));
   /** D1300 : vers où marche une horde, en degrés (0 : vers le haut), pour la pointe de son disque (D703). */
   function capDeHorde(h: Horde): number | null {
     const [dx, dy] = ecart(ouEst(h, instant), ouEst(h, instant + 60));
@@ -2697,20 +2691,12 @@
     if (demande === null) return null;
     return untrack(() => apercuTrajet(menee!.numero, fiche!.point));
   });
-  /** D1572 : plusieurs flottes : le temps de route de chacune, écrit sur son bouton (nul : pas de route). */
-  // D1833 : sans trajet, ce qui l'empêche : le carburant, ou un lieu où elle ne passe pas.
-  const durees = $derived.by((): Map<number, string> => {
-    const sortie = new Map<number, string>();
-    if (fiche === null || fiche.menace || fiche.vol || menee !== null || visite || !libreCarte) return sortie;
-    const point = fiche.point;
-    for (const f of flottes) {
-      void f.flotte.position;
-      if (estA(f.flotte, point)) continue;
-      const a = untrack(() => apercuTrajet(f.numero, point));
-      sortie.set(f.numero, a ? temps(a.arrivee - a.depart) : untrack(() => bilanCarburant(f.numero, point)) ? t.sans_carburant : t.sans_route);
-    }
-    return sortie;
-  });
+  const refusMenee = $derived(menee === null || guide ? null : refusDepart(menee.flotte));
+  /** D1767 (Preda : « si ma flotte ne peut pas se déplacer, ça ne sert à rien de me proposer de soutenir ») : la flotte
+   *  choisie est là, ou peut y aller. */
+  const peutAller = $derived(menee !== null && (ici || (refusMenee === null && apercu !== null)));
+  /** Mes flottes armées qui ont quelque chose à faire ici : celles qui y sont déjà engagées, et la flotte choisie. */
+  const engagees = (dejaLa: (f: (typeof chasseurs)[number]) => boolean) => chasseurs.filter((f) => dejaLa(f) || (f.numero === menee?.numero && peutAller));
   // D1462 : son carburant : l'aller, puis de quoi rentrer ou faire le plein ; dit aussi quand elle n'a pas de quoi partir.
   const cleBilan = $derived(demande === null || visite ? null : `${demande} ${Math.round(liquides(menee!.flotte))}`);
   const bilanFiche = $derived.by(() => {
@@ -2721,13 +2707,13 @@
   const exotiqueFiche = $derived((fiche && fichesInfra[fiche.id]?.exotique_kg) || 0);
   /** Les rations de la garnison du lieu ouvert (D1460). */
   const vivresFiche = $derived.by(() => {
-    if (fiche === null || visite) return null;
+    if (fiche === null || visite || !etatVu) return null;
     const cle = fiche.bastion !== undefined ? `bastion:${fiche.bastion}` : fiche.id === 'capitale' ? 'capitale' : `metropole:${fiche.id}`;
     return vue.etat.vivres?.[cle] ?? null;
   });
   /** Les contre-mesures de la structure de l'État ouverte, sur sa planète (D1820). */
   const contreFiche = $derived.by(() => {
-    if (fiche === null || visite || !libreCarte) return null;
+    if (fiche === null || visite || !libreCarte || !etatVu) return null;
     return magasinEtat(vue, cleStructure(fiche) ?? '');
   });
   // Sur téléphone, la fiche couvre le bas de la carte (couché, la droite) : la destination se montre à côté d'elle, au zoom
@@ -2813,8 +2799,9 @@
           const [cx, cy] = ecranPose([c[0], c[1]]);
           const [dx, dy] = ecart([c[0], c[1]], b.point as Point);
           const rayon = Math.hypot(dx, dy) * pose.echelle;
-          const tirets = statut === 'ok' ? '9 5' : statut === 'faible' ? '6 6' : '2 5';
-          return { id: `${i}-${r}`, cx, cy, rayon, couleur: COULEURS_FRONT[statut], tirets };
+          const vu = etatVu || statut === 'infecte' ? statut : 'reserve';
+          const tirets = vu === 'ok' || vu === 'reserve' ? '9 5' : vu === 'faible' ? '6 6' : '2 5';
+          return { id: `${i}-${r}`, cx, cy, rayon, couleur: COULEURS_FRONT[vu], tirets };
         })
         .filter(({ cx, cy, rayon }) => cx > -rayon - margeX && cy > -rayon - margeY && cx < largeur + rayon + margeX && cy < hauteur + rayon + margeY);
     });
@@ -2941,7 +2928,6 @@
     else if (premier) allerA(premier.point, premier.lieu);
   }
   // D1432 : une flotte qui ne peut pas partir le dit avant le clic ; à sec loin de la base, le remorquage est à côté.
-  const refusMenee = $derived(menee === null || guide ? null : refusDepart(menee.flotte));
   const remorquable = $derived(menee !== null && !guide && !visite && aSec(menee.flotte) && !menee.flotte.trajet && !estA(menee.flotte, vue.base));
   const prixRemorquage = jeu.catalogue!.flottes.regles.remorquage_tx;
   const refusCourts: Record<string, string> = t.refus_courts;
@@ -3206,10 +3192,10 @@
     </button>
   {/each}
 
-  <!-- D896 : les hordes de l'Essaim en marche, et ce qui leur reste de chemin. -->
-  {#if hordesCarte.length > 0}
+  <!-- D896 : les hordes de l'Essaim en marche, et ce qui leur reste de chemin. D1767 : pour qui elle vise, et le Support. -->
+  {#if trajetsHordes.length > 0}
     <svg class="fils routes-hordes" aria-hidden="true">
-      {#each hordesCarte as l (l.id)}
+      {#each trajetsHordes as l (l.id)}
         <polyline points={resteHorde(l.horde!, l.point)} class:air={l.horde!.aerienne} class:moi={l.horde!.vers_moi} />
       {/each}
     </svg>
@@ -3576,10 +3562,10 @@
           {@const b = fiche.appel.besoins}
           <div>
             <dt>{td.besoins}</dt>
-            <dd>{direBesoins(b)}</dd>
+            <dd>{direAppel(fiche.appel)}</dd>
           </div>
           <div>
-            <dt>{td.paie}</dt>
+            <dt>{fiche.appel.convoi === undefined ? td.paie : td.paie_convoi}</dt>
             <dd>{prixAu(b)}</dd>
           </div>
         {/if}
@@ -3611,10 +3597,6 @@
             </div>
           {/if}
           <div>
-            <dt>{t.contenu_estime}</dt>
-            <dd>{contenuInteret(p)}</dd>
-          </div>
-          <div>
             <dt>{t.visibilite}</dt>
             {#if p.prive}
               <dd>{t.prive_debut}</dd>
@@ -3631,10 +3613,6 @@
         {/if}
         {#if fiche.butin}
           {@const b = fiche.butin}
-          <div>
-            <dt>{t.contenu_estime}</dt>
-            <dd>{Object.entries(b.contenu).map(([o, q]) => objetCompte(o, q ?? 0)).join(', ')}</dd>
-          </div>
           <div>
             <dt>{t.visibilite}</dt>
             <dd>{t.public}</dd>
@@ -3742,18 +3720,19 @@
           </button>
         {/if}
       {/if}
-      {#if fiche.couche === 'metropole' && libreCarte && (!ui.etroit || apercu === null) && versIci !== fiche.id}
+      {#if fiche.couche === 'metropole' && libreCarte && (!ui.etroit || apercu === null) && versIci !== fiche.id && voitCours(vue)}
         <MarcheVille {vue} ville={fiche.id} />
       {/if}
       {#if fiche.bastion !== undefined && !visite}
-        <!-- Un bastion du front (D861, D862) : son état, sa page, et Livrer (deux voies), ou Nettoyer s'il est infecté. -->
+        <!-- Un bastion du front (D861, D862) : son état et sa page (D1767 : la ligue Logistic et qui le gère), et Livrer
+             (deux voies) ou Nettoyer pour la flotte choisie. -->
         {@const n = fiche.bastion}
         {@const e = etatBastion(vue, n, heure())}
-        <p class="aide">
+        {#if etatVu || infecte(e)}<p class="aide">
           {#if infecte(e)}{textes.jeu.front.tombe}{:else if e.tombe_le != null}{textes.jeu.front.nettoye}{:else}{textes.jeu.front.etat} {Math.round(e.etat_pct)} % · {textes.jeu.front.ravitaillement} {Math.round(ravitaillement(e, n))} %{/if}
-        </p>
-        <Lien vers={cheminBastion(n)} classe="btn">{textes.jeu.front.carte}</Lien>
-        {#if libreCarte && !guide}
+        </p>{/if}
+        {#if etatVu}<Lien vers={cheminBastion(n)} classe="btn">{textes.jeu.front.carte}</Lien>{/if}
+        {#if libreCarte && !guide && peutAller}
           {#if infecte(e)}
             <button class="btn plein" disabled={jeu.occupe} onclick={() => (nettoyerBastion = n)}>{textes.jeu.front.nettoyer}</button>
           {:else}
@@ -3777,11 +3756,12 @@
       {#if !visite && libreCarte && !guide && soutenable(fiche)}
         <!-- D1122 : soutenir une structure de la planète : sur place, la flotte se bat avec elle. -->
         {@const s = soutenable(fiche)!}
-        {#if vue.etat.ligue === 'support' && !infestee(s.cle)}
+        {@const siennes = engagees((f) => f.flotte.couverture?.structure === true && f.flotte.couverture.base === s.cle)}
+        {#if vue.etat.ligue === 'support' && !infestee(s.cle) && siennes.length > 0}
           <!-- D1813, D1828 : l'appel de la Capitale, et un renfort contre un pillard. -->
           {@render bareme(ts.paie, [...(s.cle.startsWith('bastion:') ? paieHorde() : []), ...paiePillard()])}
         {/if}
-        {#each chasseurs as f (f.numero)}
+        {#each siennes as f (f.numero)}
           {#if f.flotte.couverture?.structure && f.flotte.couverture.base === s.cle}
             <span class="flotte ok">{remplir(f.flotte.trajet ? ts.vers : ts.ici, { nom: nomFlotte(vue, f.numero) })}</span>
             {#if infestee(s.cle) && !f.flotte.trajet}
@@ -3803,13 +3783,10 @@
             </button>
             <button class="btn ghost" onclick={() => (soutienDemande = null)}>{ts.annuler}</button>
           {:else}
-            {@const duree = durees.get(f.numero)}
             <button class="btn" disabled={jeu.occupe} onclick={() => (soutienDemande = { flotte: f.numero, cle: s.cle })}>
-              {remplir(ts.soutenir, { nom: nomFlotte(vue, f.numero) })}{#if duree}{' · '}{duree}{/if}
+              {remplir(ts.soutenir, { nom: nomFlotte(vue, f.numero) })}
             </button>
           {/if}
-        {:else}
-          <p class="aide">{ts.aucune_flotte}</p>
         {/each}
       {/if}
       {#if !visite && libreCarte && !guide && (fiche.infra === 'barrage' || (fiche.infra === 'mine' && fichesInfra[fiche.id]))}
@@ -3819,29 +3796,27 @@
       {#if fiche.voisin && libreCarte && !guide}
         <!-- Couvrir un voisin (D689, D60) : la flotte armée part défendre sa base. -->
         {@const v = fiche.voisin}
-        {#if vue.etat.ligue === 'support'}{@render bareme(ts.paie, paiePillard())}{/if}
-        {#each chasseurs as f (f.numero)}
+        {@const siennes = engagees((f) => f.flotte.couverture?.nom === v.nom)}
+        {#if vue.etat.ligue === 'support' && siennes.length > 0}{@render bareme(ts.paie, paiePillard())}{/if}
+        {#each siennes as f (f.numero)}
           {#if f.flotte.couverture?.nom === v.nom}
             <span class="flotte ok">{remplir(f.flotte.trajet ? tc.vers : tc.ici, { nom: nomFlotte(vue, f.numero) })}</span>
           {:else}
-            {@const duree = durees.get(f.numero)}
             <button class="btn" disabled={jeu.occupe} onclick={() => void couvrir(f.numero, v)}>
-              {remplir(tc.couvrir, { nom: nomFlotte(vue, f.numero) })}{#if duree}{' · '}{duree}{/if}
+              {remplir(tc.couvrir, { nom: nomFlotte(vue, f.numero) })}
             </button>
           {/if}
-        {:else}
-          <span class="flotte">{tc.aucune_flotte}</span>
         {/each}
       {/if}
       {#if fiche.appel}
         <!-- D1814 : sur place, avec de quoi l'aider : la dépanner. -->
         {@const a = fiche.appel}
         {#each flottes.filter((f) => estA(f.flotte, a.point) && !f.flotte.trajet && !f.flotte.saut) as f (f.numero)}
-          <button class="btn plein" disabled={jeu.occupe || !peutAider(f.flotte.soute, a.besoins)} onclick={() => void depanner(f.numero, a)}>
+          <button class="btn plein" disabled={jeu.occupe || !peutAider(f.flotte.soute, a)} onclick={() => void depanner(f.numero, a)}>
             {remplir(td.depanner_avec, { nom: nomFlotte(vue, f.numero) })}
           </button>
         {/each}
-        <p class="aide">{remplir(td.aide, { points: jeu.catalogue!.metiers.logistic.depannage.points_par_plaque })}</p>
+        {#if a.convoi === undefined}<p class="aide">{remplir(td.aide, { points: jeu.catalogue!.metiers.logistic.depannage.points_par_plaque })}</p>{/if}
       {/if}
       {#if interception}
         <!-- D1845 : mes missiles courte distance vont à sa rencontre. -->
@@ -3954,22 +3929,6 @@
         <!-- D965 : le départ impossible se voit : fond rouge (demande de Preda). -->
         <span class="flotte impossible" role="alert">{refus ? refusTextes[refus] : tf.inaccessible}</span>
         {#if remorquable}{@render remorquer()}{/if}
-      {:else if menee === null && !visite && !fiche.vol && flottes.length > 0 && (libreCarte || guide)}
-        <!-- D1507 : la flotte se choisit ici même, sans chercher la barre du bas (la carte s'ouvre toujours sans flotte, D1462). -->
-        <!-- D1521 : une flotte déjà sur place : son geste d'abord, en un clic. -->
-        <div class="partir fixe">
-          {#each flottesArrivees(vue).filter((a) => estA(vue.etat.flottes[a.numero], fiche!.point)) as a (a.numero)}
-            <button class="btn plein" disabled={jeu.occupe} onclick={() => void a.faire()}>{a.libelle} : {nomFlotte(vue, a.numero)}</button>
-          {/each}
-          <!-- D1831 : sous les ordres de soutien, ce second choix ne fait que déplacer la flotte. -->
-          <span class="quelle">{!guide && libreCarte && chasseurs.length > 0 && (fiche.voisin || soutenable(fiche)) ? t.flotte_y_aller : t.flotte_a_choisir}</span>
-          <div class="envois">
-            {#each flottes as f (f.numero)}
-              {@const s = durees.get(f.numero)}
-              <button class="btn envoi" onclick={() => choisirFlotte(f.numero)}>{nomFlotte(vue, f.numero)}{#if s}<small>{s}</small>{/if}</button>
-            {/each}
-          </div>
-        </div>
       {/if}
       {#if visite}
         <!-- Visite (D570) : on regarde ; une colonie se raide depuis une escale (D685). -->
@@ -4011,13 +3970,13 @@
           {/each}
         {/if}
         <!-- D891, D892 : la page d'un Superviseur, d'une couvée (leurs bâtiments, leurs organes). -->
-        {#if fiche.couche === 'superviseur' && !fiche.plateforme}
+        {#if fiche.couche === 'superviseur' && !fiche.plateforme && etatVu}
           <Lien vers={cheminSuperviseur(Number(fiche.id.slice('superviseur'.length)))} classe="btn">{textes.jeu.reseau.ouvrir_sup}</Lien>
         {/if}
         {#if ruche !== null && repousse(vue, ruche) === null}
           <!-- D899 : la horde que cette couvée a lancée, si elle marche encore. -->
           {@const sienne = (vue.etat.hordes ?? []).find((h) => h.ruche === ruche && h.depart <= instant && instant < h.arrivee)}
-          {#if sienne}
+          {#if sienne && voitTrajetHorde(vue, sienne)}
             <p class="aide">{remplir(th.sienne, { voie: sienne.aerienne ? th.voie_air : th.voie_sol, cible: cibleEnMots(sienne), temps: dureeJeuReel(sienne.arrivee - instant) })}</p>
           {/if}
           <Lien vers={cheminCouvee(ruche)} classe="btn">{textes.jeu.couvee.ouvrir}</Lien>
@@ -4107,16 +4066,18 @@
       {:else if fiche.horde}
         <!-- D899 : une horde en marche : sa couvée, et le bastion qu'elle vise. -->
         <Lien vers={cheminCouvee(fiche.horde.ruche)} classe="btn">{th.voir_couvee}</Lien>
-        {#if fiche.horde.bastion != null}
+        {#if !voitTrajetHorde(vue, fiche.horde)}
+          <!-- D1767 : sa cible ne se dit pas. -->
+        {:else if fiche.horde.bastion != null && etatVu}
           <Lien vers={cheminBastion(fiche.horde.bastion)} classe="btn">{th.voir_bastion}</Lien>
-        {:else if fiche.horde.superviseur != null}
+        {:else if fiche.horde.superviseur != null && etatVu}
           <Lien vers={cheminSuperviseur(fiche.horde.superviseur)} classe="btn">{th.voir_superviseur}</Lien>
         {:else if fiche.horde.infra != null}
           <Lien vers={cheminInfrastructure(fiche.horde.infra)} classe="btn">{tr.fiche_infra}</Lien>
         {/if}
         {#if libreCarte && !guide && !visite}
           {@const h = fiche.horde}
-          {#each chasseurs as f (f.numero)}
+          {#each engagees((f) => f.flotte.horde === h.id) as f (f.numero)}
             {#if f.flotte.horde === h.id}
               <span class="flotte alerte">{th.interception_en_cours}</span>
             {:else}
@@ -4245,7 +4206,7 @@
             {#if remorquable}{@render remorquer()}{:else}<button class="btn sm" disabled={jeu.occupe || refusMenee !== null} onclick={rentrer}>{tf.rentrer}</button>{/if}
           {/if}
         {/if}
-        {#if menee.flotte.trajet && (!guide || etape === TUTO.ARRETER)}
+        {#if menee.flotte.trajet && !menee.flotte.escorte?.fin && (!guide || etape === TUTO.ARRETER)}
           <button
             class="btn sm"
             class:clignote={etape === TUTO.ARRETER && pret()}
@@ -4329,33 +4290,6 @@
   }
   .partir .btn {
     min-height: 44px;
-  }
-  .quelle {
-    font: 600 13px var(--titre);
-    letter-spacing: 0.04em;
-    color: #b9cbe0;
-  }
-  .envois {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .envois .btn {
-    flex: 1;
-    min-height: 44px;
-  }
-  .envoi {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-  }
-  .envoi small {
-    font: 400 12px var(--mono, monospace);
-    letter-spacing: 0;
-    text-transform: none;
-    color: #b9cbe0;
   }
   /* D1191 : le calque des repères ; il laisse passer les clics vers la carte, sauf sur ce qui se clique. */
   .calque-reperes {
@@ -4635,7 +4569,8 @@
     color: rgba(160, 210, 255, 0.5);
   }
   .regle.haut {
-    left: 46px;
+    /* D1767 : d'un bord à l'autre, au-dessus des boutons des vues aussi. */
+    left: 0;
     right: 0;
     top: 0;
     height: 20px;
@@ -4652,9 +4587,6 @@
     left: 0;
     top: 0;
     white-space: nowrap;
-  }
-  .regle.haut span {
-    left: -46px;
   }
   .regle.droite span {
     top: -20px;

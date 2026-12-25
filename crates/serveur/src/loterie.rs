@@ -217,6 +217,7 @@ pub(crate) async fn payer(
     let d = etat.donnees();
     for (rang, tx) in gains {
         etat.tx += tx;
+        moteur::transactions::relever(etat, instant, "loterie", None);
         moteur::journal::noter(
             etat,
             instant,
@@ -344,6 +345,7 @@ pub async fn jouer(
         return Err(regle(Refus::TxInsuffisants));
     }
     moi.etat.tx -= r.prix_tx;
+    moteur::transactions::relever(&mut moi.etat, moi.instant, "loterie", None);
     sqlx::query(
         "insert into loterie_tickets (planete, semaine, base_id, numeros) values ($1, $2, $3, $4)",
     )

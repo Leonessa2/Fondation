@@ -34,6 +34,10 @@ pub struct FichierMetiers {
 pub struct MetierLogistic {
     /// D1814 : le dépannage d'une flotte sur place.
     pub depannage: crate::depannages::ReglesDepannage,
+    /// D1860 : les convois de l'État en panne.
+    pub pannes: crate::pannes::ReglesPannes,
+    /// D1861 : le contrat d'entretien.
+    pub entretien: crate::entretiens::ReglesEntretien,
 }
 
 /// Le métier du Raider.
@@ -103,6 +107,8 @@ pub struct MetierSupport {
     pub bastion: ReglesAppel,
     /// D1845 : ses missiles courte distance.
     pub tir: crate::tirs::ReglesTirCourt,
+    /// D1862 : l'escorte des trains en tournée.
+    pub escorte: crate::escortes::ReglesEscorte,
 }
 
 /// D1812 : les plateformes de surveillance.
@@ -336,7 +342,7 @@ pub fn points_a_reparer(
 }
 
 /// La santé finale des véhicules d'un camp, par numéro dans sa flotte.
-fn santes_finales(combat: &Combat, camp: Camp) -> Vec<(usize, f64)> {
+pub(crate) fn santes_finales(combat: &Combat, camp: Camp) -> Vec<(usize, f64)> {
     let fin = combat.sante.last().cloned().unwrap_or_default();
     combat
         .unites
@@ -359,7 +365,7 @@ pub fn part_a_reparer(d: &Donnees, pillard: &Flotte, combat: &Combat) -> f64 {
 }
 
 /// Ce que coûte à la base de réparer ces points (TX), arrondi en dessous.
-fn soin_tx(d: &Donnees, points: f64) -> i64 {
+pub(crate) fn soin_tx(d: &Donnees, points: f64) -> i64 {
     (points.max(0.0) * d.flottes.combat.reparation_tx_par_point).floor() as i64
 }
 
@@ -423,6 +429,7 @@ pub fn payer_renfort(
     let tx = prime_defense(d, etat, points) + soin;
     if tx > 0 {
         etat.tx += tx;
+        crate::transactions::relever(etat, combat.instant, "prime", None);
         crate::journal::noter(
             etat,
             combat.instant,
@@ -474,6 +481,7 @@ pub fn payer_soutien(
         jour.betes += apport.1;
         etat.journee_metier = Some(jour);
         etat.tx += tx;
+        crate::transactions::relever(etat, instant, "prime", None);
         crate::journal::noter(
             etat,
             instant,
