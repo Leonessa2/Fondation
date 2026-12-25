@@ -4,7 +4,7 @@
 
 **Réponse de Preda à la première version (D1849)** : pas d'Iris pour l'instant ; le Trader se développe avec la Bourse, les actions des compagnies des Métropoles, des cours légèrement différents d'une planète à l'autre et des monnaies différentes.
 
-**État** : le Trader est sur le site de test depuis le 24/12 (D1849 à D1854), puis anti-triche et petites compagnies (D1855, D1856). Le Logistic (section 4) et les liens (section 5) restent une **proposition à valider** (Q-K361).
+**État** : le Trader est sur le site de test depuis le 24/12 (D1849 à D1854), puis anti-triche et petites compagnies (D1855, D1856). Le Logistic (section 4) a l’accord de Preda (25/12) : carnet de l’État, tournées et ligne régulière codés en local (D1859) ; restent les appels de convois en panne, le contrat d’entretien et l’escorte.
 
 Tous les chiffres sont PROVISOIRES. Les gains sont donnés par jour.
 
@@ -56,7 +56,7 @@ Tous les chiffres sont PROVISOIRES. Les gains sont donnés par jour.
 5. **La route compte** : une ligne est coupée quand son Superviseur est trop abîmé, un détour coûte du temps et des péages. Livrer des plaques à ce Superviseur rouvre la ligne.
 
 ### La voie facile
-**La ligne régulière** : il choisit une ligne, le train enchaîne seul trois demandes qui s'y trouvent. Environ 60 % du gain d'un convoi bien composé.
+**La ligne régulière** : il choisit une ligne, le train enchaîne seul trois demandes qui s'y trouvent. Les trois quarts du gain d'un convoi bien composé (mesuré, D1859).
 
 ### Ravitailler et réparer les flottes (demandé par Preda le 23/12)
 - Le dépannage existe déjà ; il lui manque des appels. Les convois routiers des Métropoles tombent parfois en panne : un appel ou deux par jour, au même tarif que ceux des joueurs.

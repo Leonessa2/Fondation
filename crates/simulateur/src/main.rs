@@ -13,6 +13,7 @@
 mod chaine;
 mod excavation;
 mod joueur;
+mod logistic;
 mod mesure;
 mod metiers;
 mod profils;
@@ -50,6 +51,7 @@ struct Options {
     worker: bool,
     metiers: bool,
     trader: bool,
+    logistic: bool,
     tricheurs: bool,
     petites: bool,
     trouvailles: bool,
@@ -67,6 +69,7 @@ fn options() -> Options {
         worker: false,
         metiers: false,
         trader: false,
+        logistic: false,
         tricheurs: false,
         petites: false,
         trouvailles: false,
@@ -91,12 +94,13 @@ fn options() -> Options {
             "--worker" => o.worker = true,
             "--metiers" => o.metiers = true,
             "--trader" => o.trader = true,
+            "--logistic" => o.logistic = true,
             "--tricheurs" => o.tricheurs = true,
             "--petites" => o.petites = true,
             "--trouvailles" => o.trouvailles = true,
             "--regle" => o.regles.push(valeur()),
             "--aide" | "-h" | "--help" => {
-                println!("simuler [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml] [--regle fichier.chemin=valeur]… [--vagues] [--chaine] [--worker] [--metiers] [--trader] [--tricheurs] [--petites] [--trouvailles]");
+                println!("simuler [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml] [--regle fichier.chemin=valeur]… [--vagues] [--chaine] [--worker] [--metiers] [--trader] [--logistic] [--tricheurs] [--petites] [--trouvailles]");
                 std::process::exit(0);
             }
             autre => arreter(&format!("option inconnue : {autre}")),
@@ -203,6 +207,10 @@ fn main() {
     }
     if o.petites {
         trader::tableau_petites(d);
+        return;
+    }
+    if o.logistic {
+        logistic::tableau(d);
         return;
     }
     if o.trader {
@@ -312,6 +320,8 @@ fn main() {
             metiers::jouer(d, joueur, etat, &mut metiers[i], *libre);
             // D1850 : un Trader vit de sa Bourse.
             trader::jouer(d, etat, &mut place, *libre);
+            // D1859 : un Logistic part en tournée.
+            logistic::jouer(d, etat, *libre);
             suivi.mesurer(d, etat, *libre, DEBUT, true);
         }
         // D1319 : en fin de connexion, le pillard part raider une autre planète ; sa flotte est prise le temps du saut.

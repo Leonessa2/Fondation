@@ -338,3 +338,13 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 **D1857 · 24/12/2026 · NNN annonce les faillites et les rachats.** Quand une petite compagnie finit, tous les colons de sa planète le lisent dans le Canal Radio, pas seulement les Traders. Moins d'une annonce par jour et par planète. Premier pas pour que les autres ligues sentent la Bourse.
 
 **D1858 · 24/12/2026 · L'ordre de protection.** Une vente en attente posée au moins 1 % sous le cours part toute seule quand le cours tombe à ce prix, même en l'absence du colon : de quoi tenir une petite compagnie la nuit sans risquer la faillite. Aucun bouton en plus : « Vendre » devient « Vendre si ça tombe ».
+
+**D1859 · 25/12/2026 · Le Logistic : le carnet de l'État et les tournées du train.** Preda, 25/12 : « Envoie puis Logistic » (réponse à Q-K361).
+- **Le carnet** : à la Gare, huit demandes de l'État au plus (une de plus tous les dix niveaux), qui se remplissent au fil du jour, même s'il est seul sur sa planète. Une part vient de vrais besoins : plaques d'un Superviseur abîmé ou à court, matière qui manque à la Capitale, exotique d'une Métropole pleine vers une vide. La livraison change vraiment ces stocks, et des plaques à un Superviseur coupé rouvrent sa ligne. Au plus trois besoins de la même marchandise, pour que le carnet reste varié ; le reste est du commerce entre Métropoles.
+- **La tournée** : plusieurs demandes dans un seul train, dans l'ordre qu'il choisit. Le wagon de queue se décroche tout de suite, un autre demande deux minutes de manœuvre par wagon à écarter. À l'heure : +25 % ; en retard : moitié prix.
+- **La voie facile** : la ligne régulière, trois demandes l'une après l'autre, environ les trois quarts du gain d'un bon joueur.
+- **Jamais bloqué** : sans carburant, le train finit son tronçon deux fois plus lentement (les premiers essais le laissaient en panne loin d'une Métropole).
+- **Pillage** : en route et chargé, il est vu des autres planètes et se pille, comme une course. Le pilleur emporte au plus 80 % de la valeur de la paie perdue. Sans cette borne, un complice prenait quarante plaques (3 660 TX) quand le Logistic ne perdait que 200 TX.
+- **Mesures** (`simuler --logistic`, trois connexions par jour), gain d'un bon joueur en TX par jour aux niveaux 1, 5, 10, 20, 30, 50 : 1 481, 2 363, 3 332, 3 819, 4 152, 4 892, soit comme le Trader.
+- **Pas encore** : les appels des convois routiers en panne, le contrat d'entretien, l'escorte du Support, et les colis des colons, qui n'ont plus d'écran pour expédier depuis D1196.
+- Migration 0097. PROVISOIRE (Q-K363) : tous les chiffres.

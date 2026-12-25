@@ -719,7 +719,7 @@ pub fn capacite_kg(d: &Donnees, train: &Train) -> f64 {
     f64::from(train.wagons) * d.ligues.train.wagon_kg
 }
 
-fn logistic(etat: &EtatBase) -> Result<(), Refus> {
+pub(crate) fn logistic(etat: &EtatBase) -> Result<(), Refus> {
     if etat.tutoriel < TUTO_LIBRE {
         return Err(Refus::DemandeInvalide);
     }

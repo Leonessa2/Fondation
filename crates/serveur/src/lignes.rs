@@ -84,6 +84,14 @@ pub(crate) async fn occupees(
     .bind(t)
     .fetch_all(&mut *c)
     .await?;
+    // D1859 : et ceux qui sont en tournée.
+    let tournees: Vec<(usize, i64, i64)> = crate::etats_lus::colonies(&mut *c, Some(planete))
+        .await?
+        .iter()
+        .filter_map(|x| x.etat.tournee.as_ref())
+        .flat_map(|x| x.occupations())
+        .filter(|&(_, _, fin)| fin > t)
+        .collect();
     Ok(lignes
         .into_iter()
         .flat_map(|(route, debut, fin)| {
@@ -91,6 +99,7 @@ pub(crate) async fn occupees(
                 .into_iter()
                 .filter_map(move |k| usize::try_from(k).ok().map(|k| (k, debut, fin)))
         })
+        .chain(tournees)
         .collect())
 }
 

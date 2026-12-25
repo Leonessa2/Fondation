@@ -185,16 +185,53 @@ pub async fn trains(
     }
     if chez_moi {
         trains.extend(vaisseaux_d_ici(ici, &reseau, maintenant));
-        for c in crate::etats_lus::colonies(&mut connexion, Some(&planete)).await? {
-            if c.compte_id != connecte.compte_id {
-                trains.extend(vaisseaux_d_un_colon(ici, &c.nom, &c.etat, maintenant));
-            }
+    }
+    // D1859 : les trains des Logistics en tournée ; le sien se voit toujours.
+    let mut le_mien = None;
+    for c in crate::etats_lus::colonies(&mut connexion, Some(&planete)).await? {
+        let a_moi = c.compte_id == connecte.compte_id;
+        if chez_moi && !a_moi {
+            trains.extend(vaisseaux_d_un_colon(ici, &c.nom, &c.etat, maintenant));
+        }
+        let vu = train_en_tournee(ici, c.id, &c.nom, &c.etat, maintenant);
+        if a_moi {
+            le_mien = vu;
+        } else {
+            trains.extend(vu);
         }
     }
     // Les colis des convois et les trains déjà comptés gardent leur fiche ; tout est filtré à la détection.
     trains.retain(|tv| tv.course.starts_with(CAPITALE) && chez_moi || en_vue(tv));
+    trains.extend(le_mien);
     Ok(Json(TrainsVus { maintenant, trains }))
 }
+
+/// D1859 : le train d'un Logistic en tournée, sur le tronçon qu'il roule chargé.
+fn train_en_tournee(
+    ici: &moteur::donnees::Donnees,
+    id: Uuid,
+    nom: &str,
+    base: &moteur::etat::EtatBase,
+    maintenant: i64,
+) -> Option<TrainVu> {
+    let (de, vers, depart, arrivee, contenu) = base.tournee.as_ref()?.troncon(maintenant)?;
+    Some(TrainVu {
+        course: format!("{TOURNEE}{id}"),
+        logistic: nom.to_string(),
+        de: de.to_string(),
+        vers: vers.to_string(),
+        point_de: moteur::fret::point(ici, de)?,
+        point_vers: moteur::fret::point(ici, vers)?,
+        depart,
+        arrivee,
+        tourelles: base.train.as_ref().map_or(0, |t| t.tourelles.len()),
+        poids_kg: contenu.iter().map(|(o, q)| q * ici.poids_kg(o)).sum(),
+        objets: Vec::new(),
+    })
+}
+
+/// D1859 : le préfixe du train d'un Logistic en tournée, suivi de sa base.
+const TOURNEE: &str = "tournee:";
 
 /// D1311 : où est un vaisseau à cet instant, sur sa ligne droite.
 fn point_maintenant(tv: &TrainVu, t: i64) -> [f64; 2] {
@@ -696,6 +733,150 @@ async fn piller_capitale(
     }))
 }
 
+/// D1859 : une flotte en escale pille le train d'un Logistic en tournée, sur le tronçon qu'il roule. Les deux bases sont
+/// verrouillées dans l'ordre de leur identifiant, puis le réseau de l'État ; pillé, le train perd ce qu'il a à bord : ses
+/// livraisons suivantes ne sont ni faites ni payées.
+async fn piller_tournee(
+    etat: &Etat,
+    connecte: &Connecte,
+    flotte: usize,
+    transporteur: Uuid,
+) -> Resultat<Json<ReponseBase>> {
+    let mut transaction = etat.base.begin().await?;
+    type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64);
+    let lignes: Vec<Ligne> = sqlx::query_as(
+        "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 or id = $2 order by id for update",
+    )
+    .bind(connecte.compte_id)
+    .bind(transporteur)
+    .fetch_all(&mut *transaction)
+    .await?;
+    let moi = lignes
+        .iter()
+        .find(|l| l.1 == connecte.compte_id)
+        .ok_or(ErreurApi::Introuvable)?;
+    let logistic = lignes
+        .iter()
+        .find(|l| l.0 == transporteur && l.0 != moi.0 && l.3 != moi.3)
+        .ok_or_else(|| regle(Refus::CoursePrise))?;
+    let horloge = Horloge {
+        decalage_s: moi.5,
+        vitesse: moi.6,
+        vitesse_depuis: moi.7,
+    };
+    let instant = horloge.heure(maintenant_ms());
+    let planete = &logistic.3;
+    let ici = donnees_de(planete);
+    let mut base = lire_etat(&moi.4)?;
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
+    if moteur::vue::grade(&base) != moteur::vue::Grade::Major {
+        return Err(ErreurApi::Regle("raid_grade".into()));
+    }
+    let mut base_logistic = lire_etat(&logistic.4)?;
+    moteur::temps::avancer_avec(base_logistic.donnees(), &mut base_logistic, instant);
+    let (en_route, contenu) = {
+        let (Some(tournee), Some(train)) = (&base_logistic.tournee, &base_logistic.train) else {
+            return Err(regle(Refus::CoursePrise));
+        };
+        let (de, vers, depart, arrivee, contenu) = tournee
+            .troncon(instant)
+            .ok_or_else(|| regle(Refus::CoursePrise))?;
+        let (Some(de), Some(vers)) = (moteur::fret::point(ici, de), moteur::fret::point(ici, vers))
+        else {
+            return Err(regle(Refus::CoursePrise));
+        };
+        let en_route = moteur::pillages::TrainEnRoute {
+            de,
+            vers,
+            depart,
+            arrivee,
+            tourelles: train.tourelles.clone(),
+            munitions: train.munitions.clone(),
+        };
+        (en_route, moteur::tournees::butin(ici, tournee, &contenu))
+    };
+    let d = base.donnees();
+    let issue = moteur::pillages::partir(
+        d,
+        ici,
+        &mut base,
+        flotte,
+        &format!("{TOURNEE}{transporteur}"),
+        &logistic.2,
+        &en_route,
+        &contenu,
+        instant,
+    )
+    .map_err(regle)?;
+    if let Some(t) = base_logistic.train.as_mut() {
+        t.munitions = issue.munitions.clone();
+    }
+    if let Some(combat) = moteur::pillages::signer(&mut base, flotte, &moi.2) {
+        moteur::pillages::prevenir(&mut base_logistic, combat);
+    }
+    if issue.pille {
+        condamner(
+            &mut transaction,
+            planete,
+            transporteur,
+            &mut base_logistic,
+            Some(issue.rencontre),
+            instant,
+        )
+        .await?;
+    }
+    let butin_kg = base
+        .flottes
+        .get(flotte)
+        .and_then(|f| f.saut.as_ref())
+        .and_then(|s| s.pillage.as_ref())
+        .map_or(0.0, |p| moteur::raids::kg_pille(base.donnees(), &p.butin));
+    sqlx::query(
+        "insert into pillages (tournee, planete, attaquant, flotte, logistic, depart, rencontre, pille, butin_kg) \
+         values (true, $1, $2, $3, $4, $5, $6, $7, $8)",
+    )
+    .bind(planete)
+    .bind(moi.0)
+    .bind(i32::try_from(flotte).unwrap_or(0))
+    .bind(transporteur)
+    .bind(instant)
+    .bind(issue.rencontre)
+    .bind(issue.pille)
+    .bind(butin_kg)
+    .execute(&mut *transaction)
+    .await?;
+    enregistrer(&mut transaction, logistic.0, &base_logistic).await?;
+    enregistrer(&mut transaction, moi.0, &base).await?;
+    transaction.commit().await?;
+    Ok(Json(ReponseBase {
+        nom: moi.2.clone(),
+        planete: moi.3.clone(),
+        etat: base,
+        maintenant: instant,
+        vitesse: horloge.vitesse(),
+        temps_reglable: temps_reglable(etat, connecte),
+    }))
+}
+
+/// D1859 : le train en tournée tombera à l'instant `le` (`None` : son pilleur n'y arrivera pas), chez le Logistic et pour le
+/// réseau de l'État dont il porte les marchandises.
+async fn condamner(
+    c: &mut sqlx::PgConnection,
+    planete: &str,
+    transporteur: Uuid,
+    base: &mut moteur::etat::EtatBase,
+    le: Option<i64>,
+    instant: i64,
+) -> Resultat<()> {
+    if let Some(t) = base.tournee.as_mut() {
+        t.pille_le = le;
+    }
+    let mut reseau = crate::trains_etat::lire(&mut *c, planete, instant, true).await?;
+    moteur::tournees::perdre(&mut reseau, &transporteur.to_string(), le);
+    crate::trains_etat::ecrire(&mut *c, planete, &reseau).await
+}
+
 /// `POST /api/piller-train` — une flotte en escale part piller un train. Les deux bases sont verrouillées dans l'ordre
 /// de leur identifiant, puis la course ; tout se fait dans une transaction, ou rien.
 pub async fn piller(
@@ -711,6 +892,11 @@ pub async fn piller(
     if let Some(c) = demande.course.strip_prefix(CONVOI) {
         let c = Uuid::parse_str(c).map_err(|_| ErreurApi::Invalide("course"))?;
         return piller_convoi(&etat, &connecte, demande.flotte, c).await;
+    }
+    // D1859 : le train d'un Logistic en tournée.
+    if let Some(l) = demande.course.strip_prefix(TOURNEE) {
+        let l = Uuid::parse_str(l).map_err(|_| ErreurApi::Invalide("course"))?;
+        return piller_tournee(&etat, &connecte, demande.flotte, l).await;
     }
     // D958 : un train de la Capitale.
     if let Some(lot) = demande.course.strip_prefix(CAPITALE) {
@@ -934,14 +1120,15 @@ pub async fn pilleurs(State(etat): State<Etat>, connecte: Connecte) -> Resultat<
     // D961 : le sonar des Superviseurs (et le Radar de leur région) ; lus une fois.
     let etats = crate::superviseurs::etats(&mut connexion, &planete, maintenant).await?;
     let radar = crate::superviseurs::regles_radar(&mut connexion, &planete).await?;
-    // D958 : un pillage vise une course, ou un train de la Capitale (`capitale:N`).
+    // D958 : un pillage vise une course, ou un train de la Capitale (`capitale:N`) ; D1859 : ou un train en tournée.
     type Ligne = (i64, String, i32, String, String, String, String);
     let lignes: Vec<Ligne> = sqlx::query_as(
-        "select p.id, coalesce(p.course::text, 'capitale:' || p.lot), p.flotte, a.nom, a.planete, a.etat::text, \
+        "select p.id, coalesce(p.course::text, 'capitale:' || p.lot, 'tournee:' || p.logistic), p.flotte, a.nom, a.planete, a.etat::text, \
          coalesce(l.nom, 'Capitale') \
          from pillages p left join courses c on c.id = p.course join bases a on a.id = p.attaquant \
          left join bases l on l.id = p.logistic \
          where coalesce(p.planete, c.planete) = $1 and p.rencontre > $2 \
+         and coalesce(p.course::text, p.lot::text, p.logistic::text) is not null \
          and not exists (select 1 from pillages_interceptions i where i.pillage = p.id) \
          order by p.rencontre",
     )
@@ -1059,19 +1246,31 @@ pub async fn intercepter(
         return Err(ErreurApi::TropDeDemandes);
     }
     let mut transaction = etat.base.begin().await?;
-    type LignePillage = (Option<Uuid>, Option<i64>, Option<String>, Uuid, i32, bool);
+    type LignePillage = (
+        Option<Uuid>,
+        Option<i64>,
+        Option<String>,
+        Uuid,
+        i32,
+        bool,
+        Option<Uuid>,
+    );
     let ligne: Option<LignePillage> = sqlx::query_as(
-        "select course, lot, planete, attaquant, flotte, pille from pillages where id = $1",
+        "select course, lot, planete, attaquant, flotte, pille, case when tournee then logistic end \
+         from pillages where id = $1",
     )
     .bind(demande.pillage)
     .fetch_optional(&mut *transaction)
     .await?;
-    let (course, lot, planete_pillage, attaquant, flotte_pilleur, pille) =
+    let (course, lot, planete_pillage, attaquant, flotte_pilleur, pille, en_tournee) =
         ligne.ok_or_else(|| regle(Refus::PilleurParti))?;
     // D958 : la cible du pilleur, telle que la garde son pillage : une course, ou un train de la Capitale.
     let cle = match (course, lot) {
         (Some(c), _) => c.to_string(),
         (None, Some(l)) => format!("{CAPITALE}{l}"),
+        (None, None) if en_tournee.is_some() => {
+            format!("{TOURNEE}{}", en_tournee.unwrap_or_default())
+        }
         _ => return Err(regle(Refus::PilleurParti)),
     };
     let flotte_pilleur = usize::try_from(flotte_pilleur).unwrap_or(usize::MAX);
@@ -1095,7 +1294,7 @@ pub async fn intercepter(
                 .await?
                 .flatten()
         }
-        None => None,
+        None => en_tournee,
     };
     type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64);
     let lignes: Vec<Ligne> = sqlx::query_as(
@@ -1222,11 +1421,29 @@ pub async fn intercepter(
     moteur::pillages::intercepte(&mut base_pilleur, flotte_pilleur, &combat);
     // D1479 : tombé avant la rencontre, il n'attaque pas le train, qu'il l'eût pillé ou non : pas de rapport au Logistic.
     if let Some(l) = logistic.filter(|_| detruit) {
+        // D1859 : son train en tournée garde sa cargaison.
+        let sauve = pille && en_tournee.is_some();
         if l == moi.0 {
             moteur::pillages::oublier(&mut base, &pilleur.2, pillage.rencontre);
+            if sauve {
+                condamner(&mut transaction, &moi.3, l, &mut base, None, instant).await?;
+            }
         } else if let Some(ligne) = lignes.iter().find(|x| x.0 == l) {
             let mut base_logistic = lire_etat(&ligne.4)?;
-            if moteur::pillages::oublier(&mut base_logistic, &pilleur.2, pillage.rencontre) {
+            let oubliee =
+                moteur::pillages::oublier(&mut base_logistic, &pilleur.2, pillage.rencontre);
+            if sauve {
+                condamner(
+                    &mut transaction,
+                    &moi.3,
+                    l,
+                    &mut base_logistic,
+                    None,
+                    instant,
+                )
+                .await?;
+            }
+            if oubliee || sauve {
                 enregistrer(&mut transaction, l, &base_logistic).await?;
             }
         }

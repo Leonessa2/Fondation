@@ -128,6 +128,7 @@ pub mod superviseurs;
 pub mod temps;
 pub mod tiki;
 pub mod tirs;
+pub mod tournees;
 pub mod toxine;
 pub mod trains_etat;
 pub mod trajets;

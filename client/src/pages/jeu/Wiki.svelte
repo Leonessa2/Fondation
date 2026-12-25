@@ -315,6 +315,7 @@
         ['support', 'Support : intercepter et défendre'],
         ['depannage', 'Logistic : dépanner les flottes'],
         ['fret', 'Bourse de fret'],
+        ['tournees', 'Logistic : les tournées du train'],
         ['train', 'Le train des Logisticiens'],
         ['lignes', 'Lignes des Superviseurs'],
         ['courses', 'Courses'],
@@ -1499,6 +1500,21 @@
           <h4>Bourse de fret<small>D945</small></h4>
           <p>Un colon dépose un envoi pour un autre colon de la planète. La marchandise quitte son Entrepôt pour sa gare (le Superviseur le plus proche de sa base), et il paie d’avance le prix qu’il offre. Un Logistic met en service une locomotive et 1 à {c.ligues.train.wagons_max} wagons ({nombre(c.ligues.train.wagon_kg)} kg chacun), prend l’envoi et touche le prix ; son train file de gare en gare à {c.ligues.train.vitesse_kmh} km/h, plus vite que tout véhicule, ses courses à la suite.</p>
           <p>Personne ne l’a pris dans le délai ({c.ligues.train.delais_h.join(', ')} h) : les Superviseurs finissent la course, {c.ligues.train.relais_facteur} fois plus lentement, et le prix va au Trésor public. Jamais jusqu’à la base : arrivé, l’envoi attend à la gare du destinataire, qui le fait chercher (un cargo, un Quai). Un Logistic envoie aussi ses propres marchandises avec son train, sans prix.</p>
+        </article>
+        <article id="wiki-tournees">
+          <h4>Logistic : les tournées du train<small>D1859</small></h4>
+          <p>À sa Gare, un <b>carnet</b> de {c.ligues.tournees.carnet} demandes de l’État au plus (une de plus tous les {c.ligues.tournees.carnet_tous_les} niveaux), qui se remplit au fil du jour ; les plus vieilles s’en vont. Une part vient de vrais besoins : des plaques pour un Superviseur abîmé ou à court, une matière qui manque à la Capitale, un exotique d’une Métropole pleine vers une vide. Livrées, elles changent ces stocks ; des plaques à un Superviseur coupé rouvrent sa ligne. Les autres sont les marchandises des Métropoles.</p>
+          <p>Il prend jusqu’à {c.ligues.tournees.demandes_max} demandes et choisit l’ordre des arrêts. Les wagons se suivent dans l’ordre où il les charge : la queue se décroche tout de suite, un wagon plus loin demande {duree(c.ligues.tournees.manoeuvre_s)} de manœuvre par wagon à écarter. Chaque arrêt prend {duree(c.ligues.tournees.arret_s)}.</p>
+          <p><b>Paie</b> : {nombre(c.ligues.tournees.fixe_tx)} TX, plus {nombre(c.ligues.tournees.km_tx, 2)} TX par km et par wagon ; {nombre(c.ligues.tournees.ponctuel_pct)} % de plus à l’heure, {nombre(c.ligues.tournees.retard_pct)} % de moins en retard. Le délai court depuis le départ. À sa charge : les péages et le plein aux Métropoles.</p>
+          <table>
+            <thead><tr><th>Niveau de la Gare</th>{#each c.ligues.tournees.palier as p (p.niveau)}<th>{p.niveau}</th>{/each}</tr></thead>
+            <tbody>
+              <tr><td>Nouvelles demandes par jour</td>{#each c.ligues.tournees.palier as p (p.niveau)}<td>{nombre(p.par_jour, 1)}</td>{/each}</tr>
+              <tr><td>Wagons de la plus grosse</td>{#each c.ligues.tournees.palier as p (p.niveau)}<td>{p.wagons}</td>{/each}</tr>
+            </tbody>
+          </table>
+          <p><b>Ligne régulière</b> : la voie facile, {c.ligues.tournees.reguliere} demandes l’une après l’autre.</p>
+          <p>En route et chargé, le train est vu des autres planètes et se pille (voir « Pillage des trains ») : ce qui est à bord est perdu, le reste de la tournée n’est pas payé. Le pilleur emporte au plus {nombre(c.ligues.tournees.pille_part * 100)} % de la valeur de cette paie : deux complices y perdent.</p>
         </article>
         <article id="wiki-train">
           <h4>Le train des Logisticiens<small>D951</small></h4>

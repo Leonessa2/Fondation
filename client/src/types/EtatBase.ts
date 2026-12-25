@@ -2,6 +2,7 @@
 import type { Avancement } from "./Avancement";
 import type { BesoinCapitale } from "./BesoinCapitale";
 import type { CadeauRecu } from "./CadeauRecu";
+import type { CarnetFret } from "./CarnetFret";
 import type { ColisDepose } from "./ColisDepose";
 import type { Combat } from "./Combat";
 import type { Commande } from "./Commande";
@@ -63,6 +64,7 @@ import type { SemaineLigue } from "./SemaineLigue";
 import type { Speciales } from "./Speciales";
 import type { StockExotique } from "./StockExotique";
 import type { TacheChantier } from "./TacheChantier";
+import type { Tournee } from "./Tournee";
 import type { Train } from "./Train";
 import type { Vague } from "./Vague";
 import type { Vaisseau } from "./Vaisseau";
@@ -581,6 +583,10 @@ cadeaux_ligue: Array<Ligue>,
  * D945 : le train en service (ligue Logistic).
  */
 train?: Train, 
+/**
+ * D1859 : les demandes de fret de l'État qui l'attendent à sa Gare, et la tournée en cours de son train.
+ */
+carnet_fret: CarnetFret, tournee?: Tournee, 
 /**
  * D953 : l'abonnement aux lignes des Superviseurs court jusqu'à cet instant (plus de péage).
  */

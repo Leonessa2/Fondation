@@ -54,6 +54,7 @@ pub mod superviseurs;
 pub mod suppression;
 pub mod tchat;
 pub mod tirs;
+pub mod tournees;
 pub mod toxine;
 pub mod trains_etat;
 pub mod veille;
@@ -160,6 +161,8 @@ pub fn application(etat: Etat) -> Router {
         .route("/piller-train", post(pillages::piller))
         .route("/intercepter-pilleur", post(pillages::intercepter))
         .route("/lignes/abonner", post(lignes::abonner))
+        .route("/tournees/carnet", post(tournees::carnet))
+        .route("/tournees/partir", post(tournees::partir))
         .route("/saboter", post(superviseurs::saboter))
         .route("/intercepter", post(raids::intercepter))
         .route("/couvrir", post(raids::couvrir))
