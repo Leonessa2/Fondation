@@ -2,7 +2,7 @@
 // les deux plaques repartent. La ligne avance d'un poste à la fois : tout bouge avec le tapis, et les trois postes travaillent
 // en même temps. Cycle de 7 s ; la pièce d'un poste finit exactement là où celle du poste suivant commence.
 import { Forge, mat, v3 } from './forge.js';
-import { convoyeur, mur, peindreSol } from './hall.js';
+import { convoyeur, mobilier, mur, peindreSol } from './hall.js';
 import { cl, doux, etincelles, fumees, mix, ph, souple } from './gestes.js';
 import { M } from './matieres.js';
 
@@ -31,6 +31,7 @@ const epaisseur = (s) => { const [a, b] = FRAPPES; return s < a ? EPAIS[0] : s <
 export function faconneuse() {
   const F = new Forge(), G = new Forge(); let np = 1; const noms = {}, P = (n) => (noms[n] ??= np++);
   mur(F, -2.4, { neonY: 2.35, graine: 5, travees: 'acbebdcabe' });
+  mobilier(F, 'servante', -2.45, -1.9); mobilier(F, 'futs', 2.75, -1.95); mobilier(F, 'lingots', 7.1, -1.55, 0.05); mobilier(F, 'gaz', -7.6, -1.95);
   // quatre brins de tapis : les brins doubles laissent passer la lame et portent chacun sa moitié de lingot
   convoyeur(F, G, P('tapisA'), { x0: -12, x1: -5.72, z: 0, y: YT, hw: 0.52, bout: [false, true], pieds: 1.8, pied0: 0.7 });
   for (const k of [0, 1]) convoyeur(F, G, P('tapisB' + k), { x0: -3.28, x1: 12, z: k ? 0.29 : -0.29, y: YT, hw: 0.23, bout: [true, false], pieds: 1.8, pied0: 1.75 });
@@ -149,7 +150,8 @@ export function faconneuse() {
   const appui = (x, z) => (Math.abs(x - PRESSE) < 1.5 && Math.abs(z) < 0.92 ? 0.735 : Math.abs(z) < 0.55 ? YT : 0);
   const gerbe = [0, 1, 2].map((k) => ({ t0: C0 + 0.2, t1: C1 - 0.16, n: [1150, 500, 420][k], vie: [0.85, 0.5, 1.15][k], taille: [1, 0.8, 1.25][k], force: [1, 0.8, 1.2][k], trainee: [0.03, 0.022, 0.034][k],
     o: (t, R) => [sortie(t) + 0.04 * R(), k === 1 ? 1.31 : 1.14 + 0.17 * R(), (R() - 0.5) * 0.04], v: (t, R) => (k === 1 ? [-1.8 * R() - 0.2, 1.6 + 2.6 * R(), (R() - 0.35) * 2.2] : [-(2.4 + 4.6 * R()), (k ? 2.6 : 0.8) + 2.6 * R(), (R() - 0.42) * (k ? 1.6 : 1.0)]) }));
-  const ecailles = FRAPPES.map((f, i) => ({ t0: f, t1: f + 0.05, n: [900, 700][i], vie: 0.75, taille: 1.1, force: 1, o: (t, R) => { const c = R() * 6.283; return [PRESSE + Math.cos(c) * 1.05, YT + 0.05 + 0.12 * R() * (1 - i), Math.sin(c) * 0.5]; }, v: (t, R) => { const c = R() * 6.283, v = 1.6 + 3.6 * R(); return [Math.cos(c) * v, 0.3 + 2.2 * R() * R(), Math.sin(c) * v * 0.9 + 0.5]; } }));
+  let tour = 0;
+  const ecailles = FRAPPES.map((f, i) => ({ t0: f, t1: f + 0.05, n: [620, 480][i], vie: 0.8, taille: 0.95, force: 1, trainee: 0.05, o: (t, R) => { const c = (tour = R() * 6.283); return [PRESSE + Math.max(-1.05, Math.min(1.05, Math.cos(c) * 1.5)), YT + 0.04 + 0.12 * R() * (1 - i), Math.max(-0.5, Math.min(0.5, Math.sin(c) * 0.8))]; }, v: (t, R) => { const c = tour + (R() - 0.5) * 0.7, v = 1.8 + 4.6 * R(); return [Math.cos(c) * v, 0.2 + 1.9 * R() * R(), Math.sin(c) * v]; } }));
   const dorees = { t0: 0, t1: T, n: 60, vie: 1.1, taille: 0.7, force: 0.5, o: (t, R) => [PRESSE + (R() - 0.5) * 2, YT + 0.1, 0.45], v: (t, R) => [(R() - 0.5) * 0.5, 0.4 + 0.8 * R(), 0.2 * R()] };
   const vapeur = [{ t0: FRAPPES[1] + 0.05, t1: FRAPPES[1] + 1.3, n: 30, o: (t, R) => [PRESSE + (R() - 0.5) * 2.1, YT + 0.12, 0.45 + 0.2 * R()], v: (t, R) => [(R() - 0.5) * 0.6, 0.3, 0.35 * R()], vie: 2.4, r0: 0.12, r1: 0.62, monte: 0.42, frein: 1.8, col: [0.62, 0.5, 0.42], a: 0.20 },
     { t0: FRAPPES[0], t1: FRAPPES[0] + 0.3, n: 12, o: (t, R) => [PRESSE + (R() - 0.5) * 2.1, YT + 0.2, 0.5], v: (t, R) => [(R() - 0.5) * 1.2, 0.2, 0.7 * R()], vie: 1.2, r0: 0.08, r1: 0.42, monte: 0.4, frein: 2, col: [0.7, 0.42, 0.25], a: 0.2 },

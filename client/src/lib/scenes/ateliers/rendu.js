@@ -16,10 +16,10 @@ const PROF = 40;
 /** Niveaux de qualité. `ech` : points calculés par point affiché ; `ms` : lissage des bords ; `ao`, `mir`, `taps` : occlusion,
  *  reflet au sol, douceur des ombres. */
 export const NIVEAUX = [
-  { nom: 'Très haute', ech: 1.6, ms: 4, ao: 16, mir: 0.6, omb: 3072, taps: 20 },
-  { nom: 'Haute', ech: 1.2, ms: 4, ao: 10, mir: 0.5, omb: 2048, taps: 12 },
-  { nom: 'Moyenne', ech: 0.9, ms: 4, ao: 7, mir: 0, omb: 1536, taps: 6 },
-  { nom: 'Basse', ech: 0.66, ms: 2, ao: 0, mir: 0, omb: 1024, taps: 1 },
+  { nom: 'Très haute', ech: 1.6, ms: 4, ao: 16, mir: 0.6, omb: 3072, taps: 20, air: 9 },
+  { nom: 'Haute', ech: 1.2, ms: 4, ao: 10, mir: 0.5, omb: 2048, taps: 12, air: 6 },
+  { nom: 'Moyenne', ech: 0.9, ms: 4, ao: 7, mir: 0, omb: 1536, taps: 6, air: 3 },
+  { nom: 'Basse', ech: 0.66, ms: 2, ao: 0, mir: 0, omb: 1024, taps: 1, air: 0 },
 ];
 
 const ortho = (o, X, Y, Z, lx, ly, z0, z1) => { // X, Y, Z : droite, haut, avant
@@ -31,11 +31,11 @@ const ortho = (o, X, Y, Z, lx, ly, z0, z1) => { // X, Y, Z : droite, haut, avant
 /** Le grain commun à toutes les matières : taches, grain fin, rayures, micro-relief. 512 × 512, sans raccord. */
 function peindreGrain() {
   const N = 512, d = new Uint8ClampedArray(N * N * 4), al = (g) => () => ((g = (g * 16807) % 2147483647) / 2147483647), nappe = (graine, octaves) => {
-    const s = new Float32Array(N * N); let tot = 0, h = al(graine);
-    octaves.forEach(([f, a]) => { const L = new Float32Array(f * f); for (let i = 0; i < f * f; i++) L[i] = h(); tot += a; const pas = f / N;
-      for (let y = 0; y < N; y++) { const fy = y * pas, y0 = fy | 0, ty = fy - y0, v = ty * ty * (3 - 2 * ty), l0 = y0 * f, l1 = ((y0 + 1) % f) * f;
-        for (let x = 0; x < N; x++) { const fx = x * pas, x0 = fx | 0, tx = fx - x0, u = tx * tx * (3 - 2 * tx), x1 = (x0 + 1) % f, p = L[l0 + x0] + (L[l0 + x1] - L[l0 + x0]) * u, q = L[l1 + x0] + (L[l1 + x1] - L[l1 + x0]) * u; s[y * N + x] += (p + (q - p) * v) * a; } } });
-    let mn = 9, mx = -9; for (const x of s) { if (x < mn) mn = x; if (x > mx) mx = x; } for (let i = 0; i < s.length; i++) s[i] = (s[i] - mn) / (mx - mn); return s; };
+    const s = new Float32Array(N * N), h = al(graine);
+    octaves.forEach(([f, a]) => { const gx = new Float32Array(f * f), gy = new Float32Array(f * f); for (let i = 0; i < f * f; i++) { const t = h() * 6.2832; gx[i] = Math.cos(t); gy[i] = Math.sin(t); } const pas = f / N;
+      for (let y = 0; y < N; y++) { const fy = y * pas, y0 = fy | 0, ty = fy - y0, v = ty * ty * ty * (ty * (ty * 6 - 15) + 10), l0 = y0 * f, l1 = ((y0 + 1) % f) * f;
+        for (let x = 0; x < N; x++) { const fx = x * pas, x0 = fx | 0, tx = fx - x0, u = tx * tx * tx * (tx * (tx * 6 - 15) + 10), x1 = (x0 + 1) % f, a0 = l0 + x0, a1 = l0 + x1, b0 = l1 + x0, b1 = l1 + x1, p0 = gx[a0] * tx + gy[a0] * ty, p1 = gx[a1] * (tx - 1) + gy[a1] * ty, q0 = gx[b0] * tx + gy[b0] * (ty - 1), q1 = gx[b1] * (tx - 1) + gy[b1] * (ty - 1), p = p0 + (p1 - p0) * u, q = q0 + (q1 - q0) * u; s[y * N + x] += (p + (q - p) * v) * a; } } });
+    let m = 0, e = 0; for (const x of s) m += x; m /= s.length; for (const x of s) e += (x - m) ** 2; e = Math.sqrt(e / s.length); for (let i = 0; i < s.length; i++) s[i] = Math.max(0, Math.min(1, 0.48 + ((s[i] - m) / e) * 0.15)); return s; };
   const R = nappe(11, [[4, 1], [8, 0.8], [16, 0.55], [32, 0.4], [64, 0.3], [128, 0.18]]), G = nappe(29, [[16, 1], [32, 0.8], [64, 0.7], [128, 0.6]]), A = nappe(53, [[64, 1], [128, 1], [256, 0.8]]);
   const cv = Object.assign(document.createElement('canvas'), { width: N, height: N }), c = cv.getContext('2d', { willReadFrequently: true }), r = al(77); c.fillStyle = '#000'; c.fillRect(0, 0, N, N); c.lineCap = 'round';
   for (let i = 0; i < 260; i++) { const x = r() * N, y = r() * N, a = r() < 0.7 ? (r() - 0.5) * 0.7 : r() * 6.28, l = 10 + r() * r() * 170; c.strokeStyle = `rgba(255,255,255,${0.12 + 0.6 * r() * r()})`; c.lineWidth = 0.6 + r() * 1.1; for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) { c.beginPath(); c.moveTo(x + dx, y + dy); c.lineTo(x + dx + Math.cos(a) * l, y + dy + Math.sin(a) * l); c.stroke(); } }
@@ -56,7 +56,7 @@ export class Rendu {
     this.canvas = canvas; this.gl = gl; this.P = {}; this.rt = null; this.L = 0; this.H = 0; this.ansi = gl.getExtension('EXT_texture_filter_anisotropic'); this.par = gl.getExtension('KHR_parallel_shader_compile');
     this.vide = gl.createVertexArray();
     const p = this.programme.bind(this);
-    p('ombre', S.V_OMBRE, S.F_VIDE); p('pre', S.V_PRE, S.F_PRE); p('ao', S.V_PLEIN, S.F_AO); p('aoflou', S.V_PLEIN, S.F_AOFLOU); p('scene', S.V_SCENE, S.F_SCENE(NL)); p('decode', S.V_PLEIN, S.F_DECODE);
+    p('ombre', S.V_OMBRE, S.F_VIDE); p('pre', S.V_PRE, S.F_PRE); p('ao', S.V_PLEIN, S.F_AO); p('aoflou', S.V_PLEIN, S.F_AOFLOU); p('scene', S.V_SCENE, S.F_SCENE(NL)); p('decode', S.V_PLEIN, S.F_DECODE); p('air', S.V_PLEIN, S.F_AIR(NL)); p('copie', S.V_PLEIN, S.F_COPIE);
     p('etincelle', S.V_ETINCELLE, S.F_ETINCELLE); p('fumee', S.V_FUMEE, S.F_FUMEE); p('lueur', S.V_LUEUR, S.F_LUEUR); p('baisse', S.V_PLEIN, S.F_BAISSE); p('monte', S.V_PLEIN, S.F_MONTE); p('final', S.V_PLEIN, S.F_FINAL);
   }
   programme(nom, vs, fs) {
@@ -86,16 +86,17 @@ export class Rendu {
     if (!t) { gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); } return { t, f, l, h, z: prof };
   }
 
+  /** Prend une scène ; celle d'avant est rendue (la Fonderie change de moule et de métal). */
   charger(sc) {
-    const gl = this.gl; this.sc = sc;
-    const bufs = (g) => { const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const b = (cible, d) => { const x = gl.createBuffer(); gl.bindBuffer(cible, x); gl.bufferData(cible, d, gl.STATIC_DRAW); };
+    const gl = this.gl; this.oublier(); for (const [q, x] of this.pris || []) gl['delete' + q](x); this.pris = []; const pris = (q, x) => (this.pris.push([q, x]), x); this.sc = sc;
+    const bufs = (g) => { const vao = pris('VertexArray', gl.createVertexArray()); gl.bindVertexArray(vao); const b = (cible, d) => { const x = pris('Buffer', gl.createBuffer()); gl.bindBuffer(cible, x); gl.bufferData(cible, d, gl.STATIC_DRAW); };
       b(gl.ARRAY_BUFFER, g.pos); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); b(gl.ARRAY_BUFFER, g.nor); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.BYTE, true, 0, 0);
       b(gl.ARRAY_BUFFER, g.att); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 0, 0); b(gl.ELEMENT_ARRAY_BUFFER, g.ind); gl.bindVertexArray(null); return { vao, n: g.ni }; };
     this.fixe = bufs(sc.fixe); this.mobile = bufs(sc.mobile);
-    this.pieces = new Float32Array(16 * 256); this.tPc = this.texture(4, 256, gl.RGBA32F, this.pieces, { lin: false });
-    GRAIN = GRAIN || peindreGrain(); this.tG = this.texture(512, 512, gl.RGBA8, GRAIN, { mip: true, rep: true });
-    this.tSC = this.texture(0, 0, gl.RGBA8, sc.sol.couleur, { mip: true }); this.aniso(); this.tSP = this.texture(0, 0, gl.RGBA8, sc.sol.props, { mip: true }); this.aniso();
-    const inst = (d, k) => { const vao = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, d.dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+    this.pieces = new Float32Array(16 * 256); this.tPc = pris('Texture', this.texture(4, 256, gl.RGBA32F, this.pieces, { lin: false }));
+    GRAIN = GRAIN || peindreGrain(); this.tG = pris('Texture', this.texture(512, 512, gl.RGBA8, GRAIN, { mip: true, rep: true }));
+    this.tSC = pris('Texture', this.texture(0, 0, gl.RGBA8, sc.sol.couleur, { mip: true })); this.aniso(); this.tSP = pris('Texture', this.texture(0, 0, gl.RGBA8, sc.sol.props, { mip: true })); this.aniso();
+    const inst = (d, k) => { const vao = pris('VertexArray', gl.createVertexArray()), b = pris('Buffer', gl.createBuffer()); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, d.dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
       for (let i = 0; i < k; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, k * 16, i * 16); gl.vertexAttribDivisor(i, 1); } gl.bindVertexArray(null); return { vao, b, n: d.length / (4 * k) }; };
     this.iE = inst(sc.etincelles, 3); this.iF = inst(sc.fumees, 4); this.lu = new Float32Array(12 * 64); this.iL = inst(this.lu, 3);
     // la lampe principale : cadre d'ombre serré sur la scène
@@ -118,7 +119,7 @@ export class Rendu {
     if (Q.mir) { const ml = Math.round(L * Q.mir), mh = Math.round(H * Q.mir); R.mir = this.cible(ml, mh, gl.RGBA16F, this.texture(ml, mh, gl.DEPTH_COMPONENT24, null, { lin: false }), { mip: true }); }
     const rb = (f) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, Math.min(Q.ms, gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)[0] || 0), f, L, H); return r; };
     const f = gl.createFramebuffer(), rc = rb(gl.RGBA16F), rz = rb(gl.DEPTH_COMPONENT24); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rc); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rz); R.ms = { f, l: L, h: H, rb: [rc, rz] };
-    R.res = this.cible(L, H, gl.RGBA16F, null, { lin: false }); R.hdr = this.cible(L, H, gl.RGBA16F, null);
+    R.air = this.cible(L >> 1, H >> 1, gl.RGBA16F, null); R.res = this.cible(L, H, gl.RGBA16F, null, { lin: false }); R.hdr = this.cible(L, H, gl.RGBA16F, null);
     R.halo = []; let w = L, h = H; for (let i = 0; i < 6 && h > 8; i++) { w >>= 1; h >>= 1; R.halo.push(this.cible(w, h, gl.RGBA16F, null)); }
     const s = this.sc; this.pxU = L / (CADRE.L * s.ech); this.VP = ortho(s.cible, DROITE, HAUT, AXE, CADRE.L * s.ech, CADRE.H * s.ech, -PROF / 2, PROF / 2);
     // l'ombre et le relief du hall ne changent pas : dessinés une fois, recopiés à chaque image
@@ -155,7 +156,7 @@ export class Rendu {
     const u = this.prg('scene'), lp = new Float32Array(NL * 4), lc = new Float32Array(NL * 4), lampes = E.lampes.filter((l) => l[7] > 0).slice(0, NL); lampes.forEach((l, i) => { lp.set(l.slice(0, 4), i * 4); for (let k = 0; k < 3; k++) lc[i * 4 + k] = l[4 + k] * l[7]; });
     this.tex(u.uPc, 0, this.tPc); this.tex(u.uO, 1, R.omb.z); this.tex(u.uG, 2, this.tG); this.tex(u.uAO, 3, R.ao2.t); this.tex(u.uSC, 4, this.tSC); this.tex(u.uSP, 5, this.tSP);
     gl.uniformMatrix4fv(u.uVP, false, this.VP); gl.uniformMatrix4fv(u.uVL, false, this.VL); gl.uniform4fv(u.uMB, MATIERES.B); gl.uniform4fv(u.uMP, MATIERES.P); gl.uniform3fv(u.uK, sc.cle.dir); gl.uniform3fv(u.uKC, sc.cle.col); gl.uniform3fv(u.uTeinte, sc.teinte);
-    gl.uniform4fv(u.uLP, lp); gl.uniform4fv(u.uLC, lc); gl.uniform1i(u.uNL, lampes.length); gl.uniform4fv(u.uFl, sc.flaques); gl.uniform1f(u.uS, tps); gl.uniform1f(u.uLod, -Math.log2(this.pxU) + 0.2); gl.uniform1f(u.uExt, 1.4 / this.pxU); gl.uniform1f(u.uNeonY, sc.neon[0]); gl.uniform1f(u.uNeonZ, sc.neon[1]); gl.uniform1f(u.uNeonF, sc.neon[2] ?? 1.1); gl.uniform4fv(u.uSol, sc.sol.rect); gl.uniform1i(u.uTaps, Q.taps); gl.uniform2fv(u.uBal, E.balai || [0, 0]);
+    gl.uniform4fv(u.uLP, lp); gl.uniform4fv(u.uLC, lc); gl.uniform1i(u.uNL, lampes.length); gl.uniform4fv(u.uFl, sc.flaques); gl.uniform1f(u.uS, tps); gl.uniform1f(u.uLod, -Math.log2(this.pxU) + 0.2); gl.uniform1f(u.uExt, 1.4 / this.pxU); gl.uniform1f(u.uNeonY, sc.neon[0]); gl.uniform1f(u.uNeonZ, sc.neon[1]); gl.uniform1f(u.uNeonF, sc.neon[2] ?? 1.1); gl.uniform3fv(u.uFroid, sc.froid || [0.30, 0.31, 0.33]); gl.uniform4fv(u.uSol, sc.sol.rect); gl.uniform1i(u.uTaps, Q.taps); gl.uniform2fv(u.uBal, E.balai || [0, 0]);
     const pen = (sc.penombre || 0.05) / this.lxOmbre; gl.uniform2f(u.uOpx, pen, pen / this.rapOmbre);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
     if (R.mir) {
@@ -165,6 +166,10 @@ export class Rendu {
     this.vers(R.ms); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform1f(u.uMir, 0); gl.uniform1i(u.uRefl, R.mir ? 1 : 0); if (!R.mir) this.tex(u.uRf, 6, this.tG); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform3f(u.uV, -AXE[0], -AXE[1], -AXE[2]);
     this.maille(this.mobile); this.maille(this.fixe); this.copier(R.ms, R.res, gl.COLOR_BUFFER_BIT); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); let w = this.prg('decode'); this.vers(R.hdr); this.tex(w.uT, 0, R.res.t); this.plein();
+    // l'air : faisceaux et lueurs, ajoutés avant les étincelles
+    w = this.prg('air'); this.vers(R.air); this.tex(w.uZ, 0, R.pre.z); this.tex(w.uG, 1, this.tG); gl.uniform3fv(w.uCi, sc.cible); gl.uniform3fv(w.uR, DROITE); gl.uniform3fv(w.uU, HAUT); gl.uniform3fv(w.uD, AXE); gl.uniform3f(w.uV, -AXE[0], -AXE[1], -AXE[2]); gl.uniform3fv(w.uK, sc.cle.dir); gl.uniform3f(w.uEch, CADRE.L * sc.ech, CADRE.H * sc.ech, PROF);
+    gl.uniform4fv(w.uLP, lp); gl.uniform4fv(w.uLC, lc); gl.uniform1i(w.uNL, lampes.length); gl.uniform4fv(w.uFl, sc.flaques); gl.uniform1i(w.uAir, Q.air); gl.uniform2f(w.uBrume, sc.brume?.[0] ?? 0.030, sc.brume?.[1] ?? 0.008); this.plein();
+    w = this.prg('copie'); this.vers(R.hdr); this.tex(w.uT, 0, R.air.t); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); this.plein(); gl.disable(gl.BLEND);
     this.effets(E, s, tps);
     // halo
     let src = R.hdr; w = this.prg('baisse'); R.halo.forEach((c, i) => { this.vers(c); this.tex(w.uT, 0, src.t); gl.uniform2f(w.uPx, 1 / src.l, 1 / src.h); gl.uniform1f(w.uSeuil, i ? 0 : 0.8); this.plein(); src = c; });

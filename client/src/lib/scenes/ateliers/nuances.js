@@ -33,6 +33,20 @@ void main(){
 export const F_AOFLOU = TETE + `in vec2 v; out vec4 o; uniform sampler2D uT, uZ; uniform vec2 uPx; uniform float uProf;
 void main(){ float z=texture(uZ,v).r, s=0., p=0.; for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++){ vec2 q=v+vec2(i,j)*uPx; float w=exp(-float(i*i+j*j)*.18)*step(abs(texture(uZ,q).r-z)*uProf,.09); s+=texture(uT,q).r*w; p+=w; } o=vec4(s/max(p,.001)); }`;
 
+const FLAQUES = `// nappes de lumière des projecteurs, projetées dans l'axe de la lampe principale
+float flaques(vec3 p){ vec2 g=p.xz-uK.xz*(p.y/uK.y); float s=uFl[5].x, z=textureLod(uG,vec2(g.x*.058+.21,g.y*.010+.37),4.).r; z=.70+.52*smoothstep(.40,.58,z); for(int i=0;i<5;i++){ if(uFl[i].w<=0.) continue; vec2 d=(g-uFl[i].xy)*vec2(1.,1.25); s+=uFl[i].w*z*smoothstep(uFl[i].z,uFl[i].z*.30,length(d)); } return s; }
+`;
+// l'air du hall, en demi-taille : la place de chaque point se retrouve d'après le relief de la vue
+export const F_AIR = (NL) => TETE + `in vec2 v; out vec4 o; uniform sampler2D uZ, uG; uniform vec3 uCi, uR, uU, uD, uK, uV; uniform vec3 uEch; uniform vec4 uLP[${NL}], uLC[${NL}], uFl[6]; uniform int uNL, uAir; uniform vec2 uBrume;
+` + FLAQUES + `// la lumière prise dans l'air entre la pièce et l'œil : faisceaux de la lampe principale, lueur autour de ce qui brûle
+vec3 air(vec3 p){
+  vec3 s=vec3(0.); float L=clamp((4.4-p.y)/uV.y,0.,8.);
+  if(uAir>0){ float j=.5, a=0.; for(int i=0;i<uAir;i++){ vec3 q=p+uV*((float(i)+j)/float(uAir)*L); a+=max(flaques(q)-uFl[5].x-.42,0.)*smoothstep(4.4,2.6,q.y); } s+=vec3(.62,.80,1.)*a/float(uAir)*L*uBrume.x; }
+  for(int i=0;i<uNL;i++){ vec3 d=uLP[i].xyz-p; float b=dot(d,uV), h=sqrt(max(dot(d,d)-b*b,.0)+.05), e=h/uLP[i].w; if(e>=1.) continue; e=1.-e*e; s+=uLC[i].rgb*(atan((L-b)/h)+atan(b/h))/h*e*e*uBrume.y; }
+  return s; }
+void main(){ float z=(texture(uZ,v).r-.5)*uEch.z; o=vec4(air(uCi+uR*((v.x-.5)*uEch.x)+uU*((v.y-.5)*uEch.y)+uD*z),0.); }`;
+export const F_COPIE = TETE + `in vec2 v; out vec4 o; uniform sampler2D uT; void main(){ o=vec4(texture(uT,v).rgb,0.); }`;
+
 export const V_SCENE = TETE + PIECE + `
 uniform mat4 uVL; uniform float uMir;
 centroid out vec3 vP, vN, vO, vON; centroid out float vE; out vec3 vND; flat out ivec3 vM; flat out vec4 vQ; out vec3 vL;
@@ -42,16 +56,14 @@ void main(){ vec4 a,b,c,d; lire(a,b,c,d); vec3 w=mat3(a.xyz,b.xyz,c.xyz)*aP+d.xy
 
 export const F_SCENE = (NL) => TETE + BRUIT + `
 centroid in vec3 vP, vN, vO, vON; centroid in float vE; in vec3 vND; flat in ivec3 vM; flat in vec4 vQ; in vec3 vL; out vec4 o;
-uniform vec4 uMB[32], uMP[32]; uniform vec3 uV, uK, uKC, uTeinte; uniform vec4 uLP[${NL}], uLC[${NL}], uFl[6]; uniform float uMir, uS, uLod, uNeonY, uNeonZ, uNeonF, uExt; uniform vec2 uRes;
-uniform highp sampler2DShadow uO; uniform sampler2D uG, uAO, uSC, uSP, uRf; uniform vec4 uSol; uniform vec2 uOpx, uBal; uniform int uTaps, uNL, uRefl;
+uniform vec4 uMB[40], uMP[40]; uniform vec3 uV, uK, uKC, uTeinte; uniform vec4 uLP[${NL}], uLC[${NL}], uFl[6]; uniform float uMir, uS, uLod, uNeonY, uNeonZ, uNeonF, uExt; uniform vec2 uRes;
+uniform highp sampler2DShadow uO; uniform sampler2D uG, uAO, uSC, uSP, uRf; uniform vec4 uSol; uniform vec2 uOpx, uBal; uniform int uTaps, uNL, uRefl; uniform vec3 uFroid;
 const float PI=3.14159265;
 float ombre(vec3 n){
   vec3 q=vL; float nl=dot(n,uK); q.z-=.0006+.0016*(1.-nl); if(q.x<0.||q.x>1.||q.y<0.||q.y>1.) return 1.;
   if(uTaps<2) return texture(uO,q);
   float s=0.; for(int i=0;i<uTaps;i++){ float f=(float(i)+.5)/float(uTaps), a=float(i)*2.39996; s+=texture(uO,vec3(q.xy+vec2(cos(a),sin(a))*sqrt(f)*uOpx,q.z)); } return s/float(uTaps); }
-// nappes de lumière des projecteurs, projetées dans l'axe de la lampe principale
-float flaques(vec3 p){ vec2 g=p.xz-uK.xz*(p.y/uK.y); float s=uFl[5].x; for(int i=0;i<5;i++){ if(uFl[i].w<=0.) continue; vec2 d=(g-uFl[i].xy)*vec2(1.,1.25); s+=uFl[i].w*smoothstep(uFl[i].z,uFl[i].z*.35,length(d)); } return s; }
-float bande(float x, float c, float h, float f){ return smoothstep(h+f,h-f,abs(x-c))*h/(h+f*.6); }
+` + FLAQUES + `float bande(float x, float c, float h, float f){ return smoothstep(h+f,h-f,abs(x-c))*h/(h+f*.6); }
 // le hall vu dans une pièce : rampes au plafond, bandeau de néon au mur du fond, sol éclairé par flaques
 // et : de combien le reflet tourne d'un point au voisin ; un reflet plus fin qu'un point s'étale au lieu de scintiller
 vec3 hall(vec3 p, vec3 r, float ru, float et){
@@ -78,17 +90,17 @@ void main(){
   if(mo==1){ // le sol, peint d'avance
     vec2 u=(vP.xz-uSol.xy)/uSol.zw; vec4 c=texture(uSC,u), q=texture(uSP,u); vec2 px=1./vec2(textureSize(uSP,0));
     float hx=texture(uSP,u+vec2(px.x,0.)).g-q.g, hz=texture(uSP,u+vec2(0.,px.y)).g-q.g; n=normalize(vec3(-hx*1.6-(h.r-.5)*.05,1.,-hz*1.6-(h.g-.5)*.05));
-    b=c.rgb*c.rgb*(.72+.56*g.r); float mouille=smoothstep(.52,.70,g.r*.75+h.r*.25)*q.b; ru=clamp(q.r*(.8+.4*h.g)-mouille*.42,.06,1.); b*=1.-.45*mouille; me=.25; refl=1.-ru*.78; }
+    b=c.rgb*c.rgb*(.80+.36*g.r); vec4 l=textureLod(uG,vP.xz*.085+.37,1.); float mouille=smoothstep(.47,.66,l.r*.8+g.r*.2)*q.b; ru=clamp(q.r*(.82+.36*h.g)-mouille*.40,.06,1.); b*=1.-.26*mouille; me=.25; refl=1.-ru*.78; }
   else if(mo==2){ // peinture : éclats sur les arêtes, crasse
-    float ec=smoothstep(1.45,1.52,vE*.86+bru)*us, pq=smoothstep(.75,.775,h.r*.55+g.g*.45)*us*.8; ec=max(ec,pq);
-    float cr=smoothstep(.40,.78,g.b*.5+g.r*.5)*.55*us; b*=.80+.40*bru; b=mix(b,b*vec3(.42,.38,.35),cr); ru=mix(ru,.75,cr*.6); b*=1.+.35*vE; b=mix(b,vec3(.27,.27,.28),ec); me=mix(me,1.,ec); ru=mix(ru+(h.g-.5)*.12,.34,ec); }
+    float zo=smoothstep(.50,.80,g.r), se=1.20-.60*zo-(h.g-.48)*.75-(h.r-.48)*.35, ec=smoothstep(se,se+.07,vE)*us, ap=smoothstep(se-.16,se-.04,vE)*us, ra=smoothstep(.45,.75,h.b)*smoothstep(.46,.62,g.g)*us*.55; ec=max(ec,ra); ap=max(ap,ec);
+    float cr=smoothstep(.40,.78,g.b*.5+g.r*.5)*.55*us; b*=.80+.40*bru; b=mix(b,b*vec3(.42,.38,.35),cr); ru=mix(ru,.75,cr*.6); b*=1.+.35*vE; b=mix(b,b*.18+vec3(.018,.017,.016),ap*.85); b=mix(b,vec3(.27,.27,.28)*(.7+.6*h.g),ec); me=mix(me,1.,ec); ru=mix(ru+(h.g-.5)*.12,.34,ec); }
   else if(mo==3){ // métal nu : rayures, arêtes polies
     b*=.84+.30*g.r; float ry=h.b; ru=clamp(ru+(g.r-.5)*.24-ry*.08,.08,1.); b*=1.+.5*vE*us; ru=mix(ru,ru*.72,vE*us); b=mix(b,b*vec3(.55,.47,.40),smoothstep(.52,.80,g.r)*.6*us); }
   else if(mo==4){ // bandes de danger, dans le repère de la pièce
     float s=(vO.x+vO.y+vO.z)*Q.w, f=fract(s), e=Q.w*uExt; float j=smoothstep(0.,e,f)*smoothstep(.5+e,.5,f); float ec=smoothstep(1.34,1.42,vE*.8+bru); b=mix(vec3(.018),vec3(.58,.36,.02),j)*(.7+.5*bru); b=mix(b,vec3(.2),ec*us); ru=.55; }
   else if(mo==5){ em=B.rgb*Q.w*(vQ.x>0.?vQ.x:1.); b=vec3(.02); ru=.3; } // néon, voyant : force donnée par la pièce
   else if(mo==6){ // métal chaud : croûte sombre qui se fend, arêtes plus froides
-    float t=vQ.x, cr=smoothstep(.54,.70,h.r*.55+h.g*.45), ref=1.-smoothstep(.12,.45,t); float pl=smoothstep(.40,.62,g.r*.35+g.g*.65); float tl=t*(1.-.20*vE)*(.74+.26*(1.-cr))*(.86+.14*pl); b=mix(vec3(.05,.045,.045),vec3(.30,.31,.33)*(.7+.5*bru),ref); me=ref; ru=mix(.78,.42,ref); em=braise(tl)*(.34+.74*(1.-cr))*(.62+.5*max(n.y,0.)+.18*max(n.z,0.)); }
+    float t=vQ.x, ref=1.-smoothstep(.12,.45,t), so=1.-smoothstep(.96,1.04,t); float ca=smoothstep(.44,.62,h.g*.55+g.g*.45)*so, fe=smoothstep(.055,.0,abs(h.r-.5))*smoothstep(.36,.60,g.g)*so; float tl=t*(1.-.17*vE)*(.95+.10*smoothstep(.3,.66,g.r))*(1.-.135*ca+.07*fe); b=mix(vec3(.05,.045,.045),uFroid*(.7+.5*bru),ref); me=ref; ru=mix(.80,.42,ref); em=braise(tl)*(1.-.34*ca+.35*fe)*(.66+.42*max(n.y,0.)+.16*max(n.z,0.)); }
   else if(mo==7){ // tapis à écailles : lames, chevrons en creux ; tout défile avec vQ.y
     b*=.75+.5*bru; if(vON.y>.6){ float x=vO.x-vQ.y, l=fract(x/.225), z=abs(vO.z)/max(vQ.z,.01); float el=max(.045,uExt*4.2), j=smoothstep(0.,el,l)*smoothstep(1.,1.-el,l); b*=mix(mix(.10,.55,1.-.045/el),1.,j); n=normalize(n+vec3((l<.5?-1.:1.)*(1.-smoothstep(.0,.13,min(l,1.-l)))*.55,0.,0.)); ru=mix(.9,ru+(h.g-.5)*.2-h.b*.12,j);
         float cs=fract((x+abs(vO.z)*.62)/.9), e=uExt/.9, ch=smoothstep(0.,e,cs)*smoothstep(.085+e,.085,cs)*step(z,.80)*step(.16,z); ch*=.35+.65*smoothstep(.30,.46,bru); b=mix(b,vec3(.30,.40,.46),ch*.45); me=mix(me,0.,ch*.8); } }
@@ -101,10 +113,19 @@ void main(){
     float r=length(vO.xz); b*=.7+.5*bru; if(vON.y>.6) n=normalize(n+vec3(vO.x,0.,vO.z)/max(r,.02)*sin(r*230.)*.10*clamp(1.6-uExt*230./2.,0.,1.)); ru+=(h.g-.5)*.12-h.b*.1; b*=1.+.6*vE; }
   else if(mo==12){ // bobinage de cuivre : spires
     float f=fract((abs(vON.y)>.5?length(vO.xz):vO.y)*Q.w); b*=.45+.75*smoothstep(0.,.35,f)*smoothstep(1.,.65,f); ru=.34+.2*h.g; }
+  else if(mo==13){ // bain de métal : plaques de croûte qui dérivent, veines claires ; vQ.y : rayon, vQ.z : coupe quand la poche penche
+    if(vQ.w>.5&&vO.x<vQ.z) discard;
+    vec2 u=vO.xz*.50+vec2(uS*.006,-uS*.004), w=(textureLod(uG,u*.8+uS*.0025,1.5).rg-.5)*.22; float p1=textureLod(uG,u+w,1.).r, p2=textureLod(uG,u*2.1-w*1.3+.3,0.).g, r=length(vO.xz)/max(vQ.y,.01);
+    float cro=smoothstep(.47,.58,p1*.62+p2*.38), ve=smoothstep(.045,.0,abs(p1*.62+p2*.38-.468)); em=braise(vQ.x*(1.-.27*cro+.05*ve)*(1.-.20*smoothstep(.72,1.,r)))*(1.-.45*cro+.35*ve); b=vec3(.05); me=0.; ru=.45; n=normalize(n+vec3(p2-.5,0.,p1-.5)*.35); }
+  else if(mo==14){ // jet : le front et la queue tombent (vQ.y, vQ.z), des filets glissent dessus
+    if(vO.y<vQ.y&&vQ.y<8.) discard; if(vO.y>vQ.z) discard;
+    float f=textureLod(uG,vec2((vQ.y<8.?atan(vO.z,vON.x*.05):vO.z*4.)*.12,(vQ.y<8.?vO.y:vO.x)*.35+uS*(vQ.y<8.?1.1:-.7)),1.).r; em=braise(vQ.x)*(.95+.9*smoothstep(.35,.65,f)); b=vec3(.02); ru=.4; }
+  else if(mo==15){ // minerai : roche mate, grains de métal
+    b*=.45+1.1*bru; float ec=smoothstep(.62,.70,h.r); b=mix(b,vec3(.42,.38,.33),ec*.55); me=ec*.7; ru=mix(ru,.32,ec); }
   n=normalize(n+(vec3(h.r,h.g,h.a)-.5)*(.012+.075*ru)*(1.-step(4.5,float(mo))*step(float(mo),5.5)));
   if(uMir<.5&&dot(n,uV)<0.&&mo!=1) n=normalize(n-uV*dot(n,uV)*1.02);
   // crasse au pied des machines
-  if(mo!=1&&mo!=5&&mo!=6){ float pied=smoothstep(.34,.0,vP.y)*(.35+.65*g.r)*.6; b*=1.-pied; ru=mix(ru,.85,pied*.6); }
+  if(mo!=1&&mo!=5&&mo!=6&&mo<13){ float pied=smoothstep(.34,.0,vP.y)*(.35+.65*g.r)*.6; b*=1.-pied; ru=mix(ru,.85,pied*.6); }
   float et; { vec3 dx=dFdx(vND), dy=dFdy(vND); float va=.5*(dot(dx,dx)+dot(dy,dy)); et=1.6*sqrt(va)+(mo==1?.075:.014+.085*ru); float a2=ru*ru*ru*ru; ru=sqrt(sqrt(min(a2+min(va,.22),1.))); }
   vec3 f0=mix(vec3(.045),b,me), dif=b*(1.-me); float nv=max(dot(n,uV),.02);
   float om=ombre(n), nap=flaques(vP); vec3 c=lampe(n,uK,uKC*om*nap,dif,f0,ru);

@@ -586,4 +586,9 @@ ameliore la qualité visuelle des mise en scene de la façonneuse, assembleuse e
   sur la carte graphique de Preda.
 - **Dans le jeu** : `client/src/lib/scenes/ateliers/`, copié de la maquette par `outils/scenes-ateliers.mjs` (41 Ko compressés, chargés à
   l'ouverture d'un de ces ateliers). Bannière en « Haute » au mieux, 24 images par seconde ; bouton de qualité au téléphone.
-- La Fonderie n'a pas été touchée : elle garde l'ancien rendu.
+- **Deuxième passage** (« refaire un passage partout pour ameliorer », 25/12) : grain et usure des matières, faisceaux et lueurs dans
+  l'air, étincelles de la presse, mobilier d'atelier au pied des murs, éclair du tir retenu au Constructeur.
+- **Fonderie refaite** (8 s) avec le même moteur : tapis de minerai, four à induction, poche portée par un bras, moule creusé à la
+  forme de la recette (cinq formes, fer ou cuivre), vérin, refroidissement, sortie des déchets. L'hologramme bleu de la forme est
+  retiré : le creux du moule la montre. Au téléphone, le cycle garde la même vitesse à l'arrêt.
+- L'ancien moteur (`lib/scenes/moteur.js`) et `outils/scenes-fonctionnement.mjs` sont supprimés.

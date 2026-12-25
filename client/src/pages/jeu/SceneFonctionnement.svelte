@@ -1,12 +1,12 @@
 <script lang="ts">
   // D1142 (Lot 21, applique D1220) : la scène animée en tête de l'onglet Fonctionnement (Fonderie, Façonneuse,
   // Constructeur), portée telle quelle de la maquette d'ingénierie v48. L'image fixe s'affiche tout de suite ; le moteur
-  // (lib/scenes/moteur.js pour la Fonderie, lib/scenes/ateliers pour les autres, D1230) n'est chargé qu'à la première ouverture, et le rendu 3D remplace
+  // (lib/scenes/ateliers, D1230) n'est chargé qu'à la première ouverture, et le rendu 3D remplace
   // l'image dès qu'il est prêt. La qualité se choisit seule par mesure (bouton en haut à droite pour la forcer) ; en
   // quittant la page, le contexte WebGL est libéré. PROVISOIRE (Q-K223) : avec « animations réduites », l'image fixe.
   import { onMount } from 'svelte';
   import { chargerMoteur } from '../../lib/scenes/choix';
-  import type { CleScene } from '../../lib/scenes/moteur';
+  import type { CleScene } from '../../lib/scenes/ateliers/index';
   import imageO from '../../images/scenes/scene-o.webp';
   import imageSf from '../../images/scenes/scene-sf.webp';
   import imageSc from '../../images/scenes/scene-sc.webp';
@@ -15,18 +15,17 @@
   // D1144 : le poste de coulée montre le moule et le métal de la recette choisie à la Fonderie.
   let {
     cle,
-    coule = false,
     moule = 'lingot',
     metal = 'fer',
-  }: { cle: CleScene; coule?: boolean; moule?: string; metal?: string } = $props();
+  }: { cle: CleScene; moule?: string; metal?: string } = $props();
 
   const IMAGES: Partial<Record<CleScene, string>> = { o: imageO, sf: imageSf, sa: imageSa, sc: imageSc };
   let hote: HTMLDivElement;
-  let moteur: typeof import('../../lib/scenes/moteur') | null = $state(null);
+  let moteur: typeof import('../../lib/scenes/ateliers/index') | null = $state(null);
 
   $effect(() => {
-    // La Fonderie coule quand elle produit, dans le moule et le métal de sa recette.
-    moteur?.regler(moule, metal, coule);
+    // La Fonderie coule dans le moule et le métal de sa recette.
+    moteur?.regler(moule, metal);
   });
 
   onMount(() => {
@@ -35,10 +34,10 @@
     let image = 0;
     let pause: ReturnType<typeof setTimeout> | undefined;
     const scene = cle;
-    chargerMoteur(scene).then((m) => {
+    chargerMoteur().then((m) => {
       if (fini) return;
       moteur = m;
-      m.regler(moule, metal, coule);
+      m.regler(moule, metal);
       // `?cyc=0.42` dans l'adresse fige le cycle, comme dans la maquette, pour comparer des captures.
       const cyc = new URLSearchParams(location.search).get('cyc');
       m.figer(cyc === null ? null : Number(cyc));
@@ -73,9 +72,9 @@
 </div>
 
 <style>
-  /* Deux fois la classe : la page donne une marge intérieure à ses blocs, la scène n'en veut pas (bande noire au téléphone). */
-  .sc-bloc.sc-bloc {
-    padding: 0;
+  /* La page donne une marge intérieure à ses blocs, la scène n'en veut pas (bande noire au téléphone). */
+  .sc-bloc {
+    padding: 0 !important;
     overflow: hidden;
     border: 1px solid rgba(120, 190, 255, 0.16);
     background: #03070d;

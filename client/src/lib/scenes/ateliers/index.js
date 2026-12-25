@@ -1,13 +1,15 @@
-// Entrée du moteur des scènes d'atelier (Façonneuse, Assembleuse, Constructeur). Même usage que l'ancien moteur du jeu : `creer`
+// Entrée du moteur des scènes d'atelier (Fonderie, Façonneuse, Assembleuse, Constructeur). Même usage que l'ancien moteur du jeu : `creer`
 // rend un cadre à placer dans la page, `dessiner` calcule une image, `figer` arrête le cycle, `plafonner` borne la qualité,
 // `liberer` rend la carte graphique. La qualité se choisit seule d'après le coût mesuré, ou au bouton ; trop lent : image fixe.
 import { Rendu, NIVEAUX, CADRE } from './rendu.js';
 import { Etat } from './gestes.js';
+import { fonderie } from './fonderie.js';
 import { faconneuse } from './faconneuse.js';
 import { assembleuse } from './assembleuse.js';
 import { constructeur } from './constructeur.js';
 
-const SCENES = { sf: faconneuse, sa: assembleuse, sc: constructeur };
+const POSTE = { moule: 'lingot', metal: 'fer' }; // le poste de coulée : forme et métal de la recette
+const SCENES = { o: () => fonderie(POSTE), sf: faconneuse, sa: assembleuse, sc: constructeur };
 const VUES = {}; let FIGE = null, HORLOGE = null, PLAFOND = 0;
 export { NIVEAUX, CADRE };
 
@@ -72,7 +74,7 @@ function mesurer(V, n, a) {
 export function figer(c, horloge = null) { FIGE = c; HORLOGE = horloge; }
 /** Borne la qualité : 0 pour « Très haute » permise, 1 pour « Haute » au mieux, 2 pour « Moyenne » au mieux. */
 export function plafonner(n) { PLAFOND = Math.min(FIXE - 1, Math.max(0, n)); }
-/** Réglage du poste de coulée de la Fonderie : sans effet sur ces trois scènes. */
-export function regler() {}
+/** Le poste de coulée de la Fonderie : son moule et son métal ; la scène se refait si l'un des deux change. */
+export function regler(moule, metal) { if (POSTE.moule === moule && POSTE.metal === metal) return; POSTE.moule = moule; POSTE.metal = metal; if (VUES.o) VUES.o.sc = null; }
 export function vue(cle) { return VUES[cle]; }
 export function liberer(cle) { const V = VUES[cle]; if (!V) return; V.obs?.disconnect(); const R = V.R; V.R = null; R?.liberer(); V.box.remove(); delete VUES[cle]; }
