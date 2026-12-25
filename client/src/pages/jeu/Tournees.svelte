@@ -17,6 +17,7 @@
   import { nomStructure } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { DemandeTournee } from '../../types/DemandeTournee';
+  import type { OffreEscorte } from '../../types/OffreEscorte';
   import type { PlanTournee } from '../../types/PlanTournee';
   import type { VueBase } from '../../types/VueBase';
   import ImageObjet from './ImageObjet.svelte';
@@ -167,8 +168,28 @@
     });
   });
 
+  // D1862 : les Support qui s'offrent pour escorter ce train ; leur part est prise sur la paie.
+  const te = textes.jeu.escorte;
+  let offres = $state<OffreEscorte[]>([]);
+  let choix = $state(-1);
+  const lireOffres = () =>
+    api
+      .escortes()
+      .then((r) => {
+        offres = r;
+        choix = -1;
+      })
+      .catch(() => {});
+  $effect(() => {
+    if (enCours === null) void lireOffres();
+  });
+  const garde = $derived(offres[choix] ?? null);
+  const part = $derived(plan && garde ? plan.livraisons.reduce((s, l) => s + Math.floor((l.paie_tx * garde.part_pct) / 100), 0) : 0);
+
   async function partir() {
-    const ok = await demander(() => api.partirTournee({ gestes: $state.snapshot(brouillon.gestes) }), t.partie);
+    const escorte = garde ? { base: garde.base, flotte: garde.flotte, part_pct: garde.part_pct } : undefined;
+    const ok = await demander(() => api.partirTournee({ gestes: $state.snapshot(brouillon.gestes), escorte }), t.partie);
+    if (!ok) void lireOffres();
     if (ok) {
       brouillon.gestes = [];
       selection = -1;
@@ -274,6 +295,7 @@
     {#if enCours}
       <div class="cours" role="status">
         <b>{t.en_cours}</b>
+        {#if enCours.escorte}<span>{remplir(te.avec, { base: enCours.escorte.nom })}</span>{/if}
         {#if enCours.pille_le !== undefined && enCours.pille_le <= vue.maintenant}
           <span class="mal">{t.pille}</span>
         {:else if prochaine}
@@ -357,10 +379,22 @@
       <div class="depart">
         {#if plan}
           <dl>
-            <div><dt>{t.gain}</dt><dd class:mal={net <= 0}>{nombre(net)} {monnaie.sigle}</dd></div>
+            <div><dt>{t.gain}</dt><dd class:mal={net - part <= 0}>{nombre(net - part)} {monnaie.sigle}</dd></div>
             <div><dt>{t.duree}</dt><dd>{duree(plan.duree_s)}</dd></div>
             <div><dt>{t.frais}</dt><dd>{nombre(plan.peage_tx + plan.carburant_tx)} {monnaie.sigle}</dd></div>
+            {#if garde}<div><dt>{te.part}</dt><dd>{nombre(part)} {monnaie.sigle}</dd></div>{/if}
           </dl>
+        {/if}
+        {#if offres.length > 0 && !occupe}
+          <label class="escorte">
+            {te.choisir}
+            <select bind:value={choix}>
+              <option value={-1}>{te.sans}</option>
+              {#each offres as o, i (o.base + o.flotte)}
+                <option value={i}>{remplir(te.offre, { base: o.base, n: o.vehicules, etat: nombre(Math.round(o.etat_pct)), pct: nombre(o.part_pct) })}</option>
+              {/each}
+            </select>
+          </label>
         {/if}
         {#if refus}<span class="mal" role="alert">{refus}</span>{/if}
         <span class="boutons">
@@ -396,6 +430,23 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  .escorte {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--secondaire);
+    font-size: 13px;
+  }
+  .escorte select {
+    min-width: 0;
+    max-width: 300px;
+    padding: 6px 8px;
+    border: 1px solid var(--lisere);
+    background: rgba(6, 13, 26, 0.85);
+    color: inherit;
+    font: 13px var(--mono);
   }
   .demande {
     display: grid;

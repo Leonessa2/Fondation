@@ -557,6 +557,34 @@ pub enum Evenement {
         logistic: String,
         fait: crate::depannages::Depannage,
     },
+    /// D1862 : la flotte d'un Support a défendu le train d'un Logistic ; ce que sa ligue lui verse.
+    EscorteAttaquee {
+        flotte: usize,
+        logistic: String,
+        pilleur: String,
+        pille: bool,
+        detruite: bool,
+        #[ts(type = "number")]
+        prime_tx: i64,
+    },
+    /// D1862 : l'escorte est rentrée ; la part de la tournée qu'elle a touchée.
+    EscorteFinie {
+        flotte: usize,
+        logistic: String,
+        #[ts(type = "number")]
+        tx: i64,
+    },
+    /// D1861 : le Logistic a remis en état une flotte de ce client.
+    EntretienMene {
+        base: String,
+        fait: crate::depannages::Depannage,
+    },
+    /// D1861 : le Logistic du contrat a remis cette flotte en état.
+    EntretienRecu {
+        flotte: usize,
+        logistic: String,
+        fait: crate::depannages::Depannage,
+    },
     /// D1805 : la flotte a pillé une mine d'une autre planète.
     MinePillee {
         flotte: usize,

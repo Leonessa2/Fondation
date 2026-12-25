@@ -3,6 +3,7 @@ import type { BesoinsFlotte } from "./BesoinsFlotte";
 import type { Bilan } from "./Bilan";
 import type { Butin } from "./Butin";
 import type { CampNoir } from "./CampNoir";
+import type { ConvoiEnPanne } from "./ConvoiEnPanne";
 import type { CoursObjet } from "./CoursObjet";
 import type { Danger } from "./Danger";
 import type { DateJeu } from "./DateJeu";
@@ -98,6 +99,10 @@ prises_maree: Array<PriseMaree>,
  * D1814 : les flottes arrêtées loin de la base à qui un Logistic servirait, et ce qu'il leur faut.
  */
 depannages: Array<BesoinsFlotte>, 
+/**
+ * D1860 : les convois de l'État en panne qu'un Logistic peut dépanner.
+ */
+convois: Array<ConvoiEnPanne>, 
 /**
  * Les réseaux de la Capitale (D697) : prix d'une semaine pour cette base, fin de l'abonnement.
  */

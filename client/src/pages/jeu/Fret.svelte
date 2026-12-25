@@ -17,6 +17,7 @@
   import type { Lignes } from '../../types/Lignes';
   import type { VueBase } from '../../types/VueBase';
   import Convoi from './Convoi.svelte';
+  import Entretien from './Entretien.svelte';
   import ImageObjet from './ImageObjet.svelte';
   import Tournees from './Tournees.svelte';
 
@@ -349,6 +350,8 @@
         </div>
       </div>
     {/if}
+
+    {#if train !== null && voir('ravitailler')}<Entretien {vue} cote="logistic" />{/if}
 
     {#if voir('fret') && (ouverts.length > 0 || courses.length > 0)}
     <div class="bloc">

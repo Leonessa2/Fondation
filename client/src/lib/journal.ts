@@ -9,7 +9,7 @@ import { metalBadge, texteBadge } from './badges';
 import { aide, nomBut } from './carnet.svelte';
 import { contenuCargo, jeu, nomObjet, quantiteCourte } from './base.svelte';
 import { CHEMIN_DOSSIER, cheminBastion, cheminBatiment, cheminFlotte, cheminRapport, cheminSurface, cheminVue } from './ecrans';
-import { direBesoins } from './depannages.svelte';
+import { direBesoins, nomAppel } from './depannages.svelte';
 import { nomBastion } from './front';
 import { coordonnees, type Point } from './carte';
 import { nomFlotte } from './flottes';
@@ -592,7 +592,17 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(tj.source_soutien, 'ok', remplir(q.soin > 0 ? tj.prime_bastion_soin : tj.prime_bastion, { bastion: q.bastion, tx: nombre(q.tx), soin: nombre(q.soin) }), (vue.etat.combats ?? []).some((c) => c.instant === m.instant) ? rapport : undefined);
     case 'depannage_mene':
       // D1814 : cette flotte du Logistic a dépanné celle d'un voisin.
-      return ligne(tj.source_depannage, 'ok', remplir(tj.depannage_mene, { nom: nomFlotte(vue, q.flotte), base: q.base, quoi: direBesoins(q.fait), tx: nombre(q.fait.tx) }));
+      return ligne(tj.source_depannage, 'ok', remplir(q.base.startsWith('convoi:') ? tj.depannage_convoi : tj.depannage_mene, { nom: nomFlotte(vue, q.flotte), base: nomAppel(q.base), quoi: direBesoins(q.fait), tx: nombre(q.fait.tx) }));
+    case 'escorte_finie':
+      // D1862 : l'escorte est rentrée.
+      return ligne(tj.source_escorte, 'ok', remplir(tj.escorte_finie, { nom: nomFlotte(vue, q.flotte), logistic: q.logistic, tx: nombre(q.tx) }), { chemin: cheminFlotte(q.flotte), libelle: tj.flotte });
+    case 'escorte_attaquee':
+      return ligne(tj.source_escorte, q.pille || q.detruite ? 'alerte' : 'ok', remplir(q.pille ? tj.escorte_pille : tj.escorte_passe, { nom: nomFlotte(vue, q.flotte), logistic: q.logistic, pilleur: q.pilleur, tx: nombre(q.prime_tx) }), rapport);
+    case 'entretien_mene':
+      // D1861 : le contrat d'entretien, des deux côtés.
+      return ligne(tj.source_entretien, 'ok', remplir(tj.entretien_mene, { base: q.base, quoi: direBesoins(q.fait), tx: nombre(q.fait.tx) }));
+    case 'entretien_recu':
+      return ligne(tj.source_entretien, 'ok', remplir(tj.entretien_recu, { nom: nomFlotte(vue, q.flotte), logistic: q.logistic, quoi: direBesoins(q.fait), tx: nombre(q.fait.tx) }), { chemin: cheminFlotte(q.flotte), libelle: tj.flotte });
     case 'depannage_recu':
       return ligne(tj.source_depannage, 'ok', remplir(tj.depannage_recu, { nom: nomFlotte(vue, q.flotte), logistic: q.logistic, quoi: direBesoins(q.fait), tx: nombre(q.fait.tx) }), {
         chemin: cheminFlotte(q.flotte),

@@ -40,6 +40,12 @@ fn avancer_tout(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     crate::bourse::avancer(d, etat, etat.calcule_le, maintenant);
     // D1859 : le train en tournée livre et se fait payer, gare après gare.
     crate::tournees::avancer(etat, maintenant);
+    // D1862 : les escortes : attaques subies, parts touchées, retours.
+    crate::escortes::avancer(d, etat, maintenant);
+    // D1861 : une flotte sortie de la base aura droit à son entretien au retour.
+    for f in &mut etat.flottes {
+        f.sortie |= f.trajet.is_some() || f.saut.is_some();
+    }
     // D1338 : la Caserne a formé ses recrues.
     crate::caserne::former(d, etat, etat.calcule_le, maintenant);
     // D952 : les flottes parties piller un train ont rencontré le train.
