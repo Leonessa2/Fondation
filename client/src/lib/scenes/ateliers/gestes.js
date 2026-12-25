@@ -17,7 +17,8 @@ export class Etat {
   raz() { this.pieces.fill(0); const p = this.pieces; p[0] = p[5] = p[10] = 1; this.balai = null; this.lampes.length = this.lueurs.length = this.chaleurs.length = 0; }
   /** Place une pièce ; q : [chaleur ou force, défilement, progrès ou largeur, libre]. */
   met(k, m, q) { const p = this.pieces, o = k * 16; for (let c = 0; c < 4; c++) { for (let l = 0; l < 3; l++) p[o + c * 4 + l] = m[c * 3 + l]; p[o + c * 4 + 3] = q ? q[c] || 0 : 0; } return this; }
-  lampe(pos, portee, col, force) { if (force > 0.001) this.lampes.push([...pos, portee, ...col, force]); }
+  /** `air` : part de la lampe visible dans la brume ; zéro pour un projecteur hors champ, qui ne doit pas flotter en boule. */
+  lampe(pos, portee, col, force, air = 1) { if (force > 0.001) this.lampes.push([...pos, portee, ...col, force, air]); }
   /** Halo (genre 0) ou éclair en étoile (1). */
   halo(pos, r, col, force, genre = 0) { if (force > 0.002) this.lueurs.push([...pos, r, 0, 0, 0, 0, col[0] * force, col[1] * force, col[2] * force, genre]); }
   /** Trait de lumière (2) ou faisceau qui s'éteint (3), demi-largeur r. */
