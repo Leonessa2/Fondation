@@ -366,3 +366,7 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 - Train pillé : plus rien pour personne après. Escorte détruite mais train passé : la part est due. Le pilleur voit le nombre de véhicules avant d'attaquer.
 - Mesuré, 300 combats par cas, train sans tourelle : un pilleur seul réussit toujours sans escorte, 8 fois sur 100 contre un véhicule, jamais contre deux. Cinq pilleurs passent encore 92 fois sur 100 contre trois véhicules, 28 fois contre cinq.
 - PROVISOIRE (Q-K364) : tous les chiffres de D1860 à D1862.
+
+**D1863 · 25/12/2026 · Replay 3D : le bleu est au joueur, même quand il se défend.** Preda, 25/12 : « Couleurs d'abord ».
+- La D1512 ne valait que pour les jauges : la 3D peignait toujours l'attaquant en bleu et le défenseur en rouge. Véhicules, soldats, missiles, débris et tirs suivent maintenant la même règle.
+- Face à l'Essaim, tous les humains sont en bleu. Les bâtiments gardent la couleur de leur ligue ou de l'État.

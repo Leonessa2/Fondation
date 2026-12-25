@@ -301,6 +301,8 @@ export function adresseReplay(vue: VueBase, combat: Combat, integre = false): st
       : combat.defense
       ? donneesDefense(vue, combat, combat.defense)
       : donneesRuche(vue, combat);
+  // D1863 : le joueur se défend : la 3D peint ses véhicules en bleu.
+  if (campDuJoueur(combat) === 'defenseur') Object.assign(donnees, { subi: true });
   return `/combat/cinema.html${integre ? '?integre' : ''}#reel=${encodeURIComponent(JSON.stringify(donnees))}`;
 }
 
