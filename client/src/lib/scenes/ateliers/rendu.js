@@ -28,6 +28,35 @@ const ortho = (o, X, Y, Z, lx, ly, z0, z1) => { // X, Y, Z : droite, haut, avant
   m[12] = -v3.dot(o, X) * kx; m[13] = -v3.dot(o, Y) * ky; m[14] = -v3.dot(o, Z) * kz - (z1 + z0) / (z1 - z0); m[15] = 1; return m;
 };
 
+// ── le tri d'avance : la caméra ne bouge jamais et n'a pas de perspective, donc ce qu'elle voit du hall est connu une fois pour toutes
+/** Garde les triangles tournés vers l'œil et dans le cadre, rangés par tranches du plus proche au plus loin : ce qui est caché
+ *  derrière n'est plus calculé. `m` : -1 pour la vue renversée du reflet au sol. */
+function trier(g, sc, m) {
+  const { pos, ind } = g, n = g.ni / 3, A = [AXE[0], AXE[1] * m, AXE[2]], D = DROITE, U = [HAUT[0], HAUT[1] * m, HAUT[2]], c = sc.cible, cd = v3.dot(c, D), cu = v3.dot(c, HAUT), lx = CADRE.L * sc.ech * 0.5 + 0.02, ly = CADRE.H * sc.ech * 0.5 + 0.02;
+  const N = 48, bac = new Uint8Array(n), nb = new Uint32Array(N + 1); let z0 = 9e9, z1 = -9e9; const zs = new Float32Array(n);
+  for (let t = 0; t < n; t++) {
+    const a = ind[t * 3] * 3, b = ind[t * 3 + 1] * 3, e = ind[t * 3 + 2] * 3, ax = pos[a], ay = pos[a + 1], az = pos[a + 2], bx = pos[b], by = pos[b + 1], bz = pos[b + 2], ex = pos[e], ey = pos[e + 1], ez = pos[e + 2]; bac[t] = 255;
+    if (m < 0 && ay < 0.004 && by < 0.004 && ey < 0.004) continue;
+    const ux = bx - ax, uy = by - ay, uz = bz - az, vx = ex - ax, vy = ey - ay, vz = ez - az, nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, f = nx * A[0] + ny * A[1] + nz * A[2]; if (f > 1e-4 * Math.hypot(nx, ny, nz)) continue;
+    const x0 = ax * D[0] + ay * D[1] + az * D[2] - cd, x1 = bx * D[0] + by * D[1] + bz * D[2] - cd, x2 = ex * D[0] + ey * D[1] + ez * D[2] - cd; if (Math.min(x0, x1, x2) > lx || Math.max(x0, x1, x2) < -lx) continue;
+    const y0 = ax * U[0] + ay * U[1] + az * U[2] - cu, y1 = bx * U[0] + by * U[1] + bz * U[2] - cu, y2 = ex * U[0] + ey * U[1] + ez * U[2] - cu; if (Math.min(y0, y1, y2) > ly || Math.max(y0, y1, y2) < -ly) continue;
+    const z = ((ax + bx + ex) * A[0] + (ay + by + ey) * A[1] + (az + bz + ez) * A[2]) / 3; zs[t] = z; bac[t] = 0; if (z < z0) z0 = z; if (z > z1) z1 = z;
+  }
+  const k = (N - 1) / Math.max(1e-6, z1 - z0); for (let t = 0; t < n; t++) if (bac[t] !== 255) { bac[t] = (zs[t] - z0) * k; nb[bac[t] + 1]++; }
+  for (let i = 0; i < N; i++) nb[i + 1] += nb[i]; const o = new Uint32Array(nb[N] * 3); for (let t = 0; t < n; t++) if (bac[t] !== 255) { const q = nb[bac[t]]++ * 3; o[q] = ind[t * 3]; o[q + 1] = ind[t * 3 + 1]; o[q + 2] = ind[t * 3 + 2]; }
+  return o;
+}
+/** Les pièces mobiles : encombrement de chacune dans son repère, et suites de triangles qui lui appartiennent. */
+function boites(g) {
+  const b = new Float32Array(PIECES * 6), { pos, att, ind } = g; for (let k = 0; k < PIECES; k++) { b.fill(9e9, k * 6, k * 6 + 3); b.fill(-9e9, k * 6 + 3, k * 6 + 6); }
+  let der = 0; for (let i = 0; i < g.nv; i++) { const o = att[i * 4] * 6; if (att[i * 4] > der) der = att[i * 4]; for (let c = 0; c < 3; c++) { const x = pos[i * 3 + c]; if (x < b[o + c]) b[o + c] = x; if (x > b[o + 3 + c]) b[o + 3 + c] = x; } }
+  const suites = []; let k = -1; for (let i = 0; i < g.ni; i += 3) { const p = att[ind[i] * 4]; if (p !== k) { suites.push([p, i, 0]); k = p; } suites[suites.length - 1][2] += 3; }
+  for (let i = 0; i <= der; i++) { const o = i * 6; for (let c = 0; c < 3; c++) { const a = b[o + c], z = b[o + 3 + c]; b[o + c] = (a + z) / 2; b[o + 3 + c] = Math.max(0, (z - a) / 2); } } // centre et demi-taille
+  return { b, suites, n: der + 1 };
+}
+const liste = (n) => ({ de: new Int32Array(n), nb: new Int32Array(n), n: 0, fin: -1 });
+const PAVE = 32; // côté, en points, des carreaux où l'occlusion de contact se recalcule
+
 /** Le grain commun à toutes les matières : taches, grain fin, rayures, micro-relief. 512 × 512, sans raccord. */
 function peindreGrain() {
   const N = 512, d = new Uint8ClampedArray(N * N * 4), al = (g) => () => ((g = (g * 16807) % 2147483647) / 2147483647), nappe = (graine, octaves) => {
@@ -54,7 +83,7 @@ export class Rendu {
   }
   constructor(canvas, gl) {
     this.canvas = canvas; this.gl = gl; this.P = {}; this.rt = null; this.L = 0; this.H = 0; this.ansi = gl.getExtension('EXT_texture_filter_anisotropic'); this.par = gl.getExtension('KHR_parallel_shader_compile');
-    this.vide = gl.createVertexArray();
+    this.vide = gl.createVertexArray(); this.multi = gl.getExtension('WEBGL_multi_draw');
     const p = this.programme.bind(this);
     p('ombre', S.V_OMBRE, S.F_VIDE); p('pre', S.V_PRE, S.F_PRE); p('ao', S.V_PLEIN, S.F_AO); p('aoflou', S.V_PLEIN, S.F_AOFLOU); p('scene', S.V_SCENE, S.F_SCENE(NL)); p('decode', S.V_PLEIN, S.F_DECODE); p('air', S.V_PLEIN, S.F_AIR(NL)); p('copie', S.V_PLEIN, S.F_COPIE);
     p('etincelle', S.V_ETINCELLE, S.F_ETINCELLE); p('fumee', S.V_FUMEE, S.F_FUMEE); p('lueur', S.V_LUEUR, S.F_LUEUR); p('baisse', S.V_PLEIN, S.F_BAISSE); p('monte', S.V_PLEIN, S.F_MONTE); p('final', S.V_PLEIN, S.F_FINAL);
@@ -89,10 +118,12 @@ export class Rendu {
   /** Prend une scène ; celle d'avant est rendue (la Fonderie change de moule et de métal). */
   charger(sc) {
     const gl = this.gl; this.oublier(); for (const [q, x] of this.pris || []) gl['delete' + q](x); this.pris = []; const pris = (q, x) => (this.pris.push([q, x]), x); this.sc = sc;
-    const bufs = (g) => { const vao = pris('VertexArray', gl.createVertexArray()); gl.bindVertexArray(vao); const b = (cible, d) => { const x = pris('Buffer', gl.createBuffer()); gl.bindBuffer(cible, x); gl.bufferData(cible, d, gl.STATIC_DRAW); };
-      b(gl.ARRAY_BUFFER, g.pos); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); b(gl.ARRAY_BUFFER, g.nor); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.BYTE, true, 0, 0);
-      b(gl.ARRAY_BUFFER, g.att); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_SHORT, 0, 0); b(gl.ELEMENT_ARRAY_BUFFER, g.ind); gl.bindVertexArray(null); return { vao, n: g.ni }; };
-    this.fixe = bufs(sc.fixe); this.mobile = bufs(sc.mobile);
+    // un maillage : ses sommets une seule fois sur la carte, et une ou plusieurs listes de triangles
+    const bufs = (g, ...listes) => { const b = (cible, d) => { const x = pris('Buffer', gl.createBuffer()); gl.bindBuffer(cible, x); gl.bufferData(cible, d, gl.STATIC_DRAW); return x; }; gl.bindVertexArray(null); const B = [g.pos, g.nor, g.att].map((d) => b(gl.ARRAY_BUFFER, d));
+      return listes.map((ind) => { const vao = pris('VertexArray', gl.createVertexArray()); gl.bindVertexArray(vao); B.forEach((x, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.enableVertexAttribArray(i); if (i === 0) gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); else if (i === 1) gl.vertexAttribPointer(1, 4, gl.BYTE, true, 0, 0); else gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_SHORT, 0, 0); }); b(gl.ELEMENT_ARRAY_BUFFER, ind); gl.bindVertexArray(null); return { vao, n: ind.length }; }); };
+    [this.fixe, this.fixeVue, this.fixeMir] = bufs(sc.fixe, sc.fixe.ind, trier(sc.fixe, sc, 1), trier(sc.fixe, sc, -1)); [this.mobile] = bufs(sc.mobile, sc.mobile.ind);
+    this.bo = boites(sc.mobile); this.vus = { vue: liste(this.bo.suites.length), mir: liste(this.bo.suites.length), omb: liste(this.bo.suites.length) };
+    for (const g of [sc.fixe, sc.mobile]) g.pos = g.nor = g.att = g.ind = null; // tout est sur la carte graphique : la mémoire est rendue
     this.pieces = new Float32Array(16 * PIECES); this.tPc = pris('Texture', this.texture(4, PIECES, gl.RGBA32F, this.pieces, { lin: false }));
     GRAIN = GRAIN || peindreGrain(); this.tG = pris('Texture', this.texture(512, 512, gl.RGBA8, GRAIN, { mip: true, rep: true }));
     this.tSC = pris('Texture', this.texture(0, 0, gl.RGBA8, sc.sol.couleur, { mip: true })); this.aniso(); this.tSP = pris('Texture', this.texture(0, 0, gl.RGBA8, sc.sol.props, { mip: true })); this.aniso();
@@ -103,7 +134,7 @@ export class Rendu {
     const K = sc.cle.dir = v3.nrm(sc.cle.dir), X = v3.nrm(v3.cross([0, 0, -1], K)), Y = v3.cross(K, X), b = sc.boite; let mn = [9e9, 9e9, 9e9], mx = [-9e9, -9e9, -9e9];
     for (const x of [b[0], b[1]]) for (const y of [0, b[2]]) for (const z of [b[3], b[4]]) [X, Y, K].forEach((a, i) => { const q = v3.dot([x, y, z], a); mn[i] = Math.min(mn[i], q); mx[i] = Math.max(mx[i], q); });
     const o = [0, 1, 2].map((i) => X[i] * (mn[0] + mx[0]) / 2 + Y[i] * (mn[1] + mx[1]) / 2 + K[i] * mx[2]), lx = mx[0] - mn[0], ly = mx[1] - mn[1];
-    this.rapOmbre = ly / lx; this.lxOmbre = lx; this.VL = ortho(o, X, Y, v3.mul(K, -1), lx, ly, -0.1, mx[2] - mn[2] + 0.1);
+    this.rapOmbre = ly / lx; this.lxOmbre = lx; this.axOmb = [X, Y, o, lx, ly]; this.VL = ortho(o, X, Y, v3.mul(K, -1), lx, ly, -0.1, mx[2] - mn[2] + 0.1);
     this.niv = null;
   }
   aniso() { if (this.ansi) this.gl.texParameterf(this.gl.TEXTURE_2D, this.ansi.TEXTURE_MAX_ANISOTROPY_EXT, 4); }
@@ -123,7 +154,9 @@ export class Rendu {
     R.halo = []; let w = L, h = H; for (let i = 0; i < 6 && h > 8; i++) { w >>= 1; h >>= 1; R.halo.push(this.cible(w, h, gl.RGBA16F, null)); }
     const s = this.sc; this.pxU = L / (CADRE.L * s.ech); this.VP = ortho(s.cible, DROITE, HAUT, AXE, CADRE.L * s.ech, CADRE.H * s.ech, -PROF / 2, PROF / 2);
     // l'ombre et le relief du hall ne changent pas : dessinés une fois, recopiés à chaque image
-    this.poser(null); this.passeOmbre(R.omb0, this.fixe, true); this.passePre(R.pre0, this.fixe, true);
+    this.poser(null); this.passeOmbre(R.omb0, this.fixe, true); this.passePre(R.pre0, this.fixe, true); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+    if (Q.ao) { R.aof = this.cible(L, H, gl.R8, null); R.aof2 = this.cible(L, H, gl.R8, null); this.contact(R.pre0, R.aof, R.aof2, null); }
+    this.tL = Math.ceil(L / PAVE); this.tH = Math.ceil(H / PAVE); this.pav = new Uint8Array(this.tL * this.tH); this.sale = { omb: null, pre: null };
   }
   oublier() {
     const gl = this.gl, R = this.rt; if (!R) return; const jeter = (c) => { if (c.t) gl.deleteTexture(c.t); if (c.z) gl.deleteTexture(c.z); gl.deleteFramebuffer(c.f); (c.rb || []).forEach((r) => gl.deleteRenderbuffer(r)); };
@@ -132,7 +165,33 @@ export class Rendu {
   prg(n) { const q = this.P[n]; this.gl.useProgram(q.pr); return q.u; }
   tex(u, i, t) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, i); }
   vers(c) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, c ? c.f : null); gl.viewport(0, 0, c ? c.l : this.L, c ? c.h : this.H); }
-  maille(g) { const gl = this.gl; gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); }
+  /** Occlusion de contact puis lissage, dans les zones données (toute l'image sans zones). */
+  contact(pre, a, b, zones) {
+    const gl = this.gl, sc = this.sc, Q = this.Q, tout = () => { if (!zones) return this.plein(); gl.enable(gl.SCISSOR_TEST); for (const z of zones) { gl.scissor(...z); this.plein(); } gl.disable(gl.SCISSOR_TEST); };
+    let u = this.prg('ao'); this.vers(a); this.tex(u.uZ, 0, pre.z); this.tex(u.uN, 1, pre.t); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform3fv(u.uR, DROITE); gl.uniform3fv(u.uU, HAUT); gl.uniform3fv(u.uD, AXE); gl.uniform4f(u.uEch, CADRE.L * sc.ech, CADRE.H * sc.ech, PROF, sc.rayonAO || 0.2); gl.uniform1i(u.uPas, Q.ao); tout();
+    u = this.prg('aoflou'); this.vers(b); this.tex(u.uT, 0, a.t); this.tex(u.uZ, 1, pre.z); gl.uniform2f(u.uPx, 1 / this.L, 1 / this.H); gl.uniform1f(u.uProf, PROF); tout();
+  }
+  /** Où sont les pièces mobiles : celles à dessiner dans la vue, le reflet et l'ombre, la place qu'elles y prennent, et les carreaux
+   *  d'image qu'elles touchent. */
+  reperer() {
+    const { b, suites, n } = this.bo, p = this.pieces, s = this.sc, V = this.vus, pw = CADRE.L * s.ech * 0.5, ph = CADRE.H * s.ech * 0.5, cx = v3.dot(s.cible, DROITE), cy = v3.dot(s.cible, HAUT), [X, Y, o, lx, ly] = this.axOmb, ox = v3.dot(o, X), oy = v3.dot(o, Y), k = this.pxU, marge = (s.rayonAO || 0.2) + 4 / k;
+    const etat = (this.etat ??= new Uint8Array(PIECES)), pav = this.pav, tL = this.tL, tH = this.tH, zv = [9e9, 9e9, -9e9, -9e9], zo = [9e9, 9e9, -9e9, -9e9]; pav.fill(0); const G = (z, a, c, d, e) => { if (a < z[0]) z[0] = a; if (c < z[1]) z[1] = c; if (d > z[2]) z[2] = d; if (e > z[3]) z[3] = e; };
+    for (let i = 0; i < n; i++) { const q = i * 16, w = i * 6, hx = b[w + 3], hy = b[w + 4], hz = b[w + 5]; etat[i] = 0; if (hx < 0 || !(p[q] || p[q + 1] || p[q + 2])) continue;
+      const c = [0, 1, 2].map((l) => p[q + l] * b[w] + p[q + 4 + l] * b[w + 1] + p[q + 8 + l] * b[w + 2] + p[q + 12 + l]), su = (d, m) => { const D = d[1] * m; return Math.abs(p[q] * d[0] + p[q + 1] * D + p[q + 2] * d[2]) * hx + Math.abs(p[q + 4] * d[0] + p[q + 5] * D + p[q + 6] * d[2]) * hy + Math.abs(p[q + 8] * d[0] + p[q + 9] * D + p[q + 10] * d[2]) * hz + 0.004; };
+      const x = v3.dot(c, DROITE) - cx, ex = su(DROITE, 1), y = v3.dot(c, HAUT) - cy, ey = su(HAUT, 1), ym = c[0] * HAUT[0] - c[1] * HAUT[1] + c[2] * HAUT[2] - cy, em = su(HAUT, -1), dansX = x - ex < pw && x + ex > -pw;
+      if (dansX && y - ey < ph && y + ey > -ph) { etat[i] |= 1; G(zv, x - ex, y - ey, x + ex, y + ey); const a = Math.max(0, Math.floor(((x - ex - marge + pw) * k) / PAVE)), z = Math.min(tL - 1, Math.floor(((x + ex + marge + pw) * k) / PAVE)), a2 = Math.max(0, Math.floor(((y - ey - marge + ph) * k) / PAVE)), z2 = Math.min(tH - 1, Math.floor(((y + ey + marge + ph) * k) / PAVE)); for (let j = a2; j <= z2; j++) pav.fill(1, j * tL + a, j * tL + z + 1); }
+      if (dansX && ym - em < ph && ym + em > -ph) etat[i] |= 2;
+      const u = v3.dot(c, X) - ox, eu = su(X, 1), v = v3.dot(c, Y) - oy, ev = su(Y, 1); if (u - eu < lx / 2 && u + eu > -lx / 2 && v - ev < ly / 2 && v + ev > -ly / 2) { etat[i] |= 4; G(zo, u - eu, v - ev, u + eu, v + ev); } }
+    [V.vue, V.mir, V.omb].forEach((l, j) => { l.n = 0; l.fin = -1; const bit = 1 << j; for (const [pc, de, nb] of suites) { if (!(etat[pc] & bit)) continue; if (l.n && de - l.fin < 900) l.nb[l.n - 1] += de + nb - l.fin; else { l.de[l.n] = de * 4; l.nb[l.n++] = nb; } l.fin = de + nb; } });
+    const zones = []; for (let j = 0; j < tH; j++) for (let i = 0; i < tL; i++) { if (!pav[j * tL + i]) continue; const a = i; while (i < tL && pav[j * tL + i]) i++; const h = zones.findLast((z) => z[0] === a * PAVE && z[2] === (i - a) * PAVE && z[1] + z[3] === j * PAVE); if (h) h[3] += PAVE; else zones.push([a * PAVE, j * PAVE, (i - a) * PAVE, PAVE]); }
+    const cadre = (z, w, h, l, m) => (z[2] < z[0] ? [0, 0, 0, 0] : [Math.max(0, Math.floor((z[0] / w + 0.5) * l) - 3), Math.max(0, Math.floor((z[1] / h + 0.5) * m) - 3), Math.min(l, Math.ceil((z[2] / w + 0.5) * l) + 3), Math.min(m, Math.ceil((z[3] / h + 0.5) * m) + 3)]);
+    return { zones, pre: cadre(zv, 2 * pw, 2 * ph, this.L, this.H), omb: cadre(zo, lx, ly, this.rt.omb.l, this.rt.omb.h) };
+  }
+  /** Remet le hall sans les pièces, là où elles étaient à l'image d'avant et là où elles vont être. */
+  remettre(nom, a, b, z, quoi) { const gl = this.gl, v = this.sale[nom]; this.sale[nom] = z; const r = !v ? [0, 0, a.l, a.h] : v[2] <= v[0] ? z : z[2] <= z[0] ? v : [Math.min(v[0], z[0]), Math.min(v[1], z[1]), Math.max(v[2], z[2]), Math.max(v[3], z[3])]; if (r[2] <= r[0] || r[3] <= r[1]) return; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b.f); gl.blitFramebuffer(...r, ...r, quoi, gl.NEAREST); }
+  /** Les seules pièces mobiles utiles à cette passe. */
+  pieceVues(l) { const gl = this.gl; if (!l.n) return; gl.bindVertexArray(this.mobile.vao); if (this.multi) this.multi.multiDrawElementsWEBGL(gl.TRIANGLES, l.nb, 0, gl.UNSIGNED_INT, l.de, 0, l.n); else for (let i = 0; i < l.n; i++) gl.drawElements(gl.TRIANGLES, l.nb[i], gl.UNSIGNED_INT, l.de[i]); }
+  maille(g) { if (g.de) return this.pieceVues(g); const gl = this.gl; gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); }
   plein() { const gl = this.gl; gl.bindVertexArray(this.vide); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   poser(E) {
     const gl = this.gl, p = this.pieces; if (E) p.set(E.pieces); else { p.fill(0); p[0] = p[5] = p[10] = 1; }
@@ -145,26 +204,25 @@ export class Rendu {
   /** E : l'état des pièces, lampes, lueurs ; s : instant du cycle en secondes ; tps : horloge (voyants, air chaud, grain). */
   dessiner(E, s, tps) {
     const gl = this.gl, R = this.rt, Q = this.Q, sc = this.sc; this.poser(E); gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.colorMask(true, true, true, true); gl.frontFace(gl.CCW);
-    this.copier(R.omb0, R.omb, gl.DEPTH_BUFFER_BIT); this.passeOmbre(R.omb, this.mobile, false);
-    this.copier(R.pre0, R.pre, gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); this.passePre(R.pre, this.mobile, false);
+    const vu = this.reperer(), V = this.vus;
+    this.remettre('omb', R.omb0, R.omb, vu.omb, gl.DEPTH_BUFFER_BIT); this.passeOmbre(R.omb, V.omb, false);
+    this.remettre('pre', R.pre0, R.pre, vu.pre, gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); this.passePre(R.pre, V.vue, false);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
-    if (Q.ao) {
-      let u = this.prg('ao'); this.vers(R.ao); this.tex(u.uZ, 0, R.pre.z); this.tex(u.uN, 1, R.pre.t); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform3fv(u.uR, DROITE); gl.uniform3fv(u.uU, HAUT); gl.uniform3fv(u.uD, AXE); gl.uniform4f(u.uEch, CADRE.L * sc.ech, CADRE.H * sc.ech, PROF, sc.rayonAO || 0.2); gl.uniform1i(u.uPas, Q.ao); this.plein();
-      u = this.prg('aoflou'); this.vers(R.ao2); this.tex(u.uT, 0, R.ao.t); this.tex(u.uZ, 1, R.pre.z); gl.uniform2f(u.uPx, 1 / this.L, 1 / this.H); gl.uniform1f(u.uProf, PROF); this.plein();
+    if (Q.ao) { this.copier(R.aof, R.ao, gl.COLOR_BUFFER_BIT); this.copier(R.aof2, R.ao2, gl.COLOR_BUFFER_BIT); this.contact(R.pre, R.ao, R.ao2, vu.zones); // loin des pièces mobiles, celle du hall seul reste juste
     } else { this.vers(R.ao2); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     // la scène, une fois à l'envers pour le sol, une fois à l'endroit
     const u = this.prg('scene'), lp = new Float32Array(NL * 4), lc = new Float32Array(NL * 4), lampes = E.lampes.filter((l) => l[7] > 0).slice(0, NL); lampes.forEach((l, i) => { lp.set(l.slice(0, 4), i * 4); for (let k = 0; k < 3; k++) lc[i * 4 + k] = l[4 + k] * l[7]; });
     this.tex(u.uPc, 0, this.tPc); this.tex(u.uO, 1, R.omb.z); this.tex(u.uG, 2, this.tG); this.tex(u.uAO, 3, R.ao2.t); this.tex(u.uSC, 4, this.tSC); this.tex(u.uSP, 5, this.tSP);
     gl.uniformMatrix4fv(u.uVP, false, this.VP); gl.uniformMatrix4fv(u.uVL, false, this.VL); gl.uniform4fv(u.uMB, MATIERES.B); gl.uniform4fv(u.uMP, MATIERES.P); gl.uniform3fv(u.uK, sc.cle.dir); gl.uniform3fv(u.uKC, sc.cle.col); gl.uniform3fv(u.uTeinte, sc.teinte);
-    gl.uniform4fv(u.uLP, lp); gl.uniform4fv(u.uLC, lc); gl.uniform1i(u.uNL, lampes.length); gl.uniform4fv(u.uFl, sc.flaques); gl.uniform1f(u.uS, tps); gl.uniform1f(u.uLod, -Math.log2(this.pxU) + 0.2); gl.uniform1f(u.uExt, 1.4 / this.pxU); gl.uniform1f(u.uNeonY, sc.neon[0]); gl.uniform1f(u.uNeonZ, sc.neon[1]); gl.uniform1f(u.uNeonF, sc.neon[2] ?? 1.1); gl.uniform3fv(u.uFroid, sc.froid || [0.30, 0.31, 0.33]); gl.uniform4fv(u.uSol, sc.sol.rect); gl.uniform1i(u.uTaps, Q.taps); gl.uniform2fv(u.uBal, E.balai || [0, 0]);
+    gl.uniform4fv(u.uLP, lp); gl.uniform4fv(u.uLC, lc); gl.uniform1i(u.uNL, lampes.length); gl.uniform4fv(u.uFl, sc.flaques); gl.uniform1f(u.uS, tps); gl.uniform1f(u.uLod, -Math.log2(this.pxU) + 0.2); gl.uniform1f(u.uExt, 1.4 / this.pxU); gl.uniform1f(u.uNeonY, sc.neon[0]); gl.uniform1f(u.uNeonZ, sc.neon[1]); gl.uniform1f(u.uNeonF, sc.neon[2] ?? 1.1); gl.uniform3fv(u.uFroid, sc.froid || [0.30, 0.31, 0.33]); gl.uniform4fv(u.uSol, sc.sol.rect); gl.uniform1i(u.uTaps, Q.taps); { const b = E.balai; gl.uniform4fv(u.uBal, !b ? [1, 0, 0, 0] : b.length > 2 ? b.slice(0, 4) : [1, 0, b[0], b[1]]); gl.uniform4fv(u.uBz, b && b.length > 2 ? b.slice(4, 8) : [0.95, 2, 0, 0.62]); } // plan de la lame : direction, distance, force ; puis hauteurs et largeur lues
     const pen = (sc.penombre || 0.05) / this.lxOmbre; gl.uniform2f(u.uOpx, pen, pen / this.rapOmbre);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
     if (R.mir) {
       this.vers(R.mir); this.tex(u.uRf, 6, this.tG); gl.clearColor(0.006, 0.008, 0.012, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.frontFace(gl.CW); gl.uniform1f(u.uMir, 1); gl.uniform1i(u.uRefl, 0); gl.uniform1i(u.uTaps, 1); gl.uniform2f(u.uRes, R.mir.l, R.mir.h); gl.uniform3f(u.uV, -AXE[0], AXE[1], -AXE[2]);
-      this.maille(this.fixe); this.maille(this.mobile); gl.frontFace(gl.CCW); gl.uniform1i(u.uTaps, Q.taps); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, R.mir.t); gl.generateMipmap(gl.TEXTURE_2D);
+      this.maille(V.mir); this.maille(this.fixeMir); gl.frontFace(gl.CCW); gl.uniform1i(u.uTaps, Q.taps); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, R.mir.t); gl.generateMipmap(gl.TEXTURE_2D);
     }
     this.vers(R.ms); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform1f(u.uMir, 0); gl.uniform1i(u.uRefl, R.mir ? 1 : 0); if (!R.mir) this.tex(u.uRf, 6, this.tG); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform3f(u.uV, -AXE[0], -AXE[1], -AXE[2]);
-    this.maille(this.mobile); this.maille(this.fixe); this.copier(R.ms, R.res, gl.COLOR_BUFFER_BIT); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
+    this.maille(V.vue); this.maille(this.fixeVue); this.copier(R.ms, R.res, gl.COLOR_BUFFER_BIT); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); let w = this.prg('decode'); this.vers(R.hdr); this.tex(w.uT, 0, R.res.t); this.plein();
     // l'air : faisceaux et lueurs, ajoutés avant les étincelles
     w = this.prg('air'); this.vers(R.air); this.tex(w.uZ, 0, R.pre.z); this.tex(w.uG, 1, this.tG); gl.uniform3fv(w.uCi, sc.cible); gl.uniform3fv(w.uR, DROITE); gl.uniform3fv(w.uU, HAUT); gl.uniform3fv(w.uD, AXE); gl.uniform3f(w.uV, -AXE[0], -AXE[1], -AXE[2]); gl.uniform3fv(w.uK, sc.cle.dir); gl.uniform3f(w.uEch, CADRE.L * sc.ech, CADRE.H * sc.ech, PROF);

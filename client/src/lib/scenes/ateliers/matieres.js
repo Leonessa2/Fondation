@@ -50,6 +50,7 @@ const T = [
   ['coque', [0.74, 0.76, 0.78], 0.34, 0, 0.10, 2, 0],
   ['veille', [0.12, 0.52, 0.80], 0.3, 0, 0, 5, 1.0],
   ['racine', [0.44, 0.215, 0.085], 0.58, 0, 0, 0, 0],
+  ['vitre', [0.060, 0.145, 0.195], 0.30, 0.85, 0, 16, 0],
 ];
 export const M = Object.fromEntries(T.map((t, i) => [t[0], i]));
 const B = new Float32Array(256), P = new Float32Array(256);

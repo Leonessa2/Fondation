@@ -646,11 +646,35 @@ fait par Claude, à juger par Preda avant de les mettre en jeu.
   tout automatique avec des bras, comme le reste ». **Règle : aucun personnage dans les scènes d'atelier**, seulement des machines.
 - **Quai** : troisième version refusée aussi (chantier naval à quatre bras) : « ce n'est pas le rôle du Quai que de réparer le véhicule », et un bras
   qui pose sur un tapis qui pourrait entrer tout seul ne sert à rien. **Règle : la scène montre le vrai rôle du bâtiment (ici : charger et
-  décharger), et chaque machine y est utile.** Quatrième version en maquette.
+  décharger), et chaque machine y est utile.** Quatrième version en maquette (24 s) :
+  un portique de port prend un conteneur sur le tapis, l'empile sur le pont d'un cargo géant coupé par le cadre, en reprend un autre et le
+  repose sur le tapis, qui l'emmène à l'Entrepôt.
+- **Quai, cinquième version** (« améliore-la profondément », Preda, 25/12), en maquette, à juger : le cargo a maintenant une **cale ouverte et éclairée**.
+  Le portique, plus massif, descend le conteneur sur une navette qui l'emporte sous le pont, puis remonte celui qu'une seconde navette a amené.
+  Arche de contrôle sur le tapis d'arrivée ; éclairage de nuit, projecteurs qui suivent la charge.
+  Passe suivante (« améliore encore ») : un bras pose les verrous d'arrimage sur les conteneurs qui partent à bord, un autre les retire au
+  retour ; pinces d'amarrage, butoirs, passerelle du portique ; nacelle en retrait, cale plus lumineuse.
+  Troisième passe : deux grands volets de soute relevés, sur vérins ; flanc blindé en relief ; lueur chaude là où les navettes passent sous le pont.
+  Quatrième passe : verrous lumineux qui apparaissent puis disparaissent sous les bras, treuil qui tourne avec la charge, navette qui plie sous
+  le poids, quatre sortes de conteneurs (dont le groupe froid), brume froide dans la cale.
 - **Labo** (22 s) : **le prototype éclaté**, choisi par Preda parmi trois pistes (les autres : banc d'essai d'un moteur, accélérateur). Une machine en
   cinq tronçons sur un rail ; deux bras les écartent et les passent au lecteur, un troisième sort le cœur lumineux, puis tout est remonté. Un
   témoin s'allume sur le banc pour chaque pièce lue.
 - **Labo dans le jeu**, envoyé sur le test avec l'Entrepôt et la Cuisine (D1234), accord de Preda du 25/12.
-- Moteur : 1024 pièces mobiles possibles au lieu de 256. Boucles sans saut. Coût, Très haute puis Basse : Quai 3,9 / 0,8 ms, Labo 3,8 / 0,7 ms.
+- Moteur : 1024 pièces mobiles possibles au lieu de 256. Boucles sans saut. Coût, Très haute puis Basse : Quai 4,6 / 0,8 ms, Labo 3,8 / 0,7 ms.
 - **Correctif du moteur** (dans la branche, pour toutes les scènes) : si la carte graphique lâche une scène, l'image fixe s'affiche aussitôt,
   au lieu d'une surface blanche.
+
+**D1236 · 25/12/2026 · Scènes d'atelier plus légères, Labo remis en scène, vaisseau reconnaissable au Quai** (Preda : « optimise les scenes pour
+qu'elle soit le plus legere possible sans perdre en qualiter. et essaye d'ameliorer profondement le labo ») — moteur et Quai (« magnifique j'adore, upload le ») dans le jeu, Labo refusé
+- **Moteur, même image** (écart moyen nul sur les douze scènes ; quelques points isolés par image) : 14 à 23 % de temps de carte graphique en
+  moins, en Très haute. La caméra ne bouge pas : les triangles jamais vus sont écartés au chargement et le reste rangé du plus proche au plus
+  loin ; ombre, relief et contact au sol ne se refont que là où des pièces bougent ; places des prises d'ombre écrites d'avance ; copie des
+  volumes en mémoire vive rendue après le chargement. Essayé et retiré, sans gain : profondeur d'abord, ombre écourtée.
+- **Labo, refusé** (« pas très epic », pas cohérent : pourquoi analyser sans fin la même pièce, d'où vient-elle ; pas un labo industriel de colonie ;
+  y mettre « un coté alchimie ») (24 s) : même prototype éclaté, posé en diagonale. Deux bras écartent les tronçons ; un **anneau d'analyse** à cheval sur le banc les
+  parcourt, s'arrête sur le cœur et le pousse à pleine puissance ; les mesures filent dans le sol jusqu'aux treize baies de calcul du fond, qui
+  s'allument ; les bras remontent tout. Le troisième bras, le pupitre et les bouteilles ont disparu.
+- **Quai** : retouches demandées par Preda. Plus de caisses sur le pont ni de réacteur. À droite, la coque s'arrondit en proue et la **vitre
+  courbe en est la peau**, dans la continuité de la silhouette, sans rien qui dépasse ni antenne.
+- Coût mesuré côte à côte, Très haute puis Moyenne : Quai 3,9 → 3,1 et 1,2 → 0,9 ms ; Labo 2,5 → 2,4 et 0,8 → 0,8 ms (scène plus riche).

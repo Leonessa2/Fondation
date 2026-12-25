@@ -25,9 +25,9 @@ export const F_AO = TETE + BRUIT + `in vec2 v; out vec4 o; uniform sampler2D uZ,
 void main(){
   float z=texture(uZ,v).r; if(z>=1.){ o=vec4(1.); return; }
   vec3 n0=texture(uN,v).xyz*2.-1., n=normalize(vec3(dot(n0,uR),dot(n0,uU),-dot(n0,uD)));
-  float a0=hs(gl_FragCoord.xy)*6.2831, s=0.; int N=uPas;
-  for(int i=0;i<N;i++){ float f=(float(i)+.5+.4*hs(gl_FragCoord.yx+float(i)))/float(N), r=sqrt(f)*uEch.w, a=a0+float(i)*2.39996;
-    vec2 d=vec2(cos(a),sin(a))*r; float z2=texture(uZ,v+d/uEch.xy).r; vec3 q=vec3(d,(z-z2)*uEch.z); float l=length(q);
+  float a0=hs(gl_FragCoord.xy)*6.2831, s=0.; int N=uPas; vec2 t=vec2(cos(a0),sin(a0)); const mat2 TO=mat2(-.7373684,.6754934,-.6754934,-.7373684);
+  for(int i=0;i<N;i++){ float f=(float(i)+.5+.4*hs(gl_FragCoord.yx+float(i)))/float(N), r=sqrt(f)*uEch.w;
+    vec2 d=t*r; t=TO*t; float z2=textureLod(uZ,v+d/uEch.xy,0.).r; vec3 q=vec3(d,(z-z2)*uEch.z); float l=length(q);
     s+=max(dot(q,n)-.012,0.)/(l*l+.0012)*l*smoothstep(uEch.w*1.6,uEch.w*.5,l); }
   o=vec4(clamp(1.-1.75*s/float(N),0.,1.)); }`;
 export const F_AOFLOU = TETE + `in vec2 v; out vec4 o; uniform sampler2D uT, uZ; uniform vec2 uPx; uniform float uProf;
@@ -54,15 +54,17 @@ void main(){ vec4 a,b,c,d; lire(a,b,c,d); vec3 w=mat3(a.xyz,b.xyz,c.xyz)*aP+d.xy
   vP=w; vN=mat3(cross(b.xyz,c.xyz),cross(c.xyz,a.xyz),cross(a.xyz,b.xyz))*aN.xyz; vND=normalize(vN); vO=aP; vON=aN.xyz; vE=float(aA.z)/255.; vM=ivec3(aA.y,aA.x,aA.w); vQ=vec4(a.w,b.w,c.w,d.w);
   vec4 l=uVL*vec4(w,1.); vL=l.xyz*.5+.5; gl_Position=uVP*vec4(w.x,uMir>.5?-w.y:w.y,w.z,1.); }`;
 
+// douceur de l'ombre : des prises en tournesol, dont la place est écrite d'avance (bien moins cher que de la calculer à chaque point)
+const PRISES = (n) => Array.from({ length: n }, (_, i) => { const f = Math.sqrt((i + 0.5) / n), a = i * 2.39996; return `s+=textureLod(uO,vec3(q.xy+vec2(${(Math.cos(a) * f).toFixed(6)},${(Math.sin(a) * f).toFixed(6)})*uOpx,q.z),0.);`; }).join('') + ` s*=${(1 / n).toFixed(8)};`;
 export const F_SCENE = (NL) => TETE + BRUIT + `
 centroid in vec3 vP, vN, vO, vON; centroid in float vE; in vec3 vND; flat in ivec3 vM; flat in vec4 vQ; in vec3 vL; out vec4 o;
 uniform vec4 uMB[64], uMP[64]; uniform vec3 uV, uK, uKC, uTeinte; uniform vec4 uLP[${NL}], uLC[${NL}], uFl[6]; uniform float uMir, uS, uLod, uNeonY, uNeonZ, uNeonF, uExt; uniform vec2 uRes;
-uniform highp sampler2DShadow uO; uniform sampler2D uG, uAO, uSC, uSP, uRf; uniform vec4 uSol; uniform vec2 uOpx, uBal; uniform int uTaps, uNL, uRefl; uniform vec3 uFroid;
+uniform highp sampler2DShadow uO; uniform sampler2D uG, uAO, uSC, uSP, uRf; uniform vec4 uSol; uniform vec2 uOpx; uniform vec4 uBal, uBz; uniform int uTaps, uNL, uRefl; uniform vec3 uFroid;
 const float PI=3.14159265;
 float ombre(vec3 n){
   vec3 q=vL; float nl=dot(n,uK); q.z-=.0006+.0016*(1.-nl); if(q.x<0.||q.x>1.||q.y<0.||q.y>1.) return 1.;
-  if(uTaps<2) return texture(uO,q);
-  float s=0.; for(int i=0;i<uTaps;i++){ float f=(float(i)+.5)/float(uTaps), a=float(i)*2.39996; s+=texture(uO,vec3(q.xy+vec2(cos(a),sin(a))*sqrt(f)*uOpx,q.z)); } return s/float(uTaps); }
+  if(uTaps<2) return textureLod(uO,q,0.);
+  float s=0.; if(uTaps==20){ ${PRISES(20)} } else if(uTaps==12){ ${PRISES(12)} } else { ${PRISES(6)} } return s; }
 ` + FLAQUES + `float bande(float x, float c, float h, float f){ return smoothstep(h+f,h-f,abs(x-c))*h/(h+f*.6); }
 // le hall vu dans une pièce : rampes au plafond, bandeau de néon au mur du fond, sol éclairé par flaques
 // et : de combien le reflet tourne d'un point au voisin ; un reflet plus fin qu'un point s'étale au lieu de scintiller
@@ -77,11 +79,11 @@ vec3 hall(vec3 p, vec3 r, float ru, float et){
 float ggx(float nh, float a2){ float d=nh*nh*(a2-1.)+1.; return a2/(PI*d*d); }
 vec3 lampe(vec3 n, vec3 l, vec3 lc, vec3 dif, vec3 f0, float ru){
   float nl=max(dot(n,l),0.); if(nl<=0.) return vec3(0.); vec3 h=normalize(l+uV); float nh=max(dot(n,h),0.), nv=max(dot(n,uV),.05), a=max(ru*ru,.02), a2=a*a, k=(ru+1.)*(ru+1.)*.125;
-  vec3 F=f0+(1.-f0)*pow(1.-max(dot(h,uV),0.),5.); return (dif/PI*(1.-F)+F*ggx(nh,a2)*.25/((nv*(1.-k)+k)*(nl*(1.-k)+k)))*lc*nl; }
+  float x=1.-max(dot(h,uV),0.), x2=x*x; vec3 F=f0+(1.-f0)*(x2*x2*x); return (dif/PI*(1.-F)+F*ggx(nh,a2)*.25/((nv*(1.-k)+k)*(nl*(1.-k)+k)))*lc*nl; }
 vec3 braise(float t){ t=clamp(t,0.,1.2); return vec3(1.,.055+.30*t*t,.006+.055*t*t*t*t)*(t*t*2.25); }
 vec4 grain(vec3 q, vec3 n, float k, float d){ vec3 w=abs(n); vec2 u=w.y>w.x&&w.y>w.z?q.xz:(w.x>w.z?q.zy:q.xy); return textureLod(uG,u*k+d,max(uLod+log2(k*512.),0.)); }
 void main(){
-  if(uMir>.5&&vP.y<.004) discard;
+  if(uMir>.5){ if(vP.y<.004) discard; if(vP.y>=3.2){ o=vec4(0.,0.,0.,1.); return; } } // le reflet s'éteint à cette hauteur
   int m=vM.x; vec4 B=uMB[m], Q=uMP[m]; vec3 n=normalize(vN), b=B.rgb, em=vec3(0.); float ru=B.a, me=Q.x, us=Q.y, ao=uMir>.5?1.:texture(uAO,gl_FragCoord.xy/uRes).r, refl=0.; int mo=int(Q.z+.5);
   float dec=vM.z>0?float(vM.z)*.137:float(vM.y)*.37; // deux pièces de même marque ont la même usure : la relève ne se voit pas
   vec4 g=grain(vO,vON,.42,dec), h=grain(vO,vON,2.1,dec*1.7);
@@ -122,25 +124,27 @@ void main(){
     float f=textureLod(uG,vec2((vQ.y<8.?atan(vO.z,vON.x*.05):vO.z*4.)*.12,(vQ.y<8.?vO.y:vO.x)*.35+uS*(vQ.y<8.?1.1:-.7)),1.).r; em=braise(vQ.x)*(.95+.9*smoothstep(.35,.65,f)); b=vec3(.02); ru=.4; }
   else if(mo==15){ // minerai : roche mate, grains de métal
     b*=.45+1.1*bru; float ec=smoothstep(.62,.70,h.r); b=mix(b,vec3(.42,.38,.33),ec*.55); me=ec*.7; ru=mix(ru,.32,ec); }
-  n=normalize(n+(vec3(h.r,h.g,h.a)-.5)*(.012+.075*ru)*(1.-step(4.5,float(mo))*step(float(mo),5.5)));
+  n=normalize(n+(vec3(h.r,h.g,h.a)-.5)*(.012+.075*ru)*(mo==5||mo==16?0.:1.)); // néon et verre restent lisses
   if(uMir<.5&&dot(n,uV)<0.&&mo!=1) n=normalize(n-uV*dot(n,uV)*1.02);
   // crasse au pied des machines
   if(mo!=1&&mo!=5&&mo!=6&&mo<13){ float pied=smoothstep(.34,.0,vP.y)*(.35+.65*g.r)*.6; b*=1.-pied; ru=mix(ru,.85,pied*.6); }
   float et; { vec3 dx=dFdx(vND), dy=dFdy(vND); float va=.5*(dot(dx,dx)+dot(dy,dy)); et=1.6*sqrt(va)+(mo==1?.075:.014+.085*ru); float a2=ru*ru*ru*ru; ru=sqrt(sqrt(min(a2+min(va,.22),1.))); }
   vec3 f0=mix(vec3(.045),b,me), dif=b*(1.-me); float nv=max(dot(n,uV),.02);
-  float om=ombre(n), nap=flaques(vP); vec3 c=lampe(n,uK,uKC*om*nap,dif,f0,ru);
+  float om=dot(n,uK)>0.?ombre(n):0., nap=flaques(vP); vec3 c=lampe(n,uK,uKC*om*nap,dif,f0,ru);
   // contre-jour froid du fond, lumière d'ambiance
   c+=lampe(n,normalize(vec3(.35,.55,-.80)),vec3(.42,.62,.85)*.95*(.4+.6*ao),dif,f0,ru);
   vec3 amb=mix(vec3(.040,.040,.048),vec3(.105,.135,.175),n.y*.5+.5)+vec3(.030,.042,.055)*max(n.z,0.); c+=dif*amb*ao*(.55+.45*min(nap,1.4))*1.15;
   vec3 oc=vec3(ao);
-  for(int i=0;i<uNL;i++){ vec3 d=uLP[i].xyz-vP; float q=dot(d,d), r2=uLP[i].w*uLP[i].w; if(q>r2) continue; float w=1.-q/r2; c+=lampe(n,d/sqrt(q),uLC[i].rgb*w*w/(q+.06)*mix(ao,1.,.35),dif,f0,max(ru,.36)); }
+  { float rl=max(ru,.36), al=max(rl*rl,.02), a2=al*al, k=(rl+1.)*(rl+1.)*.125, nl1=1.-k, gv=max(dot(n,uV),.05)*nl1+k, al1=mix(ao,1.,.35); vec3 d1=dif/PI;
+  for(int i=0;i<uNL;i++){ vec3 d=uLP[i].xyz-vP; float q=dot(d,d), r2=uLP[i].w*uLP[i].w; if(q>r2) continue; vec3 l=d*inversesqrt(q); float nl=dot(n,l); if(nl<=0.) continue; float w=1.-q/r2; vec3 h=normalize(l+uV); float nh=max(dot(n,h),0.), x=1.-max(dot(h,uV),0.), x2=x*x, e=nh*nh*(a2-1.)+1.;
+    vec3 F=f0+(1.-f0)*(x2*x2*x); c+=(d1*(1.-F)+F*(a2*.25/(PI*e*e*gv*(nl*nl1+k))))*uLC[i].rgb*(w*w/(q+.06)*al1*nl); } }
   // le bandeau de néon du mur : une ligne de lumière, donc en 1/distance
   { vec2 d=vec2(uNeonY-vP.y,uNeonZ+.10-vP.z); float q=length(d); vec3 l=vec3(0.,d/max(q,.001)); c+=(dif*(max(dot(n,l),0.)*.8+.2)+f0*.10)*vec3(.55,.80,1.)*uNeonF*ao/(q+.22)*smoothstep(3.4,.4,q); }
   vec3 r=reflect(-uV,n), Fr=f0+(max(vec3(1.-ru),f0)-f0)*pow(1.-nv,5.);
   vec3 spe=hall(vP,r,mo==1?max(ru,.3):ru,et); if(refl>0.&&uRefl==1){ vec4 q=textureLod(uRf,gl_FragCoord.xy/uRes+n.xz*vec2(.035,.05),ru*ru*6.5); float f=.10+.90*pow(1.-nv,4.); c+=q.rgb*refl*refl*mix(.16,.55,f)*mix(vec3(1.),b*4.,.25); spe*=.55; }
   c+=spe*Fr*mix(.25,1.,ao)*(.35+.65*ao);
   // le trait de lumière du scanner suit le relief de la pièce
-  if(uBal.y>0.&&vP.y>.95&&vP.y<2.&&abs(vP.z)<.62) em+=vec3(.3,.85,1.)*(5.*smoothstep(.022+uExt,.004,abs(vP.x-uBal.x))+.5*smoothstep(.16,0.,abs(vP.x-uBal.x)))*uBal.y;
+  if(uBal.w>0.&&vP.y>uBz.x&&vP.y<uBz.y){ float t=abs(dot(vP.xz,uBal.xy)-uBal.z); if(t<.16&&abs(dot(vP.xz,vec2(-uBal.y,uBal.x))-uBz.z)<uBz.w) em+=vec3(.3,.85,1.)*(5.*smoothstep(.022+uExt,.004,t)+.5*smoothstep(.16,0.,t))*uBal.w; }
   if(uMir>.5&&mo==5&&B.g<.2) em*=.08; // les petits voyants rouges ne font pas de point perdu au sol
   c+=em;
   // l'air du hall : un voile froid qui gagne avec la profondeur

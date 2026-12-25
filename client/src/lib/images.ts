@@ -19,6 +19,7 @@ import vigRaffinerie from '../images/scenes/vignette-rf.webp';
 import vigFusionneur from '../images/scenes/vignette-fu.webp';
 import vigEntrepot from '../images/scenes/vignette-en.webp';
 import vigCuisine from '../images/scenes/vignette-cu.webp';
+import vigQuai from '../images/scenes/vignette-qu.webp';
 import vigLabo from '../images/scenes/vignette-la.webp';
 import banForeuse from '../images/ban_foreuse.webp';
 import banPerimetre from '../images/ban_perimetre.webp';
@@ -380,6 +381,7 @@ export const VIGNETTES: Partial<Record<IdBatiment, string>> = {
   fusionneur: vigFusionneur,
   entrepot: vigEntrepot,
   cuisine: vigCuisine,
+  quai: vigQuai,
   labo: vigLabo,
 };
 
