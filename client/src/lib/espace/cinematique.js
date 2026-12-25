@@ -951,13 +951,13 @@ void main(){vec2 uv=vN*.5+.5;vec3 c;
       gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 0, 'aQ'); gl.bindAttribLocation(p, 1, 'aC'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aD'); gl.bindAttribLocation(p, 2, 'aU'); gl.bindAttribLocation(p, 0, 'aV'); gl.bindAttribLocation(p, 1, 'aNm'); gl.bindAttribLocation(p, 2, 'aI'); gl.bindAttribLocation(p, 3, 'aJ');
       gl.linkProgram(p); const o = { p, u: {}, a, b }; PROGS.push(o); return o;
     };
-    const progsReady = () => !KPC || PROGS.every((o) => gl.getProgramParameter(o.p, KPC.COMPLETION_STATUS_KHR));
+    const progsReady = () => !KPC || PROGS.slice(0, LANCES).every((o) => gl.getProgramParameter(o.p, KPC.COMPLETION_STATUS_KHR));
     // le ciel (unité 4) et le bruit en volume (unité 5) gardent toujours la même place
     const finishOne = (o) => { if (!gl.getProgramParameter(o.p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(o.a) || gl.getShaderInfoLog(o.b) || gl.getProgramInfoLog(o.p));
       const n = gl.getProgramParameter(o.p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(o.p, i); o.u[a.name.replace('[0]', '')] = gl.getUniformLocation(o.p, a.name); }
       gl.useProgram(o.p); if (o.u.uSky) gl.uniform1i(o.u.uSky, 4); if (o.u.uN3) gl.uniform1i(o.u.uN3, 5); if (o.u.uN8) gl.uniform1i(o.u.uN8, 8); if (o.u.uN27) gl.uniform1i(o.u.uN27, 27); for (const k in o.u) if (/^uQ\d+$/.test(k)) gl.uniform1i(o.u[k], +k.slice(2)); if (o.u.uN4) gl.uniform1i(o.u.uN4, 3); if (o.u.uGA) gl.uniform1i(o.u.uGA, 13); if (o.u.uGS) gl.uniform1i(o.u.uGS, 14);
       if (o.u.uA0) ['uA0', 'uB0', 'uC0', 'uA1', 'uB1', 'uC1'].forEach((n2, i) => { if (o.u[n2]) gl.uniform1i(o.u[n2], 6 + i); }); };
-    const progsFinish = () => PROGS.forEach(finishOne);
+    const progsFinish = () => PROGS.slice(0, LANCES).forEach(finishOne);
     const P_SUN = prog(VS_IMP, FS_SUN), P_BG = prog(VS_FULL, FS_BG), P_SYS = prog(VS_SYS, FS_SYS), P_RK = prog(VS_RK, FS_RK);
     const P_RI = prog(VS_IMP, FS_RING), P_GA = prog(VS_GATE, FS_GATE), P_GS = prog(VS_GS, FS_GS), P_HA = prog(VS_IMP, FS_HALO), P_ST = prog(VS_ST, FS_ST), P_LN = prog(VS_LN, FS_LN), P_SP = prog(VS_SPR, FS_SPR);
     const P_ND = prog(VS_ND, FS_ND), P_RM = prog(VS_RM, FS_RM), P_DN = prog(VS_FULL, FS_DOWN), P_UP = prog(VS_FULL, FS_UP), P_CO = prog(VS_FULL, FS_COMP);
@@ -967,9 +967,11 @@ void main(){vec2 uv=vN*.5+.5;vec3 c;
     // demandés seulement après la première image, pour ne pas lui voler les cœurs : d'abord les mondes du système où l'on arrive, puis les autres (D757)
     const ORDRE = (() => { const la = [CHEZ].concat(PL.filter((p) => p.sys === self.PM[CHEZ].sys && p.id !== CHEZ).map((p) => p.id)).map((id) => self.PM[id].k); return la.concat([0, 1, 2, 3, 4, 5, 6, 7, 8].filter((k) => !la.includes(k))); })();
     // d'abord les mondes du système où l'on arrive, puis les autres quand ceux-là sont prêts
+    // D1769 (Preda, 25/12 : « ma planète met du temps à s'afficher ») : la sienne seule d'abord, et dès l'ouverture quand la vue s'ouvre posée sur elle
     const demander = (n) => { if (!P_PLA.p) P_PLA = prog(VS_IMP, FS_PLA); ORDRE.slice(0, n).forEach((k) => { if (!P_CUS[k]) P_CUS[k] = prog(VS_FULL, FS_CU(k)); }); };
     const premiers = PL.filter((p) => p.sys === self.PM[CHEZ].sys).length;
     let nPla = 0; const plaReady = () => { [P_PLA].concat(P_CUS).forEach((o) => { if (!o || !o.p || o.ok || (KPC && !gl.getProgramParameter(o.p, KPC.COMPLETION_STATUS_KHR))) return; finishOne(o); o.ok = true; }); };
+    const LANCES = PROGS.length; if (!CH && root.dataset.fin === '1') demander(1);
     if (CH) { demander(9); CH.pret = (o) => (!KPC || gl.getProgramParameter(o.p, KPC.COMPLETION_STATUS_KHR)) && (gl.getProgramParameter(o.p, gl.LINK_STATUS), true); return; }
     mk('shaders');
 
@@ -1274,7 +1276,7 @@ void main(){vec2 uv=vN*.5+.5;vec3 c;
         try { progsFinish(); } catch (e) { cancelAnimationFrame(self.raf); self.fail(e); return; }
         ready = true; mk('pret'); t0 = tPh = lastT = now;
       }
-      if (nPla < 9) { try { if (PM.img1) demander(P_PLA.ok && ORDRE.slice(0, premiers).every((k) => P_CUS[k] && P_CUS[k].ok) ? 9 : premiers); plaReady(); } catch (e) { cancelAnimationFrame(self.raf); self.fail(e); return; } }
+      if (nPla < 9) { try { if (PM.img1) { const la = (n) => P_PLA.ok && ORDRE.slice(0, n).every((k) => P_CUS[k] && P_CUS[k].ok); demander(la(premiers) ? 9 : la(1) ? premiers : 1); } plaReady(); } catch (e) { cancelAnimationFrame(self.raf); self.fail(e); return; } }
       if (!PM.img1) mk('img1'); else if (!PM.img2) mk('img2');
       const lastT0 = lastT, dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; const still = RM || LOW; const T = still ? 0 : (now - t0) / 1000;
       if (!checked) { const raw = (now - lastT0) / 1000; if (!document.hidden && raw < 0.25) { nF++; if (nF > 20) dts.push(raw); } if (nF === 80) { dts.sort((a, b) => a - b); acc = dts[dts.length >> 1]; nF = 0; dts.length = 0;
@@ -1349,8 +1351,8 @@ void main(){vec2 uv=vN*.5+.5;vec3 c;
       const visible = (it, m) => it.q.w > -it.R * m && (it.q.ok ? (it.q.x > -it.R * it.q.k * m - 40 && it.q.x < W + it.R * it.q.k * m + 40 && it.q.y > -it.R * it.q.k * m - 40 && it.q.y < HH + it.R * it.q.k * m + 40) : false);
       // les mondes se cuisent un peu à chaque image : d'abord ceux du système regardé, puis la grande image de celui qui s'approche
       { let nb = QL > 1 ? 4 : (LOW ? 6 : SOFT ? 10 : 2); const dv = (it) => it.R * it.q.k * scale;
-        if (nPla < 9 && P_PLA.ok) for (const p of PL.slice().sort((a, b) => (a.sys.id === view.focus ? 0 : 1) - (b.sys.id === view.focus ? 0 : 1))) { if (!P_CUS[p.k] || !P_CUS[p.k].ok) continue; if (!p.M) p.M = mkMonde(NB);
-          while (nb > 0 && !p.M.ok) { nb--; if (cuireMonde(p, p.M)) { nPla++; if (nPla === 9) mk('planetes'); } dirty = true; } if (nb <= 0) break; }
+        if (nPla < 9 && P_PLA.ok) for (const p of PL.slice().sort((a, b) => (a.id === CHEZ ? 0 : a.sys.id === view.focus ? 1 : 2) - (b.id === CHEZ ? 0 : b.sys.id === view.focus ? 1 : 2))) { if (!P_CUS[p.k] || !P_CUS[p.k].ok) continue; if (!p.M) p.M = mkMonde(NB);
+          while (nb > 0 && !p.M.ok) { nb--; if (cuireMonde(p, p.M)) { nPla++; if (p.id === CHEZ) mk('chez'); if (nPla === 9) mk('planetes'); } dirty = true; } if (nb <= 0) break; }
         let g = null; items.forEach((it) => { if (it.kind === 'pla' && it.p.M && it.p.M.ok && it.q.ok && dv(it) > NB * 0.36 && visible(it, 1) && (!g || dv(it) > dv(g))) g = it; });
         if (g && g.p !== GROS.p) { if (GROS.p && GROS.M.ok && GROS.k > 0) { GROS.k = still ? 0 : Math.max(0, GROS.k - dt * 6); dirty = true; } else { if (!GROS.M) GROS.M = mkMonde(NG); GROS.p = g.p; GROS.k = 0; GROS.M.i = 0; GROS.M.ok = false; } }
         else if (GROS.p && !GROS.M.ok && nPla > 2) { while (nb > 0 && !GROS.M.ok) { nb--; cuireMonde(GROS.p, GROS.M); } dirty = true; }

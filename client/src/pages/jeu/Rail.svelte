@@ -115,7 +115,7 @@
     {/if}
   </div>
 
-  <div class="vues" class:dessus={surCarte || (lieu.vue === 'metropole' && !lieu.compagnie) || pageAeree}>
+  <div class="vues" class:lettres={lieu.vue === 'planete' || lieu.vue === 'surface'} class:dessus={surCarte || (lieu.vue === 'metropole' && !lieu.compagnie) || pageAeree}>
     <!-- D1555 (Preda, 23/12) : pas de nom sous les boutons ; il reste à la souris et pour les lecteurs d'écran. -->
     <!-- L'IA demande de changer de vue : une étiquette la nomme, à côté de son icône (D545). -->
     {#snippet etiquette(nom: string)}<span class="etiquette" aria-hidden="true">{nom}</span>{/snippet}
@@ -341,6 +341,10 @@
   /* Posée sur la carte : seuls les boutons se voient, et la carte se fait glisser entre eux. */
   .vues.dessus {
     pointer-events: none;
+  }
+  /* D1767 : la barre des lettres de la carte passe au-dessus des boutons. */
+  .vues.lettres {
+    padding-top: 30px;
   }
   .vues.dessus :global(.vue) {
     pointer-events: auto;

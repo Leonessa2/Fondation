@@ -1,7 +1,24 @@
 <script lang="ts" module>
   // D1432 : l'arrivée (la plongée sur la planète) se joue une fois par visite du jeu ; ensuite la vue s'ouvre posée sur la
   // planète du joueur. D1555 (Preda, 23/12) : les noms viennent quand la scène est jouée, pas avant.
-  let jouee = false;
+  // D1769 (Preda, 25/12 : « ma planète met du temps à s'afficher ») : elle ne se joue plus qu'une fois par appareil.
+  const CLE_ARRIVEE = 'fondation.espace.arrivee';
+  let jouee = lue();
+  function lue(): boolean {
+    try {
+      return localStorage.getItem(CLE_ARRIVEE) === '1';
+    } catch {
+      return false;
+    }
+  }
+  function garder() {
+    jouee = true;
+    try {
+      localStorage.setItem(CLE_ARRIVEE, '1');
+    } catch {
+      // Stockage refusé : elle se rejouera à la prochaine visite.
+    }
+  }
 </script>
 
 <script lang="ts">
@@ -153,7 +170,7 @@
     };
     racine.addEventListener('click', suivreLien);
     const arreter = lancer(m, racine);
-    jouee = true;
+    garder();
     return {
       destroy() {
         racine.removeEventListener('click', suivreLien);

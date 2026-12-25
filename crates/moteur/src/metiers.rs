@@ -423,6 +423,7 @@ pub fn payer_renfort(
     let tx = prime_defense(d, etat, points) + soin;
     if tx > 0 {
         etat.tx += tx;
+        crate::transactions::relever(etat, combat.instant, "prime", None);
         crate::journal::noter(
             etat,
             combat.instant,
@@ -474,6 +475,7 @@ pub fn payer_soutien(
         jour.betes += apport.1;
         etat.journee_metier = Some(jour);
         etat.tx += tx;
+        crate::transactions::relever(etat, instant, "prime", None);
         crate::journal::noter(
             etat,
             instant,

@@ -2,6 +2,7 @@
   // D1157 (Preda, 17/12 : « un bouton dans la colonne de la Métropole, Bastions, etc. pour accéder à la fiche de chaque
   // bâtiment d'infrastructure ; même système que les Superviseurs ») : les infrastructures de la carte, les plus proches
   // de la base en tête. Une carte ouvre sa fiche.
+  import { voitEtat } from '../../lib/acces';
   import { api } from '../../lib/api';
   import { jeu } from '../../lib/base.svelte';
   import { ecart, type Point } from '../../lib/carte';
@@ -16,6 +17,8 @@
 
   let { vue }: { vue: VueBase } = $props();
   const t = textes.jeu.infra;
+  /** D1767 : ce qu'elles produisent pour la Capitale. */
+  const vu = $derived(voitEtat(vue));
 
   let liste = $state<FicheInfrastructure[] | null>(null);
   let erreur = $state(false);
@@ -71,13 +74,13 @@
             <p class="ligne"><span>{t.etat}</span><b>{nombre(f.etat_pct)} %</b></p>
             {#if f.sorte === 'barrage'}
               <p class={f.crue_fin != null ? 'perte' : 'ligne'}>{f.crue_fin != null ? t.barrage_rompu : t.barrage_retient}</p>
-            {:else}
+            {:else if vu}
             <p class="ligne">
               <span>{t.sert}</span>
               <b>{f.ateliers.length ? f.ateliers.map(nomAtelier).join(', ') : t.sert_rien}</b>
             </p>
             {/if}
-            {#if f.perte_pct > 0.05}
+            {#if vu && f.perte_pct > 0.05}
               <p class="perte">{remplir(t.effet_val, { p: nombre(f.perte_pct, 1) })}</p>
             {/if}
           </div>

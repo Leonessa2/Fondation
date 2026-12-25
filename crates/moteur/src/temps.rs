@@ -25,7 +25,15 @@ pub fn avancer(etat: &mut EtatBase, maintenant: i64) {
 }
 
 pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
+    // D1768 : ce qui a changé sans se dire (un versement du serveur), puis ce que le temps a coûté ou rapporté.
+    let present = maintenant >= etat.calcule_le;
+    if present {
+        crate::transactions::relever(etat, maintenant, "divers", None);
+    }
     avancer_tout(d, etat, maintenant);
+    if present {
+        crate::transactions::relever(etat, maintenant, "divers", None);
+    }
     // D1424 : chaque véhicule porte ce qu'il a reçu.
     for f in &mut etat.flottes {
         f.ranger(d);

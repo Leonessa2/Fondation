@@ -73,9 +73,10 @@ export function cibleEnMots(h: Horde): string {
   return remplir(t.cible_base, { nom: h.base ?? '' });
 }
 
-export function texteHorde(h: Horde, instant: number): string {
+/** D1767 : `but` : dire aussi où elle va et quand (celui qu'elle vise, et la ligue Support). */
+export function texteHorde(h: Horde, instant: number, but = true): string {
   const t = textes.jeu.hordes;
-  return remplir(t.texte, {
+  return remplir(but ? t.texte : t.texte_sans_but, {
     unites: remplir(t.unites, { n: nombre(nombreUnites(h), 0) }),
     detail: h.unites.map(([g, n]) => `${n} ${nomGenre(g, n)}`).join(', '),
     cible: cibleEnMots(h),

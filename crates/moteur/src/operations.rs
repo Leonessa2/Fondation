@@ -167,6 +167,7 @@ pub fn recompenser(
     }
     let tx: i64 = d.operation.etoiles.tx[deja..total].iter().sum();
     etat.tx += tx;
+    crate::transactions::relever(etat, instant, "operation", None);
     crate::journal::noter(
         etat,
         instant,

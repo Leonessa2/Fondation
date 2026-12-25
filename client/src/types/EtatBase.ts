@@ -66,6 +66,7 @@ import type { StockExotique } from "./StockExotique";
 import type { TacheChantier } from "./TacheChantier";
 import type { Tournee } from "./Tournee";
 import type { Train } from "./Train";
+import type { Transaction } from "./Transaction";
 import type { Vague } from "./Vague";
 import type { Vaisseau } from "./Vaisseau";
 import type { Versement } from "./Versement";
@@ -273,6 +274,10 @@ equipage: { [key in string]: Equipier },
  * Le journal du Canal Radio (D610), du plus ancien au plus récent.
  */
 journal: Array<Message>, 
+/**
+ * D1768 : le relevé des TX, du plus ancien au plus récent, et le solde au dernier relevé.
+ */
+transactions: Array<Transaction>, solde_releve: number | null, 
 /**
  * D917 : les bâtiments dont le stockage a passé 90 % (déjà annoncé au Canal Radio) ; retirés sous 85 %.
  */

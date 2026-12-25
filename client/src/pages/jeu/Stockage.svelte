@@ -47,7 +47,7 @@
 {#if s}
   <div class="stockage" class:encadre={montre('batiment:stockage')}>
     <Panneau
-      titre={partie ? t[partie] : t.son_stockage}
+      titre={partie ? t[partie] : batiment === 'perimetre' ? t.munitions : t.son_stockage}
       badge="{poids(s.poids_kg)} / {poids(s.capacite_kg)}"
       droite={partie ? t[`${partie}_aide`] : (accepte[batiment] ?? '')}
       aide={batiment !== 'chantier' || partie === 'entree' ? '' : reduction > 0 ? remplir(t.chantier, { n: nombre(reduction) }) : t.chantier_zero}

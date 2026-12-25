@@ -27,6 +27,7 @@ pub fn payer_prime_support(etat: &mut EtatBase, montant: u32, instant: i64) -> i
         return 0;
     }
     etat.tx += tx;
+    crate::transactions::relever(etat, instant, "prime", None);
     etat.caisse.verse_tx += tx;
     noter(
         etat,

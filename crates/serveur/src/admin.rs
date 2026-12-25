@@ -365,6 +365,8 @@ pub async fn commander(
                 return Err(ErreurApi::Invalide("tx"));
             }
             base.tx += tx;
+            let quand = base.calcule_le;
+            moteur::transactions::relever(&mut base, quand, "don_equipe", None);
             if let Some(objet) = objet.filter(|o| !o.is_empty()) {
                 if ici.objet(&objet).is_none()
                     || !quantite.is_finite()

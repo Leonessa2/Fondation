@@ -212,6 +212,7 @@ pub async fn retirer(
     let d = moi.etat.donnees();
     // D1447 : la prime d'assurance revient avec l'offre que personne n'a prise.
     moi.etat.tx += montant + moteur::prets::prime_assurance(d, montant);
+    moteur::transactions::relever(&mut moi.etat, moi.instant, "pret", None);
     moteur::bourse::noter(
         d,
         &mut moi.etat,
@@ -377,6 +378,7 @@ async fn assurer(
     }
     if recu > 0 {
         etat.tx += recu;
+        moteur::transactions::relever(etat, instant, "pret", None);
         moteur::journal::noter(
             etat,
             instant,
@@ -406,6 +408,7 @@ pub(crate) async fn payer(
     let tx = du.unwrap_or(0);
     if tx > 0 {
         etat.tx += tx;
+        moteur::transactions::relever(etat, instant, "pret", None);
         let d = etat.donnees();
         moteur::bourse::noter(
             d,

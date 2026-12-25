@@ -169,7 +169,7 @@
         <!-- D1403 : le train du Logisticien et ses commandes, à sa Gare. -->
         {#if id === 'gare' && vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} lieu="gare" partie={onglet} />{/if}
         <!-- D1432 (B-PER) : d'abord la prochaine vague et si la base est prête, puis les tourelles et le bouclier. -->
-        {#if id === 'perimetre'}<Vague {vue} /><Defense {vue} />{#if onglet === null}<Rapports {vue} subis />{/if}{/if}
+        {#if id === 'perimetre'}<Vague {vue} />{#if onglet !== null}<Stockage {vue} batiment="perimetre" />{/if}<Defense {vue} />{#if onglet === null}<Rapports {vue} subis />{/if}{/if}
         {#if id === 'raffinerie' && !resume}<Raffinage {vue} />{/if}
         <!-- D1612 : la Raffinerie se recharge seule avec un Bras chargeur. -->
         {#if id === 'raffinerie' && vue.etat.tutoriel >= TUTO.LIBRE}<div class="bras-raffinerie"><Bras {vue} batiment="raffinerie" /><small>{textes.jeu.modules.aides.raffinerie}</small></div>{/if}

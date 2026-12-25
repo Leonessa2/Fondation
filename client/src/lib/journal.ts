@@ -5,6 +5,7 @@ import textes from '../textes/fr.json';
 import type { Commande } from '../types/Commande';
 import type { Message } from '../types/Message';
 import type { VueBase } from '../types/VueBase';
+import { voitEtat } from './acces';
 import { metalBadge, texteBadge } from './badges';
 import { aide, nomBut } from './carnet.svelte';
 import { contenuCargo, jeu, nomObjet, quantiteCourte } from './base.svelte';
@@ -76,6 +77,11 @@ export function texteCargo(c: Commande): string {
     return remplir(t.livre, { compagnie, quantite: quantiteCourte(c.objet, c.quantite), objet: nomObjet(c.objet) });
   }
   return remplir(t.paye, { compagnie, quantite: nombre(c.quantite), objet: nomObjet(c.objet).toLowerCase(), tx: nombre(c.net_tx) });
+}
+
+/** D1767 : la page d'un bastion ne s'ouvre qu'à la ligue Logistic. */
+function lienBastion(vue: VueBase, rang: number): Ligne['lien'] {
+  return voitEtat(vue) ? { chemin: cheminBastion(rang), libelle: textes.jeu.front.carte } : undefined;
 }
 
 export function lire(vue: VueBase, m: Message): Ligne {
@@ -212,16 +218,13 @@ export function lire(vue: VueBase, m: Message): Ligne {
           : q.voie === 'train'
             ? remplir(tf.radio_train, { nom, contenu: contenuCargo(lignes), temps: duree(Math.max(0, q.arrivee - m.instant)) })
             : remplir(tf.radio_sup, { nom, contenu: contenuCargo(lignes), temps: duree(Math.max(0, q.arrivee - m.instant)), tx: nombre(q.acheminement_tx) });
-      return ligne(tf.source, 'ok', texte, { chemin: cheminBastion(q.bastion), libelle: tf.carte });
+      return ligne(tf.source, 'ok', texte, lienBastion(vue, q.bastion));
     }
     case 'nettoyage': {
       // Une flotte armée a nettoyé un bastion infecté (D862).
       // D1113 : un vrai combat contre l'infection ; perdu, la flotte en garde les dégâts.
       const tf = textes.jeu.front;
-      return ligne(tf.source, q.manque ? 'alerte' : 'ok', remplir(q.manque ? tf.radio_nettoyage_manque : tf.radio_nettoyage, { flotte: nomFlotte(vue, q.flotte), nom: nomBastion(q.bastion) }), {
-        chemin: cheminBastion(q.bastion),
-        libelle: tf.carte,
-      });
+      return ligne(tf.source, q.manque ? 'alerte' : 'ok', remplir(q.manque ? tf.radio_nettoyage_manque : tf.radio_nettoyage, { flotte: nomFlotte(vue, q.flotte), nom: nomBastion(q.bastion) }), lienBastion(vue, q.bastion));
     }
     case 'bandits': {
       // D1186 : un vrai combat contre un camp de bandits.
@@ -258,10 +261,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(textes.jeu.parlement.tresor, 'ok', remplir(tj.civisme_plaques, { n: nombre(q.plaques), civisme: nombre(q.civisme) }));
     case 'prime_front': {
       const tf = textes.jeu.front;
-      return ligne(textes.jeu.parlement.tresor, 'ok', remplir(tf.radio_prime, { nom: nomBastion(q.bastion), tx: nombre(q.tx), civisme: nombre(q.civisme) }), {
-        chemin: cheminBastion(q.bastion),
-        libelle: tf.carte,
-      });
+      return ligne(textes.jeu.parlement.tresor, 'ok', remplir(tf.radio_prime, { nom: nomBastion(q.bastion), tx: nombre(q.tx), civisme: nombre(q.civisme) }), lienBastion(vue, q.bastion));
     }
     case 'plein_automatique':
       // LePlein fait le plein de la Centrale (D644).

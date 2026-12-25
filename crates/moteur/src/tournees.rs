@@ -808,6 +808,7 @@ pub fn avancer(etat: &mut EtatBase, maintenant: i64) {
         }
         l.faite = true;
         etat.tx += l.paie_tx;
+        crate::transactions::relever(etat, t.depart + l.le, "tournee", None);
         let demande = t.demandes.iter().find(|x| x.id == l.demande);
         if let Some(x) = demande.filter(|x| x.motif == MotifFret::Exotique) {
             // La Métropole vide reçoit son exotique : le serveur l'ajoute à son stock.

@@ -307,6 +307,12 @@ pub struct EtatBase {
     /// Le journal du Canal Radio (D610), du plus ancien au plus récent.
     #[serde(default)]
     pub journal: Vec<crate::journal::Message>,
+    /// D1768 : le relevé des TX, du plus ancien au plus récent, et le solde au dernier relevé.
+    #[serde(default)]
+    pub transactions: Vec<crate::transactions::Transaction>,
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub solde_releve: Option<i64>,
     /// D917 : les bâtiments dont le stockage a passé 90 % (déjà annoncé au Canal Radio) ; retirés sous 85 %.
     #[serde(default)]
     pub stockages_alertes: Vec<IdBatiment>,
@@ -1157,6 +1163,8 @@ impl EtatBase {
             dons_chantiers: Vec::new(),
             equipage: BTreeMap::new(),
             journal: Vec::new(),
+            transactions: Vec::new(),
+            solde_releve: None,
             stockages_alertes: Vec::new(),
             points_interet: Vec::new(),
             points_interet_vus: 0,
@@ -2141,6 +2149,8 @@ impl EtatBase {
         } else {
             commande.net_tx
         };
+        let motif = if vente { "vente" } else { "cargo" };
+        crate::transactions::relever(self, commande.arrivee, motif, Some(&commande.objet));
         if commande.achat {
             for (objet, quantite) in commande.articles() {
                 // D1435 (Preda, 21/12) : toute livraison va à l'Entrepôt ou à la Cuve, le plein de LePlein compris.

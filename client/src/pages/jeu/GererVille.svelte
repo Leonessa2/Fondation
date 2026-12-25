@@ -7,6 +7,7 @@
   import GestesEntrepot from './GestesEntrepot.svelte';
   import ZoneStockage from './ZoneStockage.svelte';
   import { tourellesStructure } from '../../lib/batimentsEtat';
+  import { voitEtat } from '../../lib/acces';
   import { gereEtat } from '../../lib/etat.svelte';
   import { remplir } from '../../lib/format';
   import { etatEscouades } from '../../lib/flottes';
@@ -87,7 +88,8 @@
   }
 </script>
 
-{#if chantier}
+{#if chantier && jeu.vue && voitEtat(jeu.vue)}
+  <!-- D1767 : ses troupes, ses tourelles et son stock (rations, contre-mesures), à la ligue Logistic et à qui la gère. -->
   <div class="ville">
     {#if partie === 'depot'}
       <span class={reserves.length > 0 ? 'reserve' : 'calme'}>{reserves.length > 0 ? `${tg.reserve} ${reserves.join(' · ')}` : tg.depot_vide}</span>
