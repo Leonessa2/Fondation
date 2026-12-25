@@ -9,6 +9,10 @@ import banCommandement from '../images/ban_commandement.webp';
 import banEntrepot from '../images/ban_entrepot.webp';
 import banFaconneuse from '../images/ban_faconneuse.webp';
 import banFonderie from '../images/ban_fonderie.webp';
+import vigFonderie from '../images/scenes/vignette-o.webp';
+import vigFaconneuse from '../images/scenes/vignette-sf.webp';
+import vigAssembleuse from '../images/scenes/vignette-sa.webp';
+import vigConstructeur from '../images/scenes/vignette-sc.webp';
 import banForeuse from '../images/ban_foreuse.webp';
 import banPerimetre from '../images/ban_perimetre.webp';
 import banQuai from '../images/ban_quai.webp';
@@ -354,6 +358,15 @@ export const BANNIERES: Partial<Record<IdBatiment, string>> = {
   radar: supRadars,
   labo: hLatterBase,
   bourse: hSellrBase,
+};
+
+/** Vignette carrée de la liste du téléphone : une vue tirée de la scène 3D du bâtiment (D1230), sinon sa bannière. */
+export const VIGNETTES: Partial<Record<IdBatiment, string>> = {
+  ...BANNIERES,
+  fonderie: vigFonderie,
+  faconneuse: vigFaconneuse,
+  assembleuse: vigAssembleuse,
+  constructeur: vigConstructeur,
 };
 
 /** Photo d'un équipement de la Centrale (salle des machines). */
