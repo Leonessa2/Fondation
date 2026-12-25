@@ -1131,9 +1131,12 @@ vec4 effet(vec2 p, float r, float t, float g) {
   sur(c, vec3(0.040, 0.030, 0.032), max(-pente, 0.0) * bouge * terre * 0.52);
   sur(c, terreau * mix(0.24, 0.48, neige), smoothstep(-0.12, -0.62, h) * terre * 0.80);
   if (eau > 0.01) {
-    float ec = D(p, 0.95, vec2(g, 0.4) + vec2(0.011, 0.007) * t, 1.5).r, ba = smoothstep(0.02, 0.45, h + n0 * 0.4) + 0.55 * smoothstep(-0.05, -0.4, h);
+    float ec = D(p, 0.95, vec2(g, 0.4) + vec2(0.011, 0.007) * t, 1.5).r, ba = smoothstep(0.02, 0.45, h + n0 * 0.4), vide = smoothstep(0.10, -0.55, h + n0 * 0.3), filet = D(p, 1.5, vec2(g * 3.0, g) - vec2(0.010, 0.016) * t, 1.6).r;
     sur(c, vec3(0.012, 0.055, 0.085), smoothstep(1.05, 0.55, r + n0 * 0.5) * eau * 0.45);
     sur(c, vec3(0.90, 0.96, 1.0), ba * smoothstep(0.32, 0.60, ec) * eau * 0.88);
+    // Le trou se referme : de l'eau sombre, où l'écume revient par plaques.
+    sur(c, vec3(0.010, 0.045, 0.070), vide * eau * 0.55);
+    sur(c, vec3(0.80, 0.90, 0.96), vide * smoothstep(0.38, 0.68, filet) * eau * 0.50);
   }
   float haut = ARC * AW.z + GROS * 1.25 - FOND, dehors = 0.0, d = 1.0, z = haut, bid = 0.0;
   // Son ombre sur le sol, vraie : elle s'écarte de lui là où il est haut.
