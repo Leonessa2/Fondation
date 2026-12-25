@@ -164,6 +164,8 @@ pub struct VueBase {
     pub prises_maree: Vec<PriseMaree>,
     /// D1814 : les flottes arrêtées loin de la base à qui un Logistic servirait, et ce qu'il leur faut.
     pub depannages: Vec<crate::depannages::BesoinsFlotte>,
+    /// D1860 : les convois de l'État en panne qu'un Logistic peut dépanner.
+    pub convois: Vec<crate::pannes::ConvoiEnPanne>,
     /// Les réseaux de la Capitale (D697) : prix d'une semaine pour cette base, fin de l'abonnement.
     pub reseaux: Vec<VueReseau>,
     /// Un Blackout à la Capitale (D811) : sa fin. Radars aveugles ; les abonnés gardent leurs réseaux (Q-K86).
@@ -432,6 +434,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         })
         .collect();
     let depannages = crate::depannages::a_depanner(d, &etat);
+    let convois = crate::pannes::actifs(d, &etat, maintenant);
     // D811 : un Blackout à la Capitale.
     let blackout = (etat.tutoriel >= crate::etat::TUTO_LIBRE)
         .then(|| crate::reseaux::blackout(d, maintenant).map(|(_, fin)| fin))
@@ -469,6 +472,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         ruptures,
         prises_maree,
         depannages,
+        convois,
         reseaux,
         blackout,
         bourse,

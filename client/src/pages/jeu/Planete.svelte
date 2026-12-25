@@ -63,9 +63,8 @@
   import type { EtatSuperviseur } from '../../types/EtatSuperviseur';
   import type { CibleTir } from '../../types/CibleTir';
   import type { Menace } from '../../types/Menace';
-  import type { AppelDepannage } from '../../types/AppelDepannage';
   import type { Plateforme } from '../../types/Plateforme';
-  import { appels, cleAppel, depanner, direBesoins, peutAider, prixAu } from '../../lib/depannages.svelte';
+  import { appelsDe, cleAppel, depanner, direAppel, nomAppel, peutAider, prixAu, type Appel } from '../../lib/depannages.svelte';
   import { IMAGES } from '../../lib/images';
   import type { Butin } from '../../types/Butin';
   import type { CampNoir } from '../../types/CampNoir';
@@ -331,7 +330,7 @@
       poids: poids(tv.poids_kg),
       n: tv.tourelles,
       temps: dureeJeuReel(Math.max(0, tv.arrivee - lent)),
-    });
+    }) + (tv.escorte ? remplir(textes.jeu.escorte.vue, { n: tv.escorte }) : '');
   }
   async function pillerTrain(numero: number, tv: TrainVu): Promise<void> {
     await demander(
@@ -630,7 +629,7 @@
     /** D1165 : une infrastructure de l'État abîmée. */
     abimee?: boolean;
     /** D1814 : la flotte d'un voisin qui appelle un Logistic. */
-    appel?: AppelDepannage;
+    appel?: Appel;
     /** D1812 : une de mes plateformes de surveillance, ou celle d'un autre Support (D1838). */
     plateforme?: Plateforme;
     poseePar?: string;
@@ -820,12 +819,12 @@
         prise: prises.has(`superviseur:${i}`) ? planete : undefined,
       })),
       // D1814 : les flottes qui appellent un Logistic.
-      ...(visite ? [] : appels.liste).map((a) => ({
+      ...(visite ? [] : appelsDe(vue)).map((a) => ({
         id: cleAppel(a),
         couche: 'mission' as const,
-        nom: remplir(td.titre, { base: a.base }),
+        nom: remplir(a.convoi === undefined ? td.titre : td.titre_convoi, { base: nomAppel(a.base) }),
         point: a.point as Point,
-        texte: td.texte,
+        texte: a.convoi === undefined ? td.texte : td.texte_convoi,
         appel: a,
       })),
       // D1812 : mes plateformes de surveillance, avec les Superviseurs : elles voient là où eux ne voient pas.
@@ -3413,10 +3412,10 @@
           {@const b = fiche.appel.besoins}
           <div>
             <dt>{td.besoins}</dt>
-            <dd>{direBesoins(b)}</dd>
+            <dd>{direAppel(fiche.appel)}</dd>
           </div>
           <div>
-            <dt>{td.paie}</dt>
+            <dt>{fiche.appel.convoi === undefined ? td.paie : td.paie_convoi}</dt>
             <dd>{prixAu(b)}</dd>
           </div>
         {/if}
@@ -3674,11 +3673,11 @@
         <!-- D1814 : sur place, avec de quoi l'aider : la dépanner. -->
         {@const a = fiche.appel}
         {#each flottes.filter((f) => estA(f.flotte, a.point) && !f.flotte.trajet && !f.flotte.saut) as f (f.numero)}
-          <button class="btn plein" disabled={jeu.occupe || !peutAider(f.flotte.soute, a.besoins)} onclick={() => void depanner(f.numero, a)}>
+          <button class="btn plein" disabled={jeu.occupe || !peutAider(f.flotte.soute, a)} onclick={() => void depanner(f.numero, a)}>
             {remplir(td.depanner_avec, { nom: nomFlotte(vue, f.numero) })}
           </button>
         {/each}
-        <p class="aide">{remplir(td.aide, { points: jeu.catalogue!.metiers.logistic.depannage.points_par_plaque })}</p>
+        {#if a.convoi === undefined}<p class="aide">{remplir(td.aide, { points: jeu.catalogue!.metiers.logistic.depannage.points_par_plaque })}</p>{/if}
       {/if}
       {#if interception}
         <!-- D1845 : mes missiles courte distance vont à sa rencontre. -->
@@ -4082,7 +4081,7 @@
             {#if remorquable}{@render remorquer()}{:else}<button class="btn sm" disabled={jeu.occupe || refusMenee !== null} onclick={rentrer}>{tf.rentrer}</button>{/if}
           {/if}
         {/if}
-        {#if menee.flotte.trajet && (!guide || etape === TUTO.ARRETER)}
+        {#if menee.flotte.trajet && !menee.flotte.escorte?.fin && (!guide || etape === TUTO.ARRETER)}
           <button
             class="btn sm"
             class:clignote={etape === TUTO.ARRETER && pret()}

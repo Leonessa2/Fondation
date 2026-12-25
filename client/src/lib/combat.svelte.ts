@@ -500,7 +500,7 @@ function donneesTrain(vue: VueBase, combat: Combat, i: IssueTrain) {
     duel: true,
     titre: remplir(t.titre, { train: nomTrain(i.logistic) }),
     lieu: decor(i.planete),
-    who: pilleur ? [t.ta_flotte, t.le_train] : [t.le_pilleur, t.ton_train],
+    who: pilleur ? [t.ta_flotte, t.le_train] : [t.le_pilleur, i.logistic === jeu.nom ? t.ton_train : t.le_train],
     noms: [pilleur ? nomFlotte(vue, combat.flotte) : i.pilleur, nomTrain(i.logistic)],
     position: combat.lieu ?? null,
     unites: unitesReplay(vue, combat).map((u, k) => {

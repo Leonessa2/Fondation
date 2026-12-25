@@ -272,6 +272,10 @@ pub struct Tournee {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional, type = "number")]
     pub pille_le: Option<i64>,
+    /// D1862 : la flotte du Support qui l'escorte ; sa part est déjà ôtée de la paie des livraisons.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub escorte: Option<crate::escortes::EscorteTournee>,
 }
 
 /// Une marchandise de l'État dans le train d'un colon, tenue par le réseau de la planète jusqu'à son arrivée.
@@ -781,6 +785,7 @@ pub fn partir(
             demandes,
             livraisons: plan.livraisons.clone(),
             pille_le: None,
+            escorte: None,
         });
         if let Some(e) = plan.etapes.last() {
             train.gare.clone_from(&e.gare);

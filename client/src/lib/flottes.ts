@@ -40,10 +40,10 @@ export function avancee(trajet: Trajet, instant: number): number {
   const entre = (x: number, a: number, b: number) => Math.max(0, Math.min(1, (x - a) / Math.max(1, b - a)));
   let part = entre(instant, trajet.depart, trajet.arrivee);
   // Le pilote s'épuise en route (D609), des unités n'ont plus de rations (D1431) : d'un changement d'allure au suivant.
-  if (trajet.elan && total > 0) {
+  if ((trajet.elan || trajet.elans?.length) && total > 0) {
     let avant = [trajet.depart, 0];
     let apres = [trajet.arrivee, total];
-    for (const e of [trajet.elan, ...(trajet.elans ?? [])]) {
+    for (const e of [...(trajet.elan ? [trajet.elan] : []), ...(trajet.elans ?? [])]) {
       if (instant <= e[0]) {
         apres = e;
         break;

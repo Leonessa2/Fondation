@@ -722,6 +722,14 @@ pub struct Flotte {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub depannage: bool,
+    /// D1862 : proposée pour escorter un train, ou partie avec lui.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub escorte: Option<crate::escortes::Escorte>,
+    /// D1861 : elle est sortie depuis son dernier entretien : de retour à la base, le Logistic du contrat la remet en état.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub sortie: bool,
     /// D1461 : les prix de la station marchande (objet de sa soute → prix et monnaie).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub etal: BTreeMap<String, crate::stations::PrixEtal>,
@@ -854,6 +862,8 @@ impl Flotte {
             colis: None,
             deployee: false,
             depannage: false,
+            escorte: None,
+            sortie: false,
             etal: BTreeMap::new(),
             chantier: None,
             tir: None,
@@ -878,6 +888,7 @@ impl Flotte {
             c.perdu = true;
         }
         self.mission = None;
+        self.escorte = None;
         self.trajet = None;
         self.poursuite = None;
         self.couverture = None;
@@ -1137,7 +1148,7 @@ impl Flotte {
             return Err(Refus::StationDeployee);
         }
         // D1170 : au Chantier d'une structure d'État, elle le quitte d'abord.
-        if self.chantier.is_some() {
+        if self.chantier.is_some() || self.en_escorte() {
             return Err(Refus::FlotteOccupee);
         }
         for v in &self.vaisseaux {
@@ -1318,8 +1329,9 @@ impl Flotte {
     /// celui du nouveau.
     pub fn partir(&mut self, trajet: Trajet, maintenant: i64) {
         self.arreter(maintenant);
-        // D1814 : repartie, elle n'attend plus le Logistic.
+        // D1814 : repartie, elle n'attend plus le Logistic. D1862 : ni un train à escorter.
         self.depannage = false;
+        self.escorte = None;
         if let Some(p) = &trajet.carburant {
             if let Some(q) = self.soute.get_mut(&p.objet) {
                 *q -= p.kg;
@@ -1369,7 +1381,7 @@ pub fn barrages_en_route(d: &Donnees, etat: &mut EtatBase, anciennes: &[crate::m
     for n in 0..etat.flottes.len() {
         let f = &etat.flottes[n];
         let Some(t) = f.trajet.as_ref() else { continue };
-        if f.saut.is_some() || f.survole(d) {
+        if f.saut.is_some() || f.survole(d) || f.en_escorte() {
             continue;
         }
         let quand = depuis.max(etat.calcule_le).max(t.depart);

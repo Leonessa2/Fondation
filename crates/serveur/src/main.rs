@@ -136,6 +136,21 @@ async fn servir() -> Result<(), String> {
         });
     }
 
+    // D1861 : les contrats d'entretien, chaque minute.
+    if horloge_planetes_s > 0 {
+        let pool = base.clone();
+        tokio::spawn(async move {
+            let mut horloge = tokio::time::interval(Duration::from_secs(60));
+            horloge.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            loop {
+                horloge.tick().await;
+                if let Err(erreur) = serveur::entretiens::avancer(&pool).await {
+                    tracing::error!("entretiens : {erreur:?}");
+                }
+            }
+        });
+    }
+
     // D1444 : les alertes sur les appareils, chaque minute, pour les seuls comptes qui les ont demandées.
     let pour_alertes = etat.clone();
     tokio::spawn(async move {

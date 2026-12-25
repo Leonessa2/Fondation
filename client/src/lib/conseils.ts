@@ -14,7 +14,7 @@ import { combattants } from './combat.svelte';
 import { CHEMIN_PLANETE, cheminFlotte, cheminSurface } from './ecrans';
 import { allures, aSec, escale, estA, finRaid, nomFlotte, nomLieu } from './flottes';
 import { nombre, rebours, remplir } from './format';
-import { appels, cleAppel, direBesoins, peutAider, prixAu } from './depannages.svelte';
+import { appelsDe, cleAppel, direAppel, nomAppel, peutAider, prixAu } from './depannages.svelte';
 import { bastions, etatBastion } from './front';
 import { menaces } from './menaces.svelte';
 import { TUTO } from './visio.svelte';
@@ -98,14 +98,14 @@ export function conseils(vue: VueBase): Conseil[] {
     }
   }
   // D1814 : un Logistic est prévenu des flottes qui l'appellent.
-  for (const a of appels.liste) {
+  for (const a of appelsDe(vue)) {
     // Déjà à côté avec de quoi l'aider : le geste est dans « À faire » (arrivees.ts).
-    if (vue.etat.flottes.some((f) => f && f.vaisseaux.length > 0 && !f.trajet && estA(f, a.point) && peutAider(f.soute, a.besoins))) continue;
+    if (vue.etat.flottes.some((f) => f && f.vaisseaux.length > 0 && !f.trajet && estA(f, a.point) && peutAider(f.soute, a))) continue;
     liste.push({
       id: cleAppel(a),
-      texte: remplir(textes.jeu.depannage.conseil, { base: a.base, quoi: direBesoins(a.besoins), tx: prixAu(a.besoins) }),
+      texte: remplir(a.convoi === undefined ? textes.jeu.depannage.conseil : textes.jeu.depannage.conseil_convoi, { base: nomAppel(a.base), quoi: direAppel(a), tx: prixAu(a.besoins) }),
       grave: false,
-      solutions: [{ libelle: t.voir_flotte, vers: CHEMIN_PLANETE, lieu: cleAppel(a) }],
+      solutions: [{ libelle: a.convoi === undefined ? t.voir_flotte : textes.jeu.depannage.voir_convoi, vers: CHEMIN_PLANETE, lieu: cleAppel(a) }],
     });
   }
   const prix = jeu.catalogue!.flottes.regles.remorquage_tx;
