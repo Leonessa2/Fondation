@@ -2,7 +2,7 @@
 // le premier rapporte le couvercle, la visseuse serre les quatre vis ; au poste suivant, un anneau de lumière contrôle la pièce.
 // Cycle de 11 s, un plateau par cycle. Chaque pièce tenue l'est par une pince visible, chaque bras tourne autour de son socle.
 import { Forge, mat, v3 } from './forge.js';
-import { brasRobot, convoyeur, mur, peindreSol, pupitre, rouleaux } from './hall.js';
+import { mobilier, brasRobot, convoyeur, mur, peindreSol, pupitre, rouleaux } from './hall.js';
 import { cl, clesPolaires, cles, doux, etincelles, fumees, mix, ph, souple } from './gestes.js';
 import { M } from './matieres.js';
 
@@ -59,6 +59,7 @@ export const GESTES = { T, BA, BB, brasA, brasB, visseuse, porte: (s) => (s < 2.
 export function assembleuse() {
   const F = new Forge(), G = new Forge(); let np = 1; const noms = {}, P = (n) => (noms[n] ??= np++);
   mur(F, -2.9, { neonY: 2.35, graine: 9, travees: 'cbadebcabd' });
+  mobilier(F, 'caisses', 3.25, -2.3); mobilier(F, 'futs', 5.3, -2.35); mobilier(F, 'servante', -0.1, -2.45);
   convoyeur(F, G, P('tapis'), { x0: -12, x1: 12, z: 0, y: YT, hw: 0.56, pieds: 1.8, pied0: 0.9 });
   rouleaux(F, { a: -9, b: FX + 0.34, c: ZS, y: YR, hw: 0.27, pas: 0.155 }); rouleaux(F, { a: -9, b: FX + 0.34, c: ZC, y: YC, hw: 0.29, pas: 0.155 });
   const bA = brasRobot(F, G, P, 'A', BA), bB = brasRobot(F, G, P, 'B', BB);
@@ -126,7 +127,7 @@ export function assembleuse() {
     { t0: S0 + 0.05, t1: S1, n: 160, vie: 1.2, taille: 1.1, force: 1.2, trainee: 0.03, o: (t) => pointe(t), v: (t, R) => { const p = pointe(t), k = v3.nrm([p[0], 0, p[2]]), a = Math.atan2(k[2], k[0]) + (R() - 0.5) * 2.6, v = 1.4 + 2.2 * R(); return [Math.cos(a) * v, 1.4 + 2.4 * R(), Math.sin(a) * v]; } }];
   const fum = [{ t0: S0 + 0.1, t1: S1 + 0.5, n: 34, o: (t, R) => { const p = pointe(t); return [p[0], p[1] + 0.03, p[2]]; }, v: (t, R) => [(R() - 0.5) * 0.2, 0.25, (R() - 0.5) * 0.2], vie: 2.2, r0: 0.03, r1: 0.42, monte: 0.42, frein: 1.6, col: [0.45, 0.55, 0.70], a: 0.13 }];
   return {
-    T, cible: [-0.5, 1.5, -0.9], ech: 0.0099, fixe: F.fini(), mobile: G.fini(), sol, neon: [2.344, -2.8], cle: { dir: [-0.40, 0.86, 0.48], col: [3.7, 3.85, 4.1] }, boite: [-8.4, 7.6, 3.9, -3.4, 3.2], teinte: [0.020, 0.030, 0.044], expo: 1.0,
+    T, cible: [-0.5, 1.5, -0.9], ech: 0.0099, fixe: F.fini(), mobile: G.fini(), sol, neon: [2.344, -2.8], cle: { dir: [-0.40, 0.86, 0.48], col: [3.7, 3.85, 4.1] }, boite: [-8.4, 7.6, 3.9, -3.4, 3.2], teinte: [0.020, 0.030, 0.044], expo: 1.0, brume: [0.042, 0.006],
     flaques: new Float32Array([-0.2, -0.3, 3.3, 1.05, -5.0, -1.0, 2.8, 0.85, PAS + 0.2, -0.1, 2.5, 0.8, 7.4, 0.3, 2.0, 0.5, -8.4, 0.2, 2.0, 0.4, 0.13, 0, 0, 0]),
     etincelles: etincelles(T, soude, appui), fumees: fumees(T, fum), pose, np,
   };

@@ -33,8 +33,13 @@ const T = [
   ['ceram', [0.50, 0.47, 0.42], 0.6, 0, 0.7, 2, 0],
   ['four', [1.0, 0.30, 0.05], 0.4, 0, 0, 5, 3.4],
   ['canon', [0.068, 0.072, 0.080], 0.30, 1, 1, 3, 0],
+  ['bain', [1.0, 0.5, 0.2], 0.35, 0, 0, 13, 0],
+  ['jet', [1.0, 0.6, 0.25], 0.3, 0, 0, 14, 0],
+  ['minerai', [0.175, 0.080, 0.050], 0.82, 0, 0, 15, 0],
+  ['malachite', [0.050, 0.170, 0.125], 0.70, 0, 0, 15, 0],
+  ['moule', [0.150, 0.140, 0.132], 0.46, 0.9, 0.8, 3, 0],
 ];
 export const M = Object.fromEntries(T.map((t, i) => [t[0], i]));
-const B = new Float32Array(128), P = new Float32Array(128);
+const B = new Float32Array(160), P = new Float32Array(160);
 T.forEach(([, c, ru, me, us, mo, w], i) => { B.set([...c, ru], i * 4); P.set([me, us, mo, w], i * 4); });
 export const MATIERES = { B, P };

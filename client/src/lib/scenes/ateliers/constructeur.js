@@ -2,7 +2,7 @@
 // d'essai dans le tunnel suspendu, reçoit sa lumière dorée et s'en va. La chorégraphie est celle que Preda a validée (D1220) :
 // mêmes instants, mêmes places ; seuls les volumes, les matières et la lumière sont refaits. Cycle de 11 s.
 import { Forge, mat, v3 } from './forge.js';
-import { brasRobot, mur, peindreSol, rouleaux } from './hall.js';
+import { mobilier, brasRobot, mur, peindreSol, rouleaux } from './hall.js';
 import { cl, clesPolaires, cles, doux, etincelles, fumees, mix, ph } from './gestes.js';
 import { M } from './matieres.js';
 
@@ -72,6 +72,7 @@ function chariot(g) {
 export function constructeur() {
   const F = new Forge(), G = new Forge(); let np = 1; const noms = {}, P = (n) => (noms[n] ??= np++);
   mur(F, -2.9, { neonY: 2.35, graine: 3, travees: 'dabcaebbda', ouvertures: [[-3.2, 0.40, 0.72, 1.32], [3.2, 0.40, 0.72, 1.32]] });
+  mobilier(F, 'gaz', -5.1, -2.5); mobilier(F, 'caisses', -7.2, -2.35, 0.1); mobilier(F, 'servante', 0.15, -2.5);
   const bras = BASES.map((b, k) => brasRobot(F, G, P, 'R' + k, b, k === 3 ? { L1: 1.7, L2: 1.6 } : {}));
   // outils : trois ventouses, une visseuse
   for (const k of [0, 1, 3]) { G.sur(P('outil' + k)).en(M.canon).boite([0, -0.128, 0], [0.16, 0.018, 0.115], 0.01).en(M.ambre).boite([0, -0.106, 0], [0.07, 0.012, 0.05], 0.006).en(M.cyan).boite([0, -0.128, 0.116], [0.05, 0.006, 0.002], 0.001); for (const x of [-0.1, 0.1]) for (const z of [-0.07, 0.07]) G.en(M.noir).cyl([x, -0.158, z], 0.026, 0.012, { r2: 0.016 }).en(M.poli).cyl([x, -0.145, z], 0.010, 0.012); }
@@ -170,7 +171,7 @@ export function constructeur() {
   const bouffees = [...TIRS.map((ti, i) => ({ t0: ti, t1: ti + 0.04, n: 7, o: () => mz(i), v: (t, R) => [1.4 * R() + 0.3, 0.3 + 0.3 * R(), (R() - 0.4) * 0.8], vie: 2.2, r0: 0.05, r1: 0.44, monte: 0.26, frein: 2.6, col: [0.56, 0.57, 0.60], a: 0.10 })),
     { t0: 7.1, t1: 8.0, n: 22, o: (t, R) => [4.62, 2.18 + 0.08 * R(), (R() - 0.5) * 0.45], v: (t, R) => [-0.35 * R(), 0.2, 0.1], vie: 2.2, r0: 0.06, r1: 0.45, monte: 0.32, frein: 1.8, col: [0.55, 0.53, 0.52], a: 0.06 }];
   return {
-    T, cible: [0.03, 1.0, -0.09], ech: 0.011, fixe: F.fini(), mobile: G.fini(), sol, neon: [2.344, -2.8], cle: { dir: [-0.40, 0.86, 0.48], col: [3.7, 3.85, 4.1] }, boite: [-8.8, 8.8, 4.0, -4.0, 3.4], teinte: [0.020, 0.030, 0.044], expo: 1.0,
+    T, cible: [0.03, 1.0, -0.09], ech: 0.011, fixe: F.fini(), mobile: G.fini(), sol, neon: [2.344, -2.8], cle: { dir: [-0.40, 0.86, 0.48], col: [3.7, 3.85, 4.1] }, boite: [-8.8, 8.8, 4.0, -4.0, 3.4], teinte: [0.020, 0.030, 0.044], expo: 1.0, brume: [0.034, 0.0022],
     flaques: new Float32Array([-0.1, 0.0, 3.0, 1.05, -5.2, 0.1, 2.9, 0.75, 3.1, -1.3, 2.2, 0.8, 4.2, 2.1, 2.8, 0.75, -3.2, -1.7, 2.0, 0.6, 0.13, 0, 0, 0]),
     etincelles: etincelles(T, jets, appui), fumees: fumees(T, bouffees), pose, np,
   };
