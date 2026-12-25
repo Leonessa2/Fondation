@@ -147,6 +147,14 @@ async fn servir() -> Result<(), String> {
                 if let Err(erreur) = serveur::entretiens::avancer(&pool).await {
                     tracing::error!("entretiens : {erreur:?}");
                 }
+                // D1865 : les placements arrivés à leur fin.
+                if let Err(erreur) = serveur::placements::avancer(&pool).await {
+                    tracing::error!("placements : {erreur:?}");
+                }
+                // D1866 : les colis arrivés en gare, dits à qui les attend.
+                if let Err(erreur) = serveur::courses::prevenir(&pool).await {
+                    tracing::error!("colis arrivés : {erreur:?}");
+                }
             }
         });
     }

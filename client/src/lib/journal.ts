@@ -434,6 +434,15 @@ export function lire(vue: VueBase, m: Message): Ligne {
     }
     case 'colis_depose':
       return ligne(nomFlotte(vue, q.flotte), 'ok', remplir(tj.colis_depose, { nom: nomFlotte(vue, q.flotte), gare: nomStructure(q.gare) }));
+    case 'colis_arrive': {
+      const quand = new Date(q.limite * 1000).toLocaleString('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
+      return ligne(tj.colis, 'ok', remplir(q.de ? tj.colis_arrive_de : tj.colis_arrive, { de: q.de ?? '', gare: nomStructure(q.gare), quand }), {
+        chemin: '/b/chantier?onglet=colis',
+        libelle: tj.colis_lien,
+      });
+    }
+    case 'placement_fini':
+      return ligne(tj.placement, q.rendu_tx >= q.montant_tx ? 'ok' : 'info', remplir(tj.placement_fini, { trader: q.trader, rendu: nombre(q.rendu_tx), montant: nombre(q.montant_tx) }));
     case 'colis_perdu':
       return ligne(nomFlotte(vue, q.flotte), 'alerte', remplir(tj.colis_perdu, { nom: nomFlotte(vue, q.flotte) }));
     case 'train_pille': {

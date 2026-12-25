@@ -1940,6 +1940,9 @@
       "escorte_partie": "Cette escorte n’est plus libre à ce prix.",
       "entretien_complet": "Ce Logistic n’a plus de place.",
       "entretien_signe": "Tu as déjà un contrat.",
+      "placement_complet": "Ce Trader n’a plus de place.",
+      "placement_en_cours": "Tu as déjà un placement.",
+      "placement_trop_tot": "C’est trop tôt pour le reprendre.",
       "convoi_incomplet": "Il manque des plaques ou du carburant en soute.",
       "voisin_sans_tx": "Son propriétaire n’a plus de TX pour payer.",
       "ligue_trop_tot": "On ne change de ligue qu’une fois tous les 7 jours.",
@@ -2840,7 +2843,7 @@
       "en_route": "En route",
       "ligne_route": "{n} {nom} : {de} → {vers}, dans {temps}",
       "dividendes": "Dividendes de demain",
-      "onglets": { "marche": "Marché", "compagnie": "Compagnie", "portefeuille": "Portefeuille", "historique": "Historique", "prets": "Prêts", "change": "Change" },
+      "onglets": { "marche": "Marché", "compagnie": "Compagnie", "portefeuille": "Portefeuille", "historique": "Historique", "prets": "Prêts", "clients": "Clients", "change": "Change" },
       "periode": "Période du graphique",
       "periodes": { "j1": "24 h", "j7": "7 jours", "j30": "30 jours" },
       "courbe_indice": "S&NP {planete} · {periode}",
@@ -2924,7 +2927,7 @@
         "offre": "Offre à {taux} % sur {jours} jours",
         "passage": "{n} actions {nom} : {de} → {vers}",
         "change": "{de} → {recu} {vers}",
-        "genres": { "achat": "Achat", "vente": "Vente", "passage": "Passage", "dividende": "Dividendes", "pret_offert": "Prêt offert", "pret_retire": "Offre reprise", "remboursement": "Remboursements reçus", "change": "Change", "rachat": "Rachat", "faillite": "Faillite" }
+        "genres": { "achat": "Achat", "vente": "Vente", "passage": "Passage", "dividende": "Dividendes", "pret_offert": "Prêt offert", "pret_retire": "Offre reprise", "remboursement": "Remboursements reçus", "change": "Change", "rachat": "Rachat", "faillite": "Faillite", "placement": "Part d’un client" }
       }
     },
     "descriptions_objets": {
@@ -5468,6 +5471,29 @@
       "changer": "Qui peut retirer",
       "valider": "Valider",
       "retrait_change": "C’est noté : le retrait a changé."
+    },
+    "placement": {
+      "titre": "Placer chez un Trader",
+      "aide_client": "{jours} jours. Ton argent suit {suivi} % des gains et des pertes de sa Bourse, + {max} % au plus ; il garde {part} % du gain.",
+      "aide_trader": "{jours} jours par client. Leur argent suit tes résultats ; {part} % de leur gain est pour toi.",
+      "ouvrir": "Prendre des clients",
+      "fermer": "Ne plus prendre de clients",
+      "clients": "Clients",
+      "aucun_client": "Personne ne t’a confié d’argent.",
+      "aucune_offre": "Aucun Trader ne prend de clients sur la planète.",
+      "ta_part": "ta part : {tx}",
+      "confie": "{tx} confiés",
+      "vaut": "vaut {tx}",
+      "reste": "encore {temps}",
+      "semaine": "{pct} sur 7 jours",
+      "nouveau": "vient d’ouvrir",
+      "max": "{tx} au plus",
+      "montant": "Montant à placer",
+      "placer": "Placer",
+      "place": "Argent confié à {base}.",
+      "reprendre": "Reprendre",
+      "reprendre_dans": "Reprendre dans {temps}",
+      "repris": "Placement repris."
     },
     "entretien": {
       "titre": "Entretien des flottes",
@@ -10171,6 +10197,7 @@
         "depannage": "Dépannage",
         "depanner_convoi": "Convoi dépanné",
         "entretien": "Contrat d’entretien",
+        "placement": "Placement chez un Trader",
         "escorte": "Escorte",
         "divers": "Divers"
       }
@@ -10262,6 +10289,12 @@
       "train_pille": "{nom} a pillé le train de {logistic} : {kg} dans la soute.",
       "colis_depose": "{nom} a déposé ton colis à {gare}.",
       "colis_perdu": "{nom} est tombée en route : le colis qu’elle portait est perdu.",
+      "colis": "Colis",
+      "colis_arrive": "Ton colis est arrivé à {gare}. À retirer avant {quand}.",
+      "colis_arrive_de": "Un colis de {de} t’attend à {gare}. À retirer avant {quand}.",
+      "colis_lien": "Le faire chercher",
+      "placement": "Placement",
+      "placement_fini": "{trader} te rend {rendu} TX pour {montant} confiés.",
       "tournee_finie": "Ton train rentre de tournée : {n} livraisons, {a_l_heure} à l’heure, {tx} TX.",
       "tournee_pillee": "Ton train a été pillé en tournée : {perdues} livraisons perdues, {tx} TX touchés.",
       "train_attaque_pille": "{pilleur} a pillé ton train : la motrice est tombée, la course n’est pas payée.",

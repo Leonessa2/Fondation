@@ -2,10 +2,10 @@
 // chemins qui arrivent droit au bon onglet (D1459).
 import type { IdBatiment } from '../types/IdBatiment';
 import { cheminBatiment, CHEMIN_RESUME } from './ecrans';
-import { aller } from './etat.svelte';
+import { aller, ouverts } from './etat.svelte';
 import { selectionner } from './interface.svelte';
 
-export const ouverts = $state<Record<string, string>>({});
+export { ouverts };
 
 /** Au téléphone, la liste des bâtiments revient à son Résumé à chaque demande. */
 export const resume = $state({ demandes: 0 });

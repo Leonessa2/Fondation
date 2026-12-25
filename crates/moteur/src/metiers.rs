@@ -25,6 +25,16 @@ pub struct FichierMetiers {
     pub raider: MetierRaider,
     pub support: MetierSupport,
     pub logistic: MetierLogistic,
+    pub trader: MetierTrader,
+}
+
+/// Le métier du Trader (ses cours et sa Bourse sont dans `ligues.toml`).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct MetierTrader {
+    /// D1865 : l'argent que des colons lui confient.
+    pub placements: crate::placements::ReglesPlacements,
 }
 
 /// Le métier du Logistic.

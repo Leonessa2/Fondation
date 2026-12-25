@@ -31,7 +31,7 @@
     'bandits', 'drapeau_pris', 'drapeau_vole', 'drapeaux_perdus', 'ver_attaque',
   ]);
   const LIVRAISONS = new Set<Type>([
-    'cargo', 'ravitaillement', 'prime_front', 'plein_automatique', 'vente_comptoir', 'colis_depose', 'colis_perdu', 'commande_remplie', 'tournee_finie', 'depannage_mene', 'depannage_recu',
+    'cargo', 'ravitaillement', 'prime_front', 'plein_automatique', 'vente_comptoir', 'colis_depose', 'colis_perdu', 'colis_arrive', 'commande_remplie', 'tournee_finie', 'depannage_mene', 'depannage_recu',
   ]);
   type Filtre = 'tout' | 'alertes' | 'combats' | 'livraisons' | 'flottes';
   const FILTRES: Filtre[] = ['tout', 'alertes', 'combats', 'livraisons', 'flottes'];

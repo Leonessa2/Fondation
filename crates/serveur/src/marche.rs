@@ -244,6 +244,7 @@ async fn sonner(base: &PgPool, maintenant: i64) -> Resultat<bool> {
 pub async fn avancer(base: &PgPool) -> Resultat<()> {
     if sonner(base, maintenant_ms().div_euclid(1000)).await? {
         passer_les_ordres(base).await?;
+        crate::placements::relever(base).await?;
     }
     Ok(())
 }
@@ -313,6 +314,19 @@ pub(crate) async fn lire(c: &mut PgConnection, etat: &mut EtatBase, ordre: bool)
     // D1856 : une petite compagnie finie depuis sa dernière visite paie ses actions.
     let instant = etat.calcule_le;
     moteur::bourse::solder(etat.donnees(), etat, instant);
+    Ok(())
+}
+
+/// D1865 : toutes les cotations, même si la Bourse est rangée : pour connaître le résultat d'un Trader.
+pub(crate) async fn lire_tout(c: &mut PgConnection, etat: &mut EtatBase) -> Resultat<()> {
+    let vu: Option<String> = sqlx::query_scalar("select vu::text from marche")
+        .fetch_optional(&mut *c)
+        .await?;
+    if let Some(texte) = vu {
+        etat.marche = lire_json(&texte)?;
+        let instant = etat.calcule_le;
+        moteur::bourse::solder(etat.donnees(), etat, instant);
+    }
     Ok(())
 }
 

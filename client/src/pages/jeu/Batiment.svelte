@@ -7,6 +7,7 @@
   // en route (Allumer, Activer…) se place sous le nom, et le contenu est celui que l'IA a déjà rallumé.
   // D1432 (Q-ERG5) : `compact`, dans l'accordéon du téléphone : les mêmes onglets et le même bandeau, sans la bannière
   // ni le titre (l'accordéon les donne déjà).
+  import { api } from '../../lib/api';
   import { jeu } from '../../lib/base.svelte';
   import { chiffresTete } from '../../lib/chiffres';
   import { couleurEtat, enMaintenance, nomFamille, type Portrait, TEINTES, texteFrein, A_LIGNES, nombreLignes } from '../../lib/batiments';
@@ -105,6 +106,16 @@
 
   // --- Les onglets : le nom seul (D566) ; point cyan = action conseillée, orange = problème ----
   type Onglet = { id: string; nom: string; probleme?: boolean };
+  // D1866 : un colis attend ce colon en gare.
+  let colisAttend = $state(false);
+  $effect(() => {
+    if (id !== 'chantier') return;
+    void vue.etat.journal.length;
+    api.courses().then(
+      (r) => (colisAttend = r.courses.some((c) => c.pour_moi && (c.etat === 'annulee' || (c.etat === 'arrivee' && (c.retrait === 'moi' || c.retrait === 'colon'))))),
+      () => {},
+    );
+  });
   const onglets = $derived.by((): Onglet[] => {
     const o = t.onglets;
     const liste: Onglet[] = [];
@@ -160,7 +171,7 @@
       if (id === 'foreuse' && !debut) liste.push({ id: 'etages', nom: o.etages, probleme: Object.values(vue.etat.excavation?.attente ?? {}).some((q) => (q ?? 0) >= 0.5) });
       if (id === 'perimetre' && !debut) liste.push({ id: 'rapports', nom: o.rapports });
       // D1864 : le Packageur se pose au Chantier ; ses colis aussi.
-      if (id === 'chantier' && !debut) liste.push({ id: 'colis', nom: o.colis });
+      if (id === 'chantier' && !debut) liste.push({ id: 'colis', nom: o.colis, probleme: colisAttend });
       // D1433 : la Cuisine a son livre de recettes ; ses denrées et ses rations sont à l'Entrepôt.
       if (id === 'cuisine') liste.push({ id: 'livre', nom: textes.jeu.cuisine.livre }, { id: 'denrees', nom: o.stockage });
     }

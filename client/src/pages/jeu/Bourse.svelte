@@ -16,6 +16,7 @@
   import Panneau from './circuit/Panneau.svelte';
   import Change from './Change.svelte';
   import Courbe from './Courbe.svelte';
+  import Placement from './Placement.svelte';
   import { nomPetite, villeDeCompagnie } from '../../lib/villes';
 
   let { vue }: { vue: VueBase } = $props();
@@ -35,8 +36,8 @@
   const lieu = (id: string, p: string) => villes[villeDe(id)]?.nom ?? nomPlanete(p);
   const nomPlanete = (id: string) => planetes[id] ?? id;
 
-  type Onglet = 'marche' | 'compagnie' | 'portefeuille' | 'historique' | 'prets' | 'change';
-  const ONGLETS: Onglet[] = ['portefeuille', 'marche', 'compagnie', 'historique', 'prets', 'change'];
+  type Onglet = 'marche' | 'compagnie' | 'portefeuille' | 'historique' | 'prets' | 'clients' | 'change';
+  const ONGLETS: Onglet[] = ['portefeuille', 'marche', 'compagnie', 'historique', 'prets', 'clients', 'change'];
   // B-BOU (D1432) : un colon qui a des actions arrive sur les siennes.
   // svelte-ignore state_referenced_locally
   let onglet = $state<Onglet>(Object.keys(vue.etat.portefeuille).length > 0 ? 'portefeuille' : 'marche');
@@ -560,6 +561,9 @@
           </tbody>
         </table>
       {/if}
+    {:else if onglet === 'clients'}
+      <!-- D1865 : l'argent que des colons lui confient. -->
+      <Placement {vue} cote="trader" />
     {:else if onglet === 'change'}
       {#if vue.change.frais_bourse_pct != null}<Change {vue} bourse />{:else}<p class="note">{t.change_ferme}</p>{/if}
     {/if}

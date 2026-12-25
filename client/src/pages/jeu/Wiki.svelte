@@ -1502,6 +1502,12 @@
           <p>Un Support offre une flotte armée, à sa base, contre {c.metiers.support.escorte.parts_pct.map((x) => nombre(x)).join(', ')} % de la paie d’une tournée. Le Logistic la choisit en partant ; elle voyage sur son train, sans carburant ni ordre possible, puis rentre et s’offre de nouveau au même prix.</p>
           <p>La part est prise sur la paie de chaque livraison : l’État n’ajoute rien. Attaqué, le train se bat avec son escorte, qui protège la motrice comme ses tourelles. Le Support garde ses dégâts ; sa ligue lui verse la prime d’une interception, réparations comprises. Train pillé : plus rien pour personne après. Escorte détruite mais train passé : la part est due. Le pilleur voit le nombre de véhicules. Pas d’unités à pied.</p>
         </article>
+        <article id="wiki-placement">
+          <h4>Trader : l’argent des colons<small>D1865</small></h4>
+          <p>Un colon confie de {nombre(c.metiers.trader.placements.min_tx)} à {nombre(c.metiers.trader.placements.max_tx)} TX (+ {nombre(c.metiers.trader.placements.max_par_niveau_tx)} par niveau de la Bourse du Trader, jusqu’au niveau {c.metiers.trader.placements.niveau_plein}) à un Trader de sa planète, chez Floresance, pour {c.metiers.trader.placements.jours} jours. Un seul placement à la fois ; il se reprend après {c.metiers.trader.placements.avant_reprise_h} h. Les Traders ne placent pas chez les Traders.</p>
+          <p>L’argent n’est jamais dans la caisse du Trader. Il suit ce que sa Bourse gagne ou perd (actions, dividendes, frais), rapporté au portefeuille que son niveau permet : un portefeuille à moitié vide ne donne que la moitié. Il ne suit que {nombre(c.metiers.trader.placements.suivi_pct)} % de ce résultat, en gain comme en perte, et gagne {nombre(c.metiers.trader.placements.gain_max_pct)} % au plus. Les prêts et le change ne comptent pas. À la fin, le Trader touche {nombre(c.metiers.trader.placements.part_pct)} % du gain ; sur une perte, rien.</p>
+          <p>Ce que ses propres ordres pèsent sur le cours est retiré du compte : gonfler un cours avant une sortie ne rapporte rien. {c.metiers.trader.placements.places} clients au plus, et un de plus tous les {c.metiers.trader.placements.places_tous_les} niveaux. S’il quitte le jeu, la mise revient au colon.</p>
+        </article>
         <article id="wiki-entretien">
           <h4>Logistic : contrat d’entretien<small>D1861</small></h4>
           <p>Un colon signe pour {c.metiers.logistic.entretien.jours} jours avec un Logistic de sa planète. À chaque retour à la base (au plus une minute après), sa flotte est réparée et ravitaillée depuis l’Entrepôt du Logistic, au tarif du dépannage. C’est plus cher qu’à la main : le prix du confort. Rien n’est créé.</p>
@@ -1544,11 +1550,11 @@
           <p>Un train va de gare en gare par les Superviseurs ouverts (tronçons de {nombre(c.ligues.lignes.portee_u / 10)} km au plus) ; si un Superviseur de sa route est plein, il attend en gare une ligne libre ; sans route, la course ne se prend pas. Le Logistic paie {c.ligues.lignes.peage_tx} TX de péage par Superviseur traversé, versés au chantier de la Gare de sa région (les péages font monter ses lignes ; le surplus va au Trésor), moitié moins pour ses propres colis, rien s’il est abonné ({nombre(c.ligues.lignes.abonnement_tx)} TX, {c.ligues.lignes.abonnement_jours} jours). Le service public ne paie pas.</p>
         </article>
         <article id="wiki-courses">
-          <h4>Courses<small>D950 · D959 · D960 · D1864</small></h4>
+          <h4>Courses<small>D950 · D959 · D960 · D1864 · D1866</small></h4>
           <p>L’expéditeur suit ses courses dans l’onglet <b>Colis</b> du Chantier ; le Logistic les prend à sa Gare, onglet <b>Fret</b>, sous le carnet de l’État.</p>
           <p>Une de tes flottes porte un colis prêt à la gare la plus proche (en route, elle ne va nulle part ailleurs ; tombée, le colis est perdu et le prix rendu ; les autres planètes la voient et peuvent la piller, flotte contre flotte, et le colis pillé n’est pas remboursé) ; tu paies d’avance selon l’urgence (prioritaire : 2 h pour qu’un Logistic la prenne, 1 h pour la livrer ; normale : 9 h et 3 h ; non urgente : 24 h et 3 h).</p>
           <p>Tu choisis la gare d’arrivée, qui peut retirer (toi, un colon, toute la planète, une ligue : modifiable jusqu’au bout) et à qui la confier (tout Logistic, un Logistic précis, ou le service public). Personne ne la prend à temps : le service public la porte, plus lentement, et le prix va au Trésor. Le Logistic qui la livre dans le délai est payé à sa prochaine action.</p>
-          <p>Arrivé, le colis attend 24 h en gare ; jamais retiré, il part à la seconde main, sans remboursement. Une course prise ne s’annule plus. Le front ne passe pas par la bourse.</p>
+          <p>Arrivé, le colis attend 24 h en gare. Le colon nommé, ou l’expéditeur, est prévenu (D1866) : journal, alerte sur l’appareil, point orange sur l’onglet ; pas une planète ni une ligue entière. Jamais retiré, il part à la seconde main, sans remboursement. Une course prise ne s’annule plus. Le front ne passe pas par la bourse.</p>
         </article>
         <article id="wiki-colis">
           <h4>Colis<small>D949 · D978 · D1132 · D1864</small></h4>

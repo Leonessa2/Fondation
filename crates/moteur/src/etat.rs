@@ -653,6 +653,14 @@ pub struct EtatBase {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub entretien_ouvert: bool,
+    /// D1865 : ce Trader prend l'argent des colons.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub placements_ouverts: bool,
+    /// D1865 : tout ce que sa Bourse lui a rendu, moins tout ce qu'il y a mis (TX de sa planète).
+    #[serde(default)]
+    #[ts(skip)]
+    pub flux_bourse: f64,
     /// D1860 : les convois de l'État déjà dépannés, par période.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(type = "Array<number>")]
@@ -1276,6 +1284,8 @@ impl EtatBase {
             pannes_faites: Vec::new(),
             escortes: Vec::new(),
             entretien_ouvert: false,
+            placements_ouverts: false,
+            flux_bourse: 0.0,
             abonnement_lignes: 0,
             colis_deposes: Vec::new(),
             mission: None,

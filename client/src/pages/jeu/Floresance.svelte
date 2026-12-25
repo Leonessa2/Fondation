@@ -11,6 +11,7 @@
   import type { Prets } from '../../types/Prets';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
+  import Placement from './Placement.svelte';
   import { echeance } from './institutions';
 
   let { vue }: { vue: VueBase } = $props();
@@ -108,6 +109,11 @@
   {/if}
 
   {#if !debutTuto}
+  {#if vue.etat.ligue !== 'trader'}
+    <h3>{textes.jeu.placement.titre}</h3>
+    <Placement {vue} cote="client" />
+  {/if}
+
   <h3>{t.en_cours}</h3>
   {#if vue.etat.prets.length === 0}
     <p class="note">{t.aucun_pret}</p>

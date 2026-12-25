@@ -369,6 +369,23 @@ pub enum Evenement {
     ColisDepose { flotte: usize, gare: String },
     /// D959 : la flotte qui portait un colis est tombée en route : il est perdu.
     ColisPerdu { flotte: usize },
+    /// D1866 : un colis attend ce colon en gare, jusqu'à `limite`. `de` : l'expéditeur, si ce n'est pas lui.
+    ColisArrive {
+        gare: String,
+        #[ts(type = "number")]
+        limite: i64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        de: Option<String>,
+    },
+    /// D1865 : l'argent confié à un Trader est revenu.
+    PlacementFini {
+        trader: String,
+        #[ts(type = "number")]
+        montant_tx: i64,
+        #[ts(type = "number")]
+        rendu_tx: i64,
+    },
     /// D1859 : le train rentre de tournée : ses livraisons, celles à l'heure, celles perdues en route, sa paie.
     TourneeFinie {
         livrees: u32,

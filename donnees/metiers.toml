@@ -157,3 +157,19 @@ palier = [
 jours = 7
 clients = 2
 clients_tous_les = 10
+
+# D1865 (Preda, 25/12) : l'argent qu'un colon confie à un Trader de sa planète. Il suit le résultat de la Bourse du Trader,
+# rapporté au portefeuille qu'elle permet ; part_pct du gain reste au Trader, rien sur une perte. PROVISOIRE (Q-K367).
+[trader.placements]
+jours = 7
+avant_reprise_h = 72
+# Mesuré (simuler --placements) : à plein, un colon gagnait 30 à 150 % par semaine chez un Trader habile, sans rien faire.
+suivi_pct = 50.0
+gain_max_pct = 25.0
+part_pct = 30.0
+places = 3
+places_tous_les = 10
+min_tx = 100
+max_tx = 500.0
+max_par_niveau_tx = 150.0
+niveau_plein = 10

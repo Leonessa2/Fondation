@@ -69,7 +69,7 @@ Le ravitaillement des bastions reste comme il est : chacun livre soi-même (rép
 | | Donne | Reçoit |
 |---|---|---|
 | Worker | véhicules, wagons, carburant, missiles | des livraisons du Logistic, des prêts du Trader |
-| Trader | des prêts, sa station marchande | des cours qui bougent avec les attaques |
+| Trader | des prêts, des placements (D1865), sa station marchande | des cours qui bougent avec les attaques, une part des gains de ses clients |
 | Logistic | des livraisons, des réparations | une escorte, des clients |
 | Support | une escorte | une part de la paie du convoi |
 | Raider | la menace, donc la valeur des escortes, et des cours qui bougent | des trains à piller |
@@ -115,7 +115,7 @@ Sur 10. Ma note mesure l'intérêt du métier à jouer : y a-t-il de vrais choix
 | **Worker** | **8** | 8 | Le plus complet : ateliers, commandes, casse-têtes, Excavation à jouer. |
 | **Raider** | **7** | 7,5 | Route tracée à la main, éclaireur, missiles, vraie prise de risque. Mais une tournée est longue, et il attend une bonne cible. Les trains du Logistic lui en donneraient. |
 | **Support** | **6** | **7**, escorte codée | Bon en défense, mais il dépend des attaques des autres : un jour calme, il s'ennuie. |
-| **Trader** | **3** | **7**, codé | De vrais choix chaque jour (où acheter, faire passer ou attendre, quelle nouvelle suivre), une voie calme, une voie active et, depuis D1856, un vrai risque. Ce qui le retient à 7 : tout se passe dans des tableaux, rien sur la carte, et les autres joueurs ne sentent pas sa présence. |
+| **Trader** | **3** | **7,5**, codé | De vrais choix chaque jour (où acheter, faire passer ou attendre, quelle nouvelle suivre), une voie calme, une voie active et, depuis D1856, un vrai risque. Depuis D1865, les autres lui confient leur argent. Ce qui le retient à 7,5 : tout se passe dans des tableaux, rien sur la carte. |
 | **Logistic** | **4** | **7,5**, codé | Une bonne base technique (train, lignes, dépannage), mais rien à faire seul et aucun choix en route. |
 
 Le but, « tous acceptables », est atteint quand aucun n'est sous 7.
@@ -125,7 +125,8 @@ Le but, « tous acceptables », est atteint quand aucun n'est sous 7.
 1. **Fait, sur le site de test** : l'Iris fermée, la Bourse des trois planètes, les ordres en attente, les effets des attaques sur les cours, les caractères des compagnies, les petites compagnies et le S&NP.
 2. **Fait, sur le site de test** (D1859) : carnet de l'État, train à plusieurs charges, ordre des wagons, ligne régulière.
 3. **Fait, envoyé le 25/12** (D1860 à D1862) : appels des convois en panne, contrat d'entretien, escorte du Support.
-4. **Fait, en local** (D1864) : les colons expédient à nouveau leurs colis, et le Logistic les prend à sa Gare.
+4. **Fait, sur le site de test** (D1864) : les colons expédient à nouveau leurs colis, et le Logistic les prend à sa Gare.
+5. **Fait, envoyé le 26/12** (D1865, D1866) : l'argent des colons chez un Trader, l'avis d'arrivée des colis.
 
 À chaque lot : essais, simulateur, Wiki, écrans vérifiés en 1366 × 768, 1024 × 768 et téléphone.
 

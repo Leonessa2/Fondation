@@ -497,6 +497,70 @@ pub(crate) async fn avancer(
     Ok(())
 }
 
+/// D1866 : chaque minute, les courses de chaque planète avancent, et le colon précis qui attend un colis arrivé en gare
+/// (celui qu'on a nommé, ou l'expéditeur) le lit à son journal, une fois. Rend le nombre de colons prévenus.
+pub async fn prevenir(base: &sqlx::PgPool) -> Resultat<usize> {
+    let planetes: Vec<String> = sqlx::query_scalar(
+        "select distinct planete from courses where etat in ('depot', 'ouverte', 'prise', 'public', 'arrivee')",
+    )
+    .fetch_all(base)
+    .await?;
+    for planete in planetes {
+        let mut transaction = base.begin().await?;
+        let instant = maintenant_ms().div_euclid(1000);
+        let d = moteur::donnees::donnees_de(&planete);
+        avancer(&mut transaction, d, &planete, instant).await?;
+        transaction.commit().await?;
+    }
+    let arrivees: Vec<(Uuid, Uuid)> = sqlx::query_as(
+        "select id, case retrait when 'moi' then expediteur else retrait_colon end from courses \
+         where etat = 'arrivee' and not prevenu \
+         and case retrait when 'moi' then expediteur when 'colon' then retrait_colon end is not null",
+    )
+    .fetch_all(base)
+    .await?;
+    let mut faits = 0;
+    for (course, colon) in arrivees {
+        match un_avis(base, course, colon).await {
+            Ok(true) => faits += 1,
+            Ok(false) => {}
+            Err(erreur) => tracing::error!("avis du colis {course} : {erreur:?}"),
+        }
+    }
+    Ok(faits)
+}
+
+async fn un_avis(base: &sqlx::PgPool, course: Uuid, colon: Uuid) -> Resultat<bool> {
+    let mut transaction = base.begin().await?;
+    // La base d'abord, la course ensuite, comme un retrait.
+    let texte: Option<String> =
+        sqlx::query_scalar("select etat::text from bases where id = $1 for update")
+            .bind(colon)
+            .fetch_optional(&mut *transaction)
+            .await?;
+    let Some(texte) = texte else {
+        return Ok(false);
+    };
+    let arrivee: Option<(String, i64, i64, Option<String>)> = sqlx::query_as(
+        "update courses k set prevenu = true where id = $1 and etat = 'arrivee' and not prevenu \
+         returning gare_arrivee, arrivee, limite_retrait, \
+         (select nom from bases where id = k.expediteur and id <> $2)",
+    )
+    .bind(course)
+    .bind(colon)
+    .fetch_optional(&mut *transaction)
+    .await?;
+    let Some((gare, arrivee, limite, de)) = arrivee else {
+        return Ok(false);
+    };
+    let mut etat = lire_etat(&texte)?;
+    let quoi = moteur::journal::Evenement::ColisArrive { gare, limite, de };
+    moteur::journal::noter(&mut etat, arrivee, quoi);
+    enregistrer(&mut transaction, colon, &etat).await?;
+    transaction.commit().await?;
+    Ok(true)
+}
+
 /// Le prix des courses que ce Logistic a livrées dans les règles, versé à sa prochaine action (dans la transaction
 /// qui enregistre sa base). Ne dépend que de l'heure d'arrivée : rien d'autre à faire avancer d'abord.
 pub(crate) async fn payer(

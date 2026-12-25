@@ -194,6 +194,8 @@ pub enum GenreGeste {
     /// D1856 : une petite compagnie rachetée, ou en faillite : ses actions sont payées d'office.
     Rachat,
     Faillite,
+    /// D1865 : sa part du gain d'un colon qui lui a confié son argent.
+    Placement,
 }
 
 /// D996 (Preda : « un historique des actions entreprises » ; réponse : ses ordres et ses autres gestes de Trader) :
@@ -512,6 +514,50 @@ pub fn ordres_max(d: &Donnees, etat: &EtatBase) -> usize {
     (r.ordres_base + etat.niveau(IdBatiment::Bourse) / r.ordres_tous_les.max(1)) as usize
 }
 
+/// D1865 : ce que valent ses actions (celles en route comprises) et ses dividendes à venir, en TX de sa planète, au cours de
+/// tous, sans ce que ses propres ordres y pèsent encore : gonfler un cours ne gonfle pas son résultat.
+pub fn valeur_commune(d: &Donnees, etat: &EtatBase, instant: i64) -> f64 {
+    let ici = crate::change::taux(etat, &d.planete);
+    let vaut = |planete: &str, compagnie: &str, nombre: u32| {
+        let (ids, part) = parts(d, compagnie);
+        let finie = locales::ville(compagnie).is_some()
+            && !etat.marche.cotes.contains_key(&cle(planete, compagnie));
+        let cote = if finie {
+            let fin = etat.marche.finies.get(compagnie);
+            fin.map_or(locales::OUBLIEE, |f| f.cote)
+        } else {
+            // Sa part dans le cours de tous (`peser`).
+            let large = d.ligues.bourse.poids_tx * etroitesse(d, compagnie);
+            let mien = etat.marche.part * profondeur_tx(d, etat, compagnie) / large;
+            let sans_moi = |id: &&str| {
+                let k = cle(planete, id);
+                cote(etat, &k) - mien * poids_propre(d, etat, &k, instant)
+            };
+            (part * ids.iter().map(sans_moi).sum::<f64>()).max(COTE_MIN)
+        };
+        reference(d, compagnie).unwrap_or(0.0)
+            * cote
+            * f64::from(nombre)
+            * crate::change::taux(etat, planete)
+            / ici
+    };
+    let tenues = etat.portefeuille.iter().filter_map(|(k, p)| {
+        let (planete, compagnie) = k.split_once(':')?;
+        Some(vaut(planete, compagnie, p.nombre))
+    });
+    let en_route = etat.passages_bourse.iter();
+    let en_route = en_route.map(|p| vaut(&p.vers, &p.compagnie, p.nombre));
+    let dividendes = etat.dividendes.iter();
+    let dividendes = dividendes.map(|(p, du)| du * crate::change::taux(etat, p) / ici);
+    tenues.chain(en_route).chain(dividendes).sum()
+}
+
+/// D1865 : ce que la Bourse prend (négatif) ou rend au colon, noté pour connaître son résultat.
+fn compter(d: &Donnees, etat: &mut EtatBase, planete: &str, tx: i64) {
+    let change = crate::change::taux(etat, planete) / crate::change::taux(etat, &d.planete);
+    etat.flux_bourse += tx as f64 * change;
+}
+
 /// Les frais d'un ordre à la Bourse de ce colon, en %.
 pub fn frais_pct(d: &Donnees, etat: &EtatBase) -> f64 {
     let r = &d.ligues.bourse;
@@ -558,6 +604,7 @@ pub fn acheter(
     let cout = (prix * n * (1.0 + frais_pct(d, etat) / 100.0) - 1e-9).ceil() as i64;
     // D987 : les actions d'une autre planète se paient dans sa monnaie.
     crate::change::debiter(etat, planete, cout)?;
+    compter(d, etat, planete, -cout);
     peser(d, etat, titre, poids, instant);
     let p = etat
         .portefeuille
@@ -613,6 +660,7 @@ pub fn vendre(
     let cout = sortir(etat, titre, nombre)?;
     let gain = (prix * n * (1.0 - frais / 100.0) + 1e-9).floor() as i64;
     crate::change::crediter(etat, planete, gain);
+    compter(d, etat, planete, gain);
     peser(d, etat, titre, poids, instant);
     noter(
         d,
@@ -659,6 +707,7 @@ pub fn faire_passer(
     let passage_pct = d.ligues.bourse.passage_pct;
     let frais = (prix * f64::from(nombre) * passage_pct / 100.0 - 1e-9).ceil() as i64;
     crate::change::debiter(etat, planete, frais)?;
+    compter(d, etat, planete, -frais);
     let cout = sortir(etat, (planete, compagnie), nombre)? + frais as f64;
     let change = crate::change::taux(etat, planete) / crate::change::taux(etat, vers);
     etat.passages_bourse.push(Passage {
@@ -724,6 +773,7 @@ pub fn solder(d: &Donnees, etat: &mut EtatBase, instant: i64) {
         let prix = d.ligues.bourse.locales.prix * fin.map_or(locales::OUBLIEE, |f| f.cote);
         let gain = (prix * f64::from(p.nombre)).floor() as i64;
         crate::change::crediter(etat, planete, gain);
+        compter(d, etat, planete, gain);
         let genre = if fin.is_none_or(|f| f.faillite) {
             GenreGeste::Faillite
         } else {
@@ -794,6 +844,7 @@ pub fn avancer(d: &Donnees, etat: &mut EtatBase, depuis: i64, maintenant: i64) {
         let tx = du.floor() as i64;
         if tx > 0 {
             crate::change::crediter(etat, &planete, tx);
+            compter(d, etat, &planete, tx);
             crate::transactions::relever(etat, jour * JOUR_S, "dividende", None);
             noter(
                 d,

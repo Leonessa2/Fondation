@@ -10,8 +10,10 @@ import type { EtatPrologue } from '../types/EtatPrologue';
 import type { FicheSortie } from '../types/FicheSortie';
 import type { DemandeDepartTournee } from '../types/DemandeDepartTournee';
 import type { DemandeEntretien } from '../types/DemandeEntretien';
+import type { DemandePlacement } from '../types/DemandePlacement';
 import type { OffreEscorte } from '../types/OffreEscorte';
 import type { ReponseEntretiens } from '../types/ReponseEntretiens';
+import type { ReponsePlacements } from '../types/ReponsePlacements';
 import type { DemandeAdmin } from '../types/DemandeAdmin';
 import type { PanneauAdmin } from '../types/PanneauAdmin';
 import type { Classement } from '../types/Classement';
@@ -328,6 +330,9 @@ export const api = {
   /** D1862 : les flottes qui s'offrent pour escorter son train. */
   escortes: () => appel<OffreEscorte[]>('GET', '/escortes'),
   /** D1861 : les contrats d'entretien. */
+  placements: () => appel<ReponsePlacements>('GET', '/placements'),
+  placer: (demande: DemandePlacement) => appel<ReponseBase>('POST', '/placements/placer', demande),
+  reprendrePlacement: () => appel<ReponseBase>('POST', '/placements/reprendre'),
   entretiens: () => appel<ReponseEntretiens>('GET', '/entretiens'),
   signerEntretien: (demande: DemandeEntretien) => appel<ReponseBase>('POST', '/entretiens/signer', demande),
   rompreEntretien: () => appel<ReponseEntretiens>('POST', '/entretiens/rompre'),

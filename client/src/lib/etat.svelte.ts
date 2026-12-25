@@ -24,8 +24,21 @@ function defiler(y: number): void {
   for (const e of document.querySelectorAll(DEFILENT)) e.scrollTop = y;
 }
 
+/** L'onglet ouvert de chaque bâtiment, gardé le temps de la session. */
+export const ouverts = $state<Record<string, string>>({});
+/** D1866 : `/b/chantier?onglet=colis` ouvre le bâtiment sur cet onglet ; rend le chemin seul. */
+function lireOnglet(vers: string): string {
+  const [chemin, onglet] = vers.split('?onglet=');
+  if (onglet) ouverts[chemin.split('/').at(-1)!] = onglet;
+  return chemin;
+}
+if (window.location.search.startsWith('?onglet=')) {
+  window.history.replaceState(window.history.state, '', lireOnglet(window.location.pathname + window.location.search));
+}
+
 /** Une page s'ouvre toujours en haut ; le retour rend la place quittée (D1432). */
-export function aller(chemin: string): void {
+export function aller(vers: string): void {
+  const chemin = lireOnglet(vers);
   if (chemin !== window.location.pathname) {
     positions.set(page, hauteur());
     derniere += 1;

@@ -42,6 +42,7 @@ pub mod operations;
 pub mod ordres;
 pub mod peuplement;
 pub mod pillages;
+pub mod placements;
 pub mod prets;
 pub mod prologue;
 pub mod raids;
@@ -164,6 +165,9 @@ pub fn application(etat: Etat) -> Router {
         .route("/lignes/abonner", post(lignes::abonner))
         .route("/tournees/carnet", post(tournees::carnet))
         .route("/escortes", get(tournees::escortes))
+        .route("/placements", get(placements::lire))
+        .route("/placements/placer", post(placements::placer))
+        .route("/placements/reprendre", post(placements::reprendre))
         .route("/entretiens", get(entretiens::lire))
         .route("/entretiens/signer", post(entretiens::signer))
         .route("/entretiens/rompre", post(entretiens::rompre))

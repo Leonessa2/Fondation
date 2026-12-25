@@ -376,3 +376,14 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 - L'expéditeur et le destinataire : sous-page **Colis** du Chantier, là où se pose le Packageur (D978). Toujours rien au Quai.
 - Le Logistic : les courses à prendre et ses livraisons, à sa Gare, onglet Fret, sous le carnet de l'État ; le bloc ne se montre que s'il y en a.
 - PROVISOIRE (Q-K365) : l'endroit. Pas encore : prévenir le destinataire quand un colis l'attend en gare.
+
+**D1865 · 26/12/2026 · L'argent des colons chez un Trader.** Preda, 25/12 : « fait 1 & 3 » (3 : donner au Trader une place auprès des autres).
+- Chez Floresance, un colon d'une autre ligue confie de 100 à 2 000 TX (selon le niveau de la Bourse) à un Trader de sa planète, pour 7 jours, repris au plus tôt après 72 h. Un seul placement à la fois. Le Trader l'accepte ou non, onglet Clients de sa Bourse : 3 clients, un de plus tous les 10 niveaux.
+- L'argent n'entre jamais dans la caisse du Trader. Il suit la moitié de ce que sa Bourse gagne ou perd (actions, dividendes, frais ; ni prêts ni change), rapporté au portefeuille que son niveau permet ; gain de 25 % au plus. Le Trader garde 30 % du gain, rien sur une perte. S'il quitte le jeu ou sa ligue, la mise revient.
+- Mesuré (`simuler --placements`), par semaine au plus haut montant : chez un Trader habile, +114 TX au niveau 1, +327 au niveau 10, +260 au niveau 30 ; chez un Trader qui joue au hasard, −21, −107 et −108 (jusqu'à −706). Le Trader y gagne 21, 80 et 95 TX par jour. Avant ce réglage (tout le résultat, sans plafond), le colon gagnait 30 à 150 % par semaine sans rien faire.
+- Triche : le poids de ses propres ordres est retiré du compte ; deux Traders complices perdent à tous les niveaux.
+- PROVISOIRE (Q-K367) : les chiffres.
+
+**D1866 · 26/12/2026 · Un colis arrivé prévient son destinataire.** Preda, 25/12 : « fait 1 & 3 » (1).
+- Une ligne au journal, une alerte sur l'appareil s'il les a acceptées, un point orange sur l'onglet Colis du Chantier. Les liens ouvrent directement cet onglet (`/b/chantier?onglet=colis`, valable pour tout bâtiment).
+- Une seule fois par colis, à la personne nommée ; jamais à toute une planète ni à une ligue.

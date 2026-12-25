@@ -478,6 +478,10 @@ pub enum Action {
     OuvrirEntretien {
         oui: bool,
     },
+    /// D1865 : ce Trader prend l'argent des colons, ou n'en prend plus.
+    OuvrirPlacements {
+        oui: bool,
+    },
     /// D1860 : la flotte d'un Logistic remet en route un convoi de l'État en panne.
     DepannerConvoi {
         flotte: usize,
@@ -4660,6 +4664,7 @@ fn appliquer(
             crate::escortes::proposer(d, etat, *flotte, *part_pct)
         }
         Action::OuvrirEntretien { oui } => crate::entretiens::ouvrir(etat, *oui),
+        Action::OuvrirPlacements { oui } => crate::placements::ouvrir(etat, *oui),
         Action::DepannerConvoi { flotte, convoi } => {
             crate::pannes::depanner(d, etat, *flotte, *convoi, maintenant)
         }

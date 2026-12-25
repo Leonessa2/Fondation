@@ -37,6 +37,8 @@ const SERVICES: [&str; 5] = [
 const APPAREILS_MAX: i64 = 10;
 /// Une flotte arrivée depuis plus longtemps ne s'annonce plus (serveur arrêté, alerte demandée après coup).
 const FLOTTE_S: i64 = 15 * 60;
+/// Un colis arrivé en gare depuis plus longtemps ne s'annonce plus.
+const COLIS_S: i64 = 3600;
 
 /// La machine d'une adresse d'envoi permise : « https », sans port ni identifiant.
 fn service(adresse: &str) -> Option<&str> {
@@ -94,7 +96,14 @@ pub struct AlerteAppareil {
 }
 
 fn en_mots(cle: String, genre: &str, valeur: i64, instant: i64) -> AlerteAppareil {
-    let (titre, texte, chemin) = if genre == "flotte" {
+    let (titre, texte, chemin) = if genre == "colis" {
+        let heures = (valeur - instant).max(0) / 3600;
+        (
+            "Colis en gare",
+            format!("Un colis t’attend, encore {heures} h."),
+            "/b/chantier?onglet=colis".to_string(),
+        )
+    } else if genre == "flotte" {
         (
             "Flotte arrivée",
             format!("La flotte {valeur} est au bout de son trajet."),
@@ -232,6 +241,18 @@ fn de_la_base(base: &EtatBase, heure: i64, instant: i64, annonce_s: i64) -> Vec<
             if arrivee <= heure && arrivee > heure - FLOTTE_S {
                 let numero = i64::try_from(n + 1).unwrap_or(1);
                 annonces.push((format!("flotte:{numero}:{arrivee}"), "flotte", numero));
+            }
+        }
+    }
+    // D1866 : un colis arrivé en gare.
+    for m in &base.journal {
+        if let moteur::journal::Evenement::ColisArrive { limite, .. } = &m.quoi {
+            if m.instant > heure - COLIS_S && *limite > heure {
+                annonces.push((
+                    format!("colis:{}:{limite}", m.instant),
+                    "colis",
+                    instant + limite - heure,
+                ));
             }
         }
     }

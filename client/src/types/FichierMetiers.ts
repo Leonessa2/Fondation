@@ -2,8 +2,9 @@
 import type { MetierLogistic } from "./MetierLogistic";
 import type { MetierRaider } from "./MetierRaider";
 import type { MetierSupport } from "./MetierSupport";
+import type { MetierTrader } from "./MetierTrader";
 
 /**
  * Les règles des métiers (`donnees/metiers.toml`).
  */
-export type FichierMetiers = { raider: MetierRaider, support: MetierSupport, logistic: MetierLogistic, };
+export type FichierMetiers = { raider: MetierRaider, support: MetierSupport, logistic: MetierLogistic, trader: MetierTrader, };

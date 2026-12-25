@@ -587,6 +587,66 @@ pub fn tableau_petites(d: &Donnees) {
     }
 }
 
+/// `simuler --placements` : D1865, ce qu'un colon gagne ou perd, semaine après semaine, chez un Trader habile ou qui joue au
+/// hasard, et ce que ses clients rapportent au Trader (toutes ses places prises, au plus haut montant).
+pub fn tableau_placements(d: &Donnees) {
+    use moteur::placements::{comptes, montant_max, places, point, Point};
+    const SEMAINES: usize = 8;
+    for (nom, jeu) in [("habile", Jeu::Habile), ("au hasard", Jeu::Hasard)] {
+        for niveau in [1, 10, 30] {
+            let parties: Vec<Vec<Point>> = std::thread::scope(|s| {
+                let fils: Vec<_> = (1..=8u64)
+                    .map(|graine| {
+                        s.spawn(move || {
+                            let mut place = Place::ouvrir(d, DEBUT, graine, 1);
+                            let mut tirage = graine.wrapping_mul(77_777) | 1;
+                            let mut e = trader(d, niveau);
+                            let secrets = BTreeMap::new();
+                            let mut vu = DEBUT;
+                            let mut points = Vec::new();
+                            for k in 0..=(SEMAINES as i64 * 21) {
+                                let t = DEBUT + k * JOUR / 3;
+                                place.avancer(d, t);
+                                place.attaquer(d, t, 1.0);
+                                place.montrer(d, &mut e);
+                                bourse::avancer(d, &mut e, vu, t);
+                                vu = t;
+                                if k % 21 == 0 {
+                                    points.extend(point(d, &e, t));
+                                }
+                                connexion(d, &mut e, (jeu, &secrets), 0, &mut tirage, t);
+                                place.peser(&mut e);
+                                place.tenir(d, std::iter::once(&e));
+                            }
+                            points
+                        })
+                    })
+                    .collect();
+                fils.into_iter().filter_map(|f| f.join().ok()).collect()
+            });
+            let e = trader(d, niveau);
+            let mise = montant_max(d, &e);
+            let semaines: Vec<_> = parties
+                .iter()
+                .flat_map(|p| p.windows(2))
+                .map(|w| comptes(d, mise, w[0], Some(w[1])))
+                .collect();
+            let n = semaines.len().max(1) as f64;
+            let nets = semaines.iter().map(|k| k.rendu_tx - mise);
+            let part = semaines.iter().map(|k| k.part_tx).sum::<i64>() as f64 / n;
+            println!(
+                "{nom}, niveau {niveau:>2} : {mise} TX placés, {:+.0} TX par semaine pour le colon (de {:+} à {:+}, {:.0} % des semaines en perte) ; Trader : {:.0} TX par jour avec {} clients",
+                nets.clone().sum::<i64>() as f64 / n,
+                nets.clone().min().unwrap_or(0),
+                nets.clone().max().unwrap_or(0),
+                100.0 * nets.filter(|x| *x < 0).count() as f64 / n,
+                part * places(d, &e) as f64 / 7.0,
+                places(d, &e),
+            );
+        }
+    }
+}
+
 /// Ce que le Trader simulé garde pour sa base.
 const RESERVE_TX: i64 = 1_500;
 

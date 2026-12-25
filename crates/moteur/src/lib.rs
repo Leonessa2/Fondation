@@ -102,6 +102,7 @@ pub mod parlement;
 pub mod perimetre;
 pub mod peuplement;
 pub mod pillages;
+pub mod placements;
 pub mod portage;
 pub mod preparations;
 pub mod prets;

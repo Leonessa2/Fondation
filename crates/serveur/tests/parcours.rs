@@ -13977,3 +13977,179 @@ async fn un_logistic_a_un_client_et_une_escorte(base: PgPool) {
     assert_eq!(r.statut, StatusCode::OK);
     assert!(r.corps["etat"]["tournee"].is_object());
 }
+
+/// D1865 : Sana confie des TX à Toren, Trader ; son placement suit la Bourse de Toren, et lui revient à la fin, à la
+/// demande après trois jours, ou quand Toren supprime son compte.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_colon_place_chez_un_trader(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+    use moteur::types::{IdBatiment, Ligue};
+
+    let banc = banc(base.clone());
+    let toren = banc.joueur_confirme("toren@exemple.fr", "Toren", MDP).await;
+    let sana = banc.joueur_confirme("sana@exemple.fr", "Sana", MDP).await;
+    for cookie in [&toren, &sana] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    const TOREN: &str = "Avant-poste de Toren";
+    const SANA: &str = "Avant-poste de Sana";
+    let lire = |nom: &'static str| {
+        let base = base.clone();
+        async move {
+            let texte: String = sqlx::query_scalar("select etat::text from bases where nom = $1")
+                .bind(nom)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+            serde_json::from_str::<EtatBase>(&texte).unwrap()
+        }
+    };
+    let ecrire = |nom: &'static str, etat: EtatBase| {
+        let base = base.clone();
+        async move {
+            sqlx::query("update bases set etat = $2::jsonb where nom = $1")
+                .bind(nom)
+                .bind(serde_json::to_string(&etat).unwrap())
+                .execute(&base)
+                .await
+                .unwrap();
+        }
+    };
+    let jouer = |sql: &'static str| {
+        let base = base.clone();
+        async move { sqlx::query(sql).execute(&base).await.unwrap() }
+    };
+    let envoyer = |chemin: &'static str, corps: serde_json::Value, qui: &str| {
+        let qui = qui.to_string();
+        let banc = &banc;
+        async move {
+            banc.appel(Method::POST, chemin, Some(corps), Some(&qui))
+                .await
+        }
+    };
+    serveur::marche::avancer(&base).await.unwrap();
+    let mut e = lire(TOREN).await;
+    e.tutoriel = TUTO_LIBRE;
+    e.ligue = Some(Ligue::Trader);
+    e.carnet.push("ligue".into());
+    e.installes.push(IdBatiment::Bourse);
+    e.tx = 5_000;
+    e.commandes.clear();
+    ecrire(TOREN, e).await;
+    let mut e = lire(SANA).await;
+    e.tutoriel = TUTO_LIBRE;
+    e.ligue = Some(Ligue::Raider);
+    e.carnet.push("ligue".into());
+    e.tx = 2_000;
+    e.commandes.clear();
+    ecrire(SANA, e).await;
+
+    let placer = json!({ "base": TOREN, "montant_tx": 500 });
+    let r = envoyer("/api/placements/placer", placer.clone(), &sana).await;
+    assert_eq!(r.corps["erreur"], "placement_complet", "{:?}", r.corps);
+    let ouvrir = json!({ "type": "ouvrir_placements", "oui": true });
+    let r = envoyer("/api/base/action", ouvrir, &toren).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let trop = json!({ "base": TOREN, "montant_tx": 50_000 });
+    let r = envoyer("/api/placements/placer", trop, &sana).await;
+    assert_eq!(r.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let r = envoyer("/api/placements/placer", placer.clone(), &sana).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    assert_eq!(r.corps["etat"]["tx"], 1_500);
+    let r = envoyer("/api/placements/placer", placer.clone(), &sana).await;
+    assert_eq!(r.corps["erreur"], "placement_en_cours", "{:?}", r.corps);
+    let r = envoyer("/api/placements/reprendre", json!({}), &sana).await;
+    assert_eq!(r.corps["erreur"], "placement_trop_tot", "{:?}", r.corps);
+
+    // La Bourse de Toren rapporte 1 000 TX : le placement suit, et rien ne finit avant l'heure.
+    let mut e = lire(TOREN).await;
+    e.flux_bourse += 1_000.0;
+    ecrire(TOREN, e).await;
+    let vu = banc
+        .appel(Method::GET, "/api/placements", None, Some(&sana))
+        .await;
+    let vaut = vu.corps["mien"]["vaut_tx"].as_i64().unwrap();
+    assert!(vaut > 500, "{:?}", vu.corps);
+    let vu = banc
+        .appel(Method::GET, "/api/placements", None, Some(&toren))
+        .await;
+    let part = vu.corps["clients"][0]["part_tx"].as_i64().unwrap();
+    assert!(part > 0 && vu.corps["clients_max"] == 3, "{:?}", vu.corps);
+    assert_eq!(serveur::placements::avancer(&base).await.unwrap(), 0);
+    jouer("update placements set fin = now()").await;
+    assert_eq!(serveur::placements::avancer(&base).await.unwrap(), 1);
+    assert_eq!(serveur::placements::avancer(&base).await.unwrap(), 0);
+    let (t, s) = (lire(TOREN).await, lire(SANA).await);
+    assert_eq!((t.tx, s.tx), (5_000 + part, 1_500 + vaut));
+    assert!(s.journal.iter().any(|m| matches!(
+        &m.quoi,
+        moteur::journal::Evenement::PlacementFini {
+            montant_tx: 500,
+            ..
+        }
+    )));
+
+    // Repris à la main après trois jours ; puis Toren supprime son compte : la mise revient.
+    let r = envoyer("/api/placements/placer", placer.clone(), &sana).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    jouer("update placements set place_le = now() - interval '73 hours'").await;
+    let r = envoyer("/api/placements/reprendre", json!({}), &sana).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    assert_eq!(r.corps["etat"]["tx"], 1_500 + vaut);
+    let r = envoyer("/api/placements/placer", placer, &sana).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    serveur::placements::relever(&base).await.unwrap();
+    assert_eq!(supprimer(&banc, &toren, MDP).await.statut, StatusCode::OK);
+    assert_eq!(serveur::placements::avancer(&base).await.unwrap(), 1);
+    assert_eq!(lire(SANA).await.tx, 1_500 + vaut);
+}
+
+/// D1866 : un colis arrivé en gare se dit une fois au colon précis qui l'attend, sans que personne ouvre la page.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_colis_arrive_previent_son_destinataire(base: PgPool) {
+    let banc = banc(base.clone());
+    let toren = banc.joueur_confirme("toren@exemple.fr", "Toren", MDP).await;
+    let sana = banc.joueur_confirme("sana@exemple.fr", "Sana", MDP).await;
+    for cookie in [&toren, &sana] {
+        banc.appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+    }
+    // Trois colis de Toren : un pour Sana, un pour lui, un pour toute la planète, portés par le service public.
+    for retrait in ["colon", "moi", "planete"] {
+        sqlx::query(
+            "with b as (select id from bases where nom = 'Avant-poste de Toren'), \
+             c as (insert into colis (proprietaire, planete, contenu, poids_kg, prix_tx, etat, lieu, evenement, acteur, cree_le, maj_le) \
+             select id, 'teide', '{\"vis\": 1}', 1, 0, 'en_course', 'service_public', 'confie_service_public', null, 0, 0 from b returning id) \
+             insert into courses (colis, planete, expediteur, urgence, prix_tx, gare_depart, gare_arrivee, retrait, retrait_colon, service_public, etat, depose_le, arrivee) \
+             select c.id, 'teide', b.id, 'normale', 0, 'sup1', 'sup2', $1, \
+             case when $1 = 'colon' then (select id from bases where nom = 'Avant-poste de Sana') end, \
+             true, 'public', 0, extract(epoch from now())::bigint - 5 from b, c",
+        )
+        .bind(retrait)
+        .execute(&base)
+        .await
+        .unwrap();
+    }
+    assert_eq!(serveur::courses::prevenir(&base).await.unwrap(), 2);
+    assert_eq!(serveur::courses::prevenir(&base).await.unwrap(), 0);
+    for (cookie, de) in [
+        (&sana, json!("Avant-poste de Toren")),
+        (&toren, json!(null)),
+    ] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        let avis: Vec<&serde_json::Value> = lue.corps["etat"]["journal"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|m| m["quoi"]["type"] == "colis_arrive")
+            .collect();
+        assert_eq!(avis.len(), 1, "{avis:?}");
+        assert_eq!(avis[0]["quoi"]["gare"], "sup2");
+        assert_eq!(avis[0]["quoi"]["de"], de);
+    }
+}

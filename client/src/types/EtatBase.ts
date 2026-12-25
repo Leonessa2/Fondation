@@ -606,6 +606,10 @@ escortes?: Array<MissionEscorte>,
  */
 entretien_ouvert?: boolean, 
 /**
+ * D1865 : ce Trader prend l'argent des colons.
+ */
+placements_ouverts?: boolean, 
+/**
  * D1860 : les convois de l'État déjà dépannés, par période.
  */
 pannes_faites?: Array<number>, 
