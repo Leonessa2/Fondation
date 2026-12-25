@@ -2330,7 +2330,7 @@
   let dessins = $state<Record<string, string> | null>(null);
   $effect(() => {
     if (dessins !== null || glActif || (dangersCarte.length === 0 && versSurgis.length === 0)) return;
-    const attente = setTimeout(() => void import('../../lib/dangers-dessins').then((m) => (dessins = m.DESSINS_DANGERS)), qualiteCarte === '2d' ? 0 : 1500);
+    const attente = setTimeout(() => void Promise.all([import('../../lib/dangers-dessins'), import('../../lib/nuage-secours')]).then(([m, n]) => (dessins = { ...m.DESSINS_DANGERS, fumees: n.NUAGE_SECOURS })), qualiteCarte === '2d' ? 0 : 1500);
     return () => clearTimeout(attente);
   });
   /** Chaque zone a ses propres noms de filtres et de dégradés : plusieurs peuvent être à l'écran. */
@@ -2348,21 +2348,21 @@
   });
   const zones = $derived(
     [
-      ...dangersCarte.map((g) => ({ id: g.id, point: g.point, k: 1 })),
-      ...versSurgis.map((v) => ({ id: `ver-${v.id}`, point: v.point, k: grandeurSurgi })),
+      ...dangersCarte.map((g) => ({ id: g.id, point: g.point, k: 1, m: g.sorte === 'fumees' ? 400 : 170 })),
+      ...versSurgis.map((v) => ({ id: `ver-${v.id}`, point: v.point, k: grandeurSurgi, m: 170 })),
     ]
       .map((g) => {
         const [x, y] = ecranPose(g.point);
-        return { id: g.id, x, y, k: g.k, html: zonesHtml.get(g.id) ?? '' };
+        return { id: g.id, x, y, k: g.k, m: g.m, html: zonesHtml.get(g.id) ?? '' };
       })
-      .filter(({ x, y, k }) => {
-        const marge = 170 * k * (pose.echelle / 2);
+      .filter(({ x, y, k, m }) => {
+        const marge = m * k * (pose.echelle / 2);
         return x > -marge - margeX && y > -marge - margeY && x < largeur + marge + margeX && y < hauteur + marge + margeY;
       }),
   );
   /** D1309 : une zone de danger posée dans la marge du glissement (D1191) mais hors de l'écran : ses animations dorment. */
-  function zoneHorsEcran(z: { x: number; y: number; k: number }): boolean {
-    const marge = 170 * z.k * (pose.echelle / 2);
+  function zoneHorsEcran(z: { x: number; y: number; k: number; m: number }): boolean {
+    const marge = z.m * z.k * (pose.echelle / 2);
     const x = z.x + decalage[0];
     const y = z.y + decalage[1];
     return x < -marge || y < -marge || x > largeur + marge || y > hauteur + marge;
@@ -2441,15 +2441,17 @@
     if (l.infra) return TAILLES_INFRA[l.infra][niveau] > 0;
     return TAILLES[l.couche][niveau] > 0;
   }
-  /** Les dangers qui cachent ce qu'ils couvrent : brouillard, fumées, nuage magnétique (D615). */
+  /** Les dangers qui cachent ce qu'ils couvrent : brouillard, fumées, nuage magnétique (D615). Pas l'État ni une mission : la fumée
+   *  de pollution est un grand nuage, né contre eux (D1766). */
+  const TOUJOURS_VUS = new Set<Lieu['couche']>(['base', 'danger', 'capitale', 'metropole', 'superviseur', 'front', 'mission']);
   const caches = $derived(
-    (vue.dangers ?? []).flatMap((g) => {
+    dangersCarte.flatMap((g) => {
       const s = sorteDanger(g.sorte);
       return s?.cache ? [{ point: g.point, rayon: s.rayon_u }] : [];
     }),
   );
   function cache(l: Lieu): boolean {
-    if (l.couche === 'base' || l.couche === 'danger' || l.id === 'horde' || l.id === choisi) return false;
+    if (TOUJOURS_VUS.has(l.couche) || l.id === 'horde' || l.id === choisi) return false;
     return caches.some((c) => Math.hypot(...ecart(c.point, l.point)) < c.rayon);
   }
   const reperes = $derived.by((): Place[] => chrono('placement des repères', (): Place[] => {

@@ -6132,7 +6132,7 @@
         "cyclone": { "nom": "Cyclone", "famille": "Ciel", "effet": "Infranchissable." },
         "nuage_magnetique": { "nom": "Nuage magnétique", "famille": "Ciel", "effet": "Vitesse −10 % au sol, −20 % en vol. Précision −20 %. Cache les flottes." },
         "brouillard": { "nom": "Brouillard de guerre", "famille": "Ciel", "effet": "Cache les flottes au sol aux radars. Tirs : −25 % de précision." },
-        "fumees": { "nom": "Fumées de pollution", "famille": "Ciel", "effet": "Cachent les flottes au sol aux radars. Tirs : −15 % de précision." },
+        "fumees": { "nom": "Fumées de pollution", "famille": "Ciel", "effet": "Dedans, les Superviseurs ne voient aucune flotte. Tirs : −15 % de précision." },
         "incendie": { "nom": "Incendie", "famille": "Feu", "effet": "Infranchissable." },
         "explosion": { "nom": "Explosion", "famille": "Feu", "effet": "−25 % d’état par véhicule qui traverse." },
         "coulee": { "nom": "Coulée", "famille": "Feu", "effet": "Infranchissable." },

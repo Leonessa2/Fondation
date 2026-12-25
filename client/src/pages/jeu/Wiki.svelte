@@ -1874,7 +1874,7 @@
           <p>Une par saison, à des endroits différents d’une saison à l’autre. Une flotte au sol qui y passe est cachée aux radars des Superviseurs (pas une flotte qui vole) et va <b>0,8 fois</b> moins vite (provisoire) : les trajets au sol en tiennent compte.</p>
         </article>
         <article id="wiki-dangers">
-          <h4>Dangers<small>D811 · D815 · D827</small></h4>
+          <h4>Dangers<small>D811 · D815 · D827 · D1766</small></h4>
           <p>Toutes les {duree(c.dangers.regles.periode_s)}, la planète tire jusqu’à {nombre(c.dangers.regles.places)} dangers ({nombre(c.dangers.regles.chance_pct)} % de chance chacun). Un trajet n’ôte jamais plus de {nombre(c.dangers.regles.degats_max_pct)} % d’état à un véhicule.</p>
           <table>
             <thead><tr><th>Danger</th><th>Rayon</th><th>Durée</th><th>Effet</th></tr></thead>
@@ -1884,6 +1884,9 @@
               {/each}
             </tbody>
           </table>
+          {#each c.dangers.sorte.filter((g) => g.pres_etat_pct > 0) as g (g.id)}
+            <p><b>{dangers[g.id]?.nom ?? g.id}</b> : un nuage de {nombre(2 * g.rayon_u * c.flottes.regles.km_par_u)} km de large. Dedans, aucun Superviseur ne voit une flotte, au sol ou en vol : ce qui est dessiné est ce qui cache. {nombre(g.pres_etat_pct)} fois sur 100, il naît contre un Superviseur, une Métropole ou la Capitale, sans les recouvrir.</p>
+          {/each}
           <p><b>Tempête solaire</b> : {nombre(c.dangers.tempete_solaire?.chance_pct ?? 0)} % de chance par jour, pendant {duree(c.dangers.tempete_solaire?.duree_s ?? 0)}. Elle allume {nombre(c.dangers.tempete_solaire?.feux ?? 0)} feux et {nombre(c.dangers.tempete_solaire?.brasiers.nombre ?? 0)} brasiers, qui avancent vers les Superviseurs et leur ôtent {nombre(c.dangers.tempete_solaire?.brasiers.degats_pct_h ?? 0)} points d’état par heure une fois dessus.</p>
           <p><b>Blackout</b> : {nombre(c.capitale.blackout.chance_pct)} % de chance par jour, pendant {duree(c.capitale.blackout.duree_s)} : les réseaux de la Capitale tombent, ses abonnés restent servis.</p>
         </article>
