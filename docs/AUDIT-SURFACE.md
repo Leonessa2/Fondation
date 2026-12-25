@@ -62,4 +62,5 @@ Points 6 (inondation), 8 (jour, nuit, villes éclairées) et, en partie, 4 des s
 Note donnée par Claude, à taille réelle au zoom K42 ; l'avis de Preda manque.
 - **Au niveau attendu** : tempête, cyclone, aurore, incendie, explosion, coulée, brouillard, neige, pluie, nuage magnétique, ver sorti.
 - **Repris le 25/12 sur les retours de Preda** : séisme refait deux fois (des ondes de sol, plus aucun trou), radiation refaite, éboulement en relief, impact sans météorite, fumées devenues un grand nuage qui cache les flottes (D1766), inondation revenue à celle du 24. Aspect à valider.
-- **Les plus légers, par nature** : vent fort et vers avant leur sortie (poussière et sillons renforcés en fin de soirée).
+- **Troisième passe, 25/12** : séisme et nuage validés par Preda. Refaits ensuite, note de Claude avant puis après : ver qui surgit 4 → 8,5 ; vers 4 → 8,5 ; vent fort 4 → 7 ; éboulement 5 → 8 ; nuage magnétique 5 → 8,5 ; tempête 5,5 → 8,5 ; neige 5,5 → 7 ; pluie 6 → 8 ; explosion 6,5 → 8 ; brouillard 6,5 → 7,5 ; radiation 6,5 → 7. Aspect à valider.
+- **Les plus faibles désormais** : radiation, vent fort et neige (7).

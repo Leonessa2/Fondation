@@ -91,7 +91,7 @@ crew_charly), réduites et envoyées comme ressources de ce canevas. Copies réd
 
 
 ## Tête de la horde sauvage (06/12/2026, D613)
-`code/client/src/images/nuage_pollution.webp` : le nuage de pollution (D1766), photographié dans le jeu et détouré, pour la carte sans carte graphique.
+`code/client/src/images/nuage_pollution.webp` : le nuage de pollution (D1766), photographié dans le jeu et détouré (refait le 25/12 avec ses trouées), pour la carte sans carte graphique.
 
 `code/client/src/images/horde_tete.webp` : la tête de bête de profil fournie par Preda (D720, image détourée
 `maquettes/audit-ui/v4/sources/horde_tete.png`), réduite à 96 px de large pour le jeu.
