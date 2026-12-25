@@ -1975,7 +1975,7 @@ marge_retour = 1.5
 plaques_par_pct = 2.0
 garde_pct = 50.0
 evenement_pct_h = 6.0
-evenements = ["incendie", "coulee", "eboulement", "seisme", "explosion", "impact", "radiation", "inondation", "cyclone"]
+evenements = ["incendie", "coulee", "eboulement", "seisme", "impact", "radiation", "inondation", "cyclone"]
 
 # D985 (Preda, 14/12, N4 et N7 ; Q12) : les prêts. Floresance (Capitale) prête à tous, un prêt à la fois : jusqu'à
 # plafond_base_tx + plafond_par_niveau_tx × le niveau de la base. D1191 (Preda, 18/12 : « les emprunts proposés seront

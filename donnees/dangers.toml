@@ -166,16 +166,6 @@ saisons = { ete = 3.0, printemps = 0.7, automne = 0.7, hiver = 0.1 }
 infranchissable = true
 
 [[sorte]]
-id = "explosion"
-famille = "feu"
-rayon_u = 28.0
-duree_s = 7200
-poids = 3.0
-saisons = { ete = 1.5 }
-degats_sol_pct = 25.0
-degats_air_pct = 25.0
-
-[[sorte]]
 id = "coulee"
 famille = "feu"
 rayon_u = 34.0

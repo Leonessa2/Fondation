@@ -6363,7 +6363,6 @@
         "brouillard": { "nom": "Brouillard de guerre", "famille": "Ciel", "effet": "Cache les flottes au sol aux radars. Tirs : −25 % de précision." },
         "fumees": { "nom": "Fumées de pollution", "famille": "Ciel", "effet": "Dedans, les Superviseurs ne voient aucune flotte. Tirs : −15 % de précision." },
         "incendie": { "nom": "Incendie", "famille": "Feu", "effet": "Infranchissable." },
-        "explosion": { "nom": "Explosion", "famille": "Feu", "effet": "−25 % d’état par véhicule qui traverse." },
         "coulee": { "nom": "Coulée", "famille": "Feu", "effet": "Infranchissable." },
         "inondation": { "nom": "Inondation", "famille": "Eau", "effet": "Infranchissable." },
         "eboulement": { "nom": "Éboulement", "famille": "Sol", "effet": "Infranchissable." },
