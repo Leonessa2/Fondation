@@ -408,6 +408,7 @@ export class SurfaceGL {
       gl.uniform3f(this.u(x, 'uVue'), vue.x, vue.y, echelle);
       gl.uniform1f(this.u(x, 'uTemps'), temps);
       gl.uniform1f(this.u(x, 'uGraine'), graineDe(d.id));
+      gl.uniform1f(this.u(x, 'uFinesse'), finesse);
       this.uniOmbre(x);
       gl.uniform1i(this.u(x, 'uMer'), MERS[this.mer]);
       gl.uniform1f(this.u(x, 'uMarge'), marge);

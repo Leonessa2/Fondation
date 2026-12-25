@@ -61,5 +61,5 @@ Points 6 (inondation), 8 (jour, nuit, villes éclairées) et, en partie, 4 des s
 ### Les dix-neuf effets, seconde passe (D1759, 24/12 au soir)
 Note donnée par Claude, à taille réelle au zoom K42 ; l'avis de Preda manque.
 - **Au niveau attendu** : tempête, cyclone, aurore, incendie, explosion, coulée, brouillard, neige, pluie, nuage magnétique, ver sorti.
-- **Bons, encore un peu discrets de loin** : point d'impact, éboulement, séisme, radiation, fumées de pollution, inondation.
+- **Repris le 25/12, lisibles dès le zoom K4** : point d'impact, éboulement, séisme, radiation, fumées de pollution, inondation. Limites : le séisme sur la banquise de Celean ; l'inondation, la moins forte des six.
 - **Les plus légers, par nature** : vent fort et vers avant leur sortie (poussière et sillons renforcés en fin de soirée).
