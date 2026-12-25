@@ -10175,6 +10175,10 @@
         "aide_capitale": "Aide de la Capitale",
         "amende": "Amende",
         "don_equipe": "Don de l’équipe",
+        "depannage": "Dépannage",
+        "depanner_convoi": "Convoi dépanné",
+        "entretien": "Contrat d’entretien",
+        "escorte": "Escorte",
         "divers": "Divers"
       }
     },

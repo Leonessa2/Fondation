@@ -109,7 +109,10 @@ pub fn entretenir(
         f.sortie = !besoins(d, f).aucun();
         change = true;
         client.tx -= fait.tx;
+        let chez_lui = client.calcule_le;
+        crate::transactions::relever(client, chez_lui, "entretien", None);
         logistic.tx += fait.tx;
+        crate::transactions::relever(logistic, instant, "entretien", None);
         crate::journal::noter(
             logistic,
             instant,

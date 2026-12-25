@@ -372,6 +372,7 @@ pub fn avancer(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             .filter(|v| m.pille_le.is_none_or(|p| v.0 <= p))
         {
             etat.tx += tx;
+            crate::transactions::relever(etat, maintenant, "escorte", None);
             m.recu_tx += tx;
         }
         if maintenant < m.fin {
@@ -416,6 +417,8 @@ fn encaisser(
     }
     let prime_tx = issue.escorte.as_ref().map_or(0, |e| e.prime_tx);
     etat.tx += prime_tx;
+    let instant = etat.calcule_le;
+    crate::transactions::relever(etat, instant, "escorte", None);
     let note = crate::journal::Evenement::EscorteAttaquee {
         flotte: m.flotte,
         logistic: m.logistic.clone(),
