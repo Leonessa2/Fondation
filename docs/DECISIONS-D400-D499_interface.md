@@ -698,7 +698,7 @@ Pourquoi : c'est le style que Preda garde, avec des règles que les pubs ne disa
 Le Code les ajoute au jeu avec les 80 de D475 : cela fait **145 badges à programmer**, tous automatiques. `maquettes/badges/badges.json`, `etat` = « valide ». Aucun compteur nouveau. Les seuils restent provisoires (Q-BAD15, Q-BAD16).
 L'envoi en ligne garde sa règle : un accord de Preda pour chaque envoi. Courrier laissé à la conversation Code dans `LaPoste`.
 
-**D480 · 25/12/2026 · Badges : quarante-cinq de plus, « Foi, cartes et dynamite » — PROPOSITION, À VALIDER PAR PREDA** (Preda, 8 h 26 : « je veut des badges a la gloire du culte de l'imperium, des badges Roleplay, des badges Epic de guerre a la warhammer / badboy / dukenuken »).
+**D480 · 25/12/2026 · Badges : quarante-cinq de plus, « Foi, cartes et dynamite » — VALIDÉ PAR PREDA LE 25/12 (« Ajoute aussi les 45 »), codé par D1749** (Preda, 8 h 26 : « je veut des badges a la gloire du culte de l'imperium, des badges Roleplay, des badges Epic de guerre a la warhammer / badboy / dukenuken »).
 Planche 9 de la page 3 du canevas des pubs et vitrine. Liste : `badges.json`, `lot` 10. Rien n'est programmé, aucun compteur nouveau.
 - **Trois familles de plus**, quinze badges chacune, chacune avec sa forme : **Le culte** (`culte`, une rosace de vitrail), **Les rôles** (`role`, une carte de tarot numérotée), **Le fracas** (`fracas`, une explosion).
 - **Le culte** parle comme la langue prédacienne : « Gloire à l'Impératrice », « nous tenons, pour toi », l'Étincelle, l'huile sainte. L'Impératrice n'est ni nommée ni montrée (D414) : le trône est vide. Aucune formule latine, aucun crâne.

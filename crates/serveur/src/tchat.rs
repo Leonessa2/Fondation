@@ -319,6 +319,18 @@ pub async fn parler(
         .bind(base_id)
         .execute(&mut *transaction)
         .await?;
+    // D1749 : les phrases et la longueur qui valent un badge.
+    let badges = moteur::badges::au_canal_radio(&texte);
+    if !badges.is_empty() {
+        crate::bases::changer_badges(&mut transaction, base_id, |etat, instant| {
+            let d = etat.donnees();
+            let donnes = badges
+                .iter()
+                .filter(|id| moteur::capitale::accorder(d, etat, id, instant));
+            donnes.count() > 0
+        })
+        .await?;
+    }
     transaction.commit().await?;
     Ok(Json(lire(&etat, base_id, &planete).await?))
 }

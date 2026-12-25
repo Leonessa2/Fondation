@@ -386,6 +386,11 @@ pub fn hauts_faits_auto(
     );
     donner(etat, "des_miettes", entre(12 * 60 + 30, 13 * 60 + 30));
     donner(etat, "vingt_deux", entre(22 * 60 + 22, 22 * 60 + 23));
+    // D1749 : l'heure de la prière (D415), et un Major au casier vierge.
+    donner(etat, "dix_huit_heures", entre(18 * 60, 18 * 60 + 1));
+    let vierge = etat.casier.is_empty() && !etat.hauts_faits.iter().any(|h| h.id == "aureole");
+    let aureole = vierge && crate::vue::grade(etat) == crate::vue::Grade::Major;
+    donner(etat, "aureole", aureole);
     donner(etat, "cent_jours", compteurs.anciennete_j >= r.cent_jours_j);
     donner(etat, "en_sourdine", compteurs.sans_musique);
     // D1748 : Introuvable et Sous le canapé, les nombres de leur texte.

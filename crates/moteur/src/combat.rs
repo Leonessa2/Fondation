@@ -379,6 +379,7 @@ pub fn garder(d: &Donnees, etat: &mut EtatBase, mut combat: Combat, camp: Camp) 
     }
     etat.enterrer(d, combat.instant);
     crate::faits::compter(etat, &combat, camp);
+    crate::badges::au_combat(d, etat, &combat, camp);
     ranger(etat, combat);
 }
 

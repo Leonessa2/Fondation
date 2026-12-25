@@ -1821,6 +1821,45 @@ fn a_le_badge(corps: &Value, id: &str) -> bool {
     tenus.is_some_and(|l| l.iter().any(|h| h["id"] == id))
 }
 
+/// D1749 : une phrase du Canal Radio vaut son badge, tout de suite et une seule fois.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn une_phrase_du_canal_radio_vaut_un_badge(base: PgPool) {
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    banc.appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    sqlx::query("update bases set etat = jsonb_set(etat, '{tutoriel}', '100')")
+        .execute(&base)
+        .await
+        .unwrap();
+    for (texte, badge) in [
+        ("Bonjour", false),
+        ("gloire a l'imperatrice", true),
+        ("Gloire à l’Impératrice !", true),
+    ] {
+        sqlx::query("update tchat set envoye_le = envoye_le - interval '1 minute'")
+            .execute(&base)
+            .await
+            .unwrap();
+        let dit = banc
+            .appel(
+                Method::POST,
+                "/api/tchat",
+                Some(json!({ "texte": texte })),
+                Some(&helia),
+            )
+            .await;
+        assert_eq!(dit.statut, StatusCode::OK, "{:?}", dit.corps);
+        let n: i64 = sqlx::query_scalar(
+            "select count(*) from bases, jsonb_array_elements(etat->'hauts_faits') h where h->>'id' = 'gloire'",
+        )
+        .fetch_one(&base)
+        .await
+        .unwrap();
+        assert_eq!(n, i64::from(badge), "{texte}");
+    }
+}
+
 /// D1748 : les badges que seules les tables du serveur connaissent : le civisme, un colis oublié en gare, les courses livrées à
 /// temps, la musique coupée et une annonce retirée du Comptoir.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
@@ -2690,6 +2729,7 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     assert_eq!(photos, nb_bases, "une seule photo par jour");
     // D1748 : première des colons de Teide, Helia n'est sur la photo qu'avec des points et la prise en main finie, et n'y gagne
     // qu'un badge.
+    // D1749 : première, elle a aussi « La place est prise ».
     for (tutoriel, points, photos) in [("100", 0_i64, 0), ("1", 9, 0), ("100", 9, 1), ("100", 9, 1)]
     {
         sqlx::query(
@@ -2706,12 +2746,12 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
             .unwrap();
         serveur::classements::photographier(&base).await.unwrap();
         let tenus: i64 = sqlx::query_scalar(
-            "select count(*) from bases, jsonb_array_elements(etat->'hauts_faits') h where h->>'id' = 'la_photo'",
+            "select count(*) from bases, jsonb_array_elements(etat->'hauts_faits') h where h->>'id' in ('la_photo', 'trone')",
         )
         .fetch_one(&base)
         .await
         .unwrap();
-        assert_eq!(tenus, photos, "tutoriel {tutoriel}, {points} points");
+        assert_eq!(tenus, 2 * photos, "tutoriel {tutoriel}, {points} points");
     }
     sqlx::query(
         "insert into classements_jour (jour, sorte, base_id, valeur)          select (now() at time zone 'utc')::date - 7, 'colons', id, 0 from bases",
@@ -3108,6 +3148,11 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
     );
 
     // Tom lui rend la monnaie de sa pièce : une part de la prime.
+    regler(
+        "Avant-poste d’Ilsa",
+        Box::new(|e: &mut EtatBase| moteur::tiki::recevoir(e, "chaton", "Avant-poste de Tom", 1)),
+    )
+    .await;
     let flotte = raiders("cendrelune");
     regler(
         "Avant-poste de Tom",
@@ -3135,6 +3180,11 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
         .await
         .unwrap();
     let tom_apres = lire(tom.clone()).await;
+    // D1749 : Tom répond dans la journée à celle qui l'a pillé, et à qui il avait offert un chaton.
+    assert!(a_le_badge(&tom_apres.corps, "reponse_courte"));
+    assert!(a_le_badge(&tom_apres.corps, "faux_ami"));
+    assert!(!a_le_badge(&ilsa_apres.corps, "reponse_courte"));
+    assert!(!a_le_badge(&ilsa_apres.corps, "faux_ami"));
     let tx_apres = tom_apres.corps["etat"]["tx"].as_i64().unwrap();
     assert!(
         tx_apres > tx_avant,

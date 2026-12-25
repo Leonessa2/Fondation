@@ -23,7 +23,7 @@ pub struct FaitsArmes {
 }
 
 /// Vrai si `camp`, le camp du joueur, a gagné ce combat.
-fn gagne(combat: &Combat, camp: Camp) -> bool {
+pub(crate) fn gagne(combat: &Combat, camp: Camp) -> bool {
     if let Some(d) = &combat.defense {
         return d.repoussee;
     }
@@ -46,6 +46,23 @@ fn gagne(combat: &Combat, camp: Camp) -> bool {
         return h.aneantie;
     }
     combat.ruche_detruite
+}
+
+/// D1749 : vrai si `camp`, le camp du joueur, a perdu ce combat (ni l'un ni l'autre : personne n'est tombé).
+pub(crate) fn perdu(combat: &Combat, camp: Camp) -> bool {
+    if let Some(d) = &combat.defense {
+        return !d.repoussee;
+    }
+    if camp == Camp::Assaillant {
+        return combat.flotte_detruite;
+    }
+    let raid = combat.raid.as_ref();
+    raid.is_some_and(|r| r.tombee || r.pille.values().any(|&kg| kg > 1e-6))
+        || combat
+            .interception
+            .as_ref()
+            .is_some_and(|i| i.pillard_detruit)
+        || combat.train.as_ref().is_some_and(|t| t.pille)
 }
 
 /// Compte un combat qui vient de finir.

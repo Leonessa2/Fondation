@@ -999,9 +999,9 @@ mod tests {
             assert!(f.saut.as_ref().unwrap().raid.is_some());
         }
         prevenir(&mut ici, &combat);
-        // D1748 : le pillard tombé, À votre santé suit le message.
+        // D1748 : le pillard tombé, À votre santé suit le message ; D1749 : la prime a déjà valu Mercenaire.
         let sauve = usize::from(detruit);
-        assert_eq!(ici.hauts_faits.len(), sauve);
+        assert_eq!(ici.hauts_faits.len(), 1 + sauve);
         assert!(matches!(
             ici.journal.iter().rev().nth(sauve).unwrap().quoi,
             crate::journal::Evenement::RaidIntercepte { .. }

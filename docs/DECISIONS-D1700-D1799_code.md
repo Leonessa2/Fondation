@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1749.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1767 (D1749 prise).
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -896,11 +896,19 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - **Coût** (RTX 2080 Super, 1920 × 1080) : 0,15 ms par image vu de loin, 0,62 ms quand il remplit l'écran : l'effet le plus cher de la carte, la qualité automatique compense sur un petit PC. Le séisme coûte 0,01 à 0,04 ms.
 - **Vérifié** : essai `la_fumee_nait_pres_de_l_etat_et_cache_les_flottes` sur les trois planètes, tous les essais du moteur et du serveur, trois qualités, éclipse, sans carte graphique. PROVISOIRE : taille, chance et durée (Q-K357).
 
-**D1748 · 25/12/2026 · Badges : 145 de plus dans le jeu, 274 en tout** — Preda : « tu peut integrer les nouveau badges », puis « il y en a eu d autre entre temps que tu peut integrer aussi ». Les 80 de D475 (lots 4 à 7) et les 65 de D479 (lots 8 et 9). Le lot 10 (D480, 45 badges) n'est qu'une proposition : il n'est pas dans le jeu.
+**D1748 · 25/12/2026 · Badges : 145 de plus dans le jeu, 274 en tout** — Preda : « tu peut integrer les nouveau badges », puis « il y en a eu d autre entre temps que tu peut integrer aussi ». Les 80 de D475 (lots 4 à 7) et les 65 de D479 (lots 8 et 9). Le lot 10 (D480) suit dans D1749.
 - **Tous automatiques.** Le jeu en compte 274 : 233 qui tombent seuls, 41 de l'équipe d'animation ; 19 à paliers, 35 cachés. Textes, conditions, indices et seuils : ceux du catalogue, vérifiés un par un.
 - **Quatre façons de tomber** : un événement du journal ; un total que la base tient déjà ; un **geste du colon**, une fois accepté par le jeu ; une table du serveur (raids, courses, colis, dons, Comptoir, loterie, réglages, classements, âge du compte). Aucun compteur nouveau, aucune migration.
 - **La prise en main n'en donne pas**, sauf « Mode d'emploi », qui récompense justement de la passer.
 - **Choix PROVISOIRES du Code** : « La photo » suit la photo quotidienne des classements, aux dix premiers de chaque planète, jamais avec zéro point ; « Pile à l'heure » ne compte pas une course pillée ; « La clé sous le pot » demande trois raids où quelque chose a été pris ; « Je le savais » : une vente au moins une fois et demie le prix d'achat ; dates et heures de Paris.
 - **À savoir** : un badge gagné s'écrit au Canal Radio juste après l'événement qui l'a donné ; le dernier message n'est donc plus toujours l'événement lui-même.
 - **Vérifié** : tous les essais après réunion avec D1859 (moteur 1 320, serveur 293), dont un par famille de badges, juste sous et juste au seuil, et la prise en main jouée de bout en bout sur les trois planètes sans aucun badge. Écrans vus en 1366 × 768, 1024 × 768 et au téléphone : Dossier (obtenus et à découvrir), dossier d'un autre colon, panneau d'essai, wiki ; 274 images affichées, aucun texte coupé.
-- **État** : branche `badges-2`, dossier `code-badges`, réunie avec D1859, **en local** ; envoi à demander. Seuils provisoires : Q-BAD9 à Q-BAD16.
+- **État** : branche `badges-2`, dossier `code-badges`, réunie avec D1859, envoyée sur le site de test avec D1749. Seuils provisoires : Q-BAD9 à Q-BAD16.
+
+**D1749 · 25/12/2026 · Badges : « Foi, cartes et dynamite », 45 de plus, 319 en tout** — Preda : « Ajoute aussi les 45 » ; « je programme d'abord "Foi, cartes et dynamite", puis j'envoie le tout sur le test ». Accord sur D480 et pour cet envoi sur le site de test (D1748 et D1749), pas pour la production.
+- **Le compte** : 319 badges, 267 automatiques, 52 de l'équipe d'animation (11 de plus, pour le jeu de rôle), 20 à paliers, 35 cachés.
+- **Un nouvel endroit où les badges tombent** : la fin d'un combat (`badges::au_combat`, appelée une fois par combat gardé). La base retient l'instant de sa dernière défaite, pour « Tête baissée » ; aucune migration.
+- **Choix PROVISOIRES du Code** : « Vous avez du feu ? » demande la tempête, le brouillard ou la neige, pas la pluie ni le vent ; « Et alors ? » et « Vue dégagée » ne comptent ni la ruche, ni les tourelles, ni la colonie comme des combattants ; « Réponse courte » demande que le premier raid ait pris quelque chose ou fait tomber la colonie ; « Le faux ami » regarde les 50 derniers cadeaux du destinataire ; « La place est prise » suit la photo quotidienne des classements, jamais avec zéro point.
+- **Vérifié** : tous les essais (moteur 1 324, serveur 294), dont chaque badge de combat juste au seuil et juste en dessous, une phrase du Canal Radio envoyée au vrai serveur, un raid rendu dans la journée ; les 319 fiches comparées au catalogue, sans écart ; écrans en 1366 × 768, 1024 × 768 et au téléphone.
+- **Essai fragile, sans rapport** : `une_flotte_en_couverture_defend_la_voisine` échoue environ une fois sur dix près d’une marée (la mer coupe la route du bastion).
+- **État** : branche `badges-2`, dossier `code-badges`. Seuils provisoires : Q-BAD17.

@@ -275,6 +275,67 @@ auto = true
 id = "grandes_oreilles"
 auto = true
 
+# D1749 (Preda, 25/12, D480).
+[[haut_fait]]
+id = "frappez"
+auto = true
+
+[[haut_fait]]
+id = "vue_degagee"
+auto = true
+
+[[haut_fait]]
+id = "et_alors"
+auto = true
+
+[[haut_fait]]
+id = "maman"
+auto = true
+
+[[haut_fait]]
+id = "on_ne_juge_pas"
+auto = true
+
+[[haut_fait]]
+id = "gros_bisous"
+auto = true
+
+[[haut_fait]]
+id = "tete_baissee"
+auto = true
+
+[[haut_fait]]
+id = "pas_de_quartier"
+auto = true
+
+[[haut_fait]]
+id = "vous_avez_du_feu"
+auto = true
+
+[[haut_fait]]
+id = "taille_de_printemps"
+auto = true
+
+[[haut_fait]]
+id = "pointure"
+auto = true
+
+[[haut_fait]]
+id = "solo"
+auto = true
+
+[[haut_fait]]
+id = "il_ne_mord_pas"
+auto = true
+
+[[haut_fait]]
+id = "reponse_courte"
+auto = true
+
+[[haut_fait]]
+id = "au_dessus"
+auto = true
+
 # L’Essaim.
 [[haut_fait]]
 id = "mur_porteur"
@@ -949,6 +1010,85 @@ auto = true
 mesure = "badges"
 seuils = [25, 75, 150]
 
+# D1749 (Preda, 25/12, D480).
+[[haut_fait]]
+id = "gloire"
+auto = true
+
+[[haut_fait]]
+id = "dix_huit_heures"
+auto = true
+
+[[haut_fait]]
+id = "offrande"
+auto = true
+
+[[haut_fait]]
+id = "confession"
+auto = true
+
+[[haut_fait]]
+id = "miracle"
+auto = true
+
+[[haut_fait]]
+id = "trois_gouttes"
+auto = true
+
+[[haut_fait]]
+id = "aureole"
+auto = true
+
+[[haut_fait]]
+id = "indulgence"
+auto = true
+
+[[haut_fait]]
+id = "procession"
+auto = true
+
+[[haut_fait]]
+id = "encens"
+auto = true
+
+[[haut_fait]]
+id = "sainte"
+auto = true
+
+[[haut_fait]]
+id = "etincelle"
+auto = true
+mesure = "niveau_centrale"
+seuils = [25, 60, 100]
+
+[[haut_fait]]
+id = "pour_l_imperatrice"
+auto = true
+
+[[haut_fait]]
+id = "trone"
+auto = true
+
+[[haut_fait]]
+id = "relique"
+auto = true
+
+[[haut_fait]]
+id = "resistant"
+auto = true
+
+[[haut_fait]]
+id = "tirade"
+auto = true
+
+[[haut_fait]]
+id = "mercenaire"
+auto = true
+
+[[haut_fait]]
+id = "faux_ami"
+auto = true
+
 # Cachés : un indice, et c’est tout (D454, D456).
 [[haut_fait]]
 id = "retour_de_vacances"
@@ -1318,6 +1458,51 @@ equipe = true
 
 [[haut_fait]]
 id = "punition"
+equipe = true
+
+# D1749 (Preda, 25/12, D480).
+[[haut_fait]]
+id = "mechant"
+equipe = true
+
+[[haut_fait]]
+id = "heros"
+equipe = true
+
+[[haut_fait]]
+id = "figurant"
+equipe = true
+
+[[haut_fait]]
+id = "prophete"
+equipe = true
+
+[[haut_fait]]
+id = "chroniqueur"
+equipe = true
+
+[[haut_fait]]
+id = "saint_office"
+equipe = true
+
+[[haut_fait]]
+id = "soeur"
+equipe = true
+
+[[haut_fait]]
+id = "notable"
+equipe = true
+
+[[haut_fait]]
+id = "agent_double"
+equipe = true
+
+[[haut_fait]]
+id = "barde"
+equipe = true
+
+[[haut_fait]]
+id = "augmente"
 equipe = true
 
 # Les seuils des hauts faits automatiques (D990). PROVISOIRE (Q-K188). Nocturne : une action de 5 h à 7 h, heure du

@@ -469,6 +469,10 @@ pub struct EtatBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub faits_armes: Option<crate::faits::FaitsArmes>,
+    /// D1749 : l'instant de sa dernière défaite (badge Tête baissée).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub derniere_defaite: Option<i64>,
     /// Les hauts faits obtenus (D641).
     #[serde(default)]
     pub hauts_faits: Vec<crate::capitale::HautFait>,
@@ -1199,6 +1203,7 @@ impl EtatBase {
             dechets_factures_kg: 0.0,
             nids_eclos: Vec::new(),
             faits_armes: Some(Default::default()),
+            derniere_defaite: None,
             hauts_faits: Vec::new(),
             cadeaux: Vec::new(),
             depots: Vec::new(),

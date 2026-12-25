@@ -16,9 +16,10 @@ use ts_rs::TS;
 use crate::actions::Action;
 use crate::bourse::{GenreGeste, GesteBourse};
 use crate::capitale::{accorder_niveau, FicheHautFait};
+use crate::combat::{Camp, Combat};
 use crate::donnees::Donnees;
 use crate::etat::{EtatBase, TUTO_LIBRE};
-use crate::flottes::Flotte;
+use crate::flottes::{Flotte, ESCOUADE};
 use crate::journal::Evenement;
 use crate::tirs::ContreTir;
 use crate::types::IdBatiment;
@@ -102,6 +103,8 @@ pub enum MesureBadge {
     MauvaiseReputation,
     /// Les badges obtenus.
     Badges,
+    /// D1749 : le niveau de la Centrale.
+    NiveauCentrale,
 }
 
 fn part(faits: usize, total: usize) -> f64 {
@@ -232,6 +235,7 @@ pub fn mesurer(d: &Donnees, etat: &EtatBase, mesure: MesureBadge, instant: i64) 
         MesureBadge::PretsEnRetard => etat.prets.iter().filter(|p| p.penalite).count() as f64,
         MesureBadge::MauvaiseReputation => -(etat.reputation as f64),
         MesureBadge::Badges => etat.hauts_faits.len() as f64,
+        MesureBadge::NiveauCentrale => f64::from(etat.niveau(IdBatiment::Centrale)),
         // La base ne les connaît pas : le serveur les apporte (`au_total`).
         MesureBadge::CoursesLivrees | MesureBadge::Civisme | MesureBadge::SecondeMain => 0.0,
     }
@@ -294,7 +298,7 @@ pub fn du_journal(etat: &EtatBase, quoi: &Evenement) -> [Option<&'static str>; 2
         // La guerre.
         Evenement::FrappeMenee { issue, .. } => [
             si(issue.interceptes < issue.tires, "accuse_reception"),
-            None,
+            si(issue.tires >= 3 && issue.interceptes == 0, "gros_bisous"),
         ],
         Evenement::FrappeSubie { issue, renfort, .. } => {
             let toute = issue.tires > 0 && issue.interceptes >= issue.tires;
@@ -531,6 +535,8 @@ fn imprevu(id: &str, option: &str, issue: usize) -> Option<&'static str> {
         ("mineurs", "heberger", _) => "chambre_d_hotes",
         ("oeufs", "vendre", _) => "oeufs_frais",
         ("fichier", "effacer", _) => "vous_ne_saurez_jamais",
+        ("benedictrice", "donner", _) => "offrande",
+        ("benedictrice", "ouvrir", _) => "confession",
         _ => return None,
     })
 }
@@ -554,6 +560,7 @@ pub fn de_l_action(avant: &EtatBase, apres: &EtatBase, action: &Action) -> Vec<&
             let vehicule = flotte.and_then(|f| f.vaisseaux.get(*position));
             match vehicule.and_then(|v| v.nom.as_deref()) {
                 Some(nom) if gerard(nom) => vec!["gerard", "un_autre_gerard"],
+                Some(nom) if sans_accent(nom).starts_with("sainte") => vec!["gerard", "sainte"],
                 Some(_) => vec!["gerard"],
                 None => Vec::new(),
             }
@@ -581,7 +588,37 @@ pub fn de_l_action(avant: &EtatBase, apres: &EtatBase, action: &Action) -> Vec<&
         Action::EmprunterFloresance { .. } => vec!["avec_le_sourire"],
         Action::CommanderPanier { articles, .. } => {
             let objets: BTreeSet<&str> = articles.iter().map(|a| a.objet.as_str()).collect();
-            si(objets.len() >= 5, "juste_une_vis")
+            let mut badges = si(objets.len() >= 5, "juste_une_vis");
+            badges.extend(si(objets.contains(ESCOUADE), "pour_l_imperatrice"));
+            badges
+        }
+        Action::Acheter { objet, .. } => si(objet == ESCOUADE, "pour_l_imperatrice"),
+        // D1749 : le culte et la mécanique.
+        Action::ReparerVehicules { flotte } => {
+            let detruits = |e: &EtatBase| {
+                let vehicules = e.flottes.get(*flotte).map(|f| f.vaisseaux.iter());
+                let detruits = vehicules
+                    .into_iter()
+                    .flatten()
+                    .filter(|v| v.degats_pct >= 100.0);
+                detruits.count()
+            };
+            si(detruits(apres) < detruits(avant), "miracle")
+        }
+        Action::CommanderRepair { .. } => vec!["trois_gouttes"],
+        Action::ContribuerChantier { tx, .. } => si(*tx > 0, "indulgence"),
+        Action::RavitaillerBastionTrain { .. } => vec!["procession"],
+        Action::Vider { .. } => vec!["encens"],
+        Action::Fusionner { .. } => vec!["relique"],
+        Action::AmeliorerEquipement {
+            flotte,
+            position,
+            equipement,
+        } if equipement == ARME => {
+            let flotte = apres.flottes.get(*flotte);
+            let vehicule = flotte.and_then(|f| f.vaisseaux.get(*position));
+            let niveau = vehicule.map(|v| v.niveau(apres.donnees(), equipement));
+            si(niveau.is_some_and(|n| n >= 30), "on_ne_juge_pas")
         }
         Action::PoserOrdre { .. } => si(
             apres.ordres_bourse.len() > avant.ordres_bourse.len(),
@@ -599,10 +636,118 @@ pub fn de_l_action(avant: &EtatBase, apres: &EtatBase, action: &Action) -> Vec<&
     }
 }
 
+/// L'emplacement des armes d'un véhicule.
+const ARME: &str = "veh_combat";
+
+/// Un texte en minuscules, sans accents, à l'apostrophe droite et aux espaces simples.
+fn sans_accent(texte: &str) -> String {
+    let lettre = |c: char| match c {
+        'à' | 'â' | 'ä' => 'a',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'î' | 'ï' => 'i',
+        'ô' | 'ö' => 'o',
+        'ù' | 'û' | 'ü' => 'u',
+        'ç' => 'c',
+        '’' => '\'',
+        c => c,
+    };
+    // Un accent peut aussi être une lettre à part, après la sienne.
+    let accent = |c: &char| !('\u{300}'..='\u{36f}').contains(c);
+    let minuscules = texte.to_lowercase();
+    let lettres: String = minuscules.chars().filter(accent).map(lettre).collect();
+    lettres.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 /// Un véhicule nommé Gérard, avec ou sans accent.
 fn gerard(nom: &str) -> bool {
-    let nom = nom.to_lowercase().replace("e\u{301}", "e");
-    nom.replace('é', "e") == "gerard"
+    sans_accent(nom) == "gerard"
+}
+
+/// D1749 (D480) : les badges que vaut un message du Canal Radio, une fois envoyé.
+pub fn au_canal_radio(texte: &str) -> Vec<&'static str> {
+    let dit = sans_accent(texte);
+    let cas = [
+        (dit.contains("gloire a l'imperatrice"), "gloire"),
+        (dit.contains("ni couronne ni essaim"), "resistant"),
+        (texte.chars().count() == 200, "tirade"),
+    ];
+    cas.into_iter()
+        .filter(|(vrai, _)| *vrai)
+        .map(|(_, id)| id)
+        .collect()
+}
+
+/// D1749 (D480) : les badges que vaut un combat du colon, dans ce camp. Appelée une fois par combat (`combat::garder`).
+pub fn au_combat(d: &Donnees, etat: &mut EtatBase, combat: &Combat, camp: Camp) {
+    // La démonstration de la prise en main ne compte pas.
+    if etat.tutoriel < TUTO_LIBRE || combat.defense.as_ref().is_some_and(|x| x.tutoriel) {
+        return;
+    }
+    const UNE_HEURE_S: i64 = 3_600;
+    let instant = combat.instant;
+    let gagne = crate::faits::gagne(combat, camp);
+    let attaque = camp == Camp::Assaillant;
+    // Une ruche, une base et ses tourelles ne sont pas des combattants.
+    let combattants = |c: Camp| {
+        let siens = combat
+            .unites
+            .iter()
+            .zip(0..)
+            .filter(move |(u, _)| u.camp == c);
+        siens.filter(|(u, _)| !matches!(u.genre.as_str(), "ruche" | "bat" | "tour"))
+    };
+    let adverse = if attaque {
+        Camp::Defenseur
+    } else {
+        Camp::Assaillant
+    };
+    let (siens, ennemis) = (combattants(camp).count(), combattants(adverse).count());
+    let fin = combat.sante.last();
+    let a_terre = |rang: usize| fin.and_then(|s| s.get(rang)).is_some_and(|&h| h <= 1e-9);
+    let betes = combattants(adverse)
+        .filter(|(u, rang)| !matches!(u.genre.as_str(), "tank" | "garde") && a_terre(*rang))
+        .count();
+    let raid = combat.raid.as_ref().filter(|_| attaque);
+    let perce = raid.is_some_and(|r| {
+        let pv = r.bouclier.map_or(0.0, |(pv, _)| pv);
+        pv > 0.0 && r.bouclier_pct >= pv - 1e-6
+    });
+    let ruche = attaque && combat.ruche_detruite;
+    let cargo = combattants(camp).any(|(u, _)| u.modele.as_deref() == Some("cargo"));
+    let sans_tourelle = combat
+        .defense
+        .as_ref()
+        .is_some_and(|x| x.repoussee && x.tourelles == 0);
+    let prime = combat.interception.as_ref().is_some_and(|i| i.prime_tx > 0);
+    let revanche = etat
+        .derniere_defaite
+        .is_some_and(|t| (0..=UNE_HEURE_S).contains(&(instant - t)));
+    // Le vent, la pluie ou des fumées ne suffisent pas.
+    let couvert =
+        |m: &crate::dangers::Meteo| matches!(m.sorte.as_str(), "tempete" | "brouillard" | "neige");
+    let couvert = combat.meteo.as_ref().is_some_and(couvert);
+    let printemps = crate::saisons::saison(instant) == crate::saisons::Saison::Printemps;
+    let cas = [
+        (perce, "frappez"),
+        (raid.is_some_and(|r| r.tombee), "pas_de_quartier"),
+        (attaque && prime, "mercenaire"),
+        (betes >= 25, "vue_degagee"),
+        (gagne && siens > 0 && ennemis >= 5 * siens, "et_alors"),
+        (gagne && crate::heure::jour_semaine(instant) == 0, "maman"),
+        (gagne && revanche, "tete_baissee"),
+        (gagne && couvert, "vous_avez_du_feu"),
+        (gagne && cargo, "il_ne_mord_pas"),
+        (sans_tourelle, "pointure"),
+        (ruche && printemps, "taille_de_printemps"),
+        (ruche && siens == 1, "solo"),
+        (ruche && combat.niveau >= 25, "au_dessus"),
+    ];
+    for (_, id) in cas.into_iter().filter(|(vrai, _)| *vrai) {
+        crate::capitale::accorder(d, etat, id, instant);
+    }
+    if crate::faits::perdu(combat, camp) {
+        etat.derniere_defaite = Some(instant);
+    }
 }
 
 /// D1748 : Le bouquet final, une salve qui part un 14 juillet à Paris (`reel` : l'heure réelle, en secondes).
@@ -625,14 +770,14 @@ mod tests {
         tenu.first().map(|h| h.niveau)
     }
 
-    /// Le catalogue de Preda : 233 automatiques (D1740, D1748) et 41 de l'équipe, 19 à trois métaux, 35 cachés.
+    /// Le catalogue de Preda : 267 automatiques (D1740, D1748, D1749) et 52 de l'équipe, 20 à trois métaux, 35 cachés.
     #[test]
     fn le_catalogue_des_badges_est_complet() {
         let fiches = &donnees().capitale.hauts_faits;
         let ids: BTreeSet<&str> = fiches.iter().map(|f| f.id.as_str()).collect();
-        assert_eq!((fiches.len(), ids.len()), (274, 274));
-        assert_eq!(fiches.iter().filter(|f| f.equipe).count(), 41);
-        assert_eq!(fiches.iter().filter(|f| f.seuils.len() == 3).count(), 19);
+        assert_eq!((fiches.len(), ids.len()), (319, 319));
+        assert_eq!(fiches.iter().filter(|f| f.equipe).count(), 52);
+        assert_eq!(fiches.iter().filter(|f| f.seuils.len() == 3).count(), 20);
         assert_eq!(fiches.iter().filter(|f| f.cache).count(), 35);
         for f in fiches {
             assert_eq!(f.mesure.is_some(), !f.seuils.is_empty(), "{}", f.id);
@@ -783,16 +928,27 @@ mod tests {
             assert_eq!(obtenus, attendus, "{nom}");
         }
         // Rien ne se perd en route : chaque badge nommé dans `du_journal`, et après, existe.
-        const AUTRES: [&str; 9] = [
+        const AUTRES: [&str; 20] = [
             "electricite",
             "toxine_mere",
             "poupee_maudite",
             "Floresance",
             "metropole:",
             "mine_",
-            r"e\u{301}",
-            "e",
             "",
+            " ",
+            "gloire a l'imperatrice",
+            "ni couronne ni essaim",
+            "veh_combat",
+            "cargo",
+            "tank",
+            "garde",
+            "ruche",
+            "bat",
+            "tour",
+            "tempete",
+            "brouillard",
+            "neige",
         ];
         let source = include_str!("badges.rs");
         let regles = source
@@ -811,7 +967,7 @@ mod tests {
             .filter(|s| !AUTRES.contains(s))
             .filter(|s| !imprevu(s))
             .collect();
-        assert_eq!(nommes.len(), 41 + 55 + 38, "{nommes:?}");
+        assert_eq!(nommes.len(), 41 + 55 + 38 + 28, "{nommes:?}");
         for id in nommes {
             let fiche = d.capitale.hauts_faits.iter().find(|f| f.id == id);
             assert!(fiche.is_some_and(|f| f.auto), "{id}");
@@ -1238,6 +1394,249 @@ mod tests {
     }
 
     /// D1748 (D476, D477) : les gestes du colon, et ce qui ne suffit pas à donner leur badge.
+    /// D1749 : ce que vaut chaque combat, juste au seuil et juste en dessous.
+    #[test]
+    fn les_combats_donnent_leurs_badges() {
+        use crate::combat::UniteCombat;
+        let d = donnees();
+        // Le jour 1 est un mardi, le jour 6 un dimanche.
+        const MARDI: i64 = 1_797_206_400 + 86_400 + 36_000;
+        let ruche = |siens: usize, betes: usize, detruite: bool| {
+            let unite = |camp, genre: &str, modele: Option<&str>| UniteCombat {
+                camp,
+                genre: genre.into(),
+                vaisseau: None,
+                modele: modele.map(str::to_string),
+            };
+            let mut unites = vec![unite(Camp::Assaillant, "tank", Some("buggy")); siens];
+            unites.extend(vec![unite(Camp::Defenseur, "bete", None); betes]);
+            unites.push(unite(Camp::Defenseur, "ruche", None));
+            let mut fin = vec![1.0; siens];
+            fin.resize(siens + betes + 1, if detruite { 0.0 } else { 1.0 });
+            Combat {
+                instant: MARDI,
+                ruche: 0,
+                niveau: 24,
+                flotte: 0,
+                sante: vec![vec![1.0; siens + betes + 1], fin],
+                unites,
+                salves: Vec::new(),
+                ruche_detruite: detruite,
+                lieu: None,
+                flotte_detruite: false,
+                defense: None,
+                raid: None,
+                interception: None,
+                horde: None,
+                structure: None,
+                train: None,
+                meteo: None,
+                modeles: Vec::new(),
+            }
+        };
+        let saison = |t| crate::saisons::saison(t) == crate::saisons::Saison::Printemps;
+        let printemps = (0..60)
+            .map(|n| MARDI + n * 86_400 * 7)
+            .find(|t| saison(*t))
+            .unwrap();
+        let hors = (0..60)
+            .map(|n| MARDI + n * 86_400 * 7)
+            .find(|t| !saison(*t))
+            .unwrap();
+        let obtenus = |c: &Combat, defaite: Option<i64>, camp: Camp| {
+            let mut etat = EtatBase::neuve(0);
+            etat.tutoriel = TUTO_LIBRE;
+            etat.derniere_defaite = defaite;
+            au_combat(d, &mut etat, c, camp);
+            let ids: Vec<String> = etat.hauts_faits.iter().map(|h| h.id.clone()).collect();
+            ids
+        };
+        let cas = |siens, betes, detruite, geste: &dyn Fn(&mut Combat)| {
+            let mut c = ruche(siens, betes, detruite);
+            c.instant = hors;
+            geste(&mut c);
+            obtenus(&c, None, Camp::Assaillant)
+        };
+        let vide: [&str; 0] = [];
+        let rien = |_: &mut Combat| {};
+        assert_eq!(cas(2, 9, true, &rien), vide);
+        assert_eq!(cas(2, 10, true, &rien), ["et_alors"]);
+        assert_eq!(cas(2, 10, false, &rien), vide);
+        assert_eq!(cas(1, 4, true, &rien), ["solo"]);
+        assert_eq!(cas(9, 24, true, &rien), vide);
+        assert_eq!(cas(9, 25, true, &rien), ["vue_degagee"]);
+        assert_eq!(cas(2, 1, true, &|c| c.niveau = 25), ["au_dessus"]);
+        assert_eq!(
+            cas(2, 1, true, &|c| c.instant = printemps),
+            ["taille_de_printemps"]
+        );
+        assert_eq!(
+            cas(2, 1, true, &|c| c.unites[1].modele = Some("cargo".into())),
+            ["il_ne_mord_pas"]
+        );
+        for (sorte, vaut) in [
+            ("neige", true),
+            ("brouillard", true),
+            ("tempete", true),
+            ("pluie", false),
+        ] {
+            let temps = cas(2, 1, true, &|c| {
+                c.meteo = Some(crate::dangers::Meteo {
+                    sorte: sorte.into(),
+                    tirs_pct: 10.0,
+                })
+            });
+            assert_eq!(!temps.is_empty(), vaut, "{sorte}");
+        }
+        let dimanche = (0..7).map(|n| hors + n * 86_400);
+        let dimanche = dimanche
+            .into_iter()
+            .find(|t| crate::heure::jour_semaine(*t) == 0)
+            .unwrap();
+        assert!(cas(2, 1, true, &|c| c.instant = dimanche).contains(&"maman".to_string()));
+        // Une défaite, puis une victoire dans l'heure.
+        let mut c = ruche(2, 1, true);
+        c.instant = hors;
+        assert_eq!(
+            obtenus(&c, Some(hors - 3_600), Camp::Assaillant),
+            ["tete_baissee"]
+        );
+        assert_eq!(obtenus(&c, Some(hors - 3_601), Camp::Assaillant), vide);
+        let mut perdue = ruche(2, 1, false);
+        perdue.flotte_detruite = true;
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = TUTO_LIBRE;
+        au_combat(d, &mut etat, &perdue, Camp::Assaillant);
+        assert_eq!(etat.derniere_defaite, Some(MARDI));
+        // Un raid : le bouclier percé, la base à 0 % ; rien pour celui qui le subit.
+        let raid = |arrete: f64, tombee: bool| {
+            let mut c = ruche(2, 0, false);
+            c.instant = hors;
+            c.raid = Some(crate::raids::IssueRaid {
+                attaquant: "a".into(),
+                cible: "b".into(),
+                planete: "teide".into(),
+                base_avant_pct: 50.0,
+                base_apres_pct: 0.0,
+                bouclier_pct: arrete,
+                bouclier: Some((10.0, 20.0)),
+                tourelles: 0,
+                attaques: Vec::new(),
+                pille: Default::default(),
+                debris: Default::default(),
+                tombee,
+                defenseurs: Vec::new(),
+                renforts: Vec::new(),
+                prime_tx: 0,
+            });
+            c
+        };
+        assert_eq!(obtenus(&raid(9.0, false), None, Camp::Assaillant), vide);
+        assert_eq!(
+            obtenus(&raid(10.0, false), None, Camp::Assaillant),
+            ["frappez"]
+        );
+        assert_eq!(
+            obtenus(&raid(10.0, true), None, Camp::Assaillant),
+            ["frappez", "pas_de_quartier"]
+        );
+        assert_eq!(obtenus(&raid(10.0, true), None, Camp::Defenseur), vide);
+        // La prise en main ne compte pas.
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = TUTO_LIBRE - 1;
+        au_combat(d, &mut etat, &ruche(1, 25, true), Camp::Assaillant);
+        assert!(etat.hauts_faits.is_empty());
+    }
+
+    #[test]
+    fn les_phrases_du_canal_radio() {
+        assert_eq!(au_canal_radio("GLOIRE à l’Impératrice !"), ["gloire"]);
+        assert_eq!(au_canal_radio("Ni  couronne, ni essaim"), [""; 0]);
+        assert_eq!(au_canal_radio("ni couronne ni ESSAIM."), ["resistant"]);
+        assert_eq!(au_canal_radio(&"é".repeat(200)), ["tirade"]);
+        assert_eq!(au_canal_radio(&"é".repeat(199)), [""; 0]);
+    }
+
+    /// D1749 : les gestes du culte et de la mécanique, et les missiles tous au but.
+    #[test]
+    fn les_gestes_du_culte() {
+        let d = donnees();
+        let mut avant = EtatBase::neuve(0);
+        avant.tutoriel = TUTO_LIBRE;
+        avant.flottes = dehors(d, 1);
+        avant.flottes[0].vaisseaux[0].degats_pct = 100.0;
+        let mut apres = avant.clone();
+        apres.flottes[0].vaisseaux[0].degats_pct = 0.0;
+        let reparer = Action::ReparerVehicules { flotte: 0 };
+        assert_eq!(de_l_action(&avant, &apres, &reparer), ["miracle"]);
+        avant.flottes[0].vaisseaux[0].degats_pct = 99.0;
+        assert!(de_l_action(&avant, &apres, &reparer).is_empty());
+        let ameliorer = Action::AmeliorerEquipement {
+            flotte: 0,
+            position: 0,
+            equipement: ARME.into(),
+        };
+        for (niveau, vaut) in [(29, false), (30, true)] {
+            apres.flottes[0].vaisseaux[0]
+                .niveaux
+                .insert(ARME.into(), niveau);
+            assert_eq!(!de_l_action(&avant, &apres, &ameliorer).is_empty(), vaut);
+        }
+        apres.flottes[0].vaisseaux[0].nom = Some("SAINTE Barbe".into());
+        let renommer = Action::RenommerVaisseau {
+            flotte: 0,
+            position: 0,
+            nom: String::new(),
+        };
+        assert_eq!(de_l_action(&avant, &apres, &renommer), ["gerard", "sainte"]);
+        let don = |tx| Action::ContribuerChantier {
+            chantier: "x".into(),
+            tx,
+            quantite: 1.0,
+        };
+        assert_eq!(de_l_action(&avant, &apres, &don(1)), ["indulgence"]);
+        assert!(de_l_action(&avant, &apres, &don(0)).is_empty());
+        let acheter = |objet: &str| Action::Acheter {
+            objet: objet.into(),
+            quantite: 1.0,
+            ville: None,
+        };
+        assert_eq!(
+            de_l_action(&avant, &apres, &acheter(ESCOUADE)),
+            ["pour_l_imperatrice"]
+        );
+        assert!(de_l_action(&avant, &apres, &acheter("plaque")).is_empty());
+        for (option, id) in [
+            ("donner", Some("offrande")),
+            ("ouvrir", Some("confession")),
+            ("congedier", None),
+        ] {
+            assert_eq!(imprevu("benedictrice", option, 1), id);
+        }
+        let frappe = |tires, interceptes| Evenement::FrappeMenee {
+            base: "x".into(),
+            sur: crate::frappes::CibleFrappe::Bouclier,
+            issue: crate::frappes::IssueFrappe {
+                tires,
+                interceptes,
+                ..Default::default()
+            },
+        };
+        let etat = EtatBase::neuve(0);
+        let bisous = |t, i| du_journal(&etat, &frappe(t, i)).contains(&Some("gros_bisous"));
+        assert!(bisous(3, 0) && !bisous(3, 1) && !bisous(2, 0));
+        // L'Étincelle : la Centrale au niveau 25, 60 et 100.
+        for (niveau, metal) in [(24, None), (25, Some(1)), (60, Some(2)), (100, Some(3))] {
+            let mut etat = EtatBase::neuve(0);
+            etat.batiments
+                .get_mut(&IdBatiment::Centrale)
+                .unwrap()
+                .niveau = niveau;
+            a_l_etat(d, &mut etat, 10);
+            assert_eq!(super::tests::niveau(&etat, "etincelle"), metal);
+        }
+    }
+
     /// D1748 : jouée de bout en bout sur les trois planètes, la prise en main ne donne aucun badge sur un geste.
     #[test]
     fn la_prise_en_main_ne_donne_aucun_badge() {
@@ -1718,6 +2117,9 @@ mod tests {
         assert_eq!(a(1, 21, 21), vide);
         assert_eq!(a(1, 21, 22), ["vingt_deux"]);
         assert_eq!(a(1, 21, 23), vide);
+        assert_eq!(a(1, 16, 59), vide);
+        assert_eq!(a(1, 17, 0), ["dix_huit_heures"]);
+        assert_eq!(a(1, 17, 1), vide);
         // Le 14 juillet 2027 à Paris (l'été, deux heures de plus) : le jour 212.
         for (n, h, id) in [
             (212, 21, Some(0)),

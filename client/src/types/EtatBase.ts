@@ -422,6 +422,10 @@ nids_eclos: Array<string>,
  */
 faits_armes?: FaitsArmes, 
 /**
+ * D1749 : l'instant de sa dernière défaite (badge Tête baissée).
+ */
+derniere_defaite?: number, 
+/**
  * Les hauts faits obtenus (D641).
  */
 hauts_faits: Array<HautFait>, 
