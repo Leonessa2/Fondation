@@ -8,6 +8,7 @@ import type { RapportGouvernement } from '../types/RapportGouvernement';
 import type { Peuplement } from '../types/Peuplement';
 import type { EtatPrologue } from '../types/EtatPrologue';
 import type { FicheSortie } from '../types/FicheSortie';
+import type { DemandeDepartTournee } from '../types/DemandeDepartTournee';
 import type { DemandeAdmin } from '../types/DemandeAdmin';
 import type { PanneauAdmin } from '../types/PanneauAdmin';
 import type { Classement } from '../types/Classement';
@@ -320,6 +321,9 @@ export const api = {
   /** D953 : les lignes des Superviseurs de ma planète, et mon abonnement. */
   lignes: () => appel<Lignes>('GET', '/lignes'),
   abonnerLignes: () => appel<ReponseBase>('POST', '/lignes/abonner'),
+  /** D1859 : le carnet de l'État d'un Logistic, à jour ; et son train qui part en tournée. */
+  carnetTournees: () => appel<ReponseBase>('POST', '/tournees/carnet'),
+  partirTournee: (demande: DemandeDepartTournee) => appel<ReponseBase>('POST', '/tournees/partir', demande),
   /** D957 : les pilleurs d'autres planètes en route vers un train de ma planète, et les intercepter. */
   pilleursTrains: () => appel<PilleursVus>('GET', '/pilleurs-trains'),
   intercepterPilleur: (demande: DemandeInterceptionPilleur) => appel<ReponseBase>('POST', '/intercepter-pilleur', demande),

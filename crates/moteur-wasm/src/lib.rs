@@ -314,6 +314,32 @@ pub fn resume_vehicule(planete: &str, vaisseau_json: &str) -> String {
     serde_json::to_string(&moteur::structures::resume_vehicule(d, &v)).unwrap_or_default()
 }
 
+/// D1859 : ce que donnerait cette tournée du train (`GesteTournee[]` → `EssaiTournee`), ou pourquoi elle ne part pas.
+#[wasm_bindgen]
+pub fn essayer_tournee(etat_json: &str, gestes_json: &str, maintenant: f64) -> String {
+    let (Ok(etat), Ok(gestes)) = (
+        serde_json::from_str::<EtatBase>(etat_json),
+        serde_json::from_str::<Vec<moteur::tournees::GesteTournee>>(gestes_json),
+    ) else {
+        return String::new();
+    };
+    let essai = moteur::tournees::essayer(&etat, &gestes, maintenant as i64);
+    serde_json::to_string(&essai).unwrap_or_default()
+}
+
+/// D1859 : la ligne régulière : les gestes des premières demandes du carnet, l'une après l'autre (`GesteTournee[]`).
+#[wasm_bindgen]
+pub fn ligne_reguliere(etat_json: &str) -> String {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return String::new();
+    };
+    let Some(train) = etat.train.as_ref() else {
+        return "[]".into();
+    };
+    let gestes = moteur::tournees::reguliere(etat.donnees(), train, &etat.carnet_fret.demandes);
+    serde_json::to_string(&gestes).unwrap_or_default()
+}
+
 /// D1549 : l'épreuve de la semaine d'une ligue (`EpreuveSemaine`). Vide si la ligue n'existe pas.
 #[wasm_bindgen]
 pub fn epreuve_ligue(ligue: &str, maintenant: f64) -> String {

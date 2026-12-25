@@ -22,6 +22,8 @@ import type { ResumeCombat } from '../types/ResumeCombat';
 import type { Vaisseau } from '../types/Vaisseau';
 import type { StockExotique } from '../types/StockExotique';
 import type { CommandeVille } from '../types/CommandeVille';
+import type { EssaiTournee } from '../types/EssaiTournee';
+import type { GesteTournee } from '../types/GesteTournee';
 import type { Trajet } from '../types/Trajet';
 import type { VueBase } from '../types/VueBase';
 import * as module from '../moteur-wasm/moteur_wasm.js';
@@ -52,6 +54,9 @@ export interface Moteur {
   /** D1549 : l'épreuve de la semaine d'une ligue, et ce que vaut une réponse. */
   epreuveLigue(ligue: Ligue, maintenant: number): EpreuveSemaine | null;
   jugerEpreuve(ligue: Ligue, maintenant: number, reponse: Reponse): Jugement | null;
+  /** D1859 : ce que donnerait cette tournée du train, ou pourquoi elle ne part pas ; et la ligne régulière. */
+  essayerTournee(etatJson: string, gestes: GesteTournee[], maintenant: number): EssaiTournee | null;
+  ligneReguliere(etatJson: string): GesteTournee[];
   /** D1606 : les fusions d'un kit de véhicule avec les kits de la base, du niveau 2 au plus haut. */
   fusionsKit(etat: EtatBase, kit: string): FusionKits[];
   /** D1628 : un plan de montage du Constructeur, déroulé dans le temps (en parts du montage d'usine). */
@@ -126,6 +131,8 @@ export function chargerMoteur(): Promise<Moteur> {
       estimerVague: (etatJson) => lire<EstimationVague>(module.estimer_vague(etatJson)),
       epreuveLigue: (ligue, maintenant) => lire<EpreuveSemaine>(module.epreuve_ligue(ligue, maintenant)),
       jugerEpreuve: (ligue, maintenant, reponse) => lire<Jugement>(module.juger_epreuve(ligue, maintenant, JSON.stringify(reponse))),
+      essayerTournee: (etatJson, gestes, maintenant) => lire<EssaiTournee>(module.essayer_tournee(etatJson, JSON.stringify(gestes), maintenant)),
+      ligneReguliere: (etatJson) => lire<GesteTournee[]>(module.ligne_reguliere(etatJson)) ?? [],
       reserveAteliers: (etat) => lire<Record<string, number>>(module.reserve_ateliers(JSON.stringify(etat))) ?? {},
       lignesARepartir: (etat, maintenant) => module.lignes_a_repartir(JSON.stringify(etat), maintenant),
       attenduPar: (etat, batiment) => lire<Ingredient[]>(module.attendu_par(JSON.stringify(etat), batiment)) ?? [],

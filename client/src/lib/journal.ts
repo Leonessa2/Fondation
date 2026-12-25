@@ -446,6 +446,13 @@ export function lire(vue: VueBase, m: Message): Ligne {
         rapport,
       );
     }
+    case 'tournee_finie':
+      // D1859 : le train rentre de tournée.
+      return ligne(
+        textes.jeu.batiments.gare.nom,
+        q.perdues > 0 ? 'alerte' : 'ok',
+        remplir(q.perdues > 0 ? tj.tournee_pillee : tj.tournee_finie, { n: nombre(q.livrees), a_l_heure: nombre(q.a_l_heure), perdues: nombre(q.perdues), tx: nombre(q.paie_tx) }),
+      );
     case 'train_attaque':
       // D1479 : le train du Logistic attaqué en route.
       return ligne(textes.jeu.batiments.gare.nom, q.pille ? 'alerte' : 'ok', remplir(q.pille ? tj.train_attaque_pille : tj.train_attaque_passe, { pilleur: q.pilleur }), rapport);

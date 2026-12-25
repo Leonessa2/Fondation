@@ -131,11 +131,14 @@
       liste.push({ id: 'contenu', nom: o.contenu, probleme: portrait.statut !== 'ok' });
     } else {
       const train = id === 'gare' && !debut && vue.etat.ligue === 'logistic';
+      // D1859 : la Gare s'ouvre sur les tournées dès que le train est en service.
+      const tournees = train && vue.etat.train !== undefined && vue.etat.train !== null;
+      if (tournees) liste.push({ id: 'fret', nom: o.fret });
       liste.push({ id: 'fonction', nom: train ? o.train : o.fonction, probleme: frein !== null && !discret });
       // La Gare du Logisticien (D1403) : son train, le ravitaillement des bastions, la bourse de fret.
       if (train) {
         if (vue.etat.train && bastions().length > 0) liste.push({ id: 'ravitailler', nom: o.ravitailler });
-        liste.push({ id: 'fret', nom: o.fret });
+        if (!tournees) liste.push({ id: 'fret', nom: o.fret });
       }
       // D917 (Preda : « l'Excavation et les autres bâtiments s'organisent comme la Centrale : une sous-page
       // Fonctionnement qui résume tout, et des sous-pages pour leurs lignes »).

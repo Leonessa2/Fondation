@@ -38,6 +38,8 @@ fn avancer_tout(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     crate::tirs::liberer(etat, maintenant, None);
     // D1850 : les dividendes de ses actions, et celles qui arrivent sur une autre planète.
     crate::bourse::avancer(d, etat, etat.calcule_le, maintenant);
+    // D1859 : le train en tournée livre et se fait payer, gare après gare.
+    crate::tournees::avancer(etat, maintenant);
     // D1338 : la Caserne a formé ses recrues.
     crate::caserne::former(d, etat, etat.calcule_le, maintenant);
     // D952 : les flottes parties piller un train ont rencontré le train.

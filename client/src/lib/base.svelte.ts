@@ -13,6 +13,7 @@ import type { DemandeAdmin } from '../types/DemandeAdmin';
 import type { GesteBastion } from '../types/GesteBastion';
 import type { GesteCouvee } from '../types/GesteCouvee';
 import type { GesteStructure } from '../types/GesteStructure';
+import type { GesteTournee } from '../types/GesteTournee';
 import type { GestionStructure } from '../types/GestionStructure';
 import type { Bilan } from '../types/Bilan';
 import type { Donnees } from '../types/Donnees';
@@ -26,6 +27,7 @@ import type { Voisin } from '../types/Voisin';
 import type { BilanCarburant } from '../types/BilanCarburant';
 import type { StationVoisine } from '../types/StationVoisine';
 import type { DemandeCadeau } from '../types/DemandeCadeau';
+import type { EssaiTournee } from '../types/EssaiTournee';
 import type { FicheObjet } from '../types/FicheObjet';
 import type { Chaine } from '../types/Chaine';
 import type { Ingredient } from '../types/Ingredient';
@@ -625,6 +627,25 @@ export function apercuTrajet(flotte: number, point: [number, number]): Trajet | 
 /** D1462 : ce que brûle ce trajet, le retour à la base, et le plein le plus proche de l'arrivée. */
 export function bilanCarburant(flotte: number, point: [number, number]): BilanCarburant | null {
   return moteur === null ? null : moteur.bilanCarburant(etatJson, flotte, point[0], point[1], maintenant());
+}
+
+/** D1859 : ce que donnerait cette tournée du train si elle partait maintenant, ou pourquoi elle ne part pas. */
+export function essayerTournee(gestes: GesteTournee[]): EssaiTournee | null {
+  return moteur === null ? null : moteur.essayerTournee(etatJson, gestes, maintenant());
+}
+
+/** D1859 : la ligne régulière : les premières demandes du carnet, l'une après l'autre. */
+export function ligneReguliere(): GesteTournee[] {
+  return moteur === null ? [] : moteur.ligneReguliere(etatJson);
+}
+
+/** D1859 : le Logistic ouvre sa Gare : le serveur met son carnet à jour. */
+export async function ouvrirCarnet(): Promise<void> {
+  try {
+    recevoir(await api.carnetTournees());
+  } catch {
+    // Le carnet d'avant reste affiché.
+  }
 }
 
 /** D1458 : les cases que les barrages rompus inondent. */

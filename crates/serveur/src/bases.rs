@@ -2047,7 +2047,8 @@ pub(crate) async fn stocks_exotiques(
 }
 
 /// Ajoute au stock des Métropoles l'exotique qu'une action leur a vendu (D287), après l'avoir écoulé
-/// jusqu'à l'heure du jeu `instant` : en une requête, pour que deux ventes en même temps s'additionnent.
+/// jusqu'à l'heure du jeu `instant` : en une requête, pour que deux ventes en même temps s'additionnent. D1859 : en moins, ce
+/// qu'un train emporte.
 pub(crate) async fn ajouter_ventes_exotiques(
     connexion: &mut sqlx::PgConnection,
     d: &moteur::donnees::Donnees,
@@ -2057,7 +2058,10 @@ pub(crate) async fn ajouter_ventes_exotiques(
     let garde = (1.0 - d.metropole.exotique.ecoulement_pct_h / 100.0).max(0.0);
     for v in ventes {
         sqlx::query(
-            "insert into stocks_exotiques (ville, exotique, kg, le) values ($1, $2, $3, $4)              on conflict (ville, exotique) do update set              kg = stocks_exotiques.kg * power($5::float8, (greatest(excluded.le - stocks_exotiques.le, 0) / 3600.0)::float8)              + excluded.kg, le = greatest(stocks_exotiques.le, excluded.le)",
+            "insert into stocks_exotiques (ville, exotique, kg, le) values ($1, $2, greatest($3::float8, 0), $4) \
+             on conflict (ville, exotique) do update set \
+             kg = greatest(stocks_exotiques.kg * power($5::float8, (greatest(excluded.le - stocks_exotiques.le, 0) / 3600.0)::float8) \
+             + $3::float8, 0), le = greatest(stocks_exotiques.le, excluded.le)",
         )
         .bind(&v.ville)
         .bind(&v.exotique)

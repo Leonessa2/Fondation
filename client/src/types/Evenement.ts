@@ -38,7 +38,7 @@ enleve_pct: number, reste_pct: number, } | { "type": "prime_desinfection", struc
 /**
  * D1426 : les débris de sa flotte, entrés à l'Entrepôt.
  */
-debris_kg: number, } | { "type": "colis_depose", flotte: number, gare: string, } | { "type": "colis_perdu", flotte: number, } | { "type": "train_attaque", pilleur: string, pille: boolean, flotte_detruite: boolean, } | { "type": "train_pille", flotte: number, logistic: string, pille: boolean, pille_kg: number, flotte_detruite: boolean, } | { "type": "abandonnee_attaquee", flotte: number, cible: string, base_pct: number, pille_kg: number, flotte_detruite: boolean, detruite: boolean, 
+debris_kg: number, } | { "type": "colis_depose", flotte: number, gare: string, } | { "type": "colis_perdu", flotte: number, } | { "type": "tournee_finie", livrees: number, a_l_heure: number, perdues: number, paie_tx: number, } | { "type": "train_attaque", pilleur: string, pille: boolean, flotte_detruite: boolean, } | { "type": "train_pille", flotte: number, logistic: string, pille: boolean, pille_kg: number, flotte_detruite: boolean, } | { "type": "abandonnee_attaquee", flotte: number, cible: string, base_pct: number, pille_kg: number, flotte_detruite: boolean, detruite: boolean, 
 /**
  * D1188 : les débris pillés en plus en la détruisant (kg).
  */
