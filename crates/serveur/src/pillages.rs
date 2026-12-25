@@ -41,6 +41,10 @@ pub struct TrainVu {
     #[ts(type = "number")]
     pub arrivee: i64,
     pub tourelles: usize,
+    /// D1862 : les véhicules qui escortent un train en tournée.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub escorte: Option<usize>,
     pub poids_kg: f64,
     /// D1165 (lot T8) : sur sa propre planète, les objets qu'un train d'État porte (vide ailleurs : on n'en voit que le
     /// poids).
@@ -129,6 +133,7 @@ pub async fn trains(
             depart,
             arrivee,
             tourelles,
+            escorte: None,
             poids_kg,
             objets: Vec::new(),
         });
@@ -179,6 +184,7 @@ pub async fn trains(
             depart: route.depart,
             arrivee: route.arrivee,
             tourelles: moteur::combat::combattants(base.donnees(), f).len(),
+            escorte: None,
             poids_kg: c.poids_kg,
             objets: Vec::new(),
         });
@@ -225,6 +231,11 @@ fn train_en_tournee(
         depart,
         arrivee,
         tourelles: base.train.as_ref().map_or(0, |t| t.tourelles.len()),
+        escorte: base
+            .tournee
+            .as_ref()
+            .and_then(|t| t.escorte.as_ref())
+            .map(|e| e.vehicules),
         poids_kg: contenu.iter().map(|(o, q)| q * ici.poids_kg(o)).sum(),
         objets: Vec::new(),
     })
@@ -283,6 +294,7 @@ fn vaisseaux_d_ici(
             depart: fin - duree,
             arrivee: fin,
             tourelles: 0,
+            escorte: None,
             poids_kg: e.contenu.iter().map(|(o, q)| q * ici.poids_kg(o)).sum(),
             objets: e.contenu.keys().cloned().collect(),
         });
@@ -310,6 +322,7 @@ fn vaisseaux_d_ici(
             depart,
             arrivee,
             tourelles: 0,
+            escorte: None,
             poids_kg: 0.0,
             objets: Vec::new(),
         });
@@ -347,6 +360,7 @@ fn vaisseaux_d_un_colon(
             depart: maintenant,
             arrivee: t.arrivee,
             tourelles: f.vaisseaux.len(),
+            escorte: None,
             poids_kg: 0.0,
             objets: Vec::new(),
         });
@@ -379,6 +393,7 @@ fn vaisseaux_d_un_colon(
             depart: c.depart,
             arrivee: c.arrivee,
             tourelles: 0,
+            escorte: None,
             poids_kg: 0.0,
             objets: Vec::new(),
         });
@@ -436,6 +451,7 @@ fn trains_d_etat(
             depart: train.depart,
             arrivee: train.arrivee,
             tourelles: train.tourelles.len(),
+            escorte: None,
             poids_kg: contenu.iter().map(|(o, q)| q * ici.poids_kg(o)).sum(),
             objets: contenu.keys().cloned().collect(),
         });
@@ -473,6 +489,7 @@ fn route_convoi<'a>(
             arrivee: t.arrivee,
             tourelles: Vec::new(),
             munitions: std::collections::BTreeMap::new(),
+            escorte: None,
         },
         f,
         c,
@@ -743,13 +760,16 @@ async fn piller_tournee(
     transporteur: Uuid,
 ) -> Resultat<Json<ReponseBase>> {
     let mut transaction = etat.base.begin().await?;
+    // D1862 : le Support qui escorte ce train est verrouillé avec eux.
+    let garde = escorte_de(&mut transaction, transporteur).await?;
     type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64);
     let lignes: Vec<Ligne> = sqlx::query_as(
         "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
-         from bases where compte_id = $1 or id = $2 order by id for update",
+         from bases where compte_id = $1 or id = $2 or id = $3 order by id for update",
     )
     .bind(connecte.compte_id)
     .bind(transporteur)
+    .bind(garde)
     .fetch_all(&mut *transaction)
     .await?;
     let moi = lignes
@@ -775,6 +795,15 @@ async fn piller_tournee(
     }
     let mut base_logistic = lire_etat(&logistic.4)?;
     moteur::temps::avancer_avec(base_logistic.donnees(), &mut base_logistic, instant);
+    let parti_le = base_logistic.tournee.as_ref().map_or(0, |t| t.depart);
+    let mut support = match lignes.iter().find(|l| Some(l.0) == garde) {
+        Some(l) => {
+            let mut s = lire_etat(&l.4)?;
+            moteur::temps::avancer_avec(s.donnees(), &mut s, instant);
+            Some((l.0, l.2.as_str(), s))
+        }
+        None => None,
+    };
     let (en_route, contenu) = {
         let (Some(tournee), Some(train)) = (&base_logistic.tournee, &base_logistic.train) else {
             return Err(regle(Refus::CoursePrise));
@@ -793,10 +822,14 @@ async fn piller_tournee(
             arrivee,
             tourelles: train.tourelles.clone(),
             munitions: train.munitions.clone(),
+            escorte: support.as_ref().and_then(|(_, nom, s)| {
+                moteur::escortes::en_route(ici, s, nom, (&logistic.2, parti_le))
+            }),
         };
         (en_route, moteur::tournees::butin(ici, tournee, &contenu))
     };
     let d = base.donnees();
+    let avant = base.flottes.get(flotte).cloned();
     let issue = moteur::pillages::partir(
         d,
         ici,
@@ -812,8 +845,15 @@ async fn piller_tournee(
     if let Some(t) = base_logistic.train.as_mut() {
         t.munitions = issue.munitions.clone();
     }
-    if let Some(combat) = moteur::pillages::signer(&mut base, flotte, &moi.2) {
+    if let Some(mut combat) = moteur::pillages::signer(&mut base, flotte, &moi.2) {
+        if let (Some((_, _, s)), Some(avant)) = (support.as_mut(), &avant) {
+            moteur::escortes::payer(ici, s, avant, &mut combat);
+            moteur::escortes::prevenir(s, (&logistic.2, parti_le), combat.clone());
+        }
         moteur::pillages::prevenir(&mut base_logistic, combat);
+    }
+    if let Some((id, _, s)) = &support {
+        enregistrer(&mut transaction, *id, s).await?;
     }
     if issue.pille {
         condamner(
@@ -857,6 +897,17 @@ async fn piller_tournee(
         vitesse: horloge.vitesse(),
         temps_reglable: temps_reglable(etat, connecte),
     }))
+}
+
+/// D1862 : la base du Support qui escorte le train de ce Logistic, s'il y en a un.
+async fn escorte_de(c: &mut sqlx::PgConnection, transporteur: Uuid) -> Resultat<Option<Uuid>> {
+    let id: Option<String> =
+        sqlx::query_scalar("select etat #>> '{tournee,escorte,base}' from bases where id = $1")
+            .bind(transporteur)
+            .fetch_optional(&mut *c)
+            .await?
+            .flatten();
+    Ok(id.and_then(|id| Uuid::parse_str(&id).ok()))
 }
 
 /// D1859 : le train en tournée tombera à l'instant `le` (`None` : son pilleur n'y arrivera pas), chez le Logistic et pour le
@@ -980,6 +1031,7 @@ pub async fn piller(
         arrivee,
         tourelles: train.tourelles.clone(),
         munitions: train.munitions.clone(),
+        escorte: None,
     };
     let texte: String = sqlx::query_scalar("select contenu::text from colis where id = $1")
         .bind(colis)
@@ -1296,15 +1348,22 @@ pub async fn intercepter(
         }
         None => en_tournee,
     };
+    // D1862 : l'escorte de ce train en est prévenue aussi.
+    let garde = match en_tournee {
+        Some(l) => escorte_de(&mut transaction, l).await?,
+        None => None,
+    };
     type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64);
     let lignes: Vec<Ligne> = sqlx::query_as(
         "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
-         from bases where compte_id = $1 or id = $2 or id = $3 or id = $4 order by id for update",
+         from bases where compte_id = $1 or id = $2 or id = $3 or id = $4 or id = $5 \
+         order by id for update",
     )
     .bind(connecte.compte_id)
     .bind(attaquant)
     .bind(convoi.map(|c| c.0))
     .bind(logistic)
+    .bind(garde)
     .fetch_all(&mut *transaction)
     .await?;
     let moi = lignes
@@ -1423,6 +1482,20 @@ pub async fn intercepter(
     if let Some(l) = logistic.filter(|_| detruit) {
         // D1859 : son train en tournée garde sa cargaison.
         let sauve = pille && en_tournee.is_some();
+        // D1862 : l'escorte ne se battra pas, et touchera sa part. L'intercepteur est peut-être ce même Support.
+        if let (Some(g), Some(ligne)) = (garde, lignes.iter().find(|x| x.0 == l)) {
+            let depart = lire_etat(&ligne.4)?.tournee.map_or(0, |t| t.depart);
+            let train = (ligne.2.as_str(), depart);
+            let attaque = (pilleur.2.as_str(), pillage.rencontre);
+            if g == moi.0 {
+                moteur::escortes::oublier(&mut base, train, attaque, sauve);
+            } else if let Some(x) = lignes.iter().find(|x| x.0 == g) {
+                let mut support = lire_etat(&x.4)?;
+                if moteur::escortes::oublier(&mut support, train, attaque, sauve) {
+                    enregistrer(&mut transaction, g, &support).await?;
+                }
+            }
+        }
         if l == moi.0 {
             moteur::pillages::oublier(&mut base, &pilleur.2, pillage.rencontre);
             if sauve {

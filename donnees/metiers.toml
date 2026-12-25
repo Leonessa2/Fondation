@@ -114,6 +114,11 @@ tx_par_point = 150.0
 tx_betes = 900.0
 exposant = 0.5
 
+# D1862 : l'escorte des trains en tournée : la part de la paie du Logistic que le Support demande (%). Elle est prise sur cette
+# paie : l'État n'ajoute rien. Attaqué, la ligue lui verse la même prime qu'en interceptant un pillard.
+[support.escorte]
+parts_pct = [10.0, 20.0, 30.0, 40.0]
+
 # --- Logistic : « le Logistic va transporter, ravitailler, réparer les flottes ».
 # D1814 : le dépannage : la flotte d'un voisin, arrêtée loin de sa base, l'appelle ; il la répare et la ravitaille sur place
 # avec ce qu'il a en soute, et le voisin le paie. Rien n'est créé. Une plaque se vend 91,5 TX et s'achète 120 : à 30 points
@@ -125,3 +130,30 @@ tx_par_point = 5.0
 carburant_tx_kg = 0.6
 munitions_tx_kg = 1.5
 munitions_par_tourelle_kg = 50.0
+
+# D1860 : les convois de l'État en panne, pour que le Logistic ait des appels même quand aucun voisin n'en lance. Une panne par
+# période, l'appel dure duree_s, à portee_u de sa colonie autant que possible (1 u = 100 m), payée au tarif du dépannage :
+# il gagne sur le prix des plaques et du carburant. PROVISOIRE (Q-K364).
+[logistic.pannes]
+periode_s = 57600
+duree_s = 50400
+portee_u = 700.0
+ecart_pct = 30.0
+points_par_vehicule = 60.0
+palier = [
+  { niveau = 1, points = 60.0, carburant_kg = 300.0 },
+  { niveau = 5, points = 90.0, carburant_kg = 500.0 },
+  { niveau = 10, points = 150.0, carburant_kg = 800.0 },
+  { niveau = 20, points = 180.0, carburant_kg = 1000.0 },
+  { niveau = 30, points = 210.0, carburant_kg = 1100.0 },
+  { niveau = 50, points = 240.0, carburant_kg = 1300.0 },
+  { niveau = 100, points = 300.0, carburant_kg = 1600.0 },
+]
+
+# D1861 : le contrat d'entretien : le client (toute ligue, même planète) signe pour jours ; à chaque retour, ses flottes sont
+# réparées et ravitaillées depuis l'Entrepôt du Logistic, au tarif du dépannage. Il paie plus cher qu'en le faisant lui-même :
+# c'est le prix du confort. Clients du Logistic : clients, plus un tous les clients_tous_les niveaux de sa Gare. PROVISOIRE (Q-K364).
+[logistic.entretien]
+jours = 7
+clients = 2
+clients_tous_les = 10

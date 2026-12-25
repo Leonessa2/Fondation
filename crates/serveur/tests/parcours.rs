@@ -13904,3 +13904,268 @@ async fn un_bastion_garde_se_revoit(base: PgPool) {
     let combien = |e: &Value| e["combats"].as_array().unwrap().len();
     assert_eq!((combien(&encore), combien(&etat)), (1, 1));
 }
+
+/// D1861, D1862 : sur une même planète, un client signe un contrat d'entretien et ses flottes rentrées sont remises en état ; un
+/// Support escorte le train d'un Logistic, touche sa part et se bat avec lui ; intercepté, le pilleur ne prend rien.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_logistic_a_un_client_et_une_escorte(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_FINI, TUTO_LIBRE};
+    use moteur::flottes::{Flotte, Saut, Vaisseau};
+    use moteur::tournees::GesteTournee;
+    use moteur::types::{IdBatiment, Ligue};
+
+    let banc = banc(base.clone());
+    let toren = banc.joueur_confirme("toren@exemple.fr", "Toren", MDP).await;
+    let sana = banc.joueur_confirme("sana@exemple.fr", "Sana", MDP).await;
+    let reponse = banc
+        .poster(
+            "/api/inscription",
+            json!({ "email": "ilsa@exemple.fr", "pseudo": "Ilsa", "mot_de_passe": MDP, "planete": "aliare" }),
+        )
+        .await;
+    assert_eq!(reponse.statut, StatusCode::OK);
+    let jeton = banc.jeton_du_dernier_mail();
+    let ilsa = banc
+        .poster("/api/confirmation", json!({ "jeton": jeton }))
+        .await
+        .cookie
+        .unwrap();
+    for cookie in [&toren, &sana, &ilsa] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    let lire = |nom: &'static str| {
+        let base = base.clone();
+        async move {
+            let texte: String = sqlx::query_scalar("select etat::text from bases where nom = $1")
+                .bind(nom)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+            serde_json::from_str::<EtatBase>(&texte).unwrap()
+        }
+    };
+    let ecrire = |nom: &'static str, etat: EtatBase| {
+        let base = base.clone();
+        async move {
+            sqlx::query("update bases set etat = $2::jsonb where nom = $1")
+                .bind(nom)
+                .bind(serde_json::to_string(&etat).unwrap())
+                .execute(&base)
+                .await
+                .unwrap();
+        }
+    };
+    let envoyer = |chemin: &'static str, corps: serde_json::Value, qui: &str| {
+        let qui = qui.to_string();
+        let banc = &banc;
+        async move {
+            banc.appel(Method::POST, chemin, Some(corps), Some(&qui))
+                .await
+        }
+    };
+    const TOREN: &str = "Avant-poste de Toren";
+    const SANA: &str = "Avant-poste de Sana";
+    const ILSA: &str = "Avant-poste d’Ilsa";
+    let d = moteur::donnees::donnees();
+    let arme = |n: usize, degats: f64| {
+        let mut f = Flotte::vide([0.0, 0.0]);
+        f.soute.insert("carburant".into(), 200.0);
+        f.soute.insert("munitions_magique".into(), 300.0);
+        for _ in 0..n {
+            let mut v = Vaisseau::d_usine(d, "buggy");
+            for (e, o, q) in [
+                ("veh_poste", "ia_bord", 1.0),
+                ("veh_generateur", "cellule_energie", 3.0),
+                ("veh_moteur", "moteur_m4", 1.0),
+                ("veh_combat", "tourelle_magique_0", 2.0),
+            ] {
+                if !v.equipements.iter().any(|x| x == e) {
+                    v.equipements.push(e.into());
+                }
+                v.contenus.insert(e.into(), [(o.to_string(), q)].into());
+            }
+            v.degats_pct = degats;
+            f.vaisseaux.push(v);
+        }
+        f
+    };
+
+    let mut e = lire(TOREN).await;
+    e.tutoriel = TUTO_LIBRE;
+    e.ligue = Some(Ligue::Logistic);
+    e.carnet.push("ligue".into());
+    e.installes.push(IdBatiment::Gare);
+    e.tx = 5_000;
+    e.commandes.clear();
+    for (o, q) in [
+        ("chassis_train", 1.0),
+        ("moteur_rail", 1.0),
+        ("wagon", 4.0),
+        ("carburant", 4_000.0),
+        ("plaque", 20.0),
+    ] {
+        e.ajouter(o, q);
+    }
+    ecrire(TOREN, e).await;
+    let mut e = lire(SANA).await;
+    e.tutoriel = TUTO_LIBRE;
+    e.ligue = Some(Ligue::Support);
+    e.carnet.push("ligue".into());
+    e.tx = 10_000;
+    e.commandes.clear();
+    let mut f = arme(3, 30.0);
+    f.position = e.position(d);
+    e.flottes = vec![f];
+    ecrire(SANA, e).await;
+
+    // Le contrat : refusé tant que Toren n'ouvre pas, signé une seule fois.
+    let contrat = json!({ "base": TOREN });
+    let r = envoyer("/api/entretiens/signer", contrat.clone(), &sana).await;
+    assert_eq!(r.corps["erreur"], "entretien_complet");
+    assert_eq!(r.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let ouvrir = json!({ "type": "ouvrir_entretien", "oui": true });
+    let r = envoyer("/api/base/action", ouvrir, &toren).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let vus = banc
+        .appel(Method::GET, "/api/entretiens", None, Some(&sana))
+        .await;
+    assert_eq!(vus.corps["offres"][0]["base"], TOREN, "{:?}", vus.corps);
+    let r = envoyer("/api/entretiens/signer", contrat.clone(), &sana).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let r = envoyer("/api/entretiens/signer", contrat, &sana).await;
+    assert_eq!(r.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let siens = banc
+        .appel(Method::GET, "/api/entretiens", None, Some(&toren))
+        .await;
+    assert_eq!(siens.corps["clients"][0]["attend"]["points"], 90.0);
+    assert_eq!(serveur::entretiens::avancer(&base).await.unwrap(), 1);
+    let (l, c) = (lire(TOREN).await, lire(SANA).await);
+    assert!(c.flottes[0].vaisseaux.iter().all(|v| v.degats_pct == 0.0));
+    assert_eq!(l.entrepot["plaque"], 17.0);
+    assert!(l.tx > 5_000 && l.tx + c.tx == 15_000);
+    assert_eq!(serveur::entretiens::avancer(&base).await.unwrap(), 0);
+
+    // L'escorte.
+    let service = json!({ "type": "mettre_train_en_service", "wagons": 4 });
+    let r = envoyer("/api/base/action", service, &toren).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let offre = json!({ "type": "proposer_escorte", "flotte": 0, "part_pct": 20.0 });
+    let r = envoyer("/api/base/action", offre, &sana).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let offres = banc
+        .appel(Method::GET, "/api/escortes", None, Some(&toren))
+        .await;
+    assert_eq!(offres.corps[0]["vehicules"], 3, "{:?}", offres.corps);
+    let carnet = envoyer("/api/tournees/carnet", json!({}), &toren).await;
+    let etat: EtatBase = serde_json::from_value(carnet.corps["etat"].clone()).unwrap();
+    let x = etat
+        .carnet_fret
+        .demandes
+        .iter()
+        .find(|x| x.wagons <= 4)
+        .unwrap()
+        .id;
+    let gestes = [false, true].map(|livrer| GesteTournee { demande: x, livrer });
+    let partir = |part: f64| json!({ "gestes": gestes, "escorte": { "base": SANA, "flotte": 0, "part_pct": part } });
+    let r = envoyer("/api/tournees/partir", partir(10.0), &toren).await;
+    assert_eq!(r.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(lire(TOREN).await.tournee.is_none());
+    let r = envoyer("/api/tournees/partir", partir(20.0), &toren).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let (l, s) = (lire(TOREN).await, lire(SANA).await);
+    let paie = l.tournee.as_ref().unwrap().livraisons[0].paie_tx;
+    let part = s.escortes[0].versements[0].1;
+    assert!((part * 4 - paie).abs() <= 4 && s.flottes[0].en_escorte());
+
+    // Le train attend une journée à sa gare ; Ilsa l'attaque avec une seule flotte faible : l'escorte le sauve.
+    let mut l = l;
+    let mut s = s;
+    let t = l.tournee.as_mut().unwrap();
+    let k = t.etapes.iter().position(|x| !x.wagons.is_empty()).unwrap();
+    let recul = t.etapes[k].arrivee + 1;
+    t.depart -= recul;
+    t.etapes[k].depart += 86_400;
+    for x in &mut t.etapes[k + 1..] {
+        x.arrivee += 90_000;
+        x.depart += 90_000;
+    }
+    t.livraisons[0].le += 90_000;
+    t.fin += 90_000;
+    let depart = t.depart;
+    let m = &mut s.escortes[0];
+    m.depart = depart;
+    m.fin += 90_000;
+    m.versements[0].0 += 90_000 - recul;
+    let fin = m.fin;
+    s.flottes[0].escorte.as_mut().unwrap().fin = Some(fin);
+    s.flottes[0].trajet.as_mut().unwrap().arrivee += 90_000;
+    ecrire(TOREN, l).await;
+    ecrire(SANA, s).await;
+    let mut e = lire(ILSA).await;
+    e.tutoriel = TUTO_FINI;
+    for id in [IdBatiment::Fusionneur, IdBatiment::Faconneuse] {
+        e.batiments.get_mut(&id).unwrap().niveau = 10;
+    }
+    let mut f = arme(1, 0.0);
+    f.saut = Some(Saut {
+        ville: "port_selene".into(),
+        depart: 0,
+        arrivee: 1,
+        retour: false,
+        alerte: false,
+        risque_pct: 0.0,
+        resolu: true,
+        zone: None,
+        raid: None,
+        pillage: None,
+        iris: false,
+    });
+    e.flottes = vec![f];
+    ecrire(ILSA, e).await;
+    let id: uuid::Uuid = sqlx::query_scalar("select id from bases where nom = $1")
+        .bind(TOREN)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    let course = format!("tournee:{id}");
+    let vus = banc
+        .appel(Method::GET, "/api/trains/teide", None, Some(&ilsa))
+        .await;
+    let vu = vus.corps["trains"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["course"] == course)
+        .unwrap()
+        .clone();
+    assert_eq!(vu["escorte"], 3);
+    let piller = json!({ "flotte": 0, "course": course });
+    let r = envoyer("/api/piller-train", piller, &ilsa).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    assert_eq!(
+        r.corps["etat"]["flottes"][0]["saut"]["pillage"]["pille"],
+        false
+    );
+    let (l, s) = (lire(TOREN).await, lire(SANA).await);
+    let attendue = &s.escortes[0].attaques[0];
+    let e = attendue.train.as_ref().unwrap().escorte.clone().unwrap();
+    assert_eq!((e.base.as_str(), e.nombre), (SANA, 3));
+    assert!(e.prime_tx > 0);
+    assert_eq!(l.train.unwrap().attaques[0], *attendue);
+
+    // Sana supprime son compte : son contrat part avec elle, le train de Toren roule toujours.
+    assert_eq!(supprimer(&banc, &sana, MDP).await.statut, StatusCode::OK);
+    let reste: i64 = sqlx::query_scalar("select count(*) from entretiens")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(reste, 0);
+    let r = banc
+        .appel(Method::GET, "/api/base", None, Some(&toren))
+        .await;
+    assert_eq!(r.statut, StatusCode::OK);
+    assert!(r.corps["etat"]["tournee"].is_object());
+}

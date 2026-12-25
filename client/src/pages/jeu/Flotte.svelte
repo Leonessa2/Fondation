@@ -77,6 +77,7 @@
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { effetObjet } from '../../lib/batiments';
+  import Entretien from './Entretien.svelte';
   import Ordres from './Ordres.svelte';
   import Attaque from './Attaque.svelte';
   import Saut from './Saut.svelte';
@@ -97,6 +98,7 @@
   const base = $derived(vue.base);
   const etape = $derived(vue.etat.tutoriel);
   const libre = $derived(etape >= TUTO.LIBRE);
+  const tesc = textes.jeu.escorte;
 
   const flotte = $derived.by(() => {
     const trouvee = vue.etat.flottes[numero];
@@ -459,6 +461,28 @@
   {/if}
 {/snippet}
 
+<!-- D1861, D1862 : à la base : l'entretien par un Logistic, et pour un Support, l'offre d'escorte. -->
+{#snippet contrats(flotte: Flotte)}
+  {#if libre && estA(flotte, vue.base)}
+    {#if vue.etat.ligue === 'support' && !flotte.saut}
+      <section class="carte offre">
+        <div>
+          <h3>{tesc.titre}</h3>
+          <p class="note">{tesc.aide}</p>
+        </div>
+        <div class="boutons">
+          {#each jeu.catalogue!.metiers.support.escorte.parts_pct as part (part)}
+            {@const oui = flotte.escorte?.part_pct === part}
+            <button class="btn sm" class:plein={oui} aria-pressed={oui} disabled={jeu.occupe} onclick={() => void agir({ type: 'proposer_escorte', flotte: numero, part_pct: part })}>{nombre(part)} %</button>
+          {/each}
+          {#if flotte.escorte}<button class="btn sm ghost" disabled={jeu.occupe} onclick={() => void agir({ type: 'proposer_escorte', flotte: numero, part_pct: null })}>{tesc.retirer}</button>{/if}
+        </div>
+      </section>
+    {/if}
+    <Entretien {vue} cote="client" />
+  {/if}
+{/snippet}
+
 <!-- D1421 : où est la flotte, ce qu'on lui ordonne en route, et son carburant : sur le résumé, ou sur la page de son seul
      véhicule. -->
 {#snippet route(flotte: Flotte)}
@@ -486,6 +510,10 @@
           <!-- Partie couper la route d'un pillard (D688). -->
           {remplir(flotte.poursuite.embuscade ? textes.jeu.embuscade.proie : textes.jeu.interception.statut, { pillard: flotte.poursuite.pillard })}
           <b>{rebours(flotte.poursuite.rencontre - vue.maintenant)}</b>
+        {:else if flotte.escorte?.fin}
+          <!-- D1862 : partie avec le train d'un Logistic. -->
+          {remplir(tesc.statut, { logistic: vue.etat.escortes?.find((m) => m.flotte === numero)?.logistic ?? '' })}
+          <b>{rebours(Math.max(0, flotte.escorte.fin - vue.maintenant))}</b>
         {:else if flotte.horde != null}
           <!-- D1420 : partie couper la route d'une horde de l'Essaim. -->
           {textes.jeu.hordes.statut}
@@ -543,7 +571,7 @@
             {ts.titre}{#if sautCourt}{' · '}{remplir(ts.court_vers, { planete: (textes.jeu.planetes as Record<string, string>)[sautCourt.p] ?? sautCourt.p, temps: duree(sautCourt.d) })}{/if}
           </button>
         {/if}
-        {#if flotte.trajet && (libre || etape === TUTO.ARRETER)}
+        {#if flotte.trajet && !flotte.escorte?.fin && (libre || etape === TUTO.ARRETER)}
           <button
             class="btn sm"
             class:clignote={etape === TUTO.ARRETER && pret()}
@@ -554,7 +582,7 @@
           </button>
         {/if}
         <!-- D1152 : plus de bouton Remorquage ; à sec ou enlisée, l'Aide de camp propose les solutions dans le visiophone. -->
-        {#if libre && !aLaBase && !flotte.deployee && !prise && !(sec && !flotte.trajet)}
+        {#if libre && !aLaBase && !flotte.deployee && !flotte.escorte?.fin && !prise && !(sec && !flotte.trajet)}
           <button
             class="btn sm"
             disabled={jeu.occupe}
@@ -669,6 +697,7 @@
     </section>
 
     {@render route(flotte)}
+    {@render contrats(flotte)}
     <!-- D1452 : en saut, en escale ou en raid, c'est ce qu'il y a à faire : tout de suite sous l'état. -->
     {#if libre && flotte.saut}<Saut {vue} {numero} />{/if}
 
@@ -857,7 +886,7 @@
     </section>
 
     <!-- D1440 (Preda, 21/12) : « À l'arrêt » et ses gestes, sous la fiche du véhicule, au-dessus des équipements. -->
-    {#if solo}{@render route(flotte)}{/if}
+    {#if solo}{@render route(flotte)}{@render contrats(flotte)}{/if}
 
     <!-- Les équipements : un véhicule en est fait comme une base est faite de bâtiments. -->
     <section class="equipements" class:encadre={montre('vehicule:equipements')}>
@@ -1100,6 +1129,14 @@
     align-items: flex-start;
     gap: 10px;
     padding: 12px 14px;
+  }
+  .carte.offre {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .offre .note {
+    margin: 4px 0 0;
   }
   .carte.vide {
     border: 1px dashed rgba(67, 209, 255, 0.45);

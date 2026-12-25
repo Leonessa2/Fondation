@@ -322,6 +322,7 @@ fn main() {
             trader::jouer(d, etat, &mut place, *libre);
             // D1859 : un Logistic part en tournée.
             logistic::jouer(d, etat, *libre);
+            logistic::depanner(d, etat, *libre);
             suivi.mesurer(d, etat, *libre, DEBUT, true);
         }
         // D1319 : en fin de connexion, le pillard part raider une autre planète ; sa flotte est prise le temps du saut.

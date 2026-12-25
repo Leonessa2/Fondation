@@ -164,6 +164,35 @@ pub fn jouer(d: &Donnees, etat: &mut EtatBase, t: i64) {
     partir(d, etat, Facon::Habile, &mut graine, t);
 }
 
+/// D1860 : ce qu'il achète pour un convoi, au prix du marché.
+fn achats(d: &Donnees, b: &moteur::depannages::BesoinsDepannage) -> (f64, i64) {
+    let plaques = (b.points / d.metiers.logistic.depannage.points_par_plaque).ceil();
+    let prix = plaques * moteur::front::prix(d, "plaque")
+        + b.carburant * moteur::front::prix(d, "carburant");
+    (plaques, prix.ceil() as i64)
+}
+
+/// D1860 : le Logistic remet en route les convois de l'État en panne : il achète ce qu'il faut et une flotte l'y porte (la route
+/// n'est pas comptée).
+pub fn depanner(d: &Donnees, etat: &mut EtatBase, t: i64) {
+    for c in moteur::pannes::actifs(d, etat, t) {
+        let (plaques, prix) = achats(d, &c.besoins);
+        if etat.tx < prix || etat.flottes.iter().all(|f| f.vaisseaux.is_empty()) {
+            continue;
+        }
+        let mut f = moteur::flottes::Flotte::vide(c.point);
+        f.vaisseaux
+            .push(moteur::flottes::Vaisseau::d_usine(d, "buggy"));
+        f.soute.insert("plaque".into(), plaques);
+        f.soute.insert("carburant".into(), c.besoins.carburant);
+        etat.flottes.push(f);
+        if moteur::pannes::depanner(d, etat, etat.flottes.len() - 1, c.id, t).is_ok() {
+            etat.tx -= prix;
+        }
+        etat.flottes.pop();
+    }
+}
+
 fn logisticien(d: &Donnees, niveau: u32, wagons: u32, abonne: bool) -> EtatBase {
     let mut etat = EtatBase::neuve_avec(d, DEBUT);
     etat.tutoriel = TUTO_LIBRE;
@@ -269,6 +298,35 @@ fn mesurer(
     b
 }
 
+/// D1860 : ce que laissent les convois en panne, matériel acheté au marché, et le trajet jusqu'à eux.
+fn pannes() {
+    println!("Convois en panne : par jour, moyenne des trois planètes (30 jours).");
+    for niveau in [1, 10, 30, 100] {
+        let (mut vus, mut net, mut loin) = (0.0, 0.0, 0.0);
+        for p in PLANETES_OUVERTES {
+            let d = donnees_de(p);
+            let etat = logisticien(d, niveau, 3, false);
+            let mut connus = std::collections::BTreeSet::new();
+            for h in 0..30 * 12 {
+                for c in moteur::pannes::actifs(d, &etat, DEBUT + h * 7_200) {
+                    if connus.insert(c.id) {
+                        vus += 1.0;
+                        net += (c.besoins.tx - achats(d, &c.besoins).1) as f64;
+                        loin += moteur::trajets::distance(etat.position(d), c.point) / 10.0;
+                    }
+                }
+            }
+        }
+        let j = 30.0 * PLANETES_OUVERTES.len() as f64;
+        println!(
+            "  niveau {niveau:>3} : {:.1} convois, {:.0} TX de gain, à {:.0} km",
+            vus / j,
+            net / j,
+            loin / f64::max(vus, 1.0)
+        );
+    }
+}
+
 /// Le train d'un Logistic à ce niveau de Gare, et s'il est abonné aux lignes.
 const TRAINS: [(u32, u32, bool); 7] = [
     (1, 3, false),
@@ -281,6 +339,7 @@ const TRAINS: [(u32, u32, bool); 7] = [
 ];
 
 pub fn tableau(_: &Donnees) {
+    pannes();
     const JOURS: i64 = 12;
     println!("Logistic : TX par jour, moyenne des trois planètes, trois connexions par jour ({JOURS} jours).");
     println!(

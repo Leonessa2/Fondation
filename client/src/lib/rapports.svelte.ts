@@ -4,7 +4,7 @@
 import textes from '../textes/fr.json';
 import type { Combat } from '../types/Combat';
 import type { VueBase } from '../types/VueBase';
-import { nomObjet, quantiteCourte } from './base.svelte';
+import { jeu, nomObjet, quantiteCourte } from './base.svelte';
 import { niveauCombat } from './combat.svelte';
 import { nombre, poids, remplir } from './format';
 import { monnaie } from './monnaie.svelte';
@@ -112,6 +112,9 @@ export function gains(vue: VueBase, combat: Combat): Gain[] {
     prime(combat.interception.prime_ligue_tx ?? 0, t.prime_ligue);
   } else if (combat.interception?.charge) objets(combat.interception.repris, true);
   // D1479 : ce que le pilleur a pris au train (des pièces ou du vrac).
+  // D1862 : la prime de la ligue pour l'avoir escorté.
+  const escorte = combat.train?.escorte;
+  if (escorte?.base === jeu.nom) prime(escorte.prime_tx, t.prime_ligue);
   if (combat.train && assaillant) {
     for (const [objet, n] of Object.entries(combat.train.butin)) {
       liste.push({ objet, nom: nomObjet(objet), valeur: `+${quantiteCourte(objet, n ?? 0)}`, perte: false });

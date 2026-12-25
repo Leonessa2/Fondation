@@ -645,6 +645,18 @@ pub struct EtatBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub tournee: Option<crate::tournees::Tournee>,
+    /// D1862 : les trains que ses flottes escortent.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<crate::escortes::MissionEscorte>>", optional)]
+    pub escortes: Vec<crate::escortes::MissionEscorte>,
+    /// D1861 : ce Logistic prend des clients pour l'entretien de leurs flottes.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub entretien_ouvert: bool,
+    /// D1860 : les convois de l'État déjà dépannés, par période.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(type = "Array<number>")]
+    pub pannes_faites: Vec<i64>,
     /// D953 : l'abonnement aux lignes des Superviseurs court jusqu'à cet instant (plus de péage).
     #[serde(default)]
     #[ts(type = "number")]
@@ -1261,6 +1273,9 @@ impl EtatBase {
             train: None,
             carnet_fret: Default::default(),
             tournee: None,
+            pannes_faites: Vec::new(),
+            escortes: Vec::new(),
+            entretien_ouvert: false,
             abonnement_lignes: 0,
             colis_deposes: Vec::new(),
             mission: None,

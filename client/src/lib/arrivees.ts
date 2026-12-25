@@ -5,7 +5,7 @@ import textes from '../textes/fr.json';
 import type { VueBase } from '../types/VueBase';
 import { agir, fiche, jeu, nomObjet } from './base.svelte';
 import { distanceCarte, type Point } from './carte';
-import { appels, depanner, direBesoins, peutAider } from './depannages.svelte';
+import { appelsDe, depanner, direAppel, nomAppel, peutAider } from './depannages.svelte';
 import { estA, nomFlotte } from './flottes';
 import { remplir } from './format';
 import { avisToxine } from './toxine.svelte';
@@ -87,11 +87,11 @@ export function arrivees(vue: VueBase): Arrivee[] {
     const ici = vue.etat.points_interet.filter((p) => estA(flotte, p.point));
     if (ici.length === 0) {
       // D1814 : à côté d'une flotte qui appelle un Logistic, avec de quoi l'aider en soute.
-      const appel = appels.liste.find((a) => estA(flotte, a.point) && peutAider(flotte.soute, a.besoins));
+      const appel = appelsDe(vue).find((a) => estA(flotte, a.point) && peutAider(flotte.soute, a));
       if (appel) {
         liste.push({
           numero,
-          texte: remplir(textes.jeu.depannage.a_cote, { nom, base: appel.base, quoi: direBesoins(appel.besoins) }),
+          texte: remplir(appel.convoi === undefined ? textes.jeu.depannage.a_cote : textes.jeu.depannage.a_cote_convoi, { nom, base: nomAppel(appel.base), quoi: direAppel(appel) }),
           libelle: textes.jeu.depannage.depanner,
           faire: () => depanner(numero, appel),
         });

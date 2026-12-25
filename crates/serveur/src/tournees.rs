@@ -8,19 +8,91 @@ use axum::extract::State;
 use axum::Json;
 use moteur::donnees::donnees_de;
 use moteur::tournees::{self, GesteTournee};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::bases::{enregistrer, ma_base, regle, MaBase, ReponseBase};
 use crate::comptes::Connecte;
 use crate::erreurs::{ErreurApi, Resultat};
 use crate::etat::Etat;
+use crate::raids::LigneBase;
+use moteur::actions::Refus;
 
 /// Faire partir le train en tournée : ses gestes, dans l'ordre.
 #[derive(Deserialize, TS)]
 #[ts(export)]
 pub struct DemandeDepartTournee {
     pub gestes: Vec<GesteTournee>,
+    /// D1862 : l'escorte choisie, au prix affiché.
+    #[serde(default)]
+    #[ts(optional)]
+    pub escorte: Option<ChoixEscorte>,
+}
+
+/// D1862 : la flotte d'un Support, et la part de la paie qu'il demande.
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct ChoixEscorte {
+    pub base: String,
+    pub flotte: usize,
+    pub part_pct: f64,
+}
+
+/// D1862 : une flotte offerte pour escorter un train.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct OffreEscorte {
+    pub base: String,
+    pub flotte: usize,
+    pub part_pct: f64,
+    /// Ses véhicules armés, et leur état moyen.
+    pub vehicules: usize,
+    pub etat_pct: f64,
+}
+
+/// `GET /api/escortes` — les escortes offertes sur la planète, pour un Logistic.
+pub async fn escortes(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+) -> Resultat<Json<Vec<OffreEscorte>>> {
+    let mut c = etat.base.acquire().await?;
+    let mut offres = Vec::new();
+    let Some(moi) = crate::etats_lus::du_joueur(&mut c, connecte.compte_id).await? else {
+        return Ok(Json(offres));
+    };
+    if moi.etat.ligue != Some(moteur::types::Ligue::Logistic) {
+        return Ok(Json(offres));
+    }
+    let d = donnees_de(&moi.planete);
+    for s in crate::etats_lus::colonies(&mut c, Some(&moi.planete)).await? {
+        // Un état lu sans avancer l'heure suffit : la flotte est à la base, et le départ revérifie tout.
+        for (flotte, f) in s.etat.flottes.iter().enumerate() {
+            let Some(e) = f.escorte.as_ref().filter(|e| e.fin.is_none()) else {
+                continue;
+            };
+            if s.id == moi.id || moteur::escortes::prete(d, &s.etat, f).is_err() {
+                continue;
+            }
+            let armes = moteur::combat::combattants(d, f);
+            let etats: f64 = armes
+                .iter()
+                .map(|&i| 100.0 - f.vaisseaux[i].degats_pct)
+                .sum();
+            offres.push(OffreEscorte {
+                base: s.nom.clone(),
+                flotte,
+                part_pct: e.part_pct,
+                vehicules: armes.len(),
+                etat_pct: etats / armes.len().max(1) as f64,
+            });
+        }
+    }
+    offres.sort_by(|a, b| {
+        a.part_pct
+            .total_cmp(&b.part_pct)
+            .then(b.vehicules.cmp(&a.vehicules))
+    });
+    Ok(Json(offres))
 }
 
 /// Remet le carnet de ce Logistic à jour avec les besoins de l'État à cette heure. Rend les Superviseurs sans ligne ouverte.
@@ -74,6 +146,18 @@ pub async fn partir(
 ) -> Resultat<Json<ReponseBase>> {
     limiter(&etat, &connecte)?;
     let mut transaction = etat.base.begin().await?;
+    // D1862 : sa base et celle de l'escorte, toujours verrouillées dans le même ordre.
+    let lignes: Vec<LigneBase> = match &demande.escorte {
+        Some(e) => sqlx::query_as(
+            "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+                 from bases where compte_id = $1 or nom = $2 order by id for update",
+        )
+        .bind(connecte.compte_id)
+        .bind(&e.base)
+        .fetch_all(&mut *transaction)
+        .await?,
+        None => Vec::new(),
+    };
     let mut moi = ma_base(&mut transaction, connecte.compte_id).await?;
     let d = donnees_de(&moi.planete);
     let coupes = completer(&mut transaction, &mut moi).await?;
@@ -87,6 +171,27 @@ pub async fn partir(
         plan.peage_tx,
     )
     .await?;
+    if let Some(choix) = &demande.escorte {
+        let ligne = lignes
+            .iter()
+            .find(|l| l.2 == choix.base && l.0 != moi.id && l.3 == moi.planete)
+            .ok_or_else(|| regle(Refus::EscortePartie))?;
+        let mut support = crate::bases::lire_etat(&ligne.4)?;
+        moteur::temps::avancer_avec(d, &mut support, moi.instant);
+        let tournee = moi
+            .etat
+            .tournee
+            .as_mut()
+            .ok_or_else(|| regle(Refus::DemandeInvalide))?;
+        moteur::escortes::accompagner(
+            d,
+            (tournee, &moi.nom),
+            (&mut support, &ligne.0.to_string(), &ligne.2),
+            (choix.flotte, choix.part_pct),
+        )
+        .map_err(regle)?;
+        enregistrer(&mut transaction, ligne.0, &support).await?;
+    }
     if let Some(tournee) = &moi.etat.tournee {
         let (mut reseau, mut garde) =
             crate::trains_etat::lire_pour_ecrire(&mut transaction, &moi.planete, moi.instant)

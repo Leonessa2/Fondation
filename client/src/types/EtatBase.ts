@@ -45,6 +45,7 @@ import type { MagasinEtat } from "./MagasinEtat";
 import type { ManqueMine } from "./ManqueMine";
 import type { MarcheVu } from "./MarcheVu";
 import type { Message } from "./Message";
+import type { MissionEscorte } from "./MissionEscorte";
 import type { OrdreBourse } from "./OrdreBourse";
 import type { Passage } from "./Passage";
 import type { PlanMontage } from "./PlanMontage";
@@ -596,6 +597,18 @@ train?: Train,
  * D1859 : les demandes de fret de l'État qui l'attendent à sa Gare, et la tournée en cours de son train.
  */
 carnet_fret: CarnetFret, tournee?: Tournee, 
+/**
+ * D1862 : les trains que ses flottes escortent.
+ */
+escortes?: Array<MissionEscorte>, 
+/**
+ * D1861 : ce Logistic prend des clients pour l'entretien de leurs flottes.
+ */
+entretien_ouvert?: boolean, 
+/**
+ * D1860 : les convois de l'État déjà dépannés, par période.
+ */
+pannes_faites?: Array<number>, 
 /**
  * D953 : l'abonnement aux lignes des Superviseurs court jusqu'à cet instant (plus de péage).
  */

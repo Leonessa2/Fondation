@@ -19,8 +19,8 @@ use crate::flottes::Flotte;
 use crate::metiers::est;
 use crate::types::Ligue;
 
-const PLAQUE: &str = "plaque";
-const CARBURANT: &str = "carburant";
+pub(crate) const PLAQUE: &str = "plaque";
+pub(crate) const CARBURANT: &str = "carburant";
 
 /// `metiers.toml [logistic.depannage]`.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -70,7 +70,7 @@ pub struct Depannage {
     pub tx: i64,
 }
 
-fn prix(r: &ReglesDepannage, points: f64, carburant: f64, munitions: f64) -> i64 {
+pub(crate) fn prix(r: &ReglesDepannage, points: f64, carburant: f64, munitions: f64) -> i64 {
     (points * r.tx_par_point + carburant * r.carburant_tx_kg + munitions * r.munitions_tx_kg - 1e-9)
         .ceil()
         .max(0.0) as i64
@@ -155,7 +155,7 @@ pub fn appeler(d: &Donnees, etat: &mut EtatBase, numero: usize, oui: bool) -> Re
 }
 
 /// Prend au plus `voulu` de cet objet dans une soute.
-fn prendre(soute: &mut BTreeMap<String, f64>, objet: &str, voulu: f64) -> f64 {
+pub(crate) fn prendre(soute: &mut BTreeMap<String, f64>, objet: &str, voulu: f64) -> f64 {
     let Some(q) = soute.get_mut(objet) else {
         return 0.0;
     };
@@ -167,37 +167,22 @@ fn prendre(soute: &mut BTreeMap<String, f64>, objet: &str, voulu: f64) -> f64 {
     pris
 }
 
-/// La flotte `numero` du Logistic dépanne la flotte `cible` d'un voisin qui l'appelle, au même endroit : d'abord les dégâts, puis le
-/// carburant, puis les munitions, tant qu'il en a en soute et que le voisin peut payer.
-pub fn depanner(
+/// Répare et ravitaille la flotte `aidee` avec ce que tient `source` (la soute d'une flotte, un Entrepôt) : d'abord les dégâts, puis
+/// le carburant, puis les munitions, tant que son propriétaire peut payer. Rend ce qui est fait, et son prix ; rien si rien ne
+/// change. Les TX, c'est à l'appelant de les passer de l'un à l'autre.
+pub(crate) fn servir(
     d: &Donnees,
-    (logistic, numero, nom): (&mut EtatBase, usize, &str),
-    (voisin, cible, base): (&mut EtatBase, usize, &str),
-    instant: i64,
-) -> Result<Depannage, Refus> {
-    if logistic.tutoriel < TUTO_LIBRE {
-        return Err(Refus::DemandeInvalide);
-    }
-    if !est(logistic, Ligue::Logistic) {
-        return Err(Refus::LigueRequise);
-    }
-    let caisse = voisin.tx as f64;
-    let aidee = voisin
-        .flottes
-        .get_mut(cible)
-        .filter(|f| f.depannage && f.trajet.is_none() && f.saut.is_none())
-        .ok_or(Refus::DepannageFini)?;
-    let mienne = crate::actions::flotte_arretee(logistic, numero)?;
-    if !mienne.est_a(d, aidee.position) {
-        return Err(Refus::PasSurPlace);
-    }
+    source: &mut BTreeMap<String, f64>,
+    aidee: &mut Flotte,
+    caisse: i64,
+) -> Option<Depannage> {
     let r = &d.metiers.logistic.depannage;
     let b = besoins(d, aidee);
-    let mut reste = caisse.max(0.0);
+    let mut reste = (caisse as f64).max(0.0);
     let abordable = |reste: f64, voulu: f64, prix: f64| voulu.min((reste / prix.max(1e-9)).floor());
 
     // Les dégâts : le véhicule le plus abîmé d'abord ; une plaque entamée est usée.
-    let plaques = mienne.soute.get(PLAQUE).copied().unwrap_or(0.0).floor();
+    let plaques = source.get(PLAQUE).copied().unwrap_or(0.0).floor();
     let mut points = abordable(reste, b.points, r.tx_par_point)
         .min(plaques * r.points_par_plaque)
         .max(0.0);
@@ -205,7 +190,7 @@ pub fn depanner(
         points = b.points;
     }
     let usees = (points / r.points_par_plaque - 1e-9).ceil().max(0.0);
-    prendre(&mut mienne.soute, PLAQUE, usees);
+    prendre(source, PLAQUE, usees);
     let mut ordre: Vec<usize> = (0..aidee.vaisseaux.len()).collect();
     ordre.sort_by(|&x, &y| {
         aidee.vaisseaux[y]
@@ -222,7 +207,7 @@ pub fn depanner(
     reste -= points * r.tx_par_point;
 
     let carburant = prendre(
-        &mut mienne.soute,
+        source,
         CARBURANT,
         abordable(reste, b.carburant, r.carburant_tx_kg),
     );
@@ -237,7 +222,7 @@ pub fn depanner(
         let place =
             (aidee.soute_max_kg(d) - aidee.fret_kg(d)).max(0.0) / d.poids_kg(objet).max(1e-9);
         let q = prendre(
-            &mut mienne.soute,
+            source,
             objet,
             abordable(reste, voulu.min(place), r.munitions_tx_kg),
         );
@@ -249,26 +234,52 @@ pub fn depanner(
     }
     let kg: f64 = munitions.values().sum();
     if points < 1e-6 && carburant < 1e-6 && kg < 1e-6 {
-        // Rien n'a changé de soute : soit elle ne porte rien d'utile, soit le voisin n'a plus de quoi payer.
-        return Err(if caisse < 1.0 {
-            Refus::VoisinSansTx
-        } else {
-            Refus::RienPourElle
-        });
+        return None;
     }
-    let tx = prix(r, points, carburant, kg).min(voisin.tx);
-    if besoins(d, &voisin.flottes[cible]).aucun() {
-        voisin.flottes[cible].depannage = false;
-    }
-    voisin.tx -= tx;
-    logistic.tx += tx;
-    let fait = Depannage {
+    Some(Depannage {
         points,
         plaques: usees,
         carburant,
         munitions,
-        tx,
-    };
+        tx: prix(r, points, carburant, kg).min(caisse),
+    })
+}
+
+/// La flotte `numero` du Logistic dépanne la flotte `cible` d'un voisin qui l'appelle, au même endroit : d'abord les dégâts, puis le
+/// carburant, puis les munitions, tant qu'il en a en soute et que le voisin peut payer.
+pub fn depanner(
+    d: &Donnees,
+    (logistic, numero, nom): (&mut EtatBase, usize, &str),
+    (voisin, cible, base): (&mut EtatBase, usize, &str),
+    instant: i64,
+) -> Result<Depannage, Refus> {
+    if logistic.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    if !est(logistic, Ligue::Logistic) {
+        return Err(Refus::LigueRequise);
+    }
+    let caisse = voisin.tx;
+    let aidee = voisin
+        .flottes
+        .get_mut(cible)
+        .filter(|f| f.depannage && f.trajet.is_none() && f.saut.is_none())
+        .ok_or(Refus::DepannageFini)?;
+    let mienne = crate::actions::flotte_arretee(logistic, numero)?;
+    if !mienne.est_a(d, aidee.position) {
+        return Err(Refus::PasSurPlace);
+    }
+    // Rien n'a changé de soute : soit elle ne porte rien d'utile, soit le voisin n'a plus de quoi payer.
+    let fait = servir(d, &mut mienne.soute, aidee, caisse).ok_or(if caisse < 1 {
+        Refus::VoisinSansTx
+    } else {
+        Refus::RienPourElle
+    })?;
+    if besoins(d, aidee).aucun() {
+        aidee.depannage = false;
+    }
+    voisin.tx -= fait.tx;
+    logistic.tx += fait.tx;
     crate::journal::noter(
         logistic,
         instant,

@@ -428,7 +428,7 @@ pub fn touche(combat: &Combat) -> bool {
 }
 
 /// Les dégâts du combat sur les véhicules d'un camp.
-fn blesser(flotte: &mut Flotte, combat: &Combat, camp: Camp) {
+pub(crate) fn blesser(flotte: &mut Flotte, combat: &Combat, camp: Camp) {
     let fin = combat.sante.last().cloned().unwrap_or_default();
     for (u, h) in combat.unites.iter().zip(&fin) {
         if let (true, Some(i)) = (u.camp == camp, u.vaisseau) {

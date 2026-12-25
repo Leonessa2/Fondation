@@ -21,6 +21,7 @@ pub mod courses;
 pub mod depannages;
 pub mod depots;
 pub mod effort;
+pub mod entretiens;
 pub mod epreuves;
 pub mod erreurs;
 pub mod essaims;
@@ -162,6 +163,10 @@ pub fn application(etat: Etat) -> Router {
         .route("/intercepter-pilleur", post(pillages::intercepter))
         .route("/lignes/abonner", post(lignes::abonner))
         .route("/tournees/carnet", post(tournees::carnet))
+        .route("/escortes", get(tournees::escortes))
+        .route("/entretiens", get(entretiens::lire))
+        .route("/entretiens/signer", post(entretiens::signer))
+        .route("/entretiens/rompre", post(entretiens::rompre))
         .route("/tournees/partir", post(tournees::partir))
         .route("/saboter", post(superviseurs::saboter))
         .route("/intercepter", post(raids::intercepter))
