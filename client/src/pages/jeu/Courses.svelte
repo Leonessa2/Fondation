@@ -1,6 +1,6 @@
 <script lang="ts">
   import { monnaie } from '../../lib/monnaie.svelte';
-  // Les courses (D950, cadre D948), au Quai. L'expéditeur porte un colis prêt à la gare la plus proche (un cargo de
+  // Les courses (D950, cadre D948). D1864 : côté colon au Chantier (PageColis), côté Logistic à la Gare, sous ses tournées. L'expéditeur porte un colis prêt à la gare la plus proche (un cargo de
   // son Quai) et paie selon l'urgence ; il choisit la gare d'arrivée, qui peut retirer (modifiable jusqu'au bout) et à
   // qui la confier. Un Logistic la prend si son train la livre dans le délai ; sinon le service public. Arrivé, le
   // colis attend en gare qu'un ayant droit le fasse chercher ; au bout du délai, il part à la seconde main.
@@ -16,7 +16,7 @@
   import type { ReponseBase } from '../../types/ReponseBase';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue, tic, changer }: { vue: VueBase; tic: number; changer: () => void } = $props();
+  let { vue, tic = 0, changer = () => {}, cote }: { vue: VueBase; tic?: number; changer?: () => void; cote: 'colon' | 'logistic' } = $props();
   const t = textes.jeu.courses;
   const ligues = textes.jeu.ligues.liste as Record<string, { nom: string }>;
   const regles = jeu.catalogue!.ligues.courses;
@@ -38,11 +38,13 @@
     charger();
   });
   async function faire(appel: () => Promise<ReponseBase>, message: string) {
-    if (await demander(appel, message)) changer();
+    if (await demander(appel, message)) {
+      charger();
+      changer();
+    }
   }
 
   const maintenant = $derived(vue.maintenant);
-  const logistic = $derived(vue.etat.ligue === 'logistic');
   const train = $derived(vue.etat.train ?? null);
   const toutes = $derived(donnees?.courses ?? []);
   const miennes = $derived(toutes.filter((c) => c.de_moi));
@@ -50,7 +52,7 @@
   const livraisons = $derived(toutes.filter((c) => c.par_moi && !c.de_moi));
   const aRetirer = $derived(toutes.filter((c) => c.pour_moi && !c.de_moi));
   const gares = $derived(
-    (donnees?.gares ?? []).filter((g) => g !== donnees?.gare).sort((a, b) => nomStructure(a).localeCompare(nomStructure(b))),
+    (donnees?.gares ?? []).filter((g) => g !== donnees?.gare).sort((a, b) => nomStructure(a).localeCompare(nomStructure(b), 'fr', { numeric: true })),
   );
 
   // Le formulaire d'expédition.
@@ -189,12 +191,10 @@
   {/if}
 {/snippet}
 
+{#if cote === 'colon' && (prets.length > 0 || miennes.length > 0 || aRetirer.length > 0)}
 <div class="bloc courses">
   <h4>{t.titre}</h4>
-  <p class="note">{t.aide}</p>
-  {#if prets.length === 0}
-    <p class="note">{t.aucun_pret}</p>
-  {:else}
+  {#if prets.length > 0}
     <div class="formulaire">
       <label>
         {t.colis}
@@ -300,11 +300,11 @@
     </ul>
   {/if}
 
-  {#if logistic}
-    <h5>{remplir(t.a_prendre, { n: aPrendre.length })}</h5>
-    {#if aPrendre.length === 0}
-      <p class="note">{t.rien_a_prendre}</p>
-    {:else}
+</div>
+{:else if cote === 'logistic' && (aPrendre.length > 0 || livraisons.length > 0)}
+<div class="bloc courses">
+    {#if aPrendre.length > 0}
+      <h4>{remplir(t.a_prendre, { n: aPrendre.length })}</h4>
       <ul>
         {#each aPrendre as c (c.id)}
           <li>
@@ -338,8 +338,8 @@
         {/each}
       </ul>
     {/if}
-  {/if}
 </div>
+{/if}
 
 <style>
   .bloc {
@@ -404,6 +404,10 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+  }
+  .urgences .btn[aria-pressed='true'] {
+    color: #04101e;
+    background: #43d1ff;
   }
   ul {
     list-style: none;
