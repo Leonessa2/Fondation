@@ -1869,6 +1869,12 @@
           <h4>Coordonnées<small>D1137 · D1191</small></h4>
           <p>La carte est quadrillée en cases K de 30 km, une lettre de colonne (A à P) et une lettre de ligne (A à J) : « K / C ». De près, chaque case K se divise en 10 × 10 cases de 3 km (« G6 »). Les coordonnées sous le curseur se précisent avec le zoom : K / C, K4 / C2, K42 / C22. Les noms des infrastructures de l’État (mines, usines…) ne s’écrivent qu’en K42.</p>
         </article>
+        <article id="wiki-carte-vivante">
+          <h4>Carte animée<small>D1750 à D1759</small></h4>
+          <p>L’eau, le mucus, les nuages et les dangers sont animés par la carte graphique du joueur, à partir des images des planètes : le serveur n’envoie rien de plus. Trois qualités et une version fixe, choisies toutes seules ou avec [F3]. La végétation ne bouge pas. Le joueur peut couper les animations dans ses réglages : la carte montre alors une image fixe.</p>
+          <p><b>Éclipse</b> : la nuit ne tombe que lorsque la planète s’aligne avec une autre. C’est le signal du saut court : l’ombre entre quand la fenêtre s’ouvre, couvre la planète pendant tout l’alignement, et ressort quand elle se ferme.</p>
+          <p>Code : client/src/lib/surface ; ce qui est eau ou mucus : client/src/lib/matiere.worker.ts ; un effet par sorte de danger : client/src/lib/surface/dangers.ts ; l’éclipse : client/src/lib/eclipse.ts.</p>
+        </article>
         <article id="wiki-vue">
           <h4>Portée de vue<small>D851 · D1189 · D1300 · D1329</small></h4>
           <p>Sans radar, la colonie voit à {nombre(c.production.perimetre.vue_u / 10)} km, et un pillard qui passe dans ce cercle a {nombre(c.production.perimetre.vue_chance_pct)} % de chance d’être vu (tiré une fois par pillard) ; un radar du Périmètre qui marche porte plus loin et voit tout ce qui y passe. Le cercle autour d’une flotte est sa zone radar : là où elle voit passer une flotte ennemie (le rayon de son meilleur véhicule, doublé par un Radar).</p>
@@ -1895,7 +1901,7 @@
           <p>Une par saison, à des endroits différents d’une saison à l’autre. Une flotte au sol qui y passe est cachée aux radars des Superviseurs (pas une flotte qui vole) et va <b>0,8 fois</b> moins vite (provisoire) : les trajets au sol en tiennent compte.</p>
         </article>
         <article id="wiki-dangers">
-          <h4>Dangers<small>D811 · D815 · D827</small></h4>
+          <h4>Dangers<small>D811 · D815 · D827 · D1766</small></h4>
           <p>Toutes les {duree(c.dangers.regles.periode_s)}, la planète tire jusqu’à {nombre(c.dangers.regles.places)} dangers ({nombre(c.dangers.regles.chance_pct)} % de chance chacun). Un trajet n’ôte jamais plus de {nombre(c.dangers.regles.degats_max_pct)} % d’état à un véhicule.</p>
           <table>
             <thead><tr><th>Danger</th><th>Rayon</th><th>Durée</th><th>Effet</th></tr></thead>
@@ -1905,6 +1911,9 @@
               {/each}
             </tbody>
           </table>
+          {#each c.dangers.sorte.filter((g) => g.pres_etat_pct > 0) as g (g.id)}
+            <p><b>{dangers[g.id]?.nom ?? g.id}</b> : un nuage de {nombre(2 * g.rayon_u * c.flottes.regles.km_par_u)} km de large. Dedans, aucun Superviseur ne voit une flotte, au sol ou en vol : ce qui est dessiné est ce qui cache. {nombre(g.pres_etat_pct)} fois sur 100, il naît contre un Superviseur, une Métropole ou la Capitale, sans les recouvrir.</p>
+          {/each}
           <p><b>Tempête solaire</b> : {nombre(c.dangers.tempete_solaire?.chance_pct ?? 0)} % de chance par jour, pendant {duree(c.dangers.tempete_solaire?.duree_s ?? 0)}. Elle allume {nombre(c.dangers.tempete_solaire?.feux ?? 0)} feux et {nombre(c.dangers.tempete_solaire?.brasiers.nombre ?? 0)} brasiers, qui avancent vers les Superviseurs et leur ôtent {nombre(c.dangers.tempete_solaire?.brasiers.degats_pct_h ?? 0)} points d’état par heure une fois dessus.</p>
           <p><b>Blackout</b> : {nombre(c.capitale.blackout.chance_pct)} % de chance par jour, pendant {duree(c.capitale.blackout.duree_s)} : les réseaux de la Capitale tombent, ses abonnés restent servis.</p>
         </article>

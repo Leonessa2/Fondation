@@ -3,7 +3,7 @@
   // charge qu'une fois la page prête, seulement si l'atelier produit et si la machine le peut (`imageFixe`), et il
   // s'arrête dès qu'on ne le voit plus ou qu'on ne touche plus à rien. À l'arrêt : l'image fixe, froide (Batiment.svelte).
   import { untrack } from 'svelte';
-  import { imageFixe, tientEnHaute } from '../../lib/scenes/choix';
+  import { chargerMoteur, imageFixe, tientEnHaute } from '../../lib/scenes/choix';
   import type { CleScene } from '../../lib/scenes/moteur';
   import imageO from '../../images/scenes/scene-o.webp';
   import imageSf from '../../images/scenes/scene-sf.webp';
@@ -19,7 +19,7 @@
   let moteur = $state<typeof import('../../lib/scenes/moteur') | null>(null);
   /** Le rendu a dessiné ses premières images : il prend la place de l'image fixe. */
   let montree = $state(false);
-  /** Rendu en qualité Moyenne : ses bords sont en escalier, on l'adoucit. */
+  /** Premier moteur en qualité Moyenne : ses bords sont en escalier, on l'adoucit. */
   let doux = $state(true);
 
   $effect(() => moteur?.regler(moule, metal, marche));
@@ -54,9 +54,12 @@
     vigie.observe(hote);
     document.addEventListener('visibilitychange', reprendre);
     const demarrer = async () => {
-      const m = await import('../../lib/scenes/moteur');
+      const m = await chargerMoteur(scene);
       if (fini) return;
-      m.plafonner(2);
+      // Le moteur des ateliers choisit seul sa qualité, « Haute » au mieux ; le premier part de « Moyenne ».
+      const premier = scene === 'o';
+      m.plafonner(premier ? 2 : 1);
+      doux = premier;
       m.regler(moule, metal, true);
       // `?cyc=0.42` dans l'adresse fige le cycle, pour comparer des captures (D1142).
       const cyc = new URLSearchParams(location.search).get('cyc');
@@ -80,7 +83,7 @@
             m.liberer(scene);
             return;
           }
-          if (tientEnHaute(scene)) {
+          if (premier && tientEnHaute(scene)) {
             m.plafonner(1);
             doux = false;
           }

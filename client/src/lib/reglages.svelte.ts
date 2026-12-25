@@ -22,7 +22,26 @@ function lireVibrations(): boolean {
   }
 }
 
-export const reglages = $state<{ texte: number; vibrations: boolean }>({ texte: lire(), vibrations: lireVibrations() });
+/** D1757 (Preda, 24/12) : les animations de la carte Planète, que le joueur peut couper. Propre à l'appareil, comme la qualité. */
+const CLE_ANIMATIONS = 'fondation.carte.animations';
+function lireAnimations(): boolean {
+  try {
+    return localStorage.getItem(CLE_ANIMATIONS) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+export const reglages = $state<{ texte: number; vibrations: boolean; animations: boolean }>({ texte: lire(), vibrations: lireVibrations(), animations: lireAnimations() });
+
+export function reglerAnimations(oui: boolean): void {
+  reglages.animations = oui;
+  try {
+    localStorage.setItem(CLE_ANIMATIONS, oui ? '1' : '0');
+  } catch {
+    // Stockage refusé : le choix vaut pour la session.
+  }
+}
 
 export function reglerVibrations(oui: boolean): void {
   reglages.vibrations = oui;

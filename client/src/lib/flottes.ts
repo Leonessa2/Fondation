@@ -3,6 +3,7 @@
 
 import textes from '../textes/fr.json';
 import type { Blessures } from '../types/Blessures';
+import type { ReglesSaut } from '../types/ReglesSaut';
 import type { Domaine } from '../types/Domaine';
 import type { Flotte } from '../types/Flotte';
 import type { RaidEnRoute } from '../types/RaidEnRoute';
@@ -124,11 +125,21 @@ export interface FenetreSaut {
   ferme: number;
   /** Durée du saut le plus court, en secondes. */
   mini: number;
+  /** D1755 : où en est la fenêtre ouverte : −1 à l'ouverture, 0 au plus près, 1 à la fermeture. */
+  avance: number;
 }
 
 export function fenetreSaut(planete: string, instant: number): FenetreSaut | null {
-  const o = orbites(planete);
-  if (!o) return null;
+  const s = jeu.catalogue!.flottes.saut;
+  return planete === s.depuis ? null : fenetreEntre(s.depuis, planete, instant, s);
+}
+
+/** D1755 : la même fenêtre, entre deux planètes quelconques. */
+export function fenetreEntre(depuis: string, planete: string, instant: number, s: ReglesSaut): FenetreSaut | null {
+  const de = s.orbite.find((x) => x.planete === depuis);
+  const vers = s.orbite.find((x) => x.planete === planete);
+  if (!de || !vers) return null;
+  const o = { de, vers, s };
   const [a, b] = [o.de.rayon_u, o.vers.rayon_u];
   const pres = Math.abs(a - b);
   // La part de tour, de chaque côté du croisement, où la distance reste sous court_facteur × la plus petite.
@@ -146,6 +157,7 @@ export function fenetreSaut(planete: string, instant: number): FenetreSaut | nul
     dans: ouverte ? 0 : secondes(1 - part - reste),
     ferme: secondes(reste <= part ? part - reste : 1 + part - reste),
     mini: Math.round(pres * o.s.heures_par_u * 3600),
+    avance: (reste <= 0.5 ? reste : reste - 1) / part,
   };
 }
 
