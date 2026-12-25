@@ -1238,6 +1238,18 @@ mod tests {
     }
 
     /// D1748 (D476, D477) : les gestes du colon, et ce qui ne suffit pas à donner leur badge.
+    /// D1748 : jouée de bout en bout sur les trois planètes, la prise en main ne donne aucun badge sur un geste.
+    #[test]
+    fn la_prise_en_main_ne_donne_aucun_badge() {
+        for planete in crate::donnees::PLANETES_OUVERTES {
+            // Un mercredi à 15 h, heure de Paris : aucune date ni aucune heure à badge.
+            let (etat, _) =
+                crate::actions::prise_en_main_jouee(planete, 1_792_587_600).expect(planete);
+            let tenus: Vec<&str> = etat.hauts_faits.iter().map(|h| h.id.as_str()).collect();
+            assert_eq!(tenus, [""; 0], "{planete}");
+        }
+    }
+
     #[test]
     fn les_gestes_du_colon_donnent_leurs_badges() {
         use crate::actions::Materiau;

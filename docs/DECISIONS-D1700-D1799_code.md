@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1748.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1749.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -294,6 +294,7 @@ Pour une sortie en boutique, il faudra aussi une page de confidentialité : le j
 **Réunie avec la version actuelle le 24/12** : elle tient compte des attaques interceptables (D1827), des opérations de la semaine (D1829) et des missiles en vol (D1844), arrivés depuis. Un essai de plus : un joueur part pendant que son attaque est poursuivie et qu'une salve vole vers lui. Contrôles refaits : 100 parcours, 182 essais du serveur, 1 245 du moteur, vue à l'écran aux trois tailles, un compte d'essai supprimé pour de vrai en local.
 
 **État** : envoyée sur `main` (site de test) le 24/12 avec l’accord de Preda (« Envoie sur le test », pour cet envoi seulement), branche `finitions` (dossier `code-badges`). L'ancienne branche `suppression-compte` (dossier `code-compte`) ne sert plus.
+
 
 ## D1715 — Replay 3D : une image nette en qualité basse (23/12/2026)
 
@@ -697,7 +698,7 @@ Demande de Preda, le 24/12 : « Je veut que tu intègre au jeu les badges qui on
 - **Défaut corrigé** : une action ordinaire ne notait pas la visite du colon (`vu_le`) et ne regardait pas les badges ; seuls certains comptoirs le faisaient. Un joueur actif pouvait donc passer pour absent dans la règle des colonies abandonnées (D1180).
 - **Légende** était marquée « équipe » alors que la loterie la décerne : elle passe chez les badges du jeu.
 - **PROVISOIRE** : tous les seuils (Q-BAD1, Q-BAD6), à régler en jouant.
-- Envoyé sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement).
+- Envoyé sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement ; f83e292d, construction 326), en ligne à 13:53 UTC.
 
 ## D1738 — Replay 3D : le Marché noir refait, au niveau des grands ouvrages (24/12)
 
@@ -773,7 +774,7 @@ Demande de Preda, le 24/12 : « tu peut travailler sur l'allégement des scene, 
 - **Contrôles** : 24 scènes comparées image par image, au plus 0,25 % de points nettement différents en 1366 × 768 (0,46 % à la taille d'un téléphone) et aucune erreur ; aucun tir à travers un mur ou un bouclier sur 11 327 ; 1024 × 768 et taille d'un téléphone vues sur PC. Pas d'essai sur un petit ordinateur réel.
 - **Essayé et laissé** : dessiner du plus près au plus loin (gain non prouvé) ; alléger la dernière passe (0,3 à 0,6 ms, ne vaut pas le risque de changer l'image).
 - **Outils** : `outils/modeles3d/profil.mjs` (ce que coûte chaque passe), `outils/modeles3d/dos.mjs` (aucune pièce ne disparaît avec les faces cachées).
-- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement), réunie avec `vitesse` (D1900 à D1910) ; à valider par Preda.
+- **État** : envoyée sur `main` (site de test) le 24/12 avec l'accord de Preda (« Envoie sur le test », pour cet envoi seulement ; c64131c1), réunie avec `vitesse` (D1900 à D1910) et `finitions` (D1743, D1714) ; à valider par Preda.
 
 ## D1746 — Tourelles et munitions d'un véhicule : le jeu dit pourquoi, et où (24/12/2026)
 
@@ -799,16 +800,66 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - **Garder** : l'Entrepôt prend toujours, en surcharge s'il le faut (D1450) ; un liquide s'arrête à la Cuve pleine, le reste attend.
 - **Refuser** : tout rentre à l'Entrepôt du donneur. Un dépôt ne fait donc pas disparaître des déchets et ne sert pas d'entrepôt gratuit.
 
-**Choix de Code, à confirmer par Preda** :
-- « allié » = tout autre colon de la même planète, pas seulement la même ligue (comme la couverture, D689) : le jeu n'a pas d'alliances ;
+**Choix de Code** (le premier est confirmé, les autres restent à confirmer par Preda) :
+- « allié » = tout autre colon de la même planète, pas seulement la même ligue (comme la couverture, D689) : **confirmé par Preda le 24/12** (« Même planète ») ;
 - sans réponse, le dépôt rentre chez le donneur au bout de 7 jours (`depot_attente_s`, `flottes.toml`) ;
 - un seul dépôt en attente par donneur : un nouvel envoi s'y ajoute et repousse l'échéance ;
 - l'équipage, le personnel et les survivants ne se donnent pas ; une colonie abandonnée ou encore en prise en main ne reçoit rien ;
 - compte supprimé : ce qu'il n'avait pas encore gardé rentre chez les donneurs ; ce qui devait rentrer chez un compte supprimé est perdu.
 
 - **Technique** : `moteur/src/depots.rs`, `serveur/src/depots.rs` (`/api/depot/deposer`, `/api/depot/refuser`, ménage horaire), `EtatBase.depots` (absent s'il est vide) : aucune migration. Écrans : `lib/depots.ts`, `Depots.svelte`, `Fiche.svelte`, `Ordres.svelte`. Wiki : « Dépôt chez un allié ».
-- **Vérifié** : moteur 1 253 essais, serveur 286 (dont le parcours `un_depot_chez_un_allie_attend_sa_reponse`), clippy et mise en forme, contrôle des écrans après réunion avec `main` (f263f9b5). Joué à deux colonies : jeter, déposer, garder, refuser, retour chez le donneur ; vu sur téléphone simulé et en 1366 × 768, le Quai aussi en 1024 × 768. Pas fait : vrai téléphone, construction de la copie propre du commit exact, attente réelle des 7 jours (jouée en essai seulement).
-- **État** : branche `tourelles`, dossier `code-tourelles`, en local ; pas envoyée. D1746 est partie dans l'envoi groupé de `raider-support` ; D1747 suit à part.
+- **Vérifié** : moteur 1 253 essais, serveur 286 (dont le parcours `un_depot_chez_un_allie_attend_sa_reponse`), clippy et mise en forme, contrôle des écrans après réunion avec `main` (f263f9b5). Joué à deux colonies : jeter, déposer, garder, refuser, retour chez le donneur ; vu sur téléphone simulé et en 1366 × 768, le Quai aussi en 1024 × 768. Copie propre du commit exact construite avant l'envoi. Pas fait : vrai téléphone, attente réelle des 7 jours (jouée en essai seulement).
+- **État** : envoyée sur le site de test le 24/12 (c0da8212), avec l'accord de Preda ; repartir de `main`. Aspect et autres choix ci-dessus à confirmer par Preda.
+
+**D1750 · 24/12/2026 · Vue Surface vivante (branche `surface`, dossier `code-surface`)** — demande de Preda : critique sévère, effets, eau et forêt animées sans coût, « au rang d'un jeu triple A ». Critique et mesures : `AUDIT-SURFACE.md`.
+- **Le décor bouge** : houle, écume sur les côtes, reflets, rafales dans les arbres, mucus qui respire, nuages et leurs ombres. Le sable d'Aliare, la lave de Méride et la boue de Lazuria coulent. La glace ne bouge pas.
+- **Les 19 effets de danger sont refaits** sur la carte graphique, posés sur le terrain (ombre, lueur, sol brûlé). Un feu, sa fumée et ses étincelles s'arrêtent au rivage. Les pictogrammes n'ont pas changé.
+- **Comment** : `TerrainGL` pose les tuiles dans une image cachée, refaite seulement quand la carte bouge ; `lib/surface` anime le tout en une passe. L'eau, la forêt et le mucus sont reconnus dans les images déjà chargées (`matiere.worker.ts`, hors du fil du jeu) : rien de plus pour le serveur.
+- **Garde-fous** : qualités Haute, Moyenne et Basse (le décor s'anime à environ 60, 30 et 20 images par seconde), allègement automatique si la carte graphique peine, 20 images par seconde après 90 s sans geste, image fixe si le système demande moins de mouvement, repli 2D avec les anciens dessins.
+
+**D1751 · 24/12/2026 · Vue Surface : tuiles allégées** — une tuile n'est plus gardée deux fois : l'image du navigateur est rendue dès l'envoi à la carte graphique (−718 Mo sur le même parcours). Les tuiles du centre passent d'abord, et chacune arrive en fondu. Les effets se préparent un par un, sans bloquer le jeu.
+
+**D1752 · 24/12/2026 · Vue Surface : maniabilité et symboles** — le zoom glisse et garde l'endroit sous le curseur, la carte lancée continue sur son élan, le double-clic approche. Clavier : flèches ou ZQSD, [+], [−], [Origine] pour la base. La molette marche aussi au-dessus d'un repère. Un halo détache les repères du relief ; la grille s'efface en K. PROVISOIRE : vitesses et force de l'élan.
+
+**D1753 · 24/12/2026 · Vue Surface : zones aux contours lissés, double-clic sûr** — la zone grisée de « Se déplacer » (D966) et la crue des barrages (D1458) n'ont plus de marches d'escalier ; leur frontière bouge d'une demi-case au plus, et les règles ne changent pas. En « Se déplacer », un double-clic garde la destination choisie au lieu de la perdre et de zoomer.
+- **Vérifié (D1750 à D1753)** : neuf planètes visitables, printemps ; carte des matières aussi en hiver ; 1024 × 768, 1366 × 768, 1920 × 1080 et téléphone simulé ; trois qualités, repli 2D, mouvement réduit ; tracé d'un déplacement ; découverte de la carte pendant la prise en main (glissé, K4, K42) ; copie propre du commit construite et servie par le vrai serveur, sans erreur ni refus de sécurité. Pas fait : vrai téléphone, petit PC, jour et nuit.
+- **État** : voir la fin de D1759.
+
+**D1754 · 24/12/2026 · Vue Surface : la marée change en douceur** — l'image de l'eau se fondait en 2,5 s, mais l'écume et les reflets sautaient d'un coup : l'eau se calme, la carte des matières change, l'eau repart (1,8 s). La démonstration de marée de la prise en main anime aussi l'eau de la marée montrée.
+- **Marées contrôlées** : 12 planètes, 12 états chacune ; l'animation suit l'eau de la marée en cours.
+- **État** : voir la fin de D1759.
+
+**D1755 · 24/12/2026 · Vue Surface : pas de nuit ordinaire, une éclipse qui annonce le saut court** — Preda : « la nuit garde la pour les jours ou la planete es aligner avec une autre, sa cachera l'astre et sa sera un signal de jump hyperespace court ». Remplace l'essai du jour et de la nuit.
+- L'ombre suit la fenêtre de saut court de D1563 : elle entre à l'ouverture en une dizaine de minutes, couvre la planète pendant tout l'alignement, ressort à la fermeture (accord de Preda le 24/12 : « elle doit duréer le temps de l'alignement »). Contrôlé : 8 000 instants comparés dans le jeu, aucun désaccord avec la durée des sauts.
+- La barre de la carte l'écrit (« Éclipse · saut court vers Aliare 1 h 12 ») ; un clic mène à la vue Espace. Pas d'éclipse pendant la prise en main, ni sur les planètes sans orbite de saut.
+- Fréquence : sur Teide, deux par jour environ, de 3 à 4 h (28 % du temps) ; Aliare 45 %, Celean 40 %. Rien que du dessin. Le repli 2D garde seulement le texte.
+- **État** : acceptée par Preda le 24/12 ; envoi, voir la fin de D1759.
+
+**D1756 · 24/12/2026 · PROPOSITION, à valider par Preda : marais visibles, seconde version** — les marais (code 8 des grilles, D166) bloquent les flottes au sol, mais les images des cartes ne les montrent pas. Première version refusée (« le marais roseaux je trouve sa degeulasse »). Nouvelle version : chenaux qui serpentent, touffes en relief, sable mouillé, aux couleurs de chaque planète ; sable mouvant sur Aliare.
+- **Reste à faire si c'est oui** : donner leur emplacement à la carte. Le moteur ne retient que « bloqué », sans distinguer un marais d'une montagne ; l'essai lit les grilles d'origine. Un petit fichier par planète suffit.
+
+**D1757 · 24/12/2026 · Réglage « Animations de la carte », et une carte moins gourmande** — Preda : « toute ces animations doivent ralentir enormement le joueur non ? il faudra disposer d'un reglage pour pouvoir les desactiver ».
+- Une case dans les réglages du joueur (smartphone sur PC, menu du compte au téléphone), propre à l'appareil. Coupée : une image fixe, plus aucun calcul d'animation à l'arrêt ; l'éclipse avance d'une image par minute.
+- 30 images animées par seconde au lieu de 60 quand la carte est arrêtée ; en mouvement, rien ne change. La carte ralentit aussi d'elle-même si le processeur ne suit pas (avant : la carte graphique seulement).
+- **Mesures** (1920 × 1080). Processeur ralenti 6 fois : 69 → 35 % d'un cœur avec animations, 14 % sans. Carte graphique (RTX 2080 Super) : 0,15 ms par image, 0,18 avec les marais, 0,21 avec l'éclipse en plus. Sans carte graphique : la page reste fluide, la carte descend d'elle-même à 18 images par seconde. Pas essayé sur un vrai petit PC ni un vrai téléphone.
+
+**D1758 · 24/12/2026 · Vue Surface : l'eau bouge, la forêt non** — Preda : « ok pour l'animation de l'eau, mais pas la foret. ok pour l'eclipse, elle doit duréer le temps de l'alignement avec l'autre planete ».
+- Plus aucun mouvement dans la végétation : arbres, herbe, touffes des marais. Contrôlé : aucun écart entre des images espacées sur la forêt. Le calque de la forêt n'est plus lu pour l'animation.
+- Les effets (dangers) attendent encore l'avis de Preda : dix-neuf films numérotés dans `maquettes/surface-effets`.
+
+**D1759 · 24/12/2026 · PROPOSITION, à valider par Preda : les dix-neuf effets de la carte refaits** — Preda : « Les dix faibles / Je refais les six ratés et les quatre trop discrets », puis « améliore tout les effets », « une qualité digne d'un jeu triple A, vérifie sur plusieurs endroits différents aussi ».
+- Refaits ou repris : les dix-neuf. Fumées, nuages et poussières ont un volume éclairé du nord-ouest, une ombre au sol, et partent avec le vent ; la boue, la roche et la poussière prennent la couleur du pays.
+- **En mer aussi** : nappe en feu, sillage des vers, vagues du séisme, boue de la crue, nappe toxique. Un éboulement recouvert par la marée laisse dépasser ses gros blocs.
+- **Contrôlé** : dix-neuf effets sur mer, désert, forêt et montagne de Teide ; les dix-neuf aussi sur Aliare ou Celean ; douze ensemble de jour et pendant l'éclipse ; trois qualités, animations coupées (image fixe), 1024 × 768, 1366 × 768 et téléphone simulé.
+- **Coût** (RTX 2080 Super, 1920 × 1080, zoom proche) : 0,01 à 0,11 ms par image et par effet, l'éboulement étant le plus cher. Préparation d'un effet à sa première apparition : 0,1 à 1 s, sans bloquer la carte. Pas essayé sur un vrai petit PC ni un vrai téléphone.
+- **Films avant et après** : `maquettes/surface-effets/index.html`.
+- **Six effets repris le 25/12 sur les retours de Preda** (« inondation etait mieux avant », « fumée de polution pas besoin de feu », « la radiation on dirai un lac acide », « le seisme es vraiment pas beau », « l'eboulement peut encore progresser », « l'impact pas besoin de faire la meteorite ») :
+  - **Séisme** : les gouffres creusés sont refusés aussi (Preda, 25/12 : « le seisme c'est toujours autant degeulasse »). Autre idée : plus aucune fissure ni trou, trois longues ondes partent de l'épicentre et soulèvent le terrain lui-même, éclairé comme un relief ; un voile de poussière de la couleur du pays (blanc sur la neige) les suit. En mer, la même houle, qui déferle par places.
+  - **Radiation** refaite : plus de bassin, une terre morte et vitrifiée, des débris qui luisent ; un lac pris dans la zone est à sec.
+  - **Éboulement** en relief : niche profonde, coulée de terre et de roche, troncs arrachés dans les régions boisées.
+  - **Impact** : le cratère seul, plus de météorite. **Fumées** : plus aucun feu, puis un grand nuage (D1766). **Inondation** : celle du 24 au soir.
+  - Lisibles dès le zoom K4 (`loin()` et `uFinesse` grossissent les grandes formes). Vus sur Teide, Aliare et Celean, trois qualités, 1024 × 768 et 390 × 844, animations coupées. Coût : 0,01 à 0,13 ms par image et par effet (le nuage à part, D1766) ; préparation 0,1 à 1,1 s. Films : `maquettes/surface-effets/six/index.html`, et `deux/index.html` pour le séisme et le nuage. Aspect à valider par Preda.
+- **État (D1750 à D1759, et D1766)** : envoi sur le site de test accordé par Preda le 25/12 (« quand tu a terminer il faudra verifier et envoyer le cas echeant », pour cet envoi seulement), réunie avec `main` `7862cecf`, panneau d'essai retiré. Les marais (D1756) ne sont pas affichés : avis de Preda et emplacement réel attendus ; au printemps, leurs mares ont des bords anguleux.
 
 **D1760 · 24/12/2026 · Pages PC : les défauts de l'audit et l'action remontée (branche `pages-pc`, dossier `code-pages`)** — Preda : « Étapes 1 et 2 ». Audit : `AUDIT-COLONIE-METROPOLE-CAPITALE.md`.
 - **Neuf défauts corrigés** : « Commander » lisible dans toutes les boutiques, boutons du Lance-missiles, noms techniques, doublons du stockage de la Fonderie, places libres restantes (D1551), « Prêt » du Périmètre, couleurs de Sellr (hausse verte, baisse rouge), « 1er », état de la Façonneuse. Le dixième (Le Bazar « Provisoire ») était une erreur de l'audit : seuls les administrateurs voient cette mention.
@@ -836,3 +887,20 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 
 **D1765 · 24/12/2026 · Une photo propre à chaque arme** — accord de Preda pour les images libres. Dix-neuf photos nouvelles chez Defense Steel (six munitions, trois plaques, deux armures, quatre armes, sac à dos, réacteur dorsal, T-Chaos et T-Héros). La Plaque légère et l'Armure légère gardent leur photo : elles sont désormais seules à la porter, et les propositions étaient moins bonnes.
 - **Poids** : 0,3 Mo en tout, chargées seulement quand l'objet s'affiche. Sources et licences dans `IMAGES.md`. PROVISOIRE : choix des images, à juger par Preda.
+
+**D1766 · 25/12/2026 · Le nuage de pollution cache les flottes aux Superviseurs (branche `surface-nuit`)** — Preda : « la fumée de pollution doit etre un nuage assez consequent pour pouvoir l'emprunter avec une flotte afin d'etre pas vue par les superviseur, il doit surtotu apparaitre non loin des structure gouvernemental ».
+- **Avant** : la fumée cachait déjà ce qui roule sur 120 unités (D1841), mais n'était dessinée que sur 34 : le joueur ne pouvait pas le savoir.
+- **Règle** : le nuage fait 170 unités de rayon (34 km de large) et cache sur cette même taille : ce qu'on voit est ce qui cache. Choix de Claude, à confirmer : il cache aussi ce qui vole, comme la tempête. Le malus de 15 % de précision ne change pas ; il touche seulement plus de combats, le nuage étant plus grand.
+- **Où** : 85 fois sur 100 (`pres_etat_pct`), il naît contre un Superviseur, une Métropole ou la Capitale, à 1 à 1,5 rayon, sans les recouvrir. Son tirage est à part : les autres dangers gardent leur place et leur heure. Mesuré : un nuage présent environ 28 % du temps sur chaque planète.
+- **Carte** : les structures de l'État et les missions restent visibles sous un nuage ; les autres repères y sont masqués, comme avant. Sans carte graphique, une image du même nuage, à la même taille.
+- **Coût** (RTX 2080 Super, 1920 × 1080) : 0,15 ms par image vu de loin, 0,62 ms quand il remplit l'écran : l'effet le plus cher de la carte, la qualité automatique compense sur un petit PC. Le séisme coûte 0,01 à 0,04 ms.
+- **Vérifié** : essai `la_fumee_nait_pres_de_l_etat_et_cache_les_flottes` sur les trois planètes, tous les essais du moteur et du serveur, trois qualités, éclipse, sans carte graphique. PROVISOIRE : taille, chance et durée (Q-K357).
+
+**D1748 · 25/12/2026 · Badges : 145 de plus dans le jeu, 274 en tout** — Preda : « tu peut integrer les nouveau badges », puis « il y en a eu d autre entre temps que tu peut integrer aussi ». Les 80 de D475 (lots 4 à 7) et les 65 de D479 (lots 8 et 9). Le lot 10 (D480, 45 badges) n'est qu'une proposition : il n'est pas dans le jeu.
+- **Tous automatiques.** Le jeu en compte 274 : 233 qui tombent seuls, 41 de l'équipe d'animation ; 19 à paliers, 35 cachés. Textes, conditions, indices et seuils : ceux du catalogue, vérifiés un par un.
+- **Quatre façons de tomber** : un événement du journal ; un total que la base tient déjà ; un **geste du colon**, une fois accepté par le jeu ; une table du serveur (raids, courses, colis, dons, Comptoir, loterie, réglages, classements, âge du compte). Aucun compteur nouveau, aucune migration.
+- **La prise en main n'en donne pas**, sauf « Mode d'emploi », qui récompense justement de la passer.
+- **Choix PROVISOIRES du Code** : « La photo » suit la photo quotidienne des classements, aux dix premiers de chaque planète, jamais avec zéro point ; « Pile à l'heure » ne compte pas une course pillée ; « La clé sous le pot » demande trois raids où quelque chose a été pris ; « Je le savais » : une vente au moins une fois et demie le prix d'achat ; dates et heures de Paris.
+- **À savoir** : un badge gagné s'écrit au Canal Radio juste après l'événement qui l'a donné ; le dernier message n'est donc plus toujours l'événement lui-même.
+- **Vérifié** : tous les essais après réunion avec D1859 (moteur 1 320, serveur 293), dont un par famille de badges, juste sous et juste au seuil, et la prise en main jouée de bout en bout sur les trois planètes sans aucun badge. Écrans vus en 1366 × 768, 1024 × 768 et au téléphone : Dossier (obtenus et à découvrir), dossier d'un autre colon, panneau d'essai, wiki ; 274 images affichées, aucun texte coupé.
+- **État** : branche `badges-2`, dossier `code-badges`, réunie avec D1859, **en local** ; envoi à demander. Seuils provisoires : Q-BAD9 à Q-BAD16.
