@@ -168,7 +168,7 @@ export class Rendu {
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); let w = this.prg('decode'); this.vers(R.hdr); this.tex(w.uT, 0, R.res.t); this.plein();
     // l'air : faisceaux et lueurs, ajoutés avant les étincelles
     w = this.prg('air'); this.vers(R.air); this.tex(w.uZ, 0, R.pre.z); this.tex(w.uG, 1, this.tG); gl.uniform3fv(w.uCi, sc.cible); gl.uniform3fv(w.uR, DROITE); gl.uniform3fv(w.uU, HAUT); gl.uniform3fv(w.uD, AXE); gl.uniform3f(w.uV, -AXE[0], -AXE[1], -AXE[2]); gl.uniform3fv(w.uK, sc.cle.dir); gl.uniform3f(w.uEch, CADRE.L * sc.ech, CADRE.H * sc.ech, PROF);
-    gl.uniform4fv(w.uLP, lp); gl.uniform4fv(w.uLC, lc); gl.uniform1i(w.uNL, lampes.length); gl.uniform4fv(w.uFl, sc.flaques); gl.uniform1i(w.uAir, Q.air); gl.uniform2f(w.uBrume, sc.brume?.[0] ?? 0.030, sc.brume?.[1] ?? 0.008); this.plein();
+    gl.uniform4fv(w.uLP, lp); gl.uniform4fv(w.uLC, lc.map((x, i) => x * (lampes[i >> 2]?.[8] ?? 1))); gl.uniform1i(w.uNL, lampes.length); gl.uniform4fv(w.uFl, sc.flaques); gl.uniform1i(w.uAir, Q.air); gl.uniform2f(w.uBrume, sc.brume?.[0] ?? 0.030, sc.brume?.[1] ?? 0.008); this.plein();
     w = this.prg('copie'); this.vers(R.hdr); this.tex(w.uT, 0, R.air.t); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); this.plein(); gl.disable(gl.BLEND);
     this.effets(E, s, tps);
     // halo
@@ -183,7 +183,7 @@ export class Rendu {
     const gl = this.gl, R = this.rt, sc = this.sc; gl.enable(gl.BLEND);
     let u = this.prg('fumee'); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.tex(u.uG, 0, this.tG); this.tex(u.uZ, 1, R.pre.z); gl.uniformMatrix4fv(u.uVP, false, this.VP); gl.uniform1f(u.uS, s); gl.uniform1f(u.uT, sc.T); gl.uniform3fv(u.uR, DROITE); gl.uniform3fv(u.uU, HAUT); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform1f(u.uProf, PROF); gl.bindVertexArray(this.iF.vao); if (this.iF.n) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.iF.n);
     gl.blendFunc(gl.ONE, gl.ONE); const n = Math.min(64, E.lueurs.length); for (let i = 0; i < n; i++) this.lu.set(E.lueurs[i], i * 12);
-    if (n) { u = this.prg('lueur'); gl.bindBuffer(gl.ARRAY_BUFFER, this.iL.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.lu, 0, n * 12); this.tex(u.uZ, 0, R.pre.z); gl.uniformMatrix4fv(u.uVP, false, this.VP); gl.uniform3fv(u.uR, DROITE); gl.uniform3fv(u.uU, HAUT); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform1f(u.uProf, PROF); gl.bindVertexArray(this.iL.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
+    if (n) { u = this.prg('lueur'); this.tex(u.uG, 1, this.tG); gl.uniform1f(u.uB, s / sc.T); gl.bindBuffer(gl.ARRAY_BUFFER, this.iL.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.lu, 0, n * 12); this.tex(u.uZ, 0, R.pre.z); gl.uniformMatrix4fv(u.uVP, false, this.VP); gl.uniform3fv(u.uR, DROITE); gl.uniform3fv(u.uU, HAUT); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform1f(u.uProf, PROF); gl.bindVertexArray(this.iL.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
     // les étincelles passent derrière les pièces : la profondeur vient du relief de la vue
     if (this.iE.n) { gl.bindFramebuffer(gl.FRAMEBUFFER, R.hdr.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, R.pre.z, 0); gl.enable(gl.DEPTH_TEST); gl.depthMask(false);
       u = this.prg('etincelle'); gl.uniformMatrix4fv(u.uVP, false, this.VP); gl.uniform1f(u.uS, s); gl.uniform1f(u.uT, sc.T); gl.uniform1f(u.uEp, Math.max(0.0085, 0.75 / this.pxU)); gl.uniform3fv(u.uR, DROITE); gl.uniform3fv(u.uU, HAUT); gl.bindVertexArray(this.iE.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.iE.n);

@@ -13,6 +13,8 @@ import vigFonderie from '../images/scenes/vignette-o.webp';
 import vigFaconneuse from '../images/scenes/vignette-sf.webp';
 import vigAssembleuse from '../images/scenes/vignette-sa.webp';
 import vigConstructeur from '../images/scenes/vignette-sc.webp';
+import vigCentrale from '../images/scenes/vignette-ce.webp';
+import vigRecycleur from '../images/scenes/vignette-re.webp';
 import banForeuse from '../images/ban_foreuse.webp';
 import banPerimetre from '../images/ban_perimetre.webp';
 import banQuai from '../images/ban_quai.webp';
@@ -367,6 +369,8 @@ export const VIGNETTES: Partial<Record<IdBatiment, string>> = {
   faconneuse: vigFaconneuse,
   assembleuse: vigAssembleuse,
   constructeur: vigConstructeur,
+  centrale: vigCentrale,
+  recycleur: vigRecycleur,
 };
 
 /** Photo d'un équipement de la Centrale (salle des machines). */

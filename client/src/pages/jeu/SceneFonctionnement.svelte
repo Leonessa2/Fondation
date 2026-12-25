@@ -5,12 +5,8 @@
   // l'image dès qu'il est prêt. La qualité se choisit seule par mesure (bouton en haut à droite pour la forcer) ; en
   // quittant la page, le contexte WebGL est libéré. PROVISOIRE (Q-K223) : avec « animations réduites », l'image fixe.
   import { onMount } from 'svelte';
-  import { chargerMoteur } from '../../lib/scenes/choix';
+  import { chargerMoteur, IMAGES_SCENES } from '../../lib/scenes/choix';
   import type { CleScene } from '../../lib/scenes/ateliers/index';
-  import imageO from '../../images/scenes/scene-o.webp';
-  import imageSf from '../../images/scenes/scene-sf.webp';
-  import imageSc from '../../images/scenes/scene-sc.webp';
-  import imageSa from '../../images/scenes/scene-sa.webp';
 
   // D1144 : le poste de coulée montre le moule et le métal de la recette choisie à la Fonderie.
   let {
@@ -19,7 +15,6 @@
     metal = 'fer',
   }: { cle: CleScene; moule?: string; metal?: string } = $props();
 
-  const IMAGES: Partial<Record<CleScene, string>> = { o: imageO, sf: imageSf, sa: imageSa, sc: imageSc };
   let hote: HTMLDivElement;
   let moteur: typeof import('../../lib/scenes/ateliers/index') | null = $state(null);
 
@@ -41,7 +36,7 @@
       // `?cyc=0.42` dans l'adresse fige le cycle, comme dans la maquette, pour comparer des captures.
       const cyc = new URLSearchParams(location.search).get('cyc');
       m.figer(cyc === null ? null : Number(cyc));
-      hote.replaceChildren(m.creer(scene, IMAGES[scene] ?? ''));
+      hote.replaceChildren(m.creer(scene, IMAGES_SCENES[scene]));
       // D1915 : le moteur dessine trente images par seconde. Entre deux, la page dort au lieu de se réveiller à chaque
       // rafraîchissement de l'écran pour rien.
       let dernier = 0;
@@ -67,7 +62,7 @@
 
 <div class="sc-bloc">
   <div class="hote" bind:this={hote}>
-    <img src={IMAGES[cle]} alt="" width="1396" height="404" />
+    <img src={IMAGES_SCENES[cle]} alt="" width="1396" height="404" />
   </div>
 </div>
 

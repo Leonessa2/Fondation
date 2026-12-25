@@ -3,16 +3,11 @@
   // charge qu'une fois la page prête, seulement si l'atelier produit et si la machine le peut (`imageFixe`), et il
   // s'arrête dès qu'on ne le voit plus ou qu'on ne touche plus à rien. À l'arrêt : l'image fixe, froide (Batiment.svelte).
   import { untrack } from 'svelte';
-  import { chargerMoteur, imageFixe } from '../../lib/scenes/choix';
+  import { chargerMoteur, imageFixe, IMAGES_SCENES } from '../../lib/scenes/choix';
   import type { CleScene } from '../../lib/scenes/ateliers/index';
-  import imageO from '../../images/scenes/scene-o.webp';
-  import imageSf from '../../images/scenes/scene-sf.webp';
-  import imageSc from '../../images/scenes/scene-sc.webp';
-  import imageSa from '../../images/scenes/scene-sa.webp';
 
   let { cle, marche, moule, metal }: { cle: CleScene; marche: boolean; moule: string; metal: string } = $props();
 
-  const IMAGES: Record<CleScene, string> = { o: imageO, sf: imageSf, sa: imageSa, sc: imageSc };
   /** Sans geste depuis ce temps, l'image se fige. PROVISOIRE. */
   const REPOS_MS = 90_000;
   let hote: HTMLDivElement;
@@ -61,7 +56,7 @@
       const cyc = new URLSearchParams(location.search).get('cyc');
       m.figer(cyc === null ? null : Number(cyc));
       moteur = m;
-      const cadre = m.creer(scene, IMAGES[scene]);
+      const cadre = m.creer(scene, IMAGES_SCENES[scene]);
       hote.append(cadre);
       let images = 0;
       let dernier = 0;
@@ -108,7 +103,7 @@
   });
 </script>
 
-<div class="scene" class:montree bind:this={hote}><img src={IMAGES[cle]} alt="" width="1396" height="404" /></div>
+<div class="scene" class:montree bind:this={hote}><img src={IMAGES_SCENES[cle]} alt="" width="1396" height="404" /></div>
 
 <style>
   /* Couvre la bannière (420 px de haut) sans déformer la scène : le bord gauche reste celui de la scène. */
