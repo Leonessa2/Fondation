@@ -1,7 +1,7 @@
 // Types du moteur des scènes d'atelier (D1230), copié de la maquette par outils/scenes-ateliers.mjs.
 
-/** Les scènes : Fonderie, Façonneuse, Assembleuse, Constructeur, Centrale, Recycleur, Raffinerie, Fusionneur. */
-export type CleScene = 'o' | 'sf' | 'sa' | 'sc' | 'ce' | 're' | 'rf' | 'fu';
+/** Les scènes : Fonderie, Façonneuse, Assembleuse, Constructeur, Centrale, Recycleur, Raffinerie, Fusionneur, Entrepôt, Cuisine, Labo. */
+export type CleScene = 'o' | 'sf' | 'sa' | 'sc' | 'ce' | 're' | 'rf' | 'fu' | 'en' | 'cu' | 'la';
 
 export function creer(cle: CleScene, image: string): HTMLDivElement;
 export function dessiner(cle: CleScene, t: number): boolean;

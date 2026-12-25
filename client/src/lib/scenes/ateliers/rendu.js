@@ -2,7 +2,7 @@
 // image : ombres, relief de la vue, occlusion de contact, reflet au sol, scène, étincelles, halo, étalonnage.
 import * as S from './nuances.js';
 import { MATIERES } from './matieres.js';
-import { v3 } from './forge.js';
+import { PIECES, v3 } from './forge.js';
 
 export const NL = 10;
 /** Le cadre des scènes et l'angle commun à tous les ateliers (D1206) : 35° sans perspective. */
@@ -91,9 +91,9 @@ export class Rendu {
     const gl = this.gl; this.oublier(); for (const [q, x] of this.pris || []) gl['delete' + q](x); this.pris = []; const pris = (q, x) => (this.pris.push([q, x]), x); this.sc = sc;
     const bufs = (g) => { const vao = pris('VertexArray', gl.createVertexArray()); gl.bindVertexArray(vao); const b = (cible, d) => { const x = pris('Buffer', gl.createBuffer()); gl.bindBuffer(cible, x); gl.bufferData(cible, d, gl.STATIC_DRAW); };
       b(gl.ARRAY_BUFFER, g.pos); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); b(gl.ARRAY_BUFFER, g.nor); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.BYTE, true, 0, 0);
-      b(gl.ARRAY_BUFFER, g.att); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 0, 0); b(gl.ELEMENT_ARRAY_BUFFER, g.ind); gl.bindVertexArray(null); return { vao, n: g.ni }; };
+      b(gl.ARRAY_BUFFER, g.att); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_SHORT, 0, 0); b(gl.ELEMENT_ARRAY_BUFFER, g.ind); gl.bindVertexArray(null); return { vao, n: g.ni }; };
     this.fixe = bufs(sc.fixe); this.mobile = bufs(sc.mobile);
-    this.pieces = new Float32Array(16 * 256); this.tPc = pris('Texture', this.texture(4, 256, gl.RGBA32F, this.pieces, { lin: false }));
+    this.pieces = new Float32Array(16 * PIECES); this.tPc = pris('Texture', this.texture(4, PIECES, gl.RGBA32F, this.pieces, { lin: false }));
     GRAIN = GRAIN || peindreGrain(); this.tG = pris('Texture', this.texture(512, 512, gl.RGBA8, GRAIN, { mip: true, rep: true }));
     this.tSC = pris('Texture', this.texture(0, 0, gl.RGBA8, sc.sol.couleur, { mip: true })); this.aniso(); this.tSP = pris('Texture', this.texture(0, 0, gl.RGBA8, sc.sol.props, { mip: true })); this.aniso();
     const inst = (d, k) => { const vao = pris('VertexArray', gl.createVertexArray()), b = pris('Buffer', gl.createBuffer()); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, d.dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
@@ -136,7 +136,7 @@ export class Rendu {
   plein() { const gl = this.gl; gl.bindVertexArray(this.vide); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   poser(E) {
     const gl = this.gl, p = this.pieces; if (E) p.set(E.pieces); else { p.fill(0); p[0] = p[5] = p[10] = 1; }
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tPc); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 4, 256, gl.RGBA, gl.FLOAT, p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tPc); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 4, PIECES, gl.RGBA, gl.FLOAT, p);
   }
   passeOmbre(c, g, vider) { const gl = this.gl, u = this.prg('ombre'); this.vers(c); if (vider) gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.4, 2); this.tex(u.uPc, 0, this.tPc); gl.uniformMatrix4fv(u.uVP, false, this.VL); this.maille(g); gl.disable(gl.POLYGON_OFFSET_FILL); }
   passePre(c, g, vider) { const gl = this.gl, u = this.prg('pre'); this.vers(c); if (vider) { gl.clearColor(0.5, 0.5, 1, 1); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); } gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); this.tex(u.uPc, 0, this.tPc); gl.uniformMatrix4fv(u.uVP, false, this.VP); this.maille(g); }

@@ -623,3 +623,34 @@ passe de critique et amelioration ») — même branchement que D1231 : bannièr
   plastique rouge) ; voyants éteints pendant la chauffe, rallumés une fois froid ; refroidissement en potence, sans poteau devant, vapeur visible.
 - **Cadrage jugé dans le jeu, pas dans la maquette** : la fusion tombait derrière les onglets ; elle est remontée au centre de la bannière.
   À 1024 px de large, l'encart des chiffres en couvre encore une partie.
+
+**D1234 · 25/12/2026 · Entrepôt et Cuisine, scènes animées en maquette** (Preda : « poursuit avec d'autres batiments ») — choix des deux
+bâtiments fait par Claude. Raffinerie et Fusionneur (D1233) en ligne sur le test le 25/12 (`58e1b009`).
+- **Entrepôt** (18 s) : deux transstockeurs devant des rayonnages pleins (caisses, lingots, bobines, fûts) ; chacun prend la caisse arrêtée
+  sur le tapis, la range, en sort une autre et la repose. Rayons gris exprès : en jaune, ils cachaient les machines.
+- **Cuisine** (8 s) : denrées sur un tapis montant, trancheur, grande marmite brassée, doseur, presse à sceller, tunnel chaud. La scène ne
+  montre **aucune recette** : toutes les denrées passent ensemble, et la déduction de D1433 reste entière.
+- Quatre matières ajoutées au moteur (soupe, fruit, verdure, racine). Boucles sans saut. Coût, Très haute puis Basse : 5,3 / 0,7 ms et 3,9 / 0,6 ms.
+- **Passe de critique** (Preda : « Critique-les d'abord », 25/12) : fourches qui passent sous la caisse sans traverser l'étagère ni le tapis, un
+  voyant sur sept allumé dans les rayons, rayons assombris, gyrophare quand un chariot roule, lingots de fonte et de cuivre ; ragoût qui bout,
+  reflets brûlés retirés (surface, tuyau, tiges), quatre contenus de barquette au lieu d'un, dessus du tunnel habillé. Coût : 5,1 / 0,9 ms et 4,0 / 0,6 ms.
+- **Dans le jeu** (Preda : « oui met les deux ») : bannières sur PC, vignettes, et au téléphone sous le contenu pour l'Entrepôt, en bas du
+  Fonctionnement pour la Cuisine. Pas de son. Envoi sur le test à demander.
+
+**D1235 · 25/12/2026 · Quai et Labo, scènes animées en maquette** (Preda : « oui met les deux puis fait la suite ») — choix des deux bâtiments
+fait par Claude, à juger par Preda avant de les mettre en jeu.
+- Première version refusée (« c'est bof ») : un seul bras et trois composants au Labo, un petit cargo vu en entier au Quai.
+- **Consigne de Preda** : un labo **industriel** où des centaines d'androïdes travaillent ; un quai vu comme un **chantier naval**, où l'on comprend
+  qu'on charge des vaisseaux ou des véhicules **sans jamais en voir la forme entière**.
+- Deuxième version refusée aussi : « non c'était pas une bonne idée pour le labo », et au Quai « je ne veux pas d'androïde, il faut que ce soit
+  tout automatique avec des bras, comme le reste ». **Règle : aucun personnage dans les scènes d'atelier**, seulement des machines.
+- **Quai** : troisième version refusée aussi (chantier naval à quatre bras) : « ce n'est pas le rôle du Quai que de réparer le véhicule », et un bras
+  qui pose sur un tapis qui pourrait entrer tout seul ne sert à rien. **Règle : la scène montre le vrai rôle du bâtiment (ici : charger et
+  décharger), et chaque machine y est utile.** Quatrième version en maquette.
+- **Labo** (22 s) : **le prototype éclaté**, choisi par Preda parmi trois pistes (les autres : banc d'essai d'un moteur, accélérateur). Une machine en
+  cinq tronçons sur un rail ; deux bras les écartent et les passent au lecteur, un troisième sort le cœur lumineux, puis tout est remonté. Un
+  témoin s'allume sur le banc pour chaque pièce lue.
+- **Labo dans le jeu**, envoyé sur le test avec l'Entrepôt et la Cuisine (D1234), accord de Preda du 25/12.
+- Moteur : 1024 pièces mobiles possibles au lieu de 256. Boucles sans saut. Coût, Très haute puis Basse : Quai 3,9 / 0,8 ms, Labo 3,8 / 0,7 ms.
+- **Correctif du moteur** (dans la branche, pour toutes les scènes) : si la carte graphique lâche une scène, l'image fixe s'affiche aussitôt,
+  au lieu d'une surface blanche.

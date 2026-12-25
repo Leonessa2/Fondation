@@ -1,6 +1,6 @@
 // Le mouvement : courbes, bras articulés, état d'une image, tampons d'étincelles et de fumées. Tout se calcule d'après l'instant
 // du cycle : la dernière image est donc la première, et une image figée est toujours la même.
-import { mat, v3 } from './forge.js';
+import { PIECES, mat, v3 } from './forge.js';
 
 export const cl = (u) => Math.max(0, Math.min(1, u));
 export const doux = (u) => ((u = cl(u)), u * u * (3 - 2 * u));
@@ -13,7 +13,7 @@ export function cles(K, s, f = doux) { if (s <= K[0][0]) return K[0][1]; for (le
 export const hausse = (q, d) => [q[0], q[1] + d, q[2]];
 
 export class Etat {
-  constructor() { this.pieces = new Float32Array(16 * 256); this.lampes = []; this.lueurs = []; this.chaleurs = []; }
+  constructor() { this.pieces = new Float32Array(16 * PIECES); this.lampes = []; this.lueurs = []; this.chaleurs = []; }
   raz() { this.pieces.fill(0); const p = this.pieces; p[0] = p[5] = p[10] = 1; this.balai = null; this.lampes.length = this.lueurs.length = this.chaleurs.length = 0; }
   /** Place une pièce ; q : [chaleur ou force, défilement, progrès ou largeur, libre]. */
   met(k, m, q) { const p = this.pieces, o = k * 16; for (let c = 0; c < 4; c++) { for (let l = 0; l < 3; l++) p[o + c * 4 + l] = m[c * 3 + l]; p[o + c * 4 + 3] = q ? q[c] || 0 : 0; } return this; }
