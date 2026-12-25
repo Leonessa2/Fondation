@@ -79,9 +79,10 @@ teaser_s = 90
 # - cache : ce qui est dedans n'est pas visible sur la carte (sauf ta base, tes flottes, la horde) ;
 # - couvert_sol_u / couvert_air_u : D1841 (Preda, 24/12 : « le brouillard et d'autres événements peuvent offrir de la
 #   couverture ; la détection n'est pas pareille pour une unité volante et une unité terrestre ») : jusqu'à cette distance de son
-#   centre, les radars des Superviseurs ne voient pas une flotte au sol / en vol. Le brouillard, les fumées et la neige cachent ce
-#   qui roule ; l'aurore, ce qui vole ; la tempête et le nuage magnétique, les deux. Plus large que la zone dessinée : les
-#   échos se brouillent autour. PROVISOIRE (Q-K357) ;
+#   centre, les radars des Superviseurs ne voient pas une flotte au sol / en vol. Le brouillard et la neige cachent ce qui
+#   roule ; l'aurore, ce qui vole ; la tempête, le nuage magnétique et les fumées, les deux. Plus large que la zone dessinée
+#   (les échos se brouillent autour), sauf les fumées : là, ce qu'on voit est ce qui cache. PROVISOIRE (Q-K357) ;
+# - pres_etat_pct : D1766, sa chance de naître contre un Superviseur, une Métropole ou la Capitale (0 : n'importe où) ;
 # - tirs_pct : la précision perdue par tous les tirs d'un combat qui se joue dedans (BIBLE §11.2 : « un orage
 #   réduit l'efficacité des tirs (on peut attendre qu'il passe) », D810) ; D1140 (Preda, 16/12, Q-K85 : « oui,
 #   d'autres dangers météo ») : aussi le brouillard, les fumées, le nuage magnétique, la neige, la pluie et le vent
@@ -144,13 +145,16 @@ couvert_sol_u = 140.0
 [[sorte]]
 id = "fumees"
 famille = "ciel"
-rayon_u = 34.0
+# D1766 (Preda, 25/12) : un grand nuage, qu'une flotte emprunte pour passer sans être vue ; ce qui est dessiné est ce qui cache.
+rayon_u = 170.0
 duree_s = 21600
 poids = 5.0
 saisons = { ete = 2.0, hiver = 0.5 }
 cache = true
 tirs_pct = 15.0
-couvert_sol_u = 120.0
+couvert_sol_u = 170.0
+couvert_air_u = 170.0
+pres_etat_pct = 85.0
 
 [[sorte]]
 id = "incendie"

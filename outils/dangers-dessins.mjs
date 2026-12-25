@@ -1,7 +1,8 @@
 // Reprend les dessins animés des dangers dans la maquette v4 (planches « Dangers de la carte » et « suite »,
 // validées en D721 et D722) pour le jeu (D615). Rien n'est redessiné : chaque zone est copiée telle quelle.
 //   node outils/dangers-dessins.mjs
-// Écrit client/src/lib/dangers-dessins.ts et client/src/lib/dangers-dessins.css (fichiers générés).
+// Écrit client/src/lib/dangers-dessins.ts, dangers-pictos.ts et dangers-dessins.css (fichiers générés).
+// D1750 : les zones ne servent plus qu'au dessin 2D (sans WebGL) ; les pictogrammes, toujours utiles, ont leur fichier.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -99,7 +100,12 @@ writeFileSync(
   join(sortie, 'dangers-dessins.ts'),
   `// Fichier généré par outils/dangers-dessins.mjs depuis la maquette v4 (D615) : ne pas modifier à la main.\n` +
     `// Chaque zone est dessinée dans une case de 262 × 150 px, le danger au point (131, 75), à 2 px par unité.\n` +
-    `export const DESSINS_DANGERS: Record<string, { zone: string; picto: string }> = ${JSON.stringify(dessins, null, 1)};\n`,
+    `export const DESSINS_DANGERS: Record<string, string> = ${JSON.stringify(Object.fromEntries(Object.entries(dessins).map(([id, d]) => [id, d.zone])), null, 1)};\n`,
+);
+writeFileSync(
+  join(sortie, 'dangers-pictos.ts'),
+  `// Fichier généré par outils/dangers-dessins.mjs depuis la maquette v4 (D615) : ne pas modifier à la main.\n` +
+    `export const PICTOS_DANGERS: Record<string, string> = ${JSON.stringify(Object.fromEntries(Object.entries(dessins).map(([id, d]) => [id, d.picto])), null, 1)};\n`,
 );
 writeFileSync(
   join(sortie, 'dangers-dessins.css'),

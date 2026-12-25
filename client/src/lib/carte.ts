@@ -68,6 +68,12 @@ export const NIVEAUX = [
   { nom: 'K42', z: 6.5 },
 ];
 export const Z_MAX = 8;
+/** D1752 : sur un petit écran, le zoom va plus loin, jusqu'à la finesse des tuiles K421 (4 pixels par unité). `plein` : les
+ *  pixels par unité quand la planète remplit l'écran. */
+export function zoomMax(plein: number): number {
+  const finesse = Math.min(2, window.devicePixelRatio || 1);
+  return plein > 0 ? Math.max(Z_MAX, Math.min(16, 4.2 / (plein * finesse))) : Z_MAX;
+}
 
 /** Le niveau de zoom le plus proche. */
 export function niveauDe(z: number): number {

@@ -107,6 +107,10 @@ pub struct SorteDanger {
     pub couvert_sol_u: f64,
     #[serde(default)]
     pub couvert_air_u: f64,
+    /// D1766 (Preda, 25/12 : « il doit surtout apparaître non loin des structures gouvernementales ») : sa chance de naître près d'un
+    /// Superviseur, d'une Métropole ou de la Capitale (0 : n'importe où). Son bord frôle la structure, sans la recouvrir.
+    #[serde(default)]
+    pub pres_etat_pct: f64,
     /// La précision perdue par les tirs d'un combat joué dedans (BIBLE §11.2, D810) : l'orage.
     #[serde(default)]
     pub tirs_pct: f64,
@@ -597,9 +601,11 @@ fn tires_par_periode(
                 continue;
             }
             let (largeur, hauteur) = trajets::taille();
-            let point = (0..6)
-                .map(|essai| [tire(3 + 2 * essai) * largeur, tire(4 + 2 * essai) * hauteur])
-                .find(|&p| trajets::praticable(p, d.terrain(debut)));
+            let point = pres_de_l_etat(d, sorte, (periode, place), debut).or_else(|| {
+                (0..6)
+                    .map(|essai| [tire(3 + 2 * essai) * largeur, tire(4 + 2 * essai) * hauteur])
+                    .find(|&p| trajets::praticable(p, d.terrain(debut)))
+            });
             if let Some(point) = point {
                 liste.push(Danger {
                     id: format!("{periode}-{place}"),
@@ -612,6 +618,34 @@ fn tires_par_periode(
         }
     }
     liste
+}
+
+/// D1766 : où naît un danger lié à l'État (la fumée de pollution) : contre un Superviseur, une Métropole ou la Capitale, à une
+/// distance d'un rayon à un rayon et demi. Rien si le sort l'envoie ailleurs, ou si aucun côté ne porte.
+fn pres_de_l_etat(
+    d: &Donnees,
+    sorte: &SorteDanger,
+    (periode, place): (i64, u32),
+    debut: i64,
+) -> Option<Point> {
+    // Son propre tirage : les autres dangers gardent leur place.
+    let tire = |n: u32| tirage(periode, "danger-etat", (place * 16 + n) as usize) / 100.0;
+    if sorte.pres_etat_pct <= 0.0 || tire(0) * 100.0 >= sorte.pres_etat_pct {
+        return None;
+    }
+    let structures = crate::superviseurs::structures(d);
+    let rang = (tire(1) * structures.len() as f64) as usize;
+    let (_, s) = structures.get(rang.min(structures.len().saturating_sub(1)))?;
+    let loin = sorte.rayon_u * (1.0 + 0.5 * tire(2));
+    let (largeur, hauteur) = trajets::taille();
+    (0..8).find_map(|essai| {
+        let angle = (tire(3) + f64::from(essai) / 8.0) * std::f64::consts::TAU;
+        let p = [
+            (s[0] + loin * angle.cos()).rem_euclid(largeur),
+            (s[1] + loin * angle.sin()).rem_euclid(hauteur),
+        ];
+        trajets::praticable(p, d.terrain(debut)).then_some(p)
+    })
 }
 
 /// Le temps qu'il fait sur un combat (BIBLE §11.2, D810) : le danger qui gêne le plus les tirs.
@@ -780,6 +814,53 @@ mod tests {
             .expect("un brouillard");
         let m = meteo(d, brouillard.point, t).expect("la météo du combat");
         assert!(m.tirs_pct >= d.dangers.sorte("brouillard").unwrap().tirs_pct);
+    }
+
+    /// D1766 (Preda, 25/12) : la fumée de pollution est un grand nuage, né surtout près des structures de l'État ; dedans, aucun
+    /// Superviseur ne voit une flotte, qu'elle roule ou qu'elle vole.
+    #[test]
+    fn la_fumee_nait_pres_de_l_etat_et_cache_les_flottes() {
+        for planete in ["teide", "aliare", "celean"] {
+            let d = crate::donnees::donnees_de(planete);
+            let s = d.dangers.sorte("fumees").unwrap();
+            // Ce qu'on voit est ce qui cache.
+            assert_eq!(s.couvert_sol_u, s.rayon_u);
+            assert_eq!(s.couvert_air_u, s.rayon_u);
+            let structures = crate::superviseurs::structures(d);
+            let radar = &d.flottes.combat.sabotage;
+            let (mut n, mut pres, mut sauvees, mut avec) = (0, 0, 0, 0);
+            const HEURES: i64 = 6_000;
+            for h in 0..HEURES {
+                let t = 1_800_000_000 + h * 3_600;
+                let ici: Vec<_> = actifs(d, t)
+                    .into_iter()
+                    .filter(|g| g.sorte == "fumees")
+                    .collect();
+                avec += i64::from(!ici.is_empty());
+                for g in ici.iter().filter(|g| t - g.debut < 3_600) {
+                    n += 1;
+                    let proche = structures
+                        .iter()
+                        .map(|(_, p)| trajets::distance(*p, g.point))
+                        .fold(f64::INFINITY, f64::min);
+                    pres += i32::from(proche <= s.rayon_u * 1.5 + 1.0);
+                    let couverts = couverts(d, t, t);
+                    // Au centre, et presque au bord.
+                    for p in [g.point, [g.point[0] + s.rayon_u * 0.95, g.point[1]]] {
+                        for vole in [false, true] {
+                            let vue = |c: &[Couvert]| {
+                                crate::superviseurs::detecte(d, radar, p, vole, t, &[], c)
+                            };
+                            assert!(!vue(&couverts), "{planete} {g:?} {vole}");
+                            sauvees += i32::from(vue(&[]));
+                        }
+                    }
+                }
+            }
+            println!("{planete} : {n} nuages, {pres} près de l'État, {sauvees} vues évitées, un nuage présent {} % du temps", avec * 100 / HEURES);
+            assert!(pres * 100 >= n * 80, "{planete} : {pres} sur {n}");
+            assert!(sauvees > n, "{planete} : {sauvees} pour {n}");
+        }
     }
 
     #[test]

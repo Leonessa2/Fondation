@@ -161,6 +161,12 @@ export function quandUneFusionArrive(rappel: (image: ImageBitmap) => void): () =
   return () => surFusion.delete(rappel);
 }
 
+/** D1751 : une image envoyée à la carte graphique est vidée aussitôt (`close`), sinon chaque tuile pèse deux fois (7 Mo de plus) :
+ *  il ne reste que son nom. Le moteur WebGL dit s'il a encore sa texture ; sinon elle est refaite. */
+let surLaCarteGraphique: (image: Fusionnee) => boolean = () => false;
+export function quiALesTextures(a: ((image: Fusionnee) => boolean) | null): void {
+  surLaCarteGraphique = a ?? (() => false);
+}
 function garder(cle: string, image: Fusionnee): void {
   const gardees = cle.includes('/fond/') ? composeesFonds : composees;
   const max = gardees === composeesFonds ? MAX_COMPOSEES_FONDS : MAX_COMPOSEES_TUILES;
@@ -221,8 +227,10 @@ export function imageFusionnee(adresses: (string | null)[], avance = false): Fus
   const deja = gardees.get(cle);
   if (deja !== undefined) {
     gardees.delete(cle);
-    gardees.set(cle, deja);
-    return deja;
+    if (deja.width > 0 || surLaCarteGraphique(deja)) {
+      gardees.set(cle, deja);
+      return deja;
+    }
   }
   const w = echecs.has(cle) ? null : lancerTravailleur();
   if (w !== null) {

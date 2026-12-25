@@ -19,6 +19,11 @@ infranchissable_air: boolean, vitesse_sol_pct: number, vitesse_air_pct: number, 
  */
 couvert_sol_u: number, couvert_air_u: number, 
 /**
+ * D1766 (Preda, 25/12 : « il doit surtout apparaître non loin des structures gouvernementales ») : sa chance de naître près d'un
+ * Superviseur, d'une Métropole ou de la Capitale (0 : n'importe où). Son bord frôle la structure, sans la recouvrir.
+ */
+pres_etat_pct: number, 
+/**
  * La précision perdue par les tirs d'un combat joué dedans (BIBLE §11.2, D810) : l'orage.
  */
 tirs_pct: number, 

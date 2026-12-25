@@ -3,7 +3,7 @@
   import { activerConseils, ui } from '../../lib/interface.svelte';
   import { musique, reglerVolume } from '../../lib/musique.svelte';
   import { choisir, choix, type Choix } from '../../lib/qualite-carte';
-  import { choisirTaille, reglages, reglerVibrations, TAILLES } from '../../lib/reglages.svelte';
+  import { choisirTaille, reglages, reglerAnimations, reglerVibrations, TAILLES } from '../../lib/reglages.svelte';
   import { alertes, IPHONE, reglerAlertes } from '../../lib/alertes.svelte';
   import { session } from '../../lib/etat.svelte';
   import { DES_EFFETS, effets, reglerEffets, sonner } from '../../lib/son.svelte';
@@ -35,6 +35,10 @@
     <select value={qualite} onchange={(e) => changerQualite(e.currentTarget.value as Choix)}>
       {#each Object.entries(t.qualites) as [id, nom] (id)}<option value={id}>{nom}</option>{/each}
     </select>
+  </label>
+  <label class="ligne">
+    <span>{t.animations}</span>
+    <input type="checkbox" checked={reglages.animations} onchange={(e) => reglerAnimations(e.currentTarget.checked)} />
   </label>
   <label class="ligne">
     <span>{t.texte}</span>

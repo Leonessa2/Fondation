@@ -20,14 +20,14 @@
     TAILLE_HORDE,
     niveauDe,
     nomPoint,
-    Z_MAX,
+    zoomMax,
     type Couche,
     type Point,
   } from '../../lib/carte';
   import { lireMenaces as lireRadars, menaces as radars } from '../../lib/menaces.svelte';
   import { silo, total } from '../../lib/missiles';
   import { mesVols, placeVol, rencontreHorde, rencontrePillard, volsVus, type Vol } from '../../lib/tirs';
-  import { CHEMIN_CAPITALE, CHEMIN_RESUME, cheminBastion, cheminCouvee, cheminInfrastructure, cheminSuperviseur, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
+  import { CHEMIN_CAPITALE, CHEMIN_ESPACE, CHEMIN_RESUME, cheminBastion, cheminCouvee, cheminInfrastructure, cheminSuperviseur, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
   import { bastions as bastionsCarte, COULEURS_FRONT, etatBastion, infecte, ravitaillement, statutBastion } from '../../lib/front';
     import AUTRES from '../../lib/planetes-carte.json';
   import {
@@ -89,7 +89,11 @@
     type Calque,
   } from '../../lib/tuiles';
   import { ui } from '../../lib/interface.svelte';
+  import { dessinerZone } from '../../lib/masque-carte';
   import { TerrainGL, type Pose, type Source } from '../../lib/terrain-gl';
+  import { chargerMatiere, cielDe, merDe } from '../../lib/matiere-carte';
+  import { eclipses, ombre, type Lumiere } from '../../lib/eclipse';
+  import { reglages } from '../../lib/reglages.svelte';
   import { choisir as choisirQualite, choix as choixQualite, descendre, FENETRE_IMAGES, qualite as qualiteDepart, REGLAGES, SEUIL_LENT_MS, type Choix, type Qualite } from '../../lib/qualite-carte';
   import { session } from '../../lib/etat.svelte';
   import { activerChronos, cause as causeImage, chrono, pris as causesPrises, suivre as suivreImagesLentes } from '../../lib/diagnostic-carte';
@@ -106,6 +110,7 @@
   import type { Horde } from '../../types/Horde';
   import { cibleEnMots, fait as faitHorde, nombreUnites, ouEst, rayonHorde, texteHorde } from '../../lib/hordes';
   import '../../lib/dangers-dessins.css';
+  import { PICTOS_DANGERS } from '../../lib/dangers-pictos';
   import { dessinVibration } from '../../lib/vibration-ver';
   import type { Trajet } from '../../types/Trajet';
   import type { Voisin } from '../../types/Voisin';
@@ -654,8 +659,9 @@
   };
   type TexteDanger = { nom: string; famille: string; effet: string };
   const textesDangers: Record<string, TexteDanger> = t.dangers;
-  /** Les dangers de la carte (D615). */
-  const dangersCarte = $derived(vue.dangers ?? []);
+  /** Les dangers de la carte (D615). Essais (développement seulement) : des dangers posés à la main, à la place de ceux du serveur. */
+  let dangersEssai = $state<Danger[] | null>(null);
+  const dangersCarte = $derived(dangersEssai ?? vue.dangers ?? []);
   /** Les vers des sables (D820) : sous terre, seulement des vibrations vues en K42 ; sortis, une grande zone. */
   const versSurgis = $derived((vue.vers ?? []).filter((v) => v.surgi));
   const versSousTerre = $derived((vue.vers ?? []).filter((v) => !v.surgi));
@@ -1029,23 +1035,82 @@
     const dans = (v: number, taille: number) => ((v % taille) + taille) % taille;
     return [dans(x, carte.largeur), dans(y, carte.hauteur)];
   }
+  const borneZ = (v: number) => Math.max(1, Math.min(zoomMax(Math.max(largeur / carte.largeur, hauteur / carte.hauteur)), v));
+  const moinsDeMouvement = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** Change de zoom en gardant sous le curseur le même endroit de la carte. */
   function zoomer(vers: number, sx = largeur / 2, sy = hauteur / 2) {
     if (bloque) return;
     arreter();
+    poserZoom(vers, sx, sy);
+  }
+  function poserZoom(vers: number, sx: number, sy: number) {
     const avant = echelle;
     const x = centre[0] + (sx - largeur / 2) / avant;
     const y = centre[1] + (sy - hauteur / 2) / avant;
-    z = Math.max(1, Math.min(Z_MAX, vers));
+    z = borneZ(vers);
     centre = boucler([x - (sx - largeur / 2) / echelle, y - (sy - hauteur / 2) / echelle]);
+  }
+  // D1752 : le zoom glisse jusqu'à sa cible au lieu de sauter d'un cran à l'autre ; un cran de plus en route la repousse.
+  let approche = $state(false);
+  let trameZoom = 0;
+  let zVise = 1;
+  let ancreZoom: Point = [0, 0];
+  function approcher(facteur: number, sx = largeur / 2, sy = hauteur / 2) {
+    if (bloque) return;
+    const depuis = approche ? zVise : z;
+    if (moinsDeMouvement()) return zoomer(depuis * facteur, sx, sy);
+    if (enVoyage || (elan && tenues.size === 0)) arreter();
+    zVise = borneZ(depuis * facteur);
+    ancreZoom = [sx, sy];
+    if (approche) return;
+    approche = true;
+    let avant = performance.now();
+    const pas = (t: number) => {
+      const dt = Math.min(50, Math.max(0, t - avant));
+      avant = t;
+      const reste = Math.log(zVise / z);
+      const fini = Math.abs(reste) < 0.002;
+      poserZoom(fini ? zVise : z * Math.exp(reste * (1 - Math.exp(-dt / 65))), ...ancreZoom);
+      if (fini) approche = false;
+      else trameZoom = requestAnimationFrame(pas);
+    };
+    trameZoom = requestAnimationFrame(pas);
+  }
+  // D1752 : la carte lancée glisse encore un peu, et se déplace au clavier : flèches ou touches ZQSD (leur place sur le clavier).
+  const SENS: Record<string, Point> = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+  const tenues = new Set<string>();
+  let elan = $state(false);
+  let trameElan = 0;
+  /** En pixels par milliseconde. */
+  let vitesse: Point = [0, 0];
+  function pousser() {
+    if (elan) return;
+    elan = true;
+    let avant = performance.now();
+    const pas = (t: number) => {
+      const dt = Math.min(50, Math.max(0, t - avant));
+      avant = t;
+      let [x, y] = [0, 0];
+      for (const c of tenues) [x, y] = [x + SENS[c][0], y + SENS[c][1]];
+      const n = Math.hypot(x, y) || 1;
+      const k = 1 - Math.exp(-dt / (tenues.size > 0 ? 90 : 260));
+      vitesse = [vitesse[0] + (x / n - vitesse[0]) * k, vitesse[1] + (y / n - vitesse[1]) * k];
+      centre = boucler([centre[0] + (vitesse[0] * dt) / echelle, centre[1] + (vitesse[1] * dt) / echelle]);
+      if (tenues.size === 0 && Math.hypot(...vitesse) < 0.02) elan = false;
+      else trameElan = requestAnimationFrame(pas);
+    };
+    trameElan = requestAnimationFrame(pas);
   }
 
   // Le voyage vers un lieu : la carte glisse jusqu'à lui.
   let voyage = 0;
   let enVoyage = $state(false);
   function arreter() {
-    enVoyage = false;
+    enVoyage = approche = elan = false;
+    vitesse = [0, 0];
     cancelAnimationFrame(voyage);
+    cancelAnimationFrame(trameZoom);
+    cancelAnimationFrame(trameElan);
   }
   function voyager(vers: Point, zoom: number) {
     arreter();
@@ -1055,7 +1120,7 @@
     const debut = performance.now();
     // Un long voyage prend plus de temps : le joueur voit où il va.
     const route = Math.hypot(dx, dy) / carte.largeur + Math.abs(Math.log(zoom / z0)) / 4;
-    const duree = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 900 + Math.min(1, route * 2) * 1400;
+    const duree = moinsDeMouvement() ? 1 : 900 + Math.min(1, route * 2) * 1400;
     const pas = (maintenant: number) => {
       const brut = Math.min(1, Math.max(0, (maintenant - debut) / duree));
       const p = brut * brut * (3 - 2 * brut);
@@ -1067,7 +1132,7 @@
     enVoyage = true;
     voyage = requestAnimationFrame(pas);
   }
-  $effect(() => () => cancelAnimationFrame(voyage));
+  $effect(() => () => [voyage, trameZoom, trameElan].forEach(cancelAnimationFrame));
 
   /** Cadre plusieurs points dans la partie libre de la carte (`bas` : hauteur cachée en bas). */
   function cadrer(points: Point[], bas = 0, cote = 0) {
@@ -1429,11 +1494,13 @@
   type AdresseDe = (calque: Calque, etat: string) => string | null;
   /** D1308 : un morceau de carte prêt à dessiner : ses quatre calques fusionnés (cache de tuiles.ts), celui de l'eau
    *  d'avant pendant le fondu de marée, et s'il couvre tout son carré (il a un sol). */
-  type Morceau = { image: Source; avant: Source | null; plein: boolean };
+  type Morceau = { image: Source; avant: Source | null; plein: boolean; fondu: number };
   // D1311 : ce que l'image en cours pose, dans l'ordre, et si une image est posable à cette image (en WebGL, sa texture
   // doit être sur la carte graphique ; sinon la résolution d'en dessous la remplace, comme une tuile pas encore chargée).
   let posesCourantes: Pose[] = [];
   let pretCourant: (source: Source) => boolean = () => true;
+  // D1751 : une tuile qui arrive se fond sur sa version moins fine (WebGL seulement).
+  let fonduCourant: (source: Source) => number = () => 1;
   function poser(source: Source, x: number, y: number, w: number, h: number, alpha = 1): void {
     if (pretCourant(source)) posesCourantes.push({ source, x, y, w: w + 0.5, h: h + 0.5, alpha });
   }
@@ -1443,13 +1510,13 @@
     if (image === null || !pretCourant(image)) return null;
     const avantBrut = e.avant !== null && e.fondu < 1 ? fusion(e.avant) : null;
     const avant = avantBrut !== null && pretCourant(avantBrut) ? avantBrut : null;
-    return { image, avant, plein: adresseDe('sol', e.saison) !== null };
+    return { image, avant, plein: adresseDe('sol', e.saison) !== null, fondu: avant === null ? fonduCourant(image) : 1 };
   }
   function poserMorceau(m: Morceau, e: EtatsCalques, x: number, y: number, w: number, h: number): void {
     if (m.avant !== null) {
       poser(m.avant, x, y, w, h);
       poser(m.image, x, y, w, h, e.fondu);
-    } else poser(m.image, x, y, w, h);
+    } else poser(m.image, x, y, w, h, m.fondu);
   }
 
   /** D1118 : un exemplaire de la planète en calques : le fond entier, puis de près les tuiles K42, puis K421.
@@ -1459,11 +1526,14 @@
     // Le fond est toujours demandé, pour être prêt quand on s'éloigne.
     const fond = morceau(e, (calque, etat) => adresseFond(planete, calque, etat));
     type Case = { r: number; c: number; x: number; y: number; w: number; h: number; m: Morceau | null };
+    // D1751 : les tuiles du milieu de l'écran sont demandées les premières.
+    const loin = (k: Case) => Math.hypot(k.x + k.w / 2 - largeur / 2, k.y + k.h / 2 - hauteur / 2);
     const cases = (niveau: 'k42' | 'k421', garder: (r: number, c: number) => boolean = () => true): Case[] => {
       const { rangees, colonnes } = GRILLES[niveau];
       const cw = tw / colonnes;
       const ch = th / rangees;
       const liste: Case[] = [];
+      const autour: [number, number][] = [];
       for (let r = 0; r < rangees; r++) {
         for (let c = 0; c < colonnes; c++) {
           const tx = x + c * cw;
@@ -1471,21 +1541,19 @@
           if (!garder(r, c)) continue;
           if (tx > largeur || ty > hauteur || tx + cw < 0 || ty + ch < 0) {
             // D1309 : l'anneau d'une tuile autour de l'écran est chargé d'avance (sans être dessiné).
-            if (tx <= largeur + cw && ty <= hauteur + ch && tx + 2 * cw >= 0 && ty + 2 * ch >= 0) {
-              imageFusionnee(
-                CALQUES.map((calque) => adresseTuile(planete, niveau, calque, calque === 'eau' ? e.eau : e.saison, r, c)),
-                true,
-              );
-            }
+            if (tx <= largeur + cw && ty <= hauteur + ch && tx + 2 * cw >= 0 && ty + 2 * ch >= 0) autour.push([r, c]);
             continue;
           }
-          liste.push({ r, c, x: tx, y: ty, w: cw, h: ch, m: morceau(e, (calque, etat) => adresseTuile(planete, niveau, calque, etat, r, c)) });
+          liste.push({ r, c, x: tx, y: ty, w: cw, h: ch, m: null });
         }
       }
+      liste.sort((a, b) => loin(a) - loin(b));
+      for (const k of liste) k.m = morceau(e, (calque, etat) => adresseTuile(planete, niveau, calque, etat, k.r, k.c));
+      for (const [r, c] of autour) imageFusionnee(CALQUES.map((calque) => adresseTuile(planete, niveau, calque, calque === 'eau' ? e.eau : e.saison, r, c)), true);
       return liste;
     };
     const resolution = resolutionPour(pxParU);
-    const troue = (k: Case) => k.m === null || !k.m.plein;
+    const troue = (k: Case) => k.m === null || !k.m.plein || k.m.fondu < 1;
     let fines: Case[] = [];
     let dessous: Case[] = [];
     let fondUtile = resolution === 'fond';
@@ -1530,23 +1598,7 @@
     void vue.maree;
     const cases = untrack(() => casesAtteignables(numero));
     if (cases === null) return null;
-    const cl = Math.round(carte.largeur / 10);
-    const ch = Math.round(cases.length / cl);
-    const masque = document.createElement('canvas');
-    masque.width = cl;
-    masque.height = ch;
-    const c = masque.getContext('2d');
-    if (c === null) return null;
-    const img = c.createImageData(cl, ch);
-    for (let i = 0; i < cases.length; i++) {
-      if (cases[i] !== 0) continue;
-      img.data[i * 4] = 6;
-      img.data[i * 4 + 1] = 10;
-      img.data[i * 4 + 2] = 18;
-      img.data[i * 4 + 3] = 175;
-    }
-    c.putImageData(img, 0, 0);
-    return masque;
+    return dessinerZone(cases, Math.round(carte.largeur / 10), (v) => (v === 0 ? [6, 10, 18, 175] : null));
   });
 
   // D1458 : la crue des barrages rompus, en bleu sur la carte : claire où l'on passe encore (lentement), sombre où l'on ne
@@ -1556,20 +1608,7 @@
     if (cleCrue === null) return null;
     const cases = untrack(casesCrue);
     if (cases.length === 0) return null;
-    const cl = Math.round(carte.largeur / 10);
-    const ch = Math.round(cases.length / cl);
-    const masque = document.createElement('canvas');
-    masque.width = cl;
-    masque.height = ch;
-    const c = masque.getContext('2d');
-    if (c === null) return null;
-    const img = c.createImageData(cl, ch);
-    for (let i = 0; i < cases.length; i++) {
-      if (cases[i] === 0) continue;
-      img.data.set(cases[i] === 2 ? [22, 96, 214, 205] : [92, 178, 255, 150], i * 4);
-    }
-    c.putImageData(img, 0, 0);
-    return masque;
+    return dessinerZone(cases, Math.round(carte.largeur / 10), (v) => (v === 0 ? null : v === 2 ? [22, 96, 214, 205] : [92, 178, 255, 150]));
   });
 
   /** L'endroit de l'écran où se dessine le point le plus proche du centre. */
@@ -1588,7 +1627,8 @@
   $effect(() => {
     const c = centre;
     const e = echelle;
-    const enGlisse = glisse;
+    // D1752 : au lâcher (élan), au clavier et en voyage aussi, le calque glisse d'un bloc.
+    const enGlisse = glisse || elan || enVoyage;
     untrack(() => {
       const [dx, dy] = ecart(c, pose.centre);
       const loin = Math.abs(dx * e) > margeX || Math.abs(dy * e) > margeY;
@@ -1683,6 +1723,67 @@
   $effect(() => {
     if (moteur !== null && qualiteCarte !== '2d') moteur.qualite = qualiteCarte;
   });
+  /** La marée des matières animées ; dans la prise en main, celle que la démonstration montre (D1753). */
+  const mareeMatiere = $derived(guide ? (presente === 'maree' && maree > 0.5 ? ('a' as const) : ('mi' as const)) : vue.temps_maree);
+  const saisonMatiere = $derived(vue.saison);
+  // D1750 : où sont l'eau, la forêt et le mucus, pour les animer : calculé ici, d'après les fonds que la carte charge déjà.
+  $effect(() => {
+    if (!glActif || !enCalques) return;
+    const m = moteur;
+    const [p, saison, eau, fine] = [planete, saisonMatiere, mareeMatiere, qualiteCarte === 'haute'];
+    if (m === null) return;
+    let vivant = true;
+    void chargerMatiere(p, saison, eau, fine).then((matiere) => {
+      if (vivant) m.regler(merDe(p), cielDe(p), matiere);
+    });
+    return () => (vivant = false);
+  });
+  $effect(() => {
+    if (!glActif) return;
+    const moins = matchMedia('(prefers-reduced-motion: reduce)');
+    const oui = reglages.animations;
+    const suivre = () => moteur?.animer(oui && !moins.matches);
+    suivre();
+    moins.addEventListener('change', suivre);
+    return () => moins.removeEventListener('change', suivre);
+  });
+  // D1750 : les dangers et les vers sortis, dessinés par la carte graphique avec le terrain ; les dessins SVG restent au repli 2D.
+  $effect(() => {
+    if (!glActif) return;
+    if (!coucheVisible('danger')) return moteur?.poserDangers([]);
+    moteur?.poserDangers([
+      ...dangersCarte.map((g) => ({ id: g.id, sorte: g.sorte, point: g.point, rayon: sorteDanger(g.sorte)?.rayon_u ?? 34 })),
+      ...versSurgis.map((v) => ({ id: `ver-${v.id}`, sorte: 'ver_surgi', point: v.point, rayon: jeu.catalogue!.dangers.ver?.rayon_surgi_u ?? 90 })),
+    ]);
+  });
+  // D1755 (Preda, 24/12) : la nuit ne tombe que lorsqu'une autre planète passe devant l'astre : l'éclipse, signal d'un saut
+  // court (D1563). Développement : __carte.eclipse(0) la fixe (−1 à l'ouverture, 0 au plus sombre, 1 à la fermeture), null rend l'heure du jeu.
+  let eclipseEssai = $state<number | null>(null);
+  const eclipsesIci = $derived(
+    eclipseEssai !== null ? [{ avec: 'aliare', avance: eclipseEssai, ferme: 4320, mini: 1764 }] : guide ? [] : eclipses(planete, vue.maintenant, jeu.catalogue!.flottes.saut),
+  );
+  const eclipse = $derived(eclipsesIci.length > 0);
+  const LUEURS: Partial<Record<Lieu['couche'], [number, Lumiere['sorte']]>> = { capitale: [62, 0], metropole: [40, 0], superviseur: [13, 2], front: [13, 2], colon: [9, 1], base: [11, 1] };
+  $effect(() => {
+    if (!glActif) return;
+    if (!eclipse) return moteur?.eclairer(null);
+    const [p, saut, essai] = [planete, jeu.catalogue!.flottes.saut, eclipseEssai];
+    const lumieres = lieux.flatMap((l): Lumiere[] => {
+      const lueur = 'infra' in l && l.infra ? ([10, 2] as const) : LUEURS[l.couche];
+      return lueur === undefined ? [] : [{ point: l.point, rayon: lueur[0], sorte: lueur[1] }];
+    });
+    // L'ombre traverse la planète d'est en ouest. Deux alignements à la fois : la plus sombre l'emporte, sans à-coup de l'une à l'autre.
+    const lire = (): readonly [number, number] => {
+      const parts = (essai === null ? eclipses(p, heure(), saut).map((e) => e.avance) : [essai]).map((a) => [0.5 - a * 0.45, ombre(a)] as const);
+      const poids = parts.reduce((n, [, o]) => n + o ** 4, 0);
+      return poids === 0 ? [0.5, 0] : [parts.reduce((n, [m, o]) => n + m * o ** 4, 0) / poids, Math.max(...parts.map(([, o]) => o))];
+    };
+    const e = { ombre: lire, lumieres };
+    moteur?.eclairer(e);
+    // Animations coupées : l'ombre avance quand même, une image par minute.
+    const minuteur = window.setInterval(() => moteur?.eclairer(e), 60_000);
+    return () => clearInterval(minuteur);
+  });
   // W5 : en « auto », si la carte reste lente pendant le mouvement (médiane des images au-dessus de 34 ms sur 90 images),
   // un cran plus bas, retenu pour la suite. Fenêtre sans focus ou cachée : rien n'est compté (le navigateur y bride la page).
   $effect(() => {
@@ -1712,7 +1813,7 @@
   // au développement et au compte admin (COMPTES_ADMIN, ignoré en production). Il permet aussi d'imposer une qualité.
   const compteurPermis = $derived(import.meta.env.DEV || session.moi?.admin === true);
   let compteur = $state(false);
-  let mesure = $state({ ips: 0, pire: 0, memoire: 0, cause: '', detail: '', envois: '' });
+  let mesure = $state({ ips: 0, pire: 0, memoire: 0, cause: '', detail: '', envois: '', anime: '' });
   let choixCarte = $state<Choix>(choixQualite());
   const QUALITES: Choix[] = ['auto', 'haute', 'moyenne', 'basse', '2d'];
   $effect(() => {
@@ -1763,6 +1864,7 @@
                     .join(', '),
                 })
               : '',
+          anime: moteur && moteur.coutMs > 0 ? remplir(textes.jeu.planete.compteur_anime, { ms: moteur.coutMs.toFixed(2).replace('.', ','), p: moteur.palier > 0 ? remplir(textes.jeu.planete.compteur_palier, { n: moteur.palier }) : '' }) : '',
           envois: moteur ? remplir(textes.jeu.planete.compteur_envois, { m: moteur.envoisEnMouvement, a: moteur.envoisDAvance }) : '',
         };
       }
@@ -1776,7 +1878,7 @@
     };
   });
   // Essais (développement seulement) : comparer l'image WebGL à celle du canevas 2D.
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__carte = { instantane: () => moteur?.instantane() ?? null, toile: () => toile, imposer: (c: Choix) => imposerQualite(c) };
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__carte = { moteur: () => moteur, instantane: () => moteur?.instantane() ?? null, toile: () => toile, imposer: (c: Choix) => imposerQualite(c), viser: (p: Point, zoom: number) => (arreter(), (z = zoom), (centre = boucler(p))), ou: () => ({ centre, z, echelle, bouge }), eclipse: (a: number | null) => (eclipseEssai = a), dangers: (l?: Danger[] | null) => (l === undefined ? $state.snapshot(dangersCarte) : (dangersEssai = l)) };
   function imposerQualite(c: Choix): void {
     choisirQualite(c);
     choixCarte = c;
@@ -1797,6 +1899,7 @@
     nouveauDessin();
     gl?.nouvelleImage();
     pretCourant = gl ? (source) => gl.pret(source) : () => true;
+    fonduCourant = gl ? (source) => gl.fondu(source) : () => 1;
     posesCourantes = [];
     const tw = carte.largeur * echelle;
     const th = carte.hauteur * echelle;
@@ -1822,7 +1925,7 @@
     const poses = posesCourantes;
     posesCourantes = [];
     pretCourant = () => true;
-    if (gl) gl.dessiner(poses, largeur, hauteur, finesse);
+    if (gl) gl.dessiner(poses, largeur, hauteur, finesse, { x: -x0 / echelle, y: -y0 / echelle, echelle });
     // Ce qui se dessine par-dessus le terrain.
     const missionVue = mission !== null && !chargee && coucheVisible('mission');
     const trajets = flottes.some(({ flotte }) => flotte.trajet !== null) || apercu !== null || survol !== null;
@@ -2018,7 +2121,7 @@
   let enMouvement = $state(false);
   let molette = $state(false);
   let finMolette: ReturnType<typeof setTimeout> | undefined;
-  const bouge = $derived(enMouvement || molette || enVoyage);
+  const bouge = $derived(enMouvement || molette || enVoyage || approche || elan);
   $effect(() => {
     document.documentElement.classList.toggle('carte-bouge', bouge);
   });
@@ -2030,13 +2133,18 @@
     const cadre = toile!.getBoundingClientRect();
     return [e.clientX - cadre.left, e.clientY - cadre.top];
   }
+  /** Les dernières places du doigt, pour savoir à quelle vitesse la carte est lâchée. */
+  let traces: { t: number; x: number; y: number }[] = [];
   function appuyer(e: PointerEvent) {
+    // Un clic qui arrête une carte lancée n'est pas un clic sur la carte.
+    const lancee = elan && Math.hypot(...vitesse) > 0.15;
     arreter();
+    traces = [];
     doigts[e.pointerId] = position(e);
     toile!.setPointerCapture(e.pointerId);
     nouvelleEtape = false;
     trace.tenue = Object.keys(doigts).length === 1 ? prendreEtape(position(e), e.pointerType !== 'mouse') : null;
-    parcouru = 0;
+    parcouru = lancee ? 7 : 0;
     glisse = true;
     ecartement = distance();
   }
@@ -2064,6 +2172,7 @@
       ecartement = d;
       parcouru = 99;
       enMouvement = true;
+      traces = [];
       return;
     }
     parcouru += Math.abs(ici[0] - avant[0]) + Math.abs(ici[1] - avant[1]);
@@ -2072,6 +2181,8 @@
       return;
     }
     if (parcouru >= 6) enMouvement = true;
+    traces.push({ t: e.timeStamp, x: ici[0], y: ici[1] });
+    if (traces.length > 12) traces.shift();
     centre = boucler([centre[0] - (ici[0] - avant[0]) / echelle, centre[1] - (ici[1] - avant[1]) / echelle]);
   }
   // D1432 : pendant « Se déplacer », la souris arrêtée montre le trajet, sa durée et son carburant. Un seul calcul, quand
@@ -2106,9 +2217,12 @@
     const proche = lieux.filter((l) => l.couche === 'essaim' && l.id.startsWith('essaim') && !cache(l)).sort((a, b) => loin(a) - loin(b))[0];
     return proche && loin(proche) < 24 ? proche.id : null;
   }
+  /** L'instant où un clic a choisi une destination : le second clic d'un double-clic ne l'annule pas et n'approche pas la carte. */
+  let destinationChoisie = -Infinity;
+  const vientDeChoisir = (e: Event) => e.timeStamp - destinationChoisie < 500;
   function lacher(e: PointerEvent) {
     // Un clic dans le vide ferme la fiche ; en mode « Se déplacer » (D633), il choisit la destination.
-    if (e.type === 'pointerup' && parcouru < 6) {
+    if (e.type === 'pointerup' && parcouru < 6 && !vientDeChoisir(e)) {
       const ici = position(e);
       const point = boucler([centre[0] + (ici[0] - largeur / 2) / echelle, centre[1] + (ici[1] - hauteur / 2) / echelle]);
       if (trace.enCours) {
@@ -2118,16 +2232,50 @@
         } else if (trace.etapes.length < trace.max) trace.etapes = [...trace.etapes, point];
       } else if (deplacement && menee !== null) {
         pointLibre = point;
+        destinationChoisie = e.timeStamp;
         deplacement = false;
         ui.lieuCarte = 'libre';
       } else ui.lieuCarte = couveeSous(point);
     }
     if (parcouru > 60 && attente() === 'glisser') repliqueSuivante();
+    const tenait = trace.tenue !== null;
     trace.tenue = null;
     delete doigts[e.pointerId];
     ecartement = 0;
     glisse = Object.keys(doigts).length > 0;
-    if (!glisse) enMouvement = false;
+    if (glisse) return;
+    enMouvement = false;
+    // La vitesse du dernier dixième de seconde ; un doigt arrêté avant de se lever ne lance rien.
+    const recentes = traces.filter((p) => e.timeStamp - p.t < 100);
+    traces = [];
+    if (e.type !== 'pointerup' || tenait || recentes.length < 3 || moinsDeMouvement()) return;
+    const [a, b] = [recentes[0], recentes[recentes.length - 1]];
+    const dt = Math.max(8, e.timeStamp - a.t);
+    vitesse = [(a.x - b.x) / dt, (a.y - b.y) / dt];
+    const v = Math.hypot(...vitesse);
+    if (v < 0.18) return void (vitesse = [0, 0]);
+    if (v > 4) vitesse = [(vitesse[0] * 4) / v, (vitesse[1] * 4) / v];
+    pousser();
+  }
+  /** D1752 : deux clics (ou deux touchers) sur le terrain : on s'approche de cet endroit. */
+  function doubler(e: MouseEvent) {
+    if (trace.enCours || deplacement || vientDeChoisir(e)) return;
+    approcher(2, ...position(e));
+  }
+  function clavier(e: KeyboardEvent) {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented) return;
+    if ((e.target as HTMLElement).closest?.('input, select, textarea, dialog, [contenteditable], [role="listbox"], [role="slider"]') || document.querySelector('dialog[open]')) return;
+    if (SENS[e.code]) {
+      e.preventDefault();
+      if (enVoyage) arreter();
+      tenues.add(e.code);
+      pousser();
+    } else if (e.key === '+' || e.key === '=') approcher(1.6);
+    else if (e.key === '-') approcher(1 / 1.6);
+    else if (e.key === 'Home' && !e.repeat) recentrer();
+  }
+  function relacherTouche(e: KeyboardEvent) {
+    if (tenues.delete(e.code) && tenues.size === 0 && attente() === 'glisser') repliqueSuivante();
   }
   // D1364 : un glissé qui commence sur un repère (la base, une trouvaille…) déplace aussi la carte : au doigt, elle semblait
   // bloquée. Tant que le doigt ne bouge pas, c'est un clic sur le repère ; ensuite, la carte prend la main.
@@ -2156,11 +2304,17 @@
   }
   // La molette : écoutée « à la main » pour pouvoir empêcher la page de défiler.
   $effect(() => {
-    const element = toile;
+    // Sur toute la carte, repères compris : au-dessus de l'un d'eux, la molette ne faisait rien.
+    const element = toile?.parentElement ?? null;
     if (element === null) return;
     const rouler = (e: WheelEvent) => {
+      if (e.target !== toile && !(e.target as Element).closest('.calque-reperes')) return;
+      if ((e.target as Element).closest('.liste-pile')) return;
       e.preventDefault();
-      zoomer(z * Math.exp(-e.deltaY * 0.0015), ...position(e));
+      const delta = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+      // Le pavé tactile donne de petits pas continus : ils suivent les doigts, sans glissement ajouté.
+      if (Math.abs(delta) < 40) zoomer(z * Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.0025)), ...position(e));
+      else approcher(Math.exp(-Math.max(-400, Math.min(400, delta)) * 0.0022), ...position(e));
       molette = true;
       clearTimeout(finMolette);
       finMolette = setTimeout(() => (molette = false), 250);
@@ -2171,12 +2325,13 @@
 
   // --- Les repères et la fiche -------------------------------------------------------------------
   /** Un repère à l'écran : `vraie` est sa place, `place` celle où il se montre (D702) ; `pile` : ceux qu'il regroupe. */
-  // Les dessins des zones (329 Ko) ne se chargent que s'il y a un danger sur la carte (D615).
-  let dessins = $state<Record<string, { zone: string; picto: string }> | null>(null);
+  // Les dessins des zones (329 Ko) ne se chargent que s'il y a un danger sur la carte (D615), et, depuis D1750, seulement
+  // sans WebGL : la carte graphique dessine les siens. Le délai laisse le moteur démarrer.
+  let dessins = $state<Record<string, string> | null>(null);
   $effect(() => {
-    if (dessins === null && (dangersCarte.length > 0 || versSurgis.length > 0)) {
-      void import('../../lib/dangers-dessins').then((m) => (dessins = m.DESSINS_DANGERS));
-    }
+    if (dessins !== null || glActif || (dangersCarte.length === 0 && versSurgis.length === 0)) return;
+    const attente = setTimeout(() => void Promise.all([import('../../lib/dangers-dessins'), import('../../lib/nuage-secours')]).then(([m, n]) => (dessins = { ...m.DESSINS_DANGERS, fumees: n.NUAGE_SECOURS })), qualiteCarte === '2d' ? 0 : 1500);
+    return () => clearTimeout(attente);
   });
   /** Chaque zone a ses propres noms de filtres et de dégradés : plusieurs peuvent être à l'écran. */
   function propre(html: string, prefixe: string): string {
@@ -2189,32 +2344,32 @@
     const d = dessins;
     if (d === null) return new Map<string, string>();
     const liste = [...dangersCarte, ...versSurgis.map((v) => ({ id: `ver-${v.id}`, sorte: 'vers' }))];
-    return new Map(liste.map((g) => [g.id, propre(d[g.sorte]?.zone ?? '', `dg${g.id.replace(/\W/g, '')}-`)]));
+    return new Map(liste.map((g) => [g.id, propre(d[g.sorte] ?? '', `dg${g.id.replace(/\W/g, '')}-`)]));
   });
   const zones = $derived(
     [
-      ...dangersCarte.map((g) => ({ id: g.id, point: g.point, k: 1 })),
-      ...versSurgis.map((v) => ({ id: `ver-${v.id}`, point: v.point, k: grandeurSurgi })),
+      ...dangersCarte.map((g) => ({ id: g.id, point: g.point, k: 1, m: g.sorte === 'fumees' ? 400 : 170 })),
+      ...versSurgis.map((v) => ({ id: `ver-${v.id}`, point: v.point, k: grandeurSurgi, m: 170 })),
     ]
       .map((g) => {
         const [x, y] = ecranPose(g.point);
-        return { id: g.id, x, y, k: g.k, html: zonesHtml.get(g.id) ?? '' };
+        return { id: g.id, x, y, k: g.k, m: g.m, html: zonesHtml.get(g.id) ?? '' };
       })
-      .filter(({ x, y, k }) => {
-        const marge = 170 * k * (pose.echelle / 2);
+      .filter(({ x, y, k, m }) => {
+        const marge = m * k * (pose.echelle / 2);
         return x > -marge - margeX && y > -marge - margeY && x < largeur + marge + margeX && y < hauteur + marge + margeY;
       }),
   );
   /** D1309 : une zone de danger posée dans la marge du glissement (D1191) mais hors de l'écran : ses animations dorment. */
-  function zoneHorsEcran(z: { x: number; y: number; k: number }): boolean {
-    const marge = 170 * z.k * (pose.echelle / 2);
+  function zoneHorsEcran(z: { x: number; y: number; k: number; m: number }): boolean {
+    const marge = z.m * z.k * (pose.echelle / 2);
     const x = z.x + decalage[0];
     const y = z.y + decalage[1];
     return x < -marge || y < -marge || x > largeur + marge || y > hauteur + marge;
   }
-  /** Si le système demande moins de mouvement, les animations SVG s'arrêtent aussi (D713). */
+  /** Si le système demande moins de mouvement, ou si le joueur a coupé les animations (D1757), celles des SVG s'arrêtent aussi (D713). */
   function immobile(noeud: HTMLElement) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!reglages.animations || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       noeud.querySelectorAll('svg').forEach((svg) => svg.pauseAnimations());
     }
   }
@@ -2266,7 +2421,7 @@
     const fin = destination(flotte);
     return fin !== null && surPlace(fin, vue.base) ? 'rentre' : '';
   }
-  const pictoDe = (l: Lieu) => (l.danger ? (dessins?.[l.danger.sorte]?.picto ?? '') : '');
+  const pictoDe = (l: Lieu) => (l.danger ? (PICTOS_DANGERS[l.danger.sorte] ?? '') : '');
 
   type Place = Lieu & { place: Point; vraie: Point; taille: number; pile: Lieu[] };
   /** Ce qui garde sa place quand deux repères se touchent (D702) : ce que tu as choisi, ce que l'IA montre, la horde… */
@@ -2286,15 +2441,17 @@
     if (l.infra) return TAILLES_INFRA[l.infra][niveau] > 0;
     return TAILLES[l.couche][niveau] > 0;
   }
-  /** Les dangers qui cachent ce qu'ils couvrent : brouillard, fumées, nuage magnétique (D615). */
+  /** Les dangers qui cachent ce qu'ils couvrent : brouillard, fumées, nuage magnétique (D615). Pas l'État ni une mission : la fumée
+   *  de pollution est un grand nuage, né contre eux (D1766). */
+  const TOUJOURS_VUS = new Set<Lieu['couche']>(['base', 'danger', 'capitale', 'metropole', 'superviseur', 'front', 'mission']);
   const caches = $derived(
-    (vue.dangers ?? []).flatMap((g) => {
+    dangersCarte.flatMap((g) => {
       const s = sorteDanger(g.sorte);
       return s?.cache ? [{ point: g.point, rayon: s.rayon_u }] : [];
     }),
   );
   function cache(l: Lieu): boolean {
-    if (l.couche === 'base' || l.couche === 'danger' || l.id === 'horde' || l.id === choisi) return false;
+    if (TOUJOURS_VUS.has(l.couche) || l.id === 'horde' || l.id === choisi) return false;
     return caches.some((c) => Math.hypot(...ecart(c.point, l.point)) < c.rayon);
   }
   const reperes = $derived.by((): Place[] => chrono('placement des repères', (): Place[] => {
@@ -2800,7 +2957,7 @@
   let nettoyerBastion = $state<number | null>(null);
 </script>
 
-<svelte:window onkeydown={touche} />
+<svelte:window onkeydown={(e) => (touche(e), clavier(e))} onkeyup={relacherTouche} onblur={() => tenues.clear()} />
 
 <div class="planete" class:etroit={ui.etroit} class:vise={deplacement || trace.enCours} class:trace={trace.enCours} bind:clientWidth={largeur} bind:clientHeight={hauteur}>
   {#if qualiteCarte !== '2d'}
@@ -2814,6 +2971,7 @@
       {#if mesure.cause}<span>{mesure.cause}</span>{/if}
       {#if mesure.detail}<span>{mesure.detail}</span>{/if}
       {#if mesure.envois}<span>{mesure.envois}</span>{/if}
+      {#if mesure.anime}<span>{mesure.anime}</span>{/if}
       <span>{glActif ? remplir(t.compteur_webgl, { q: t.qualites[qualiteCarte], n: mesure.memoire }) : t.compteur_2d}</span>
       <label>
         {t.compteur_qualite}
@@ -2833,6 +2991,7 @@
     onpointermove={bouger}
     onpointerup={lacher}
     onpointercancel={lacher}
+    ondblclick={doubler}
     onpointerleave={() => {
       curseur = null;
       oublierSurvol();
@@ -2842,7 +3001,7 @@
   <!-- D1137 : la grille des coordonnées (maquette v4), sous les repères. D1199 (Preda, 18/12) : les noms des cases
        dans deux règles sombres, comme la maquette Planète. D1300 (Preda : « plutôt en haut et à droite ») : les
        colonnes en haut, les lignes à droite. -->
-  <svg class="grille" aria-hidden="true">
+  <svg class="grille" class:loin={niveau === 0} aria-hidden="true">
     {#each grille.x as g (g.u)}
       <line x1={g.ecran} y1="0" x2={g.ecran} y2={hauteur} class:fort={g.fort} />
     {/each}
@@ -2869,7 +3028,7 @@
   <div class="calque-reperes" class:fige={glisse} class:loin={niveau === 0} style:transform="translate({decalage[0]}px, {decalage[1]}px)">
   <!-- Les zones de danger, animées, toujours sous les repères (D702, D704 à D722) ; le dessin de la maquette, à
        2 px par unité, suit le zoom. -->
-  {#if dessins && coucheVisible('danger')}
+  {#if dessins && !glActif && coucheVisible('danger')}
     <div class="zones" aria-hidden="true">
       {#each zones as z (z.id)}
         <div class="zone" class:dort={zoneHorsEcran(z)} style:transform="translate({z.x}px, {z.y}px) scale({(z.k * pose.echelle) / 2})" use:immobile>{@html z.html}</div>
@@ -3200,7 +3359,7 @@
         </button>
       {/if}
       <!-- D1432 : au doigt, on pince : − et + ne restent que sur PC. -->
-      {#if !ui.etroit}<button aria-label={t.dezoomer} disabled={bloque} onclick={() => zoomer(z / 1.6)}><Icone trace={SIGNES.moins} taille={14} /></button>{/if}
+      {#if !ui.etroit}<button aria-label={t.dezoomer} title={t.dezoomer} disabled={bloque} onclick={() => approcher(1 / 1.6)}><Icone trace={SIGNES.moins} taille={14} /></button>{/if}
       {#each NIVEAUX as n, i (n.nom)}
         <button
           class="niveau"
@@ -3208,12 +3367,12 @@
           class:clignote={attente() === `zoom:${i}`}
           aria-pressed={i === niveau}
           disabled={bloque && i > 0}
-          onclick={() => zoomer(n.z)}
+          onclick={() => approcher(n.z / (approche ? zVise : z))}
         >
           {n.nom}
         </button>
       {/each}
-      {#if !ui.etroit}<button aria-label={t.zoomer} disabled={bloque} onclick={() => zoomer(z * 1.6)}><Icone trace={SIGNES.plus} taille={14} /></button>{/if}
+      {#if !ui.etroit}<button aria-label={t.zoomer} title={t.zoomer} disabled={bloque} onclick={() => approcher(1.6)}><Icone trace={SIGNES.plus} taille={14} /></button>{/if}
       <button class="chezmoi" class:clignote={perdu} aria-label={t.ma_base} title={t.ma_base} onclick={recentrer}>
         <Icone trace="M12 3v4 M12 17v4 M3 12h4 M17 12h4 M12 9a3 3 0 100 6 3 3 0 000-6z" taille={16} />
       </button>
@@ -3232,6 +3391,10 @@
       {#if !visite && !guide}
         <!-- La saison (D632) et la marée en 3 temps (D299), sans compte à rebours (D821) ; les barrages endommagés (D893). -->
         <span class="saison" class:haute={vue.maree} title={mer.aide}>{mer.nom}</span>
+        <!-- D1755 : l'éclipse dit qu'un saut court est ouvert ; un clic mène à la vue Espace. -->
+        {#if eclipse}
+          <Lien vers={CHEMIN_ESPACE} classe="saison eclipse">{remplir(t.eclipse, { planetes: eclipsesIci.map((e) => `${(textes.jeu.planetes as Record<string, string>)[e.avec] ?? e.avec} ${duree(Math.ceil(e.ferme / 60) * 60)}`.replaceAll(' ', '\u00a0')).join(', ') })}</Lien>
+        {/if}
         {#each vue.ruptures as r (r.barrage)}
           <!-- D1458 : un clic montre le barrage et sa fiche. -->
           <button class="saison haute rompu" title={t.barrage_rompu_aide} onclick={() => (ui.ouvrirLieu = `barrage_${r.barrage}`)}>{remplir(t.barrage_rompu, { n: r.barrage })}</button>
@@ -4333,7 +4496,8 @@
     display: grid;
     place-items: center;
     padding: 4px;
-    background: none;
+    /* D1752 : une ombre douce derrière chaque symbole : il se détache de la neige, du sable et des nuages. */
+    background: radial-gradient(closest-side, rgba(2, 8, 18, 0.62) 62%, transparent);
     border: 0;
     cursor: pointer;
   }
@@ -4447,12 +4611,15 @@
     pointer-events: none;
   }
   .grille line {
-    stroke: rgba(220, 235, 255, 0.12);
+    stroke: rgba(220, 235, 255, 0.1);
     stroke-width: 1;
   }
   .grille line.fort {
-    stroke: rgba(220, 235, 255, 0.3);
-    stroke-width: 1.5;
+    stroke: rgba(220, 235, 255, 0.24);
+  }
+  /* D1752 : de haut, la planète d'abord ; la grille reste lisible sans la quadriller. */
+  .grille.loin line.fort {
+    stroke: rgba(220, 235, 255, 0.15);
   }
   /* D1199, D1300 : les règles de la maquette Planète : une bande sombre en haut (colonnes) après la colonne des vues
      (46 px), une à droite (lignes). */
@@ -4848,6 +5015,36 @@
   }
   .saison.haute {
     color: #6fd0ff;
+  }
+  /* D1755 : l'or de la couronne ; le lien vient de Lien.svelte. */
+  .barre :global(.saison.eclipse) {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
+    border-left: 1px solid rgba(120, 190, 255, 0.2);
+    color: #f0d08a;
+    font: 600 11px var(--titre);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  /* Deux alignements à la fois, sur un petit écran : l'éclipse passe à la ligne au lieu de glisser sous le visiophone. */
+  @media (min-width: 900px) and (max-width: 1100px) {
+    .barre {
+      flex-wrap: wrap;
+      height: auto;
+      min-height: 38px;
+      max-width: 800px;
+    }
+    .barre :global(.saison) {
+      min-height: 30px;
+      align-items: center;
+    }
+  }
+  .barre :global(.saison.eclipse:hover),
+  .barre :global(.saison.eclipse:focus-visible) {
+    color: #fff0c8;
   }
   /* D1432 : « Aller à… ». */
   .aller {
@@ -5418,8 +5615,19 @@
     height: 44px;
   }
   .etroit .barre.mer {
-    height: 28px;
+    height: auto;
+    min-height: 28px;
     flex-wrap: wrap;
+  }
+  .etroit .barre.mer :global(.saison) {
+    align-items: center;
+    min-height: 28px;
+  }
+  .etroit .barre.mer :global(.saison.eclipse) {
+    min-height: 36px;
+    border-left: 0;
+    font-size: 12px;
+    white-space: normal;
   }
   .etroit .barre.mer .saison:first-child {
     border-left: 0;
