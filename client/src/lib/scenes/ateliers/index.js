@@ -49,10 +49,11 @@ function allumer(V) {
   V.obs = new IntersectionObserver((e) => { V.vu = e[e.length - 1].isIntersecting; }); V.obs.observe(V.box); libeller(V);
 }
 /** L'image fixe reste seule à l'écran, et la carte graphique est rendue. */
-function fixer(V, etat) { if (V.box.dataset.etat === 'échec') return; V.box.dataset.etat = etat; if (V.can) V.can.style.opacity = 0; V.obs?.disconnect(); const R = V.R; V.R = null; R?.liberer(); libeller(V); }
+function fixer(V, etat) { if (V.box.dataset.etat === 'échec') return; V.box.dataset.etat = etat; if (V.can) V.can.style.display = 'none'; V.obs?.disconnect(); const R = V.R; V.R = null; R?.liberer(); libeller(V); }
 
 export function dessiner(cle, t) {
   const V = VUES[cle]; if (!V || !V.R) return false;
+  if (V.R.gl.isContextLost()) { fixer(V, 'image fixe'); return false; } // carte perdue : sans cela, surface blanche à l'écran
   if (!V.sc) {
     try { if (!V.R.pret()) return false; const a = performance.now(); V.sc = SCENES[cle](); V.R.charger(V.sc); V.prepa = performance.now() - a; V.box.dataset.etat = 'prêt'; } catch (e) { console.warn('Scène ' + cle + ' :', e.message); fixer(V, 'échec'); return false; }
   }

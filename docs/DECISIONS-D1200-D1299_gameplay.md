@@ -636,3 +636,13 @@ bâtiments fait par Claude. Raffinerie et Fusionneur (D1233) en ligne sur le tes
   reflets brûlés retirés (surface, tuyau, tiges), quatre contenus de barquette au lieu d'un, dessus du tunnel habillé. Coût : 5,1 / 0,9 ms et 4,0 / 0,6 ms.
 - **Dans le jeu** (Preda : « oui met les deux ») : bannières sur PC, vignettes, et au téléphone sous le contenu pour l'Entrepôt, en bas du
   Fonctionnement pour la Cuisine. Pas de son. Envoi sur le test à demander.
+
+**D1235 · 25/12/2026 · Quai et Labo, scènes animées en maquette** (Preda : « oui met les deux puis fait la suite ») — choix des deux bâtiments
+fait par Claude, à juger par Preda avant de les mettre en jeu.
+- **Quai** (20 s) : un cargo posé dans le hall, soute ouverte ; un portique roulant à mât rigide (aucun câble) sort une caisse, la pose sur le
+  tapis, prend la suivante et la descend dans la soute.
+- **Labo** (27 s) : un bras porte tour à tour trois composants de la paillasse au plateau, un anneau de lecture monte et redescend autour d'eux,
+  puis chacun retourne à sa place. Centrifugeuse, écrans sans texte, armoire froide. Une matière ajoutée : l'émail, blanc sans écailles.
+- Boucles sans saut. Coût, Très haute puis Basse : 3,5 / 0,5 ms et 3,7 / 0,4 ms.
+- **Correctif du moteur** (dans la branche, pour toutes les scènes) : si la carte graphique lâche une scène, l'image fixe s'affiche aussitôt,
+  au lieu d'une surface blanche.
