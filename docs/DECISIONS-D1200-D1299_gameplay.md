@@ -623,3 +623,16 @@ passe de critique et amelioration ») — même branchement que D1231 : bannièr
   plastique rouge) ; voyants éteints pendant la chauffe, rallumés une fois froid ; refroidissement en potence, sans poteau devant, vapeur visible.
 - **Cadrage jugé dans le jeu, pas dans la maquette** : la fusion tombait derrière les onglets ; elle est remontée au centre de la bannière.
   À 1024 px de large, l'encart des chiffres en couvre encore une partie.
+
+**D1234 · 25/12/2026 · Entrepôt et Cuisine, scènes animées en maquette** (Preda : « poursuit avec d'autres batiments ») — choix des deux
+bâtiments fait par Claude. Raffinerie et Fusionneur (D1233) en ligne sur le test le 25/12 (`58e1b009`).
+- **Entrepôt** (18 s) : deux transstockeurs devant des rayonnages pleins (caisses, lingots, bobines, fûts) ; chacun prend la caisse arrêtée
+  sur le tapis, la range, en sort une autre et la repose. Rayons gris exprès : en jaune, ils cachaient les machines.
+- **Cuisine** (8 s) : denrées sur un tapis montant, trancheur, grande marmite brassée, doseur, presse à sceller, tunnel chaud. La scène ne
+  montre **aucune recette** : toutes les denrées passent ensemble, et la déduction de D1433 reste entière.
+- Quatre matières ajoutées au moteur (soupe, fruit, verdure, racine). Boucles sans saut. Coût, Très haute puis Basse : 5,3 / 0,7 ms et 3,9 / 0,6 ms.
+- **Passe de critique** (Preda : « Critique-les d'abord », 25/12) : fourches qui passent sous la caisse sans traverser l'étagère ni le tapis, un
+  voyant sur sept allumé dans les rayons, rayons assombris, gyrophare quand un chariot roule, lingots de fonte et de cuivre ; ragoût qui bout,
+  reflets brûlés retirés (surface, tuyau, tiges), quatre contenus de barquette au lieu d'un, dessus du tunnel habillé. Coût : 5,1 / 0,9 ms et 4,0 / 0,6 ms.
+- **Dans le jeu** (Preda : « oui met les deux ») : bannières sur PC, vignettes, et au téléphone sous le contenu pour l'Entrepôt, en bas du
+  Fonctionnement pour la Cuisine. Pas de son. Envoi sur le test à demander.

@@ -126,6 +126,8 @@
   <!-- Les objets en cartes, sans vente directe (D626) ; pendant la prise en main, seulement ce que l'IA a
        répertorié (D870). -->
   <ContenuEntrepot {vue} />
+  <!-- D1234 : au téléphone, la scène après le contenu ; sur PC, elle est derrière le titre. -->
+  {#if scene}<SceneFonctionnement cle={scene} />{/if}
 {/snippet}
 {#snippet stock()}{#if stockage?.entree}<div class="sous-parties"><Stockage {vue} batiment={id} partie="entree" /><Stockage {vue} batiment={id} partie="sortie" /></div>{:else}<Stockage {vue} batiment={id} />{/if}{/snippet}
 {#snippet technique()}<Reglage {vue} {portrait} partie="details" {compact} />{/snippet}
