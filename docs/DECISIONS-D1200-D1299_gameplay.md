@@ -569,3 +569,21 @@ j'avais dit toutes les shapes de shapez2 ») — maquette v49 :
 le moule s'appelle **Losange** (8 pointes × 2), comme la forme W de shapez2 aujourd'hui ; l'objet « Moule losange », les textes
 d'origine et le produit hélices suivent. La forme dessinée ne change pas. L'identifiant interne reste `moulin` (sauvegardes,
 jeu D1144) ; le Code pourra renommer l'affichage de la même façon.
+
+**D1230 · 25/12/2026 · Façonneuse, Assembleuse et Constructeur : mises en scène refaites** (Preda : « j'aimerai que tu retravaille /
+ameliore la qualité visuelle des mise en scene de la façonneuse, assembleuse et constructeur ») — maquette
+`maquettes/atelier-idees/scenes-ateliers/`, portée dans le jeu le jour même (« tu peut envoyer deja ça ») :
+- **De vrais volumes** : les pièces sont sculptées (chanfreins, boulons, carters, vérins), avec de vraies matières, des ombres
+  portées et un sol qui reflète. L'ancien rendu dessinait des formes par calcul, d'où l'aspect lisse et les jaunes brûlés.
+- **Gardé** : l'angle à 35° sans perspective, le cadre 1396 × 404, les néons froids, ni emblème, ni moulure, ni câble qui pend.
+- **Façonneuse** (7 s) : four à induction ouvert sur le métal, scie circulaire sur portique, presse à quatre colonnes qui frappe
+  deux fois.
+- **Assembleuse** (11 s au lieu de 10) : bras à pince, bras soudeur, visseuse sur portique, anneau de contrôle. Les gestes sont
+  recalés pour que les bras ne se croisent jamais.
+- **Constructeur** (11 s) : la chorégraphie validée en D1220 ne change pas ; tourelle, chariot, bras et tunnel de tir sont refaits.
+  Le sceau de cire et ses rubans restent sur la tourelle.
+- **Qualité automatique** : quatre niveaux, puis l'image fixe si la machine est trop lente. « Haute » coûte environ 2 ms par image
+  sur la carte graphique de Preda.
+- **Dans le jeu** : `client/src/lib/scenes/ateliers/`, copié de la maquette par `outils/scenes-ateliers.mjs` (41 Ko compressés, chargés à
+  l'ouverture d'un de ces ateliers). Bannière en « Haute » au mieux, 24 images par seconde ; bouton de qualité au téléphone.
+- La Fonderie n'a pas été touchée : elle garde l'ancien rendu.

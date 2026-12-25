@@ -8,7 +8,23 @@ const MAX_MS = 10;
 /** Ce que coûte la qualité Haute par rapport à la Moyenne (ss² × k, `QUAL` du moteur). */
 const HAUTE = 2.85;
 
-/** Ce que le moteur a mesuré sur cette machine. */
+/** D1230 : la Façonneuse, l'Assembleuse et le Constructeur ont leur propre moteur ; la Fonderie garde le premier. */
+export function chargerMoteur(cle: CleScene): Promise<typeof import('./moteur')> {
+  return cle === 'o' ? import('./moteur') : import('./ateliers/index');
+}
+
+/** Mesuré par le moteur des ateliers : le coût en qualité Moyenne, le même pour ses trois scènes, et le niveau choisi au bouton. */
+function mesuresAteliers(): { ms?: number; choix?: number | 'auto' } {
+  try {
+    return JSON.parse(localStorage.getItem('fo-ateliers') ?? '{}');
+  } catch {
+    return {};
+  }
+}
+/** Ce que coûte la qualité Basse du moteur des ateliers par rapport à la Moyenne. */
+const BASSE_ATELIERS = 0.65;
+
+/** Ce que le premier moteur a mesuré sur cette machine. */
 function mesures(): { choix?: number | 'auto'; nivs?: Record<string, number>; ms?: Record<string, number> } {
   try {
     return JSON.parse(localStorage.getItem('fo-qualite') ?? '{}');
@@ -36,6 +52,10 @@ export function imageFixe(cle: CleScene): boolean {
   const n = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
   if (n.connection?.saveData || (n.deviceMemory ?? 8) < 4 || (n.hardwareConcurrency ?? 8) < 4) return true;
   // 4 : image fixe.
+  if (cle !== 'o') {
+    const a = mesuresAteliers();
+    return a.choix === 4 || (typeof a.choix !== 'number' && (a.ms ?? 0) * BASSE_ATELIERS > MAX_MS);
+  }
   const q = mesures();
   return (q.ms?.[cle] ?? 0) > MAX_MS || q.choix === 4 || ((q.choix ?? 'auto') === 'auto' && q.nivs?.[cle] === 4);
 }
