@@ -794,6 +794,7 @@ pub fn avancer(d: &Donnees, etat: &mut EtatBase, depuis: i64, maintenant: i64) {
         let tx = du.floor() as i64;
         if tx > 0 {
             crate::change::crediter(etat, &planete, tx);
+            crate::transactions::relever(etat, jour * JOUR_S, "dividende", None);
             noter(
                 d,
                 etat,

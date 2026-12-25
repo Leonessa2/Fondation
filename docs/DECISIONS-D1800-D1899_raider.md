@@ -370,3 +370,9 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 **D1863 · 25/12/2026 · Replay 3D : le bleu est au joueur, même quand il se défend.** Preda, 25/12 : « Couleurs d'abord ».
 - La D1512 ne valait que pour les jauges : la 3D peignait toujours l'attaquant en bleu et le défenseur en rouge. Véhicules, soldats, missiles, débris et tirs suivent maintenant la même règle.
 - Face à l'Essaim, tous les humains sont en bleu. Les bâtiments gardent la couleur de leur ligue ou de l'État.
+
+**D1864 · 25/12/2026 · Les colis des colons retrouvent un écran.** Preda, 25/12 : « envoie puis enchaine ».
+- Depuis D1196, plus aucun écran ne permettait d'emballer, d'expédier ni de prendre une course : le Logistic n'avait aucun client joueur. Les règles (D949, D950, D959) n'ont pas changé.
+- L'expéditeur et le destinataire : sous-page **Colis** du Chantier, là où se pose le Packageur (D978). Toujours rien au Quai.
+- Le Logistic : les courses à prendre et ses livraisons, à sa Gare, onglet Fret, sous le carnet de l'État ; le bloc ne se montre que s'il y en a.
+- PROVISOIRE (Q-K365) : l'endroit. Pas encore : prévenir le destinataire quand un colis l'attend en gare.

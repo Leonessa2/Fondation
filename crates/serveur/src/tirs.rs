@@ -936,6 +936,7 @@ async fn sur_missiles(connexion: &mut sqlx::PgConnection, l: &Ligne, visee: i64)
         // Comme sa prime contre un pillard (D1810) : pour la colonie d'un autre, ou l'État.
         tx = tirs::prime_missiles(d, base, (g_autre, abattus));
         base.tx += tx;
+        moteur::transactions::relever(base, l.arrivee, "prime", None);
     }
     let quoi = Evenement::TirCourt {
         contre: ContreTir::Missiles,
@@ -999,6 +1000,7 @@ async fn sur_flotte(connexion: &mut sqlx::PgConnection, l: &Ligne, raid: i64) ->
         // D1810 : la prime de la ligue, sur les seuls points que le pillard devra réparer (D1824).
         tx = moteur::metiers::prime_defense(d, base, dus);
         base.tx += tx;
+        moteur::transactions::relever(base, l.arrivee, "prime", None);
         // D1829 : il visait la cible de l'opération de la semaine.
         let operation =
             crate::operations::visant(&mut *connexion, &l.planete, &nom, l.arrivee).await?;

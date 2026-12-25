@@ -142,6 +142,7 @@ pub fn verifier(d: &Donnees, etat: &mut EtatBase, instant: i64) {
     }
     let (montant, taxe) = cout(quantite);
     etat.tx -= montant + taxe;
+    crate::transactions::relever(etat, instant, "plein_automatique", Some(&objet));
     let delai = ville.delai_s;
     etat.commandes.push(Commande {
         compagnie: COMPAGNIE.to_string(),

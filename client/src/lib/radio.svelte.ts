@@ -3,6 +3,15 @@
 
 import type { TchatPlanete } from '../types/TchatPlanete';
 import { api } from './api';
+import { jeu } from './base.svelte';
+
+/** D1768 (Preda, 25/12) : une fréquence garde ses dix derniers messages ; les autres disparaissent au bout de 24 h. */
+const TOUJOURS = 10;
+const GARDE_S = 86_400;
+export function recents<T extends { instant: number }>(messages: T[]): T[] {
+  const limite = (jeu.vue?.maintenant ?? Date.now() / 1000) - GARDE_S;
+  return [...messages].sort((a, b) => b.instant - a.instant).filter((m, i) => i < TOUJOURS || m.instant >= limite);
+}
 
 export const FREQUENCES = ['planete', 'ligue', 'infos'] as const;
 export type Frequence = (typeof FREQUENCES)[number];
@@ -47,8 +56,8 @@ document.addEventListener('visibilitychange', () => (radio.visible = !document.h
 function instants(f: Frequence): number[] {
   const c = radio.tchat;
   if (!c) return [];
-  if (f === 'infos') return [...c.nouvelles, ...c.vers].map((n) => n.instant);
-  return (f === 'ligue' ? c.messages_ligue : c.messages).filter((m) => !m.moi && !radio.tus.includes(m.pseudo)).map((m) => m.instant);
+  if (f === 'infos') return recents([...c.nouvelles, ...c.vers]).map((n) => n.instant);
+  return recents((f === 'ligue' ? c.messages_ligue : c.messages).filter((m) => !radio.tus.includes(m.pseudo))).filter((m) => !m.moi).map((m) => m.instant);
 }
 
 /** Les messages pas encore lus d'une fréquence. */
@@ -69,8 +78,8 @@ export function messagesNonLus(): number[] {
   const etat: Record<number, boolean> = {};
   for (const f of ['planete', 'ligue'] as const) {
     const lu = radio.lus[f] ?? Infinity;
-    for (const m of f === 'ligue' ? c.messages_ligue : c.messages)
-      if (!m.moi && !radio.tus.includes(m.pseudo)) etat[m.id] = (etat[m.id] ?? true) && m.instant > lu;
+    for (const m of recents((f === 'ligue' ? c.messages_ligue : c.messages).filter((x) => !radio.tus.includes(x.pseudo))))
+      if (!m.moi) etat[m.id] = (etat[m.id] ?? true) && m.instant > lu;
   }
   return Object.keys(etat).map(Number).filter((id) => etat[id]);
 }

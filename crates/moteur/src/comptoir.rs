@@ -128,6 +128,7 @@ pub fn encaisser(
     let net_tx = prix_tx - prix_tx * d.metropole.regles.taxe_pct / 100 - superviseurs;
     // D985 : une part de la vente rembourse les prêts.
     etat.tx += crate::prets::sur_vente(d, etat, net_tx, instant);
+    crate::transactions::relever(etat, instant, "vente", Some(objet));
     let planete = etat.planete.clone();
     crate::parlement::verser(etat, &planete, superviseurs);
     crate::journal::noter(

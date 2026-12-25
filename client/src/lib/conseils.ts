@@ -77,7 +77,7 @@ export function conseils(vue: VueBase): Conseil[] {
     if (appel)
       liste.push({
         id: `appel:${appel.bastion}`,
-        texte: remplir(t.appel, { nom: appel.nom, pct: nombre(appel.pct), temps: rebours(appel.arrivee - vue.maintenant) }),
+        texte: remplir(t.appel, { nom: appel.nom, temps: rebours(appel.arrivee - vue.maintenant) }),
         grave: false,
         solutions: [{ libelle: t.voir_bastion, vers: CHEMIN_PLANETE, lieu: `bastion${appel.bastion}` }],
       });

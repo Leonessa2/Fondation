@@ -1,6 +1,7 @@
 <script lang="ts">
   // Ce qu'une flotte arrêtée peut faire là où elle est : charger, livrer, décharger (D544), prospecter
   // un gisement (D555). Les mêmes boutons sur la carte et sur la page de la flotte.
+  import { voitEtat } from '../../lib/acces';
   import { arrivees, chargerEtLivrer } from '../../lib/arrivees';
   import { agir, attaquerAbandonnee, fiche, jeu, lireColonies, nomObjet, objetCompte, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
   import { cargaison, colonieIci, deposer, poidsDe } from '../../lib/depots';
@@ -190,7 +191,7 @@
         liste.push({
           action: { type: 'livrer_rations', flotte: numero, structure },
           libelle: remplir(textes.jeu.vivres.livrer, { nom: nomStructure(structure, jeu.planete) }),
-          note: remplir(textes.jeu.vivres.livrer_note, { n: nombre(v.rations), max: nombre(v.max), bord: nombre(rations) }),
+          note: remplir(voitEtat(vue) ? textes.jeu.vivres.livrer_note : textes.jeu.vivres.livrer_a_bord, { n: nombre(v.rations), max: nombre(v.max), bord: nombre(rations) }),
           succes: textes.jeu.vivres.livrees,
           court: true,
           etape: TUTO.LIBRE,
@@ -208,7 +209,7 @@
         liste.push({
           action: { type: 'installer_contremesures', flotte: numero, structure },
           libelle: remplir(textes.jeu.contremesures_etat.installer, { nom: nomStructure(structure, jeu.planete) }),
-          note: remplir(textes.jeu.contremesures_etat.installer_note, { n: la, max: m.places, bord: portees, prix: nombre(contre.prime_tx[0]), prix2: nombre(contre.prime_tx[1]) }),
+          note: remplir(voitEtat(vue) ? textes.jeu.contremesures_etat.installer_note : textes.jeu.contremesures_etat.installer_a_bord, { n: la, max: m.places, bord: portees, prix: nombre(contre.prime_tx[0]), prix2: nombre(contre.prime_tx[1]) }),
           succes: textes.jeu.contremesures_etat.posees,
           court: true,
           etape: TUTO.LIBRE,

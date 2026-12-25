@@ -132,6 +132,7 @@ async fn verser_prime(
     let verse = l.prime_tx.max(0).min(caisse.max(0));
     if verse > 0 {
         base.tx += verse;
+        moteur::transactions::relever(base, base.calcule_le, "prime_front", None);
     }
     let course = moteur::front::part_capitale(&base.donnees().front, l.acheminement_tx)
         .min(caisse.max(0) - verse);

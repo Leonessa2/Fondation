@@ -2,8 +2,9 @@
   // Le cadre du jeu (maquette « Base · vue Composant ») : barre du haut, Canal Radio, rail des
   // lieux, puis le lieu ouvert. Sur téléphone : en-tête, contenu, barre du bas.
   import { onMount, untrack } from 'svelte';
-  import { agir, fermerBase, jeu, nomObjet, ouvrirBase } from '../lib/base.svelte';
+  import { agir, fermerBase, jeu, nomObjet, ouvrirBase, voitSuperviseurs } from '../lib/base.svelte';
   import { CHEMIN_ADMIN, sujetDe, type Lieu } from '../lib/ecrans';
+  import { voitEtat } from '../lib/acces';
   import Lien from '../lib/Lien.svelte';
   import { conseils } from '../lib/conseils';
   import { preparerVues } from '../lib/espace/chauffe';
@@ -585,6 +586,11 @@
           <p class="note">{t.reserve_admin}</p>
         {:else if lieu.vue === 'rapport'}
           <pages.rapport {vue} instant={lieu.instant} />
+        {:else if (lieu.vue === 'bastion' || (lieu.vue === 'reseau' && lieu.sorte === 'bastions')) && !voitEtat(vue)}
+          <!-- D1767 : les bastions et les Superviseurs, à la ligue Logistic et à qui les gère. -->
+          <p class="note">{t.reserve_logistic}</p>
+        {:else if (lieu.vue === 'superviseur' || (lieu.vue === 'reseau' && lieu.sorte === 'superviseurs')) && !voitEtat(vue) && !voitSuperviseurs(vue)}
+          <p class="note">{t.reserve_logistic}</p>
         {:else if lieu.vue === 'bastion'}
           <!-- D1407 : ses gestes, aussi pour qui mène le Gouvernement de la planète. -->
           <pages.bastion {vue} numero={lieu.numero} admin={moi.admin || moi.gouvernement.includes(jeu.planete)} />

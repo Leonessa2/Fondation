@@ -159,6 +159,8 @@
       // D1651 : le sous-sol de la colonie, étage par étage, et le mécha.
       if (id === 'foreuse' && !debut) liste.push({ id: 'etages', nom: o.etages, probleme: Object.values(vue.etat.excavation?.attente ?? {}).some((q) => (q ?? 0) >= 0.5) });
       if (id === 'perimetre' && !debut) liste.push({ id: 'rapports', nom: o.rapports });
+      // D1864 : le Packageur se pose au Chantier ; ses colis aussi.
+      if (id === 'chantier' && !debut) liste.push({ id: 'colis', nom: o.colis });
       // D1433 : la Cuisine a son livre de recettes ; ses denrées et ses rations sont à l'Entrepôt.
       if (id === 'cuisine') liste.push({ id: 'livre', nom: textes.jeu.cuisine.livre }, { id: 'denrees', nom: o.stockage });
     }

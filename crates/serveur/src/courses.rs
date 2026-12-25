@@ -515,6 +515,7 @@ pub(crate) async fn payer(
     .fetch_all(&mut *c)
     .await?;
     etat.tx += prix.iter().sum::<i64>();
+    moteur::transactions::relever(etat, instant, "course", None);
     // D1748 : Pile à l'heure, toutes les courses qu'il a livrées à temps, recomptées quand une nouvelle est payée.
     let mesure = moteur::badges::MesureBadge::CoursesLivrees;
     if !prix.is_empty() && moteur::badges::attendu(etat.donnees(), etat, mesure) {
@@ -536,6 +537,7 @@ pub(crate) async fn payer(
     .fetch_all(&mut *c)
     .await?;
     etat.tx += rendus.iter().sum::<i64>();
+    moteur::transactions::relever(etat, instant, "course_rendue", None);
     Ok(())
 }
 
@@ -944,6 +946,7 @@ pub async fn annuler(
     .await?;
     let (colis, prix, gare) = annulee.ok_or_else(|| regle(Refus::CoursePrise))?;
     moi.etat.tx += prix;
+    moteur::transactions::relever(&mut moi.etat, moi.instant, "course_rendue", None);
     let t = Transition {
         colis,
         depuis: &["en_gare"],
@@ -1022,6 +1025,7 @@ pub async fn prendre(
     )
     .map_err(regle)?;
     moi.etat.tx -= peage;
+    moteur::transactions::relever(&mut moi.etat, moi.instant, "peage", None);
     // D955 : le péage va aux chantiers de la Gare des régions traversées.
     crate::lignes::verser_peage(&mut transaction, d, &moi.planete, &route, peage).await?;
     let route_db: Vec<i32> = route

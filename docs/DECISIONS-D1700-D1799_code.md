@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1767 (D1749 prise).
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1770.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -911,4 +911,23 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - **Choix PROVISOIRES du Code** : « Vous avez du feu ? » demande la tempête, le brouillard ou la neige, pas la pluie ni le vent ; « Et alors ? » et « Vue dégagée » ne comptent ni la ruche, ni les tourelles, ni la colonie comme des combattants ; « Réponse courte » demande que le premier raid ait pris quelque chose ou fait tomber la colonie ; « Le faux ami » regarde les 50 derniers cadeaux du destinataire ; « La place est prise » suit la photo quotidienne des classements, jamais avec zéro point.
 - **Vérifié** : tous les essais (moteur 1 324, serveur 294), dont chaque badge de combat juste au seuil et juste en dessous, une phrase du Canal Radio envoyée au vrai serveur, un raid rendu dans la journée ; les 319 fiches comparées au catalogue, sans écart ; écrans en 1366 × 768, 1024 × 768 et au téléphone.
 - **Essai fragile, sans rapport** : `une_flotte_en_couverture_defend_la_voisine` échoue environ une fois sur dix près d’une marée (la mer coupe la route du bastion).
-- **État** : branche `badges-2`, dossier `code-badges`. Seuils provisoires : Q-BAD17.
+- **État** : en ligne sur le site de test le 25/12 (`6b4d73e`). Seuils provisoires : Q-BAD17.
+
+**D1767 · 25/12/2026 · Carte Surface libre, et affaires de l'État réservées** — Preda : « ça ne doit pas automatiquement me sélectionner la flotte, je dois pouvoir naviguer librement » ; « si ma flotte ne peut pas se déplacer ça ne sert à rien de me proposer de soutenir » ; « c'est une info exclusive au joueur logistique et au compte admin ».
+- **Carte** : un clic sur un lieu ne choisit plus de flotte (l'ouverture d'office de D1572 est retirée, sauf pendant la prise en main). Soutenir, Livrer et Nettoyer ne sont proposés qu'à la flotte choisie, si elle est sur place ou peut y aller, et à celles déjà engagées.
+- **Qui voit quoi** (`client/src/lib/acces.ts`) : état, ravitaillement, rations, contre-mesures et page des bastions, production des structures de l'État : ligue Logistic et comptes d'administration. Cours du jour sur la carte : ligue Trader et administration. Trajet et cible d'une horde : le colon visé et la ligue Support. Un bastion infesté reste visible de tous.
+- **Aussi** : plus de « Contenu estimé » sur une épave ; la serre ne dit que ce qu'elle vend cette saison ; la bande des lettres continue au-dessus des boutons de vue.
+- **Choix PROVISOIRES du Code** : les prix de Sellr et les besoins du jour de la Capitale restent visibles de tous, il les faut pour vendre et livrer ; l'interface cache, le serveur envoie encore les données.
+
+**D1768 · 25/12/2026 · Relevé des TX, et retouches d'écrans** — demandes de Preda du 25/12.
+- **TX** (en haut) ouvre `/dossier/transactions` : les 60 derniers mouvements, avec motif et solde. Le moteur les note par l'écart du solde (`crates/moteur/src/transactions.rs`), sans migration ; le relevé commence à la première visite. **Dégâts** ouvre le Chantier. Pendant la prise en main, rien ne change.
+- **Labo** : une profondeur ne se montre qu'une fois la précédente faite. **Périmètre** : les munitions dans Fonctionnement. **Téléphone** : plus de Tiki Bar.
+- **Canal Radio** : dix derniers messages par fréquence, les autres disparaissent au bout de 24 h (à l'affichage).
+- **Véhicule** : Navigation, Générateur, Stockage, Cuve, Atelier, Poste de combat, Moteur, Quai toujours en bas ; un équipement manquant tient sa place.
+- **Badges** : en tête du Dossier, sans « À découvrir ».
+
+**D1769 · 25/12/2026 · Vue Espace : ma planète tout de suite** — Preda : « ma planète met du temps à s'afficher ».
+- L'arrivée de 5,6 s ne se joue plus qu'une fois par appareil (avant : une fois par visite) ; ensuite la vue s'ouvre posée sur la planète. Ses programmes graphiques et son image passent avant ceux des autres. L'aspect ne change pas ; même retouche dans `maquettes/audit-ui/v4/sources/espace_moteur.js`.
+- **Mesuré** sur ce PC, navigateur neuf : la planète prête à environ 1,6 s, contre 2,1 à 2,5 s suivies de l'arrivée ; à la réouverture, 0,05 s contre 0,12 s.
+- **Vérifié** (D1767 à D1769) : essais du moteur et du serveur, écrans en 1366 × 768, 1024 × 768 et au téléphone, quatre ligues, huit étapes de la prise en main. Horde d'essai : un Worker ne voit ni son trajet ni sa cible, un Support voit les deux. Réunie avec D1860 à D1863 : dépannages, entretien et escorte entrent aussi au relevé des TX.
+- **État** : branche `retours-25`, dossier `code-retours`, réunie avec D1863 ; en local, envoi sur le test à demander.

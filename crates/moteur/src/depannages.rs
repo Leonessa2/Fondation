@@ -279,7 +279,10 @@ pub fn depanner(
         aidee.depannage = false;
     }
     voisin.tx -= fait.tx;
+    let chez_lui = voisin.calcule_le;
+    crate::transactions::relever(voisin, chez_lui, "depannage", None);
     logistic.tx += fait.tx;
+    crate::transactions::relever(logistic, instant, "depannage", None);
     crate::journal::noter(
         logistic,
         instant,

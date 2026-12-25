@@ -343,6 +343,7 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, raid: &Raid) -> bool {
     if prises > 0 {
         let amende_tx = (d.marche_noir.regles.amende_tx * prises).min(etat.tx.max(0));
         etat.tx -= amende_tx;
+        crate::transactions::relever(etat, raid.arrivee, "amende", None);
         let note = crate::journal::Evenement::Amende {
             amende_tx,
             flottes: prises as u32,

@@ -8,7 +8,7 @@
   import { lire, type Ligne } from '../../lib/journal';
   import { api, ErreurApi, texteErreur } from '../../lib/api';
   import type { MessageTchat } from '../../types/MessageTchat';
-  import { choisirFrequence, faireTaire, FREQUENCES, frequenceAOuvrir, marquerFrequenceLue, nouveaux, radio, recevoirTchat, totalNouveaux } from '../../lib/radio.svelte';
+  import { choisirFrequence, faireTaire, FREQUENCES, frequenceAOuvrir, marquerFrequenceLue, nouveaux, radio, recents, recevoirTchat, totalNouveaux } from '../../lib/radio.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { de, nombre, poids, rebours, remplir } from '../../lib/format';
   import { cheminVue } from '../../lib/ecrans';
@@ -232,7 +232,7 @@
     const triees = [...base, ...session, ...paroles, ...parolesLigue, ...nouvelles, ...vers]
       .filter((l) => voulu.includes(l.groupe))
       .sort((a, b) => b.instant - a.instant);
-    if (!citoyen) return triees.slice(0, 80);
+    if (!citoyen) return recents(triees).slice(0, 80);
     // D1432 : ce qui se répète (la marée) tient en une ligne, la plus récente, avec le nombre de fois.
     const vues = new Map<string, LigneRadio>();
     const retenues: LigneRadio[] = [];
@@ -249,7 +249,7 @@
       retenues.push(l);
       if (retenues.length >= 80) break;
     }
-    return retenues.reverse();
+    return recents(retenues).reverse();
   });
 </script>
 

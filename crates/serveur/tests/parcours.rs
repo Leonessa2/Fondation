@@ -58,7 +58,11 @@ impl Banc {
             None => requete.body(Body::empty()),
         }
         .unwrap();
-        let reponse = self.app.clone().oneshot(requete).await.unwrap();
+        // Comme en vrai, la requête a sa propre pile : sans cela, elle s'ajoute à celle de l'essai, qui déborde.
+        let reponse = tokio::spawn(self.app.clone().oneshot(requete))
+            .await
+            .unwrap()
+            .unwrap();
         let statut = reponse.status();
         // « fondation=abc; Path=/; … » → « fondation=abc »
         let cookie = reponse

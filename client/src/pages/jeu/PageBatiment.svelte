@@ -45,6 +45,7 @@
   import LignesChantier from './LignesChantier.svelte';
   import Operateurs from './Operateurs.svelte';
   import Raffinage from './Raffinage.svelte';
+  import PageColis from './PageColis.svelte';
   import Rapports from './Rapports.svelte';
   import Recyclage from './Recyclage.svelte';
   import Reglage from './Reglage.svelte';
@@ -169,7 +170,7 @@
         <!-- D1403 : le train du Logisticien et ses commandes, à sa Gare. -->
         {#if id === 'gare' && vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} lieu="gare" partie={onglet} />{/if}
         <!-- D1432 (B-PER) : d'abord la prochaine vague et si la base est prête, puis les tourelles et le bouclier. -->
-        {#if id === 'perimetre'}<Vague {vue} /><Defense {vue} />{#if onglet === null}<Rapports {vue} subis />{/if}{/if}
+        {#if id === 'perimetre'}<Vague {vue} />{#if onglet !== null}<Stockage {vue} batiment="perimetre" />{/if}<Defense {vue} />{#if onglet === null}<Rapports {vue} subis />{/if}{/if}
         {#if id === 'raffinerie' && !resume}<Raffinage {vue} />{/if}
         <!-- D1612 : la Raffinerie se recharge seule avec un Bras chargeur. -->
         {#if id === 'raffinerie' && vue.etat.tutoriel >= TUTO.LIBRE}<div class="bras-raffinerie"><Bras {vue} batiment="raffinerie" /><small>{textes.jeu.modules.aides.raffinerie}</small></div>{/if}
@@ -206,6 +207,8 @@
     <!-- D1651 : le sous-sol de la colonie : l'étage en chantier et le mécha. -->
     {#if id === 'foreuse' && voir('etages') && vue.etat.tutoriel >= TUTO.LIBRE}<div class="seule"><Etages {vue} {ouvrir} /></div>{/if}
     <!-- D1475 (Preda : « dans Périmètre, fais une sous-page Rapport pour y mettre toutes les attaques subies »). -->
+    <!-- D1864 : les colis, au Chantier ; au téléphone, à la suite. -->
+    {#if id === 'chantier' && voir('colis') && vue.etat.tutoriel >= TUTO.LIBRE}<div class="seule colis"><PageColis {vue} /></div>{/if}
     {#if id === 'perimetre' && onglet === 'rapports'}<div class="seule"><Rapports {vue} subis /></div>{/if}
     {#if id === 'fonderie' && poste !== null}<div class="seule sous-parties"><Fonderie {vue} partie={poste} /></div>{/if}
     {#if id === 'fonderie' && onglet === 'moules'}<div class="seule sous-parties"><Fonderie {vue} partie="moules" /></div>{/if}

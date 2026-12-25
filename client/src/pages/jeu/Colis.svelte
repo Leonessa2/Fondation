@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Les colis (D949, cadre D948), au Quai : on achète un paquet et on y met ce qu'on veut de l'Entrepôt. Seul son
+  // Les colis (D949, cadre D948), au Chantier (D1864) : on achète un paquet et on y met ce qu'on veut de l'Entrepôt. Seul son
   // propriétaire en connaît le contenu. Chaque colis garde son historique, que la base de données écrit elle-même.
   import { api } from '../../lib/api';
   import { demander, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
@@ -108,7 +108,6 @@
 
 <div class="bloc colis">
   <h4>{remplir(t.titre, { n: enCours.length, max: regles.par_colon_max })}</h4>
-  <p class="note">{remplir(t.aide, { tailles: regles.taille.map((p) => remplir(t.taille, { nom: (t.tailles as Record<string, string>)[p.id] ?? p.id, kg: poids(p.poids_max_kg), n: p.objets_max, tx: nombre(p.prix_tx) })).join(' ; ') })}</p>
 
   {#if lignes.length > 0}
     <ul class="lignes">
@@ -127,7 +126,7 @@
     </ul>
   {/if}
   {#if !packageur}<p class="note wa">{t.sans_packageur}</p>{/if}
-  <div class="rangee">
+  {#if packageur}<div class="rangee">
     <button class="btn sm" disabled={libres.length === 0 || lignes.length >= grand.objets_max} onclick={ajouter}>{t.ajouter}</button>
     {#if lignes.length > 0}
       <span class="note">{remplir(t.poids, { kg: poids(poidsPaquet), max: poids((paquet ?? grand).poids_max_kg) })}</span>
@@ -135,7 +134,7 @@
         {paquet ? remplir(t.emballer, { nom: (t.tailles as Record<string, string>)[paquet.id] ?? paquet.id, tx: nombre(paquet.prix_tx) }) : t.trop_gros}
       </button>
     {/if}
-  </div>
+  </div>{/if}
 
   {#if enCours.length > 0 || finis.length > 0}
     <ul class="liste">

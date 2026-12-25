@@ -1528,6 +1528,7 @@ pub fn jouer_avec(
     let mut essai = etat.clone();
     let avant = essai.tutoriel;
     appliquer(d, &mut essai, action, maintenant)?;
+    crate::transactions::relever_action(&mut essai, action, maintenant);
     essai.avancer_tutoriel(d);
     // D1354 : les tourelles posées, la horde du chapitre 8 attaque vraiment, et les défenses la repoussent.
     if avant == TUTO_POSER_TOURELLES && essai.tutoriel == TUTO_CREDIT {
@@ -2397,6 +2398,7 @@ fn appliquer(
             }
             for action in actions {
                 appliquer(d, etat, action, maintenant)?;
+                crate::transactions::relever_action(etat, action, maintenant);
             }
             Ok(())
         }
