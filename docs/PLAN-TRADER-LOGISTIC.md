@@ -124,7 +124,8 @@ Le but, « tous acceptables », est atteint quand aucun n'est sous 7.
 
 1. **Fait, sur le site de test** : l'Iris fermée, la Bourse des trois planètes, les ordres en attente, les effets des attaques sur les cours, les caractères des compagnies, les petites compagnies et le S&NP.
 2. **Fait, sur le site de test** (D1859) : carnet de l'État, train à plusieurs charges, ordre des wagons, ligne régulière.
-3. **Fait, en local** (D1860 à D1862) : appels des convois en panne, contrat d'entretien, escorte du Support.
+3. **Fait, envoyé le 25/12** (D1860 à D1862) : appels des convois en panne, contrat d'entretien, escorte du Support.
+4. **Fait, en local** (D1864) : les colons expédient à nouveau leurs colis, et le Logistic les prend à sa Gare.
 
 À chaque lot : essais, simulateur, Wiki, écrans vérifiés en 1366 × 768, 1024 × 768 et téléphone.
 

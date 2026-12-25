@@ -1543,13 +1543,14 @@
           <p>Un train va de gare en gare par les Superviseurs ouverts (tronçons de {nombre(c.ligues.lignes.portee_u / 10)} km au plus) ; si un Superviseur de sa route est plein, il attend en gare une ligne libre ; sans route, la course ne se prend pas. Le Logistic paie {c.ligues.lignes.peage_tx} TX de péage par Superviseur traversé, versés au chantier de la Gare de sa région (les péages font monter ses lignes ; le surplus va au Trésor), moitié moins pour ses propres colis, rien s’il est abonné ({nombre(c.ligues.lignes.abonnement_tx)} TX, {c.ligues.lignes.abonnement_jours} jours). Le service public ne paie pas.</p>
         </article>
         <article id="wiki-courses">
-          <h4>Courses<small>D950 · D959 · D960 · D1196</small></h4>
+          <h4>Courses<small>D950 · D959 · D960 · D1864</small></h4>
+          <p>L’expéditeur suit ses courses dans l’onglet <b>Colis</b> du Chantier ; le Logistic les prend à sa Gare, onglet <b>Fret</b>, sous le carnet de l’État.</p>
           <p>Une de tes flottes porte un colis prêt à la gare la plus proche (en route, elle ne va nulle part ailleurs ; tombée, le colis est perdu et le prix rendu ; les autres planètes la voient et peuvent la piller, flotte contre flotte, et le colis pillé n’est pas remboursé) ; tu paies d’avance selon l’urgence (prioritaire : 2 h pour qu’un Logistic la prenne, 1 h pour la livrer ; normale : 9 h et 3 h ; non urgente : 24 h et 3 h).</p>
           <p>Tu choisis la gare d’arrivée, qui peut retirer (toi, un colon, toute la planète, une ligue : modifiable jusqu’au bout) et à qui la confier (tout Logistic, un Logistic précis, ou le service public). Personne ne la prend à temps : le service public la porte, plus lentement, et le prix va au Trésor. Le Logistic qui la livre dans le délai est payé à sa prochaine action.</p>
           <p>Arrivé, le colis attend 24 h en gare ; jamais retiré, il part à la seconde main, sans remboursement. Une course prise ne s’annule plus. Le front ne passe pas par la bourse.</p>
         </article>
         <article id="wiki-colis">
-          <h4>Colis<small>D949 · D978 · D1132 · D1196</small></h4>
+          <h4>Colis<small>D949 · D978 · D1132 · D1864</small></h4>
           <p>On achète un paquet et on y met ce qu’on veut de l’Entrepôt (tout ou rien), avec un <b>Packageur</b> posé au Chantier (un module vendu par le Bazar) ; le paquet est le plus petit des trois qui contient tout ({c.ligues.colis.taille.map((p) => `${p.id} ${nombre(p.poids_max_kg / 1000)} t, ${p.objets_max} objets, ${nombre(p.prix_tx)} TX`).join(' ; ')}) ; il pèse la somme de son contenu, que seul son propriétaire connaît. Tant qu’il est à la base, on peut le défaire : tout revient, le paquet est perdu. Chaque colis garde un historique complet.</p>
         </article>
         <article id="wiki-depot">
