@@ -43,15 +43,11 @@ pub struct ReponseAppels {
 pub async fn appels(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<ReponseAppels>> {
     let mut connexion = etat.base.acquire().await?;
     let mut appels = Vec::new();
-    let planete: Option<String> = sqlx::query_scalar(
-        "select planete from bases where compte_id = $1 and etat->>'ligue' = 'logistic'",
-    )
-    .bind(connecte.compte_id)
-    .fetch_optional(&mut *connexion)
-    .await?;
-    let Some(planete) = planete else {
+    let moi = crate::etats_lus::du_joueur(&mut connexion, connecte.compte_id).await?;
+    let Some(moi) = moi.filter(|c| c.etat.ligue == Some(moteur::types::Ligue::Logistic)) else {
         return Ok(Json(ReponseAppels { appels }));
     };
+    let planete = moi.planete;
     let mut colonies = crate::etats_lus::colonies(&mut connexion, Some(&planete)).await?;
     colonies.retain(|c| {
         c.compte_id != connecte.compte_id && c.etat.flottes.iter().any(|f| f.depannage)

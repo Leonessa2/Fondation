@@ -108,10 +108,7 @@
           {/if}
         </p>
       {:else}
-        <div class="item libre">
-          <Icone trace={SIGNES.plus} taille={18} couleur="#6f88ad" />
-          <span>{t.installer}</span>
-        </div>
+        <!-- D1551 : pas de place libre dessinée. -->
         <p class="note">{t.installer_aide}</p>
       {/if}
     </div>
@@ -217,16 +214,6 @@
     letter-spacing: 0.12em;
     color: #43d1ff;
     text-transform: uppercase;
-  }
-  .item.libre {
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    border: 1px dashed rgba(120, 190, 255, 0.35);
-    background: rgba(4, 10, 22, 0.4);
-    color: #c9dbef;
-    font-size: 13px;
-    text-align: center;
   }
   .note {
     max-width: 60ch;

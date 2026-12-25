@@ -4,8 +4,8 @@
 //!
 //! Chaque planète a ses TX ; le colon tient ceux de sa planète (`tx`, ce que toute l'interface appelle « TX ») et, à
 //! part, des TX d'autres planètes et des Px (`devises`). Le TX d'une planète vaut un peu plus ou un peu moins d'un Px
-//! selon le jour (une marche lente, la même pour tous, rappelée vers 1) ; le Px ne bouge jamais. Les actions d'une
-//! autre planète se paient dans sa monnaie.
+//! selon le jour (D1850 : le marché commun, [`crate::cotations`]) ; le Px ne bouge jamais. Les actions d'une autre
+//! planète se paient dans sa monnaie.
 
 use std::collections::BTreeMap;
 
@@ -19,7 +19,6 @@ use crate::types::{IdBatiment, Ligue};
 
 /// La monnaie de référence, fixe.
 pub const PX: &str = "px";
-const JOUR_S: i64 = 86_400;
 
 /// Les règles du change. PROVISOIRE (Q-K185) : tous les chiffres.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -30,10 +29,9 @@ pub struct ReglesChange {
     pub frais_pct: f64,
     /// Ceux de la Bourse d'un Trader.
     pub frais_bourse_pct: f64,
-    /// Le plus qu'un TX s'écarte en un jour, en %.
-    pub volatilite_pct: f64,
-    /// La part de l'écart qui revient chaque jour vers 1 Px.
-    pub rappel: f64,
+    /// D1850 : l'écart habituel d'un TX avec le Px (en %), et le temps (heures) où il en perd la moitié.
+    pub ecart_pct: f64,
+    pub demi_h: f64,
 }
 
 /// Une monnaie connue : le Px ou une planète ouverte.
@@ -41,28 +39,10 @@ pub fn connue(monnaie: &str) -> bool {
     monnaie == PX || PLANETES_OUVERTES.contains(&monnaie)
 }
 
-fn ecart(r: &ReglesChange, planete: &str, jour: i64) -> f64 {
-    let mut x = 0.0;
-    for j in 0..jour.max(0) {
-        x = (1.0 - r.rappel) * x
-            + r.volatilite_pct / 100.0 * crate::bourse::tirage(planete, "monnaie", j);
-    }
-    x
-}
-
-/// Ce que vaut une unité de cette monnaie, en Px, à cet instant (le Px : 1).
-pub fn taux(d: &Donnees, monnaie: &str, instant: i64) -> f64 {
-    if monnaie == PX {
-        return 1.0;
-    }
-    let r = &d.capitale.change;
-    let depuis = (instant - d.ligues.bourse.epoque).max(0);
-    let jour = depuis / JOUR_S;
-    let part = (depuis % JOUR_S) as f64 / JOUR_S as f64;
-    let a = ecart(r, monnaie, jour);
-    let b = (1.0 - r.rappel) * a
-        + r.volatilite_pct / 100.0 * crate::bourse::tirage(monnaie, "monnaie", jour);
-    (a + (b - a) * part).exp()
+/// Ce que vaut une unité de cette monnaie, en Px, à la dernière cloche (le Px : 1).
+pub fn taux(etat: &EtatBase, monnaie: &str) -> f64 {
+    let k = crate::cotations::cle(monnaie, crate::cotations::MONNAIE);
+    etat.marche.cotes.get(&k).copied().unwrap_or(1.0)
 }
 
 /// Ce que le colon tient de cette monnaie (celle de sa planète : ses TX).
@@ -112,9 +92,9 @@ pub fn frais_pct(d: &Donnees, etat: &EtatBase, bourse: bool) -> Result<f64, Refu
 }
 
 /// Ce que `montant` de `de` donne en `vers`, frais déduits.
-pub fn recu(d: &Donnees, de: &str, vers: &str, montant: i64, frais: f64, instant: i64) -> i64 {
-    let px = montant as f64 * taux(d, de, instant);
-    (px / taux(d, vers, instant) * (1.0 - frais / 100.0) + 1e-9).floor() as i64
+pub fn recu(etat: &EtatBase, de: &str, vers: &str, montant: i64, frais: f64) -> i64 {
+    let px = montant as f64 * taux(etat, de);
+    (px / taux(etat, vers) * (1.0 - frais / 100.0) + 1e-9).floor() as i64
 }
 
 /// Changer `montant` de la monnaie `de` en `vers`, à la Capitale ou (Trader) à sa Bourse.
@@ -134,7 +114,7 @@ pub fn changer(
         return Err(Refus::QuantiteInvalide);
     }
     let frais = frais_pct(d, etat, bourse)?;
-    let obtenu = recu(d, de, vers, montant, frais, instant);
+    let obtenu = recu(etat, de, vers, montant, frais);
     if obtenu <= 0 {
         return Err(Refus::QuantiteInvalide);
     }
@@ -177,7 +157,7 @@ pub struct VueChange {
     pub frais_bourse_pct: Option<f64>,
 }
 
-pub fn vue(d: &Donnees, etat: &EtatBase, instant: i64) -> VueChange {
+pub fn vue(d: &Donnees, etat: &EtatBase) -> VueChange {
     let mut monnaies = vec![etat.planete.clone()];
     monnaies.extend(
         PLANETES_OUVERTES
@@ -189,9 +169,11 @@ pub fn vue(d: &Donnees, etat: &EtatBase, instant: i64) -> VueChange {
     let mut taux_ = BTreeMap::new();
     let mut variations = BTreeMap::new();
     for m in &monnaies {
-        let t = taux(d, m, instant);
+        let t = taux(etat, m);
+        let k = crate::cotations::cle(m, crate::cotations::MONNAIE);
+        let hier = etat.marche.hier.get(&k).copied().unwrap_or(1.0);
         taux_.insert(m.clone(), t);
-        variations.insert(m.clone(), (t / taux(d, m, instant - JOUR_S) - 1.0) * 100.0);
+        variations.insert(m.clone(), (t / hier - 1.0) * 100.0);
     }
     VueChange {
         monnaies,
@@ -217,19 +199,13 @@ mod tests {
     }
 
     #[test]
-    fn le_px_est_fixe_les_tx_bougent_un_peu() {
-        let d = donnees();
-        assert_eq!(taux(d, PX, T), 1.0);
-        let r = &d.capitale.change;
-        let mut bouge = false;
-        for k in 0..30 {
-            let t = taux(d, "teide", T + k * JOUR_S);
-            assert!((t - 1.0).abs() < 0.25, "{t}");
-            let hier = taux(d, "teide", T + (k - 1) * JOUR_S);
-            assert!((t / hier - 1.0).abs() <= r.volatilite_pct / 100.0 * 1.1 + 0.01);
-            bouge |= (t - 1.0).abs() > 1e-6;
-        }
-        assert!(bouge);
+    fn le_px_est_fixe_les_tx_suivent_le_marche() {
+        let mut etat = colon();
+        assert_eq!(taux(&etat, "aliare"), 1.0);
+        let k = crate::cotations::cle("aliare", crate::cotations::MONNAIE);
+        etat.marche.cotes.insert(k, 1.05);
+        assert_eq!((taux(&etat, PX), taux(&etat, "aliare")), (1.0, 1.05));
+        assert_eq!(recu(&etat, "aliare", PX, 1_000, 0.0), 1_050);
     }
 
     #[test]
@@ -240,7 +216,7 @@ mod tests {
         changer(d, &mut etat, &planete, PX, 1_000, false, T).unwrap();
         assert_eq!(etat.tx, 9_000);
         let px = solde(&etat, PX);
-        let attendu = recu(d, &planete, PX, 1_000, d.capitale.change.frais_pct, T);
+        let attendu = recu(&etat, &planete, PX, 1_000, d.capitale.change.frais_pct);
         assert_eq!(px, attendu);
         // Retour : on y perd les frais deux fois.
         changer(d, &mut etat, PX, &planete, px, false, T).unwrap();
@@ -253,7 +229,13 @@ mod tests {
         );
         etat.ligue = Some(Ligue::Trader);
         etat.installes.push(IdBatiment::Bourse);
-        let capitale = recu(d, &planete, "aliare", 1_000, d.capitale.change.frais_pct, T);
+        let capitale = recu(
+            &etat,
+            &planete,
+            "aliare",
+            1_000,
+            d.capitale.change.frais_pct,
+        );
         changer(d, &mut etat, &planete, "aliare", 1_000, true, T).unwrap();
         assert!(solde(&etat, "aliare") > capitale);
         assert_eq!(

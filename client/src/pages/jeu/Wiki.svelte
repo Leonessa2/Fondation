@@ -86,6 +86,29 @@
   const noms: Record<string, { nom: string; role?: string; ordre?: string }> = textes.jeu.batiments;
   const categories: Record<string, string> = textes.jeu.categories;
   const compagnies: Record<string, { nom: string; metier: string }> = textes.jeu.compagnies;
+  const nomCompagnie = (id: string) => compagnies[id]?.nom ?? id;
+  // D1853, D1854 : ce que l’équipe sait de la Bourse, et que les joueurs devinent.
+  const FAITS_BOURSE: Record<string, string> = {
+    mine: 'Mine de l’État touchée',
+    raffinerie: 'Raffinerie touchée',
+    usine_munitions: 'Usine de munitions touchée',
+    arsenal: 'Arsenal touché',
+    habitation: 'Résidence touchée',
+    barrage: 'Barrage touché',
+    attaque: 'Superviseur, fort ou bastion attaqué',
+    defense: 'Attaque repoussée',
+    bastion: 'Bastion tombé',
+    raid: 'Colonie pillée',
+  };
+  const CARACTERES: Record<string, string> = {
+    contraire: 'baisse quand les Traders en achètent, monte quand ils en vendent.',
+    suiveuse: 'fait ce que {autre} a fait à la séance d’avant.',
+    mesure: 'monte si les Traders y ont mis ni trop, ni trop peu de leur argent (la moitié à une fois et demie la part moyenne), baisse sinon.',
+    rivale: 'monte si les Traders y ont mis plus que dans {autre}, baisse moitié moins fort sinon.',
+    desordre: 'monte si des colons ont attaqué quelque chose depuis la dernière séance, baisse moitié moins fort sinon.',
+    tendance: 'monte quand six compagnies sur dix viennent de monter, baisse moitié moins fort quand six sur dix viennent de baisser.',
+    semaine: 'la même courbe chaque semaine, au plus haut le vendredi à 17 h UTC, quoi que fassent les Traders.',
+  };
   const refus: Record<string, string> = textes.jeu.refus;
   const planetesNoms: Record<string, string> = textes.jeu.planetes;
   const classes: Record<string, string> = textes.jeu.classes_vaisseaux;
@@ -275,7 +298,7 @@
         ['missions', 'Missions de Preum’s'],
         ['mines', 'Mines industrielles'],
         ['fermes', 'Fermes hydroponiques'],
-        ['iris', 'L’Iris'],
+        ['iris', 'Hyperespace'],
         ['bourse', 'Bourse'],
         ['monnaies', 'Monnaies et change'],
         ['prets', 'Prêts'],
@@ -321,7 +344,7 @@
       id: 'etat',
       nom: 'L’État terran et le front',
       articles: [
-        ['usines', 'Usines de la Capitale'],
+        ['usines', 'Composants de la Capitale'],
         ['ateliers', 'Ateliers de la Capitale'],
         ['decideur', 'Ce que l’État décide seul'],
         ['population', 'Population et Caserne'],
@@ -898,13 +921,13 @@
           </table>
         </article>
         <article id="wiki-assembleuse">
-          <h4>Assembleuse<small>D1149 · D1157 · D1602 · D1607 · D1611 · D1613 · D1614 · D1616 à D1622 · D1632 à D1634 · D1636</small></h4>
+          <h4>Assembleuse<small>D1149 · D1157 · D1602 · D1607 · D1611 · D1613 · D1614 · D1616 à D1622 · D1632 à D1634 · D1636 · D1764</small></h4>
           <p>Le troisième maillon de la chaîne. En kit chez Agency (ligue Worker), {nombre(c.batiments.batiment.find((b) => b.id === 'assembleuse')?.c0_mw ?? 0)} MW. Elle assemble les pièces de la Façonneuse en composants, munitions, modules et machines : {nombre(c.production.assembleuse.base_par_h)} assemblages par heure (+{nombre(c.production.assembleuse.par_niveau * 100)} % par niveau) sur chacune de ses lignes, une de plus tous les {c.production.assembleuse.lignes_tous_les} niveaux. Un assemblage long compte pour plusieurs.</p>
           <p><b>Programme des bras</b> : chaque produit (sauf le composite) peut avoir le sien, sur un plateau de {c.programmes.regles.largeur} × {c.programmes.regles.hauteur} cases. Le joueur pose des bras, des rails, des tapis et des outils ({c.programmes.outils.rail} rails, {c.programmes.outils.tapis} tapis, {c.programmes.outils.soudeuse} Soudeuses, {c.programmes.outils.visseuse} Visseuses, {c.programmes.outils.perceuse} Perceuses, {c.programmes.outils.remplisseuse} Remplisseuses), puis donne à chaque bras un ordre par pas : saisir, lâcher, allonger, raccourcir, avancer ou reculer sur le rail. La pièce de base passe d’outil en outil ; les autres s’y soudent ou s’y vissent ; la Remplisseuse verse les matières en vrac. {c.programmes.regles.bras} bras, un de plus au niveau {c.programmes.regles.bras_aux_niveaux.join(', ')} ; un tour a {c.programmes.regles.longueur_max} pas au plus, et un bras peut commencer quelques tours après les autres. Le programme est accepté quand il sort {c.programmes.regles.essai} objets conformes d’affilée ; le serveur le rejoue.</p>
           <p>Sans programme, c’est le montage d’usine, à un seul bras. Le temps d’un objet suit le nombre de pas par pièce, comparé à l’usine, sans descendre sous {nombre(c.programmes.regles.temps_min * 100)} % de son temps. Un montage à deux bras tout prêt se pose d’un clic ; faire mieux demande de le monter soi-même. Étoiles : {c.programmes.regles.etoiles.map((x) => `${nombre(x * 100)} %`).join(', ')} du temps d’usine ; elles donnent {c.programmes.regles.objets_en_plus_pct.map((x) => `${nombre(x)} %`).join(', ')} d’objets en plus avec les mêmes pièces. Au téléphone, le joueur regarde la ligne tourner et choisit entre l’usine, les deux bras et son programme fait sur PC.</p>
           <p><b>Un geste</b> : choisir le produit, le nombre, lancer. Les matières viennent de l’Entrepôt et ce qui restait dans l’atelier y retourne. Chaque matière manquante dit d’où elle vient et y mène.</p>
           <p><b>La commande en chaîne</b> : la fiche d’un produit montre ce qui reste à préparer dans chaque atelier, du minerai à la pièce ; <b>Tout lancer</b> passe toutes ces commandes d’un coup. Le compte tient de ce que la base a déjà et de ce qui est déjà commandé. Une matière que la base ne fabrique pas est signalée : les commandes partent et l’attendent. Une pièce de la Façonneuse jamais montée arrête la chaîne ; si une compagnie vend tout fait l’objet qui la contient, la chaîne propose de l’acheter.</p>
-          <p><b>La file</b> (Fonderie, Façonneuse, Assembleuse, Constructeur, Chantier) : {c.production.file_ateliers.places} commandes peuvent attendre leur tour, une de plus tous les {c.production.file_ateliers.tous_les} niveaux ; une commande en chaîne y entre entière dès qu’il reste une place. Elles avancent même en l’absence du colon et se rechargent à l’Entrepôt : une commande plus grosse que l’Entrée va au bout. À court de matières, une commande laisse passer la première qui peut avancer, et reprend sa place dès que ses matières arrivent (à la Fonderie, où tout prend les mêmes minerais, elle repart en fin de file). Deux commandes du même produit n’en font qu’une. À la Façonneuse, chaque ligne libre prend la suivante tant que le CPU suffit. Quand des pièces promises à une commande partent ailleurs, une livraison les fait refaire toute seule ; après une vente ou un chantier, l’atelier les signale et un bouton les refait. À l’arrêt avec des commandes en file, l’atelier nomme les matières qu’il attend.</p>
+          <p><b>La file</b> (Fonderie, Façonneuse, Assembleuse, Constructeur, Chantier) : {c.production.file_ateliers.places} commandes peuvent attendre leur tour, une de plus tous les {c.production.file_ateliers.tous_les} niveaux ; une commande en chaîne y entre entière dès qu’il reste une place. Elles avancent même en l’absence du colon et se rechargent à l’Entrepôt : une commande plus grosse que l’Entrée va au bout. À court de matières, une commande laisse passer la première qui peut avancer, et reprend sa place dès que ses matières arrivent (à la Fonderie, où tout prend les mêmes minerais, elle repart en fin de file). Deux commandes du même produit n’en font qu’une. À la Façonneuse, chaque ligne libre prend la suivante tant que le CPU suffit. <b>Refaire</b> garde les trois dernières fabrications de l’atelier et les relance d’un clic, avec ce que la base a en stock (liste propre à chaque appareil). Quand des pièces promises à une commande partent ailleurs, une livraison les fait refaire toute seule ; après une vente ou un chantier, l’atelier les signale et un bouton les refait. À l’arrêt avec des commandes en file, l’atelier nomme les matières qu’il attend.</p>
           <p><b>La vente et les ateliers</b> : chez Sellr, « Tout cocher » laisse à l’Entrepôt ce que les ateliers vont prendre, ce que les compagnies ont commandé et les réserves tenues par un Bras chargeur. Le colon peut toujours vendre ces objets en les cochant lui-même.</p>
           <p><b>{nomObjet(c.production.file_ateliers.bras)}</b> : posé à l’atelier, il range à l’Entrepôt ce qui est fini, au fur et à mesure. Les pièces de la Façonneuse servent alors à l’Assembleuse, et ses composants au Constructeur, sans personne. Sans lui, la Sortie se vide à la main.</p>
           <p><b>Commandes des compagnies</b> (ligue Worker) : {c.production.commandes_jour.rang.length} à la fois, sur la page de la Façonneuse, de l’Assembleuse et du Constructeur ({c.production.commandes_jour.rang.map((x) => `${x.jours} jour${x.jours > 1 ? 's' : ''}, ${nombre(x.prime_pct)} % de plus que Sellr`).join(' ; ')}). Elles ne demandent que ce que la base sait faire, et leur taille suit la roche que l’Excavation sort. La plus longue ajoute un lot : {c.production.commandes_jour.lot.map((l) => `${nombre(l.quantite)} ${nomObjet(l.objet).toLowerCase()}`).join(', ')}. Livrée, une commande est remplacée à la publication suivante ({c.metropole.commandes.publication_h} h UTC) ; pas livrée, elle disparaît à son terme, sans pénalité.</p>
@@ -1068,7 +1091,7 @@
             </tbody>
           </table>
           <p><b>Rations</b> : le carburant des escouades. Une ration ({nombre(c.flottes.unites.repas.achat)} TX chez Defense Steel) fait marcher une escouade {nombre(c.flottes.unites.repas.km)} km à pleine vitesse ; elle la prend dans sa flotte (dans son seul sac si « Équilibrer le chargement » est coupé). Sans ration, elle avance quand même : à {nombre(c.flottes.unites.repas.allure_sans_pct)} % de sa vitesse, en perdant {nombre(c.flottes.unites.repas.perte_pct_km, 1)} point d’état par km, puis, à {nombre(c.flottes.unites.repas.etat_min_pct)} % d’état, à {nombre(c.flottes.unites.repas.allure_epuise_pct)} % de sa vitesse. Dans une flotte qui vole, elle ne marche pas.</p>
-          <p><b>État et guérison</b> : les tirs d’une escouade suivent son état ; à 100 % de dégâts, elle meurt. Arrêtée, elle guérit seule de {nombre(c.flottes.unites.repas.repos_pct_h, 1)} point par heure réelle, ou de {nombre(c.flottes.unites.repas.ration_pct_h, 1)} avec des rations (une ration rend {nombre(c.flottes.unites.repas.ration_pct)} points). À la colonie, au Spatioport et près d’un Superviseur, d’une Métropole, de la Capitale, de l’Iris, d’une infrastructure de la carte ou d’un bastion debout, elle est soignée : {nombre(c.flottes.unites.repas.soin_pct_h, 1)} points par heure, sans ration.</p>
+          <p><b>État et guérison</b> : les tirs d’une escouade suivent son état ; à 100 % de dégâts, elle meurt. Arrêtée, elle guérit seule de {nombre(c.flottes.unites.repas.repos_pct_h, 1)} point par heure réelle, ou de {nombre(c.flottes.unites.repas.ration_pct_h, 1)} avec des rations (une ration rend {nombre(c.flottes.unites.repas.ration_pct)} points). À la colonie, au Spatioport et près d’un Superviseur, d’une Métropole, de la Capitale, d’une infrastructure de la carte ou d’un bastion debout, elle est soignée : {nombre(c.flottes.unites.repas.soin_pct_h, 1)} points par heure, sans ration.</p>
           <p>Les escouades de l’État (Casernes des villes et des bastions) gardent aussi leurs blessures d’un combat à l’autre et guérissent au même rythme.</p>
           <p><b>Mort</b> : une unité dont l’état tombe à 0 % <b>meurt</b>. Elle quitte sa flotte avec son équipement, et le journal le dit ; une flotte qui n’a plus rien redevient un emplacement vide. Un véhicule, lui, est rapatrié à 0 % et se répare. Les escouades de la Caserne d’un bastion meurent aussi : elles manquent aux combats suivants, jusqu’à ce que la Caserne de la Capitale lui en renvoie.</p>
         </article>
@@ -1363,20 +1386,44 @@
           </table>
         </article>
         <article id="wiki-iris">
-          <h4>L’Iris</h4>
-          <p><b>Hyperespace</b> : sur la page d’une flotte, ce bouton est à côté de « Voir sur la carte ». Il ouvre les destinations. Grisé, il dit pourquoi quand on le touche : rien à bord ne vole, un Logistique (il passe l’Iris), une station, ou la flotte est en route.</p>
+          <h4>Hyperespace<small>D1563 · D1849</small></h4>
+          <p><b>Hyperespace</b> : sur la page d’une flotte, ce bouton est à côté de « Voir sur la carte ». Il ouvre les destinations. Grisé, il dit pourquoi quand on le touche : rien à bord ne vole, un Logistique, une station, ou la flotte est en route.</p>
           <p><b>Saut court</b> (D1563) : les planètes tournent autour d’Hélia, et la vue Espace les montre à leur vraie place. La durée d’un saut est la distance entre les deux planètes au moment du départ. Quand elles se croisent, le saut est court : {duree(fenetreSaut('aliare', 0)?.mini ?? fenetreSaut('teide', 0)?.mini ?? 0)} au plus près, contre 2 à 3 h quand l’étoile les sépare. Teide croise Aliare toutes les 22 h et Celean toutes les 26 h ; Aliare et Celean se croisent toutes les 12 h, d’un peu plus loin. La fenêtre dure 3 à 4 h et se décale chaque jour : c’est le moment de partir piller, ou de se méfier. Le bouton Hyperespace de la flotte passe alors au vert. Dans la vue Espace, rien ne paraît d’avance (D1566) : le bouton « Sauts courts », à côté des systèmes, ouvre la liste des planètes voisines avec leur prochaine fenêtre et trace l’arc vert vers celles qui passent tout près.</p>
-          <p>L’<b>Iris</b>, porte de la Capitale (pictogramme doré à lames, visible seulement de tout près, en K42) : une flotte faite <b>seulement de véhicules Logistique</b>, arrêtée devant, passe vers une Métropole d’une autre planète en {duree(c.capitale.iris.duree_s)}, sans voler ni carburant, pour {nombre(c.capitale.iris.peage_tx)} TX. Passage officiel : pas d’alerte, pas d’interception. Le Logistique ne saute pas dans l’hyperespace : c’est sa seule route vers les autres planètes.</p>
-          <p>Retour par l’Iris depuis l’escale, péage payé dans la monnaie de cette planète (bureau de change).</p>
+          <p>L’<b>Iris</b> de la Capitale est fermée (Preda, 24/12) : elle n’est plus sur la carte. Un véhicule Logistique ne quitte donc pas sa planète.</p>
         </article>
         <article id="wiki-bourse">
-          <h4>Bourse<small>D983 · D996</small></h4>
-          <p>Un bâtiment en kit, vendu chez Agency aux seuls Traders. Chaque compagnie des Métropoles ({c.ligues.bourse.compagnie.length} cotées) a une action sur chaque planète. Son cours bouge chaque jour d’au plus {nombre(c.ligues.bourse.volatilite_pct)} % autour de sa tendance, et revient peu à peu vers son prix de référence ; d’heure en heure, il frémit d’au plus {nombre(c.ligues.bourse.horaire_pct, 1)} %. L’<b>indice</b> d’une planète (le « S&amp;NP ») est la moyenne de ses actions, en base 1 000.</p>
-          <p>Un achat se paie au cours plus les frais ({nombre(c.ligues.bourse.frais_pct)} %, moins {nombre(c.ligues.bourse.frais_par_niveau, 2)} par niveau de la Bourse, jamais sous {nombre(c.ligues.bourse.frais_min_pct, 1)} %) ; une vente rapporte le cours moins les frais.</p>
+          <h4>Bourse<small>D983 · D996 · D1850 à D1858</small></h4>
+          <p>Le métier du <b>Trader</b>. Un bâtiment en kit, vendu chez Agency aux seuls Traders. Chaque compagnie des Métropoles ({c.ligues.bourse.compagnie.length} cotées) a une action sur chaque planète, dans la monnaie de celle-ci.</p>
+          <p><b>Les cours</b> : le serveur les change toutes les {duree(c.ligues.bourse.cloche_s)}, au hasard ; rien ne se calcule d’avance. Une compagnie a une valeur commune, dont chaque planète s’écarte de quelques pour cent (réglage : {nombre(c.ligues.bourse.ecart_pct)} %, plus l’effet des nouvelles) ; cet écart perd sa moitié en {nombre(c.ligues.bourse.ecart_demi_h)} h. Le tableau du Marché montre l’écart de chaque planète avec la moyenne des trois, monnaies comprises. L’<b>indice</b> d’une planète (le « S&amp;NP ») est la moyenne de ses {c.ligues.bourse.compagnie.length} grandes compagnies, en base 1 000 ; il s’achète aussi (D1856) : une action, une part égale de chacune, {nombre(c.ligues.bourse.fonds.dividende_pct, 1)} % de dividende par jour. C’est la voie facile.</p>
+          <p><b>Les petites compagnies</b> (D1856) : une par Métropole, cotée sur sa seule planète, à {nombre(c.ligues.bourse.locales.prix)} l’action le jour où elle ouvre. Une grande revient toujours vers son prix ; une petite, non : elle suit un élan qui dure quelques jours (il perd sa moitié en {nombre(c.ligues.bourse.locales.elan_demi_h)} h). À −{nombre(c.ligues.bourse.locales.faillite_pct)} %, elle fait <b>faillite</b> et rend {nombre(c.ligues.bourse.locales.liquidation_pct)} % de son dernier cours ; à +{nombre(c.ligues.bourse.locales.rachat_pct)} %, elle est <b>rachetée</b>, avec {nombre(c.ligues.bourse.locales.prime_pct)} % de prime. Les actions sont payées d’office, une autre compagnie ouvre dans la ville, et NNN l’annonce à toute la planète (D1857). Elle est dite « fragile » à −{nombre(c.ligues.bourse.locales.fragile_pct)} %, « convoitée » à +{nombre(c.ligues.bourse.locales.convoitee_pct)} %. Pas de dividende ; un ordre y pèse plus que sur une grande. Une attaque sur sa Métropole, ou sur un Superviseur ou un bastion dont elle est la plus proche, la fait baisser {nombre(100 * c.ligues.bourse.locales.fait_chance)} fois sur 100, de {nombre(c.ligues.bourse.locales.fait_min_pct)} à {nombre(c.ligues.bourse.locales.fait_max_pct)} %.</p>
+          <p><b>Les nouvelles</b> : environ {nombre(c.ligues.bourse.nouvelles_jour)} par jour et par planète ; {nombre(c.ligues.bourse.nouvelle_pct, 1)} % d’effet, {nombre(c.ligues.bourse.nouvelle_forte_pct, 1)} % pour une forte (deux flèches), dont {nombre(100 * c.ligues.bourse.nouvelle_choc)} % tout de suite et le reste en quelques heures.</p>
+          <p><b>Les attaques</b> (D1854) : toucher une infrastructure de l’État, un Superviseur, un bastion ou une colonie peut faire bouger <b>une</b> compagnie sur cette planète, tirée au hasard, de {nombre(c.ligues.bourse.fait_min_pct, 1)} à {nombre(c.ligues.bourse.fait_max_pct, 1)} %. Par planète, le même genre de fait ne compte qu’une fois toutes les {nombre(c.ligues.bourse.fait_repos_h)} h, et une compagnie n’est touchée qu’une fois toutes les {nombre(c.ligues.bourse.fait_compagnie_repos_h)} h. Sur cent faits :</p>
+          <table>
+            <thead><tr><th>Fait</th><th>Effets possibles</th><th>Rien</th></tr></thead>
+            <tbody>
+              {#each c.ligues.bourse.fait as f (f.famille)}
+                <tr>
+                  <td>{FAITS_BOURSE[f.famille] ?? f.famille}</td>
+                  <td>{f.suites.map((x) => `${nomCompagnie(x.compagnie)} ${x.hausse ? '▲' : '▼'} ${nombre(100 * x.chance)}`).join(' · ')}</td>
+                  <td>{nombre(100 * (1 - f.suites.reduce((s, x) => s + x.chance, 0)))}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+          <p><b>Les caractères</b> (D1853), que les joueurs doivent deviner ; une rumeur en trahit un de temps en temps. Toutes les {nombre(c.ligues.bourse.seance_h)} h (0 h, 8 h, 16 h UTC), {nombre(100 * c.ligues.bourse.caractere_chance)} fois sur 100, la compagnie suit sa règle sur toutes les planètes, d’environ {nombre(c.ligues.bourse.caractere_pct, 1)} %, {nombre(c.ligues.bourse.caractere_max_pct, 1)} % au plus en tout (un tiers de plus pour les plus vives) :</p>
+          <ul>
+            {#each c.ligues.bourse.compagnie.filter((x) => x.caractere) as x (x.id)}
+              <li><b>{nomCompagnie(x.id)}</b> : {(CARACTERES[x.caractere!] ?? '').replace('{autre}', nomCompagnie(x.regarde ?? ''))}</li>
+            {/each}
+          </ul>
+          <p><b>Acheter et vendre</b> : au cours, plus ou moins les frais ({nombre(c.ligues.bourse.frais_pct, 1)} %, moins {nombre(10 * c.ligues.bourse.frais_par_niveau, 1)} tous les dix niveaux de la Bourse, jamais sous {nombre(c.ligues.bourse.frais_min_pct, 1)} %). Un gros ordre déplace le cours de son auteur (moins si sa Bourse est haute), et un peu celui des autres ; cet effet perd sa moitié en {nombre(c.ligues.bourse.poids_demi_h)} h. Le couper en morceaux n’y change rien, et deux colons qui s’entendent pour se renvoyer un cours y perdent toujours (D1855).</p>
+          <p><b>Faire passer</b> des actions sur une autre planète prend le temps d’un saut qui part à cet instant, et coûte {nombre(c.ligues.bourse.passage_pct, 1)} % de leur valeur.</p>
+          <p><b>Portefeuille</b> : {nombre(c.ligues.bourse.plafond_base_tx)} TX au prix de référence, plus {nombre(c.ligues.bourse.plafond_par_niveau_tx)} par niveau de la Bourse (la moitié passé le niveau {c.ligues.bourse.plafond_niveau_plein}). <b>Dividendes</b> : une action gardée 24 h verse {nombre(Math.min(...c.ligues.bourse.compagnie.map((x) => x.dividende_pct)), 1)} à {nombre(Math.max(...c.ligues.bourse.compagnie.map((x) => x.dividende_pct)), 1)} % de son prix de référence selon la compagnie, une fois par jour, à minuit UTC ; les plus calmes versent le plus. Une Bourse endormie (le colon a quitté la ligue) ne verse rien ; ses actions l’attendent (D1855).</p>
+          <p><b>Ordres en attente</b> : {c.ligues.bourse.ordres_base}, plus un tous les {c.ligues.bourse.ordres_tous_les} niveaux. Le serveur les passe dès que le prix est atteint, même en l’absence du colon ; un achat impossible à payer attend encore. Une vente posée au moins 1 % sous le cours est un ordre de protection (D1858) : elle part si le cours tombe à ce prix.</p>
         </article>
         <article id="wiki-monnaies">
           <h4>Monnaies et change<small>D987 · D1446</small></h4>
-          <p>Chaque planète a sa <b>monnaie</b>, au nom fait de sa première lettre et d’un x : {Object.entries(textes.jeu.monnaies).filter(([p]) => p !== 'px').map(([p, nom]) => `${nom} (${(textes.jeu.planetes as Record<string, string>)[p] ?? p})`).join(', ')} ; Thalys prend sa deuxième lettre, le T étant à Teide. Partout dans ce Wiki, « TX » est la monnaie de la planète du colon. Une monnaie vaut chaque jour un peu plus ou un peu moins d’un <b>Px</b>, la monnaie fixe de référence (au plus {nombre(c.capitale.change.volatilite_pct)} % d’écart en un jour, ramené peu à peu vers 1 Px). Le <b>Bureau de change</b> de la Capitale change la monnaie d’une planète contre celle d’une autre ou contre des Px, avec {nombre(c.capitale.change.frais_pct)} % de frais ; un Trader change à {nombre(c.capitale.change.frais_bourse_pct)} % dans sa Bourse. Les actions d’une autre planète se paient dans sa monnaie.</p>
+          <p>Chaque planète a sa <b>monnaie</b>, au nom fait de sa première lettre et d’un x : {Object.entries(textes.jeu.monnaies).filter(([p]) => p !== 'px').map(([p, nom]) => `${nom} (${(textes.jeu.planetes as Record<string, string>)[p] ?? p})`).join(', ')} ; Thalys prend sa deuxième lettre, le T étant à Teide. Partout dans ce Wiki, « TX » est la monnaie de la planète du colon. Une monnaie vaut chaque jour un peu plus ou un peu moins d’un <b>Px</b>, la monnaie fixe de référence (environ {nombre(c.capitale.change.ecart_pct, 1)} % d’écart, qui perd sa moitié en {nombre(c.capitale.change.demi_h / 24)} jours). Le <b>Bureau de change</b> de la Capitale change la monnaie d’une planète contre celle d’une autre ou contre des Px, avec {nombre(c.capitale.change.frais_pct)} % de frais ; un Trader change à {nombre(c.capitale.change.frais_bourse_pct)} % dans sa Bourse. Les actions d’une autre planète se paient dans sa monnaie.</p>
         </article>
         <article id="wiki-prets">
           <h4>Prêts<small>D985 · D1191 · D1362 · D1419 · D1447 · D1714</small></h4>
@@ -1504,7 +1551,7 @@
           <p>Le Trésor de la planète paie le montant voté (0 ou 150 TX, provisoire) au colon qui intercepte un pillard <b>en série</b> : 3 vols ou plus sans être arrêté, c’est-à-dire 3 primes en attente sur sa tête. Caisse trop courte : elle paie ce qu’elle a.</p>
         </article>
         <article id="wiki-chantiers">
-          <h4>Chantiers planétaires<small>D1427</small></h4>
+          <h4>Chantiers planétaires<small>D1427 · D1761</small></h4>
           <p>Les colons financent ensemble des projets, en TX ou en pièces ; chacun y gagne {nombre(Number(c.chantiers.points_par_100_tx))} points de civisme par 100 TX donnés (une pièce compte pour son prix de rachat chez Sellr). Un projet de région financé demande {nombre(c.chantiers.travaux_s / 3600)} h réelles de travaux avant de prendre effet ; on finance le suivant après.</p>
           <table>
             <thead><tr><th>Projet</th><th>Par</th><th>Pièce</th><th>Niveaux</th><th>Premier niveau</th><th>Dernier niveau</th><th>Effet</th></tr></thead>
@@ -1540,9 +1587,9 @@
           <p>Tout colon peut essayer les cinq ; seul un colon de la ligue présente sa réponse, que le serveur rejoue. Chaque étoile de la semaine paie {nombre(c.epreuves_ligue.etoile_tx)} TX, une fois. Les étoiles des {c.epreuves_ligue.meilleurs} meilleurs colons de chaque ligue font le total de la planète. À la clôture, le Trésor public de chacune reçoit, de la première à la dernière : {c.epreuves_ligue.gains_tx.map((x) => nombre(x)).join(', ')} TX (rangs partagés à égalité, rien sans étoile), en plus de la somme des drapeaux. Chiffres dans <b>donnees/epreuves_ligue.toml</b>.</p>
         </article>
         <article id="wiki-institutions">
-          <h4>Institutions de la Capitale<small>D984 · D1422</small></h4>
-          <p>Ses institutions en quatre menus. <i>Services</i> : Chambre de Commerce (les ligues), Floresance (les prêts), Régie des réseaux, Chantiers planétaires. <i>Service consultatif</i> : Preum’s (les missions et la commande du jour), Classements, Avis de recherche (les primes sur les pillards), EDG (les rendez-vous de la semaine : épreuves de ligue, guerre des drapeaux et opération de la semaine).</p>
-          <p><i>Politique</i> : Parlement, Décrets et registre. <i>Bâtiments</i> : ses usines. Les kits des bâtiments sont chez Agency, à la Métropole.</p>
+          <h4>Institutions de la Capitale<small>D984 · D1422 · D1761</small></h4>
+          <p>Ses institutions en trois menus. <i>Services</i> : Chambre de Commerce (les ligues), Floresance (les prêts), Régie des réseaux, Chantiers planétaires. <i>Service consultatif</i> : Preum’s (les missions et la commande du jour), Classements, Avis de recherche (les primes sur les pillards), EDG (les rendez-vous de la semaine : épreuves de ligue, guerre des drapeaux et opération de la semaine).</p>
+          <p><i>Politique</i> : Parlement, Décrets et registre. Ses bâtiments sont dans l’onglet Composants. Les kits des bâtiments sont chez Agency, à la Métropole.</p>
         </article>
         <article id="wiki-justice">
           <h4>Inspection, police, casier<small>D656 · D658 · D672 · D750 · D934</small></h4>
@@ -1579,12 +1626,13 @@
         <section class="chapitre" id="wiki-chapitre-etat">
         <h3>L’État terran et le front</h3>
         <article id="wiki-usines">
-          <h4>Usines de la Capitale<small>D1163 · D1165</small></h4>
+          <h4>Composants de la Capitale<small>D1163 · D1165 · D1761</small></h4>
           <div class="usines">
             {#each [{ src: BANNIERES.centrale, nom: 'Réacteur Elec' }, { src: imagePompe, nom: 'Station des eaux' }, { src: imageGaz, nom: 'Usine à gaz' }, { src: BANNIERES.raffinerie, nom: 'Raffinerie' }, { src: BANNIERES.fonderie, nom: 'Fonderie' }, { src: BANNIERES.faconneuse, nom: 'Façonneuse' }, { src: imageMunitions, nom: 'Assembleuse' }] as u (u.nom)}
               <figure><img src={u.src} alt="" loading="lazy" /><figcaption>{u.nom}</figcaption></figure>
             {/each}
           </div>
+          <p>L’onglet <b>Composants</b> de la Capitale montre chacun de ses bâtiments : ce qu’il fait, ce qui le freine, ce qu’il sert. L’ancienne page Usines n’existe plus, son adresse y mène.</p>
           <p>Trois usines de la Capitale produisent pour la Régie : {c.capitale.usine.map((u) => `${u.id === 'centrale' ? 'le Réacteur Elec' : u.id === 'eaux' ? 'la Station des eaux' : 'l’Usine à gaz'} (${nombre(u.quantite_h)} ${({ electricite: 'MW', eau: 'm³ / h' } as Record<string, string>)[u.produit] ?? 'kg / h'})`).join(', ')}. Leur production suit l’état de la Capitale (les sabotages la réduisent). Elle sert <b>d’abord les bastions en service</b> : ses ateliers prennent leur électricité avant tout le monde ; <b>ensuite les abonnés</b> de la Régie. Ce qui manque se partage : c’est le délestage.</p>
           <p>L’État décide de ce que font les bâtiments de la Capitale, le colon agit par les lois du Parlement et en livrant ses besoins du jour. Le <b>registre de l’État</b> se lit dans l’onglet Registre de son Entrepôt, par la ligue <b>Logistic</b> seulement.</p>
         </article>

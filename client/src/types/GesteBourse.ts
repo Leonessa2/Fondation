@@ -11,7 +11,7 @@ export type GesteBourse = { le: number, genre: GenreGeste,
  */
 planete: string, 
 /**
- * La compagnie ; pour un change, la monnaie reçue.
+ * La compagnie ; pour un change, la monnaie reçue ; pour un passage, « compagnie:planète d'arrivée ».
  */
 compagnie: string, 
 /**

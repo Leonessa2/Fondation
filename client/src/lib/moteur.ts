@@ -77,8 +77,6 @@ export interface Moteur {
   /** Les prix du jour d'une Métropole, de n'importe quelle planète (D585). */
   marche(ville: string, maintenant: number, stocks: Record<string, StockExotique>): PrixMarche[];
   commandes(ville: string, maintenant: number): CommandeVille[];
-  /** D996 : la courbe d'une action (ou de l'indice si `compagnie` est vide) : [instant, valeur]. */
-  serieBourse(planete: string, compagnie: string, debut: number, fin: number, points: number): [number, number][];
   /** D844 : pour chaque zone des étrangers de la ville, les Superviseurs qui ont en vue la route d'approche. */
   /** D1112 : le résumé de combat d'une structure (sa sorte, son niveau, ses tourelles — aucune : celles de sa fiche —,
    *  son état). */
@@ -140,8 +138,6 @@ export function chargerMoteur(): Promise<Moteur> {
       programmables: (etat) => lire<string[]>(module.programmables(JSON.stringify(etat))) ?? [],
       programmes: (etat) => lire<Record<string, [number, number]>>(module.programmes(JSON.stringify(etat))) ?? {},
       commandes: (ville, maintenant) => lire<CommandeVille[]>(module.commandes_ville(ville, maintenant)) ?? [],
-      serieBourse: (planete, compagnie, debut, fin, points) =>
-        lire<[number, number][]>(module.serie_bourse(planete, compagnie, debut, fin, points)) ?? [],
       resumeStructure: (planete, sorte, niveau, tourelles, etatPct) =>
         lire<ResumeCombat>(module.resume_structure(planete, sorte, niveau, JSON.stringify(tourelles), etatPct)),
       niveauCouvee: (planete, niveau) => module.niveau_couvee(planete, niveau),

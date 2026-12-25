@@ -261,14 +261,10 @@ pub async fn coupure(
     connexion: &mut sqlx::PgConnection,
     base_id: Uuid,
 ) -> Resultat<Option<(usize, bool)>> {
-    let (planete, texte): (String, String) =
-        sqlx::query_as("select planete, etat::text from bases where id = $1")
-            .bind(base_id)
-            .fetch_one(&mut *connexion)
-            .await?;
-    let ici = donnees_de(&planete);
-    let point = lire_etat(&texte)?.position(ici);
-    let etats = etats(connexion, &planete, maintenant_s()).await?;
+    let base = crate::etats_lus::de_la_base(connexion, base_id).await?;
+    let ici = donnees_de(&base.planete);
+    let point = base.etat.position(ici);
+    let etats = etats(connexion, &base.planete, maintenant_s()).await?;
     Ok(moteur::superviseurs::coupe(ici, regles(), point, &etats)
         .map(|rang| (rang, etats[rang].infeste)))
 }

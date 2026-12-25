@@ -659,13 +659,11 @@
   };
   type TexteDanger = { nom: string; famille: string; effet: string };
   const textesDangers: Record<string, TexteDanger> = t.dangers;
-  /** Les dangers de la carte (D615). */
-  /** Essais (développement seulement) : des dangers posés à la main, à la place de ceux du serveur. */
+  /** Les dangers de la carte (D615). Essais (développement seulement) : des dangers posés à la main, à la place de ceux du serveur. */
   let dangersEssai = $state<Danger[] | null>(null);
   const dangersCarte = $derived(dangersEssai ?? vue.dangers ?? []);
   /** Les vers des sables (D820) : sous terre, seulement des vibrations vues en K42 ; sortis, une grande zone. */
-  let versEssai = $state<Point | null>(null);
-  const versSurgis = $derived(versEssai !== null ? [{ id: 'essai', point: versEssai, surgi: true } as unknown as NonNullable<typeof vue.vers>[number]] : (vue.vers ?? []).filter((v) => v.surgi));
+  const versSurgis = $derived((vue.vers ?? []).filter((v) => v.surgi));
   const versSousTerre = $derived((vue.vers ?? []).filter((v) => !v.surgi));
   /** Le ver sorti soulève une zone bien plus grande que le danger « Vers » dessiné (D820). */
   const grandeurSurgi = $derived.by(() => {
@@ -866,7 +864,10 @@
       // D989 : l'Iris et les mines industrielles de la Capitale, sur la couche de la Capitale.
       ...(vue.infrastructures
         ? [
-            { id: 'iris', couche: 'capitale' as const, nom: t.iris, point: vue.infrastructures.iris, texte: remplir(t.iris_texte, { tx: nombre(jeu.catalogue!.capitale.iris.peage_tx), temps: duree(jeu.catalogue!.capitale.iris.duree_s) }), infra: 'iris' as const },
+            // D1849 : absente tant qu'elle est fermée.
+            ...(vue.infrastructures.iris
+              ? [{ id: 'iris', couche: 'capitale' as const, nom: t.iris, point: vue.infrastructures.iris, texte: remplir(t.iris_texte, { tx: nombre(jeu.catalogue!.capitale.iris.peage_tx), temps: duree(jeu.catalogue!.capitale.iris.duree_s) }), infra: 'iris' as const }]
+              : []),
             ...vue.infrastructures.mines.map((m) => ({
               id: m.id,
               couche: 'capitale' as const,
@@ -1878,14 +1879,6 @@
   });
   // Essais (développement seulement) : comparer l'image WebGL à celle du canevas 2D.
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__carte = { moteur: () => moteur, instantane: () => moteur?.instantane() ?? null, toile: () => toile, imposer: (c: Choix) => imposerQualite(c), viser: (p: Point, zoom: number) => (arreter(), (z = zoom), (centre = boucler(p))), ou: () => ({ centre, z, echelle, bouge }), eclipse: (a: number | null) => (eclipseEssai = a), dangers: (l?: Danger[] | null) => (l === undefined ? $state.snapshot(dangersCarte) : (dangersEssai = l)) };
-  // Le panneau d'essai (développement seulement, /planete?essai) : Preda y juge les effets, les marais et l'éclipse.
-  let haloHordes = $state(true);
-  let essai = $state<Promise<typeof import('./EssaiSurface.svelte')> | null>(null);
-  if (import.meta.env.DEV) {
-    // Retenu pour l'onglet : le panneau reste là en passant d'une planète à l'autre.
-    if (new URLSearchParams(location.search).has('essai')) sessionStorage.setItem('essai-surface', '1');
-    if (sessionStorage.getItem('essai-surface') === '1') essai = import('./EssaiSurface.svelte');
-  }
   function imposerQualite(c: Choix): void {
     choisirQualite(c);
     choixCarte = c;
@@ -3211,22 +3204,6 @@
     </button>
   {/each}
 
-  {#if essai !== null}
-    {#await essai then { default: EssaiSurface }}
-      <EssaiSurface
-        {planete}
-        hordes={hordesCarte.map((l) => l.point as [number, number])}
-        etat={`${saisonMatiere}_${{ a: 'A', b: 'B', mi: 'mi' }[mareeMatiere as string] ?? mareeMatiere}`}
-        moteur={() => moteur}
-        viser={(p, zoom) => (arreter(), (z = borneZ(zoom)), (centre = boucler(p)))}
-        poser={(l) => (dangersEssai = l)}
-        vers={(p) => (versEssai = p)}
-        eclipse={(a) => (eclipseEssai = a)}
-        halo={(oui) => (haloHordes = oui)}
-      />
-    {/await}
-  {/if}
-
   <!-- D896 : les hordes de l'Essaim en marche, et ce qui leur reste de chemin. -->
   {#if hordesCarte.length > 0}
     <svg class="fils routes-hordes" aria-hidden="true">
@@ -3254,7 +3231,6 @@
     {/if}
     <button
       class="horde-marche"
-      class:sans-halo={!haloHordes}
       class:moi={l.horde!.vers_moi}
       class:choisi={choisi === l.id}
       aria-label={l.nom}
@@ -4820,9 +4796,6 @@
     border-radius: 50%;
     background: radial-gradient(circle, rgba(255, 77, 94, 0.2), rgba(255, 77, 94, 0.04) 70%, rgba(255, 77, 94, 0.08));
     pointer-events: none;
-  }
-  .sans-halo :global(.disque) {
-    filter: drop-shadow(0 2px 3px #000);
   }
   .zone-horde::before {
     content: '';

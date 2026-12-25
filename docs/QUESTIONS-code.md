@@ -79,3 +79,7 @@ Lesquels garder ou changer ?
 **Q-K358 · 24/12 · Les chiffres des missiles.** (D1844 à D1846) Durée du vol, portée et vitesse des courtes distances, prime par missile abattu, dégâts sur une flotte, une horde et une couvée. Chiffres de Claude ; à revoir après des parties réelles.
 
 **Q-K360 · 23/12 · Les prix du mécha (D1652).** Prix, recettes et niveaux requis des quinze pièces, dans `metropole.toml` et `production.toml`. Ils reviennent à Claude, mesurés au simulateur ; à revoir quand de vrais joueurs auront équipé leur mécha.
+
+**Q-K361 · 24/12 · Le métier du Trader et celui du Logistic.** (D1848, `PLAN-TRADER-LOGISTIC.md`) Le Trader vit de tournées entre Métropoles dont les prix bougent ; le Logistic compose un train de plusieurs charges pour l'État et les colons ; le Support peut les escorter contre une part de la paie. Est-ce bien ces deux métiers que tu veux ? Proposition : oui, codés en quatre lots, en commençant par le trou de l'exotique et le Logistic. **Réponse de Preda (24/12, D1849)** : pas d'Iris pour l'instant ; le Trader se développe avec la Bourse, les actions des compagnies des Métropoles, des cours légèrement différents d'une planète à l'autre et des monnaies différentes. Rien dit sur le Logistic : la proposition tient (carnet de l'État, train à plusieurs charges).
+
+**Q-K362 · 24/12 · Les petites compagnies (D1856).** Les vingt-sept noms (`fr.json`, `bourse.locales`) sont de Claude : Preda peut en changer. Les chiffres reviennent à Claude (`ligues.toml`, `[bourse.locales]`), à revoir quand de vrais joueurs auront joué.

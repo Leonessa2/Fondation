@@ -195,6 +195,10 @@
   const groupes = $derived(
     fusion ? [{ cle: 'tout', titre: tv.catalogue, sous: '', articles: triees.flatMap((g) => g.articles) }] : triees,
   );
+  /** Les petites familles se rangent côte à côte : la vitrine est une grille de `colonnes` cartes, et chaque famille en
+   * prend autant qu'elle a d'articles. */
+  let largeur = $state(0);
+  const colonnes = $derived(ui.etroit ? 2 : Math.max(1, Math.floor((largeur + 12) / (172 + 12))));
   function rayon(objet: string): string | null {
     return fusion ? (familles.find((g) => g.articles.some((a) => a.objet === objet))?.titre ?? null) : null;
   }
@@ -252,12 +256,13 @@
     </div>
     {#if groupes.length === 0}<p class="rien">{tv.aucun}</p>{/if}
   {/if}
+  <div class="familles" bind:clientWidth={largeur} style:--cols={colonnes}>
   {#each groupes as groupe (groupe.cle)}
-    <section aria-label={groupe.titre}>
+    <section aria-label={groupe.titre} style:--n={ui.etroit ? colonnes : Math.min(colonnes, groupe.articles.length)}>
       {#if !(sansTitre && groupes.length === 1)}
         <h2>
           <b>{groupe.titre}</b>
-          {#if groupe.sous}<span class="sous">{groupe.sous}</span>{/if}
+          {#if groupe.sous && groupe.articles.length > 2}<span class="sous">{groupe.sous}</span>{/if}
           <span class="n">{groupe.articles.length}</span>
           <span class="trait"></span>
         </h2>
@@ -346,6 +351,7 @@
       </div>
     </section>
   {/each}
+  </div>
   {#if libre && articles.length <= 3 && articles.some((a) => /_1$/.test(a.objet))}
     <!-- Z20 : une page de deux ou trois articles dit d'où vient la suite (D746, 36). -->
     <p class="rien">{textes.jeu.ville_v5.annuaire.gen_i}{textes.jeu.ville_v5.annuaire.gen_suite}</p>
@@ -357,9 +363,19 @@
     display: flow-root;
     padding: 6px 18px 24px;
   }
-  section {
-    display: flow-root;
+  .familles {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: 12px;
     margin-top: 18px;
+  }
+  /* Le titre et les cartes de deux familles voisines restent alignés. */
+  section {
+    grid-column: span var(--n);
+    grid-row: span 2;
+    display: grid;
+    grid-template-rows: subgrid;
+    min-width: 0;
   }
   .memes {
     display: flex;
@@ -430,8 +446,9 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 0 0 12px;
-    font: 700 15px/1 var(--titre);
+    align-self: end;
+    margin: 8px 0 0;
+    font: 700 15px/1.15 var(--titre);
     letter-spacing: 0.16em;
     text-transform: uppercase;
     color: #f2f6fc;
@@ -459,9 +476,12 @@
     background: linear-gradient(90deg, var(--b-clair), rgba(255, 255, 255, 0.06) 60%);
     opacity: 0.6;
   }
+  h2 b {
+    min-width: 0;
+  }
   .cartes {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     gap: 12px;
   }
   article {
@@ -647,7 +667,6 @@
       padding: 2px 12px 20px;
     }
     .cartes {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
     }
     .image {

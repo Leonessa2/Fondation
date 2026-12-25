@@ -41,6 +41,7 @@ import type { Voisins } from '../types/Voisins';
 import type { Comptoir } from '../types/Comptoir';
 import type { DemandeOffre } from '../types/DemandeOffre';
 import type { DemandePret } from '../types/DemandePret';
+import type { CourbesBourse } from '../types/CourbesBourse';
 import type { Prets } from '../types/Prets';
 import type { DemandeEnvoi } from '../types/DemandeEnvoi';
 import type { DemandeFret } from '../types/DemandeFret';
@@ -209,6 +210,9 @@ export const api = {
   jouerLoterie: (demande: DemandeTicket) => appel<ReponseBase>('POST', '/loterie/ticket', demande),
   // D985 : les prêts des Traders.
   prets: () => appel<Prets>('GET', '/prets'),
+  /** D1850 : une compagnie (ou « indice », « monnaie ») sur chaque planète. */
+  courbesBourse: (quoi: string, heures: number) =>
+    appel<CourbesBourse>('GET', `/bourse/courbes?quoi=${encodeURIComponent(quoi)}&heures=${heures}`),
   offrirPret: (demande: DemandeOffre) => appel<ReponseBase>('POST', '/prets/offrir', demande),
   retirerPret: (demande: DemandePret) => appel<ReponseBase>('POST', '/prets/retirer', demande),
   emprunterPret: (demande: DemandePret) => appel<ReponseBase>('POST', '/prets/emprunter', demande),

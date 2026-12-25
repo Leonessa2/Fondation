@@ -80,3 +80,18 @@ Chez un Worker qui n'a encore rien fait de la journée, page ouverte sans touche
 - Mêmes commandes : 900 tirages comparés avant et après, 1 800 commandes identiques ; deux essais gardent la règle (`gardees_d_avance`, `les_commandes_du_jour_se_tirent_une_fois`).
 - Cette écriture se fait une fois les couvées relâchées : une action verrouille la base du joueur, puis les couvées ; l'ordre inverse bloquerait les deux (trouvé à la relecture, avant tout envoi ; essai `la_premiere_lecture_du_jour_laisse_passer_une_action`).
 - **À savoir** : `GET /api/base` rend la base telle qu'à la dernière action, et la page la fait avancer elle-même chaque seconde. Un calcul cher placé dans `temps::avancer` se paie donc à chaque seconde, chez tout le monde.
+
+**D1915 · 24/12/2026 · Les scènes des ateliers laissent dormir la page entre deux images.** Le moteur des scènes dessine trente images par seconde, mais la page se réveillait à chaque rafraîchissement de l'écran, pour ne rien dessiner. Elle attend maintenant l'image suivante (`client/src/pages/jeu/SceneFonctionnement.svelte`).
+- Temps de processeur, page ouverte sans toucher à rien, processeur ralenti quatre fois, 1024 × 768, moyenne de deux passages alternés : Fonderie 24 → 15 %, Façonneuse 30 → 17 %, Assembleuse 26 → 15 %, Constructeur 39 → 24 %.
+- Même rendu : cadence inchangée (34,8 ms entre deux images sur un écran à 144 Hz), et image identique au pixel près à la même heure sur la Fonderie, l'Assembleuse et le Constructeur.
+- Sans WebGL2, le dessin simple qui remplace la Fonderie passe lui aussi à trente images par seconde.
+
+**D1916 · 24/12/2026 · La base du joueur, elle aussi gardée en mémoire.** Tant qu'une page est ouverte, le jeu demande les menaces toutes les 15 secondes et le Tchat toutes les 45 : le serveur relisait la base entière du joueur deux fois pour l'un, trois fois pour l'autre. Elle se lit maintenant dans la mémoire de D1912 (`etats_lus::du_joueur`, `etats_lus::de_la_base`), relue dès que sa ligne a changé.
+- Processeur du serveur, 60 colonies, trois passages alternés sur un PC chargé (médiane) : menaces 9 → 4,2 ms, Tchat 9,9 → 4,5 ms, dépannages 2,2 → 1 ms. Mêmes réponses.
+- **À savoir** : lecture seule, comme D1912. Une action verrouille et relit sa base elle-même.
+
+**D1917 · 24/12/2026 · Une action n'écrit que ce qui a changé.** Chaque action d'un joueur fait avancer deux fois sa planète (avant et après l'action), et le serveur renvoyait à chaque fois à la base de données tous les stocks de l'État, tous les bastions et toutes les couvées, même identiques. Il compare maintenant avec ce qu'il vient de lire et n'envoie que les différences (`trains_etat::lire_pour_ecrire` et `ecrire_changes`, `front::garde_pareil`, `hordes::ecrire_stocks` et `ecrire_avancees`).
+- Une action, 60 colonies, 24 séries alternées sur un PC chargé (médiane) : réponse 80 → 58 ms, processeur de la base de données 64 → 45 ms, temps passé à écrire 17 → 5 ms, demandes 198 → 186.
+- Mêmes règles, mêmes résultats : sur une copie de contrôle, 2 386 écritures ont été comparées à ce que l'ancienne version aurait gardé, pendant les 103 parcours du serveur ; aucun écart.
+- **À savoir** : seules les lignes verrouillées depuis leur lecture (`for update`) peuvent se comparer ainsi en mémoire.
+- Essayé et non gardé : plus de demandes préparées par connexion (100 → 600 : 7 % au plus, contre de la mémoire) ; les records des épreuves lus en mémoire (une seule page, et plus cher au-delà de 800 colonies). Rien à faire pour la compression des réponses : Cloudflare s'en charge.

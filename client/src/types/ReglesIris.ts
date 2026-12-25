@@ -5,6 +5,10 @@
  */
 export type ReglesIris = { 
 /**
+ * D1849 : fermée, elle n'est plus sur la carte et aucune flotte n'y entre ; une flotte déjà passée peut rentrer.
+ */
+ouverte: boolean, 
+/**
  * Sa place, par rapport à la Capitale (unités de carte).
  */
 decalage_u: [number, number], 

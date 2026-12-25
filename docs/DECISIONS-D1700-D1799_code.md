@@ -823,17 +823,17 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 
 **D1753 · 24/12/2026 · Vue Surface : zones aux contours lissés, double-clic sûr** — la zone grisée de « Se déplacer » (D966) et la crue des barrages (D1458) n'ont plus de marches d'escalier ; leur frontière bouge d'une demi-case au plus, et les règles ne changent pas. En « Se déplacer », un double-clic garde la destination choisie au lieu de la perdre et de zoomer.
 - **Vérifié (D1750 à D1753)** : neuf planètes visitables, printemps ; carte des matières aussi en hiver ; 1024 × 768, 1366 × 768, 1920 × 1080 et téléphone simulé ; trois qualités, repli 2D, mouvement réduit ; tracé d'un déplacement ; découverte de la carte pendant la prise en main (glissé, K4, K42) ; copie propre du commit construite et servie par le vrai serveur, sans erreur ni refus de sécurité. Pas fait : vrai téléphone, petit PC, jour et nuit.
-- **État** : en local, réunie avec `main` `c2a0b3b9`. Accord de Preda à demander pour l'envoi sur le test ; aspect à valider.
+- **État** : voir la fin de D1759.
 
 **D1754 · 24/12/2026 · Vue Surface : la marée change en douceur** — l'image de l'eau se fondait en 2,5 s, mais l'écume et les reflets sautaient d'un coup : l'eau se calme, la carte des matières change, l'eau repart (1,8 s). La démonstration de marée de la prise en main anime aussi l'eau de la marée montrée.
 - **Marées contrôlées** : 12 planètes, 12 états chacune ; l'animation suit l'eau de la marée en cours.
-- **État** : en local, branche `surface`, avec D1750 à D1753.
+- **État** : voir la fin de D1759.
 
 **D1755 · 24/12/2026 · Vue Surface : pas de nuit ordinaire, une éclipse qui annonce le saut court** — Preda : « la nuit garde la pour les jours ou la planete es aligner avec une autre, sa cachera l'astre et sa sera un signal de jump hyperespace court ». Remplace l'essai du jour et de la nuit.
 - L'ombre suit la fenêtre de saut court de D1563 : elle entre à l'ouverture en une dizaine de minutes, couvre la planète pendant tout l'alignement, ressort à la fermeture (accord de Preda le 24/12 : « elle doit duréer le temps de l'alignement »). Contrôlé : 8 000 instants comparés dans le jeu, aucun désaccord avec la durée des sauts.
 - La barre de la carte l'écrit (« Éclipse · saut court vers Aliare 1 h 12 ») ; un clic mène à la vue Espace. Pas d'éclipse pendant la prise en main, ni sur les planètes sans orbite de saut.
 - Fréquence : sur Teide, deux par jour environ, de 3 à 4 h (28 % du temps) ; Aliare 45 %, Celean 40 %. Rien que du dessin. Le repli 2D garde seulement le texte.
-- **État** : en local, branche `surface-nuit` ; acceptée par Preda le 24/12.
+- **État** : acceptée par Preda le 24/12 ; envoi, voir la fin de D1759.
 
 **D1756 · 24/12/2026 · PROPOSITION, à valider par Preda : marais visibles, seconde version** — les marais (code 8 des grilles, D166) bloquent les flottes au sol, mais les images des cartes ne les montrent pas. Première version refusée (« le marais roseaux je trouve sa degeulasse »). Nouvelle version : chenaux qui serpentent, touffes en relief, sable mouillé, aux couleurs de chaque planète ; sable mouvant sur Aliare.
 - **Reste à faire si c'est oui** : donner leur emplacement à la carte. Le moteur ne retient que « bloqué », sans distinguer un marais d'une montagne ; l'essai lit les grilles d'origine. Un petit fichier par planète suffit.
@@ -848,10 +848,42 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - Les effets (dangers) attendent encore l'avis de Preda : dix-neuf films numérotés dans `maquettes/surface-effets`.
 
 **D1759 · 24/12/2026 · PROPOSITION, à valider par Preda : les dix-neuf effets de la carte refaits** — Preda : « Les dix faibles / Je refais les six ratés et les quatre trop discrets », puis « améliore tout les effets », « une qualité digne d'un jeu triple A, vérifie sur plusieurs endroits différents aussi ».
-
-**Suite de D1759, 25/12/2026, PROPOSITION, à valider par Preda : les six effets discrets repris** — Preda : « Reprends les discrets », pas les treize autres (vérifiés identiques au texte près). Jugés d'abord au zoom K4, où ils se perdaient. Impact : cratère à lèvre éclairée, terre rejetée, braise et colonne de fumée ; en mer, l'eau bout et lance ses vagues ; une mare prise dans le choc s'évapore. Éboulement : niche d'arrachement, grands rochers vus de loin, nuée de poussière. Séisme : gouffre plus large, pays brisé en plaques qui penchent, anneau de poussière. Radiation : terre de cendre à lisière roussie, bassin plus vif, bouffées de gaz ; en mer, veines qui luisent. Fumées : panaches noirs en volume, rougis par les torchères ; brume légère sur l'eau et la neige. Inondation : eau brune qui coule et reflète le ciel, au lieu d'un lac gris. Nouveau : `loin()` et `uFinesse` grossissent les grandes formes quand l'effet est petit à l'écran. Vus sur Teide (mer, désert, forêt, montagne), Aliare et Celean, de jour et pendant l'éclipse, en 1024 × 768 et 390 × 844, animations coupées (écart 0,000). Coût en 1920 × 1080 : 0,01 à 0,16 ms par effet. Limite : sur la banquise de Celean, le séisme se lit encore mal. À voir : `maquettes/surface-effets/six/index.html`.
 - Refaits ou repris : les dix-neuf. Fumées, nuages et poussières ont un volume éclairé du nord-ouest, une ombre au sol, et partent avec le vent ; la boue, la roche et la poussière prennent la couleur du pays.
 - **En mer aussi** : nappe en feu, sillage des vers, vagues du séisme, boue de la crue, nappe toxique. Un éboulement recouvert par la marée laisse dépasser ses gros blocs.
 - **Contrôlé** : dix-neuf effets sur mer, désert, forêt et montagne de Teide ; les dix-neuf aussi sur Aliare ou Celean ; douze ensemble de jour et pendant l'éclipse ; trois qualités, animations coupées (image fixe), 1024 × 768, 1366 × 768 et téléphone simulé.
 - **Coût** (RTX 2080 Super, 1920 × 1080, zoom proche) : 0,01 à 0,11 ms par image et par effet, l'éboulement étant le plus cher. Préparation d'un effet à sa première apparition : 0,1 à 1 s, sans bloquer la carte. Pas essayé sur un vrai petit PC ni un vrai téléphone.
-- **Films avant et après** : `maquettes/surface-effets/index.html`. Rien en ligne.
+- **Films avant et après** : `maquettes/surface-effets/index.html`.
+- **Six effets repris le 25/12 sur les retours de Preda** (« inondation etait mieux avant », « fumée de polution pas besoin de feu », « la radiation on dirai un lac acide », « le seisme es vraiment pas beau », « l'eboulement peut encore progresser », « l'impact pas besoin de faire la meteorite ») :
+  - **Séisme** refait : gouffres creusés en vrai relief (couches de terre, paroi au jour, ombre portée) ; en mer, houle et bouillon ; dans la banquise, un chenal d'eau noire bordé de glace dressée.
+  - **Radiation** refaite : plus de bassin, une terre morte et vitrifiée, des débris qui luisent ; un lac pris dans la zone est à sec.
+  - **Éboulement** en relief : niche profonde, coulée de terre et de roche, troncs arrachés dans les régions boisées.
+  - **Impact** : le cratère seul, plus de météorite. **Fumées** : plus aucun feu. **Inondation** : celle du 24 au soir.
+  - Lisibles dès le zoom K4 (`loin()` et `uFinesse` grossissent les grandes formes). Vus sur Teide, Aliare et Celean, trois qualités, 1024 × 768 et 390 × 844, animations coupées. Coût : 0,02 à 0,13 ms par image et par effet ; préparation 0,2 à 1,1 s. Films : `maquettes/surface-effets/six/index.html`. Aspect à valider par Preda.
+- **État (D1750 à D1759)** : envoi sur le site de test accordé par Preda le 25/12 (« quand tu a terminer il faudra verifier et envoyer le cas echeant », pour cet envoi seulement), réunie avec `main` `f0f2d322`, panneau d'essai retiré. Les marais (D1756) ne sont pas affichés : avis de Preda et emplacement réel attendus ; au printemps, leurs mares ont des bords anguleux.
+
+**D1760 · 24/12/2026 · Pages PC : les défauts de l'audit et l'action remontée (branche `pages-pc`, dossier `code-pages`)** — Preda : « Étapes 1 et 2 ». Audit : `AUDIT-COLONIE-METROPOLE-CAPITALE.md`.
+- **Neuf défauts corrigés** : « Commander » lisible dans toutes les boutiques, boutons du Lance-missiles, noms techniques, doublons du stockage de la Fonderie, places libres restantes (D1551), « Prêt » du Périmètre, couleurs de Sellr (hausse verte, baisse rouge), « 1er », état de la Façonneuse. Le dixième (Le Bazar « Provisoire ») était une erreur de l'audit : seuls les administrateurs voient cette mention.
+- **L'action** : les onglets restent en haut quand la page défile. « Fabriquer » s'affiche dans leur barre tant que son bouton est hors de l'écran, donc dès l'ouverture (343 px au lieu de 1 130 à l'Assembleuse, en 1366 × 768).
+- Les demandes (commande spéciale, commandes des compagnies) sont repliées sur une ligne. À la Capitale, la barre des services reste en haut. À la Métropole, les boutiques passent avant les chiffres de la ville.
+
+**D1761 · 24/12/2026 · Chantiers planétaires, Gare, Composants de la Capitale, Refonte et catalogues refaits** — Preda : « tu pourra enchainer sur 3 4 et 5 ».
+- **Chantiers planétaires** : une liste par lieu et un seul panneau de don, au lieu d'un formulaire par chantier (6 634 → 2 102 px, 278 → 59 boutons).
+- **Gare** : trois onglets (Train, Ravitailler, Fret) et le convoi en images.
+- **Usines de la Capitale** : page supprimée, tout est dans l'onglet Composants ; `/capitale/usines` y mène.
+- **Fonderie** : la Refonte est une carte par métal. **Catalogues** : les petites familles se rangent côte à côte (Defense Steel 4 247 → 3 549 px).
+
+**D1762 · 24/12/2026 · Un seul style d'onglets, un seul fond de photo** — même dessin d'onglets sur toutes les pages (`.onglets-page`). 26 photos d'objets à fond clair ont le fond bleu nuit des autres (mêmes noms, mêmes tailles ; liste dans `IMAGES.md`). Reste : une photo propre à chaque arme, munition et armure, au choix de Preda dans `IMAGES-ARMES-A-CHOISIR.md` (rien n'est téléchargé).
+
+**D1763 · 24/12/2026 · La page montre l'état du bâtiment** — bannière froide à l'arrêt, chaude en production. À 100 % d'état, le mot suffit : ni chiffre ni barre.
+- **Fonderie, Façonneuse, Assembleuse, Constructeur** : leur scène 3D passe du bas de la page à la bannière (PC seulement ; elle reste en bas au téléphone). Preda : « il faut pas optimiser le chargement ? ». Donc : image fixe d'abord ; rendu 3D chargé après la page, seulement si l'atelier produit ; 24 images par seconde ; qualité Haute si une image tient en 10 ms, sinon Moyenne, légèrement adoucie.
+- **Jamais de 3D** (image fixe) : animations réduites, économie de données, moins de 4 cœurs ou de 4 Go, ou image qui coûte plus de 10 ms à la carte graphique.
+- **En pause** hors de l'écran, onglet caché, et après 90 s sans geste. PROVISOIRE : 10 ms, 90 s, 24 images.
+- **Mesuré** (RTX 2080 Super, 1366 × 768, avant et après en alternance) : poids de la page inchangé (Fonderie 3 332 → 3 334 Ko, Constructeur 3 624 → 3 558 Ko) ; processeur inchangé ; carte graphique environ 10 → 20 % et 7 W de plus pendant l'animation ; en pause, plus aucun dessin.
+
+**D1764 · 24/12/2026 · Refaire** — chaque atelier garde ses trois dernières fabrications et les relance d'un clic, avec ce que la base a en stock ; la commande va dans la file si l'atelier travaille. Liste gardée sur l'appareil, pas sur le serveur : elle ne suit pas le joueur du PC au téléphone.
+- **Technique** : écrans seulement, ni moteur ni serveur ni migration. Nouveaux fichiers : `lib/principal.svelte.ts`, `lib/refaire.svelte.ts`, `lib/scenes/choix.ts`, `SceneBanniere.svelte`, `Convoi.svelte`, `Demandes.svelte` ; `Usines.svelte` supprimé. À réunir avec soin : `code-vitesse` (D1915) modifie `SceneFonctionnement.svelte`.
+- **Vérifié (D1760 à D1764)** : contrôle des écrans sans erreur ni avertissement ; pages touchées vues en 1024 × 768, 1366 × 768, 1920 × 1080 et téléphone simulé, prise en main comprise (étape 21) ; endormissement et réveil de la scène mesurés. Les quatre scènes vues en production, « Refaire » relancé d'un vrai clic. Pas fait : vrai téléphone, petit PC.
+- **État** : envoi sur le site de test accordé par Preda le 24/12 (« tu peut envoyer », pour cet envoi seulement), avec D1765 et les textes des ruches (D1322) ; réunie avec le Trader (`3255ed7c`), copie propre construite et pages revues. Aspect à valider.
+
+**D1765 · 24/12/2026 · Une photo propre à chaque arme** — accord de Preda pour les images libres. Dix-neuf photos nouvelles chez Defense Steel (six munitions, trois plaques, deux armures, quatre armes, sac à dos, réacteur dorsal, T-Chaos et T-Héros). La Plaque légère et l'Armure légère gardent leur photo : elles sont désormais seules à la porter, et les propositions étaient moins bonnes.
+- **Poids** : 0,3 Mo en tout, chargées seulement quand l'objet s'affiche. Sources et licences dans `IMAGES.md`. PROVISOIRE : choix des images, à juger par Preda.

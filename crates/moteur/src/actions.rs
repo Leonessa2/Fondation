@@ -404,6 +404,25 @@ pub enum Action {
         compagnie: String,
         nombre: u32,
     },
+    /// D1850 : faire passer des actions d'une planète à une autre.
+    PasserActions {
+        planete: String,
+        vers: String,
+        compagnie: String,
+        nombre: u32,
+    },
+    /// D1851 : laisser un ordre attendre son prix (acheter à `limite` ou moins, vendre à `limite` ou plus).
+    PoserOrdre {
+        achat: bool,
+        planete: String,
+        compagnie: String,
+        nombre: u32,
+        limite: f64,
+    },
+    /// D1851 : retirer un ordre en attente.
+    RetirerOrdre {
+        numero: u32,
+    },
     /// D981 : déployer la station de la flotte (arrêtée) : elle sert, mais ne bouge plus.
     DeployerStation {
         flotte: usize,
@@ -1157,6 +1176,12 @@ pub enum Refus {
     StationSansSaut,
     /// D993 : l'Iris ne laisse passer que les flottes faites de véhicules Logistique.
     IrisLogistique,
+    /// D1850 : le portefeuille atteint ce que permet le niveau de la Bourse.
+    PlafondBourse,
+    /// D1851 : déjà tous les ordres en attente que permet la Bourse.
+    OrdresPleins,
+    /// D1849 : l'Iris est fermée.
+    IrisFermee,
     /// D994 : la mine n'a plus assez de cette roche (stock partagé par la planète).
     MineVide,
     /// D1104 : une ferme hydroponique ne vend ce produit qu'en sa saison.
@@ -4359,6 +4384,28 @@ fn appliquer(
             compagnie,
             nombre,
         } => crate::bourse::vendre(d, etat, planete, compagnie, *nombre, maintenant),
+        Action::PasserActions {
+            planete,
+            vers,
+            compagnie,
+            nombre,
+        } => crate::bourse::faire_passer(d, etat, (planete, vers), compagnie, *nombre, maintenant),
+        Action::PoserOrdre {
+            achat,
+            planete,
+            compagnie,
+            nombre,
+            limite,
+        } => crate::bourse::poser_ordre(
+            d,
+            etat,
+            (planete, compagnie),
+            *nombre,
+            *limite,
+            *achat,
+            maintenant,
+        ),
+        Action::RetirerOrdre { numero } => crate::bourse::retirer_ordre(etat, *numero),
         Action::DeployerStation { flotte } => {
             let choisie = flotte_arretee(etat, *flotte)?;
             if crate::stations::station(d, choisie).is_none() || choisie.deployee {

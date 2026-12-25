@@ -29,6 +29,26 @@ import obj_lingot_cuivre from '../images/obj_lingot_cuivre.webp';
 import obj_plaque from '../images/obj_plaque.jpg';
 // D861 : les munitions des bastions du front (maquette Front de l'Essaim, Wikimedia Commons, docs/IMAGES.md).
 import obj_munitions from '../images/obj_munitions.webp';
+// D1765 : une photo propre à chaque arme, munition, plaque et armure (Wikimedia Commons, docs/IMAGES.md).
+import obj_mun_normale from '../images/obj_mun_normale.webp';
+import obj_mun_percante from '../images/obj_mun_percante.webp';
+import obj_mun_siege from '../images/obj_mun_siege.webp';
+import obj_mun_magique from '../images/obj_mun_magique.webp';
+import obj_mun_chaos from '../images/obj_mun_chaos.webp';
+import obj_mun_heros from '../images/obj_mun_heros.webp';
+import obj_blindage_moyenne from '../images/obj_blindage_moyenne.webp';
+import obj_blindage_lourde from '../images/obj_blindage_lourde.webp';
+import obj_blindage_fortifiee from '../images/obj_blindage_fortifiee.webp';
+import obj_armure_moyenne from '../images/obj_armure_moyenne.webp';
+import obj_armure_lourde from '../images/obj_armure_lourde.webp';
+import obj_arme_normale from '../images/obj_arme_normale.webp';
+import obj_arme_percante from '../images/obj_arme_percante.webp';
+import obj_arme_siege from '../images/obj_arme_siege.webp';
+import obj_arme_magique from '../images/obj_arme_magique.webp';
+import obj_sac_dos from '../images/obj_sac_dos.webp';
+import obj_reacteur_dorsal from '../images/obj_reacteur_dorsal.webp';
+import tour_rotatif_sol from '../images/tour_rotatif_sol.webp';
+import tour_telecommandee_sol from '../images/tour_telecommandee_sol.webp';
 import obj_fil from '../images/obj_fil.jpg';
 import obj_biomasse from '../images/obj_biomasse.webp';
 import obj_charbon from '../images/obj_charbon.webp';
@@ -283,7 +303,6 @@ import obj_rouleau_r from '../images/obj_rouleau_r.webp';
 import obj_vis from '../images/obj_vis.jpg';
 import hLatterBase from '../images/h_latter_electronics.webp';
 import hSellrBase from '../images/h_sellr.webp';
-import sEffort from '../images/s_effort.webp';
 import obj_tomates from '../images/obj_tomates.webp';
 import obj_veh_atelier from '../images/obj_veh_atelier.webp';
 import obj_veh_structure from '../images/obj_veh_structure.webp';
@@ -369,15 +388,14 @@ const PHOTOS_OBJETS: Record<string, string> = {
   lingot_cuivre: obj_lingot_cuivre,
   plaque: obj_plaque,
   munitions: obj_munitions,
-  // D862 : les munitions des tourelles, en attendant leurs propres photos.
-  munitions_normale: obj_munitions,
+  munitions_normale: obj_mun_normale,
   // D1458 : la Charge de brèche.
   charge_breche: obj_charge_breche,
-  munitions_percante: obj_munitions,
-  munitions_siege: obj_munitions,
-  munitions_magique: obj_munitions,
-  munitions_chaos: obj_munitions,
-  munitions_heros: obj_munitions,
+  munitions_percante: obj_mun_percante,
+  munitions_siege: obj_mun_siege,
+  munitions_magique: obj_mun_magique,
+  munitions_chaos: obj_mun_chaos,
+  munitions_heros: obj_mun_heros,
   fil: obj_fil,
   biomasse: obj_biomasse,
   charbon: obj_charbon,
@@ -465,9 +483,9 @@ const PHOTOS_OBJETS: Record<string, string> = {
   // D1456 : les pièces et machines des lignes, les machines de la Cuisine, et le reste.
   barre: obj_barre,
   blindage_legere: obj_blindage,
-  blindage_moyenne: obj_blindage,
-  blindage_lourde: obj_blindage,
-  blindage_fortifiee: obj_blindage,
+  blindage_moyenne: obj_blindage_moyenne,
+  blindage_lourde: obj_blindage_lourde,
+  blindage_fortifiee: obj_blindage_fortifiee,
   bottes: obj_bottes,
   cable_b: obj_cable_b,
   cable_r: obj_cable_r,
@@ -591,18 +609,18 @@ const PHOTOS_OBJETS: Record<string, string> = {
   uni_sac: uni_sac,
   uni_structure: uni_structure,
   // D1451 : en attendant leurs propres photos, celles du même sujet, déjà dans le jeu.
-  arme_normale: sEffort,
-  arme_percante: sEffort,
-  arme_siege: sEffort,
-  arme_magique: sEffort,
+  arme_normale: obj_arme_normale,
+  arme_percante: obj_arme_percante,
+  arme_siege: obj_arme_siege,
+  arme_magique: obj_arme_magique,
   armure_inf_legere: uni_structure,
-  armure_inf_moyenne: uni_structure,
-  armure_inf_lourde: uni_structure,
+  armure_inf_moyenne: obj_armure_moyenne,
+  armure_inf_lourde: obj_armure_lourde,
   experience_recrue: uni_experience,
   experience_veteran: uni_experience,
   experience_elite: uni_experience,
-  sac_dos: uni_sac,
-  reacteur_dorsal: uni_sac,
+  sac_dos: obj_sac_dos,
+  reacteur_dorsal: obj_reacteur_dorsal,
   radar_perimetre: obj_radar,
   // D1837 : l'écran d'un radar de bord.
   detecteur_radar: ecran_capteur,
@@ -648,6 +666,8 @@ const PHOTOS_TOURELLES: Record<string, string> = {
   siege: tour_obus_sol,
   magique: tour_uv_sol,
   magique_0: tour_uv_sol_0,
+  chaos: tour_rotatif_sol,
+  heros: tour_telecommandee_sol,
 };
 /** Photo d'une unité de l'Essaim (D842), d'après son genre. */
 /** D1537 : derrière le titre de chaque imprévu, une image déjà dans le jeu. */

@@ -124,6 +124,10 @@ async fn servir() -> Result<(), String> {
                 if let Err(erreur) = serveur::attaques::avancer(&pool).await {
                     tracing::error!("attaques en attente illisibles : {erreur:?}");
                 }
+                // D1850 : la cloche de la Bourse, tous les quarts d'heure.
+                if let Err(erreur) = serveur::marche::avancer(&pool).await {
+                    tracing::error!("marché : {erreur:?}");
+                }
                 // D1829 : l'opération de la semaine s'ouvre, se gagne et se clôt.
                 if let Err(erreur) = serveur::operations::horloge(&pool).await {
                     tracing::error!("opération de la semaine non tenue : {erreur:?}");

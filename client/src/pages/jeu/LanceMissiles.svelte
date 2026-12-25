@@ -168,7 +168,7 @@
   }
   li .btn {
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     gap: 8px;
   }
   li small {
@@ -177,7 +177,6 @@
   }
   :global(.fd.etroit) li .btn {
     min-height: 44px;
-    align-items: center;
   }
   li span,
   .vol span {

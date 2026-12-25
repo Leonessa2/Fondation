@@ -164,7 +164,7 @@ async fn rivaliser(
             .await?;
     sqlx::query(
         "insert into essaims_planete (planete, maj_le) values ($1, $2) \
-         on conflict (planete) do update set maj_le = greatest(essaims_planete.maj_le, excluded.maj_le)",
+         on conflict (planete) do update set maj_le = excluded.maj_le where essaims_planete.maj_le < excluded.maj_le",
     )
     .bind(planete)
     .bind(instant)

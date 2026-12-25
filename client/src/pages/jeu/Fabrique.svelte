@@ -25,16 +25,17 @@
   import { aller } from '../../lib/etat.svelte';
   import { cpuLigne, machinesDuColon, moulesDuColon, piecesParCoulee } from '../../lib/faconneuse';
   import { duree, nombre, remplir } from '../../lib/format';
+  import { noterFabrication } from '../../lib/refaire.svelte';
   import { ui } from '../../lib/interface.svelte';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
   import type { VueBase } from '../../types/VueBase';
+  import { annoncerPrincipale } from '../../lib/principal.svelte';
   import { visee, viser } from '../../lib/viser.svelte';
   import BoiteStockage from './circuit/BoiteStockage.svelte';
   import ColonneTete from './circuit/ColonneTete.svelte';
   import Chaine from './Chaine.svelte';
-  import CommandeSpeciale from './CommandeSpeciale.svelte';
-  import CommandesClients from './CommandesClients.svelte';
+  import Demandes from './Demandes.svelte';
   import FileAtelier from './FileAtelier.svelte';
   import EtoilesMontage from './EtoilesMontage.svelte';
   import Garder from './Garder.svelte';
@@ -177,7 +178,10 @@
     const action: Action = ramener.length
       ? { type: 'lot', actions: [...ramener.map((b): Action => ({ type: 'vider', batiment: b, partie: 'sortie' })), lancement] }
       : lancement;
-    void agir(action, remplir(ensuite && occupe ? t.en_file : t.lance, { n: nombre(quantite), nom: nomObjet(vise.sortie) }));
+    const faite = { recette: vise.id, quantite };
+    void agir(action, remplir(ensuite && occupe ? t.en_file : t.lance, { n: nombre(quantite), nom: nomObjet(vise.sortie) })).then(
+      (ok) => ok && noterFabrication(batiment, faite.recette, faite.quantite),
+    );
   }
 
   /** Le panneau « Reste à préparer » est là : son bouton lance tout, celui d'en dessous ne ferait rien. */
@@ -190,6 +194,14 @@
   const machines = $derived(batiment === 'faconneuse' ? machinesDuColon(catalogue, vue) : {});
   const moules = $derived(batiment === 'faconneuse' ? moulesDuColon(catalogue, vue) : []);
   const nomMachine = (k: string) => catalogue.faconneuse_lignes.machine.find((m) => m.id === k)?.nom ?? k;
+  // Le bouton de la fiche, gardé dans la barre des onglets quand la page défile.
+  let place = $state<HTMLElement | null>(null);
+  annoncerPrincipale(() => {
+    if (aMonter) return { bouton: t.monter, agir: () => (montage = true) };
+    if (!ouverte(vise) || max < pas || (occupe && suite.length >= places)) return null;
+    const nom = { n: nombre(quantite), nom: nomObjet(vise.sortie) };
+    return { bouton: remplir(occupe ? t.mettre_en_file : t.lancer, nom), agir: () => lancer(occupe) };
+  }, () => place);
   /** Les machines d'un montage possible : celui à qui il en manque le moins. */
   const besoin = $derived.by(() => {
     if (!vise.piece) return null;
@@ -205,8 +217,8 @@
 
 <section class="fabrique">
   <FileAtelier {vue} {batiment} />
-  <CommandeSpeciale {vue} {batiment} />
-  <CommandesClients {vue} />
+  <!-- Ce que demandent les compagnies tient en une ligne ; les produits et « Fabriquer » d'abord. -->
+  <Demandes {vue} {batiment} />
 
   <div class="corps">
     <div class="liste">
@@ -349,7 +361,7 @@
       <!-- D1613 : il manque des matières : la chaîne entière part d'un geste. -->
       {#if max < quantite && ouverte(vise) && (commandes === 0 || voulu !== null)}<Chaine {vue} {batiment} recette={vise.id} sortie={vise.sortie} {quantite} bind:affichee={enChaine} lancee={() => (voulu = null)} />{/if}
       {#if max >= pas || !enChaine}
-      <div class="boutons">
+      <div class="boutons" bind:this={place}>
         {#if occupe}
           <button class="btn plein" class:ghost={max < quantite} disabled={jeu.occupe || !ouverte(vise) || suite.length >= places} onclick={() => lancer(true)}>
             {suite.length >= places ? t.file_pleine : remplir(t.mettre_en_file, { n: nombre(quantite), nom: nomObjet(vise.sortie) })}

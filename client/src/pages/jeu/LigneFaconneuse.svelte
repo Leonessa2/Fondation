@@ -34,6 +34,11 @@
   );
   // D1183 : elle tourne en même temps que la principale ; la principale est prise par autre chose.
   const parallele = $derived(enParallele(vue, seule));
+  // En production seulement si elle produit : une ligne lancée sans lingots ou sans courant est à l'arrêt, et dit pourquoi.
+  const machine = $derived(marche ? vue.bilan.machines.faconneuse : vue.bilan.lignes_paralleles.find((x) => x.recette === `${PREFIXE}${seule}`)?.machine);
+  const produit = $derived((marche || parallele) && (machine?.debit_h ?? 0) > 1e-9);
+  const freins: Record<string, string> = textes.jeu.freins;
+  const etat = $derived(produit ? (parallele ? t.en_parallele : t.en_production) : t.a_l_arret);
   const occupee = $derived(
     !!vue.etat.faconneuse.recette && !marche && !(vue.etat.faconneuse.quantite && resteCommande(vue, 'faconneuse') <= 1e-9),
   );
@@ -89,8 +94,8 @@
 <Panneau
   titre={remplir(t.titre_ligne, { n: seule + 1 })}
   droite={l ? remplir(t.produit, { piece: nomPieces(catalogue, l.montage.piece), metal: metaux[l.montage.metal] ?? l.montage.metal }) : ''}
-  badge={marche ? t.en_production : parallele ? t.en_parallele : l ? t.prete : t.a_configurer_court}
-  ton={marche || parallele ? 'vert' : l ? 'neutre' : 'orange'}
+  badge={marche || parallele ? etat : l ? t.prete : t.a_configurer_court}
+  ton={produit ? 'vert' : marche || parallele || !l ? 'orange' : 'neutre'}
 >
   <div class="avec-plan">
   {#if l}
@@ -137,14 +142,14 @@
       <div class="prod">
         {#if marche || parallele}
           <p class="en-cours">
-            <b>{parallele ? t.en_parallele : t.en_production}</b>
+            <b>{etat}</b>
             · {parallele
               ? quantiteParallele
                 ? remplir(t.reste, { n: nombre(Math.ceil(resteParallele - 1e-9)) })
                 : t.sans_fin
               : vue.etat.faconneuse.quantite
                 ? remplir(t.reste, { n: nombre(Math.ceil(reste - 1e-9)) })
-                : t.sans_fin}
+                : t.sans_fin}{#if !produit && machine?.frein}<span class="wa">&nbsp;· {freins[machine.frein] ?? machine.frein}</span>{/if}
           </p>
           <button class="btn sm ghost" disabled={jeu.occupe} onclick={arreter}>{t.arreter}</button>
         {:else}

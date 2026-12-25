@@ -37,8 +37,11 @@ les autres joueurs peuvent t'aider (commerce, couverture, ligues) ou t'embêter 
   entre l'Empire et les Purificateurs (D405).
 
 **Narration**
-- Chaque planète a son **IA planétaire** (ex. « Angie », « Astra ») qui porte toutes les annonces, toujours en RP,
-  toujours à la gloire de l'Impératrice.
+- **Les intelligences artificielles sont interdites dans l'Empire** (D442, Preda). L'interdit s'appelle l'**Édit du Silence** : « Une machine obéit.
+  Elle ne répond pas. » (D443, provisoire, Q-PUB15). Les robots, androïdes et tourelles sont mécaniques, sans pensée ; les Synthétiques sont
+  des esprits nés humains, tolérés ; les **Omniaques** sont les seules machines qui pensent, et la raison de l'Édit.
+- Chaque planète a sa **voix planétaire** (ex. « Angie » sur Teide, « Astra ») qui porte toutes les annonces, toujours en RP, toujours à la gloire
+  de l'Impératrice. Ce n'est pas une machine : c'est l'Intendance de la planète, des standardistes qui se relaient avec la même voix (D443).
 - **NNN** (chaîne d'info) diffuse les annonces planétaires.
 - Des personnages RP parlent sur les fréquences (ex. un commandant de la sécurité qui n'attend qu'un faux
   pas de ta part pour te « corriger »).
@@ -120,6 +123,10 @@ les autres joueurs peuvent t'aider (commerce, couverture, ligues) ou t'embêter 
 - Récompenses purement symboliques (hauts faits), visibles sur le profil et la page Résumé.
 - Attribuables par le développeur (ex. badge « Pitre » pour quelqu'un de très drôle sur Discord,
   avec une description humoristique).
+- ✅ **Validé (D460)** : 60 badges automatiques (D454) (17 déjà dans le jeu, 43 proposés), donnés par le serveur sur ce qu'il compte déjà ; neuf en trois paliers,
+  dix cachés avec un indice. Liste : `maquettes/badges/badges.json`.
+- ✅ **Validé (D460)** : 28 automatiques de plus (D456) (cinq en trois paliers, six cachés), donnés eux aussi sur ce que le serveur compte déjà.
+- **Images des 41 badges de l'équipe d'animation (D456)** : forme de bulle ; or, un compliment ; argent, un clin d'œil ; bronze, une taquinerie.
 
 ---
 
@@ -203,7 +210,7 @@ La cadence est retirée (D137, D138), **sauf la charge et le surcadençage de la
 Un joueur n'a **que le bâtiment de sa ligue** (D309) ; s'il change de ligue, l'ancien bâtiment s'éteint (niveau gardé, réactivé s'il revient).
 
 #### 5.4.3 Fiches
-**Commandement** — cœur de la base. Son **Opérateur** est l'IA du joueur : elle gère **9 CPU** à elle seule (D539). Ses emplacements **personnel** reçoivent humains et androïdes, qui donnent le **CPU** :
+**Commandement** — cœur de la base. Son **Opérateur** est l'Aide de camp du joueur (l'empreinte humaine de son Hexatag, pas une IA : D443) : elle gère **9 CPU** à elle seule (D539). Ses emplacements **personnel** reçoivent humains et androïdes, qui donnent le **CPU** :
 humain 3 CPU (+ ses compétences), androïde Gen I 2 · II 4 · III 6 · IV 9 · V 12 CPU. Ses **baies de calcul** (D307) donnent le **GPU**
 des robots : baie Gen I 4 · II 8 · III 12 · IV 16 · V 24 GPU, chacune consomme 5 MW. Exemple : niv 9 → 5 places de personnel, 1 baie.
 
@@ -262,7 +269,7 @@ broyage de l'Essaim → **biomasse** (combustible) ; suppression d'objets ; éva
 **Dôme** (dès le niv 15) : activable 30 min max, recharge 6 h, consomme **150 MW + 5 MW × n** pendant qu'il est levé (souvent plus que toute
 la base : il faut une Centrale poussée, voire surcadencée).
 
-**Bourse** (Trader) — ordres en cours : 2 + ⌊n/3⌋ ; voit les cours (D73) ; frais de transaction 3 % − 0,05 % par niveau.
+**Bourse** (Trader, D1850) — ordres en attente : 2 + ⌊n/3⌋ ; portefeuille 1 500 + 3 800 × n TX (moitié moins après le niveau 10) ; frais 0,7 % − 0,02 par niveau, 0,3 % au moins.
 
 **Radar** (Support) — déploie des **stations radar** (1 + ⌊n/5⌋) sur la carte ; rayon 20 km + 2 km × n ; chaque station consomme 5 MW,
 peut être **prise pour cible** et ne marche plus à 0 % d'état (à réparer par drone ou sur place).
@@ -481,8 +488,10 @@ les types. Toutes les compagnies existent sur chaque planète (sous des noms dif
 7 jours, payées × 2 (volume) ou × 3 (rare) le prix de Sellr, remplies à plusieurs par tous les joueurs. Détail : docs/GISEMENTS.md §11.
 
 ### 9.3 Bourse des compagnies 🟡
+**Codé (D1850 à D1856, 24/12)** : dix compagnies cotées sur les trois planètes, chacune dans sa monnaie ; écarts de 3 à 4 % entre planètes, nouvelles, dividendes, ordres en attente ; les sabotages et les raids touchent les compagnies. Une petite compagnie par Métropole, qui finit rachetée ou en faillite, et le S&NP (part égale des dix grandes) qui s'achète. Idées d'avant, non codées :
+
 Les compagnies sont **cotées**. Le cours n'est **visible que par la ligue Trader** (D73). Le cours varie légèrement selon l'utilisation de leurs services et selon
-des **règles cachées**, par exemple :
+des **règles cachées** (codées le 24/12 : D1853 pour sept compagnies, D1854 pour les attaques contre l'État), à l'origine par exemple :
 - Open Security +x % si son volume d'achat d'actions dépasse celui de Latter Electronics, sinon −x %.
 - Airtight Construction +x % si le cours d'Agency monte, sinon −x %.
 - +x % / −x % selon que le total d'actions détenues par les Traders dépasse un seuil.
@@ -697,7 +706,7 @@ Course aux **drapeaux** hebdomadaire entre les planètes du système.
 ---
 
 ## 15. Interface (résumé — détail dans INTERFACE.md) ✅
-- **Canal Radio** (panneau gauche rétractable sur PC) = **tchat planétaire** des joueurs + **notifications** de la base + **infos de la planète** (IA planétaire, compagnies, NNN), avec la zone de saisie dans le panneau ; fréquences préenregistrées (sa Base ex.
+- **Canal Radio** (panneau gauche rétractable sur PC) = **tchat planétaire** des joueurs + **notifications** de la base + **infos de la planète** (voix planétaire, compagnies, NNN), avec la zone de saisie dans le panneau ; fréquences préenregistrées (sa Base ex.
   « Riverdale FM 44.7 », la Capitale) ou saisie libre ; filtres ; toutes les notifications et
   l'historique des actions importantes.
 - **Colonne des possessions** : Résumé, la Base, puis les flottes constituées (emplacements selon le Spatioport).
@@ -735,7 +744,7 @@ Vert = Androïdes · Bleu = Bâtiments · Gris = Composants.
 - Arbres de fabrication complets (plans, ingrédients).
 - Avantages détaillés des ligues ; compagnies réservées à chacune.
 - Règles cachées de la bourse (valeurs).
-- Noms définitifs : jeu, factions ennemies, compagnies par planète, IA de chaque planète.
+- Noms définitifs : jeu, factions ennemies, compagnies par planète, voix de chaque planète.
 
 ---
 

@@ -3,4 +3,4 @@
 /**
  * D996 : la sorte d'un geste à la Bourse.
  */
-export type GenreGeste = "achat" | "vente" | "pret_offert" | "pret_retire" | "remboursement" | "change";
+export type GenreGeste = "achat" | "vente" | "pret_offert" | "pret_retire" | "remboursement" | "change" | "passage" | "dividende" | "rachat" | "faillite";

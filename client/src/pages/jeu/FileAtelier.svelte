@@ -6,7 +6,9 @@
   import { resteCommande } from '../../lib/batiments';
   import { cleCommandeLigne, enParallele, ligneSauvee, piecesParCoulee, PREFIXE } from '../../lib/faconneuse';
   import { duree, nombre, remplir } from '../../lib/format';
+  import { aRefaire, noterFabrication } from '../../lib/refaire.svelte';
   import textes from '../../textes/fr.json';
+  import type { Action } from '../../types/Action';
   import type { VueBase } from '../../types/VueBase';
   import Bras from './Bras.svelte';
   import ImageObjet from './ImageObjet.svelte';
@@ -69,6 +71,13 @@
     }
     return liste;
   });
+  /** Les trois dernières fabrications : un clic les relance, à la suite de ce qui tourne. */
+  const refaire = $derived(suite.length < places ? aRefaire(catalogue, vue, batiment).filter((f) => f.quantite >= 1) : []);
+  async function relancer(f: (typeof refaire)[number]) {
+    const lancement: Action = { type: 'lancer_atelier', batiment, recette: f.recette, quantite: f.quantite, ensuite: true };
+    const action: Action = !occupe && f.ramener.length ? { type: 'lot', actions: [...f.ramener.map((b): Action => ({ type: 'vider', batiment: b, partie: 'sortie' })), lancement] } : lancement;
+    if (await agir(action, remplir(occupe ? t.en_file : t.lance, { n: nombre(f.quantite), nom: nom(f.recette) }))) noterFabrication(batiment, f.recette, f.quantite);
+  }
 </script>
 
 <!-- L’enveloppe : les pages de bâtiment ôtent la marge intérieure de ce qu’elles empilent. -->
@@ -99,6 +108,17 @@
     {/each}
     <Bras {vue} {batiment} />
   </div>
+  {#if refaire.length > 0}
+    <div class="file">
+      <span class="lab">{t.refaire_court}</span>
+      {#each refaire as f (f.recette)}
+        <button class="encore" disabled={jeu.occupe} onclick={() => relancer(f)}>
+          <ImageObjet objet={sortie(f.recette)} taille={34} />
+          {nombre(f.quantite)} × {nom(f.recette)}
+        </button>
+      {/each}
+    </div>
+  {/if}
   {#if manques.length > 0}
     <div class="file">
       <span class="wa">{remplir(t.manque_pieces, { liste: manques.map((m) => `${quantiteCourte(m.objet, m.quantite)} × ${nomObjet(m.objet)}`).join(', ') })}</span>
@@ -218,7 +238,26 @@
   .attente button:hover {
     color: #ff8a8a;
   }
-  :global(.fd.etroit) :is(.btn, .attente button) {
+  .encore {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 12px 0 0;
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    background: rgba(4, 10, 22, 0.6);
+    color: #e8f3ff;
+    font: 500 13px var(--corps);
+    cursor: pointer;
+  }
+  .encore:hover:not(:disabled) {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.1);
+  }
+  .encore:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  :global(.fd.etroit) :is(.btn, .attente button, .encore) {
     min-height: 44px;
   }
   :global(.fd.etroit) .attente button {

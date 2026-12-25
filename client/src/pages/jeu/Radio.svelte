@@ -12,7 +12,7 @@
   import Lien from '../../lib/Lien.svelte';
   import { de, nombre, poids, rebours, remplir } from '../../lib/format';
   import { cheminVue } from '../../lib/ecrans';
-  import { nomCible, nomStructure } from '../../lib/villes';
+  import { nomCible, nomPetite, nomStructure, nomVille, villeDeCompagnie } from '../../lib/villes';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { suivreLien, ui } from '../../lib/interface.svelte';
@@ -184,7 +184,7 @@
     const nouvelles = (tchat?.nouvelles ?? []).map((n): LigneRadio => ({
       instant: n.instant,
       source: n.genre === 'bulletin' ? t.gouvernement : t.pnn,
-      ton: n.genre === 'bulletin' ? 'info' : n.genre === 'defense' || n.genre === 'reprise' || (n.genre === 'operation_reussie' && n.origine === jeu.planete) || (n.genre === 'operation_tenue' && n.defenseur === jeu.planete) ? 'ok' : 'alerte',
+      ton: n.genre === 'bulletin' || n.genre === 'faillite' ? 'info' : n.genre === 'rachat' ? 'ok' : n.genre === 'defense' || n.genre === 'reprise' || (n.genre === 'operation_reussie' && n.origine === jeu.planete) || (n.genre === 'operation_tenue' && n.defenseur === jeu.planete) ? 'ok' : 'alerte',
       texte:
         // D1179 (G7) : un bulletin du Gouvernement de la planète.
         n.genre === 'bulletin'
@@ -197,6 +197,8 @@
           ? remplir(n.genre === 'operation_reussie' ? t.pnn_operation_reussie : t.pnn_operation_tenue, { attaquante: planetes[n.origine] ?? n.origine, visee: planetes[n.defenseur ?? ''] ?? '', cible: nomStructure(n.cible ?? '', n.defenseur) })
           : n.genre === 'missiles'
           ? remplir(t.pnn_missiles, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: nomStructure(n.cible ?? '', jeu.planete) })
+          : n.genre === 'rachat' || n.genre === 'faillite'
+          ? remplir(n.genre === 'rachat' ? t.pnn_rachat : t.pnn_faillite, { nom: nomPetite(n.cible ?? '') ?? '', ville: nomVille(villeDeCompagnie(n.cible ?? '')) })
           : n.genre === 'bastion_tombe'
           ? remplir(t.pnn_bastion, { cible: n.cible ?? '' })
           : n.genre === 'structure_prise'

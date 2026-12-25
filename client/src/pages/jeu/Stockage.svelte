@@ -26,8 +26,6 @@
   const tp = textes.jeu.production;
   const noms: Record<string, { nom: string }> = textes.jeu.batiments;
   const accepte: Record<string, string> = t.accepte;
-  /** Toujours au moins autant de cases, pour qu'on voie la place qui reste. */
-  const CASES = 8;
   const entier = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage ?? null);
   const s = $derived(partie ? (entier?.[partie] ?? null) : entier);
   /** Le Chantier raccourcit les améliorations de toute la base. */
@@ -76,9 +74,8 @@
               <span class="q">{quantiteCourte(objet, q)}</span>
             </li>
           {/each}
-          {#each { length: Math.max(0, CASES - contenu.length) }, i (i)}
-            <li class="case vide" title={accepte[batiment] ?? ''}></li>
-          {/each}
+          <!-- D1551 : seul ce qui est rangé se voit ; la jauge dit la place qui reste. -->
+          {#if contenu.length === 0}<li class="rien">{partie === 'entree' ? tp.entree_vide : partie === 'sortie' ? tp.sortie_vide : tp.stockage_vide}</li>{/if}
         </ul>
         <FlecheFlux haut={34} col={2} />
 
@@ -115,10 +112,10 @@
     border: 1px solid rgba(120, 190, 255, 0.22);
     background: rgba(4, 10, 22, 0.9);
   }
-  .case.vide {
-    border-style: dashed;
-    border-color: rgba(120, 190, 255, 0.28);
-    background: rgba(4, 10, 22, 0.35);
+  .rien {
+    grid-column: 1 / -1;
+    font-size: 14px;
+    color: #8fb0d3;
   }
   .photo {
     display: grid;

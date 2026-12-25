@@ -35,6 +35,7 @@ pub mod infrastructures;
 pub mod lignes;
 pub mod limite;
 pub mod loterie;
+pub mod marche;
 pub mod metiers;
 pub mod operations;
 pub mod ordres;
@@ -241,6 +242,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/menaces", get(raids::menaces))
         .route("/loterie", get(loterie::voir))
         .route("/prets", get(prets::lister))
+        .route("/bourse/courbes", get(marche::courbes))
         .route("/comptoir", get(bases::comptoir))
         .route("/fret", get(fret::fret))
         .route("/colis", get(colis::mes_colis))

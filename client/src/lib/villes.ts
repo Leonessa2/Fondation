@@ -91,3 +91,11 @@ export function trajet(secondes: number): string {
   const minutes = `${Math.floor(secondes / 60)} min`;
   return reste === 0 ? minutes : `${minutes} ${String(reste).padStart(2, '0')}`;
 }
+
+/** D1856 : la ville d'une petite compagnie (« ville.numéro ») ; vide pour une grande. */
+export const villeDeCompagnie = (id: string): string => (id.includes('.') ? id.split('.')[0] : '');
+/** Son nom : trois par ville, à tour de rôle. */
+export function nomPetite(id: string): string | undefined {
+  const noms = (textes.jeu.bourse.locales as Record<string, string[]>)[villeDeCompagnie(id)];
+  return noms?.[Number(id.split('.')[1]) % noms.length];
+}
