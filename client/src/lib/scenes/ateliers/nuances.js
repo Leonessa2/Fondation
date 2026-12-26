@@ -205,6 +205,11 @@ void main(){
   if(uMir>.5){ o=vec4(min(c,vec3(12.))*smoothstep(uMirH,.0,vP.y),1.); return; }
   float l=max(c.r,max(c.g,c.b)); o=vec4(c/(1.+l),1.); }`;
 
+// le paysage d'une scène d'extérieur (D1255) : l'image est donnée telle qu'on doit la voir, on défait d'avance le tirage final ; la brume y glisse à peine
+export const F_DECOR = TETE + `in vec2 v; out vec4 o; uniform sampler2D uT, uG; uniform float uTps, uExpo;
+void main(){ vec2 u=vec2(v.x,1.-v.y); float bas=smoothstep(.62,.34,v.y); vec2 w=texture(uG,vec2(v.x*1.1-uTps*.0016,v.y*2.6)).rg-.5; vec3 c=pow(texture(uT,u+w*bas*vec2(.004,.010)).rgb,vec3(2.2)); c*=1.+bas*.55*(texture(uG,vec2(v.x*.55-uTps*.0011,v.y*1.9+.3)).r-.5); c=min(c,.90);
+  vec3 A=2.43*c-2.51, B=.59*c-.03, x=(-B-sqrt(max(B*B-.56*A*c,0.)))/(2.*A); vec2 q=(v-.5)*vec2(1.,.8); x=max(x,0.)/uExpo/(1.-1.06*dot(q,q)); float l=max(x.r,max(x.g,x.b)); o=vec4(x/(1.+l),1.); }`;
+
 export const F_DECODE = TETE + `in vec2 v; out vec4 o; uniform sampler2D uT; void main(){ vec3 c=texture(uT,v).rgb; float l=max(c.r,max(c.g,c.b)); o=vec4(c/max(1.-l,.02),1.); }`;
 
 // étincelles : trajectoire calculée d'après l'âge, deux rebonds ; tout tient dans un tampon fixe, la boucle se referme seule
@@ -248,3 +253,39 @@ void main(){ vec2 u=v; for(int i=0;i<4;i++){ if(uCh[i].w<=0.) continue; vec2 d=(
   c+=texture(uH,u).rgb*.62; c*=uExpo; vec2 q=(v-.5)*vec2(1.,.8); c*=1.-.85*dot(q,q)*1.25;
   c=film(c); float l=dot(c,vec3(.3,.59,.11)); c=mix(c,c*vec3(.90,1.,1.12),(1.-smoothstep(0.,.35,l))*.6); c=mix(c,c*vec3(1.05,1.,.93),smoothstep(.45,1.,l)*.5); c=mix(vec3(l),c,1.06);
   c=pow(c,vec3(1./2.2)); c+=(hs(gl_FragCoord.xy+fract(uTps)*311.)-.5)*.018; o=vec4(c,1.); }`;
+
+/** La même chose avec une vraie perspective, pour les vues d'extérieur (D1255). `recul` : distance de l'œil au plan visé, où l'échelle reste celle du cadre.
+ *  La carte garde la profondeur qu'il faut à la perspective ; tout ce qui la relit la ramène d'abord à une distance droite. */
+export const PRES = 0.12, LOIN = 26;
+export const enPerspective = (src, recul, prof) => {
+  const a = (-2 * PRES * LOIN) / (LOIN - PRES), b = 1 - a / LOIN, f = (x) => x.toFixed(7), droit = '(uZ,', change = (de, vers) => { if (!src.includes(de)) throw new Error('perspective : ' + de.slice(0, 60)); src = src.replaceAll(de, vers); };
+  const aide = `
+const float RC=${f(recul)}, PF=${f(prof)};
+float DZ(float d){ return (${f(a)}/(d*2.-1.-(${f(b)}))-1.)*RC/PF+.5; }
+float WZ(float z){ return 1.+(z-.5)*PF/RC; }
+`;
+  if (src.includes('sampler2D uZ')) src = src.replace(/texture(Lod)?\(uZ,([^;]*?)\)\.r/g, (m) => 'DZ(' + m + ')');
+  if (src.includes('vZ=c.z*.5+.5')) change('vZ=c.z*.5+.5', 'vZ=(c.w-1.)*RC/PF+.5');
+  if (src.includes('uniform vec4 uEch; uniform int uPas')) { change('vec3 n0=', 'float w1=WZ(z); vec3 n0='); change('v+d/uEch.xy', 'v+d/uEch.xy/w1'); change('vec3 q=vec3(d,(z-z2)*uEch.z);', 'vec2 vs=v+d/uEch.xy/w1; vec3 q=vec3(((vs-.5)*WZ(z2)-(v-.5)*w1)*uEch.xy,(z-z2)*uEch.z);'); }
+  if (src.includes('uProf,.09)')) change('uProf,.09)', 'uProf,.09*WZ(z))');
+  // la poussière prend la lumière : flanc chaud face au soleil bas, ventre froid, et la lueur des jets tant qu'elle est jeune
+  if (src.includes('out float vK, vG, vZ;')) { change('out float vK, vG, vZ;', 'out float vK, vG, vZ; out vec2 vQ;'); change('gl_Position=c; vZ=', 'vQ=q; gl_Position=c; vZ='); }
+  if (src.includes('in float vK, vG, vZ;')) {
+    change('in float vK, vG, vZ;', 'in float vK, vG, vZ; in vec2 vQ;'); change('float a=smoothstep(1.,.15,d+(.5-b)*1.1)*smoothstep(.22,.62,b+(1.-d)*.35);', 'float a=smoothstep(1.,.35,d+(.5-b)*1.25)*smoothstep(.20,.55,b+(1.-d)*.35);');
+    change('o=vec4(vC.rgb*a*(.6+.8*b),a*.55);', 'float l=dot(vQ,vec2(.80,.60))+(b-.5)*1.7; vec3 q=mix(vec3(.30,.33,.46),vec3(1.70,1.18,.80),smoothstep(-.75,.95,l)); q+=vec3(.35,.60,1.15)*exp(-vK*9.)*.9*step(vC.b,vC.r); o=vec4(vC.rgb*q*a,a*.50);');
+  }
+  if (/\buV\b/.test(src)) {
+    src = src.replace(/\buV\b/g, 'VV').replace('uK, VV;', 'uK, uOeil; vec3 VV;').replace('uniform vec3 VV, uK', 'vec3 VV; uniform vec3 uOeil, uK');
+    if (src.includes('vec3 air(vec3 p)')) { change('vec3 s=vec3(0.); float L=clamp((4.4-p.y)/VV.y,0.,8.);', 'VV=normalize(uOeil-p); vec3 s=vec3(0.); float L=clamp((4.4-p.y)/max(VV.y,.05),0.,8.);'); change('uR*((v.x-.5)*uEch.x)+uU*((v.y-.5)*uEch.y)', '(uR*((v.x-.5)*uEch.x)+uU*((v.y-.5)*uEch.y))*(1.+z/RC)'); }
+    else {
+      change('  int m=vM.x; vec4 B=', '  VV=normalize(uOeil-vP); int m=vM.x; vec4 B='); change('max(uLod+log2(k*512.),0.)', 'max(uLod-log2(gl_FragCoord.w)+log2(k*512.),0.)');
+      // dehors, une pièce ne reflète plus le hall mais le ciel : clair à l'horizon, chaud du côté du soleil
+      change('vec3 hall(vec3 p, vec3 r, float ru, float et){', `vec3 hall(vec3 p, vec3 r, float ru, float et){ float az=dot(normalize(r.xz+1e-4),normalize(uK.xz))*.5+.5, f=.05+ru*.8; vec3 h=mix(vec3(.13,.15,.21),vec3(1.05,.52,.27),az*az*az); vec3 s=mix(h,vec3(.045,.080,.165),smoothstep(-.05,.35+f,r.y)); return mix(vec3(.040,.036,.038),s,smoothstep(-f,f*.6,r.y)); }
+vec3 hallDedans(vec3 p, vec3 r, float ru, float et){`);
+      // au sol mouillé, le reflet s'étale en longueur : vingt et une lectures pesées au lieu d'une, sinon les filets de lumière font des marches
+      change('vec4 q=textureLod(uRf,gl_FragCoord.xy/uRes+n.xz*vec2(.035,.05),ru*ru*6.5);', 'vec4 q=vec4(0.); { vec2 uv=gl_FragCoord.xy/uRes+n.xz*vec2(.020,.05); float ps=0., et2=.55+1.1*ru; for(int i=-3;i<=3;i++) for(int j=-1;j<=1;j++){ float w=exp(-float(i*i)*.20-float(j*j)*.6); q+=w*min(textureLod(uRf,uv+vec2(float(j)*.0042,float(i)*.0170)*et2,1.4+ru*2.4),vec4(5.)); ps+=w; } q/=ps; }');
+      src = src.replace(/  float br=smoothstep\(-1\.2.*\n/, () => '  { float lo=max(1./gl_FragCoord.w-.75,0.), br=1.-exp(-lo*uVoile); vec2 dv=normalize(-VV.xz); float az=max(dot(dv,normalize(uK.xz)),0.); c=mix(c,uTeinte+vec3(.34,.15,.06)*az*az,br*(mo==5?.4:1.)); }\n');
+    }
+  }
+  return src.replace(/(#version 300 es\n(?:precision .*\n)+)/, (m) => m + aide);
+};

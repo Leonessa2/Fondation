@@ -8,11 +8,15 @@ export const NL = 10;
 const COMMUN = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16]; // les motifs du programme partagé
 /** Le cadre des scènes et l'angle commun à tous les ateliers (D1206) : 35° sans perspective. */
 export const CADRE = { L: 1396, H: 404, EL: 0.6109, YAW: 0.16 };
-const { EL, YAW } = CADRE;
-export const AXE = [-Math.sin(YAW) * Math.cos(EL), -Math.sin(EL), -Math.cos(YAW) * Math.cos(EL)];
-export const DROITE = v3.nrm(v3.cross(AXE, [0, 1, 0]));
-export const HAUT = v3.cross(DROITE, AXE);
+/** Le repère de l'œil : son axe, sa droite, son haut. */
+const oeil = (EL, YAW) => { const AXE = [-Math.sin(YAW) * Math.cos(EL), -Math.sin(EL), -Math.cos(YAW) * Math.cos(EL)], DROITE = v3.nrm(v3.cross(AXE, [0, 1, 0])); return { AXE, DROITE, HAUT: v3.cross(DROITE, AXE) }; };
+const COMMUNE = oeil(CADRE.EL, CADRE.YAW);
+export const { AXE, DROITE, HAUT } = COMMUNE;
+/** Une scène d'extérieur peut regarder plus bas sur l'horizon : `vue: [hauteur, côté]` en radians (D1255). */
+export const vueDe = (sc) => (sc.vue ? oeil(...sc.vue) : COMMUNE);
 const PROF = 40;
+/** La perspective d'une scène d'extérieur (`recul`) : [x, y, distance] d'un point, à l'échelle du plan visé ; sans recul, la vue droite des ateliers. */
+const oeilDe = (sc) => { const { AXE } = vueDe(sc); return v3.sub(sc.cible, v3.mul(AXE, sc.recul)); };
 
 /** Niveaux de qualité. `ech` : points calculés par point affiché ; `ms` : lissage des bords ; `ao`, `mir`, `taps` : occlusion,
  *  reflet au sol, douceur des ombres. */
@@ -29,18 +33,27 @@ const ortho = (o, X, Y, Z, lx, ly, z0, z1) => { // X, Y, Z : droite, haut, avant
   m[12] = -v3.dot(o, X) * kx; m[13] = -v3.dot(o, Y) * ky; m[14] = -v3.dot(o, Z) * kz - (z1 + z0) / (z1 - z0); m[15] = 1; return m;
 };
 
+const fuite = (c, X, Y, Z, lx, ly, r) => { // la vue en perspective : l'échelle du cadre à la distance r de l'œil
+  const kx = 2 / lx, ky = 2 / ly, a = (-2 * S.PRES * S.LOIN) / (S.LOIN - S.PRES), b = 1 - a / S.LOIN, m = new Float32Array(16), w = 1 - v3.dot(c, Z) / r;
+  for (let i = 0; i < 3; i++) { m[i * 4] = X[i] * kx; m[i * 4 + 1] = Y[i] * ky; m[i * 4 + 2] = (Z[i] / r) * b; m[i * 4 + 3] = Z[i] / r; }
+  m[12] = -v3.dot(c, X) * kx; m[13] = -v3.dot(c, Y) * ky; m[14] = w * b + a; m[15] = w; return m;
+};
+
 // ── le tri d'avance : la caméra ne bouge jamais et n'a pas de perspective, donc ce qu'elle voit du hall est connu une fois pour toutes
 /** Garde les triangles tournés vers l'œil et dans le cadre, rangés par tranches du plus proche au plus loin : ce qui est caché
  *  derrière n'est plus calculé. `m` : -1 pour la vue renversée du reflet au sol. */
 function trier(g, sc, m) {
+  const { AXE, DROITE, HAUT } = vueDe(sc);
   const { pos, ind } = g, n = g.ni / 3, A = [AXE[0], AXE[1] * m, AXE[2]], D = DROITE, U = [HAUT[0], HAUT[1] * m, HAUT[2]], c = sc.cible, cd = v3.dot(c, D), cu = v3.dot(c, HAUT), lx = CADRE.L * sc.ech * 0.5 + 0.02, ly = CADRE.H * sc.ech * 0.5 + 0.02;
+  const rec = sc.recul || 0, oe = rec ? oeilDe(sc) : null, zc = rec ? v3.dot(c, AXE) : 0; if (rec) oe[1] *= m;
   const N = 48, bac = new Uint8Array(n), nb = new Uint32Array(N + 1); let z0 = 9e9, z1 = -9e9; const zs = new Float32Array(n);
   for (let t = 0; t < n; t++) {
     const a = ind[t * 3] * 3, b = ind[t * 3 + 1] * 3, e = ind[t * 3 + 2] * 3, ax = pos[a], ay = pos[a + 1], az = pos[a + 2], bx = pos[b], by = pos[b + 1], bz = pos[b + 2], ex = pos[e], ey = pos[e + 1], ez = pos[e + 2]; bac[t] = 255;
     if (m < 0 && ay < 0.004 && by < 0.004 && ey < 0.004) continue;
-    const ux = bx - ax, uy = by - ay, uz = bz - az, vx = ex - ax, vy = ey - ay, vz = ez - az, nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, f = nx * A[0] + ny * A[1] + nz * A[2]; if (f > 1e-4 * Math.hypot(nx, ny, nz)) continue;
-    const x0 = ax * D[0] + ay * D[1] + az * D[2] - cd, x1 = bx * D[0] + by * D[1] + bz * D[2] - cd, x2 = ex * D[0] + ey * D[1] + ez * D[2] - cd; if (Math.min(x0, x1, x2) > lx || Math.max(x0, x1, x2) < -lx) continue;
-    const y0 = ax * U[0] + ay * U[1] + az * U[2] - cu, y1 = bx * U[0] + by * U[1] + bz * U[2] - cu, y2 = ex * U[0] + ey * U[1] + ez * U[2] - cu; if (Math.min(y0, y1, y2) > ly || Math.max(y0, y1, y2) < -ly) continue;
+    const ux = bx - ax, uy = by - ay, uz = bz - az, vx = ex - ax, vy = ey - ay, vz = ez - az, nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, f = rec ? (nx * (ax - oe[0]) + ny * (ay - oe[1]) + nz * (az - oe[2])) / rec : nx * A[0] + ny * A[1] + nz * A[2]; if (f > 1e-4 * Math.hypot(nx, ny, nz)) continue;
+    let wa = 1, wb = 1, we = 1; if (rec) { wa += (ax * A[0] + ay * A[1] + az * A[2] - zc) / rec; wb += (bx * A[0] + by * A[1] + bz * A[2] - zc) / rec; we += (ex * A[0] + ey * A[1] + ez * A[2] - zc) / rec; if (Math.max(wa, wb, we) < 0.12) continue; if (Math.min(wa, wb, we) < 0.12) wa = wb = we = 1e6; }
+    const x0 = (ax * D[0] + ay * D[1] + az * D[2] - cd) / wa, x1 = (bx * D[0] + by * D[1] + bz * D[2] - cd) / wb, x2 = (ex * D[0] + ey * D[1] + ez * D[2] - cd) / we; if (Math.min(x0, x1, x2) > lx || Math.max(x0, x1, x2) < -lx) continue;
+    const y0 = (ax * U[0] + ay * U[1] + az * U[2] - cu) / wa, y1 = (bx * U[0] + by * U[1] + bz * U[2] - cu) / wb, y2 = (ex * U[0] + ey * U[1] + ez * U[2] - cu) / we; if (Math.min(y0, y1, y2) > ly || Math.max(y0, y1, y2) < -ly) continue;
     const z = ((ax + bx + ex) * A[0] + (ay + by + ey) * A[1] + (az + bz + ez) * A[2]) / 3; zs[t] = z; bac[t] = 0; if (z < z0) z0 = z; if (z > z1) z1 = z;
   }
   const k = (N - 1) / Math.max(1e-6, z1 - z0); for (let t = 0; t < n; t++) if (bac[t] !== 255) { bac[t] = (zs[t] - z0) * k; nb[bac[t] + 1]++; }
@@ -87,7 +100,11 @@ export class Rendu {
   constructor(canvas, gl) {
     this.canvas = canvas; this.gl = gl; this.P = {}; this.rt = null; this.L = 0; this.H = 0; this.ansi = gl.getExtension('EXT_texture_filter_anisotropic'); this.par = gl.getExtension('KHR_parallel_shader_compile');
     this.vide = gl.createVertexArray(); this.multi = gl.getExtension('WEBGL_multi_draw');
-    const p = this.programme.bind(this);
+    this.programmes(0, 1);
+  }
+  /** Les programmes communs, en vue droite ou en perspective. */
+  programmes(recul, tous) {
+    this.rec = recul; const p = (nom, vs, fs) => { const a = [vs, fs].map((x) => (recul ? S.enPerspective(x, recul, PROF) : x)); if (!tous && a[0] === vs && !/uZ|uV/.test(fs) && !/vZ=/.test(vs)) return; if (this.P[nom]) this.gl.deleteProgram(this.P[nom].pr); this.programme(nom, ...a); };
     p('ombre', S.V_OMBRE, S.F_VIDE); p('pre', S.V_PRE, S.F_PRE); p('ao', S.V_PLEIN, S.F_AO); p('aoflou', S.V_PLEIN, S.F_AOFLOU); p('decode', S.V_PLEIN, S.F_DECODE); p('air', S.V_PLEIN, S.F_AIR(NL)); p('copie', S.V_PLEIN, S.F_COPIE);
     p('etincelle', S.V_ETINCELLE, S.F_ETINCELLE); p('fumee', S.V_FUMEE, S.F_FUMEE); p('lueur', S.V_LUEUR, S.F_LUEUR); p('baisse', S.V_PLEIN, S.F_BAISSE); p('monte', S.V_PLEIN, S.F_MONTE); p('final', S.V_PLEIN, S.F_FINAL);
   }
@@ -96,7 +113,7 @@ export class Rendu {
   preparer(sc) {
     const mo = new Set(), vus = new Set(); for (const g of [sc.fixe, sc.mobile]) for (let i = 1; i < g.nv * 4; i += 4) vus.add(g.att[i]); for (const m of vus) mo.add(Math.round(MATIERES.P[m * 4 + 2]));
     if ([...mo].every((m) => COMMUN.includes(m))) for (const m of COMMUN) mo.add(m);
-    const cle = [...mo].sort((a, b) => a - b).join(); if (cle === this.motifs) return; this.motifs = cle; if (this.P.scene) this.gl.deleteProgram(this.P.scene.pr); this.programme('scene', S.V_SCENE, S.F_SCENE(NL, mo));
+    const cle = [...mo].sort((a, b) => a - b).join(); if (sc.decor && !this.P.decor) this.programme('decor', S.V_PLEIN, S.F_DECOR); const rec = sc.recul || 0; if (rec !== this.rec) { this.programmes(rec); this.motifs = null; } if (cle === this.motifs) return; this.motifs = cle; if (this.P.scene) this.gl.deleteProgram(this.P.scene.pr); { const f = S.F_SCENE(NL, mo); this.programme('scene', S.V_SCENE, rec ? S.enPerspective(f, rec, PROF) : f); }
   }
   programme(nom, vs, fs) {
     const gl = this.gl, pr = gl.createProgram(), sh = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([t, s]) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(pr, o); return o; });
@@ -127,7 +144,8 @@ export class Rendu {
 
   /** Prend une scène ; celle d'avant est rendue (la Fonderie change de moule et de métal). */
   charger(sc) {
-    const gl = this.gl; this.oublier(); for (const [q, x] of this.pris || []) gl['delete' + q](x); this.pris = []; const pris = (q, x) => (this.pris.push([q, x]), x); this.sc = sc;
+    const gl = this.gl; this.oublier(); for (const [q, x] of this.pris || []) gl['delete' + q](x); this.pris = []; const pris = (q, x) => (this.pris.push([q, x]), x); this.sc = sc; this.oeil = vueDe(sc);
+    if (sc.decor) { this.tDe = pris('Texture', this.texture(0, 0, gl.RGBA8, sc.decor, { mip: true })); }
     // un maillage : ses sommets une seule fois sur la carte, et une ou plusieurs listes de triangles
     const bufs = (g, ...listes) => { const b = (cible, d) => { const x = pris('Buffer', gl.createBuffer()); gl.bindBuffer(cible, x); gl.bufferData(cible, d, gl.STATIC_DRAW); return x; }; gl.bindVertexArray(null); const B = [g.pos, g.nor, g.att].map((d) => b(gl.ARRAY_BUFFER, d));
       return listes.map((ind) => { const vao = pris('VertexArray', gl.createVertexArray()); gl.bindVertexArray(vao); B.forEach((x, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.enableVertexAttribArray(i); if (i === 0) gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); else if (i === 1) gl.vertexAttribPointer(1, 4, gl.BYTE, true, 0, 0); else gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_SHORT, 0, 0); }); b(gl.ELEMENT_ARRAY_BUFFER, ind); gl.bindVertexArray(null); return { vao, n: ind.length }; }); };
@@ -150,7 +168,7 @@ export class Rendu {
   aniso() { if (this.ansi) this.gl.texParameterf(this.gl.TEXTURE_2D, this.ansi.TEXTURE_MAX_ANISOTROPY_EXT, 4); }
 
   /** Taille affichée (points de l'écran) et niveau de qualité : refait les cibles si besoin. */
-  regler(l, niv) {
+  regler(l, niv) { const { AXE, DROITE, HAUT } = this.oeil;
     const Q = NIVEAUX[niv], gl = this.gl, L = Math.max(320, Math.min(2300, Math.round(l * Q.ech))), H = Math.round((L * CADRE.H) / CADRE.L);
     if (this.niv === niv && this.L === L) return; this.oublier(); this.niv = niv; this.Q = Q; this.L = L; this.H = H; this.canvas.width = L; this.canvas.height = H;
     const R = (this.rt = {}), ol = Q.omb, oh = Math.round(ol * this.rapOmbre), z = () => this.texture(L, H, gl.DEPTH_COMPONENT24, null, { lin: false }), zo = () => { const t = this.texture(ol, oh, gl.DEPTH_COMPONENT24, null, { lin: true }); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); return t; };
@@ -162,7 +180,7 @@ export class Rendu {
     const f = gl.createFramebuffer(), rc = rb(gl.RGBA16F), rz = rb(gl.DEPTH_COMPONENT24); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rc); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rz); R.ms = { f, l: L, h: H, rb: [rc, rz] };
     R.air = this.cible(L >> 1, H >> 1, gl.RGBA16F, null); R.res = this.cible(L, H, gl.RGBA16F, null, { lin: false }); R.hdr = this.cible(L, H, gl.RGBA16F, null);
     R.halo = []; let w = L, h = H; for (let i = 0; i < 6 && h > 8; i++) { w >>= 1; h >>= 1; R.halo.push(this.cible(w, h, gl.RGBA16F, null)); }
-    const s = this.sc; this.pxU = L / (CADRE.L * s.ech); this.VP = ortho(s.cible, DROITE, HAUT, AXE, CADRE.L * s.ech, CADRE.H * s.ech, -PROF / 2, PROF / 2);
+    const s = this.sc; this.pxU = L / (CADRE.L * s.ech); this.VP = s.recul ? fuite(s.cible, DROITE, HAUT, AXE, CADRE.L * s.ech, CADRE.H * s.ech, s.recul) : ortho(s.cible, DROITE, HAUT, AXE, CADRE.L * s.ech, CADRE.H * s.ech, -PROF / 2, PROF / 2);
     // l'ombre et le relief du hall ne changent pas : dessinés une fois, recopiés à chaque image
     this.poser(null); this.passeOmbre(R.omb0, this.fixe, true); this.passePre(R.pre0, this.fixe, true); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     if (Q.ao) { R.aof = this.cible(L, H, gl.R8, null); R.aof2 = this.cible(L, H, gl.R8, null); this.contact(R.pre0, R.aof, R.aof2, null); }
@@ -176,19 +194,21 @@ export class Rendu {
   tex(u, i, t) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, i); }
   vers(c) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, c ? c.f : null); gl.viewport(0, 0, c ? c.l : this.L, c ? c.h : this.H); }
   /** Occlusion de contact puis lissage, dans les zones données (toute l'image sans zones). */
-  contact(pre, a, b, zones) {
+  contact(pre, a, b, zones) { const { AXE, DROITE, HAUT } = this.oeil;
     const gl = this.gl, sc = this.sc, Q = this.Q, tout = () => { if (!zones) return this.plein(); gl.enable(gl.SCISSOR_TEST); for (const z of zones) { gl.scissor(...z); this.plein(); } gl.disable(gl.SCISSOR_TEST); };
     let u = this.prg('ao'); this.vers(a); this.tex(u.uZ, 0, pre.z); this.tex(u.uN, 1, pre.t); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform3fv(u.uR, DROITE); gl.uniform3fv(u.uU, HAUT); gl.uniform3fv(u.uD, AXE); gl.uniform4f(u.uEch, CADRE.L * sc.ech, CADRE.H * sc.ech, PROF, sc.rayonAO || 0.2); gl.uniform1i(u.uPas, Q.ao); tout();
     u = this.prg('aoflou'); this.vers(b); this.tex(u.uT, 0, a.t); this.tex(u.uZ, 1, pre.z); gl.uniform2f(u.uPx, 1 / this.L, 1 / this.H); gl.uniform1f(u.uProf, PROF); tout();
   }
   /** Où sont les pièces mobiles : celles à dessiner dans la vue, le reflet et l'ombre, la place qu'elles y prennent, et les carreaux
    *  d'image qu'elles touchent. */
-  reperer() {
+  reperer() { const { AXE, DROITE, HAUT } = this.oeil;
     const { b, suites, n } = this.bo, p = this.pieces, s = this.sc, V = this.vus, pw = CADRE.L * s.ech * 0.5, ph = CADRE.H * s.ech * 0.5, cx = v3.dot(s.cible, DROITE), cy = v3.dot(s.cible, HAUT), [X, Y, o, lx, ly] = this.axOmb, ox = v3.dot(o, X), oy = v3.dot(o, Y), k = this.pxU, marge = (s.rayonAO || 0.2) + 4 / k;
     const etat = (this.etat ??= new Uint8Array(PIECES)), pav = this.pav, tL = this.tL, tH = this.tH, zv = [9e9, 9e9, -9e9, -9e9], zo = [9e9, 9e9, -9e9, -9e9]; pav.fill(0); const G = (z, a, c, d, e) => { if (a < z[0]) z[0] = a; if (c < z[1]) z[1] = c; if (d > z[2]) z[2] = d; if (e > z[3]) z[3] = e; };
     for (let i = 0; i < n; i++) { const q = i * 16, w = i * 6, hx = b[w + 3], hy = b[w + 4], hz = b[w + 5]; etat[i] = 0; if (hx < 0 || !(p[q] || p[q + 1] || p[q + 2])) continue;
       const c = [0, 1, 2].map((l) => p[q + l] * b[w] + p[q + 4 + l] * b[w + 1] + p[q + 8 + l] * b[w + 2] + p[q + 12 + l]), su = (d, m) => { const D = d[1] * m; return Math.abs(p[q] * d[0] + p[q + 1] * D + p[q + 2] * d[2]) * hx + Math.abs(p[q + 4] * d[0] + p[q + 5] * D + p[q + 6] * d[2]) * hy + Math.abs(p[q + 8] * d[0] + p[q + 9] * D + p[q + 10] * d[2]) * hz + 0.004; };
-      const x = v3.dot(c, DROITE) - cx, ex = su(DROITE, 1), y = v3.dot(c, HAUT) - cy, ey = su(HAUT, 1), ym = c[0] * HAUT[0] - c[1] * HAUT[1] + c[2] * HAUT[2] - cy, em = su(HAUT, -1), dansX = x - ex < pw && x + ex > -pw;
+      let x = v3.dot(c, DROITE) - cx, ex = su(DROITE, 1), y = v3.dot(c, HAUT) - cy, ey = su(HAUT, 1), ym = c[0] * HAUT[0] - c[1] * HAUT[1] + c[2] * HAUT[2] - cy, em = su(HAUT, -1), dansX = x - ex < pw && x + ex > -pw;
+      if (s.recul) { const loin = (d, e, m) => { const z = c[0] * AXE[0] + c[1] * m * AXE[1] + c[2] * AXE[2] - v3.dot(s.cible, AXE), h = su(AXE, m), a = Math.max(0.12, 1 + (z - h) / s.recul), b = Math.max(0.13, 1 + (z + h) / s.recul), u = Math.min((d - e) / a, (d - e) / b), v = Math.max((d + e) / a, (d + e) / b); return [(u + v) / 2, (v - u) / 2]; };
+        const xo = x, eo = ex; [x, ex] = loin(xo, eo, 1); [y, ey] = loin(y, ey, 1); [ym, em] = loin(ym, em, -1); dansX = x - ex < pw && x + ex > -pw; }
       if (dansX && y - ey < ph && y + ey > -ph) { etat[i] |= 1; G(zv, x - ex, y - ey, x + ex, y + ey); const a = Math.max(0, Math.floor(((x - ex - marge + pw) * k) / PAVE)), z = Math.min(tL - 1, Math.floor(((x + ex + marge + pw) * k) / PAVE)), a2 = Math.max(0, Math.floor(((y - ey - marge + ph) * k) / PAVE)), z2 = Math.min(tH - 1, Math.floor(((y + ey + marge + ph) * k) / PAVE)); for (let j = a2; j <= z2; j++) pav.fill(1, j * tL + a, j * tL + z + 1); }
       if (dansX && ym - em < ph && ym + em > -ph) etat[i] |= 2;
       const u = v3.dot(c, X) - ox, eu = su(X, 1), v = v3.dot(c, Y) - oy, ev = su(Y, 1); if (u - eu < lx / 2 && u + eu > -lx / 2 && v - ev < ly / 2 && v + ev > -ly / 2) { etat[i] |= 4; G(zo, u - eu, v - ev, u + eu, v + ev); } }
@@ -212,7 +232,7 @@ export class Rendu {
   copier(a, b, quoi) { const gl = this.gl; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b.f); gl.blitFramebuffer(0, 0, a.l, a.h, 0, 0, b.l, b.h, quoi, gl.NEAREST); }
 
   /** E : l'état des pièces, lampes, lueurs ; s : instant du cycle en secondes ; tps : horloge (voyants, air chaud, grain). */
-  dessiner(E, s, tps) {
+  dessiner(E, s, tps) { const { AXE, DROITE, HAUT } = this.oeil;
     const gl = this.gl, R = this.rt, Q = this.Q, sc = this.sc; this.poser(E); gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.colorMask(true, true, true, true); gl.frontFace(gl.CCW);
     const vu = this.reperer(), V = this.vus;
     this.remettre('omb', R.omb0, R.omb, vu.omb, gl.DEPTH_BUFFER_BIT); this.passeOmbre(R.omb, V.omb, false);
@@ -228,14 +248,15 @@ export class Rendu {
     const pen = (sc.penombre || 0.05) / this.lxOmbre; gl.uniform2f(u.uOpx, pen, pen / this.rapOmbre);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
     if (R.mir) {
-      this.vers(R.mir); this.tex(u.uRf, 6, this.tG); gl.clearColor(0.006, 0.008, 0.012, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.frontFace(gl.CW); gl.uniform1f(u.uMir, 1); gl.uniform1f(u.uMirH, sc.hautReflet ?? 3.2); gl.uniform1i(u.uRefl, 0); gl.uniform1i(u.uTaps, 1); gl.uniform2f(u.uRes, R.mir.l, R.mir.h); gl.uniform3f(u.uV, -AXE[0], AXE[1], -AXE[2]);
+      this.vers(R.mir); this.tex(u.uRf, 6, this.tG); gl.clearColor(0.006, 0.008, 0.012, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.frontFace(gl.CW); gl.uniform1f(u.uMir, 1); gl.uniform1f(u.uMirH, sc.hautReflet ?? 3.2); gl.uniform1i(u.uRefl, 0); gl.uniform1i(u.uTaps, 1); gl.uniform2f(u.uRes, R.mir.l, R.mir.h); gl.uniform3f(u.uV, -AXE[0], AXE[1], -AXE[2]); if (sc.recul) { const o = oeilDe(sc); gl.uniform3f(u.uOeil, o[0], -o[1], o[2]); }
       this.maille(V.mir); this.maille(this.fixeMir); gl.frontFace(gl.CCW); gl.uniform1i(u.uTaps, Q.taps); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, R.mir.t); gl.generateMipmap(gl.TEXTURE_2D);
     }
-    this.vers(R.ms); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform1f(u.uMir, 0); gl.uniform1i(u.uRefl, R.mir ? 1 : 0); if (!R.mir) this.tex(u.uRf, 6, this.tG); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform3f(u.uV, -AXE[0], -AXE[1], -AXE[2]);
+    this.vers(R.ms); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform1f(u.uMir, 0); gl.uniform1i(u.uRefl, R.mir ? 1 : 0); if (!R.mir) this.tex(u.uRf, 6, this.tG); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform3f(u.uV, -AXE[0], -AXE[1], -AXE[2]); if (sc.recul) gl.uniform3fv(u.uOeil, oeilDe(sc));
+    if (this.tDe && sc.decor) { gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); const d = this.prg('decor'); this.tex(d.uT, 0, this.tDe); this.tex(d.uG, 1, this.tG); gl.uniform1f(d.uTps, tps % 3600); gl.uniform1f(d.uExpo, sc.expo || 1); this.plein(); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); this.prg('scene'); this.tex(u.uPc, 0, this.tPc); this.tex(u.uO, 1, R.omb.z); }
     this.maille(V.vue); this.maille(this.fixeVue); this.copier(R.ms, R.res, gl.COLOR_BUFFER_BIT); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); let w = this.prg('decode'); this.vers(R.hdr); this.tex(w.uT, 0, R.res.t); this.plein();
     // l'air : faisceaux et lueurs, ajoutés avant les étincelles
-    w = this.prg('air'); this.vers(R.air); this.tex(w.uZ, 0, R.pre.z); this.tex(w.uG, 1, this.tG); gl.uniform3fv(w.uCi, sc.cible); gl.uniform3fv(w.uR, DROITE); gl.uniform3fv(w.uU, HAUT); gl.uniform3fv(w.uD, AXE); gl.uniform3f(w.uV, -AXE[0], -AXE[1], -AXE[2]); gl.uniform3fv(w.uK, sc.cle.dir); gl.uniform3f(w.uEch, CADRE.L * sc.ech, CADRE.H * sc.ech, PROF);
+    w = this.prg('air'); this.vers(R.air); this.tex(w.uZ, 0, R.pre.z); this.tex(w.uG, 1, this.tG); gl.uniform3fv(w.uCi, sc.cible); gl.uniform3fv(w.uR, DROITE); gl.uniform3fv(w.uU, HAUT); gl.uniform3fv(w.uD, AXE); gl.uniform3f(w.uV, -AXE[0], -AXE[1], -AXE[2]); if (sc.recul) gl.uniform3fv(w.uOeil, oeilDe(sc)); gl.uniform3fv(w.uK, sc.cle.dir); gl.uniform3f(w.uEch, CADRE.L * sc.ech, CADRE.H * sc.ech, PROF);
     gl.uniform4fv(w.uLP, lp); gl.uniform4fv(w.uLC, lc.map((x, i) => x * (lampes[i >> 2]?.[8] ?? 1))); gl.uniform1i(w.uNL, lampes.length); gl.uniform4fv(w.uFl, sc.flaques); gl.uniform1i(w.uAir, Q.air); gl.uniform2f(w.uBrume, sc.brume?.[0] ?? 0.030, sc.brume?.[1] ?? 0.008); this.plein();
     w = this.prg('copie'); this.vers(R.hdr); this.tex(w.uT, 0, R.air.t); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); this.plein(); gl.disable(gl.BLEND);
     this.effets(E, s, tps);
@@ -246,8 +267,8 @@ export class Rendu {
     const ch = new Float32Array(16); E.chaleurs.slice(0, 4).forEach((c, i) => { const [x, y] = this.ecran(c); ch.set([x, y, c[3] / (CADRE.H * sc.ech), c[4]], i * 4); }); gl.uniform4fv(w.uCh, ch); this.plein();
   }
   /** Place d'un point de la scène dans l'image, de 0 à 1, l'origine en bas à gauche. */
-  ecran(p) { const s = this.sc, q = v3.sub(p, s.cible); return [0.5 + v3.dot(q, DROITE) / (CADRE.L * s.ech), 0.5 + v3.dot(q, HAUT) / (CADRE.H * s.ech)]; }
-  effets(E, s) {
+  ecran(p) { const { AXE, DROITE, HAUT } = this.oeil; const s = this.sc, q = v3.sub(p, s.cible), w = s.recul ? 1 + v3.dot(q, AXE) / s.recul : 1; return [0.5 + v3.dot(q, DROITE) / (CADRE.L * s.ech * w), 0.5 + v3.dot(q, HAUT) / (CADRE.H * s.ech * w)]; }
+  effets(E, s) { const { AXE, DROITE, HAUT } = this.oeil;
     const gl = this.gl, R = this.rt, sc = this.sc; gl.enable(gl.BLEND);
     let u = this.prg('fumee'); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.tex(u.uG, 0, this.tG); this.tex(u.uZ, 1, R.pre.z); gl.uniformMatrix4fv(u.uVP, false, this.VP); gl.uniform1f(u.uS, s); gl.uniform1f(u.uT, sc.T); gl.uniform3fv(u.uR, DROITE); gl.uniform3fv(u.uU, HAUT); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform1f(u.uProf, PROF); gl.bindVertexArray(this.iF.vao); if (this.iF.n) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.iF.n);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const n = Math.min(64, E.lueurs.length); for (let i = 0; i < n; i++) this.lu.set(E.lueurs[i], i * 12);

@@ -9,7 +9,7 @@ const POSTE = { moule: 'lingot', metal: 'fer' }; // le poste de coulée : forme 
 const FICHIERS = {
   o: () => import('./fonderie.js').then((m) => () => m.fonderie(POSTE)), sf: () => import('./faconneuse.js').then((m) => m.faconneuse), sa: () => import('./assembleuse.js').then((m) => m.assembleuse), sc: () => import('./constructeur.js').then((m) => m.constructeur),
   ce: () => import('./centrale.js').then((m) => m.centrale), re: () => import('./recycleur.js').then((m) => m.recycleur), rf: () => import('./raffinerie.js').then((m) => m.raffinerie), fu: () => import('./fusionneur.js').then((m) => m.fusionneur),
-  en: () => import('./entrepot.js').then((m) => m.entrepot), cu: () => import('./cuisine.js').then((m) => m.cuisine), qu: () => import('./quai.js').then((m) => m.quai), la: () => import('./labo.js').then((m) => m.labo), lm: () => import('./lance-missiles.js').then((m) => m.lanceMissiles), ex: () => import('./excavation.js').then((m) => m.excavation), pe: () => import('./perimetre.js').then((m) => m.perimetre), sp: () => import('./spatioport.js').then((m) => m.spatioport),
+  en: () => import('./entrepot.js').then((m) => m.entrepot), cu: () => import('./cuisine.js').then((m) => m.cuisine), qu: () => import('./quai.js').then((m) => m.paysage()), ga: () => import('./gare.js').then((m) => m.gare), la: () => import('./labo.js').then((m) => m.labo), lm: () => import('./lance-missiles.js').then((m) => m.lanceMissiles), ex: () => import('./excavation.js').then((m) => m.excavation), pe: () => import('./perimetre.js').then((m) => m.perimetre), sp: () => import('./spatioport.js').then((m) => m.spatioport),
 };
 const VUES = {}; let FIGE = null, HORLOGE = null, PLAFOND = 0;
 export { NIVEAUX, CADRE };

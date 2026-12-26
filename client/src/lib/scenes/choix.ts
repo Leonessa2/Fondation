@@ -14,6 +14,7 @@ import imageFu from '../../images/scenes/scene-fu.webp';
 import imageEn from '../../images/scenes/scene-en.webp';
 import imageCu from '../../images/scenes/scene-cu.webp';
 import imageQu from '../../images/scenes/scene-qu.webp';
+import imageGa from '../../images/scenes/scene-ga.webp';
 import imageLa from '../../images/scenes/scene-la.webp';
 import imageLm from '../../images/scenes/scene-lm.webp';
 import imageSp from '../../images/scenes/scene-sp.webp';
@@ -50,6 +51,7 @@ export const SCENES: Partial<Record<string, CleScene>> = {
   entrepot: 'en',
   cuisine: 'cu',
   quai: 'qu',
+  gare: 'ga',
   labo: 'la',
   lance_missiles: 'lm',
   spatioport: 'sp',
@@ -70,6 +72,7 @@ export const IMAGES_SCENES: Record<CleScene, string> = {
   en: imageEn,
   cu: imageCu,
   qu: imageQu,
+  ga: imageGa,
   la: imageLa,
   lm: imageLm,
   sp: imageSp,
