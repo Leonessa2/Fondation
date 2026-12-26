@@ -840,4 +840,5 @@ qu'elle soit le plus legere possible sans perdre en qualiter. et essaye d'amelio
 - Une Canonnière rentre, se pose au même endroit et descend se ranger. Les panneaux se referment : l'échange se fait dessous. Cycle de 22 s.
 - Les vaisseaux sont ceux du replay, allégés (`outils/vaisseaux.mjs`) ; deux Intercepteurs attendent sur le pont. Fleur de lys ton sur ton sur le mur pare-souffle.
 - L'encadré des chiffres du Spatioport est deux fois plus large qu'ailleurs : la piste monte vers la droite pour que le décollage passe au-dessus.
+- Correction du 26/12, demandée par Preda : la flamme du départ s'arrête sur le panneau et s'y étale, elle ne le traverse plus.
 - La bannière remplace la photo. Coût : 2,5 ms par image en Très haute, 0,4 ms en Basse sur la RTX 2080 SUPER.
