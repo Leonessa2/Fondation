@@ -3,7 +3,7 @@
 // s'écroule sur le tapis, qui monte vers la surface. Cycle de 15 s. La chute est calculée d'avance (outils/avalanche.mjs) ; cotes et mouvements dans tariere.js.
 import { Forge, mat, v3 } from './forge.js';
 import { cl, doux, etincelles, fumees, hasard, mix, ph, souple } from './gestes.js';
-import { coulee } from './embleme.js';
+import { fleur } from './embleme.js';
 import { AVALANCHE } from './avalanche.js';
 import { ARRET, BLOQUE, DEVISSE, ENTRE, EP, FOND, G0, HAUT, HB, HC, IMPACT, LT, MONTE, PAS, PB, PC, PERCE, R, R0, RECUL, RT, SORT, T, TAU, V, WC, WL, XB, XC0, XC1, XT, Y0, Y1, angle, couloir, eclats, pointe, regime, tremble, yb, yc } from './tariere.js';
 import { M } from './matieres.js';
@@ -124,8 +124,6 @@ export function excavation() {
   for (const x of CINTRES) F.dans([x, 0, zc(x)], [0, x < -4 ? 0.75 : 0, 0], () => { F.en(M.nuit).boite([0, 2.4, 0], [0.17, 2.5, 0.035], 0.015).boite([0, 2.4, -0.22], [0.17, 2.5, 0.035], 0.015); F.en(M.canon).boite([0, 2.4, -0.11], [0.045, 2.5, 0.09], 0.008); F.en(M.acier).boite([0, 0.06, -0.06], [0.30, 0.06, 0.26], 0.02); for (const [a, b] of [[-0.23, 0.12], [0.23, 0.12]]) F.vis([a, 0.12, b], 0.030); for (let y = 0.55; y < 4; y += 0.62) for (const s of [-1, 1]) F.en(M.acier).vis([s * 0.115, y, 0.035], 0.018, 'z'); F.en(M.nuit).boite([0, 1.62, -0.45], [0.10, 0.10, 0.30], 0.02); });
   // les lisses entre deux cintres, tenues par des ancrages
   for (const [a, b] of [[1.56, 3.78], [3.78, 5.80], [5.80, 7.86]]) for (const y of [2.05]) { F.en(M.canon).boite([(a + b) / 2, y, -2.50], [(b - a) / 2 - 0.10, 0.075, 0.05], 0.015); }
-  // la fleur de lys, coulée dans une plaque du cintre
-  F.dans([3.78, 1.12, zc(3.78) + 0.045], () => { F.en(M.blindage).boite([0, 0, 0], [0.27, 0.33, 0.03], 0.025); for (const a of [-1, 1]) for (const b of [-1, 1]) F.en(M.acier).vis([a * 0.215, b * 0.275, 0.03], 0.016, 'z'); coulee(F, [0, 0.045, 0.031], 0.42, M.clair); });
   // les projecteurs du chantier, sur les cintres
   const PROJ = [[-3.05, 1.75], [5.80, 1.62], [7.86, 1.62]]; for (const [x, y] of PROJ) F.dans([x, y, zc(x) + 0.05], () => { F.en(M.canon).boite([0, 0.0, 0.05], [0.05, 0.05, 0.06], 0.01); F.dans([0, 0, 0.17], [0.45, 0, 0], () => { F.en(M.ambre).boite([0, 0, 0], [0.24, 0.10, 0.06], 0.02); F.en(M.neon).boite([0, 0, 0.062], [0.20, 0.065, 0.004], 0.003); for (const s of [-0.13, 0, 0.13]) F.en(M.canon).boite([s, 0, 0.07], [0.006, 0.085, 0.004], 0.002); }); });
 
@@ -169,7 +167,8 @@ export function excavation() {
   { const g = G.sur(N('couloir')), xm = (XC0 + XC1) / 2, inc = mat.mul(mat.pos(xm, yc(xm), 0), mat.rz(-PC)), lon = (x) => (x - xm) / Math.cos(PC), a = lon(XC0) - 0.04, b = lon(XC1), m = lon(XT), e = 0.06;
     g.dans(inc, () => { g.en(M.usee).dans(DEBOUT, () => g.dans([0, 0, -0.035], () => g.profil([[a, -WC - e], [m, -WC - e], [b, -WL - e], [b, WL + e], [m, WC + e], [a, WC + e]], 0.034, 0.012))); g.en(M.canon); for (let x = a + 0.45; x < b - 0.1; x += 0.62) { const w = x < m ? WC : WC - ((WC - WL) * (x - m)) / (b - m); g.boite([x, -0.10, 0], [0.05, 0.05, w], 0.015); }
       const lt = Math.hypot(b - m, WC - WL), an = Math.atan2(WC - WL, b - m); for (const s of [-1, 1]) { const joue = (l) => { g.en(M.blindage).boite([0, HC / 2 - 0.05, 0], [l, HC / 2 + 0.04, 0.030], 0.014); g.en(M.usee).boite([0, HC / 2 - 0.06, -s * 0.030], [l - 0.05, HC / 2 - 0.06, 0.006], 0.004); g.en(M.ambre).boite([0, HC, 0], [l, 0.030, 0.050], 0.014); for (let x = -l + 0.2; x < l; x += 0.5) g.en(M.nuit).boite([x, HC / 2 - 0.06, s * 0.045], [0.030, HC / 2, 0.022], 0.010); };
-        g.dans([(a + m) / 2, 0, s * (WC + 0.036)], () => joue((m - a) / 2)); g.dans([(m + b) / 2, 0, s * ((WC + WL) / 2 + 0.036)], [0, s * an, 0], () => joue(lt / 2)); }
+        g.dans([(a + m) / 2, 0, s * (WC + 0.036)], () => { const l = (m - a) / 2; joue(l); if (s > 0) g.dans([-l + 0.45 + 0.5 * Math.floor((l - 0.2) / 0.5), HC / 2 - 0.035, 0.0305], () => fleur(g, 0.30, M.clair, { e: 0.02, chant: 0.002 })); }); // la fleur de lys, peinte sur le flanc de la caisse
+        g.dans([(m + b) / 2, 0, s * ((WC + WL) / 2 + 0.036)], [0, s * an, 0], () => joue(lt / 2)); }
       g.en(M.blindage).boite([a - 0.03, HC / 2 - 0.05, 0], [0.035, HC / 2 + 0.04, WC + 0.06], 0.014); g.en(M.ambre).boite([a - 0.03, HC, 0], [0.055, 0.030, WC + 0.07], 0.014); });
     for (const s of [-1, 1]) { const z = s * (WC + 0.16); g.en(M.nuit).boite([-0.20, 0.27, z], [1.36, 0.075, 0.060], 0.02); g.en(M.ambre).boite([1.18, 0.27, z], [0.05, 0.095, 0.075], 0.015); for (const x of [-1.32, -0.1, 0.92]) { g.en(M.canon).cyl([x, 0.155, z], 0.072, 0.045, { ...Z, seg: 24 }); g.en(M.poli).cyl([x, 0.155, z + s * 0.05], 0.030, 0.010, { ...Z, seg: 12 }); } for (const x of [-1.38, -0.62, 0.16]) { const h = yc(x) - 0.10; g.en(M.nuit).boite([x, (h + 0.32) / 2, z - s * 0.015], [0.055, Math.max(0.03, (h - 0.32) / 2), 0.045], 0.014); } }
     g.en(M.nuit).boite([-1.42, 0.56, 0], [0.10, 0.30, WC + 0.12], 0.03); g.en(M.canon).cyl([-1.60, 0.62, 0.55], 0.20, 0.10, { ...X, seg: 32 }).cyl([-1.60, 0.62, -0.55], 0.20, 0.10, { ...X, seg: 32 }); }

@@ -4,7 +4,7 @@
 import { Forge, mat } from './forge.js';
 import { brasRobot, convoyeur, mobilier, mur, peindreSol, pupitre } from './hall.js';
 import { cl, doux, etincelles, fumees, hasard, mix, ph, souple } from './gestes.js';
-import { coulee } from './embleme.js';
+import { plaque } from './embleme.js';
 import { M } from './matieres.js';
 
 const T = 8, FOUR = -3.3, BRAS = [-0.15, 0, 0], MOULE = 2.35, YT = 0.9, YM = 0.915, HP = 0.34, YF = YM - HP - 0.01, YB = 1.80;
@@ -62,7 +62,7 @@ const jet = (c, [a, b], y0) => [y0 - 4.9 * Math.max(0, (c - a) * T) ** 2, c > b 
 
 export function fonderie({ moule = 'lingot', metal = 'fer' } = {}) {
   const F = new Forge(), G = new Forge(); let np = 1; const noms = {}, P = (n) => (noms[n] ??= np++), forme = (FORMES[moule] || FORMES.lingot)(), RF = Math.max(...forme.map((p) => Math.abs(p[0]))), cuivre = metal === 'cuivre', R = hasard(77);
-  mur(F, -2.9, { neonY: 2.35, graine: 6, travees: 'bcaebdacbe' }); coulee(F, [2.02, 1.70, -2.90], 0.27, M.blindage);
+  mur(F, -2.9, { neonY: 2.35, graine: 6, travees: 'bcaebdacbe' }); plaque(F, [2.85, 1.70, -2.90], 0.170, M.blindage);
   mobilier(F, 'gaz', 0.55, -2.25); mobilier(F, 'futs', 5.0, -2.2); mobilier(F, 'lingots', 7.6, -1.9, 0.06); mobilier(F, 'servante', -7.2, -2.15);
 
   // ── le four à induction : creuset, spires de cuivre, cage, bain à ciel ouvert

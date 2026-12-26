@@ -867,3 +867,10 @@ qu'elle soit le plus legere possible sans perdre en qualiter. et essaye d'amelio
 - Les tourelles sont celles du jeu, le modèle unique du replay (`tourelle.js`, écrit par `outils/vaisseaux.mjs`), espacées, tournées vers l’extérieur. Le Périmètre (D1253, validé) garde ses trois canons : à trancher avec Preda.
 - Première scène en vraie perspective (option `recul` de `rendu.js` et `nuances.js`, dérogation à D1206) avec un paysage peint (`decor-quai.webp`, 64 Ko, `outils/decor.html`). Les seize autres scènes sont inchangées (comparées point par point).
 - Fleur de lys ton sur ton sur le rempart. Reflets du sol étalés comme sur un sol mouillé (variante perspective seulement). La poussière de l’atterrissage est éclairée par le soleil et les jets : nappe rasante, bourrelet qui roule vers le bord, vapeur des vérins (demande de Preda). Coût : 4,5 ms par image en Très haute, 1,1 ms en Basse sur la RTX 2080 SUPER.
+
+**D1256 · 26/12/2026 · Fleurs de lys : quatre scènes reprises** — envoi sur le test accordé par Preda le 26/12
+
+- Retour de Preda : « un poil trop voyante sur la tourelle du périmetre », à descendre ; Excavation, « peinte sur la caisse de chargement plutot » ; Assembleuse, « un peut dans le vide » ; Fonderie, « elle deborde sur le poteaux ».
+- Périmètre : peinte à plat (sans relief ni cerne), un tiers plus petite, plus basse, juste au-dessus de la barre d’onglets de la page.
+- Excavation : la plaque du mur disparaît ; la fleur est peinte sur le flanc de la caisse et la suit dans ses allers-retours.
+- Assembleuse et Fonderie : fleur sur une petite plaque boulonnée au mur (`plaque`, dans `embleme.js`) ; à la Fonderie, au milieu d’un panneau plein, loin des poteaux et du panneau des chiffres.

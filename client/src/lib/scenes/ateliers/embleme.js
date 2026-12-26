@@ -26,3 +26,5 @@ function branche(F, P, h, e, z, g, chant) {
 export function fleur(F, h, m = M.laiton, { z = 0, e = 0.62, g = 0, chant = 0.022 } = {}) { F.en(m); for (const p of BRANCHES) branche(F, p, h, e, z, g, chant * h); }
 /** Coulée dans la masse : la fleur, du métal même de la pièce, cernée d'un fin sillon. Elle ne se voit que par son relief. */
 export function coulee(F, p, h, m) { F.dans(p, () => { fleur(F, h, M.noir, { e: 0.02, g: 0.008, chant: 0.003 }); fleur(F, h, m, { z: 0.003, e: 0.55, chant: 0.012 }); }); }
+/** Sur une petite plaque boulonnée au mur : `p` : le milieu de la plaque, sur le mur ; `w` : sa demi-largeur. */
+export function plaque(F, p, w, m) { F.dans(p, () => { const h = w * 1.22; F.en(m).boite([0, 0, 0.018], [w, h, 0.018], 0.012); for (const a of [-1, 1]) for (const b of [-1, 1]) F.en(M.acier).vis([a * w * 0.80, b * h * 0.84, 0.036], 0.011, 'z'); coulee(F, [0, w * 0.10, 0.037], w * 1.70, M.clair); }); }

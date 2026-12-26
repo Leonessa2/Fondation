@@ -6,7 +6,7 @@ import { peindreSol } from './hall.js';
 import { cl, doux, etincelles, fumees, hasard, mix, ph, souple } from './gestes.js';
 import { roche } from './roche.js';
 import { GROUILLANT } from './grouillant.js';
-import { coulee } from './embleme.js';
+import { fleur } from './embleme.js';
 import { M } from './matieres.js';
 
 const T = 18, TAU = 2 * Math.PI, D = Math.PI / 180, BETA = 22 * D, L0 = mat.ry(-BETA), W = (x, y, z) => mat.pt(L0, [x, y, z]); // le mur, en biais : x le long du mur, z vers la colonie
@@ -100,8 +100,8 @@ export function perimetre() {
         g.dans([1.19, 0, s * 0.80], () => { g.en(M.blindage).dans([0, 1.42, 0], [0, 0, 0.235], () => g.boite([0, 0, 0], [0.055, 0.70, 0.34], 0.03)).dans([0.04, 0.57, 0], [0, 0, -0.48], () => g.boite([0, 0, 0], [0.055, 0.24, 0.34], 0.03)); }); g.en(M.ambre).boite([1.10, 1.6, s * 0.43], [0.10, 0.46, 0.035], 0.012); }
       g.en(M.blindage).dans([0.46, 2.18, 0], [0, 0, -0.17], () => g.boite([0, 0, 0], [0.56, 0.045, 1.13], 0.025)); g.en(M.canon).dans([0.38, 2.245, 0.52], [0, 0, -0.17], () => { g.cyl([0, 0, 0], 0.24, 0.045, { seg: 32 }).en(M.acier).couronne([0, 0.04, 0], 0.19, 8, 0.016); }); g.en(M.nuit).dans([0.62, 2.20, -0.45], [0, 0, -0.17], () => g.boite([0, 0.07, 0], [0.18, 0.07, 0.14], 0.03).en(M.cyan).boite([0.182, 0.07, 0], [0.004, 0.03, 0.09], 0.002));
       g.en(M.nuit).boite([-0.86, 0.42, 0.95], [0.26, 0.12, 0.16], 0.03); g.en(M.canon).cyl([-0.86, 0.62, 0.95], 0.10, 0.09, { seg: 24 }); g.en(M.nuit).boite([-0.86, 0.42, -0.95], [0.26, 0.12, 0.16], 0.03); g.en(M.poli).cyl([0.45, 0.86, 0], 0.07, 0.42, { axe: 'z' });
-      // la fleur de lys, coulée dans le flanc tourné vers nous
-      if (j === 1) coulee(g, [-0.12, 1.74, 1.217], 0.50, M.clair); }
+      // la fleur de lys, peinte sur le flanc tourné vers nous
+      if (j === 1) g.dans([-0.16, 1.52, 1.2155], () => fleur(g, 0.34, M.clair, { e: 0.02, chant: 0.002 })); }
     { const g = G.sur(N('be' + j)); g.en(M.canon).tour([0, 0, 0], [[0.375, -0.42], [0.50, -0.42], [0.50, 0.32], [0.43, 0.42], [0.43, 1.50], [0.375, 1.50]], { ...X, seg: 48, ch: 0.02 }); g.en(M.ambre).bague([1.42, 0, 0], 0.455, 0.38, 0.05, { ...X, seg: 48 }).bague([-0.36, 0, 0], 0.52, 0.38, 0.04, { ...X, seg: 48 }); g.en(M.acier).cyl([0, 0, 0], 0.17, 0.70, { axe: 'z', seg: 32 });
       for (const [y, z] of [[0.52, 0.20], [0.52, -0.20], [-0.54, 0]]) { g.en(M.blindage).cyl([0.36, y, z], 0.125, 0.74, { ...X, seg: 28 }); for (const x of [-0.30, 0.95]) g.en(M.canon).cyl([x, y, z], 0.142, 0.045, { ...X, seg: 28 }); } }
     { const g = G.sur(N('tu' + j)), bx = XF - XT; // le tube recule dans son berceau ; son origine est au tourillon

@@ -4,7 +4,7 @@
 import { Forge, mat, v3 } from './forge.js';
 import { mobilier, brasRobot, convoyeur, mur, peindreSol, pupitre, rouleaux } from './hall.js';
 import { cl, clesPolaires, cles, doux, etincelles, fumees, mix, ph, souple } from './gestes.js';
-import { coulee } from './embleme.js';
+import { plaque } from './embleme.js';
 import { M } from './matieres.js';
 
 const T = 11, PAS = 3.6, AV = 1.4, YT = 0.86, YS = 1.025, YR = 0.84, YC = 1.22, FX = -3.21, ZS = -1.1, ZC = -1.95, ESP = 0.62;
@@ -59,7 +59,7 @@ export const GESTES = { T, BA, BB, brasA, brasB, visseuse, porte: (s) => (s < 2.
 
 export function assembleuse() {
   const F = new Forge(), G = new Forge(); let np = 1; const noms = {}, P = (n) => (noms[n] ??= np++);
-  mur(F, -2.9, { neonY: 2.35, graine: 9, travees: 'cbadebcabd' }); coulee(F, [-1.90, 1.62, -2.90], 0.27, M.blindage);
+  mur(F, -2.9, { neonY: 2.35, graine: 9, travees: 'cbadebcabd' }); plaque(F, [-1.965, 1.62, -2.90], 0.150, M.blindage);
   mobilier(F, 'caisses', 3.25, -2.3); mobilier(F, 'futs', 5.3, -2.35); mobilier(F, 'servante', -0.1, -2.45);
   convoyeur(F, G, P('tapis'), { x0: -12, x1: 12, z: 0, y: YT, hw: 0.56, pieds: 1.8, pied0: 0.9 });
   rouleaux(F, { a: -9, b: FX + 0.34, c: ZS, y: YR, hw: 0.27, pas: 0.155 }); rouleaux(F, { a: -9, b: FX + 0.34, c: ZC, y: YC, hw: 0.29, pas: 0.155 });
