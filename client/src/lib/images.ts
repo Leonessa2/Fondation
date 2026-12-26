@@ -21,6 +21,7 @@ import vigEntrepot from '../images/scenes/vignette-en.webp';
 import vigCuisine from '../images/scenes/vignette-cu.webp';
 import vigQuai from '../images/scenes/vignette-qu.webp';
 import vigLabo from '../images/scenes/vignette-la.webp';
+import vigLanceMissiles from '../images/scenes/vignette-lm.webp';
 import banForeuse from '../images/ban_foreuse.webp';
 import banPerimetre from '../images/ban_perimetre.webp';
 import banQuai from '../images/ban_quai.webp';
@@ -383,6 +384,7 @@ export const VIGNETTES: Partial<Record<IdBatiment, string>> = {
   cuisine: vigCuisine,
   quai: vigQuai,
   labo: vigLabo,
+  lance_missiles: vigLanceMissiles,
 };
 
 /** Photo d'un équipement de la Centrale (salle des machines). */

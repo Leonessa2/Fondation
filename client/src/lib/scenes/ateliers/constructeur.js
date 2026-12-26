@@ -100,7 +100,7 @@ export function constructeur() {
   F.en(M.canon).cyl([4.6, 2.43, 0], 0.07, 0.02); G.sur(P('gyro')).en(M.orange).cyl([0, 0, 0], 0.05, 0.045, { ch: 0.02 }); G.sur(P('braise')).en(M.four).dans([4.6, 2.076, 0], [0, 0, 0.22], () => G.boite([3.45, 0, 0], [0.02, 0.19, 0.27], 0.01).boite([2.2, -0.205, 0], [1.2, 0.003, 0.24], 0.001));
 
   // ── approvisionnement : par deux passages ouverts dans le mur, et par la droite
-  rouleaux(F, { axe: 'z', a: -4.3, b: -0.99, c: -3.2, y: 0.84, hw: 0.29, pas: 0.15, pieds: 1.35 }); rouleaux(F, { axe: 'z', a: -4.3, b: -0.99, c: 3.2, y: 0.84, hw: 0.29, pas: 0.15, pieds: 1.35 }); rouleaux(F, { a: 3.28, b: 9.2, c: 2.4, y: 0.88, hw: 0.22, pas: 0.15, butee: -1, pieds: 1.5 });
+  rouleaux(F, { axe: 'z', a: -4.3, b: -0.92, c: -3.2, y: 0.84, hw: 0.34, pas: 0.15, pieds: 1.35 }); rouleaux(F, { axe: 'z', a: -4.3, b: -0.99, c: 3.2, y: 0.84, hw: 0.29, pas: 0.15, pieds: 1.35 }); rouleaux(F, { a: 3.28, b: 9.2, c: 2.4, y: 0.88, hw: 0.22, pas: 0.15, butee: -1, pieds: 1.5 });
   for (let c = 1; c < 6; c++) { G.sur(P('rN' + c)); noyau(G); G.sur(P('rN' + c + 'l')); feuNoyau(G); }
   for (let c = 1; c < 3; c++) { G.sur(P('rC' + c)); canon(G); } for (let c = 1; c < 10; c++) { G.sur(P('rO' + c)); module(G); }
 

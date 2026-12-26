@@ -8,3 +8,4 @@ const ici = path.dirname(fileURLToPath(import.meta.url)), maquette = process.arg
 const copier = (de, vers, fin) => { fs.mkdirSync(vers, { recursive: true }); for (const f of fs.readdirSync(de).filter((x) => x.endsWith(fin))) { fs.copyFileSync(path.join(de, f), path.join(vers, f)); console.log(f, fs.statSync(path.join(vers, f)).size); } };
 copier(path.join(maquette, 'moteur'), path.join(ici, '../client/src/lib/scenes/ateliers'), '.js');
 copier(path.join(maquette, 'images'), path.join(ici, '../client/src/images/scenes'), '.webp');
+copier(path.join(maquette, 'images/lm'), path.join(ici, '../client/src/images/scenes'), '.webp');

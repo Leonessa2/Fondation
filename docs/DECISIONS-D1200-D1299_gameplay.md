@@ -742,3 +742,25 @@ qu'elle soit le plus legere possible sans perdre en qualiter. et essaye d'amelio
   flammes sur rotule**. Elles pointent la bête une fois les portes fermées, s'allument, balaient la carcasse d'un bout à l'autre, puis se relèvent. Le feu
   redouble là où un jet passe ; escarbilles, fumée sous le linteau, lueur sur le sol de la salle.
 - Moteur : deux sortes de flamme en plus dans `nuances.js` (5 = jet, 6 = grand feu vif), opaques, donc sans tache blanche quand elles se croisent.
+- Cadrage (26/12, maquette, pas encore dans le jeu) : la vue du Labo se décale de 1,25 vers la droite. En 1366, le four tient entre l'autopsie et l'encadré
+  des chiffres ; en 1024, on voit le bas du four et les flammes sous l'encadré. `outils/habillage.html` montre une scène sous le titre, l'encadré et les onglets.
+
+**D1243 · 26/12/2026 · Ateliers : cinq corrections de logique** — dans le jeu, envoyé sur le test le 26/12, aspect à valider
+
+- Retours de Preda. **Labo** : la seringue remplit la fiole placée dessous, plus la voisine. **Recycleur** : le cube ne se remplit plus tout seul ; les
+  éclats tombent, s'entassent, le bélier les écrase et la balle est ce tas pressé. **Fonderie** : les cailloux brûlants (les déchets retirés du bain) et leur
+  petit tapis sont supprimés. **Constructeur** : rouleaux élargis et rallongés, le noyau tient dessus en entier.
+- **Un seul lingot** : celui de la Fonderie fait foi (`LINGOT`, exporté par `fonderie.js`), la Façonneuse reçoit le même. Sous la presse, la plaque
+  s'allonge de ce qu'elle perd en épaisseur (volume constant).
+
+**D1244 · 26/12/2026 · Entrepôt : le grand coffre** — dans le jeu, envoyé sur le test le 26/12, aspect à valider
+
+- Une grille d'acier remplie de bacs sur trois étages, vue de haut ; on y voit minerais, lingots, bobines, fûts, cartes. Quatre navettes roulent dessus :
+  deux descendent dans les puits ce qui arrive, deux remontent ce qui part. Six bacs par cycle de 36 s, rangés à six endroits et repartis dans un autre ordre.
+- Trajets sans collision trouvés par `outils/navettes.mjs`. Coût : 4,8 ms en Très haute, 1,0 ms en Basse. Remplace les transstockeurs.
+
+**D1245 · 26/12/2026 · Lance-missiles : assembler, dresser, monter** — dans le jeu, envoyé sur le test le 26/12, aspect à valider
+
+- Quatre tronçons arrivent sur un banc et s'accostent ; deux bras les soudent, un troisième pose la charge dans sa baie. Le missile fini glisse sur la rampe,
+  qui se dresse, déploie les ailettes et monte par la trappe, prête au tir. Le suivant s'assemble pendant ce temps. Cycle de 16 s. Coût : 3,4 et 0,7 ms.
+- **Le missile ne part pas** (choix provisoire) : le tir reste un geste du joueur. L'ancien « prototype éclaté » n'est plus utilisé.

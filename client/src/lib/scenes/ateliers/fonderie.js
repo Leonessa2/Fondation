@@ -20,7 +20,9 @@ const FORMES = {
   etoile: () => Array.from({ length: 16 }, (_, i) => { const r = i % 2 ? 0.25 : 0.46, a = (i / 8) * Math.PI; return [r * Math.cos(a), r * Math.sin(a)]; }),
   moulin: () => Array.from({ length: 96 }, (_, i) => { const t = (i / 96) * 2 * Math.PI, a = t % (Math.PI / 4), r = Math.min(0.45, Math.max(0.14, 0.075 / Math.max(1e-3, Math.abs(Math.sin(a) - 0.32 * Math.cos(a))))); return [r * Math.cos(t), r * Math.sin(t)]; }),
 };
-function coins(w, h, r) { const p = []; for (const [sx, sy, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i <= 4; i++) { const a = ((a0 + i / 4) * Math.PI) / 2; p.push([sx * (w - r) + r * Math.cos(a), sy * (h - r) + r * Math.sin(a)]); } return p; }
+/** Le lingot tel qu'il sort du moule : la Façonneuse reçoit exactement le même. */
+export const LINGOT = { contour: coins(0.39, 0.205, 0.049), h: HP };
+export function coins(w, h, r) { const p = []; for (const [sx, sy, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i <= 4; i++) { const a = ((a0 + i / 4) * Math.PI) / 2; p.push([sx * (w - r) + r * Math.cos(a), sy * (h - r) + r * Math.sin(a)]); } return p; }
 
 /** Un bloc rectangulaire percé d'un puits au contour donné (moule en coquille) : [demi-largeur, demi-profondeur], bas, haut. */
 function bloc(f, contour, [w, d], y0, y1, mDessus, mPuits) {
@@ -84,8 +86,6 @@ export function fonderie({ moule = 'lingot', metal = 'fer' } = {}) {
     // le bec : une gouttière en réfractaire, sa vanne à tiroir
     F.en(M.ceram).dans([1.17, 1.70, 0], [0, 0, -0.06], () => { F.boite([0, -0.045, 0], [0.36, 0.028, 0.115], 0.012).boite([0, 0.015, 0.095], [0.36, 0.05, 0.026], 0.012).boite([0, 0.015, -0.095], [0.36, 0.05, 0.026], 0.012); F.en(M.acier).boite([0, -0.085, 0], [0.32, 0.018, 0.125], 0.008); for (const x of [-0.22, 0.22]) F.boite([x, -0.02, 0], [0.018, 0.075, 0.13], 0.006); });
     F.en(M.acier).boite([0.93, 1.88, 0.15], [0.035, 0.2, 0.025], 0.008).boite([0.93, 1.88, -0.15], [0.035, 0.2, 0.025], 0.008).boite([0.93, 2.09, 0], [0.05, 0.025, 0.18], 0.01); F.en(M.canon).cyl([0.93, 2.20, 0], 0.055, 0.1);
-    // l'évacuation des déchets : une goulotte jusqu'au caisson de vidange
-    F.en(M.acier).tuyau([[-0.62, 0.92, 0.72], [-0.70, 0.86, 1.18], [-0.8, 0.62, 1.55]], 0.105, { coude: 0.2 }).cyl([-0.62, 0.95, 0.78], 0.14, 0.03, { axe: 'z' });
   });
   for (let k = 0; k < 6; k++) { G.sur(P('spires')).en(M.cuivre).tore([0, 0.62 + k * 0.205, 0], 0.985, 0.052, { seg: 64, n: 12 }); }
   G.sur(P('bain')).en(M.bain).cyl([0, 0, 0], 0.752, 0.012, { seg: 56, ch: 0.002 });
@@ -104,11 +104,6 @@ export function fonderie({ moule = 'lingot', metal = 'fer' } = {}) {
     blocs = Array.from({ length: NM }, () => ({ z: (R() - 0.5) * 0.36, r: 0.055 + 0.05 * R(), a: R() * 6.28, b: R() * 6.28 }));
   for (let i = 0; i < visibles; i++) { const b = blocs[i % NM], q = hasard(300 + (i % NM) * 17); G.sur(P('minerai' + i)).marque(20 + (i % NM)).en(cuivre ? M.malachite : M.minerai); for (let k = 0; k < 3; k++) G.dans([(q() - 0.5) * b.r * 1.1, (q() - 0.5) * b.r * 0.7, (q() - 0.5) * b.r * 1.1], [q() * 6, q() * 6, q() * 6], () => G.boite([0, 0, 0], [b.r * (0.6 + 0.4 * q()), b.r * (0.5 + 0.35 * q()), b.r * (0.55 + 0.4 * q())], b.r * 0.32, [0.6 + 0.3 * q(), 0.65 + 0.3 * q()])); }
 
-  // ── les déchets : caisson, petit tapis vers l'avant
-  const XD = FOUR - 0.8, VERSNOUS = mat.base([0, 0, 1], [0, 1, 0], [-1, 0, 0], [XD, 0, 0]);
-  F.sur(0).dans([XD, 0, 1.62], () => { F.en(M.nuit).boite([0, 0.52, 0], [0.34, 0.16, 0.24], 0.03); for (const s of [-1, 1]) F.boite([s * 0.3, 0.2, 0], [0.04, 0.2, 0.24], 0.012); F.en(M.danger).boite([0, 0.43, 0.243], [0.32, 0.035, 0.006], 0.003); F.en(M.canon).boite([0, 0.2, -0.2], [0.27, 0.2, 0.03], 0.01); F.en(M.acier).cyl([0, 0.68, -0.06], 0.14, 0.02); });
-  G.sur(P('tapisD')).en(M.tapis).boite([2.9, 0.202, 0], [1.4, 0.028, 0.21], 0.006); F.sur(0).dans(VERSNOUS, () => { for (const s of [-1, 1]) { F.en(M.nuit).boite([2.9, 0.15, s * 0.25], [1.4, 0.13, 0.025], 0.012); F.en(M.poli).boite([2.9, 0.285, s * 0.25], [1.4, 0.01, 0.03], 0.005); } });
-  for (let i = 0; i < 14; i++) { const q = hasard(900 + (i % 6) * 13); G.sur(P('dechet' + i)).marque(40 + (i % 6)).en(M.chaud); for (let k = 0; k < 2; k++) G.dans([(q() - 0.5) * 0.08, 0.03, (q() - 0.5) * 0.18], [q() * 6, q() * 6, q() * 6], () => G.boite([0, 0, 0], [0.05 + 0.03 * q(), 0.035 + 0.02 * q(), 0.045 + 0.03 * q()], 0.02, [0.7, 0.7])); }
 
   // ── le bras et sa poche
   const bras = brasRobot(F, G, P, 'bras', BRAS, { L1: 1.45, L2: 1.3 });
@@ -153,13 +148,11 @@ export function fonderie({ moule = 'lingot', metal = 'fer' } = {}) {
 
   function pose(s, E) {
     const c = s / T, base = mat.pos(FOUR, 0, 0), vit = 0.75 + 0.15 * onde(s, 5) * onde(s, 13) + 0.08 * onde(s, 22);
-    E.met(P('spires'), base).met(P('bain'), mat.pos(FOUR, YB + 0.004 * onde(s, 4), 0), [1.0, 0.752]).met(P('tapisM'), pente, [0, PASM * NM * c, HW]).met(P('tapisD'), VERSNOUS, [0, 1.8 * c, 0.21]).met(P('tapisS'), mat.pos(0, 0, 0), [0, AV * c, 0.52]);
+    E.met(P('spires'), base).met(P('bain'), mat.pos(FOUR, YB + 0.004 * onde(s, 4), 0), [1.0, 0.752]).met(P('tapisM'), pente, [0, PASM * NM * c, HW]).met(P('tapisS'), mat.pos(0, 0, 0), [0, AV * c, 0.52]);
     // minerai : douze blocs par cycle, il quitte le tambour et tombe dans le bain
     for (let i = 0; i < visibles; i++) { const b = blocs[i % NM], d = (i - NM * c) * PASM; // distance qui reste avant le tambour
       const rot = mat.mul(mat.ry(b.a), mat.rx(b.b)); if (d >= 0) E.met(P('minerai' + i), mat.mul(mat.mul(pente, mat.pos(-d, b.r * 0.55, b.z)), rot));
       else { const t = -d / VM, y = FIN[1] + b.r * 0.55 + VM * Math.sin(PENTE) * t - 4.9 * t * t; if (y > YB - 0.16) E.met(P('minerai' + i), mat.mul(mat.mul(mat.pos(FIN[0] + VM * Math.cos(PENTE) * t, y, b.z * (1 - 0.2 * t)), mat.rz(PENTE - 3.4 * t)), rot)); } }
-    // déchets : ils sombrent en refroidissant
-    for (let i = 0; i < 14; i++) { const z = 1.45 + (i - 6 + 6 * c) * 0.3; if (z > 1.44) E.met(P('dechet' + i), mat.mul(VERSNOUS, mat.pos(z, 0.235, 0)), [mix(0.66, 0.22, ph(z, 1.7, 3.6))]); }
     // four : la vanne monte, la rigole se remplit
     const ouvre = doux(ph(c, tapFour[0] - 0.018, tapFour[0])) * (1 - doux(ph(c, tapFour[1] - 0.004, tapFour[1] + 0.012))); E.met(P('vanne'), mat.pos(FOUR, 0.13 * ouvre, 0));
     if (c > tapFour[0] - 0.01 && c < tapFour[1] + 0.02) E.met(P('rigole'), mat.mul(mat.pos(FOUR + 1.17, 1.665 + 0.02 * ouvre, 0), mat.mul(mat.rz(-0.06), mat.pos(-1.17, 0, 0))), [1.04, 9, 9]);

@@ -8,8 +8,8 @@ import { M } from './matieres.js';
 
 const T = 8, TAU = 2 * Math.PI, XP = -5.35, XB = -1.75, YE = 0.72, PAS = 2.7; // prise sur le tapis, broyeur, tapis d'arrivée
 const YR = 1.62, ZR = 0.40, RD = 0.46, YRAIL = 3.86, HAUTE = 3.26, PRISE = 1.72; // rouleaux ; rail, hauteurs du grappin
-const D0 = [-2.95, 0.46], D1 = [1.72, 1.52], VD = 9 / T; // tapis des éclats
-const XC = 2.62, YS = 0.62, DC = 0.52, HB = 0.74, AV = 2.7, POUSSE = 1.75, P0 = 0.55, P1 = 0.665, NB = 52; // presse, balle, sortie
+const D0 = [-2.95, 0.46], D1 = [1.72, 1.52], VD = 11.7 / T; // tapis des éclats
+const XC = 2.62, YS = 0.62, DC = 0.52, HB = 0.74, AV = 2.7, POUSSE = 1.75, P0 = 0.55, P1 = 0.665, NB = 84; // presse, balle, sortie
 
 const glisse = (c) => { const u = ph(c, P0, P1), v = (AV * (P1 - P0)) / POUSSE; return POUSSE * (u * u * (3 - 2 * u) + v * (u * u * u - u * u)); };
 /** Le grappin : [x, y, ouverture]. */
@@ -81,7 +81,10 @@ export function recycleur() {
   G.sur(P('tapisD')).en(M.tapis).boite([-LD / 2, -0.028, 0], [LD / 2, 0.028, HW], 0.006);
   F.sur(0).dans(pente, () => { for (const s of [-1, 1]) { F.en(M.nuit).boite([-LD / 2, -0.03, s * (HW + 0.045)], [LD / 2, 0.13, 0.028], 0.014); F.en(M.poli).boite([-LD / 2, 0.11, s * (HW + 0.045)], [LD / 2, 0.01, 0.034], 0.006); for (let x = 0.3; x < 2.2; x += 0.45) F.en(M.acier).cyl([-x, -0.06, s * (HW + 0.078)], 0.036, 0.012, { axe: 'z', seg: 14 }); } F.en(M.noir).boite([-LD / 2, -0.15, 0], [LD / 2 - 0.05, 0.05, HW], 0.02); F.en(M.acier).cyl([0, -0.055, 0], 0.055, HW, { axe: 'z' }); });
   for (const s of [-1, 1]) { F.en(M.acier).boite([0.75, 0.58, s * 0.34], [0.05, 0.58, 0.04], 0.012).boite([0.75, 0.02, s * 0.34], [0.12, 0.02, 0.09], 0.008); }
-  const R = hasard(99), ec = Array.from({ length: NB }, (_, i) => ({ t: 0.455 + 0.33 * ((i + R()) / NB), x: XB + (R() - 0.5) * 2.0, z: (R() - 0.5) * 0.52, a: R() * 6, b: R() * 6, h: R() })), MAT = [M.rouille, M.acier, M.poli, M.nuit, M.ambre, M.blindage, M.cuivre, M.rouille, M.canon];
+  const niveau = (u) => 0.80 * ph(u, 0.80, 1.19); // ce que la cuve contient, du premier éclat au dernier
+  const R = hasard(99), TR = (D1[0] - D0[0]) / LD, ec = Array.from({ length: NB }, (_, i) => { const a = { z: (R() - 0.5) * 0.52, a: R() * 6, b: R() * 6, h: R() }; let tombe; do { a.t = 0.455 + 0.33 * R(); a.x = XB + (R() - 0.5) * 2.0; tombe = a.t + (LD - (a.x - D0[0]) / TR) / VD / T; } while (tombe < 0.785 || tombe > 1.165 || Math.abs(tombe - 0.785 - 0.38 * (i + 0.5) / NB) > 0.04);
+      // sa chute, puis sa place dans la cuve : posé à plat sur ce qui est déjà tombé
+      a.y0 = D1[1] + 0.05 + 0.10 * a.h; a.yr = YS + niveau(tombe + 0.06) + 0.02 + 0.05 * R(); const vy = VD * Math.sin(PENTE); a.w = (vy + Math.sqrt(vy * vy + 19.6 * (a.y0 - a.yr))) / 9.8; a.xr = XC + (R() - 0.5) * 0.78; a.zr = (R() - 0.5) * 0.80; return a; }), MAT = [M.rouille, M.acier, M.poli, M.nuit, M.ambre, M.blindage, M.cuivre, M.rouille, M.canon];
   ec.forEach((e, i) => { const q = hasard(1200 + i * 31); G.sur(P('eclat' + i)).marque(70 + i); for (let k = 0; k < 4; k++) G.en(MAT[Math.floor(q() * MAT.length)]).dans([(q() - 0.5) * 0.17, (q() - 0.5) * 0.04, (q() - 0.5) * 0.17], [q() * 6, q() * 6, q() * 6], () => G.boite([0, 0, 0], [0.04 + 0.06 * q(), 0.008 + 0.012 * q(), 0.03 + 0.035 * q()], 0.006)); });
 
   // ── la presse : cuve blindée, quatre colonnes, bélier, porte à tiroir
@@ -98,7 +101,6 @@ export function recycleur() {
   G.sur(P('belier')).en(M.canon).boite([0, 0.10, 0], [DC - 0.02, 0.10, DC - 0.02], 0.02).boite([0, 0.28, 0], [0.30, 0.10, 0.34], 0.02).en(M.ambre).boite([0, 0.46, 0], [0.32, 0.10, 0.80], 0.03); for (const s of [-1, 1]) G.boite([0, 0.46, s * 0.80], [0.74, 0.10, 0.09], 0.025); G.en(M.acier); for (const sx of [-1, 1]) for (const sz of [-1, 1]) G.bague([sx * 0.80, 0.46, sz * 0.80], 0.14, 0.078, 0.14); G.cyl([0, 0.59, 0], 0.25, 0.035).en(M.poli).cyl([0, 1.25, 0], 0.17, 0.85);
   G.sur(P('porte')).en(M.blindage).boite([0, 0.44, 0], [0.04, 0.45, DC + 0.05], 0.015).en(M.danger).boite([0.043, 0.10, 0], [0.004, 0.05, DC], 0.002).en(M.acier).boite([0.045, 0.60, 0], [0.012, 0.05, DC], 0.006).en(M.poli).cyl([0, 1.15, 0], 0.028, 0.30);
   G.sur(P('poussoir')).en(M.acier).boite([-0.03, 0, 0], [0.03, 0.20, DC - 0.06], 0.012); [0.085, 0.062].forEach((r, k) => G.sur(P('tige' + k)).en(M.poli).cyl([-0.52, 0, 0], r, 0.52, { axe: 'x' }));
-  G.sur(P('tas')).marque(12); croute(G, 110, [DC - 0.03, 0.5, DC - 0.03], 640);
   for (let k = 0; k < 4; k++) { G.sur(P('balle' + k)).marque(13); croute(G, 230, [DC - 0.02, HB / 2, DC - 0.02], 1851); }
 
   // ── la sortie et la réserve de balles
@@ -114,7 +116,7 @@ export function recycleur() {
 
   function pose(s, E) {
     const c = s / T, [gx, gy, go] = grappin(c), av = PAS * souple(ph(c, 0.46, 0.84));
-    E.met(P('tapisE'), mat.pos(0, 0, 0), [0, av, 0.62]).met(P('tapisD'), pente, [0, 9 * c, HW]).met(P('tapisS'), mat.pos(0, 0, 0), [0, AV * c, 0.62]);
+    E.met(P('tapisE'), mat.pos(0, 0, 0), [0, av, 0.62]).met(P('tapisD'), pente, [0, 11.7 * c, HW]).met(P('tapisS'), mat.pos(0, 0, 0), [0, AV * c, 0.62]);
     // le grappin et son mât
     E.met(P('chariot'), mat.pos(gx, YRAIL, 0)); const hautM = YRAIL - 0.06, l = hautM - 0.48 - (gy + 0.2); for (let k = 0; k < 4; k++) E.met(P('mat' + k), mat.pos(gx, hautM - (l * k) / 3, 0)); E.met(P('moyeu'), mat.pos(gx, gy, 0));
     for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + 0.31; E.met(P('griffe' + i), mat.mul(mat.mul(mat.pos(gx, gy - 0.02, 0), mat.ry(-a)), mat.mul(mat.pos(0.19, 0, 0), mat.rz(0.62 * go - 0.06)))); }
@@ -128,15 +130,15 @@ export function recycleur() {
       E.met(id, mat.mul(mat.mul(mat.pos(x, y, z), mat.ech(1, 1, ez)), m2));
     });
     for (const u of [-1, 1]) E.met(P('rouleau' + u), mat.mul(mat.pos(XB, YR, u * ZR), mat.rx(-u * TAU * 3 * c)));
-    // les éclats montent et tombent dans la cuve
-    const cp = (c + 1 - 0.18) % 1, plein = ph(cp, 0.60, 0.98); // cuve : se remplit de 0,78 à 1,16
+    // les éclats montent, tombent dans la cuve et s'y entassent ; le bélier les écrase, la balle est ce qu'il en reste
+    const YB0 = 2.28, contact = YS + 0.80, fond = YS + HB;
+    const by = c < 0.215 ? YB0 : c < 0.275 ? mix(YB0, contact, ph(c, 0.215, 0.275) ** 2) : c < 0.42 ? mix(contact, fond, 1 - (1 - ph(c, 0.275, 0.40)) ** 2) : c < 0.445 ? fond : c < 0.53 ? mix(fond, YB0, souple(ph(c, 0.445, 0.53))) : YB0;
     ec.forEach((e, i) => { const t = (((c - e.t) % 1) + 1) % 1 * T, u0 = (e.x - D0[0]) / tr, u = u0 + VD * t, id = P('eclat' + i), rot = mat.mul(mat.ry(e.a), mat.rx(0.3 * Math.sin(e.b)));
       if (u < LD) E.met(id, mat.mul(mat.mul(pente, mat.pos(u - LD, 0.05 + 0.10 * e.h + Math.max(0, 0.5 - 4.9 * t * t), e.z)), rot));
-      else { const w = (u - LD) / VD, y = D1[1] + 0.05 + 0.10 * e.h + VD * Math.sin(PENTE) * w - 4.9 * w * w; if (y > YS + 0.12) E.met(id, mat.mul(mat.mul(mat.pos(D1[0] + VD * 1.25 * Math.cos(PENTE) * w + 0.06, y, e.z), mat.rz(-3.2 * w)), rot)); } });
-    const YB0 = 2.28, contact = YS + 0.95, fond = YS + HB;
-    const by = c < 0.215 ? YB0 : c < 0.275 ? mix(YB0, contact, ph(c, 0.215, 0.275) ** 2) : c < 0.42 ? mix(contact, fond, 1 - (1 - ph(c, 0.275, 0.40)) ** 2) : c < 0.445 ? fond : c < 0.53 ? mix(fond, YB0, souple(ph(c, 0.445, 0.53))) : YB0;
+      else { const w = (u - LD) / VD, q = Math.min(1, w / e.w); if (q === 1 && c > 0.425 && c < 0.786) return; // broyés dans la balle
+        const y = q < 1 ? e.y0 + VD * Math.sin(PENTE) * w - 4.9 * w * w : e.yr; E.met(id, mat.mul(mat.mul(mat.pos(mix(D1[0], e.xr, q), Math.min(y, c < 0.43 ? by - 0.02 : 9), mix(e.z, e.zr, q)), mat.rz(-Math.PI * q)), rot)); } });
     E.met(P('belier'), mat.pos(XC, by, 0));
-    const tasse = c > 0.2 && c < 0.45 ? Math.min(1, (by - YS) / 0.95) : null, hTas = tasse ?? (c > 0.7 ? plein : c < 0.21 ? plein : 0); if (hTas > 0.02 && (c < 0.44 || c > 0.7)) E.met(P('tas'), mat.mul(mat.pos(XC, YS, 0), mat.ech(1, 0.95 * hTas, 1)));
+    const tas = Math.min(niveau(c < 0.45 ? c + 1 : c), c < 0.45 ? by - YS : 9); if ((c < 0.44 || c > 0.7) && tas > 0.01) E.met(P('balle0'), mat.pos(XC, YS + tas - HB, 0));
     const xb = XC + glisse(c); if (c >= 0.44 && c < P1) E.met(P('balle0'), mat.pos(xb, YS + 0.002, 0)); for (let k = 0; k < 3; k++) { const x = XC + POUSSE + AV * (c - P1 + k); if (x >= XC + POUSSE && x < 10.6) E.met(P('balle' + (k + 1)), mat.pos(x, YS + 0.002, 0)); }
     const ouvre = souple(ph(c, 0.475, 0.545)) * (1 - souple(ph(c, 0.70, 0.76))); E.met(P('porte'), mat.pos(XC + DC + 0.13, YS + 0.02 + ouvre * 0.86, 0));
     const rp = XC - DC - 0.02, xv = c < P0 ? rp : c < P1 ? rp + glisse(c) : mix(rp + POUSSE, rp, souple(ph(c, P1 + 0.004, 0.77))); E.met(P('poussoir'), mat.pos(xv, YS + 0.26, 0)); for (let k = 0; k < 2; k++) E.met(P('tige' + k), mat.pos(mix(rp - 0.04, xv - 0.05, (k + 1) / 2), YS + 0.26, 0));

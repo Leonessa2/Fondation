@@ -14,6 +14,7 @@ import imageEn from '../../images/scenes/scene-en.webp';
 import imageCu from '../../images/scenes/scene-cu.webp';
 import imageQu from '../../images/scenes/scene-qu.webp';
 import imageLa from '../../images/scenes/scene-la.webp';
+import imageLm from '../../images/scenes/scene-lm.webp';
 
 /** Une image coûte au plus ce temps à la carte graphique, sinon la bannière garde l'image fixe. PROVISOIRE. */
 const MAX_MS = 10;
@@ -46,6 +47,7 @@ export const SCENES: Partial<Record<string, CleScene>> = {
   cuisine: 'cu',
   quai: 'qu',
   labo: 'la',
+  lance_missiles: 'lm',
 };
 
 /** L'image fixe de chaque scène, montrée avant le rendu 3D ou à sa place. */
@@ -62,6 +64,7 @@ export const IMAGES_SCENES: Record<CleScene, string> = {
   cu: imageCu,
   qu: imageQu,
   la: imageLa,
+  lm: imageLm,
 };
 
 /** D1144 : le poste de coulée montre le moule et le métal de la recette en cours à la Fonderie. */
