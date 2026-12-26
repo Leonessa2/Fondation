@@ -60,7 +60,7 @@ const PRISES = (n) => Array.from({ length: n }, (_, i) => { const f = Math.sqrt(
 export const F_SCENE = (NL, motifs) => { let garde = true; return SCENE(NL).split('\n').filter((l) => { const m = l.match(/^  (?:else )?if\(mo==(\d+)\)/); if (m) garde = m[1] === '1' || motifs.has(+m[1]); else if (l.startsWith('  n=normalize(n+(vec3(h.r')) garde = true; return garde; }).join('\n'); };
 const SCENE = (NL) => TETE + BRUIT + `
 centroid in vec3 vP, vN, vO, vON; centroid in float vE; in vec3 vND; flat in ivec3 vM; flat in vec4 vQ; in vec3 vL; out vec4 o;
-uniform vec4 uMB[64], uMP[64]; uniform vec3 uV, uK, uKC, uTeinte; uniform vec4 uLP[${NL}], uLC[${NL}], uFl[6]; uniform float uMir, uS, uLod, uNeonY, uNeonZ, uNeonF, uExt; uniform vec2 uRes;
+uniform vec4 uMB[72], uMP[72]; uniform vec3 uV, uK, uKC, uTeinte; uniform vec4 uLP[${NL}], uLC[${NL}], uFl[6]; uniform float uVoile, uMirH, uMir, uS, uLod, uNeonY, uNeonZ, uNeonF, uExt; uniform vec2 uRes;
 uniform highp sampler2DShadow uO; uniform sampler2D uG, uAO, uSC, uSP, uRf; uniform vec4 uSol; uniform vec2 uOpx; uniform vec4 uBal, uBz; uniform int uTaps, uNL, uRefl; uniform vec3 uFroid;
 const float PI=3.14159265;
 float ombre(vec3 n){
@@ -96,7 +96,7 @@ vec3 fiole(vec3 n, float R){
   return a; }
 vec4 grain(vec3 q, vec3 n, float k, float d){ vec3 w=abs(n); vec2 u=w.y>w.x&&w.y>w.z?q.xz:(w.x>w.z?q.zy:q.xy); return textureLod(uG,u*k+d,max(uLod+log2(k*512.),0.)); }
 void main(){
-  if(uMir>.5){ if(vP.y<.004) discard; if(vP.y>=3.2){ o=vec4(0.,0.,0.,1.); return; } } // le reflet s'éteint à cette hauteur
+  if(uMir>.5){ if(vP.y<.004) discard; if(vP.y>=uMirH){ o=vec4(0.,0.,0.,1.); return; } } // le reflet s'éteint à cette hauteur
   int m=vM.x; vec4 B=uMB[m], Q=uMP[m]; vec3 n=normalize(vN), b=B.rgb, em=vec3(0.); float ru=B.a, me=Q.x, us=Q.y, ao=uMir>.5?1.:texture(uAO,gl_FragCoord.xy/uRes).r, refl=0.; int mo=int(Q.z+.5);
   float dec=vM.z>0?float(vM.z)*.137:float(vM.y)*.37; // deux pièces de même marque ont la même usure : la relève ne se voit pas
   vec4 g=grain(vO,vON,.42,dec), h=grain(vO,vON,2.1,dec*1.7);
@@ -119,7 +119,7 @@ void main(){
     float s=(vO.x+vO.y+vO.z)*Q.w, f=fract(s), e=Q.w*uExt; float j=smoothstep(0.,e,f)*smoothstep(.5+e,.5,f); float ec=smoothstep(1.34,1.42,vE*.8+bru); b=mix(vec3(.018),vec3(.58,.36,.02),j)*(.7+.5*bru); b=mix(b,vec3(.2),ec*us); ru=.55; }
   else if(mo==5){ em=B.rgb*Q.w*(vQ.x>0.?vQ.x:1.); b=vec3(.02); ru=.3; } // néon, voyant : force donnée par la pièce
   else if(mo==6){ // métal chaud : croûte sombre qui se fend, arêtes plus froides
-    float t=vQ.x, ref=1.-smoothstep(.12,.45,t), so=1.-smoothstep(.96,1.04,t); float ca=smoothstep(.44,.62,h.g*.55+g.g*.45)*so, fe=smoothstep(.055,.0,abs(h.r-.5))*smoothstep(.36,.60,g.g)*so; float tl=t*(1.-.17*vE)*(.95+.10*smoothstep(.3,.66,g.r))*(1.-.135*ca+.07*fe); b=mix(vec3(.05,.045,.045),uFroid*(.7+.5*bru),ref); me=ref; ru=mix(.80,.42,ref); em=braise(tl)*(1.-.34*ca+.35*fe)*(.66+.42*max(n.y,0.)+.16*max(n.z,0.)); }
+    float t=vQ.x*(vQ.z>vQ.y?smoothstep(vQ.y,vQ.z,vO.x):1.), ref=1.-smoothstep(.12,.45,t), so=1.-smoothstep(.96,1.04,t); float ca=smoothstep(.44,.62,h.g*.55+g.g*.45)*so, fe=smoothstep(.055,.0,abs(h.r-.5))*smoothstep(.36,.60,g.g)*so; float tl=t*(1.-.17*vE)*(.95+.10*smoothstep(.3,.66,g.r))*(1.-.135*ca+.07*fe); b=mix(vec3(.05,.045,.045),uFroid*(.7+.5*bru),ref); me=ref; ru=mix(.80,.42,ref); em=braise(tl)*(1.-.34*ca+.35*fe)*(.66+.42*max(n.y,0.)+.16*max(n.z,0.)); }
   else if(mo==7){ // tapis à écailles : lames, chevrons en creux ; tout défile avec vQ.y
     b*=.75+.5*bru; if(vON.y>.6){ float x=vO.x-vQ.y, l=fract(x/.225), z=abs(vO.z)/max(vQ.z,.01); float el=max(.045,uExt*4.2), j=smoothstep(0.,el,l)*smoothstep(1.,1.-el,l); b*=mix(mix(.10,.55,1.-.045/el),1.,j); n=normalize(n+vec3((l<.5?-1.:1.)*(1.-smoothstep(.0,.13,min(l,1.-l)))*.55,0.,0.)); ru=mix(.9,ru+(h.g-.5)*.2-h.b*.12,j);
         float cs=fract((x+abs(vO.z)*.62)/.9), e=uExt/.9, ch=smoothstep(0.,e,cs)*smoothstep(.085+e,.085,cs)*step(z,.80)*step(.16,z); ch*=.35+.65*smoothstep(.30,.46,bru); b=mix(b,vec3(.30,.40,.46),ch*.45); me=mix(me,0.,ch*.8); } }
@@ -141,6 +141,8 @@ void main(){
     float f=textureLod(uG,vec2((vQ.y<8.?atan(vO.z,vON.x*.05):vO.z*4.)*.12,(vQ.y<8.?vO.y:vO.x)*.35+uS*(vQ.y<8.?1.1:-.7)),1.).r; em=braise(vQ.x)*(.95+.9*smoothstep(.35,.65,f)); b=vec3(.02); ru=.4; }
   else if(mo==15){ // minerai : roche mate, grains de métal
     b*=.45+1.1*bru; float ec=smoothstep(.62,.70,h.r); b=mix(b,vec3(.42,.38,.33),ec*.55); me=ec*.7; ru=mix(ru,.32,ec); }
+  else if(mo==24){ // plaine de cendre : gravier, plaques, bords brûlés mangés par le bruit (vE)
+    vec4 f=grain(vO,vON,2.6,.3), p=grain(vO,vON,.45,.7); b*=(.50+.95*g.r)*(.70+.60*p.g); b=mix(b,b*vec3(1.25,.96,.78),smoothstep(.45,.62,p.r)*.7); b*=1.-.45*smoothstep(.55,.70,f.g); float br=smoothstep(.10,.50,vE+(f.r*.5+h.g*.5-.5)*1.3*min(1.,vE*4.)); b=mix(b,vec3(.017,.016,.016)*(.6+.9*f.r),br); ru=.92; n=normalize(n+(f.rgb-.5)*.55*vec3(1.,.3,1.)+(h.rgb-.5)*.45*vec3(1.,.3,1.)); }
   else if(mo==17){ // fiole d'essence ; vue de dessus, la surface du bain tourne en spirale
     em=fiole(n,Q.w)*vQ.x; if(vON.y>.95&&abs(vO.y)<.002){ float r=length(vO.xz)/Q.w, t=vQ.y+2.6*(1.-r), c=cos(t), s=sin(t); vec2 q=mat2(c,-s,s,c)*vO.xz; float g=textureLod(uG,q*.55,1.).r, f=textureLod(uG,q*1.7+.4,1.).g; em+=essence(vQ.w)*vQ.x*(.9*smoothstep(.50,.66,g*.7+f*.3)+.8*exp(-r*r*9.)); n=normalize(n+vec3(g-.5,0.,f-.5)*.5); }
     em*=.80+.20*max(dot(n,uV),0.); }
@@ -168,7 +170,7 @@ void main(){
       else if(k<2.5){ b*=.60+.75*f.g; b=mix(b,b*vec3(.45,.36,.30),smoothstep(.55,.72,h.r)*.8); n=normalize(n+(p.rgb-.5)*.25); }
       else if(k>5.5){ b*=.6+.8*f.r; b*=1.-.5*smoothstep(.05,.0,abs(f.g-.52)); n=normalize(n+(f.rgb-.5)*.4); }
       float gi=smoothstep(.50,.66,h.g*.6+p.a*.4)*max(n.y,0.)*(1.-smoothstep(0.,.06,vQ.x)); b=mix(b,vec3(.42,.50,.56),gi*.30); // givre du transport
-      float ch=smoothstep(0.,.30,vQ.x+(f.r-.5)*.25); b=mix(b,vec3(.012,.011,.011),ch); ru=mix(ru,.85,ch); em+=braise(vQ.x>.001?.35+.75*vQ.x:0.)*smoothstep(.034,.0,abs(f.g*.7+p.r*.3-.50))*ch*(.25+1.1*smoothstep(.42,.60,f.r)); em+=braise(.75)*.55*ch*smoothstep(.62,.78,f.b+vQ.x*.12);
+      float ch=smoothstep(0.,.30,vQ.x+(f.r-.5)*.25); b=mix(b,vec3(.012,.011,.011),ch); ru=mix(ru,.85,ch); em+=braise(vQ.x>.001?.35+.75*vQ.x:0.)*smoothstep(.034,.0,abs(f.g*.7+p.r*.3-.50))*ch*(.25+1.1*smoothstep(.42,.60,f.r)); em+=braise(.75)*.55*ch*smoothstep(.62,.78,f.b+vQ.x*.12); em*=1.-vQ.w;
       float fr=1.-max(dot(n,uV),0.); em+=vec3(.10,.55,.95)*vQ.y*exp(-abs(vP.x-vQ.z)*5.5)*(.22+1.3*fr*fr)*(.55+.9*step(.5,fract(vP.x*26.))); }
   }
   n=normalize(n+(vec3(h.r,h.g,h.a)-.5)*(.012+.075*ru)*(mo==5||mo>15?0.:1.)); // néon et verre restent lisses
@@ -195,8 +197,8 @@ void main(){
   if(uMir>.5&&mo==5&&B.g<.2) em*=.08; // les petits voyants rouges ne font pas de point perdu au sol
   c+=em;
   // l'air du hall : un voile froid qui gagne avec la profondeur
-  float br=smoothstep(-1.2,-6.5,vP.z)*.75+smoothstep(-1.0,-3.0,vP.z)*.10; c=mix(c,uTeinte,br*(mo==5?.35:1.));
-  if(uMir>.5){ o=vec4(min(c,vec3(12.))*smoothstep(3.2,.0,vP.y),1.); return; }
+  float br=smoothstep(-1.2,-6.5,vP.z)*.75+smoothstep(-1.0,-3.0,vP.z)*.10; c=mix(c,uTeinte,br*uVoile*(mo==5?.35:1.));
+  if(uMir>.5){ o=vec4(min(c,vec3(12.))*smoothstep(uMirH,.0,vP.y),1.); return; }
   float l=max(c.r,max(c.g,c.b)); o=vec4(c/(1.+l),1.); }`;
 
 export const F_DECODE = TETE + `in vec2 v; out vec4 o; uniform sampler2D uT; void main(){ vec3 c=texture(uT,v).rgb; float l=max(c.r,max(c.g,c.b)); o=vec4(c/max(1.-l,.02),1.); }`;

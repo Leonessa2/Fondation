@@ -67,9 +67,11 @@ const T = [
   ['cendre', [0.150, 0.145, 0.140], 0.92, 0, 0, 23, 5],
   ['baile', [0.215, 0.085, 0.066], 0.40, 0, 0, 23, 6],
   ['liqueur', [0.01, 0.01, 0.01], 0.12, 0, 0, 18, 0],
+  // la plaine de cendre (l'usure du sommet : brûlé, de 0 à 1)
+  ['terre', [0.128, 0.118, 0.108], 0.90, 0, 0, 24, 0],
   ['kraft', [0.40, 0.265, 0.140], 0.78, 0, 0.12, 2, 0],
 ];
 export const M = Object.fromEntries(T.map((t, i) => [t[0], i]));
-const B = new Float32Array(256), P = new Float32Array(256);
+const B = new Float32Array(288), P = new Float32Array(288);
 T.forEach(([, c, ru, me, us, mo, w], i) => { B.set([...c, ru], i * 4); P.set([me, us, mo, w], i * 4); });
 export const MATIERES = { B, P };

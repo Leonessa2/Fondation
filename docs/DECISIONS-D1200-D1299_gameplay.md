@@ -821,3 +821,23 @@ qu'elle soit le plus legere possible sans perdre en qualiter. et essaye d'amelio
 - La salle s'assombrit et se charge : des jauges bleues montent sur toute la largeur, des bords vers le canon, les bobines s'allument de plus en plus vite.
   Puis le missile est arraché vers le haut en une demi-seconde, moteur éteint, poussé par un bélier ; les jauges se vident d'un coup, un souffle balaie le sol.
 - Cycle de 16 s au lieu de 28, un départ toutes les 8 s. Fleur de lys sur le mât de droite. Coût : 3,5 à 4,1 ms en Très haute, 0,7 à 0,8 ms en Basse.
+
+**D1253 · 26/12/2026 · Périmètre : la batterie du rempart, la nuit** — dans le jeu, envoyé sur le test le 26/12 avec l'accord de Preda (« parfait »)
+
+- Trois canons en ligne sur le mur de la colonie, vus en biais. Un obus monte de la soute, un refouloir le pousse dans la culasse, la tourelle se pointe.
+- Le projecteur fouille la plaine et trouve la horde, qui rampe puis charge. Les trois pièces tirent coup sur coup : l'éclair montre toute la plaine, la horde
+  disparaît dans le feu. Les tubes rougissent, la douille brûlante redescend par le chemin de l'obus. Cycle de 18 s.
+- Les bêtes sont les Grouillants du replay, allégés (`outils/grouillant.mjs`). Fleur de lys ton sur ton sur la tourelle du milieu.
+- La scène montre toujours une attaque, même quand la page dit « aucune horde en vue » (PROVISOIRE : la horde se retire facilement).
+- Moteur commun : matière `terre` (plaine de cendre, bords brûlés), 72 matières au lieu de 64, voile de profondeur réglable (`voile`), métal chauffé en dégradé.
+  Les autres scènes gardent leurs réglages d'avant.
+- La bannière remplace la photo. Coût : 2,8 ms par image en Très haute, 0,5 ms en Basse sur la RTX 2080 SUPER.
+
+**D1254 · 26/12/2026 · Spatioport : le pont d'envol** — dans le jeu, envoyé sur le test le 26/12 avec l'accord de Preda (« parfait »)
+
+- Le hangar est sous le pont. Les panneaux s'ouvrent, le monte-charge remonte un Chasseur ; la navette de la catapulte revient l'accrocher, le déflecteur se dresse
+  derrière lui, les réacteurs montent en puissance, puis la catapulte l'arrache au pont.
+- Une Canonnière rentre, se pose au même endroit et descend se ranger. Les panneaux se referment : l'échange se fait dessous. Cycle de 22 s.
+- Les vaisseaux sont ceux du replay, allégés (`outils/vaisseaux.mjs`) ; deux Intercepteurs attendent sur le pont. Fleur de lys ton sur ton sur le mur pare-souffle.
+- L'encadré des chiffres du Spatioport est deux fois plus large qu'ailleurs : la piste monte vers la droite pour que le décollage passe au-dessus.
+- La bannière remplace la photo. Coût : 2,5 ms par image en Très haute, 0,4 ms en Basse sur la RTX 2080 SUPER.
