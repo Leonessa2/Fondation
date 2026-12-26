@@ -250,7 +250,7 @@ export class Rendu {
   effets(E, s) {
     const gl = this.gl, R = this.rt, sc = this.sc; gl.enable(gl.BLEND);
     let u = this.prg('fumee'); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.tex(u.uG, 0, this.tG); this.tex(u.uZ, 1, R.pre.z); gl.uniformMatrix4fv(u.uVP, false, this.VP); gl.uniform1f(u.uS, s); gl.uniform1f(u.uT, sc.T); gl.uniform3fv(u.uR, DROITE); gl.uniform3fv(u.uU, HAUT); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform1f(u.uProf, PROF); gl.bindVertexArray(this.iF.vao); if (this.iF.n) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.iF.n);
-    gl.blendFunc(gl.ONE, gl.ONE); const n = Math.min(64, E.lueurs.length); for (let i = 0; i < n; i++) this.lu.set(E.lueurs[i], i * 12);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const n = Math.min(64, E.lueurs.length); for (let i = 0; i < n; i++) this.lu.set(E.lueurs[i], i * 12);
     if (n) { u = this.prg('lueur'); this.tex(u.uG, 1, this.tG); gl.uniform1f(u.uB, s / sc.T); gl.bindBuffer(gl.ARRAY_BUFFER, this.iL.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.lu, 0, n * 12); this.tex(u.uZ, 0, R.pre.z); gl.uniformMatrix4fv(u.uVP, false, this.VP); gl.uniform3fv(u.uR, DROITE); gl.uniform3fv(u.uU, HAUT); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform1f(u.uProf, PROF); gl.bindVertexArray(this.iL.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
     // les étincelles passent derrière les pièces : la profondeur vient du relief de la vue
     if (this.iE.n) { gl.bindFramebuffer(gl.FRAMEBUFFER, R.hdr.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, R.pre.z, 0); gl.enable(gl.DEPTH_TEST); gl.depthMask(false);

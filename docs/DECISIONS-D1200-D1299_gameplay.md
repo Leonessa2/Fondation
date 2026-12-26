@@ -732,3 +732,13 @@ qu'elle soit le plus legere possible sans perdre en qualiter. et essaye d'amelio
   2,3 s, les suivantes du même programme en 0,15 s ; plus long blocage de la page 0,12 s au lieu de 0,5 s. Image identique (écart mesuré : 2 sur 255 au
   plus sur onze scènes ; au Labo, l'arrondi des bêtes).
 - Les bêtes du Labo sont pliées (`moteur/plis.js`) : 72 Ko au lieu de 159, mêmes triangles.
+
+**D1242 · 25/12/2026 · Labo : le four a de vraies lances à flammes** — sur le test le 26/12, aspect à valider
+
+- Retour de Preda : « le feu traverse les plaques pas encore brûlées ». Les flammes sortaient de points fixes, sous les plateaux.
+- Rien ne brûle pendant que la ligne avance. Portes fermées, six buses au fond du foyer, au-dessus des plateaux, tirent sur la bête ; le feu prend sur son
+  corps (jamais sur le plateau nu), retombe avec elle et s'éteint sur les braises. La bouche du four est plus haute, pour qu'on voie la rampe.
+- Avis de Preda le 25/12 au soir : « le lance-flammes n'est pas assez impressionnant ». Refait le 26/12 : la rampe de six buses devient **trois lances à
+  flammes sur rotule**. Elles pointent la bête une fois les portes fermées, s'allument, balaient la carcasse d'un bout à l'autre, puis se relèvent. Le feu
+  redouble là où un jet passe ; escarbilles, fumée sous le linteau, lueur sur le sol de la salle.
+- Moteur : deux sortes de flamme en plus dans `nuances.js` (5 = jet, 6 = grand feu vif), opaques, donc sans tache blanche quand elles se croisent.
