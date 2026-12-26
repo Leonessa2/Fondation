@@ -764,3 +764,60 @@ qu'elle soit le plus legere possible sans perdre en qualiter. et essaye d'amelio
 - Quatre tronçons arrivent sur un banc et s'accostent ; deux bras les soudent, un troisième pose la charge dans sa baie. Le missile fini glisse sur la rampe,
   qui se dresse, déploie les ailettes et monte par la trappe, prête au tir. Le suivant s'assemble pendant ce temps. Cycle de 16 s. Coût : 3,4 et 0,7 ms.
 - **Le missile ne part pas** (choix provisoire) : le tir reste un geste du joueur. L'ancien « prototype éclaté » n'est plus utilisé.
+
+**D1246 · 26/12/2026 · Lance-missiles : le tir** — refusé par Preda le 26/12, remplacé par D1247
+
+- Retour de Preda sur D1245 : « pas assez spectaculaire ». Tout se joue maintenant sur une seule rampe, au centre : quatre tronçons s'y accostent, deux bras
+  les soudent, un troisième pose la charge. La rampe se dresse à 22°, un écran pare-flammes sort du sol, la salle s'éteint, le compte à rebours s'allume le
+  long du rail : mise à feu missile retenu, puis départ. L'écran rougi refroidit dans la fumée, la lumière revient. Cycle de 16 s.
+- **Le missile part pour de bon** (choix provisoire, contraire à D1245) : le rôle du bâtiment est de tirer. La scène tourne en boucle, sans lien avec les tirs du joueur.
+- Rampe inclinée et non verticale : la bannière est large et basse, la flamme la traverse de gauche à droite.
+
+**D1247 · 26/12/2026 · Lance-missiles : l'arsenal** — maquette, pas dans le jeu ; décor du mur de missiles jugé « un peu bof » par Preda le 26/12, remplacé par D1248
+
+- Règles données par Preda : le Lance-missiles **ne fabrique rien**, il **entrepose et tire** ; le missile **ne s'allume jamais** à l'écran ; la scène doit
+  occuper toute la largeur ; la fleur de lys, discrète, doit se voir. D1245 et D1246 sont donc abandonnées.
+- Un mur de 57 alvéoles garde les missiles, pointe vers la salle, voyant vert quand l'alvéole est pleine. Une tourelle double roule sur toute la largeur,
+  tire une paire à elle, revient au centre en pivotant, se dresse à 38° et éjecte les deux missiles au gaz froid, moteur éteint. Les suivants avancent dans
+  leurs alvéoles. Cycle de 30 s : une paire à gauche, puis une paire à droite au rang du dessus.
+- Fleur de lys gris clair sur le pilier du mur, entre le titre et les chiffres. Coût : 3,6 ms en Très haute, 1,0 ms en Basse.
+
+
+**D1248 · 26/12/2026 · Lance-missiles : les barillets** — maquette, pas dans le jeu ; remplace le mur de D1247 ; « un peu mieux » selon Preda le 26/12, tir et réserves des bords remplacés par D1249
+
+- Autocritique de D1247 : 57 pointes identiques (« des œufs »), missiles tirés de la même couleur que le mur, aucune profondeur, bas et côtés vides,
+  tourelle longtemps occupée à rouler, mécanisme caché par les onglets du jeu.
+- De chaque côté du poste de tir, un barillet blindé couché garde six missiles, deux par face, vus en entier. Le volet roule vers l'arrière, une paire
+  glisse droit sur la rampe double, le barillet tourne d'un cran. Le toit s'ouvre, la rampe se dresse à 28° dans la lumière du jour et éjecte les deux missiles
+  au gaz froid, moteur éteint. Cycle de 28 s : barillet de gauche, puis de droite. Deux autres barillets, coupés par le cadre, tiennent les bords.
+- La tourelle ne roule plus : les missiles arrivent dans l'axe de la rampe. Au fond, un puits de réserve donne la profondeur. Les faces vides se regarnissent
+  sous le sol, volet fermé (choix provisoire : ce regarnissage ne se voit pas).
+- Fleur de lys gris clair sur le pilier du fond, entre le titre et les chiffres. Coût : 4,2 ms en Très haute, 0,9 ms en Basse (D1247 : 3,6 et 1,0).
+
+**D1249 · 26/12/2026 · Lance-missiles : le conduit** — maquette, pas dans le jeu ; refusé par Preda le 26/12 (rampe, bords mal gérés), remplacé par D1250
+
+- Demandes de Preda : le missile ne démarre pas à l'écran, il part dans un conduit ou une rampe en hauteur ; aucun stockage qui ne puisse atteindre le lanceur.
+- La rampe se dresse à 25°, le manchon d'un conduit blindé, tenu en hauteur par deux colonnes, vient s'y accoler, et un poussoir y envoie la paire, moteur
+  éteint. On la voit monter derrière les meurtrières, suivie par des voyants verts, vers les tubes de tir hors du cadre. Le toit ne s'ouvre plus.
+- Les deux barillets des bords et le puits de réserve sont retirés : il reste les deux barillets reliés à la rampe. Aux bords, la fin de la fosse et la centrale
+  hydraulique ; au fond, un mur à membrures.
+- Le regarnissage reste caché sous le sol, volet fermé (choix provisoire). Coût : 3,5 à 4,2 ms en Très haute, 0,8 à 0,9 ms en Basse.
+
+**D1250 · 26/12/2026 · Lance-missiles : la file et le tube** — maquette, pas dans le jeu ; « mieux, mais pas assez épique et un peu mou » selon Preda le 26/12, tube et rythme remplacés par D1251
+
+- Autocritique de D1249 : la rampe coupait l'image en biais et passait sur le barillet droit, les missiles sortaient du cadre au moment intéressant, les
+  barillets cachaient les missiles, trop de mécanismes à la fois, la réserve se remplissait sans qu'on le voie, les bords étaient du remplissage.
+- Ni rampe ni barillets. Les missiles attendent debout sur leur sabot, en file des deux côtés d'un grand tube de lancement vertical. Une poutre soulève toute
+  la file, l'avance d'un pas et la repose ; le premier missile entre dans le tube, deux coques blindées tournent et se ferment, un piston le monte dans le
+  conduit, moteur éteint. Cycle de 28 s : file de gauche, puis de droite.
+- Les bords servent : deux casemates blindées ferment l'image, les missiles suivants en sortent. Plus de regarnissage caché.
+- Fleur de lys sur le pilier à droite du tube. Coût : 3,4 à 4,0 ms en Très haute, 0,7 ms en Basse. Essai automatique des contacts entre pièces ajouté.
+
+**D1251 · 26/12/2026 · Lance-missiles : le canon magnétique** — dans le jeu, envoyé sur le test le 26/12 avec l’accord de Preda (« ça peut aller »)
+
+- Autocritique de D1250 : tout bougeait à la même vitesse douce, le missile montait comme dans un ascenseur, rien autour ne réagissait.
+- La file de missiles debout et les casemates restent. Le tube devient un canon géant à bobines de cuivre, suspendu à deux mâts : il tombe sur le missile,
+  heurte le sol (étincelles, air chassé, secousse), quatre griffes le verrouillent.
+- La salle s'assombrit et se charge : des jauges bleues montent sur toute la largeur, des bords vers le canon, les bobines s'allument de plus en plus vite.
+  Puis le missile est arraché vers le haut en une demi-seconde, moteur éteint, poussé par un bélier ; les jauges se vident d'un coup, un souffle balaie le sol.
+- Cycle de 16 s au lieu de 28, un départ toutes les 8 s. Fleur de lys sur le mât de droite. Coût : 3,5 à 4,1 ms en Très haute, 0,7 à 0,8 ms en Basse.
