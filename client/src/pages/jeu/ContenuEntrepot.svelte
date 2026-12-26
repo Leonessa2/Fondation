@@ -112,7 +112,7 @@
     choix = choix === null ? [] : null;
     if (choix !== null) selectionner(null);
   }
-  /** La compagnie qui reprend le plus de ces objets, la Métropole favorite à égalité (D1770 : Sellr ne prend que le minerai, les
+  /** La compagnie qui reprend le plus de ces objets, la Métropole favorite à égalité (D1770, D1785 : Sellr prend le minerai et les coulées, les
    *  autres enseignes reprennent le reste). On ne vend rien d'ici (D626) : le lot
    *  se prépare, et se valide chez lui. */
   const acheteur = $derived.by(() => {

@@ -275,7 +275,7 @@ fn vendre(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte, choix: impl Fn(
     }
 }
 
-/// D1770 : Sellr ne prend que le minerai ; le reste va à la compagnie qui en vend, un lot chacune, le plus gros d'abord.
+/// D1770, D1785 : Sellr prend le minerai et les coulées de la Fonderie ; le reste va à la compagnie qui en vend, un lot chacune, le plus gros d'abord.
 pub fn par_compagnie(d: &Donnees, articles: Vec<Materiau>) -> Vec<(String, Vec<Materiau>)> {
     let mut lots: BTreeMap<String, Vec<Materiau>> = BTreeMap::new();
     for a in articles {

@@ -202,6 +202,8 @@ degats_passe_pct = 25.0
 # D1770 (Preda, 25/12 : « on ne devrait pouvoir y vendre que du minerai ») : Sellr ne rachète que le minerai et la roche ;
 # lingots, pièces, machines et équipements se revendent à AstroCasse (Agency, le Bazar et Defense Steel ne reprennent toujours
 # rien, D1128). Les denrées ne se revendent plus. PROVISOIRE : le choix d'AstroCasse.
+# D1785 (Preda, 26/12 : « Sellr doit pouvoir accepter la vente des produits issus de la Fonderie ») : Sellr reprend aussi les
+# lingots, au prix d'AstroCasse, qui les garde ; les coulées des autres moules suivent leur lingot (`deployer_coulees`).
 
 # D986 (Preda, 14/12, N8 ; D963 : une durée, pas une fin au changement de saison) : les locations. Sellr loue des
 # ROBX, posés tout de suite sur la Foreuse et rendus à la fin (ils quittent la Foreuse au milieu de leur travail) ;
@@ -248,9 +250,19 @@ vente = 1.6
 
 [[article]]
 objet = "lingot_fer"
+compagnie = "sellr"
+vente = 41.6
+
+[[article]]
+objet = "lingot_fer"
 compagnie = "astrocasse"
 # D1148 : le lingot de 16 kg, au même prix au kg qu'avant (2,6 TX/kg).
 vente = 41.6
+
+[[article]]
+objet = "lingot_cuivre"
+compagnie = "sellr"
+vente = 64.0
 
 [[article]]
 objet = "lingot_cuivre"
@@ -1081,6 +1093,11 @@ vente = 72.5
 objet = "rouleau_r"
 compagnie = "astrocasse"
 vente = 72.5
+
+[[article]]
+objet = "lingot_alliage"
+compagnie = "sellr"
+vente = 40.0
 
 [[article]]
 objet = "lingot_alliage"

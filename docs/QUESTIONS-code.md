@@ -88,6 +88,6 @@ Lesquels garder ou changer ?
 
 **Q-K364 · 25/12 · Les chiffres des pannes, de l'entretien et de l'escorte (D1860 à D1862).** Fréquence et besoins des convois, durée et nombre des contrats, parts de l'escorte : décidés par Claude et mesurés ; à revoir après les premiers essais de vrais joueurs.
 
-**Q-K366 · 25/12 · Qui rachète ce que Sellr ne prend plus (D1770).** Lingots, pièces, machines et équipements vont à AstroCasse ; les denrées et le compost ne se revendent plus. PROVISOIRE : garder.
+**Q-K366 · 25/12 · Qui rachète ce que Sellr ne prend plus (D1770).** Lingots, pièces, machines et équipements vont à AstroCasse ; les denrées et le compost ne se revendent plus. PROVISOIRE : garder. D1785 (26/12) : Sellr reprend aussi les coulées de la Fonderie.
 
 **Q-K367 · 26/12 · Les chiffres de l'argent confié à un Trader (D1865).** Durée, montants, moitié suivie, plafond de 25 %, part de 30 % : décidés par Claude et mesurés ; à revoir après les premiers essais de vrais joueurs.

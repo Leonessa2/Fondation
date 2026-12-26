@@ -1942,7 +1942,7 @@ pub fn lingot_accepte(d: &Donnees, objet: &str) -> bool {
 
 /// D1144 (Preda, 16/12 : « la Fonderie doit me donner un moyen de sélectionner le type de forme qu'elle doit produire
 /// en sortie (si lingot, disque, etc.) ») : pour chaque recette de lingot, une recette par autre moule (disque, carré,
-/// étoile, moulin), et l'objet de sa coulée (le même poids que le lingot).
+/// étoile, moulin), et l'objet de sa coulée (le même poids que le lingot). D1785 : repris aux mêmes enseignes, au même prix.
 pub fn deployer_coulees(d: &mut Donnees) {
     let moules: Vec<String> = d
         .faconneuse_lignes
@@ -1968,8 +1968,22 @@ pub fn deployer_coulees(d: &mut Donnees) {
         let Some(fiche) = d.objet(&r.sortie).cloned() else {
             continue;
         };
+        let reprises: Vec<_> = d
+            .metropole
+            .articles
+            .iter()
+            .filter(|a| a.objet == r.sortie && a.vente.is_some())
+            .cloned()
+            .collect();
         for moule in &moules {
             let id = coulee(moule, metal);
+            d.metropole
+                .articles
+                .extend(reprises.iter().map(|a| crate::donnees::Article {
+                    objet: id.clone(),
+                    achat: None,
+                    ..a.clone()
+                }));
             d.production
                 .fonderie
                 .recettes

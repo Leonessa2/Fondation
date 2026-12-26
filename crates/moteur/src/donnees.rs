@@ -2222,7 +2222,7 @@ impl Donnees {
             .find_map(|a| a.vente)
     }
 
-    /// D1770 : la compagnie d'une Métropole qui reprend cet objet : Sellr pour le minerai.
+    /// D1770 : la compagnie d'une Métropole qui reprend cet objet : Sellr pour le minerai et (D1785) les coulées de la Fonderie.
     pub fn repreneur(&self, objet: &str) -> Option<&str> {
         let mut repris = self
             .metropole
@@ -2248,6 +2248,13 @@ impl Donnees {
         if !bouge || c.periode_s <= 0 || c.amplitude_pct <= 0.0 {
             return 1.0;
         }
+        // D1785 : une coulée de forme suit le cours de son lingot.
+        let lingot = objet
+            .starts_with("coulee_")
+            .then(|| crate::faconneuse::moule_et_metal(objet))
+            .flatten()
+            .map(|(_, metal)| crate::faconneuse::lingot(metal));
+        let objet = lingot.as_deref().unwrap_or(objet);
         let t = maintenant.max(0) as f64 / c.periode_s as f64;
         let periode = t.floor();
         let f = t - periode;
@@ -3010,6 +3017,36 @@ mod tests {
             .sum();
         eprintln!("Sous-sol : {sous_sol:.2} TX/kg une fois raffiné");
         assert!(sous_sol > 0.0, "sous-sol {sous_sol:.2}");
+    }
+
+    /// D1785 (Preda, 26/12) : Sellr reprend tout ce que la Fonderie coule, sur chaque planète, au prix d'AstroCasse ; une
+    /// coulée de forme vaut son lingot. Les pièces de la Façonneuse et la ferraille n'y vont toujours pas (D1770).
+    #[test]
+    fn sellr_reprend_les_coulees_de_la_fonderie() {
+        for planete in ["teide", "aliare", "celean"] {
+            let d = donnees_de(planete);
+            for r in &d.production.fonderie.recettes {
+                let o = &r.sortie;
+                let prix = d.rachat(o, "sellr");
+                assert!(prix.is_some(), "{planete} : {o}");
+                assert_eq!(prix, d.rachat(o, "astrocasse"), "{o}");
+                assert_eq!(d.repreneur(o), Some("sellr"), "{o}");
+                let (_, metal) = crate::faconneuse::moule_et_metal(o).unwrap();
+                let lingot = crate::faconneuse::lingot(metal);
+                assert_eq!(prix, d.rachat(&lingot, "sellr"), "{o}");
+                let ville = &d.metropole.villes[0].id;
+                let t = 1_000_000;
+                assert_eq!(d.cours(ville, o, t), d.cours(ville, &lingot, t), "{o}");
+                // Couler rapporte : le lingot vaut plus que son minerai.
+                if let Some(minerai) = d.rachat(&r.entree, "sellr") {
+                    let kg = r.kg.unwrap_or(d.production.fonderie.minerai_par_lingot);
+                    assert!(prix.unwrap() > minerai * kg, "{o}");
+                }
+            }
+            for o in ["plaque", "fil", "ferraille", "pompe_1"] {
+                assert_eq!(d.rachat(o, "sellr"), None, "{o}");
+            }
+        }
     }
 
     /// D282 : sur Aliare, les roches donnent de l'aliarium et Sellr le rachète au prix de chez soi ;
