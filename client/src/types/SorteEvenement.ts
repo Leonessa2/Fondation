@@ -13,6 +13,11 @@ poids: number,
  */
 planetaire: boolean, 
 /**
+ * D1870 : il naît pour un seul colon, qui est seul à le voir pendant ce temps, puis devient public (`appels`). Zéro : un
+ * événement de la planète, à tous dès le début.
+ */
+prive_s: number, 
+/**
  * Combien de temps le butin reste là.
  */
 duree_s: number, 
@@ -40,4 +45,35 @@ prime_tx: number,
  * Un nid qui éclot (D639) : les bases à moins de `eclosion_rayon_u` voient la vague de
  * l'Essaim arriver `eclosion_delai_s` après l'éclosion, au plus tard.
  */
-eclosion_rayon_u: number, eclosion_delai_s: number, };
+eclosion_rayon_u: number, eclosion_delai_s: number, 
+/**
+ * D1873 : un filon : un de ces minerais, en `quantite` kg, le suivant tous les `minerais_niveaux` niveaux du
+ * Commandement. `vole` : un astéroïde, pour un Extracteur qui vole.
+ */
+minerais: Array<string>, minerais_niveaux: number, vole: boolean, 
+/**
+ * D1874, D1876 : ce que la flotte doit donner (le carburant d'un convoi, les plaques d'une réparation).
+ */
+besoin: { [key in string]: number }, 
+/**
+ * D1874 : pour un colon qui a un Ravitailleur, tant de fois la demande et tant de fois la prime.
+ */
+gros_x: number, gros_prime_x: number, 
+/**
+ * D1876 : une réparation publique : le temps qu'elle prend à un Réparateur.
+ */
+travail_s: number, 
+/**
+ * D1876 : elle tombe sur une infrastructure de l'État.
+ */
+infrastructure: boolean, 
+/**
+ * D1875 : un fugitif va de halte en halte (au plus à `rayon_u` l'une de l'autre), `halte_s` à chacune, dans un véhicule
+ * à cette santé (de 0 à 1).
+ */
+haltes: number, halte_s: number, sante: number, 
+/**
+ * D1877 : un médicament à porter à un lieu de l'État, à cette distance (au plus près, au plus loin), en ce que met un Fox
+ * par la route, multiplié par `course_marge`.
+ */
+course_u: [number, number], course_marge: number, };

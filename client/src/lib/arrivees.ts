@@ -3,18 +3,18 @@
 // jeter, attaquer) restent dans la barre de la flotte (Ordres.svelte).
 import textes from '../textes/fr.json';
 import type { VueBase } from '../types/VueBase';
-import { agir, fiche, jeu, nomObjet } from './base.svelte';
+import { agir, fiche, jeu, nomObjet, recupererPoint } from './base.svelte';
 import { distanceCarte, type Point } from './carte';
 import { appelsDe, depanner, direAppel, nomAppel, peutAider } from './depannages.svelte';
 import { estA, nomFlotte } from './flottes';
-import { remplir } from './format';
+import { nombre, remplir } from './format';
+import { extrait, nomDuPoint, primeDuPoint } from './points';
 import { avisToxine } from './toxine.svelte';
 import { TUTO } from './visio.svelte';
 
 export type Arrivee = { numero: number; texte: string; libelle: string; faire: () => Promise<boolean> };
 
 const t = textes.jeu.arrivees;
-const interets: Record<string, string> = textes.jeu.planete.interets;
 const annonces: Record<string, { titre: string }> = textes.jeu.missions;
 /** Ce qu'on rapporte pour la colonie. Le reste (munitions, rations, carburant, plaques de réparation) reste à bord exprès. */
 const RAPPORTE = ['ressource', 'roche', 'piece'];
@@ -48,7 +48,7 @@ export function arrivees(vue: VueBase): Arrivee[] {
   if (vue.etat.tutoriel < TUTO.LIBRE) return [];
   const liste: Arrivee[] = [];
   for (const [numero, flotte] of vue.etat.flottes.entries()) {
-    if (!flotte || flotte.vaisseaux.length === 0 || flotte.trajet || flotte.saut) continue;
+    if (!flotte || flotte.vaisseaux.length === 0 || flotte.trajet || flotte.saut || flotte.ouvrage) continue;
     const nom = nomFlotte(vue, numero);
     // Déjà au bon endroit (une mission livrée à la base, par exemple) : il n'y a pas de route à faire.
     const partir = async ([x, y]: Point, succes: string) => estA(flotte, [x, y]) || agir({ type: 'deplacer', flotte: numero, x, y }, succes);
@@ -107,13 +107,35 @@ export function arrivees(vue: VueBase): Arrivee[] {
         });
       continue;
     }
-    const lieu = [...new Set(ici.map((p) => interets[p.sorte] ?? p.sorte))].join(', ');
+    // D1873 : un filon s'extrait sur place : la flotte y reste.
+    const filon = ici.find((p) => extrait(jeu.catalogue!, p.sorte));
+    if (filon) {
+      liste.push({
+        numero,
+        texte: remplir(t.sur_place, { nom, lieu: nomDuPoint(filon) }),
+        libelle: textes.jeu.ouvrage.extraire,
+        faire: () => recupererPoint(numero, filon.numero),
+      });
+      continue;
+    }
+    // D1877 : un médicament se livre : la flotte part aussitôt là où on l'attend, elle ne rentre pas.
+    const course = ici.find((p) => p.course);
+    if (course) {
+      liste.push({
+        numero,
+        texte: remplir(t.sur_place, { nom, lieu: nomDuPoint(course) }),
+        libelle: remplir(textes.jeu.ouvrage.partir_course, { prime: nombre(primeDuPoint(jeu.catalogue!, course)) }),
+        faire: () => recupererPoint(numero, course.numero),
+      });
+      continue;
+    }
+    const lieu = [...new Set(ici.map(nomDuPoint))].join(', ');
     liste.push({
       numero,
       texte: remplir(t.sur_place, { nom, lieu }),
       libelle: t.recuperer,
       faire: async () => {
-        for (const p of ici) if (!(await agir({ type: 'recuperer_interet', flotte: numero, numero: p.numero }))) return false;
+        for (const p of ici) if (!(await recupererPoint(numero, p.numero))) return false;
         return partir(vue.base, remplir(t.recupere, { nom, lieu }));
       },
     });

@@ -488,6 +488,8 @@ pub enum Action {
         #[ts(type = "number")]
         convoi: i64,
     },
+    /// D1871 : remonter la pièce de l'étape de quête avec ce qu'il y a à l'Entrepôt.
+    RemonterPiece,
     /// Récupérer le point d'intérêt où la flotte est arrêtée (D611) : son contenu va en soute.
     RecupererInteret {
         flotte: usize,
@@ -511,6 +513,19 @@ pub enum Action {
     /// Déposer les survivants de la soute dans la Métropole où la flotte est arrêtée (D636) : la
     /// Métropole paie une prime par survivant.
     DeposerSurvivants {
+        flotte: usize,
+    },
+    /// D1873, D1876 : arrêter d'extraire ou de réparer : la flotte garde ce qui est fait et peut repartir.
+    ArreterOuvrage {
+        flotte: usize,
+    },
+    /// D1875 : partir attendre ce fugitif à la première halte que la flotte atteint avant lui.
+    Intercepter {
+        flotte: usize,
+        butin: String,
+    },
+    /// D1875 : livrer un fugitif à une Métropole ou à la Capitale, contre la prime.
+    LivrerFugitif {
         flotte: usize,
     },
     /// Acheter au camp de marché noir où la flotte est arrêtée (D638).
@@ -1173,6 +1188,16 @@ pub enum Refus {
     PasAssezDEau,
     /// Aucun véhicule terrestre armé et debout dans la flotte (D603).
     SansArme,
+    /// D1873 : ni Extracteur au sol, ni Foreuse de bord dans la flotte.
+    ForeuseRequise,
+    /// D1873 : un astéroïde demande un Extracteur qui vole.
+    ExtracteurVolantRequis,
+    /// D1875 : la flotte n'atteint aucune halte du fugitif à temps.
+    FugitifHorsDePortee,
+    /// D1877 : un médicament ne se confie qu'à un Intercepteur.
+    IntercepteurRequis,
+    /// D1877 : cette flotte est trop lente pour livrer à temps.
+    TropLent,
     /// Cette ruche est détruite ; elle repoussera (D603).
     RucheDetruite,
     SoutePleine,
@@ -1904,7 +1929,7 @@ fn decharger_le_trop(d: &Donnees, etat: &mut EtatBase, flotte: usize) -> Result<
         if !trop {
             continue;
         }
-        let sort = |o: &String| o != "survivant" && d.liquide(o) == liquide;
+        let sort = |o: &String| !flottes::passager(o) && d.liquide(o) == liquide;
         let rendus: Vec<(String, f64)> = choisie
             .soute
             .iter()
@@ -3813,6 +3838,33 @@ fn appliquer(
             crate::journal::noter(etat, maintenant, note);
             Ok(())
         }
+        Action::ArreterOuvrage { flotte } => crate::ouvrages::arreter(etat, *flotte, maintenant),
+        Action::Intercepter { flotte, butin } => {
+            let [x, y] = crate::ouvrages::ou_l_attendre(d, etat, *flotte, butin, maintenant)?;
+            let aller = Action::Deplacer {
+                flotte: *flotte,
+                x,
+                y,
+            };
+            appliquer(d, etat, &aller, maintenant)
+        }
+        Action::LivrerFugitif { flotte } => {
+            let choisie = flotte_arretee(etat, *flotte)?;
+            let mut lieux = d.carte.villes.values().chain([&d.carte.capitale]);
+            if !lieux.any(|lieu| choisie.est_a(d, *lieu)) {
+                return Err(Refus::PasSurPlace);
+            }
+            let n = choisie.soute.remove(crate::ouvrages::FUGITIF);
+            let n = n.unwrap_or(0.0).round() as i64;
+            if n <= 0 {
+                return Err(Refus::EmplacementVide);
+            }
+            let prime = n * d.evenements.regles.prime_fugitif_tx;
+            etat.tx += prime;
+            let note = crate::journal::Evenement::FugitifLivre { prime_tx: prime };
+            crate::journal::noter(etat, maintenant, note);
+            Ok(())
+        }
         Action::VendreEscale { flotte } => {
             // D630 : une flotte arrêtée dans une Métropole de Teide vend sa soute à l'acheteur de la
             // ville, au cours du jour (D582) ; pas de cargo, donc pas de course ni de Quai.
@@ -4608,8 +4660,9 @@ fn appliquer(
             }
             // Les survivants (D636) restent à bord : on les ramène dans une Métropole. D976 : hors prise en main, les
             // liquides restent au Réservoir (on les vide à part).
-            let garde =
-                |objet: &str| objet == "survivant" || (tutoriel >= TUTO_LIBRE && d.liquide(objet));
+            let garde = |objet: &str| {
+                flottes::passager(objet) || (tutoriel >= TUTO_LIBRE && d.liquide(objet))
+            };
             let (gardes, soute): (
                 std::collections::BTreeMap<String, f64>,
                 std::collections::BTreeMap<String, f64>,
@@ -4642,7 +4695,7 @@ fn appliquer(
                 .iter()
                 .position(|p| p.numero == *numero)
                 .ok_or(Refus::DemandeInvalide)?;
-            let point = etat.points_interet.remove(rang);
+            let mut point = etat.points_interet[rang].clone();
             // D1133 : un autre colon a déjà ramassé le trésor de cette tempête.
             if point
                 .tempete
@@ -4651,8 +4704,17 @@ fn appliquer(
             {
                 return Err(Refus::InteretPerdu);
             }
-            recuperer_dans(d, etat, *flotte, &point)
+            // D1870, D1878 : un camp perdu reste à prendre, un moment.
+            if crate::appels::recuperer(d, etat, *flotte, &mut point)? {
+                etat.points_interet.retain(|p| p.numero != *numero);
+                crate::quetes::point_pris(d, etat, &point, maintenant);
+            } else {
+                // D1873 : un filon garde ce qui n'en est pas sorti.
+                etat.points_interet[rang] = point;
+            }
+            Ok(())
         }
+        Action::RemonterPiece => crate::quetes::remonter(d, etat, maintenant),
 
         Action::PoserPlateforme { flotte } => {
             crate::metiers::poser_plateforme(d, etat, *flotte, maintenant)
@@ -6105,27 +6167,39 @@ pub fn prise_en_main_choisie(
 ) -> Result<(EtatBase, i64), Refus> {
     let d = crate::donnees::donnees_de(planete);
     let mut etat = EtatBase::arrivee_avec(d, debut);
+    let fin = prise_en_main_par(&mut etat, debut, rang, &mut |e, a, t| jouer(e, a, t))?;
+    Ok((etat, fin))
+}
+
+/// La même, chaque geste passant par `geste` : le simulateur y met les demandes au vrai serveur.
+pub fn prise_en_main_par(
+    etat: &mut EtatBase,
+    debut: i64,
+    rang: usize,
+    geste: &mut dyn FnMut(&mut EtatBase, &Action, i64) -> Result<(), Refus>,
+) -> Result<i64, Refus> {
+    let d = etat.donnees();
     let mut maintenant = debut;
     // Garde-fou : une semaine au plus.
     while etat.tutoriel < TUTO_LIBRE {
         if maintenant > debut + 7 * 86_400 {
             return Err(Refus::DemandeInvalide);
         }
-        if let Some(c) = crate::choix::ouvert(d, &etat) {
+        if let Some(c) = crate::choix::ouvert(d, etat) {
             let choisir = Action::Choisir {
                 choix: c.id.clone(),
                 option: c.option[rang.min(c.option.len() - 1)].id.clone(),
             };
-            jouer(&mut etat, &choisir, maintenant)?;
+            geste(etat, &choisir, maintenant)?;
         }
         let avant = etat.tutoriel;
-        let geste = geste_attendu(d, &etat);
-        if jouer(&mut etat, &geste, maintenant).is_err() || etat.tutoriel == avant {
+        let attendu = geste_attendu(d, etat);
+        if geste(etat, &attendu, maintenant).is_err() || etat.tutoriel == avant {
             maintenant += 20;
-            temps::avancer_avec(d, &mut etat, maintenant);
+            temps::avancer_avec(d, etat, maintenant);
         }
     }
-    Ok((etat, maintenant))
+    Ok(maintenant)
 }
 
 #[cfg(test)]
@@ -10651,6 +10725,9 @@ mod surcharge_au_quai {
         *f.soute.entry("ferrite".into()).or_insert(0.0) += place / d.poids_kg("ferrite");
         let point = |contenu: &[(&str, f64)]| crate::interet::PointInteret {
             prive: false,
+            quete: None,
+            course: None,
+            entame: None,
             numero: 1,
             sorte: "conteneur".into(),
             point: loin,

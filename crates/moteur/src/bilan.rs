@@ -99,6 +99,9 @@ pub struct Bilan {
     pub cpu_utilise: u32,
     pub cpu_total: u32,
     pub robots_actifs: u32,
+    /// D1880 : ce que tire en ce moment la grande vis de l'Excavation (kg par heure), compris dans son débit.
+    #[serde(default)]
+    pub vis_kg_h: f64,
 
     // --- Entrepôt et production ---
     pub entrepot_kg: f64,
@@ -242,6 +245,7 @@ fn robots(d: &Donnees, etat: &EtatBase) -> Robots {
 }
 
 struct Flux {
+    vis: f64,
     debits: BTreeMap<String, f64>,
     machines: BTreeMap<IdBatiment, Machine>,
     paralleles: Vec<LigneParallele>,
@@ -336,8 +340,28 @@ fn flux(
         let m = crate::recherches::m_ligne(d, etat, ligne);
         *par_source.entry((source, m)).or_insert(0.0) += kg_h * part;
     }
+    // D1880 : la grande vis tourne toute seule, au premier palier du sous-sol.
+    let vis_pleine = if libre {
+        p.foreuse.vis_kg_h
+            * p.foreuse
+                .facteur_niveau(&p.niveaux, etat.niveau(IdBatiment::Foreuse))
+    } else {
+        0.0
+    };
+    let vis = vis_pleine * part;
     let mut plafonne = false;
-    let mut brut = 0.0;
+    let mut brut = vis;
+    if vis > 0.0 {
+        // En plus de ce que les ROBX prennent sous les plafonds.
+        let melange = crate::recherches::niveaux(d, SOUS_SOL)
+            .iter()
+            .min_by_key(|n| n.m)
+            .map(crate::recherches::melange_sous_sol)
+            .unwrap_or_default();
+        for (roche, q) in &melange {
+            ajouter(&mut debits, &dans(roche), vis * q);
+        }
+    }
     for ((source, m), tire) in par_source {
         let niveau = crate::recherches::niveaux(d, source)
             .iter()
@@ -392,7 +416,7 @@ fn flux(
     machines.insert(
         IdBatiment::Foreuse,
         Machine {
-            capacite_h: robots.kg_h_poses,
+            capacite_h: robots.kg_h_poses + vis_pleine,
             debit_h: brut,
             frein,
         },
@@ -792,6 +816,7 @@ fn flux(
 
     debits.retain(|_, v| v.abs() > 1e-12);
     Flux {
+        vis,
         debits,
         machines,
         paralleles,
@@ -1088,6 +1113,7 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     .collect();
 
     Bilan {
+        vis_kg_h: resultat.vis,
         consommation_mw,
         demande_mw,
         prioritaire_mw,
@@ -1307,9 +1333,9 @@ mod tests {
         assert_eq!(bilan.machines[&IdBatiment::Raffinerie].debit_h, 0.0);
         etat.ajouter("minerai_charge", 500.0);
         let bilan = calculer(&etat);
-        // Un ROBX Gen I au niveau 0 : 60 kg/h de roches brutes mêlées du sous-sol (D549), pour l'Entrepôt. La
+        // Un ROBX Gen I au niveau 0 : 60 kg/h de roches brutes mêlées du sous-sol (D549), et 12 de la grande vis (D1880). La
         // Raffinerie traite 132 kg/h de sa charge ; ce qui en sort reste dans son stockage (D572).
-        assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 60.0).abs() < 1e-9);
+        assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 72.0).abs() < 1e-9);
         assert!((bilan.machines[&IdBatiment::Raffinerie].debit_h - 132.0).abs() < 1e-9);
         assert!(!bilan.debits.contains_key("minerai_brut"));
         // D887 : les roches vont dans le stockage de l'Excavation.
@@ -1323,7 +1349,7 @@ mod tests {
                     .unwrap_or(0.0)
             })
             .sum();
-        assert!((roches - 60.0).abs() < 1e-9, "{roches}");
+        assert!((roches - 72.0).abs() < 1e-9, "{roches}");
         let raffine = |objet: &str| cle_dans(IdBatiment::Raffinerie, objet);
         assert!(!bilan.debits.contains_key("ferrite"));
         assert!((bilan.debits[&raffine("teidite")] - 52.8).abs() < 1e-9);
@@ -1414,7 +1440,7 @@ mod tests {
         assert!((bilan.alimentation - attendu).abs() < 1e-9);
         // D1414 : la surcharge de la Centrale baisse aussi l'état de la colonie, donc le rendement.
         assert!(bilan.rendement < 1.0);
-        let debit = 120.0 * attendu * bilan.rendement;
+        let debit = 132.0 * attendu * bilan.rendement;
         assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - debit).abs() < 1e-9);
     }
 
@@ -1546,5 +1572,21 @@ mod tests {
         // Le rendement suit le carré de l'état de la base.
         assert!((bilan.rendement - (bilan.etat_base_pct / 100.0).powi(2)).abs() < 1e-9);
         assert!(bilan.rendement < 0.85);
+    }
+
+    /// D1880 : sans aucun ROBX, la grande vis tire de la roche brute en jeu libre, plus à chaque niveau ; jamais pendant la prise
+    /// en main.
+    #[test]
+    fn la_grande_vis_tourne_sans_robot() {
+        let mut etat = EtatBase::neuve(0);
+        etat.foreuse.robots.clear();
+        etat.tutoriel = 0;
+        assert_eq!(calculer(&etat).vis_kg_h, 0.0);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        let seule = calculer(&etat);
+        assert!(seule.vis_kg_h > 0.0);
+        assert!((seule.machines[&IdBatiment::Foreuse].debit_h - seule.vis_kg_h).abs() < 1e-9);
+        etat.batiments.get_mut(&IdBatiment::Foreuse).unwrap().niveau += 5;
+        assert!(calculer(&etat).vis_kg_h > seule.vis_kg_h);
     }
 }

@@ -13,14 +13,30 @@
 [regles]
 periode_s = 3600
 periode_planetaire_s = 86400
-par_colon = 0.5
-max_par_periode = 6
+# D1875, D1876 : 0,8 et 8 (avant 0,5 et 6) : deux nouvelles sortes publiques, sans raréfier les épaves.
+par_colon = 0.8
+max_par_periode = 8
 secteurs = [3, 2]
 # Ce que la Métropole paie par survivant ramené (D636).
 prime_survivant_tx = 120
+# D1875 : et pour un fugitif livré (la Capitale aussi). PROVISOIRE (Q-K374).
+prime_fugitif_tx = 700
 # D1186 (Q-K279) : un camp de bandits est du niveau 1 + (niveau du Commandement du colon qui l'attaque) / bandits_niveaux :
 # ses pillards (flottes.toml [[combat.bandits]]) suivent ce que la colonie peut remporter. PROVISOIRE (Q-K283).
 bandits_niveaux = 5
+
+# D1870 (Preda, 26/12 : « les sauvetages et les camps, privés pour une durée puis publics si pas réalisés ») : une sorte qui
+# a prive_s ne tombe pas du ciel pour toute la planète : elle naît pour un colon en jeu libre, à loin_u de sa base, une par
+# periode_s, tant qu'il en a moins de max. Lui seul la voit pendant prive_s, puis tous, jusqu'à duree_s.
+# PROVISOIRE (Q-K371) : ces chiffres.
+[appels]
+# D1873, D1874 : toutes les 30 min et trois au plus (avant 45 et deux), avec les filons et les convois en plus.
+periode_s = 1800
+max = 3
+loin_u = [120.0, 420.0]
+# D1878 (Preda, 26/12 : « un camp de pillards, s'il n'est pas vaincu du premier coup, laisse un second passage ; il s'en va au
+# bout d'une minute ») : de quoi l'attaquer avec une deuxième flotte. Il garde ses pertes.
+repasse_s = 60
 
 # Un cargo s'écrase.
 [[sorte]]
@@ -52,8 +68,9 @@ quantite = 30.0
 # Un appel de détresse : des survivants à recueillir et à ramener dans une Métropole de la planète.
 [[sorte]]
 id = "detresse"
-poids = 20.0
-duree_s = 14400
+poids = 40.0
+duree_s = 5400
+prive_s = 1800
 contenu = { survivant = 4.0 }
 
 # D1178 (Preda, 18/12 : « des camps de bandits à nettoyer avec une flotte de combat ») : un camp de pillards installé
@@ -62,11 +79,98 @@ contenu = { survivant = 4.0 }
 # reste. PROVISOIRE : poids, durée, prime et butin.
 [[sorte]]
 id = "bandits"
-poids = 25.0
-duree_s = 10800
+poids = 60.0
+duree_s = 5400
+prive_s = 1800
 arme = true
 prime_tx = 250
 contenu = { ferraille = 60.0, carburant = 80.0, munitions = 40.0 }
+
+# D1873 (Preda, 26/12 : « une petite veine à extraire, le joueur doit pouvoir la sécher en deux passages », « du minerai de haute
+# valeur ») : un filon à nu, pour un Extracteur, ou un véhicule avec une Foreuse de bord (flottes.toml [extraction]). Son
+# minerai suit le niveau du Commandement : le suivant de la liste tous les minerais_niveaux. Privé puis public : chacun se
+# sert dans ce qui reste. PROVISOIRE (Q-K373).
+[[sorte]]
+id = "filon"
+poids = 55.0
+duree_s = 7200
+prive_s = 1800
+minerais = ["titane", "lithium", "terres_rares", "argent", "uranium"]
+minerais_niveaux = 5
+quantite = 800.0
+
+# D1873 : un astéroïde passé en orbite basse, à la verticale de ce point : pour un Extracteur qui vole. Il ne passe que pour un
+# colon qui en a un. Deux passages aussi.
+[[sorte]]
+id = "asteroide"
+poids = 45.0
+duree_s = 7200
+prive_s = 1800
+vole = true
+minerais = ["aluminium", "titane", "lithium", "terres_rares", "argent"]
+minerais_niveaux = 5
+quantite = 3500.0
+
+# D1874 (Preda, 26/12 : « on va demander du carburant … pas d'option de pillage, c'est une mission ravitaillement au final ») : un
+# convoi en panne sèche. Le petit se dépanne avec la Cuve de n'importe quelle flotte ; un colon qui a un Ravitailleur est appelé
+# par de gros convois (gros_x fois la demande, gros_prime_x fois la prime). Ils laissent aussi ce qui sert au colon
+# (butins.toml [besoin]). PROVISOIRE (Q-K374).
+[[sorte]]
+id = "convoi"
+poids = 40.0
+duree_s = 5400
+prive_s = 1800
+prime_tx = 250
+besoin = { carburant = 60.0 }
+gros_x = 20.0
+gros_prime_x = 5.0
+
+# D1877 (Preda, 26/12 : « Coursier (Intercepteur) : amener un médicament à la Métropole ou autre infrastructure gouv, sinon la
+# personne décède ») : pris ici, attendu dans une Métropole, chez un Superviseur ou à la Capitale, dans le temps d'un Fox en bon
+# état et un quart de plus. PROVISOIRE (Q-K376).
+[[sorte]]
+id = "coursier"
+poids = 40.0
+duree_s = 5400
+prive_s = 1800
+prime_tx = 500
+course_u = [500.0, 1500.0]
+course_marge = 1.25
+
+# D1875 (Preda, 26/12 : « un concept public pas privé, qu'il roule à bord d'un véhicule endommagé et lent, et que le joueur
+# l'intercepte en le faisant tomber à 0 % ; il faudra le charger en soute et l'amener à la Métropole ou Capitale pour toucher la
+# prime ») : un fugitif. Son véhicule, à la moitié de son état, chauffe : cinq haltes de 12 min, 6 min de route entre deux.
+# PROVISOIRE (Q-K374).
+[[sorte]]
+id = "fugitif"
+poids = 35.0
+duree_s = 5040
+arme = true
+haltes = 5
+halte_s = 720
+rayon_u = 160.0
+sante = 0.5
+contenu = { fugitif = 1.0 }
+
+# D1876 (Preda, 26/12 : « une quête publique de réparation … réparer un véhicule ou une infrastructure gouv avec un vaisseau
+# réparateur ») : un Réparateur et des plaques en soute ; l'État paie plus que les plaques. travail_s est le temps d'un seul
+# Réparateur : à deux, la moitié. PROVISOIRE (Q-K374).
+[[sorte]]
+id = "panne"
+poids = 25.0
+duree_s = 7200
+besoin = { plaque = 4.0 }
+travail_s = 600
+prime_tx = 1000
+
+[[sorte]]
+id = "avarie"
+poids = 15.0
+duree_s = 10800
+infrastructure = true
+besoin = { plaque = 8.0 }
+travail_s = 1200
+prime_tx = 1900
 
 # Un nid de l'Essaim : il éclot au bout de duree_s. Seule une flotte armée (des tourelles) le détruit ;
 # la Métropole paie prime_tx, et la biomasse se ramasse.

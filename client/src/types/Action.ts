@@ -53,11 +53,11 @@ structure: string, } | { "type": "installer_contremesures", flotte: number,
 /**
  * `bastion:3`, `superviseur:1`, `metropole:x`, `capitale`, `infra:barrage_1`.
  */
-structure: string, } | { "type": "fixer_prix", flotte: number, objet: string, prix: number | null, monnaie: string, } | { "type": "remplir_reservoir", flotte: number, } | { "type": "vider_reservoir", flotte: number, } | { "type": "poser_plateforme", flotte: number, } | { "type": "appeler_depannage", flotte: number, oui: boolean, } | { "type": "proposer_escorte", flotte: number, part_pct: number | null, } | { "type": "ouvrir_entretien", oui: boolean, } | { "type": "ouvrir_placements", oui: boolean, } | { "type": "depanner_convoi", flotte: number, convoi: number, } | { "type": "recuperer_interet", flotte: number, numero: number, } | { "type": "sauter", flotte: number, ville: string, 
+structure: string, } | { "type": "fixer_prix", flotte: number, objet: string, prix: number | null, monnaie: string, } | { "type": "remplir_reservoir", flotte: number, } | { "type": "vider_reservoir", flotte: number, } | { "type": "poser_plateforme", flotte: number, } | { "type": "appeler_depannage", flotte: number, oui: boolean, } | { "type": "proposer_escorte", flotte: number, part_pct: number | null, } | { "type": "ouvrir_entretien", oui: boolean, } | { "type": "ouvrir_placements", oui: boolean, } | { "type": "depanner_convoi", flotte: number, convoi: number, } | { "type": "remonter_piece" } | { "type": "recuperer_interet", flotte: number, numero: number, } | { "type": "sauter", flotte: number, ville: string, 
 /**
  * Ignorée depuis D852 : la flotte se pose au hasard sur la planète (avant : la zone des étrangers, D288).
  */
-zone?: number, } | { "type": "vendre_escale", flotte: number, } | { "type": "deposer_survivants", flotte: number, } | { "type": "acheter_camp", flotte: number, camp: string, objet: string, quantite: number, } | { "type": "jeter", flotte: number, } | { "type": "jeter_objet", flotte: number, objet: string, quantite: number, 
+zone?: number, } | { "type": "vendre_escale", flotte: number, } | { "type": "deposer_survivants", flotte: number, } | { "type": "arreter_ouvrage", flotte: number, } | { "type": "intercepter", flotte: number, butin: string, } | { "type": "livrer_fugitif", flotte: number, } | { "type": "acheter_camp", flotte: number, camp: string, objet: string, quantite: number, } | { "type": "jeter", flotte: number, } | { "type": "jeter_objet", flotte: number, objet: string, quantite: number, 
 /**
  * Du stockage de ce véhicule ; absent : de toute la flotte.
  */

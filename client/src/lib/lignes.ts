@@ -16,6 +16,12 @@ import type { VueBase } from '../types/VueBase';
 /** `a_part` : ce qu'elle fait ne se compte pas avec les autres lignes (l'équipe qui répare la base). */
 export type RangeeLigne = { i: number; quoi: string; detail: string; kg: number; ton: 'vert' | 'orange' | 'neutre'; etat: string; unite?: string; a_part?: boolean };
 
+/** Le stockage de l'Excavation est plein : plus rien n'en sort. */
+export function excavationPleine(vue: VueBase): boolean {
+  const s = vue.batiments.find((b) => b.id === 'foreuse')?.stockage;
+  return !!s && s.capacite_kg > 0 && s.poids_kg >= s.capacite_kg - 1e-6;
+}
+
 /** Une rangée par ligne : ce qu'elle traite, son débit (kg/h), son état. */
 export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBatiment): RangeeLigne[] {
   const t = textes.jeu.resume_lignes;
@@ -30,12 +36,13 @@ export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBati
     const nominal = vue.etat.foreuse.robots.slice(0, actifs).reduce((s, g) => s + kg_h(g), 0);
     const libre = vue.etat.tutoriel >= TUTO.LIBRE;
     // D1432 (B-EXC3) : une ligne arrêtée dit pourquoi : le stockage plein.
-    const stockage = vue.batiments.find((b) => b.id === 'foreuse')?.stockage;
-    const plein = !!stockage && stockage.capacite_kg > 0 && stockage.poids_kg >= stockage.capacite_kg - 1e-6;
+    const plein = excavationPleine(vue);
+    // D1880 : la grande vis a sa rangée à elle.
+    const duRobx = Math.max(0, debit - (vue.bilan.vis_kg_h ?? 0));
     return Array.from({ length: n }, (_, i) => {
       const robots = vue.etat.foreuse.robots.slice(i * parLigne, (i + 1) * parLigne);
       const kgNominal = robots.slice(0, Math.max(0, actifs - i * parLigne)).reduce((s, g) => s + kg_h(g), 0);
-      const kg = nominal > 0 ? (debit * kgNominal) / nominal : 0;
+      const kg = nominal > 0 ? (duRobx * kgNominal) / nominal : 0;
       const source = vue.etat.foreuse.sources[i] ?? 'sous_sol';
       const arret = plein ? t.arret_plein : t.a_l_arret;
       return {

@@ -21,6 +21,8 @@ use crate::trajets;
 #[serde(deny_unknown_fields)]
 pub struct FichierEvenements {
     pub regles: ReglesEvenements,
+    /// D1870 : les camps et les sauvetages de chaque colon.
+    pub appels: crate::appels::ReglesAppels,
     #[serde(rename = "sorte")]
     pub sortes: Vec<SorteEvenement>,
 }
@@ -45,6 +47,9 @@ pub struct ReglesEvenements {
     /// Ce que la Métropole paie par survivant ramené d'un appel de détresse.
     #[ts(type = "number")]
     pub prime_survivant_tx: i64,
+    /// D1875 : ce que paie la Métropole ou la Capitale pour un fugitif livré.
+    #[ts(type = "number")]
+    pub prime_fugitif_tx: i64,
     /// D1186 : un camp de bandits est du niveau 1 + (niveau du Commandement du colon qui l'attaque) / ceci.
     #[serde(default = "cinq")]
     pub bandits_niveaux: u32,
@@ -71,6 +76,11 @@ pub struct SorteEvenement {
     /// Un événement planétaire (D653) : un par jour pour toute la planète ; sinon, à ramasser.
     #[serde(default)]
     pub planetaire: bool,
+    /// D1870 : il naît pour un seul colon, qui est seul à le voir pendant ce temps, puis devient public (`appels`). Zéro : un
+    /// événement de la planète, à tous dès le début.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub prive_s: i64,
     /// Combien de temps le butin reste là.
     #[ts(type = "number")]
     pub duree_s: i64,
@@ -101,6 +111,44 @@ pub struct SorteEvenement {
     #[serde(default)]
     #[ts(type = "number")]
     pub eclosion_delai_s: i64,
+    /// D1873 : un filon : un de ces minerais, en `quantite` kg, le suivant tous les `minerais_niveaux` niveaux du
+    /// Commandement. `vole` : un astéroïde, pour un Extracteur qui vole.
+    #[serde(default)]
+    pub minerais: Vec<String>,
+    #[serde(default = "cinq")]
+    pub minerais_niveaux: u32,
+    #[serde(default)]
+    pub vole: bool,
+    /// D1874, D1876 : ce que la flotte doit donner (le carburant d'un convoi, les plaques d'une réparation).
+    #[serde(default)]
+    pub besoin: BTreeMap<String, f64>,
+    /// D1874 : pour un colon qui a un Ravitailleur, tant de fois la demande et tant de fois la prime.
+    #[serde(default)]
+    pub gros_x: f64,
+    #[serde(default)]
+    pub gros_prime_x: f64,
+    /// D1876 : une réparation publique : le temps qu'elle prend à un Réparateur.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub travail_s: i64,
+    /// D1876 : elle tombe sur une infrastructure de l'État.
+    #[serde(default)]
+    pub infrastructure: bool,
+    /// D1875 : un fugitif va de halte en halte (au plus à `rayon_u` l'une de l'autre), `halte_s` à chacune, dans un véhicule
+    /// à cette santé (de 0 à 1).
+    #[serde(default)]
+    pub haltes: u32,
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub halte_s: i64,
+    #[serde(default)]
+    pub sante: f64,
+    /// D1877 : un médicament à porter à un lieu de l'État, à cette distance (au plus près, au plus loin), en ce que met un Fox
+    /// par la route, multiplié par `course_marge`.
+    #[serde(default)]
+    pub course_u: [f64; 2],
+    #[serde(default)]
+    pub course_marge: f64,
 }
 
 fn un() -> u32 {
@@ -122,6 +170,9 @@ pub struct Butin {
     #[ts(type = "number")]
     pub fin: i64,
     pub contenu: BTreeMap<String, f64>,
+    /// D1875 : les haltes d'un fugitif ; `point` est l'endroit où il est.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub haltes: Vec<crate::ouvrages::Halte>,
 }
 
 /// Le nombre d'événements à ramasser de chaque période, fixé par le serveur (D652). D1178 : les bits au-dessus de
@@ -181,7 +232,11 @@ pub fn periode(d: &Donnees, t: i64) -> i64 {
 
 /// Les butins présents à l'instant `t` (tous, même ceux déjà pris : le serveur le sait).
 pub fn actifs(d: &Donnees, activite: &Activite, t: i64) -> Vec<Butin> {
-    entre(d, activite, t, t)
+    let mut liste = entre(d, activite, t, t);
+    for b in &mut liste {
+        b.point = crate::ouvrages::position(b, t);
+    }
+    liste
 }
 
 /// Une sorte tirée selon les poids, parmi les planétaires ou parmi les autres.
@@ -191,7 +246,7 @@ fn choisir(d: &Donnees, planetaire: bool, hasard: f64) -> Option<(usize, &SorteE
         .sortes
         .iter()
         .enumerate()
-        .filter(|(_, s)| s.planetaire == planetaire && s.poids > 0.0)
+        .filter(|(_, s)| s.planetaire == planetaire && s.prive_s == 0 && s.poids > 0.0)
         .collect();
     let total: f64 = famille.iter().map(|(_, s)| s.poids).sum();
     let mut reste = hasard * total;
@@ -236,7 +291,7 @@ pub fn entre(d: &Donnees, activite: &Activite, de: i64, a: i64) -> Vec<Butin> {
         let debut = jour * p + (tire(1) * p as f64) as i64;
         let zone = [0.0, 0.0, largeur, hauteur];
         poser(
-            d.rang_planete(),
+            d,
             ville,
             sorte,
             &format!("j{jour}"),
@@ -283,7 +338,7 @@ pub fn entre(d: &Donnees, activite: &Activite, de: i64, a: i64) -> Vec<Butin> {
             let (lc, lh) = (largeur / f64::from(colonnes), hauteur / f64::from(lignes));
             let zone = [col * lc, lig * lh, lc, lh];
             poser(
-                d.rang_planete(),
+                d,
                 ville,
                 sorte,
                 &format!("{periode}.{j}"),
@@ -299,11 +354,33 @@ pub fn entre(d: &Donnees, activite: &Activite, de: i64, a: i64) -> Vec<Butin> {
     liste
 }
 
+/// Vrai si un véhicule au sol va de `de` à `p` à marée basse comme à marée haute (D634), du début à la fin.
+pub(crate) fn toujours_relies(planete: u8, de: Point, p: Point, debut: i64, fin: i64) -> bool {
+    let saisons = [
+        crate::saisons::saison(debut),
+        crate::saisons::saison(fin - 1),
+    ];
+    saisons.iter().all(|&saison| {
+        crate::marees::Maree::TOUTES.iter().all(|&maree| {
+            trajets::relies(
+                de,
+                p,
+                Terrain {
+                    planete,
+                    saison,
+                    maree,
+                    barrages: 0,
+                },
+            )
+        })
+    })
+}
+
 /// Pose un événement dans une zone [x, y, largeur, hauteur] : là où un véhicule au sol peut aller
 /// depuis les Métropoles, à marée basse comme à marée haute (D634), sur ses deux saisons.
 #[allow(clippy::too_many_arguments)]
 fn poser(
-    planete: u8,
+    d: &Donnees,
     ville: Point,
     sorte: &SorteEvenement,
     cle: &str,
@@ -318,26 +395,18 @@ fn poser(
     if a < debut || de >= fin {
         return;
     }
-    let saisons = [
-        crate::saisons::saison(debut),
-        crate::saisons::saison(fin - 1),
-    ];
-    let terre = |p: Point| {
-        saisons.iter().all(|&saison| {
-            crate::marees::Maree::TOUTES.iter().all(|&maree| {
-                trajets::relies(
-                    ville,
-                    p,
-                    Terrain {
-                        planete,
-                        saison,
-                        maree,
-                        barrages: 0,
-                    },
-                )
-            })
-        })
+    let terre = |p: Point| toujours_relies(d.rang_planete(), ville, p, debut, fin);
+    // D1876 : une avarie tombe sur une infrastructure de l'État, la plus proche du point tiré.
+    let lieux: Vec<Point> = if sorte.infrastructure {
+        crate::infrastructures::attaquables(d)
+            .filter_map(|m| crate::infrastructures::point_mine(d, m))
+            .collect()
+    } else {
+        Vec::new()
     };
+    if sorte.infrastructure && lieux.is_empty() {
+        return;
+    }
     let Some(centre) = (0..12)
         .map(|e| {
             [
@@ -345,9 +414,22 @@ fn poser(
                 zone[1] + tire(3 + 2 * e) * zone[3],
             ]
         })
+        .map(|p| {
+            let loin = |l: &&Point| trajets::distance(**l, p);
+            lieux
+                .iter()
+                .min_by(|a, b| loin(a).total_cmp(&loin(b)))
+                .copied()
+                .unwrap_or(p)
+        })
         .find(|&p| terre(p))
     else {
         return;
+    };
+    let haltes = if sorte.haltes > 0 {
+        crate::ouvrages::haltes(sorte, centre, debut, &|k| tire(60 + k), &terre)
+    } else {
+        Vec::new()
     };
     for morceau in 0..sorte.morceaux {
         let m = 30 + morceau as usize * 12;
@@ -368,7 +450,9 @@ fn poser(
         let Some(point) = point else {
             continue;
         };
-        let contenu = if sorte.au_choix.is_empty() {
+        let contenu = if !sorte.besoin.is_empty() {
+            sorte.besoin.clone()
+        } else if sorte.au_choix.is_empty() {
             sorte.contenu.clone()
         } else {
             let i = (tire(m + 9) * sorte.au_choix.len() as f64) as usize;
@@ -383,6 +467,7 @@ fn poser(
             debut,
             fin: debut + sorte.duree_s,
             contenu,
+            haltes: haltes.clone(),
         });
     }
 }
@@ -396,6 +481,19 @@ pub fn ramasser(
     flotte: usize,
     butin: &Butin,
 ) -> Result<bool, crate::actions::Refus> {
+    ramasser_avec(d, etat, flotte, butin, None, &mut 1.0)
+}
+
+/// D1871 : pareil pour le point d'une quête : le camp est au niveau de son étape, et le butin est le sien, sans la table.
+/// D1878 : `force` : ce qu'il reste au camp (0 à 1), avant puis après le combat.
+pub(crate) fn ramasser_avec(
+    d: &Donnees,
+    etat: &mut crate::etat::EtatBase,
+    flotte: usize,
+    butin: &Butin,
+    etape: Option<&crate::quetes::EtapeQuete>,
+    force: &mut f64,
+) -> Result<bool, crate::actions::Refus> {
     let sorte = d.evenements.sortes.iter().find(|s| s.id == butin.sorte);
     let armee = etat
         .flottes
@@ -403,6 +501,32 @@ pub fn ramasser(
         .is_some_and(|f| !crate::combat::combattants(d, f).is_empty());
     if sorte.is_some_and(|s| s.arme) && !armee {
         return Err(crate::actions::Refus::SansArme);
+    }
+    // D1876 : une réparation publique ne se ramasse pas, elle se fait.
+    if let Some(s) = sorte.filter(|s| s.travail_s > 0) {
+        crate::ouvrages::reparer(d, etat, flotte, butin, s)?;
+        return Ok(true);
+    }
+    // D1875 : le fugitif : son véhicule tombe à 0 %, et il monte à bord.
+    if let Some(s) = sorte.filter(|s| s.haltes > 0) {
+        let niveau = niveau_bandits(d, etat);
+        let instant = etat.calcule_le;
+        let f = crate::actions::flotte_arretee(etat, flotte)?;
+        if trajets::distance(f.position, butin.point) > d.flottes.regles.portee_u {
+            return Err(crate::actions::Refus::PasSurPlace);
+        }
+        if ce_qui_tient(d, f, &butin.contenu) != butin.contenu {
+            return Err(crate::actions::Refus::SoutePleine);
+        }
+        let (gagne, santes) =
+            crate::combat::fugitif(d, f, niveau, s.sante, (instant, 21_000, flotte));
+        blesser(d, etat, flotte, santes);
+        let note = crate::journal::Evenement::Fugitif { flotte, gagne };
+        crate::journal::noter(etat, instant, note);
+        if gagne {
+            crate::actions::recuperer_dans(d, etat, flotte, &comme_point(butin))?;
+        }
+        return Ok(gagne);
     }
     // D977 (Preda, 14/12 : « les épaves doivent fournir un contenu en fonction du grade du joueur ») : le butin d'un
     // événement, le même pour tous sur la carte, se ramasse à la mesure du colon, comme les trouvailles de l'équipage
@@ -415,34 +539,36 @@ pub fn ramasser(
         tempete: false,
         rares: Default::default(),
     };
-    point.contenu = crate::interet::contenu_adapte(d, &sorte_adaptee, niveau);
-    // D1187 : la table des butins ajoute ce qui sert au palier du colon.
-    crate::butins::ajouter(
-        &mut point.contenu,
-        crate::butins::tirer(d, &butin.sorte, niveau, butin.debut, &butin.id),
-    );
+    // D1187, D1872 : la table des butins ajoute ce qui sert à ce colon.
+    let mut vide = false;
+    if etape.is_none() {
+        point.contenu = crate::interet::contenu_adapte(d, &sorte_adaptee, niveau);
+        let extra = crate::butins::tirer(d, etat, &butin.sorte, butin.debut, &butin.id);
+        vide = extra.is_empty();
+        crate::butins::ajouter(&mut point.contenu, extra);
+    }
     // D1186 : un camp de bandits se prend par un vrai combat, à la mesure du colon.
     if butin.sorte == "bandits" {
-        let niveau = niveau_bandits(d, etat);
+        let niveau = etape.map_or_else(|| niveau_bandits(d, etat), |e| e.niveau.max(1));
+        let instant = etat.calcule_le;
         let f = crate::actions::flotte_arretee(etat, flotte)?;
         if crate::trajets::distance(f.position, butin.point) > d.flottes.regles.portee_u {
             return Err(crate::actions::Refus::PasSurPlace);
         }
         // D1318 : la place pour le butin se voit avant le combat ; sans quoi un combat gagné était refusé après coup
         // (« soute pleine »), effacé, et se rejouait. D1415 : il suffit d'une place pour une partie du butin.
-        if ce_qui_tient(d, f, &point.contenu).is_empty() {
+        // D1871 : le butin d'une quête ne revient pas : il doit tenir en entier.
+        let tient = ce_qui_tient(d, f, &point.contenu);
+        if tient.is_empty() || (etape.is_some() && tient != point.contenu) {
             return Err(crate::actions::Refus::SoutePleine);
         }
-        let graine = (butin.debut, 20_000 + (butin.fin % 1000) as usize, flotte);
-        let (gagne, santes) = crate::combat::bandits(d, f, niveau, graine);
-        for (i, sante) in santes {
-            if let Some(v) = etat.flottes[flotte].vaisseaux.get_mut(i) {
-                let unite = d.flottes.vaisseau(&v.modele).is_some_and(|f| f.unite);
-                v.degats_pct = ((1.0 - sante) * 100.0).clamp(0.0, if unite { 100.0 } else { 99.0 });
-            }
-        }
+        // D1871 : le camp d'une quête attend le colon : chaque assaut se rejoue, sinon une défaite l'arrêterait pour toujours.
+        let depart = etape.map_or(butin.debut, |_| instant);
+        let graine = (depart, 20_000 + (butin.fin % 1000) as usize, flotte);
+        let (gagne, reste, santes) = crate::combat::bandits(d, f, niveau, *force, graine);
+        *force = reste;
+        blesser(d, etat, flotte, santes);
         let t = etat.calcule_le;
-        etat.enterrer(d, t);
         crate::journal::noter(
             etat,
             t,
@@ -454,6 +580,10 @@ pub fn ramasser(
         );
         if !gagne {
             return Ok(false);
+        }
+        // D1872 : après deux camps sans rien d'utile, le suivant donne forcément.
+        if etape.is_none() {
+            etat.camps_vides = if vide { etat.camps_vides + 1 } else { 0 };
         }
         // D1415 : la flotte emporte ce qui tient, le reste est perdu.
         point.contenu = ce_qui_tient(d, &etat.flottes[flotte], &point.contenu);
@@ -467,6 +597,23 @@ pub fn ramasser(
     };
     crate::capitale::accorder(d, etat, id, etat.calcule_le);
     Ok(true)
+}
+
+/// Les dégâts d'un combat de la carte, véhicule par véhicule ; une escouade à 0 % meurt.
+fn blesser(
+    d: &Donnees,
+    etat: &mut crate::etat::EtatBase,
+    flotte: usize,
+    santes: Vec<(usize, f64)>,
+) {
+    for (i, sante) in santes {
+        if let Some(v) = etat.flottes[flotte].vaisseaux.get_mut(i) {
+            let unite = d.flottes.vaisseau(&v.modele).is_some_and(|f| f.unite);
+            v.degats_pct = ((1.0 - sante) * 100.0).clamp(0.0, if unite { 100.0 } else { 99.0 });
+        }
+    }
+    let t = etat.calcule_le;
+    etat.enterrer(d, t);
 }
 
 /// D1415 (Q-K310) : la part d'un butin qu'une flotte peut emporter : les objets entiers d'abord (machines, moules), du plus
@@ -552,6 +699,9 @@ pub fn eclore(d: &Donnees, etat: &mut crate::etat::EtatBase, nid: &Butin) -> boo
 pub fn comme_point(b: &Butin) -> crate::interet::PointInteret {
     crate::interet::PointInteret {
         prive: false,
+        quete: None,
+        course: None,
+        entame: None,
         numero: 0,
         sorte: b.sorte.clone(),
         point: b.point,
@@ -593,12 +743,13 @@ mod tests {
                     "{}",
                     b.id
                 );
-                assert!(!b.contenu.is_empty());
+                assert!(!b.contenu.is_empty(), "{}", b.id);
                 sortes.insert(b.sorte);
             }
         }
         // Sur une semaine, chaque sorte est venue au moins une fois.
-        assert_eq!(sortes.len(), d.evenements.sortes.len(), "{sortes:?}");
+        let publiques = d.evenements.sortes.iter().filter(|s| s.prive_s == 0);
+        assert_eq!(sortes.len(), publiques.count(), "{sortes:?}");
     }
 
     /// Sans activité, rien à ramasser ; un événement planétaire par jour, pas plus (D652, D653).
@@ -645,8 +796,9 @@ mod tests {
         assert_eq!(secteurs.len(), 3);
         // Le nombre suit les colons actifs, moins ce qui attend encore.
         assert_eq!(nombre(d, 0, 0), 1);
-        assert_eq!(nombre(d, 4, 0), 2);
-        assert_eq!(nombre(d, 4, 2), 0);
+        assert_eq!(nombre(d, 4, 0), 4);
+        assert_eq!(nombre(d, 4, 2), 2);
+        assert_eq!(nombre(d, 4, 4), 0);
         assert_eq!(nombre(d, 100, 0), d.evenements.regles.max_par_periode);
     }
 

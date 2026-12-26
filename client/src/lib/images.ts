@@ -596,6 +596,9 @@ const PHOTOS_OBJETS: Record<string, string> = {
   cuirasse: nef_cuirasse,
   eclaireur: nef_eclaireur,
   reparateur: nef_reparateur,
+  // D1873 : provisoire, en attendant une photo à lui.
+  extracteur: dessinLogistique,
+  foreuse_bord: mecha_fore2,
   station_radar: nef_station_radar,
   station_marchande: nef_station_marchande,
   agrumes: obj_agrumes,

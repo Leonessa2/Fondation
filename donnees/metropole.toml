@@ -723,6 +723,19 @@ compagnie = "astrocasse"
 achat = 4000.0
 vente = 2839.0
 
+# D1873 : l'Extracteur en coque nue, et la Foreuse de bord. PROVISOIRE (Q-K373) : prix.
+[[article]]
+objet = "extracteur"
+compagnie = "astrocasse"
+achat = 4000.0
+vente = 2800.0
+
+[[article]]
+objet = "foreuse_bord"
+compagnie = "astrocasse"
+achat = 400.0
+vente = 240.0
+
 # D981 : les stations, aux seuls membres de leur ligue. PROVISOIRE (Q-K180) : prix.
 [[article]]
 objet = "station_radar"

@@ -9,7 +9,8 @@
   // Chaque ligne porte son illustration quand le jeu en a une (les mêmes images que dans la base).
   import { tick } from 'svelte';
   import ArbreValeurs from './ArbreValeurs.svelte';
-  import { descriptionObjet, jeu, nomEmplacement, nomObjet } from '../../lib/base.svelte';
+  import { contenuCargo, descriptionObjet, jeu, nomEmplacement, nomObjet } from '../../lib/base.svelte';
+  import { texteEtape, texteQuete } from '../../lib/points';
   import { AUTONOMIE_COURTE_H } from '../../lib/batiments';
   import { effetModuleTir } from '../../lib/tourelles';
   import { arret } from '../../lib/missiles';
@@ -25,6 +26,7 @@
   import { nomGenre } from '../../lib/combat.svelte';
   import { ouSUtilise, sertAFabriquer, usageObjet } from '../../lib/usages';
   import { teinteCategorie } from '../../lib/couleurs-categories';
+  import type { Ligue } from '../../types/Ligue';
   import type { IdBatiment } from '../../types/IdBatiment';
   import textes from '../../textes/fr.json';
   /** D990 : le nom d'un haut fait. */
@@ -412,10 +414,18 @@
       articles: [
         ['variables', 'Variables du serveur'],
         ['refus', 'Codes de refus'],
+        ['table-butins', 'Table des butins'],
         ['valeurs', 'Toutes les valeurs'],
       ],
     },
   ];
+  /** D1872 : la table des butins : pour tous, puis ce que chaque ligue trouve en plus. */
+  const GROUPES_BUTINS: [Ligue | null, string][] = [
+    [null, 'Tous les colons'],
+    ...(['raider', 'trader', 'worker', 'support', 'logistic'] as Ligue[]).map((l): [Ligue, string] => [l, `Ligue ${textes.jeu.ligues.liste[l].nom}`]),
+  ];
+  const enListe = (o: Partial<Record<string, number>>): string =>
+    contenuCargo(Object.entries(o).map(([objet, q]) => ({ objet, quantite: q ?? 0 })), true) || '—';
   let chapitre = $state(CHAPITRES[0].id);
   let corps = $state<HTMLElement>();
   let trouves = $state<string[]>([]);
@@ -591,7 +601,7 @@
         <article id="wiki-grades">
           <h4>Rang et grade<small>D687 · D750 · D751 · D878</small></h4>
           <p>Le niveau du joueur est son rang, gagné en accomplissant les chapitres du jeu ; la Chambre de Commerce affiche « Rang 25 requis ». « Recrue », « Major », « capitaine » sont des rangs.</p>
-          <p><i>Pas encore dans le jeu</i> : le rang lui-même ; l’accès à la Chambre suit toujours le niveau du Commandement. En attendant, le grade <b>Major</b> (raider et être raidé) s’obtient dès la fin de la prise en main, avec {nombre(c.flottes.combat.raid.points_major)} points de classement.</p>
+          <p><i>Pas encore dans le jeu</i> : le rang lui-même ; l’accès à la Chambre suit toujours le niveau du Commandement. En attendant, le grade <b>Major</b> (les abonnements et le drapeau ; il n’en faut plus pour raider) s’obtient dès la fin de la prise en main, avec {nombre(c.flottes.combat.raid.points_major)} points de classement.</p>
         </article>
         <article id="wiki-reputation">
           <h4>Réputation<small>D1174 · D1832</small></h4>
@@ -708,10 +718,10 @@
           <p>Le Radar élargit le rayon de vue de la base. Le Lance-missiles sert aux Raiders (longue distance) et aux Supports (courte distance) : article des ligues.</p>
         </article>
         <article id="wiki-dome">
-          <h4>Bouclier du Dôme<small>D627 · D974 · D1120 · D1728</small></h4>
+          <h4>Bouclier du Dôme<small>D627 · D974 · D1120 · D1728 · D1879</small></h4>
           <p>La catégorie Bouclier du Périmètre ; elle ne prend pas de ligne (D1548). Ses {c.production.perimetre.dome_places} places (une de plus tous les {c.production.perimetre.dome_places_tous_les} niveaux du Périmètre) reçoivent des <b>générateurs de bouclier</b> (Defense Steel) ; chacun donne des PV au bouclier, une recharge par heure et une consommation : {c.production.perimetre.generateur.map((g) => `${nomObjet(g.id)} ${nombre(g.pv)} PV, +${nombre(g.recharge_pv_h, 1)} PV/h, ${nombre(g.mw)} MW, ${nombre(g.achat)} TX`).join(' · ')}. Allumé, le bouclier prend les dégâts d’une horde ou d’un raid avant la base (1 PV = 1 point de dégâts), tant qu’il a des PV. Il se recharge toujours, {nombre(c.production.perimetre.recharge_eteint, 1)} fois plus vite <b>éteint</b>. La base arrive avec un générateur Gen I dans le Dôme. Dans le replay d’un combat (D1445), il a sa propre barre et reçoit les
       coups en premier.</p>
-          <p><b>La base et ses tourelles ne font qu’un</b> (D1454) : une seule santé. Chaque tourelle du Périmètre ou louée y ajoute {nombre(c.flottes.combat.defense.pv_tourelle)} (la colonie seule : 18 à 120 selon son niveau) et tire tant que la base tient ; l’ennemi ne vise plus les tourelles à part, seulement le bouclier, puis la base (et les gardes). <b>Garnison à l’abri</b> (D1728) : tant que le bouclier tient, les véhicules terrestres et l’Infanterie de la colonie sont derrière lui ; ils tirent, mais ni les tirs ni les missiles ne les touchent. Ce qui vole reste exposé, et les flottes d’autres joueurs en couverture aussi : elles sont hors du bouclier (D1847). Quand le bouclier cède, ils peuvent être touchés dès la salve suivante. Dans le replay (D1455), chaque unité est montrée par un groupe (un Grouillant : huit) qui se vide à mesure qu’elle perd sa santé ; le calcul, lui, compte toujours une unité. Chaque tourelle y tire selon son type d’attaque (D1719, D1720) ; à court de munitions, elle se tait.</p>
+          <p><b>La base et ses tourelles ne font qu’un</b> (D1454) : une seule santé. Chaque tourelle du Périmètre ou louée y ajoute {nombre(c.flottes.combat.defense.pv_tourelle)} (la colonie seule : 18 à 120 selon son niveau) et tire tant que la base tient ; l’ennemi ne vise plus les tourelles à part, seulement le bouclier, puis la base (et les gardes). <b>Flottes rentrées</b> (D1879) : les flottes du colon arrêtées à sa colonie tirent sur un pilleur, mais rien ne les touche, au sol ou en vol, bouclier levé ou tombé. Les flottes d’autres joueurs en couverture restent exposées, hors du bouclier (D1847). Dans le replay (D1455), chaque unité est montrée par un groupe (un Grouillant : huit) qui se vide à mesure qu’elle perd sa santé ; le calcul, lui, compte toujours une unité. Chaque tourelle y tire selon son type d’attaque (D1719, D1720) ; à court de munitions, elle se tait.</p>
         </article>
         <article id="wiki-contremesures">
           <h4>Système contre-mesure<small>D1817 à D1819</small></h4>
@@ -810,10 +820,11 @@
           <p><b>S’abonner</b> à la Régie fait aussi quitter le programme, tout de suite et pour toujours. La prise en main ne fait plus prendre d’abonnement : on apprend d’abord à faire tourner sa Centrale.</p>
         </article>
         <article id="wiki-excavation">
-          <h4>Excavation<small>D279 · D282 · D887 · D988 · D993 · D994 · D1107 · D1332 · D1557 · D1586 · D1624</small></h4>
+          <h4>Excavation<small>D279 · D282 · D887 · D988 · D993 · D994 · D1107 · D1332 · D1557 · D1586 · D1624 · D1880</small></h4>
           <img class="banniere" src={BANNIERES.foreuse} alt="" loading="lazy" />
           <p>Lignes : {c.production.foreuse.cases_base} au départ, une de plus tous les {c.production.foreuse.cases_tous_les} niveaux ; <b>un ROBX par ligne</b>. Entre deux lignes, chaque niveau du bâtiment donne +{pourcent(c.production.foreuse.robot_par_niveau * 100)} de débit à tous ses robots jusqu’au niveau {c.production.niveaux.plein_jusqu_au}, +{pourcent(c.production.foreuse.robot_par_niveau * c.production.niveaux.part_ensuite * 100)} ensuite. Chaque ligne puise dans le sous-sol (tout le monde l’a) ou dans un des deux gisements de la base, ceux de son emplacement : un de volume, un rare (une roche chacun, inépuisables ; ceux des voisins restent secrets ; aucun pour l’instant).</p>
-          <p>La quantité ne dépend que des robots de la ligne. Chaque roche donne 40 % de minerai exotique, la roche brute du sous-sol 70 %.</p>
+          <p><b>La grande vis de forage</b> tourne en permanence, avec ou sans ROBX : {nombre(c.production.foreuse.vis_kg_h)} kg/h de roche brute au niveau 1, avec le même gain par niveau que les robots, en plus des plafonds. C’est elle qui consomme quand aucune ligne ne travaille. Stockage plein, elle s’arrête.</p>
+          <p>La quantité d’une ligne ne dépend que de ses robots. Chaque roche donne 40 % de minerai exotique, la roche brute du sous-sol 70 %.</p>
           <p><b>Profondeur</b> : chaque ligne choisit dans ses Réglages sa source, puis sa profondeur parmi celles ouvertes (un seul délai de {dureeJeuReel(c.production.foreuse.delai_source_s)} pour les deux). Chaque profondeur a un plafond, partagé par les lignes qui y creusent la même source (un ROBX Gen I tire {nombre(c.production.foreuse.robx[0].kg_h / c.production.foreuse.profondeur.kg_par_m3)} m³/h, soit {nombre(c.production.foreuse.profondeur.kg_par_m3, 1)} kg par m³) : sous-sol {c.production.foreuse.profondeur.sous_sol.map((n) => `à −${n.m} m ${nombre(n.plafond_m3h)} m³/h`).join(', ')} (la même roche brute à tous les étages, 1 m³/h par mètre ; les plafonds s’ajoutent, d’une ligne à l’autre) ; chaque gisement {c.production.foreuse.profondeur.gisement.map((n) => `${n.m === 0 ? 'en surface' : `à −${n.m} m`} ${nombre(n.plafond_m3h)} m³/h`).join(', ')}.</p>
           <p>Une <b>recherche</b> (choisie au <b>Labo</b>, qu’il faut monter au niveau 1 ; ses composants s’y réunissent ; ou à l’Entrepôt ; aussi depuis l’onglet Niveau de l’Excavation ou depuis la Centrale ; une à la fois) se réalise au <b>Chantier</b> : il y faut des robots ouvriers, ceux de l’inventaire (rendus à la fin) ou loués à Agency ({nombre(c.metropole.locations.ouvrier_recherche_tx)} TX le robot) ; elle dure moins quand le Chantier monte de niveau.</p>
           <p>Elle ouvre une profondeur de plus aux Réglages des lignes, et les nappes profondes des pompes. Pendant la prise en main, pas de plafond, et le sous-sol donne du {nomObjet(c.production.foreuse.objet).toLowerCase()}. Chaque robot posé tourne et occupe 1 CPU ; il ne compte pas dans le stockage. <b>Répartir les lignes</b> (onglet Niveau de l’Excavation) place d’un clic chaque ligne du sous-sol là où il reste le plus à prendre sous les plafonds, au débit que donne le niveau du bâtiment.</p>
@@ -1014,7 +1025,7 @@
               {/each}
             </tbody>
           </table>
-          <p>Les treize classes : Intercepteur (IN, le Fox), Chasseur (CH), Maraudeur (MA), Bombardier (BO), Destroyer (DE), Cuirassé (CU), Furtif (FU), Éclaireur (EC), Porte-vaisseaux (PV), Stockeur (ST ; l'aérien s'appelle Cargo), Ravitailleur (RV), Logistique (LO), Réparateur (RE). Chaque véhicule a un nom terrestre et un nom aérien, et un code : classe, environnement (T terrestre, A aérien ; plus tard M maritime, S souterrain), génération (10 pour la Gen I, 20 pour la Gen II) : <b>IN-T10</b> est un Fox de première génération.</p>
+          <p>Les quatorze classes : Intercepteur (IN, le Fox), Chasseur (CH), Maraudeur (MA), Bombardier (BO), Destroyer (DE), Cuirassé (CU), Furtif (FU), Éclaireur (EC), Porte-vaisseaux (PV), Stockeur (ST ; l'aérien s'appelle Cargo), Ravitailleur (RV), Logistique (LO), Réparateur (RE), Extracteur (EX). Chaque véhicule a un nom terrestre et un nom aérien, et un code : classe, environnement (T terrestre, A aérien ; plus tard M maritime, S souterrain), génération (10 pour la Gen I, 20 pour la Gen II) : <b>IN-T10</b> est un Fox de première génération.</p>
           <p>Le Fox de la prise en main reste terrestre (un Moteur). À la sortie de la prise en main, l’Aide de camp lui refait le plein : sa Cuve est pleine. Points d'attaque et de défense par défaut : l'arme de bord du châssis, de son type d'attaque, tire avec un Poste de combat monté ({nombre(c.flottes.combat.puissance_point_chassis)} de puissance par point ; elle vise le sol et les airs, sauf le Siège) ; chaque point de défense ajoute {nombre(c.flottes.combat.blindage_point_chassis)} au blindage (les six classes de combat n'ont pas d'autre blindage de châssis : leur défense, ce sont leurs points).</p>
           <p>Les classes de soutien n'ont pas de points d'attaque : le Chasseur prend l'ascendant sur elles.</p>
           <p><i>Pas encore dans le jeu</i> : le rôle de l’Éclaireur au-delà de sa grande détection, les environnements maritime et souterrain.</p>
@@ -1263,8 +1274,8 @@
           <p>Chaque rapport dit d’abord ce que le combat a rapporté : la biomasse des bêtes tuées, les débris métalliques d’un assaillant, le pillage, le minerai repris, la prime ; et ce qu’un pillard a pris.</p>
         </article>
         <article id="wiki-raids">
-          <h4>Raids<small>D35 · D673 · D980 · D1135 · D1173 · D1426 · D1452</small></h4>
-          <p>Une flotte armée d’un colon Major, en escale sur une autre planète, raide une colonie. La <b>minute du train</b> ({nombre(c.flottes.combat.raid.fenetre_s)} s) démarre au <b>premier passage</b> : d’autres colons (ou les mêmes, si leur flotte n’est pas à 0 %) enchaînent ; chaque passage trouve les tourelles et les gardes à l’état de la base, donc affaiblis par les précédents. Sous {nombre(c.flottes.combat.raid.seuil_pillage_pct)} % on pille le minerai (plus la base est bas et plus la flotte est en forme, plus on emporte), au plus {nombre(c.flottes.combat.raid.plafond_pillage_pct)} % du stock pour tout le train.</p>
+          <h4>Raids<small>D35 · D673 · D980 · D1135 · D1173 · D1426 · D1452 · D1869</small></h4>
+          <p>Une flotte armée en escale sur une autre planète raide une colonie, sans condition de grade. Seule la prise en main met à l’abri. La <b>minute du train</b> ({nombre(c.flottes.combat.raid.fenetre_s)} s) démarre au <b>premier passage</b> : d’autres colons (ou les mêmes, si leur flotte n’est pas à 0 %) enchaînent ; chaque passage trouve les tourelles et les gardes à l’état de la base, donc affaiblis par les précédents. Sous {nombre(c.flottes.combat.raid.seuil_pillage_pct)} % on pille le minerai (plus la base est bas et plus la flotte est en forme, plus on emporte), au plus {nombre(c.flottes.combat.raid.plafond_pillage_pct)} % du stock pour tout le train.</p>
           <p>Base à 0 % à la fin de la minute : les <b>forces de sécurité</b> de la planète la tiennent {nombre(c.flottes.combat.raid.securisee_s / 3600)} h et mettent à 0 % toute flotte qui arrive.</p>
           <p><b>Débris</b> : les véhicules de l’assaillant laissent à la base attaquée des débris de fer et de cuivre, {pourcent(100 * Object.values(c.flottes.combat.raid.debris_par_kg).reduce((n: number, q) => n + (q ?? 0), 0))} de leur masse pour 100 % d’état perdu, dans la place libre de l’Entrepôt.</p>
           <p><b>Retour chargé</b> : le pillard qui a pillé rentre à son escale, ralenti par le minerai volé ; en route, on peut encore lui couper la route. Mis à 0 %, il perd tout ; le minerai volé qu’il portait va à l’intercepteur, dans la place libre de sa soute (le reste est perdu). Arrivé à l’escale, il peut sauter chez lui.</p>
@@ -1476,7 +1487,7 @@
           <p>La cinquième ligue. « Trader finance, Worker crée, Logistique amène, Support protège, Raider attaque. » Les Superviseurs sont des gares ; le Logistic y fait rouler un train (une locomotive et des wagons, fabriqués par les Workers au Chantier) plus vite que tout véhicule.</p>
         </article>
         <article id="wiki-raider">
-          <h4>Raider : attaquer et piller<small>D1800 à D1805 · D1816 · D1821 · D1822 · D1830 · D1831 · D1834 · D1837 · D1840 à D1842</small></h4>
+          <h4>Raider : attaquer et piller<small>D1800 à D1805 · D1816 · D1821 · D1822 · D1830 · D1831 · D1834 · D1837 · D1840 à D1842 · D1869</small></h4>
           <p>L’attaquant. Ses flottes portent <b>{nombre(c.metiers.raider.vehicules_pct)} % de véhicules de plus</b> que les places du Spatioport (arrondi au-dessus). Il vit du minerai exotique des autres planètes : en raid, il le charge d’abord, avant les autres minerais.</p>
           <p><b>Liste des cibles</b> (D1834) : sur la carte d’une autre planète, avec une flotte armée en escale, elle s’ouvre d’elle-même (au téléphone, par le bouton « Cibles ») : la cible de l’opération, les colonies, les mines qui ont de l’exotique, les huit structures de l’État les plus proches. Elle ne montre que ce que les fiches montrent déjà.</p>
           <p><b>Route tracée à la main</b> (D1840) : sur la fiche d’une cible (colonie ou structure de l’État), « Tracer la route » ouvre la carte. Toucher la carte pose une étape ({c.metiers.raider.route.etapes_max} au plus), la glisser la déplace, la toucher l’enlève, tirer sur le trait en ajoute une. Rien n’est calculé à sa place. La flotte garde son allure.</p>
@@ -1566,7 +1577,7 @@
         </article>
         <article id="wiki-pillage">
           <h4>Pillage des trains<small>D952 · D957 · D961 · D1479</small></h4>
-          <p>Un colon Major d’une autre planète voit, depuis sa carte, les trains chargés d’une course (leur ligne, leur poids, leurs tourelles, jamais leur contenu). Une flotte armée en escale part leur couper la route : elle doit atteindre un point de la ligne avant le train, qui est rapide. Les tourelles du train tirent avec les munitions à bord (jusqu’à {nombre(c.ligues.train.munitions_max_kg)} kg, réglées en gare) et gardent la motrice.</p>
+          <p>Un colon d’une autre planète voit, depuis sa carte, les trains chargés d’une course (leur ligne, leur poids, leurs tourelles, jamais leur contenu). Une flotte armée en escale part leur couper la route : elle doit atteindre un point de la ligne avant le train, qui est rapide. Les tourelles du train tirent avec les munitions à bord (jusqu’à {nombre(c.ligues.train.munitions_max_kg)} kg, réglées en gare) et gardent la motrice.</p>
           <p>Si elle tombe, la course est pillée à l’heure de la rencontre : l’expéditeur perd son colis sans remboursement, le Logistic n’est pas payé, et la flotte emporte ce qui tient dans sa soute. La planète du train (au sonar des Superviseurs, ou si une de ses flottes les a vus) voit les pilleurs en route sur sa carte : une flotte armée peut leur couper la route avant le train ; un pilleur tombé ne pille pas, et le colis continue.</p>
           <p>À l’heure de la rencontre, le pilleur et le Logistic reçoivent chacun le <b>rapport du combat</b> et son replay : le train file dans les airs, sur la ligne que les Superviseurs tirent d’un sommet à l’autre. La motrice tombe et le train s’arrête, ou elle tient et il passe. Le combat compte pour l’Expérience des unités du pilleur et pour les faits d’armes, comme les autres. Un pilleur abattu avant la rencontre n’attaque pas le train : le Logistic n’a pas de rapport. Pour un train d’État, seul le pilleur a le sien. L’attaque d’un convoi (une flotte qui porte un colis) ne donne pas encore de rapport au pilleur.</p>
         </article>
@@ -1910,7 +1921,7 @@
         <article id="wiki-barrages">
           <h4>Barrages<small>D1000 · D1004 · D1458</small></h4>
           <p>3 par planète, sur la carte avec leur état. Sous {nombre(50)} % d’état, un barrage <b>cède</b> : sa crue dure jusqu’à la fin de la saison, ou jusqu’à ce qu’il soit réparé à 100 %. Elle se voit en bleu sur la carte. Son canal et ses cours d’eau montent (eau basse, franchissable mais lente) et les rivières qu’ils rejoignent débordent jusqu’à la mer (fermées au printemps, en été et en automne, lentes en hiver quand la glace tient). Les trajets au sol roulent alors sur la carte de rupture du barrage, au temps de marée du moment.</p>
-          <p><b>L’attaquer</b> : seulement par un colon Major d’une autre planète, comme un sabotage, avec une <b>Charge de brèche</b> en soute (camps de marché noir, {nombre(c.marche_noir.article.find((a) => a.objet === 'charge_breche')?.prix_tx ?? 0)} TX, interdite), perdue à l’attaque : elle ôte 25 points de plus que les armes de la flotte. Les hordes et les événements ne le touchent pas.</p>
+          <p><b>L’attaquer</b> : seulement par un colon d’une autre planète, comme un sabotage, avec une <b>Charge de brèche</b> en soute (camps de marché noir, {nombre(c.marche_noir.article.find((a) => a.objet === 'charge_breche')?.prix_tx ?? 0)} TX, interdite), perdue à l’attaque : elle ôte 25 points de plus que les armes de la flotte. Les hordes et les événements ne le touchent pas.</p>
           <p><b>Le réparer</b> : seulement par les plaques des colons, depuis sa fiche ; ni robots ouvriers, ni réparation seule. À la saison suivante, l’État l’a refait.</p>
         </article>
         <article id="wiki-foret">
@@ -1945,14 +1956,35 @@
         </article>
         {/if}
         <article id="wiki-spots">
-          <h4>Événements à ramasser<small>D636 · D652 · D1178 · D1186 · D1318 · D1415 · D1438 · D1777 · D1778</small></h4>
-          <p>Chaque heure, la planète reçoit des événements à ramasser, {nombre(c.evenements.regles.par_colon)} par colon actif dans l’heure (au plus {nombre(c.evenements.regles.max_par_periode)}). Ils tombent <b>d’abord là où des colons jouent</b> (la carte est coupée en {c.evenements.regles.secteurs[0] * c.evenements.regles.secteurs[1]} secteurs) : être actif sur la carte rapporte. Sortes : {c.evenements.sorte.filter((s) => !s.planetaire).map((s) => `${(textes.jeu.planete.butins as Record<string, string>)[s.id] ?? s.id}${s.arme ? ' (flotte armée)' : ''}`).join(', ')}. Une fois par jour, un événement de toute la planète : {c.evenements.sorte.filter((s) => s.planetaire).map((s) => (textes.jeu.planete.butins as Record<string, string>)[s.id] ?? s.id).join(', ').toLowerCase()}. Le premier qui arrête une flotte dessus l’emporte.</p>
-          <p>Les survivants d’un appel de détresse se déposent dans une Métropole, une Résidence ou à la Capitale ({nombre(c.evenements.regles.prime_survivant_tx)} TX chacun) ; un camp de bandits ou un nid ne se nettoie qu’avec une flotte armée. Un camp de bandits se prend par un <b>vrai combat</b> : ses pillards sont du niveau 1 + Commandement / {c.evenements.regles.bandits_niveaux} du colon qui attaque, à la mesure de ce que sa colonie peut remporter ; perdu, la flotte garde ses dégâts et le camp reste là.</p>
+          <h4>Événements à ramasser<small>D636 · D652 · D1178 · D1186 · D1318 · D1415 · D1438 · D1777 · D1778 · D1870 · D1878</small></h4>
+          <p>Chaque heure, la planète reçoit des événements à ramasser, {nombre(c.evenements.regles.par_colon, 1)} par colon actif dans l’heure (au plus {nombre(c.evenements.regles.max_par_periode)}). Ils tombent <b>d’abord là où des colons jouent</b> (la carte est coupée en {c.evenements.regles.secteurs[0] * c.evenements.regles.secteurs[1]} secteurs) : être actif sur la carte rapporte. Sortes : {c.evenements.sorte.filter((s) => !s.planetaire && !s.prive_s).map((s) => (textes.jeu.planete.butins as Record<string, string>)[s.id] ?? s.id).join(', ')}. Une fois par jour, un événement de toute la planète : {c.evenements.sorte.filter((s) => s.planetaire).map((s) => (textes.jeu.planete.butins as Record<string, string>)[s.id] ?? s.id).join(', ').toLowerCase()}. Le premier qui arrête une flotte dessus l’emporte.</p>
+          <p><b>Privés, puis publics</b> : {c.evenements.sorte.filter((s) => s.prive_s > 0).map((s) => (textes.jeu.planete.butins as Record<string, string>)[s.id] ?? s.id).join(', ').toLowerCase()}. Ils naissent pour un colon, un toutes les {duree(c.evenements.appels.periode_s)}, de {nombre(c.evenements.appels.loin_u[0] * c.flottes.regles.km_par_u)} à {nombre(c.evenements.appels.loin_u[1] * c.flottes.regles.km_par_u)} km de sa base, {c.evenements.appels.max} au plus en même temps. Lui seul les voit pendant {duree(c.evenements.sorte.find((s) => s.id === 'bandits')?.prive_s ?? 0)} ; ensuite ils sont à tous, jusqu’à {duree(c.evenements.sorte.find((s) => s.id === 'bandits')?.duree_s ?? 0)} après leur apparition ({duree(c.evenements.sorte.find((s) => s.id === 'filon')?.duree_s ?? 0)} pour un filon ou un astéroïde). Les points d’une quête restent au colon, sans limite de temps.</p>
+          <p>Les survivants d’un appel de détresse se déposent dans une Métropole, une Résidence ou à la Capitale ({nombre(c.evenements.regles.prime_survivant_tx)} TX chacun) ; un camp de bandits ou un nid ne se nettoie qu’avec une flotte armée. Un camp de bandits se prend par un <b>vrai combat</b> : ses pillards sont du niveau 1 + Commandement / {c.evenements.regles.bandits_niveaux} du colon qui attaque, à la mesure de ce que sa colonie peut remporter ; perdu, la flotte garde ses dégâts, le camp garde ses pertes et <b>s’en va au bout de {duree(c.evenements.appels.repasse_s)}</b> : le temps d’une seconde attaque, par une autre flotte. Le camp d’une quête attend.</p>
           <p>La flotte emporte <b>ce qui tient</b> dans sa soute, surcharge comprise, et sa Cuve (les objets entiers d’abord, puis le vrac), le reste est perdu ; une soute déjà pleine n’attaque pas. C’est vrai de tout ce qui se ramasse sur la carte, appels de détresse compris.</p>
         </article>
+        <article id="wiki-ouvrages">
+          <h4>Filons, convois, courses, fugitifs, réparations<small>D1873 à D1877</small></h4>
+          {#each c.evenements.sorte.filter((s) => s.minerais.length > 0) as s (s.id)}
+            <p><b>{(textes.jeu.planete.butins as Record<string, string>)[s.id]}</b> : {nombre(s.quantite)} kg, d’un minerai selon le Commandement, le suivant tous les {s.minerais_niveaux} niveaux : {s.minerais.map((o) => nomObjet(o)).join(', ')}. {s.vole ? 'Il ne naît que pour un colon qui a un Extracteur volant, et seul un Extracteur volant l’extrait.' : 'Devenu public, chacun se sert dans ce qui reste.'}</p>
+          {/each}
+          <p><b>Extraire</b> prend du temps, sur place : {nombre(c.flottes.extraction.vaisseau_kg_s)} kg/s par Extracteur, {nombre(c.flottes.extraction.module_kg_s)} kg/s par véhicule avec une Foreuse de bord (elle occupe tout l’Atelier : c’est elle ou un Radar). La flotte prend ce qui tient ; arrêtée avant la fin, elle garde sa part et le reste retourne au filon du colon.</p>
+          {#each c.evenements.sorte.filter((s) => s.id === 'convoi') as s (s.id)}
+            <p><b>Convoi en panne sèche</b> : {nombre(s.besoin.carburant ?? 0)} kg de carburant contre {nombre(s.prime_tx)} TX et ce que donne la table des butins. Pour un colon qui a un Ravitailleur : {nombre((s.besoin.carburant ?? 0) * s.gros_x)} kg contre {nombre(s.prime_tx * s.gros_prime_x)} TX. La flotte garde toujours de quoi rentrer.</p>
+          {/each}
+          {#each c.evenements.sorte.filter((s) => s.course_marge > 0) as s (s.id)}
+            <p><b>Course médicale</b> : un médicament à porter dans une Métropole, chez un Superviseur ou à la Capitale, à {nombre(s.course_u[0] * c.flottes.regles.km_par_u)} à {nombre(s.course_u[1] * c.flottes.regles.km_par_u)} km. Il faut un Intercepteur. Prise, la flotte part et livre toute seule. Elle a le temps d’un Fox en bon état par la route, plus {pourcent((s.course_marge - 1) * 100)} : à l’heure, {nombre(s.prime_tx)} TX ; trop tard, le blessé meurt et rien n’est payé.</p>
+          {/each}
+          {#each c.evenements.sorte.filter((s) => s.haltes > 0) as s (s.id)}
+            <p><b>Fugitif</b> (public) : {s.haltes} haltes de {duree(s.halte_s)}, dans un véhicule à {nombre(s.sante * 100)} % d’état. « Intercepter » envoie la flotte à la première halte qu’elle atteint à temps. Son véhicule tombé à 0 %, il monte à bord ; livré dans une Métropole ou à la Capitale, il vaut {nombre(c.evenements.regles.prime_fugitif_tx)} TX.</p>
+          {/each}
+          {#each c.evenements.sorte.filter((s) => s.travail_s > 0) as s (s.id)}
+            <p><b>{(textes.jeu.planete.butins as Record<string, string>)[s.id]}</b> (public) : un Réparateur, {Object.entries(s.besoin).map(([o, q]) => `${nombre(q ?? 0)} × ${nomObjet(o)}`).join(', ')}, {duree(s.travail_s)} de travail (partagés entre les Réparateurs de la flotte), {nombre(s.prime_tx)} TX à la fin.</p>
+          {/each}
+        </article>
         <article id="wiki-butins">
-          <h4>Butins<small>D631 · D977 · D1187 · D1826</small></h4>
-          <p>Chaque butin (points de Savanah, épaves, conteneurs, cristaux, trésors, cargos écrasés, convois, camps de bandits, météorites) donne en plus, parfois, ce qui sert au palier du colon (niveau du Commandement) : {['0 à 9', '10 à 29', '30 et plus'].map((p, i) => `${p} : ${[...new Set(c.butins.ligne.filter((l) => (i === 0 ? l.niveau_min <= 9 : i === 1 ? l.niveau_min <= 29 && l.niveau_max >= 10 : l.niveau_max >= 30) && !l.objet.startsWith('moule_')).map((l) => nomObjet(l.objet).toLowerCase()))].join(', ')}`).join(' ; ')}. Rien qui saute une étape : ce qu’on trouve sert à son palier.</p>
+          <h4>Butins<small>D631 · D977 · D1187 · D1826 · D1872</small></h4>
+          <p>Chaque butin donne en plus, parfois, un objet <b>qui sert à ce colon à cet instant</b> : ouvert à son niveau de Commandement et à sa ligue, et dont son Entrepôt manque. La liste complète est dans Technique, « Table des butins ».</p>
+          <p><b>Ce qui manque</b> : {nombre(c.butins.besoin.chance)} % des butins donnent aussi {nombre(c.butins.besoin.part_pct)} % de ce qui manque à la pièce de sa quête ou, sans pièce à remonter, aux prochains niveaux de ses bâtiments ({nombre(c.butins.besoin.poids_max_kg)} kg au plus). Après {c.butins.besoin.camps_vides_max} camps sans rien d’utile, le suivant donne forcément.</p>
           <p><b>Épaves des événements</b> : le butin, le même pour tous sur la carte, se ramasse à la mesure du colon, comme les trouvailles de l'équipage.</p>
           <p><b>À la mesure du colon</b> : les matières montent de {nombre(c.flottes.interet.par_niveau * 100)} % par niveau du Commandement. Les équipements, comme les pompes d’un conteneur, montent de {nombre(c.flottes.interet.equipement_par_niveau * 100)} % par niveau (arrondi en dessous) et gagnent une génération tous les {c.flottes.interet.generation_tous} niveaux, jusqu’à la Gen {['', 'I', 'II', 'III', 'IV', 'V'][c.flottes.interet.generation_max]}. Au-dessus, ils se fabriquent ou s’achètent : ils ne se trouvent pas.</p>
         </article>
@@ -2004,6 +2036,50 @@
               {/each}
             </tbody>
           </table>
+        </article>
+        <article id="wiki-table-butins">
+          <h4>Table des butins<small>D1187 · D1871 · D1872</small></h4>
+          <p>Une ligne compte si le Commandement est dans ses niveaux, si le colon est de sa ligue, et tant que son Entrepôt a moins que « Utile sous ». La chance est tirée une fois par butin. S’y ajoute parfois ce qui manque au colon (chapitre La carte et ses dangers, « Butins »).</p>
+          <table>
+            <thead><tr><th></th><th>Objet</th><th>Quantité</th><th>Chance</th><th>Niveau</th><th>Utile sous</th><th>Où</th></tr></thead>
+            {#each GROUPES_BUTINS as [ligue, nom] (nom)}
+              {@const lignes = c.butins.ligne.filter((l) => (ligue === null ? l.ligues.length === 0 : l.ligues.includes(ligue)) && garde(l.objet, nomObjet(l.objet), nom)).sort((a, b) => a.niveau_min - b.niveau_min || b.chance - a.chance)}
+              {#if lignes.length > 0}
+                <tbody>
+                  <tr class="groupe"><th colspan="7">{nom} ({lignes.length})</th></tr>
+                  {#each lignes as l, i (i)}
+                    {@const vrac = c.objets.objet.find((o) => o.id === l.objet)?.vrac ?? false}
+                    <tr>
+                      {@render vignette(photoObjet(l.objet))}
+                      <td>{nomObjet(l.objet)}</td>
+                      <td>{nombre(l.quantite)}{vrac ? ' kg' : ''}</td>
+                      <td>{nombre(l.chance)} %</td>
+                      <td>{l.niveau_max > 1000 ? `${l.niveau_min} et plus` : `${l.niveau_min} à ${l.niveau_max}`}</td>
+                      <td>{nombre(l.jusqu_a ?? l.quantite * (vrac ? 10 : 2))}{vrac ? ' kg' : ''}</td>
+                      <td class="petit">{l.sources.map((s) => (textes.jeu.planete.interets as Record<string, string>)[s] ?? (textes.jeu.planete.butins as Record<string, string>)[s] ?? s).join(', ')}</td>
+                    </tr>
+                  {/each}
+                </tbody>
+              {/if}
+            {/each}
+          </table>
+          {#each c.quetes.quete as q (q.id)}
+            <h5>Quête : {texteQuete(q.id)?.titre ?? q.id}</h5>
+            <table>
+              <thead><tr><th>Étape</th><th>Où</th><th>Le butin</th><th>À réunir</th><th>Pièce remontée</th></tr></thead>
+              <tbody>
+                {#each q.etape as e (e.id)}
+                  <tr>
+                    <td>{texteEtape(q.id, e.id)?.lieu ?? texteEtape(q.id, e.id)?.but ?? e.id}</td>
+                    <td>{e.sorte ? `${nombre(e.loin_u * c.flottes.regles.km_par_u)} km` : '—'}{e.niveau ? `, camp de niveau ${e.niveau}` : ''}</td>
+                    <td class="petit">{enListe({ ...e.contenu, ...e.remorque })}</td>
+                    <td class="petit">{enListe(e.demande)}</td>
+                    <td class="petit">{enListe(e.rend)}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          {/each}
         </article>
         <article id="wiki-valeurs">
           <h4>Toutes les valeurs</h4>

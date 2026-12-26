@@ -13,6 +13,7 @@
   import type { VueBase } from '../../types/VueBase';
   import BoiteStockage from './circuit/BoiteStockage.svelte';
   import Panneau from './circuit/Panneau.svelte';
+  import VisForage from './VisForage.svelte';
 
   let { vue, batiment, ouvrir }: { vue: VueBase; batiment: IdBatiment; ouvrir: (o: string) => void } = $props();
 
@@ -21,7 +22,7 @@
 
   const n = $derived(nombreLignes(catalogue, vue, batiment));
   const rangees = $derived(rangeesLignes(catalogue, vue, batiment));
-  const total = $derived(rangees.reduce((s, r) => s + (r.a_part ? 0 : r.kg), 0));
+  const total = $derived(rangees.reduce((s, r) => s + (r.a_part ? 0 : r.kg), batiment === 'foreuse' ? (vue.bilan.vis_kg_h ?? 0) : 0));
   const poidsStocke = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage?.poids_kg ?? 0);
   /** D1475 : l'Entrée à ravitailler et la Sortie à vider, côte à côte. */
   const deux = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage?.entree !== undefined);
@@ -41,6 +42,7 @@
 
 <Panneau titre={t.lignes} droite={remplir(batiment === 'faconneuse' ? (n === 1 ? t.total_pieces_1 : t.total_pieces) : n === 1 ? t.total_1 : t.total, { n, kg: nombre(total, total < 10 && total % 1 >= 0.05 ? 1 : 0) })}>
   <div class="table">
+    {#if batiment === 'foreuse'}<VisForage {vue} />{/if}
     {#each rangees as r (r.i)}
       <button class="rangee" onclick={() => ouvrir(`ligne_${r.i}`)}>
         <span class="nom">{remplir(t.ligne, { n: r.i + 1 })}</span>

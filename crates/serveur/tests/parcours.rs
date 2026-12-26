@@ -1341,6 +1341,9 @@ async fn un_point_d_interet_public_se_recupere(base: PgPool) {
     for (numero, repere) in [(1, maintenant - 600), (2, maintenant)] {
         etat_varek.points_interet.push(PointInteret {
             prive: false,
+            quete: None,
+            course: None,
+            entame: None,
             numero,
             sorte: "epave".into(),
             point: ici,
@@ -1348,6 +1351,27 @@ async fn un_point_d_interet_public_se_recupere(base: PgPool) {
             expire: repere + d.flottes.interet.duree_s,
             repere,
             contenu: [("ferraille".to_string(), 90.0)].into(),
+            tempete: None,
+        });
+    }
+    // D1870 : un appel de détresse est à lui pendant 30 minutes, puis à tous ; le point d'une quête (D1871), jamais.
+    for (numero, il_y_a, quete) in [
+        (3, 600, None),
+        (4, 2_400, None),
+        (5, 2_400, Some("chasseur:pilotage".to_string())),
+    ] {
+        etat_varek.points_interet.push(PointInteret {
+            prive: false,
+            quete,
+            course: None,
+            entame: None,
+            numero,
+            sorte: "detresse".into(),
+            point: ici,
+            equipier: String::new(),
+            expire: maintenant + 3_600,
+            repere: maintenant - il_y_a,
+            contenu: [("survivant".to_string(), 1.0)].into(),
             tempete: None,
         });
     }
@@ -1368,8 +1392,8 @@ async fn un_point_d_interet_public_se_recupere(base: PgPool) {
         .await;
     assert_eq!(voisins.statut, StatusCode::OK);
     let publics = voisins.corps["interets"].as_array().unwrap().clone();
-    assert_eq!(publics.len(), 1, "{publics:?}");
-    assert_eq!(publics[0]["point"]["numero"], 1);
+    let numeros: Vec<_> = publics.iter().map(|p| &p["point"]["numero"]).collect();
+    assert_eq!(numeros, [1, 4], "{publics:?}");
     assert_eq!(publics[0]["repere_par"], "Avant-poste de Varek");
     let demande =
         |numero: u32| json!({ "base": id_varek.to_string(), "numero": numero, "flotte": 0 });
@@ -1384,6 +1408,30 @@ async fn un_point_d_interet_public_se_recupere(base: PgPool) {
         .await;
     assert_eq!(privee.statut, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(privee.corps["erreur"], "interet_perdu");
+    for numero in [3, 5] {
+        let refus = banc
+            .appel(
+                Method::POST,
+                "/api/interet/recuperer",
+                Some(demande(numero)),
+                Some(&helia),
+            )
+            .await;
+        assert_eq!(refus.corps["erreur"], "interet_perdu", "{numero}");
+    }
+    let sauvetage = banc
+        .appel(
+            Method::POST,
+            "/api/interet/recuperer",
+            Some(demande(4)),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(
+        sauvetage.corps["etat"]["flottes"][0]["soute"]["survivant"], 1.0,
+        "{:?}",
+        sauvetage.corps
+    );
     // La publique, si : son contenu passe dans la soute de Helia, le point quitte la base de Varek.
     let prise = banc
         .appel(
@@ -1410,6 +1458,113 @@ async fn un_point_d_interet_public_se_recupere(base: PgPool) {
         )
         .await;
     assert_eq!(encore.corps["erreur"], "interet_perdu");
+
+    // D1878 : un camp public qui tient contre Helia garde ses pertes chez Varek et n'y reste qu'une minute.
+    let (_, mut etat_varek) = lire("Avant-poste de Varek").await;
+    etat_varek.points_interet = vec![PointInteret {
+        prive: false,
+        quete: None,
+        course: None,
+        entame: None,
+        numero: 8,
+        sorte: "bandits".into(),
+        point: ici,
+        equipier: String::new(),
+        expire: maintenant + 3_600,
+        repere: maintenant - 2_400,
+        contenu: [("ferraille".to_string(), 10.0)].into(),
+        tempete: None,
+    }];
+    ecrire(id_varek, etat_varek).await;
+    let (_, avant_camp) = lire("Avant-poste de Helia").await;
+    let mut armee = avant_camp.clone();
+    armee
+        .batiments
+        .get_mut(&moteur::types::IdBatiment::Commandement)
+        .unwrap()
+        .niveau = 25;
+    armee.flottes[0].soute = [
+        ("carburant".to_string(), 100.0),
+        ("munitions_percante".to_string(), 40.0),
+    ]
+    .into();
+    let v = &mut armee.flottes[0].vaisseaux[0];
+    v.equipements.push("veh_combat".into());
+    v.contenus.insert(
+        "veh_combat".into(),
+        [("tourelle_percante_1".to_string(), 1.0)].into(),
+    );
+    ecrire(id_helia, armee).await;
+    let perdu = banc
+        .appel(
+            Method::POST,
+            "/api/interet/recuperer",
+            Some(demande(8)),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(perdu.statut, StatusCode::OK, "{:?}", perdu.corps);
+    let (_, apres) = lire("Avant-poste de Varek").await;
+    let camp = apres.points_interet.iter().find(|p| p.numero == 8).unwrap();
+    assert!(camp.entame.is_some_and(|e| e > 0.0));
+    assert!(
+        (50..=120).contains(&(camp.expire - maintenant)),
+        "{}",
+        camp.expire - maintenant
+    );
+    ecrire(id_helia, avant_camp).await;
+
+    // D1873 : un filon public se partage : ce que Helia va extraire quitte la base de Varek, le reste y demeure.
+    let (_, mut etat_varek) = lire("Avant-poste de Varek").await;
+    etat_varek.points_interet = vec![PointInteret {
+        prive: false,
+        quete: None,
+        course: None,
+        entame: None,
+        numero: 6,
+        sorte: "filon".into(),
+        point: ici,
+        equipier: String::new(),
+        expire: maintenant + 3_600,
+        repere: maintenant - 2_400,
+        contenu: [("titane".to_string(), 800.0)].into(),
+        tempete: None,
+    }];
+    ecrire(id_varek, etat_varek).await;
+    let (_, mut etat_helia) = lire("Avant-poste de Helia").await;
+    let v = &mut etat_helia.flottes[0].vaisseaux[0];
+    v.equipements.push("veh_atelier".into());
+    v.contenus.insert(
+        "veh_atelier".into(),
+        [(d.flottes.extraction.module.clone(), 1.0)].into(),
+    );
+    etat_helia.flottes[0].soute = [("carburant".to_string(), 100.0)].into();
+    ecrire(id_helia, etat_helia).await;
+    for refus in [None, Some("flotte_occupee")] {
+        let essai = banc
+            .appel(
+                Method::POST,
+                "/api/interet/recuperer",
+                Some(demande(6)),
+                Some(&helia),
+            )
+            .await;
+        match refus {
+            Some(code) => assert_eq!(essai.corps["erreur"], code),
+            None => assert_eq!(essai.statut, StatusCode::OK, "{:?}", essai.corps),
+        }
+    }
+    let (_, helia_apres) = lire("Avant-poste de Helia").await;
+    let extrait = helia_apres.flottes[0].ouvrage.as_ref().unwrap().contenu["titane"];
+    let (_, varek_apres) = lire("Avant-poste de Varek").await;
+    let reste = varek_apres
+        .points_interet
+        .iter()
+        .find(|p| p.numero == 6)
+        .unwrap()
+        .contenu["titane"];
+    assert!(extrait > 100.0 && reste > 100.0, "{extrait} {reste}");
+    assert_eq!(extrait + reste, 800.0);
 }
 
 /// D636 : le butin d'un événement public se ramasse une seule fois, par le premier colon arrivé.
@@ -2966,35 +3121,11 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
     )
     .await;
     let flotte = raiders("port_selene");
-    // Recrue, Ilsa ne raide pas encore (D687).
-    let recrue = flotte.clone();
     regler(
         "Avant-poste d’Ilsa",
         Box::new(move |e: &mut EtatBase| {
+            // D1869 : une Recrue raide aussi.
             e.tutoriel = TUTO_FINI;
-            e.flottes = vec![recrue.clone()];
-        }),
-    )
-    .await;
-    let refus = banc
-        .appel(
-            Method::POST,
-            "/api/raid",
-            Some(json!({ "flotte": 0, "base": "Avant-poste de Tom" })),
-            Some(&ilsa),
-        )
-        .await;
-    assert_eq!(
-        refus.statut,
-        StatusCode::UNPROCESSABLE_ENTITY,
-        "{:?}",
-        refus.corps
-    );
-    assert_eq!(refus.corps["erreur"], "raid_grade");
-    regler(
-        "Avant-poste d’Ilsa",
-        Box::new(move |e: &mut EtatBase| {
-            major(e);
             e.degats_pct = 85.0;
             e.ajouter("aliarium", 1_000.0);
             e.flottes = vec![flotte.clone()];
@@ -3030,6 +3161,8 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
         parti.corps["etat"]["flottes"][0]["saut"]["raid"]["nom"],
         "Avant-poste de Tom"
     );
+    // En route, elle devient Major : elle aura son drapeau de la semaine (D699).
+    regler("Avant-poste d’Ilsa", Box::new(major)).await;
     // D1748 : elle l'a déjà pillé deux fois, il y a longtemps.
     sqlx::query(
         "insert into raids (attaquant, flotte, cible, depart, arrivee, resolu, pille_kg) \

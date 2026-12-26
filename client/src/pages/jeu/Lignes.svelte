@@ -5,6 +5,7 @@
   // (D590) : par ligne, l'entrée → les robots → la réserve de l'Entrepôt.
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { kgRobot as debitRobot, profondeurLigne } from '../../lib/batiments';
+  import VisForage from './VisForage.svelte';
   import { cheminBatiment } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { dureeJeuReel, nombre, poids, remplir } from '../../lib/format';
@@ -51,7 +52,8 @@
   /** Les robots en marche : les premiers, autant que le CPU en laisse. */
   const actifs = $derived(vue.bilan.robots_actifs);
   const nominal = $derived(vue.etat.foreuse.robots.slice(0, actifs).reduce((s, g) => s + kgRobot(g), 0));
-  const debit = $derived(vue.bilan.machines.foreuse?.debit_h ?? 0);
+  /** D1880 : ce que tirent les ROBX, sans la grande vis. */
+  const debit = $derived(Math.max(0, (vue.bilan.machines.foreuse?.debit_h ?? 0) - (vue.bilan.vis_kg_h ?? 0)));
   const lignes = $derived(
     Array.from({ length: nombreLignes }, (_, i) => {
       const debut = i * parLigne;
@@ -95,6 +97,7 @@
   const court = (n: number) => nombre(n, Math.abs(n) < 10 && Math.abs(n % 1) >= 0.05 ? 1 : 0);
 </script>
 
+{#if seule === null}<VisForage {vue} />{/if}
 {#each lignes.filter((l) => seule === null || l.i === seule) as ligne (ligne.i)}
   <Panneau
     titre={remplir(t.ligne, { n: ligne.i + 1 })}

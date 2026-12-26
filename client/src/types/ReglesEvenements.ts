@@ -24,6 +24,10 @@ secteurs: [number, number],
  */
 prime_survivant_tx: number, 
 /**
+ * D1875 : ce que paie la Métropole ou la Capitale pour un fugitif livré.
+ */
+prime_fugitif_tx: number, 
+/**
  * D1186 : un camp de bandits est du niveau 1 + (niveau du Commandement du colon qui l'attaque) / ceci.
  */
 bandits_niveaux: number, };

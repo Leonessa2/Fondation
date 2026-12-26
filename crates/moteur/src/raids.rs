@@ -513,6 +513,7 @@ pub fn jouer_avec(
     // Les flottes du colon arrêtées à sa base la défendent (BIBLE §11.2 : flotte de couverture).
     let chez_lui = cible.position(d);
     let mut defenseurs = Vec::new();
+    let mut rentrees = [unites.len(); 2];
     for (f, defense) in cible.flottes.iter().enumerate() {
         if !defense.est_a(d, chez_lui) {
             continue;
@@ -532,6 +533,7 @@ pub fn jouer_avec(
         }
     }
     let mut aides = Vec::new();
+    rentrees[1] = unites.len();
     let mut dehors = [unites.len(); 2];
     for (base, f, renfort) in renforts {
         let vaisseaux = combat::combattants(d, renfort);
@@ -583,11 +585,13 @@ pub fn jouer_avec(
         gardes_max: 0,
     };
     let meteo = crate::dangers::meteo(d, cible.position(d), instant);
-    // D1728 : tant qu'il tient, les défenseurs au sol sont à l'abri derrière lui ; D1847 : les renforts sont dehors.
+    // D1728 : tant qu'il tient, les gardes sont à l'abri derrière lui ; D1847 : les renforts sont dehors ; D1879 : les flottes
+    // du colon, rentrées, tirent sans être touchées.
     let abri = combat::Abri {
         base: unites.len() - 1,
         sans: avant,
         dehors,
+        rentrees,
     };
     let (mut sante, salves) = combat::echanger_abrites(
         d,
@@ -1223,7 +1227,11 @@ mod tests {
         assert_eq!(defendue.defenseurs.len(), 2);
         assert!(defendue.base_apres_pct > nue.base_apres_pct);
         subir(ici, &mut base, &combat);
-        assert!(base.flottes[0].vaisseaux.iter().any(|v| v.degats_pct > 0.0));
+        // D1879 : rentrée, elle défend sans être touchée.
+        assert!(base.flottes[0]
+            .vaisseaux
+            .iter()
+            .all(|v| v.degats_pct == 0.0));
     }
 
     /// D980 : dans un train, le passage suivant trouve des tourelles affaiblies (à l'état de la base) ; et après la
@@ -1324,7 +1332,7 @@ mod tests {
     /// D1728 : tant que le bouclier dôme tient, les véhicules au sol de la colonie sont à l'abri derrière lui ; tombé, ils
     /// prennent les coups. Ce qui vole n'est jamais à l'abri.
     #[test]
-    fn le_bouclier_abrite_les_defenseurs_au_sol() {
+    fn les_flottes_rentrees_ne_sont_jamais_touchees() {
         let ici = donnees_de("aliare");
         let partie = |vole: bool, pv: f64| {
             let mut base = cible();
@@ -1342,49 +1350,27 @@ mod tests {
             }
             jouer(ici, &assaut, 0, &base, 0.0, 7_000, &[], 0.0)
         };
-        let (mut abrites, mut decouverts) = (0, 0);
-        for pv in [5.0, 1e6] {
-            let c = partie(false, pv);
-            let bat = c.unites.len() - 1;
-            let mut reste = pv;
-            for (k, tirs) in c.salves.iter().enumerate() {
-                for t in tirs
-                    .iter()
-                    .filter(|t| c.unites[t.de].camp == Camp::Assaillant)
-                {
-                    if reste > 1e-6 {
-                        assert_eq!(t.vers, bat, "salve {k} : le bouclier tient encore");
-                        abrites += 1;
-                    } else if t.vers != bat {
-                        decouverts += 1;
-                    }
-                }
-                reste -= tirs
-                    .iter()
-                    .filter(|t| t.vers == bat)
-                    .map(|t| t.degats)
-                    .sum::<f64>()
-                    * 100.0;
-            }
-        }
-        assert!(abrites > 0 && decouverts > 0, "{abrites} {decouverts}");
         // À l'abri, ils tirent quand même.
         let c = partie(false, 1e6);
         assert!(c.salves[0]
             .iter()
             .any(|t| c.unites[t.de].camp == Camp::Defenseur && c.unites[t.de].genre == "tank"));
-        // Sans bouclier, ou en l'air, on les atteint.
-        let touches = |c: &Combat| {
-            c.salves
+        // Bouclier levé, tombé ou absent, au sol ou en l'air : on ne les atteint jamais.
+        for (vole, pv) in [
+            (false, 1e6),
+            (false, 5.0),
+            (false, 0.0),
+            (true, 1e6),
+            (true, 0.0),
+        ] {
+            let c = partie(vole, pv);
+            assert!(c
+                .salves
                 .iter()
                 .flatten()
-                .filter(|t| {
-                    c.unites[t.de].camp == Camp::Assaillant && c.unites[t.vers].genre == "tank"
-                })
-                .count()
-        };
-        assert!(touches(&partie(false, 0.0)) > 0);
-        assert!(touches(&partie(true, 1e6)) > 0);
+                .all(|t| c.unites[t.vers].camp == Camp::Assaillant
+                    || c.unites[t.vers].genre != "tank"));
+        }
     }
 
     /// D1847 : la flotte d'un autre colon en couverture est hors du bouclier : on l'atteint quand la garnison, elle, est à l'abri.

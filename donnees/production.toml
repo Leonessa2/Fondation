@@ -69,6 +69,10 @@ places_niveau_0 = 1
 # niveaux sur dix n'apporteraient rien. Au niveau 0 (la mine pas encore retapée), il tourne à cette part. PROVISOIRE.
 # D1586 (Preda, 23/12 : « je veux une progression lente mais pas non plus escargot ») : 8 % par niveau au lieu de 4.
 robot_par_niveau = 0.08
+# D1880 (Preda, 26/12 : « l'Excavation dispose d'une grande vis de forage qui exploite et crée en permanence de la roche
+# brute ») : elle tourne avec ou sans ROBX, en plus de ce qu'ils tirent ; un cinquième d'un ROBX Gen I, et le même
+# gain par niveau. Rien pendant la prise en main. PROVISOIRE (Q-K375).
+vis_kg_h = 24.0
 part_niveau_0 = 0.5
 objet = "minerai_brut"
 # D838 : une ligne qui change de source attend 2 h réelles (≈ 1 j 2 h de jeu) avant de pouvoir en
@@ -1398,6 +1402,17 @@ niveau = 6
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 6.0 }, { objet = "plaque", quantite = 4.0 }, { objet = "composite", quantite = 24.0 }, { objet = "machine_bras", quantite = 3.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "circuit", quantite = 3.0 }, { objet = "fixation", quantite = 5.0 }]
 
+# D1873 : l'Extracteur : les engrenages et les moteurs de sa foreuse.
+[[constructeur.recette]]
+id = "extracteur"
+rayon = "chassis"
+sortie = "extracteur"
+quantite = 1.0
+duree = 12.0
+niveau = 3
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 7.0 }, { objet = "plaque", quantite = 6.0 }, { objet = "composite", quantite = 26.0 }, { objet = "engrenage", quantite = 6.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "fixation", quantite = 6.0 }]
+
 [[constructeur.recette]]
 id = "logistique"
 rayon = "chassis"
@@ -1552,6 +1567,16 @@ quantite = 1.0
 duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "capteur", quantite = 2.0 }, { objet = "circuit", quantite = 2.0 }, { objet = "plaque", quantite = 1.0 }, { objet = "cable_b", quantite = 1.0 }]
+
+# D1873 : la Foreuse de bord, pour l'Atelier d'un véhicule.
+[[constructeur.recette]]
+id = "foreuse_bord"
+rayon = "vehicule"
+sortie = "foreuse_bord"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "engrenage", quantite = 3.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "cable_b", quantite = 1.0 }, { objet = "fixation", quantite = 1.0 }]
 
 # D1837 : le détecteur de radar des Raiders ; la Gen II se fusionne, comme celle du Radar.
 [[constructeur.recette]]

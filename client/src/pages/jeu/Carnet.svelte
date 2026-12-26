@@ -11,9 +11,23 @@
   import Lien from '../../lib/Lien.svelte';
   import { ouvrirNiveau } from '../../lib/onglets.svelte';
   import textes from '../../textes/fr.json';
+  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { texteEtape, texteQuete } from '../../lib/points';
   import type { VueBase } from '../../types/VueBase';
 
   let { vue }: { vue: VueBase } = $props();
+
+  // D1871 : la quête en cours, au-dessus des trois voies : son étape, puis la pièce à remonter.
+  const tq = textes.jeu.quetes;
+  const quete = $derived.by(() => {
+    const q = vue.etat.quete;
+    const etapes = jeu.catalogue?.quetes.quete.find((x) => x.id === q?.id)?.etape;
+    const e = q && etapes?.[q.etape];
+    if (!q || !e) return null;
+    const pieces = Object.entries(e.demande).map(([objet, voulu]) => ({ objet, voulu: voulu ?? 0, a: Math.min(voulu ?? 0, Math.floor(vue.etat.entrepot[objet] ?? 0)) }));
+    const lieu = vue.etat.points_interet.find((p) => p.quete);
+    return { titre: texteQuete(q.id)?.titre ?? q.id, but: texteEtape(q.id, e.id)?.but ?? '', etapes: etapes.length, rang: q.etape, rend: Object.keys(e.rend), pieces, pris: q.pris, lieu: lieu && `interet${lieu.numero}` };
+  });
 
   const t = textes.jeu.carnet;
   const lesVoies = $derived(voies(vue));
@@ -53,6 +67,29 @@
     <span class="fleche"><Icone trace={replie ? SIGNES.bas : SIGNES.haut} taille={14} /></span>
   </button>
   {#if !replie}
+    {#if quete}
+      <div class="quete">
+        <p class="voie">
+          <span>{tq.quete} · {quete.titre}</span>
+          <span class="pas" aria-label="{quete.rang} / {quete.etapes}">
+            {#each { length: quete.etapes }, i (i)}<i class:plein={i < quete.rang}></i>{/each}
+          </span>
+        </p>
+        <div class="ligne">
+          <p class="but">{quete.pris ? quete.rend.map((o) => nomObjet(o)).join(' + ') : quete.but}</p>
+          {#if quete.pris}
+            <button class="btn sm" disabled={jeu.occupe || quete.pieces.some((p) => p.a < p.voulu)} onclick={() => void agir({ type: 'remonter_piece' }, tq.remontee)}>{tq.remonter}</button>
+          {:else if quete.lieu}
+            <button class="btn sm" onclick={() => voir(quete!.lieu!)}>{t.y_aller}</button>
+          {/if}
+        </div>
+        {#if quete.pris}
+          <ul class="pieces">
+            {#each quete.pieces as p (p.objet)}<li class:ok={p.a >= p.voulu}><span>{nomObjet(p.objet)}</span><b>{nombre(p.a)} / {nombre(p.voulu)}</b></li>{/each}
+          </ul>
+        {/if}
+      </div>
+    {/if}
     {#if faits === total}
       <p class="note">{t.fini}</p>
     {:else}
@@ -145,6 +182,37 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+  }
+  .quete {
+    --teinte: #b9a2ff;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px 9px;
+    background: rgba(0, 0, 0, 0.28);
+    border-left: 2px solid var(--teinte);
+  }
+  ul.pieces {
+    display: flex;
+    flex-flow: row wrap;
+    gap: 2px 14px;
+  }
+  ul.pieces li {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+    padding: 0;
+    background: none;
+    border: 0;
+    font-size: 12px;
+    color: #ffb547;
+  }
+  ul.pieces li.ok {
+    color: #5fe0a0;
+  }
+  .pieces b {
+    font: 12px var(--mono);
   }
   li {
     --teinte: #ffb547;

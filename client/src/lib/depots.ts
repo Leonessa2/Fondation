@@ -17,7 +17,9 @@ export function colonieIci(flotte: Flotte): Voisin | null {
 }
 
 /** L'équipage, le personnel et les survivants ne se donnent ni ne se jettent (`flottes::imperdable`). */
-export const imperdable = (objet: string) => objet === 'humain' || objet === 'survivant' || fiche(objet)?.categorie === 'equipage';
+/** Ceux qui restent à bord jusqu'à une Métropole (`flottes::passager`). */
+export const passager = (objet: string) => objet === 'survivant' || objet === 'fugitif';
+export const imperdable = (objet: string) => objet === 'humain' || passager(objet) || fiche(objet)?.categorie === 'equipage';
 
 /** Toute la cargaison d'un coup : munitions, rations, plaques et carburant restent à bord (ils se donnent depuis leur fiche). */
 export function cargaison(flotte: Flotte): Record<string, number> {

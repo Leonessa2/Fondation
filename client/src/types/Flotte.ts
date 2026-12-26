@@ -4,6 +4,8 @@ import type { ColisAbord } from "./ColisAbord";
 import type { Couverture } from "./Couverture";
 import type { Escorte } from "./Escorte";
 import type { Interception } from "./Interception";
+import type { MedicamentABord } from "./MedicamentABord";
+import type { Ouvrage } from "./Ouvrage";
 import type { Poursuite } from "./Poursuite";
 import type { PrixEtal } from "./PrixEtal";
 import type { Saut } from "./Saut";
@@ -88,6 +90,14 @@ etal?: { [key in string]: PrixEtal },
  * D1170 : ses Réparateurs travaillent au Chantier de cette structure d'État (elle ne bouge pas).
  */
 chantier?: string, 
+/**
+ * D1873, D1876 : elle extrait un filon ou répare pour l'État (elle ne bouge pas).
+ */
+ouvrage?: Ouvrage, 
+/**
+ * D1877 : le médicament qu'elle porte, et où il est attendu.
+ */
+course?: MedicamentABord, 
 /**
  * D1844 : pas de flotte ici : des missiles en vol occupent l'emplacement jusqu'à leur arrivée.
  */

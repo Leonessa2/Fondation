@@ -101,12 +101,10 @@
       <h3>{t.approche}</h3>
       {#if approche.length > 0}{@render liste(approche)}{:else}<p class="note">{t.rien}</p>{/if}
     {:else}
-      {#if vue.grade === 'major'}
-        <h3>{t.autres_planetes}</h3>
-        <div class="viser">
-          {#each autres as p (p)}<Lien vers={cheminSurface(p)} classe="btn">{planetes[p] ?? p}</Lien>{/each}
-        </div>
-      {/if}
+      <h3>{t.autres_planetes}</h3>
+      <div class="viser">
+        {#each autres as p (p)}<Lien vers={cheminSurface(p)} classe="btn">{planetes[p] ?? p}</Lien>{/each}
+      </div>
       {#if couvees.length > 0}
         <h3>{t.couvees}</h3>
         {@render liste(couvees)}

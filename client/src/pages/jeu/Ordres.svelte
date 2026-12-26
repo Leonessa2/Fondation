@@ -3,8 +3,9 @@
   // un gisement (D555). Les mêmes boutons sur la carte et sur la page de la flotte.
   import { voitEtat } from '../../lib/acces';
   import { arrivees, chargerEtLivrer } from '../../lib/arrivees';
-  import { agir, attaquerAbandonnee, fiche, jeu, lireColonies, nomObjet, objetCompte, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
-  import { cargaison, colonieIci, deposer, poidsDe } from '../../lib/depots';
+  import { agir, attaquerAbandonnee, fiche, jeu, lireColonies, nomObjet, objetCompte, publics, recupererButin, recupererPoint, recupererPublic } from '../../lib/base.svelte';
+  import { extrait, nomDuPoint, primeConvoi, primeDuPoint } from '../../lib/points';
+  import { cargaison, colonieIci, deposer, passager, poidsDe } from '../../lib/depots';
   import { direBesoins, prixAu } from '../../lib/depannages.svelte';
   import { aPorteeDuFeu, cuves, estA, nomFlotte, vole } from '../../lib/flottes';
   import { nombre, poids, remplir } from '../../lib/format';
@@ -14,6 +15,7 @@
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
+  import type { PointInteret } from '../../types/PointInteret';
   import type { VueBase } from '../../types/VueBase';
 
   // D1459 : `barre`, dans la barre de la flotte sur la carte : seulement ce qu'on ramasse ou qu'on livre ici, en petits boutons.
@@ -21,8 +23,8 @@
 
   const t = textes.jeu.flotte;
   const td = textes.jeu.depannage;
-  const interets: Record<string, string> = textes.jeu.planete.interets;
   const butins: Record<string, string> = textes.jeu.planete.butins;
+  const to = textes.jeu.ouvrage;
   const annonces: Record<string, { titre: string }> = textes.jeu.missions;
   const missions = $derived(vue.missions);
   const etape = $derived(vue.etat.tutoriel);
@@ -46,6 +48,9 @@
     const flotte = vue.etat.flottes[numero];
     if (!flotte) return [];
     const liste: Ordre[] = [];
+    // D1873, D1876 : au travail sur place : elle ne fait rien d'autre avant la fin.
+    if (flotte.ouvrage)
+      return [{ action: { type: 'arreter_ouvrage', flotte: numero }, libelle: to.arreter, etape: TUTO.LIBRE, court: true }];
     const marquee = missions.find((m) => m.id === vue.etat.mission);
     const portee = missions.find((m) => m.id === flotte.mission);
     const caisses = (id: string) => id === jeu.catalogue!.missions.tutoriel;
@@ -101,7 +106,7 @@
     }
     // Les survivants (D636) restent à bord à la base : on les dépose dans une Métropole.
     // D1450 : le carburant reste dans la Cuve ; une fois la prise en main finie, on ne décharge que le reste.
-    const aDecharger = (o: string) => o !== 'survivant' && (vue.etat.tutoriel < TUTO.LIBRE || !fiche(o)?.liquide);
+    const aDecharger = (o: string) => !passager(o) && (vue.etat.tutoriel < TUTO.LIBRE || !fiche(o)?.liquide);
     if (Object.keys(flotte.soute).some(aDecharger) && estA(flotte, vue.base)) {
       liste.push({
         action: { type: 'decharger', flotte: numero },
@@ -128,13 +133,20 @@
         etape: TUTO.LIBRE,
       });
     }
+    // D1875 : un fugitif à bord : la Métropole ou la Capitale paie sa prime.
+    const fugitifs = flotte.soute.fugitif ?? 0;
+    if (fugitifs > 0 && [...Object.values(jeu.catalogue!.carte.villes), jeu.catalogue!.carte.capitale].some((lieu) => estA(flotte, lieu))) {
+      const prime = nombre(fugitifs * jeu.catalogue!.evenements.regles.prime_fugitif_tx);
+      liste.push({ action: { type: 'livrer_fugitif', flotte: numero }, libelle: remplir(to.livrer, { prime }), succes: remplir(to.radio_livre, { prime }), etape: TUTO.LIBRE });
+    }
+    /** D1873, D1874 : ce qu'on fait d'un point : l'extraire, le ravitailler, ou en prendre le contenu. */
+    const geste = (p: PointInteret, sinon: string) =>
+      extrait(jeu.catalogue!, p.sorte) ? to.extraire : p.sorte === 'convoi' ? remplir(to.ravitailler, { prime: nombre(primeConvoi(jeu.catalogue!, p)) }) : p.course ? remplir(to.partir_course, { prime: nombre(primeDuPoint(jeu.catalogue!, p)) }) : sinon;
     // Un point d'intérêt repéré par la cartographie (D611) : n'importe quelle flotte le récupère.
     for (const p of vue.etat.points_interet.filter((p) => estA(flotte, p.point))) {
-      const nom = interets[p.sorte] ?? p.sorte;
       liste.push({
-        action: { type: 'recuperer_interet', flotte: numero, numero: p.numero },
-        libelle: t.recuperer_interet,
-        succes: remplir(t.recupere_interet, { nom }),
+        faire: () => recupererPoint(numero, p.numero, p.sorte === 'convoi' ? undefined : nomDuPoint(p)),
+        libelle: geste(p, t.recuperer_interet),
         etape: TUTO.LIBRE,
         court: true,
         second: enchaine,
@@ -142,11 +154,11 @@
     }
     // Le point d'un autre colon, devenu public (D631) : le premier arrivé le prend.
     for (const p of publics.liste.filter((p) => estA(flotte, p.point.point))) {
-      const nom = interets[p.point.sorte] ?? p.point.sorte;
+      const nom = nomDuPoint(p.point);
       liste.push({
         faire: () =>
           recupererPublic({ base: p.base, numero: p.point.numero, flotte: numero }, remplir(t.recupere_interet, { nom })),
-        libelle: t.recuperer_public,
+        libelle: geste(p.point, t.recuperer_public),
         note: remplir(t.recuperer_public_note, { nom: p.repere_par }),
         etape: TUTO.LIBRE,
         court: true,
@@ -178,10 +190,12 @@
       const nom = butins[b.sorte] ?? b.sorte;
       const prime = jeu.catalogue!.evenements.sorte.find((s) => s.id === b.sorte)?.prime_tx ?? 0;
       const nid = b.sorte === 'nid';
+      const repare = b.sorte === 'panne' || b.sorte === 'avarie';
+      const fuite = b.sorte === 'fugitif';
       liste.push({
         faire: () =>
-          recupererButin({ id: b.id, flotte: numero }, nid ? remplir(t.nid_detruit, { prime }) : remplir(t.recupere_interet, { nom })),
-        libelle: nid ? remplir(t.detruire_nid, { prime }) : t.ramasser_butin,
+          recupererButin({ id: b.id, flotte: numero }, nid ? remplir(t.nid_detruit, { prime }) : repare ? to.lance : fuite ? to.radio_fugitif : remplir(t.recupere_interet, { nom })),
+        libelle: nid ? remplir(t.detruire_nid, { prime }) : repare ? remplir(to.reparer, { prime: nombre(prime) }) : fuite ? to.arreter_fugitif : t.ramasser_butin,
         etape: TUTO.LIBRE,
         court: true,
       });

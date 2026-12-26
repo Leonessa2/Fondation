@@ -1914,8 +1914,9 @@ pub(crate) fn bandits(
     d: &Donnees,
     flotte: &Flotte,
     niveau: usize,
+    force: f64,
     graine: (i64, usize, usize),
-) -> (bool, Vec<(usize, f64)>) {
+) -> (bool, f64, Vec<(usize, f64)>) {
     let r = &d.flottes.combat;
     let horde: Vec<(String, usize)> = r
         .bandits
@@ -1925,7 +1926,30 @@ pub(crate) fn bandits(
         .collect();
     let profil = |g: &str| profil_fiche(r.bandits.iter().find(|f| f.genre == g));
     let palissade = r.palissade_bandits;
-    let (abattu, _, vehicules) = assaut_camp(d, flotte, &horde, profil, graine, (1.0, palissade));
+    let depart = (force, palissade * force);
+    let (abattu, reste, vehicules) = assaut_camp(d, flotte, &horde, profil, graine, depart);
+    // La part de ce qu'il a entier : ses pillards et sa palissade ensemble.
+    let n = horde.iter().map(|(_, n)| *n).sum::<usize>() as f64;
+    let entier = (n + palissade) / (n + 1.0);
+    (abattu, (reste / entier).clamp(0.0, force), vehicules)
+}
+
+/// D1875 : une flotte coupe la route d'un fugitif : un seul véhicule de pillard, déjà abîmé (`sante`), sans camp autour.
+pub(crate) fn fugitif(
+    d: &Donnees,
+    flotte: &Flotte,
+    niveau: usize,
+    sante: f64,
+    graine: (i64, usize, usize),
+) -> (bool, Vec<(usize, f64)>) {
+    let r = &d.flottes.combat;
+    // Le plus lourd que les pillards alignent à ce niveau.
+    let Some(genre) = r.bandits.iter().rev().find(|g| g.nombre_au(niveau) > 0) else {
+        return (true, Vec::new());
+    };
+    let horde = [(genre.genre.clone(), 1)];
+    let profil = |_: &str| profil_fiche(Some(genre));
+    let (abattu, _, vehicules) = assaut_camp(d, flotte, &horde, profil, graine, (sante, 0.0));
     (abattu, vehicules)
 }
 
@@ -2068,12 +2092,14 @@ pub(crate) struct Cible<'a> {
 /// que sa propre santé `sans`, son bouclier dôme tient : ses défenseurs au sol, à l'abri derrière, tirent sans être touchés. Ce
 /// qui vole passe au-dessus : on l'atteint toujours. D1847 (Preda, 24/12 : une flotte placée en support par un autre joueur
 /// « n'est pas dans le bouclier mais à l'extérieur ») : les unités `dehors` (de la première à celle d'après la dernière) ne
-/// sont jamais à l'abri.
+/// sont jamais à l'abri. D1879 (Preda, 26/12 : « les flottes du joueur sur sa colonie sont considérées comme rentrées, elles ne
+/// peuvent pas être prises pour cible par un joueur d'une autre planète ») : les unités `rentrees` le sont toujours.
 #[derive(Clone, Copy)]
 pub(crate) struct Abri {
     pub(crate) base: usize,
     pub(crate) sans: f64,
     pub(crate) dehors: [usize; 2],
+    pub(crate) rentrees: [usize; 2],
 }
 
 impl Abri {
@@ -2085,11 +2111,12 @@ impl Abri {
         sante: &[f64],
         t: usize,
     ) -> bool {
-        t != self.base
-            && unites[t].camp == Camp::Defenseur
-            && !profils[t].vole
-            && !(self.dehors[0]..self.dehors[1]).contains(&t)
-            && sante[self.base] > self.sans + 1e-9
+        (self.rentrees[0]..self.rentrees[1]).contains(&t)
+            || t != self.base
+                && unites[t].camp == Camp::Defenseur
+                && !profils[t].vole
+                && !(self.dehors[0]..self.dehors[1]).contains(&t)
+                && sante[self.base] > self.sans + 1e-9
     }
 }
 
@@ -2390,6 +2417,7 @@ pub fn jouer_horde(
         base: unites.len() - 1,
         sans: avant,
         dehors: [0, 0],
+        rentrees: [0, 0],
     };
     let (mut sante, salves) = echanger_abrites(
         d,

@@ -534,6 +534,20 @@ categorie = "personnel"
 vrac = false
 poids_kg = 80.0
 
+# D1875 : un fugitif arrêté : en soute jusqu'à une Métropole ou à la Capitale, jamais à l'Entrepôt.
+[[objet]]
+id = "fugitif"
+categorie = "personnel"
+vrac = false
+poids_kg = 80.0
+
+# D1873 : la Foreuse de bord, dans l'Atelier d'un véhicule. PROVISOIRE (Q-K373) : poids (l'Atelier en prend 20).
+[[objet]]
+id = "foreuse_bord"
+categorie = "module"
+vrac = false
+poids_kg = 18.0
+
 # Les vaisseaux (categorie "vaisseau") sont actifs au hangar du Spatioport, inactifs à l'Entrepôt (D537).
 [[objet]]
 id = "buggy"
@@ -670,6 +684,13 @@ id = "reparateur"
 categorie = "vaisseau"
 vrac = false
 poids_kg = 1600.0
+
+# D1873. PROVISOIRE (Q-K373) : poids.
+[[objet]]
+id = "extracteur"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 2800.0
 
 # D981 : les stations des ligues. PROVISOIRE (Q-K180) : poids.
 [[objet]]

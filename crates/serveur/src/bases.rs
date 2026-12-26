@@ -938,6 +938,8 @@ pub async fn agir(
     moteur::carnet::aider(base.donnees(), &mut base, instant);
     moteur::carnet::ouvrir_les_attaques(&mut base, instant);
     moteur::carnet::premieres_trouvailles(base.donnees(), &mut base, instant);
+    // D1871 : les quêtes commencent et avancent après une action.
+    moteur::quetes::suivre(base.donnees(), &mut base, instant);
     // D1180, D1740 : sa dernière action est notée, et les badges automatiques tombent.
     visite(
         &mut transaction,
@@ -1719,7 +1721,9 @@ pub async fn recuperer_butin(
 
 /// Vrai si une base a des points d'intérêt, ou un équipier qui cartographie en route (D631).
 fn cartographie_en_cours(base: &EtatBase) -> bool {
-    base.points_interet.iter().any(|p| !p.prive)
+    base.points_interet
+        .iter()
+        .any(|p| !p.prive && p.quete.is_none())
         || base.flottes.iter().any(|f| {
             f.trajet.as_ref().is_some_and(|t| {
                 t.equipe
@@ -1811,15 +1815,27 @@ pub async fn recuperer_interet(
         .iter()
         .position(|p| p.numero == demande.numero && p.public(d, instant_proprio))
         .ok_or(ErreurApi::Regle(actions::Refus::InteretPerdu.code()))?;
-    let point = base_proprio.points_interet.remove(rang);
+    let mut point = base_proprio.points_interet[rang].clone();
     let mut base = lire_etat(&moi.4)?;
     moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
     if base.tutoriel < moteur::etat::TUTO_LIBRE {
         return Err(ErreurApi::Regle(actions::Refus::DemandeInvalide.code()));
     }
     let flotte = usize::try_from(demande.flotte).map_err(|_| ErreurApi::Invalide("flotte"))?;
-    actions::recuperer_dans(d, &mut base, flotte, &point)
+    // D1870 : un camp perdu reste à prendre.
+    let expire = point.expire;
+    let pris = moteur::appels::recuperer(d, &mut base, flotte, &mut point)
         .map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    // D1878 : l'heure où le camp s'en va, à l'horloge de son colon.
+    if point.expire != expire {
+        point.expire += instant_proprio - instant;
+    }
+    if pris {
+        base_proprio.points_interet.remove(rang);
+    } else {
+        // D1873 : un filon garde ce qui n'en est pas sorti.
+        base_proprio.points_interet[rang] = point.clone();
+    }
     // D1133 : le trésor d'une tempête, un seul par planète.
     if let Some(tempete) = &point.tempete {
         prendre_tresor(&mut transaction, &moi.3, tempete, moi.0).await?;
