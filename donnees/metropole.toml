@@ -269,20 +269,28 @@ objet = "lingot_cuivre"
 compagnie = "astrocasse"
 vente = 64.0
 
-# D1143 (équilibrage, simulateur sur 90 jours) : AstroCasse vend des plaques et du fil de récupération, cher (plus de deux
+# D1143 (équilibrage, simulateur sur 90 jours) : Bricolr (D1789, AstroCasse avant) vend des plaques et du fil de récupération, cher (plus de deux
 # fois ce qu'on en donne). Sans eux, personne n'atteint le Commandement 25 (il faut environ 900 plaques et 550 fils),
 # donc personne ne devient Worker, seule ligue qui en fabrique : les joueurs assidus plafonnaient dès le jour 15 avec des
 # dizaines de milliers de TX sans emploi. Les Workers restent moins chers au Comptoir. PROVISOIRE (Q-K224) : les prix.
 [[article]]
 objet = "plaque"
-compagnie = "astrocasse"
+compagnie = "bricolr"
 achat = 120.0
+
+[[article]]
+objet = "plaque"
+compagnie = "astrocasse"
 vente = 91.5
 
 [[article]]
 objet = "fil"
-compagnie = "astrocasse"
+compagnie = "bricolr"
 achat = 28.0
+
+[[article]]
+objet = "fil"
+compagnie = "astrocasse"
 vente = 17.5
 
 # Le minerai exotique de la planète, racheté chez soi au cours plancher (D283) : 1,5 TX/kg. Sur une
@@ -446,11 +454,11 @@ compagnie = "open_security"
 achat = 4200.0
 
 # D1788 (Preda, 26/12 : « chaque entreprise sera en lien avec un bâtiment de la colonie, elle partagera la même couleur et un
-# symbole proche, et vendra ce dont a besoin le bâtiment ») : Latter Electronics, le Commandement ; CoyoTech, la Centrale ;
+# symbole proche, et vendra ce dont a besoin le bâtiment ») : Latter Electronics, le Commandement ; WattElse (coyotech), la Centrale ;
 # LePlein, l'Entrepôt ; la Coop Minière, l'Excavation ; Sellr, la Raffinerie ; AstroCasse, le Spatioport ; Defense Steel, le
-# Périmètre ; Open Security, la Caserne ; le Centre de Recyclage, le Recycleur. Hors catégorie : Agency (tous les kits), le
-# Bazar (ce qui attend sa compagnie : modules, machines et moules des lignes), Repair, le Comptoir, le Tiki Bar.
-# PROVISOIRE (Q-K369) : CoyoTech à la Centrale, AstroCasse au Spatioport.
+# Périmètre ; Open Security, la Caserne ; le Centre de Recyclage, le Recycleur. Moolé, la Fonderie et les
+# lignes ; Bricolr, le Chantier. Hors catégorie : Agency (tous les kits), Repair, le Comptoir, le Tiki Bar. Le Bazar n'a plus
+# rien à vendre : il disparaît de la Métropole (il revient dès qu'un article lui est donné). D1789 : noms validés par Preda.
 
 # Coop Minière : robots miniers.
 [[article]]
@@ -479,7 +487,7 @@ compagnie = "latter_electronics"
 achat = 500.0
 vente = 364.0
 
-# CoyoTech (D1788, Preda, 26/12 ; revient sur D1444) : tout l'équipement de la Centrale, pompes, chaudières, turbines et ses
+# WattElse (l'ancienne CoyoTech, qui garde son identifiant ; D1788, Preda, 26/12 ; revient sur D1444) : tout l'équipement de la Centrale, pompes, chaudières, turbines et ses
 # trois outils. D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes. D1128 : elle ne reprend rien ;
 # AstroCasse et le Centre de Recyclage s'en chargent. Le Bazar (D1145, D1176) ne sert qu'au développement : il met en
 # vente ce qui attend sa compagnie, et ne restera pas dans la version finale.
@@ -497,7 +505,7 @@ vente = 228.0
 # D1176 (Q-K226 : « certains s'achètent ») : le moule disque (D1200 le proposait en Métropole). PROVISOIRE (Q-K271).
 [[article]]
 objet = "moule_disque"
-compagnie = "bazar"
+compagnie = "moole"
 achat = 400.0
 vente = 263.0
 
@@ -559,7 +567,7 @@ vente = 993.0
 # Les modules de bâtiment (D572). PROVISOIRE : prix.
 [[article]]
 objet = "presse"
-compagnie = "bazar"
+compagnie = "bricolr"
 achat = 2500.0
 
 
@@ -571,7 +579,7 @@ vente = 1683.0
 # D978 : le Packageur. PROVISOIRE (Q-K178) : prix.
 [[article]]
 objet = "packageur"
-compagnie = "bazar"
+compagnie = "bricolr"
 achat = 1800.0
 
 
@@ -1228,67 +1236,67 @@ vente = 1363.0
 
 [[article]]
 objet = "machine_tapis"
-compagnie = "bazar"
+compagnie = "moole"
 achat = 70.0
 vente = 48.0
 
 [[article]]
 objet = "machine_tuyau"
-compagnie = "bazar"
+compagnie = "moole"
 achat = 28.0
 vente = 17.5
 
 [[article]]
 objet = "machine_aiguilleur"
-compagnie = "bazar"
+compagnie = "moole"
 achat = 280.0
 vente = 183.0
 
 [[article]]
 objet = "machine_coupeuse"
-compagnie = "bazar"
+compagnie = "moole"
 achat = 300.0
 vente = 196.0
 
 [[article]]
 objet = "machine_formeuse"
-compagnie = "bazar"
+compagnie = "moole"
 achat = 480.0
 vente = 331.0
 
 [[article]]
 objet = "matrice_formeuse"
-compagnie = "bazar"
+compagnie = "moole"
 achat = 200.0
 vente = 128.0
 
 [[article]]
 objet = "machine_presse"
-compagnie = "bazar"
+compagnie = "moole"
 achat = 750.0
 vente = 517.0
 
 [[article]]
 objet = "machine_tourneuse"
-compagnie = "bazar"
+compagnie = "moole"
 achat = 320.0
 vente = 209.0
 
 [[article]]
 objet = "machine_empileuse"
-compagnie = "bazar"
+compagnie = "moole"
 achat = 300.0
 vente = 196.0
 
 [[article]]
 objet = "machine_peintre"
-compagnie = "bazar"
+compagnie = "moole"
 achat = 300.0
 vente = 205.0
 
 [[article]]
 objet = "machine_pompe"
-compagnie = "bazar"
+compagnie = "moole"
 achat = 280.0
 vente = 184.0
 
@@ -1314,67 +1322,67 @@ vente = 3031.0
 
 [[article]]
 objet = "machine_tapis2"
-compagnie = "bazar"
+compagnie = "moole"
 vente = 89.0
 
 [[article]]
 objet = "machine_pont"
-compagnie = "bazar"
+compagnie = "moole"
 vente = 206.0
 
 [[article]]
 objet = "machine_aiguilleur2"
-compagnie = "bazar"
+compagnie = "moole"
 vente = 351.0
 
 [[article]]
 objet = "machine_coupeuse2"
-compagnie = "bazar"
+compagnie = "moole"
 vente = 366.0
 
 [[article]]
 objet = "machine_formeuse2"
-compagnie = "bazar"
+compagnie = "moole"
 vente = 963.0
 
 [[article]]
 objet = "machine_tourneuse2"
-compagnie = "bazar"
+compagnie = "moole"
 vente = 380.0
 
 [[article]]
 objet = "machine_empileuse2"
-compagnie = "bazar"
+compagnie = "moole"
 vente = 366.0
 
 [[article]]
 objet = "machine_peintre2"
-compagnie = "bazar"
+compagnie = "moole"
 vente = 376.0
 
 [[article]]
 objet = "machine_melangeur"
-compagnie = "bazar"
+compagnie = "moole"
 vente = 329.0
 
 [[article]]
 objet = "moule_disque"
-compagnie = "bazar"
+compagnie = "moole"
 vente = 263.0
 
 [[article]]
 objet = "moule_carre"
-compagnie = "bazar"
+compagnie = "moole"
 vente = 289.0
 
 [[article]]
 objet = "moule_etoile"
-compagnie = "bazar"
+compagnie = "moole"
 vente = 477.0
 
 [[article]]
 objet = "moule_moulin"
-compagnie = "bazar"
+compagnie = "moole"
 vente = 477.0
 
 # D1604 : ce qu'un Worker fabrique et dont il n'a pas l'usage se revend ; D1770 : plus chez Sellr, chez AstroCasse. PROVISOIRE : les prix.

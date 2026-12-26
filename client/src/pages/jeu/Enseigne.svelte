@@ -791,11 +791,6 @@
     /* Signe (52 px), écart et marges de la plaque retirés ; environ 0,6 em par lettre. */
     font-size: min(var(--b-h), calc((100cqi - 110px) / var(--lettres, 8) * 1.6));
   }
-  [data-ens='coyotech'] .mot {
-    background: var(--b-encre);
-    color: var(--b-fond);
-    padding: 6px 10px 2px;
-  }
   .provisoire {
     margin: 10px 0 0;
     padding: 4px 10px;

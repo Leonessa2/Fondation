@@ -915,7 +915,7 @@
           <p><b>Alliage</b> : le minerai propre à la planète, le plus abondant de la roche, donne le lingot d’alliage. La Façonneuse en fait les pièces de structure ({c.faconneuse_lignes.piece.filter((p) => p.metaux.includes('alliage')).map((p) => p.nom.toLowerCase()).join(', ')}) aussi bien qu’en fer. <b>Refonte</b> (sans moule) : la ferraille et les débris de la Façonneuse redeviennent des lingots.</p>
           <p>Sa page a un <b>poste de coulée</b> par ligne de la Façonneuse (un seul sans Façonneuse) : on y choisit le métal et le <b>moule</b> (le lingot, ou {c.faconneuse_lignes.moule.filter((m) => m.id !== 'lingot').map((m) => m.nom.toLowerCase()).join(', ')} si le colon a le moule), puis le nombre de coulées. Une ligne de la Façonneuse prend les coulées du moule de sa dernière sauvegarde ; changer le moule du poste demande de reconfigurer la ligne.</p>
           <p>Les coulées et les refontes passent par la même <b>file</b> que les autres ateliers, avec les mêmes réserves (voir l’Assembleuse).</p>
-          <p>L’onglet <b>Moules</b> dit, pour chacun, s’il est à toi, les pièces qu’il sert sans perte et d’où il vient (Constructeur, épaves, marché noir, Bazar).</p>
+          <p>L’onglet <b>Moules</b> dit, pour chacun, s’il est à toi, les pièces qu’il sert sans perte et d’où il vient (Constructeur, épaves, marché noir, Moolé).</p>
         </article>
         <article id="wiki-faconneuse">
           <h4>Façonneuse<small>D1124 · D1153 · D1183 · D1185 · D1610 · D1623</small></h4>
@@ -1344,7 +1344,7 @@
           <p><b>Cours du jour</b> : le prix de ces catégories bouge d’au plus {nombre(c.metropole.cours.amplitude_pct)} % autour de sa base, avec un nouveau cap toutes les {duree(c.metropole.cours.periode_s)}, le même pour tous dans une Métropole : {c.metropole.cours.categories.map((x) => (categories[x] ?? x).toLowerCase()).join(', ')}. Les autres gardent leur prix.</p>
           <p><b>LePlein</b> : son contrat ({nombre(c.metropole.leplein.contrat_tx)} TX, {c.metropole.leplein.contrat_jours} jours) livre du carburant dès que la réserve passe sous {nombre(c.metropole.leplein.seuil_pct)} % de la capacité de la Centrale.</p>
           <p>Le <b>Centre de Recyclage</b> n’enlève que les déchets ({c.recyclage.enleve.map((o) => nomObjet(o)).join(', ')}, {nombre(c.recyclage.enlevement_kg_tx, 1)} TX le kg) ; la ferraille se vend chez AstroCasse, et le contrôleur de la Capitale la compte toujours comme déchet gardé à la base.</p>
-          <p><b>Agency</b> ne reprend rien : elle vend tous les bâtiments en kit et loue ses ouvriers ; la presse, le Packageur, les machines et les moules des lignes sont au <b>Bazar</b> (un outil de développement, qui met en vente des objets en attendant leurs compagnies et disparaîtra de la version finale), et l’occasion se cède au Centre de Recyclage.</p>
+          <p><b>Agency</b> ne reprend rien : elle vend tous les bâtiments en kit et loue ses ouvriers ; <b>Moolé</b> vend les moules et les machines des lignes, <b>Bricolr</b> la presse, le Packageur, les plaques et le fil, et l’occasion se cède au Centre de Recyclage.</p>
         </article>
         <article id="wiki-entreprises">
           <h4>Qui fournit quel bâtiment<small>D1788</small></h4>
@@ -1581,7 +1581,7 @@
         </article>
         <article id="wiki-colis">
           <h4>Colis<small>D949 · D978 · D1132 · D1864</small></h4>
-          <p>On achète un paquet et on y met ce qu’on veut de l’Entrepôt (tout ou rien), avec un <b>Packageur</b> posé au Chantier (un module vendu par le Bazar) ; le paquet est le plus petit des trois qui contient tout ({c.ligues.colis.taille.map((p) => `${p.id} ${nombre(p.poids_max_kg / 1000)} t, ${p.objets_max} objets, ${nombre(p.prix_tx)} TX`).join(' ; ')}) ; il pèse la somme de son contenu, que seul son propriétaire connaît. Tant qu’il est à la base, on peut le défaire : tout revient, le paquet est perdu. Chaque colis garde un historique complet.</p>
+          <p>On achète un paquet et on y met ce qu’on veut de l’Entrepôt (tout ou rien), avec un <b>Packageur</b> posé au Chantier (un module vendu par Bricolr) ; le paquet est le plus petit des trois qui contient tout ({c.ligues.colis.taille.map((p) => `${p.id} ${nombre(p.poids_max_kg / 1000)} t, ${p.objets_max} objets, ${nombre(p.prix_tx)} TX`).join(' ; ')}) ; il pèse la somme de son contenu, que seul son propriétaire connaît. Tant qu’il est à la base, on peut le défaire : tout revient, le paquet est perdu. Chaque colis garde un historique complet.</p>
         </article>
         <article id="wiki-depot">
           <h4>Dépôt chez un allié<small>D1747</small></h4>

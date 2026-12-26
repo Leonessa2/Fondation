@@ -2195,7 +2195,7 @@ impl Donnees {
         self.metropole.articles.iter().find(|a| a.objet == objet)
     }
 
-    /// L'article qu'on achète (D1143 : la plaque est rachetée par Sellr et vendue par AstroCasse) : le premier qui a un
+    /// L'article qu'on achète (D1143 : la plaque est rachetée par AstroCasse et vendue par Bricolr) : le premier qui a un
     /// prix d'achat, sinon le premier tout court.
     pub fn article_achat(&self, objet: &str) -> Option<&Article> {
         self.metropole
@@ -3053,6 +3053,8 @@ mod tests {
             ),
             ("open_security", &["predaciens", "arme_normale_1"][..]),
             ("recyclage", &["bras_chargeur"][..]),
+            ("moole", &["moule_disque", "machine_tapis"][..]),
+            ("bricolr", &["presse", "packageur", "plaque", "fil"][..]),
         ] {
             for o in objets {
                 assert_eq!(vendeur(o), Some(compagnie), "{o}");
@@ -3067,6 +3069,8 @@ mod tests {
         for s in &unites.sacs {
             assert_eq!(vendeur(&s.id), Some("open_security"), "{}", s.id);
         }
+        // D1789 : le Bazar n'a plus rien à vendre.
+        assert_eq!(d.articles_de("bazar").count(), 0);
         // Agency garde tous les bâtiments en kit.
         for b in d
             .batiments

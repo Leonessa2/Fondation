@@ -1515,7 +1515,7 @@
       }
     },
     "coyotech": {
-      "radio_rapport": "CoyoTech : le drone est revenu de chez {colon}. Rapport à l’enseigne.",
+      "radio_rapport": "WattElse : le drone est revenu de chez {colon}. Rapport à l’enseigne.",
       "radio_repere": "Un drone d’espionnage a survolé la base. Il venait de chez {colon}.",
       "radio_exploration": "Le drone d’exploration a trouvé un gisement : {roche}, à {km} km."
     },
@@ -1852,6 +1852,16 @@
         "metier": "Bâtiments en kit ; ouvriers à la mission.",
         "slogan": "Des bâtiments clés en main. Clés en option."
       },
+      "moole": {
+        "nom": "Moolé",
+        "metier": "Moules pour la Fonderie, machines pour les lignes.",
+        "slogan": "Ça chauffe, ça coule, ça refroidit. Dans cet ordre."
+      },
+      "bricolr": {
+        "nom": "Bricolr",
+        "metier": "Presse, Packageur, plaques et fil pour le Chantier.",
+        "slogan": "Il reste toujours une vis. C’est normal."
+      },
       "bazar": {
         "nom": "Le Bazar",
         "metier": "Modules et machines des lignes (en attendant mieux).",
@@ -1878,9 +1888,9 @@
         "slogan": "Des coques solides. Le reste, c’est votre affaire."
       },
       "coyotech": {
-        "nom": "CoyoTech",
+        "nom": "WattElse",
         "metier": "Pompes, chaudières et turbines pour la Centrale.",
-        "slogan": "Du courant pour tous. Les étincelles sont offertes."
+        "slogan": "Du courant. Quoi d’autre ?"
       },
       "open_security": {
         "nom": "Open Security",
@@ -2097,7 +2107,7 @@
       "stockage_plein": "Plus de place dans ce stockage.",
       "energie_insuffisante": "Pas assez d’énergie : il faut des cellules d’énergie dans le générateur.",
       "trop_lourd": "Trop lourd : le moteur ne porte pas tout ça. Allège la soute.",
-      "packageur_requis": "Pour emballer un colis, pose un Packageur au Chantier (le Bazar).",
+      "packageur_requis": "Pour emballer un colis, pose un Packageur au Chantier (Bricolr).",
       "propulsion_montee": "Ce véhicule a déjà sa propulsion (Moteur ou Propulseur) : démonte-la d’abord.",
       "source_fermee": "Cette roche n’est pas un des deux gisements de ta base.",
       "source_trop_tot": "Cette ligne vient de changer d’entrée.",
@@ -2883,7 +2893,7 @@
         "astrocasse": {"hausse":["Un armateur commande douze coques. Il a payé d’avance, ce qui inquiète tout le monde.","La fissure du modèle 4 était décorative."],"baisse":["Une coque livrée sans fond. Le client avait décoché l’option.","Grève des soudeurs : ils demandent des masques."]},
         "sellr": {"hausse":["Les colons vendent plus que jamais. Sellr aussi, au même endroit, plus cher.","Record de ventes de calcaire. Personne ne sait qui l’achète."],"baisse":["Un entrepôt Sellr a perdu ses clés, puis son stock.","Un audit trouve deux prix sur la même étiquette."]},
         "agency": {"hausse":["Trois quartiers à bâtir avant l’hiver.","Agency a livré un bâtiment avec tous ses murs. L’action s’envole."],"baisse":["Un bâtiment clés en main livré sans porte.","Les ouvriers à la mission ont accompli la leur : partir."]},
-        "coyotech": {"hausse":["Le nouvel atelier règle les moteurs tout seul. Il choisit aussi la musique.","CoyoTech rachète un concurrent tombé en panne de courant."],"baisse":["Panne de courant chez CoyoTech. La gêne est réelle.","Mille véhicules rappelés pour un bruit."]},
+        "coyotech": {"hausse":["La nouvelle turbine tourne toute seule. Personne n’ose l’arrêter.","WattElse rachète un concurrent tombé en panne de courant."],"baisse":["Panne de courant chez WattElse. La gêne est réelle.","Mille turbines rappelées. Trois sont revenues d’elles-mêmes."]},
         "defense_steel": {"hausse":["La Garde commande des lasers par caisses entières.","L’Essaim approche : les carnets se remplissent."],"baisse":["Une semaine calme. Les actionnaires sont consternés.","Un laser a refusé de tirer pour motif personnel."]},
         "latter_electronics": {"hausse":["Une baie de calcul a battu son inventeur aux échecs. Il en a commandé deux.","Nouvelle génération d’androïdes : ils disent bonjour."],"baisse":["Un androïde a demandé une augmentation. Il l’a eue.","La notice est arrivée. Elle contredit la machine."]},
         "total": {"hausse":["LePlein annonce le plein, puis le prix.","Une pompe en panne : les autres augmentent par solidarité."],"baisse":["Une citerne LePlein est arrivée vide. Le chauffeur, non.","Un ministre demande où passe le combustible."]},
@@ -2893,9 +2903,9 @@
       },
       "faits": {
         "mine": {"coop_miniere_baisse":"Une mine de l’État touchée : la Coop Minière compte ses robots.","astrocasse_baisse":"Une mine de l’État touchée : AstroCasse manque de tôle.","cashcaillou_hausse":"Une mine de l’État touchée : le moindre caillou prend de la valeur.","orebay_hausse":"Une mine de l’État touchée : les enchères s’emballent chez OreBay."},
-        "raffinerie": {"total_baisse":"Une raffinerie de l’État touchée : LePlein manque de plein.","total_hausse":"Une raffinerie de l’État touchée : LePlein double ses prix, avec tristesse.","coyotech_baisse":"Une raffinerie de l’État touchée : CoyoTech fait tourner ses turbines à la main."},
+        "raffinerie": {"total_baisse":"Une raffinerie de l’État touchée : LePlein manque de plein.","total_hausse":"Une raffinerie de l’État touchée : LePlein double ses prix, avec tristesse.","coyotech_baisse":"Une raffinerie de l’État touchée : WattElse fait tourner ses turbines à la main."},
         "usine_munitions": {"defense_steel_baisse":"L’usine de munitions touchée : Defense Steel livre en retard.","latter_electronics_hausse":"L’usine de munitions touchée : Latter y envoie des androïdes. Ils démissionnent moins.","agency_hausse":"L’usine de munitions touchée : Agency avait déjà le devis."},
-        "arsenal": {"defense_steel_hausse":"L’Arsenal touché : l’État rachète tout chez Defense Steel.","coyotech_hausse":"L’Arsenal touché : l’État commande des turbines de secours à CoyoTech.","astrocasse_baisse":"L’Arsenal touché : les commandes de coques attendront."},
+        "arsenal": {"defense_steel_hausse":"L’Arsenal touché : l’État rachète tout chez Defense Steel.","coyotech_hausse":"L’Arsenal touché : l’État commande des turbines de secours à WattElse.","astrocasse_baisse":"L’Arsenal touché : les commandes de coques attendront."},
         "habitation": {"agency_hausse":"Une Résidence touchée : Agency reloge, au prix fort.","sellr_baisse":"Une Résidence touchée : moins de clients chez Sellr.","latter_electronics_hausse":"Une Résidence touchée : il faut tout balayer, Latter vend des androïdes."},
         "barrage": {"latter_electronics_baisse":"Un barrage touché : Latter s’éclaire à la bougie.","agency_hausse":"Un barrage touché : Agency a justement une digue en kit.","total_hausse":"Un barrage touché : chacun ressort son groupe électrogène."},
         "attaque": {"defense_steel_hausse":"L’État attaqué : il commande des tourelles à Defense Steel.","agency_hausse":"L’État attaqué : Agency refait les murs, encore.","sellr_baisse":"L’État attaqué : les colons restent chez eux, leurs TX aussi."},
@@ -2938,7 +2948,7 @@
         "rachat": "Rachetée. Ses actionnaires sont payés, prime comprise.",
         "faillite": "En faillite. Le liquidateur rend ce qui reste."
       },
-      "rumeurs": {"astrocasse":"On dit qu’AstroCasse copie Defense Steel, avec un temps de retard.","sellr":"On dit que Sellr suit la foule.","coyotech":"On dit que CoyoTech ne supporte pas d’avoir moins d’actionnaires que Latter.","defense_steel":"On dit que Defense Steel déteste être à la mode.","latter_electronics":"On dit que Latter aime être désirée, mais pas trop.","total":"On dit que LePlein coûte plus cher avant le week-end.","cashcaillou":"On dit que CashCaillou dort mal quand tout est calme."},
+      "rumeurs": {"astrocasse":"On dit qu’AstroCasse copie Defense Steel, avec un temps de retard.","sellr":"On dit que Sellr suit la foule.","coyotech":"On dit que WattElse ne supporte pas d’avoir moins d’actionnaires que Latter.","defense_steel":"On dit que Defense Steel déteste être à la mode.","latter_electronics":"On dit que Latter aime être désirée, mais pas trop.","total":"On dit que LePlein coûte plus cher avant le week-end.","cashcaillou":"On dit que CashCaillou dort mal quand tout est calme."},
       "rumeur": "Rumeur",
       "historique": {
         "vide": "Rien encore.",
@@ -7774,7 +7784,7 @@
       "moules_note": "Une coulée fait 16 cubes.",
       "origines": {
         "lingot": "De base. Fourni avec la Fonderie.",
-        "disque": "Bazar de la Métropole · Camps de bandits · Constructeur",
+        "disque": "Moolé, à la Métropole · Camps de bandits · Constructeur",
         "carre": "Épaves · Camps de bandits · Constructeur",
         "etoile": "Épaves · Camps de bandits · Marché noir · Constructeur",
         "moulin": "Épaves · Camps de bandits · Marché noir · Constructeur"

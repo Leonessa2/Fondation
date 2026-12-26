@@ -91,3 +91,5 @@ Lesquels garder ou changer ?
 **Q-K366 · 25/12 · Qui rachète ce que Sellr ne prend plus (D1770).** Lingots, pièces, machines et équipements vont à AstroCasse ; les denrées et le compost ne se revendent plus. PROVISOIRE : garder. D1785 (26/12) : Sellr reprend aussi les coulées de la Fonderie.
 
 **Q-K367 · 26/12 · Les chiffres de l'argent confié à un Trader (D1865).** Durée, montants, moitié suivie, plafond de 25 %, part de 30 % : décidés par Claude et mesurés ; à revoir après les premiers essais de vrais joueurs.
+
+**Q-K369 · 26/12 · Les entreprises des bâtiments que Preda a laissés vides (D1788).** PROVISOIRE : CoyoTech à la Centrale, AstroCasse au Spatioport. Quai, Fonderie, Chantier et Labo n'en ont pas : les moules (Fonderie), la presse et le Packageur (Chantier) attendent au Bazar ; rien ne se vend pour le Quai ni le Labo. Quelles entreprises, et quels noms ? **Répondu le 26/12/2026 (D1789).**

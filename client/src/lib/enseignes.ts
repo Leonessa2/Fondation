@@ -11,9 +11,11 @@ import hAgency from '../images/h_agency.webp';
 import hBazar from '../images/ban_entrepot.webp';
 import hAstrocasse from '../images/h_astrocasse.webp';
 import hAvis from '../images/h_avis.webp';
+import hMoole from '../images/ban_fonderie.webp';
+import hBricolr from '../images/ban_atelier.webp';
 import hComptoir from '../images/h_comptoir.webp';
 import hCoopMiniere from '../images/h_coop_miniere.webp';
-// D1788 : CoyoTech fournit la Centrale ; son illustration remplace le drone d'espionnage.
+// D1789 : WattElse fournit la Centrale ; son illustration remplace le drone d'espionnage.
 import hCoyotech from '../images/ban_centrale.webp';
 import hDefenseSteel from '../images/h_defense_steel.webp';
 import hLatter from '../images/h_latter_electronics.webp';
@@ -45,7 +47,8 @@ export type Enseigne = { id: string; sigle: string; fond: string; encre: string;
 
 /** D1788 (Preda, 26/12 : « périmètre c'est rouge, donc j'ai besoin de l'entreprise qui est couleur rouge dans la
  * Métropole ») : chaque entreprise prend la couleur du bâtiment qu'elle fournit, lue dans `icones.ts`. Celles qui n'en
- * fournissent aucun restent sans couleur. PROVISOIRE (Q-K369) : CoyoTech à la Centrale, AstroCasse au Spatioport. */
+ * fournissent aucun restent sans couleur. D1789 : WattElse est l'ancienne CoyoTech (même
+ * identifiant, gardé dans les parties et la Bourse). */
 const FOURNIT: Record<string, IdBatiment> = {
   latter_electronics: 'commandement',
   coyotech: 'centrale',
@@ -55,6 +58,8 @@ const FOURNIT: Record<string, IdBatiment> = {
   sellr: 'raffinerie',
   orebay: 'raffinerie',
   cashcaillou: 'raffinerie',
+  moole: 'fonderie',
+  bricolr: 'chantier',
   recyclage: 'recycleur',
   defense_steel: 'perimetre',
   open_security: 'caserne',
@@ -78,7 +83,7 @@ export const ANNONCES = 'preums';
 export const ENSEIGNES: Enseigne[] = [
   // Celles des bâtiments, dans l'ordre de la colonie.
   enseigne('latter_electronics', 'LE', 'industrie'),
-  enseigne('coyotech', 'CT', 'industrie'),
+  enseigne('coyotech', 'WE', 'industrie'),
   enseigne('total', 'LP', 'industrie'),
   enseigne('astrocasse', 'AC', 'industrie'),
   enseigne('coop_miniere', 'CM', 'industrie'),
@@ -86,6 +91,8 @@ export const ENSEIGNES: Enseigne[] = [
   enseigne('sellr', 'SE', 'industrie'),
   enseigne('orebay', 'OB', 'industrie'),
   enseigne('cashcaillou', 'CC', 'industrie'),
+  enseigne('moole', 'MO', 'industrie'),
+  enseigne('bricolr', 'BR', 'industrie'),
   enseigne('recyclage', 'RC', 'industrie'),
   enseigne('defense_steel', 'DS', 'industrie'),
   enseigne('open_security', 'OS', 'industrie'),
@@ -122,6 +129,8 @@ export const IMAGES_ENSEIGNES: Record<string, string | undefined> = {
   latter_electronics: hLatter,
   recyclage: hRecyclage,
   coyotech: hCoyotech,
+  moole: hMoole,
+  bricolr: hBricolr,
   open_security: hOpenSecurity,
   defense_steel: hDefenseSteel,
   astrocasse: hAstrocasse,
@@ -138,6 +147,8 @@ const VIGNETTES: Record<string, string> = {
   cashcaillou: 'h_sellr',
   bazar: 'ban_entrepot',
   coyotech: 'ban_centrale',
+  moole: 'ban_fonderie',
+  bricolr: 'ban_atelier',
 };
 export function vignetteEnseigne(id: string): string | undefined {
   return IMAGES_ENSEIGNES[id] && vignette(VIGNETTES[id] ?? `h_${id}`, IMAGES_ENSEIGNES[id]);
@@ -180,7 +191,9 @@ const ID: Record<string, Identite> = {
   bazar: { ...teintes('bazar'), police: "'Bricolage Grotesque', sans-serif", poids: 800, taille: 64, espace: '-0.02em', rayon: 4, majuscules: false, italique: false, mot: 'Le Bazar' },
   latter_electronics: { ...teintes('latter_electronics'), police: "'Space Grotesk', sans-serif", poids: 700, taille: 46, espace: '-0.03em', rayon: 0, majuscules: false, italique: false, mot: 'Latter\nElectronics' },
   recyclage: { ...teintes('recyclage'), police: "'Bricolage Grotesque', sans-serif", poids: 800, taille: 46, espace: '-0.03em', rayon: 10, majuscules: false, italique: false, mot: 'Centre de\nRecyclage' },
-  coyotech: { ...teintes('coyotech'), police: "'Special Elite', monospace", poids: 400, taille: 62, espace: '0.04em', rayon: 0, majuscules: false, italique: false, mot: 'COYOTECH' },
+  coyotech: { ...teintes('coyotech'), police: "'Bungee', sans-serif", poids: 400, taille: 60, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'WattElse' },
+  moole: { ...teintes('moole'), police: "'Rubik Mono One', sans-serif", poids: 400, taille: 56, espace: '-0.02em', rayon: 14, majuscules: false, italique: false, mot: 'Moolé' },
+  bricolr: { ...teintes('bricolr'), police: "'Bricolage Grotesque', sans-serif", poids: 800, taille: 76, espace: '-0.04em', rayon: 4, majuscules: false, italique: false, mot: 'Bricolr' },
   open_security: { ...teintes('open_security'), police: "'Oxanium', sans-serif", poids: 700, taille: 46, espace: '0', rayon: 6, majuscules: true, italique: false, mot: 'Open\nSecurity' },
   defense_steel: { ...teintes('defense_steel'), police: "'Black Ops One', sans-serif", poids: 400, taille: 48, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'DEFENSE\nSTEEL' },
   astrocasse: { ...teintes('astrocasse'), police: "'Bungee', sans-serif", poids: 400, taille: 52, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'AstroCasse' },
@@ -213,7 +226,7 @@ export function varsMarque(id: string): string {
     `--b-casse: ${m.majuscules ? 'uppercase' : 'none'}`,
     `--b-style: ${m.italique ? 'italic' : 'normal'}`,
     // Les prix des cartes : plus petits dans les polices larges (ville.css, 22).
-    `--b-prix: ${['coyotech', 'coop_miniere', 'avis'].includes(id) ? 18 : 24}px`,
+    `--b-prix: ${['coyotech', 'coop_miniere', 'moole', 'avis'].includes(id) ? 18 : 24}px`,
   ].join('; ');
 }
 
@@ -234,6 +247,8 @@ export const SIGNES_ENSEIGNES: Record<string, string> = {
   latter_electronics: `${BATIMENTS.commandement.trace} M5 3a7 7 0 0 0 0 6 M19 3a7 7 0 0 1 0 6`,
   recyclage: `${BATIMENTS.recycleur.trace} M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0`,
   coyotech: 'M12 1.8a10.2 10.2 0 1 0 0 20.4a10.2 10.2 0 1 0 0-20.4 M13 5.5l-5.4 7.6h4.2l-.6 5.4 5.2-7.4h-4z',
+  moole: `${BATIMENTS.fonderie.trace} M3 22h18`,
+  bricolr: `${BATIMENTS.chantier.trace} M14 18l2 2 4-5`,
   open_security: `${BATIMENTS.caserne.trace} M8 13h8`,
   defense_steel: `${BATIMENTS.perimetre.trace} M8 11l4-3 4 3 M8 15l4-3 4 3`,
   astrocasse: `${BATIMENTS.spatioport.trace} M10.4 9a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0`,

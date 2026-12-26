@@ -985,3 +985,19 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - **OreBay et CashCaillou** aussi (Preda, 26/12 : « orebay et cashcaillou aussi »), un peu plus cher que Sellr : fer 43 et 42 TX, cuivre 65 et 68, alliage 41 (prix PROVISOIRES).
 - **Vérifié** : essais du moteur, du serveur et du simulateur ; vraie vente d'un lot de lingots et de coulées (683 TX bruts, 527 nets), une plaque refusée ; 1366 × 768, 1024 × 768 et téléphone.
 - **État** : branche `sellr-fonderie` (dossier `code-retours`), en local ; envoi à demander.
+
+**D1788 · 26/12/2026 · Chaque entreprise de la Métropole suit un bâtiment de la colonie** — Preda : « chaque entreprise sera en lien avec un bâtiment de la colonie, elle partagera la même couleur et un symbole proche, et vendra ce qu'a besoin le bâtiment » ; « périmètre c'est rouge, donc j'ai besoin de l'entreprise qui est couleur rouge ». Revient sur D1444 (pompes chez Agency).
+- **Fixé par Preda** : Commandement = Latter Electronics ; Entrepôt = LePlein ; Excavation = Coop Minière ; Raffinerie = Sellr ; Périmètre = Defense Steel ; Recycleur = Centre de Recyclage ; Caserne = Open Security. Hors catégorie : Repair, Comptoir, Agency, Bazar, Tiki Bar.
+- **Choisi par Claude, PROVISOIRE (Q-K369)** : Centrale = CoyoTech ; Spatioport = AstroCasse ; OreBay et CashCaillou = Raffinerie, comme Sellr.
+- **Couleur** : lue dans `BATIMENTS` (`lib/icones.ts`), jamais recopiée. Les hors catégorie et les quartiers n'ont plus de couleur. **Symbole** : celui du bâtiment avec un détail propre à l'entreprise. Le nom du bâtiment est écrit sous celui de l'entreprise.
+- **Rayons déplacés, aux mêmes prix** : pompes, chaudières, turbines (Agency) et les trois outils de la Centrale (Bazar) vers CoyoTech ; Marines, armes, sacs, bottes, réacteurs, rations (Defense Steel) vers Open Security ; blindages (Defense Steel) et atelier de véhicule (CoyoTech) vers AstroCasse ; kits du Radar et du Lance-missiles vers Agency, qui a tous les kits ; bras chargeur (Bazar) vers le Centre de Recyclage ; machines et moules des lignes (Coop Minière) vers le Bazar.
+- **Sans entreprise** : Quai, Fonderie, Chantier, Labo.
+- **Vérifié** : essais du moteur, du serveur et du simulateur ; achat de pompe refusé chez Agency et accepté chez CoyoTech ; 1366 × 768, 1024 × 768 et téléphone.
+- **État** : en local, branche `enseignes` (dossier `code-enseignes`), pas envoyé.
+
+**D1789 · 26/12/2026 · WattElse, Moolé et Bricolr** — noms choisis par Preda parmi des propositions de Claude ; complète D1788 et répond à Q-K369.
+- **Centrale = WattElse** : c'est CoyoTech renommée. L'identifiant `coyotech` reste (parties, Bourse).
+- **Fonderie = Moolé** : moules, et les machines des lignes. **Chantier = Bricolr** : presse, Packageur, plaque et fil (AstroCasse ne fait plus que les reprendre). Mêmes prix.
+- **Bazar** : plus rien à vendre, il disparaît de la Métropole.
+- **AstroCasse = Spatioport** : gardée. **En réserve, sans boutique** : Débarq (Quai), Kobaye (Labo), jusqu'à ce qu'ils aient de vrais objets.
+- **Nom à surveiller** : une société belge de conseil en énergie s'appelle « Watt Else » (wattelse.be). À revoir avant la sortie publique.
