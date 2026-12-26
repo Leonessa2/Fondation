@@ -12,6 +12,7 @@
 
 mod chaine;
 mod excavation;
+mod failles;
 mod joueur;
 mod logistic;
 mod mesure;
@@ -20,10 +21,12 @@ mod profils;
 mod raids;
 mod rapport;
 mod regles;
+mod soiree;
 mod trader;
 mod tricheurs;
 mod trouvailles;
 mod vagues;
+mod vrai;
 mod worker;
 
 use std::path::PathBuf;
@@ -56,6 +59,9 @@ struct Options {
     petites: bool,
     placements: bool,
     trouvailles: bool,
+    soiree: Option<f64>,
+    /// Avec `--soiree` : sur le vrai serveur (src/vrai.rs).
+    vrai: bool,
 }
 
 fn options() -> Options {
@@ -75,6 +81,8 @@ fn options() -> Options {
         petites: false,
         placements: false,
         trouvailles: false,
+        soiree: None,
+        vrai: false,
     };
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
@@ -101,9 +109,17 @@ fn options() -> Options {
             "--petites" => o.petites = true,
             "--placements" => o.placements = true,
             "--trouvailles" => o.trouvailles = true,
+            "--vrai" => o.vrai = true,
+            "--soiree" => {
+                o.soiree = Some(
+                    valeur()
+                        .parse()
+                        .unwrap_or_else(|_| arreter("--soiree : un nombre d'heures")),
+                )
+            }
             "--regle" => o.regles.push(valeur()),
             "--aide" | "-h" | "--help" => {
-                println!("simuler [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml] [--regle fichier.chemin=valeur]… [--vagues] [--chaine] [--worker] [--metiers] [--trader] [--logistic] [--tricheurs] [--petites] [--placements] [--trouvailles]");
+                println!("simuler [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml] [--regle fichier.chemin=valeur]… [--vagues] [--chaine] [--worker] [--metiers] [--trader] [--logistic] [--tricheurs] [--petites] [--placements] [--trouvailles] [--soiree 4 [--vrai]]");
                 std::process::exit(0);
             }
             autre => arreter(&format!("option inconnue : {autre}")),
@@ -164,6 +180,7 @@ fn main() {
     let profils = match &o.profils {
         Some(chemin) => std::fs::read_to_string(chemin)
             .unwrap_or_else(|e| arreter(&format!("{}: {e}", chemin.display()))),
+        None if o.soiree.is_some() => include_str!("../soiree.toml").to_string(),
         None => include_str!("../profils.toml").to_string(),
     };
     let profils: Profils =
@@ -188,6 +205,14 @@ fn main() {
         planetes.insert(nom, donnees);
     }
     let d = &planetes[&o.planete];
+    if let (Some(heures), true) = (o.soiree, o.vrai) {
+        vrai::lancer(&planetes, &o.planete, &profils.joueur, heures, &o.sortie);
+        return;
+    }
+    if let Some(heures) = o.soiree {
+        soiree::jouer(&planetes, &o.planete, &profils.joueur, heures, &o.sortie);
+        return;
+    }
     if o.vagues {
         vagues::tableau(d);
         return;

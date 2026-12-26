@@ -411,9 +411,7 @@ impl Metier {
 pub fn jouer(d: &Donnees, joueur: &Joueur, etat: &mut EtatBase, m: &mut Metier, t: i64) {
     let ligue = etat.ligue;
     let raider = ligue == Some(Ligue::Raider) && joueur.profil.pillard;
-    if !(raider || ligue == Some(Ligue::Support))
-        || moteur::vue::grade(etat) != moteur::vue::Grade::Major
-    {
+    if !(raider || ligue == Some(Ligue::Support)) {
         m.vu = t;
         return;
     }

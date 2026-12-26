@@ -46,10 +46,14 @@ fn premier(d: &Donnees, contenu: &BTreeMap<String, f64>) -> String {
 
 /// Ce qu'une sorte donne en moyenne à ce niveau : son contenu, ses raretés et la table des butins.
 fn moyenne(d: &Donnees, sorte: &SorteInteret, niveau: u32) -> BTreeMap<String, f64> {
+    let mut etat = moteur::etat::EtatBase::neuve(0);
+    if let Some(b) = etat.batiments.get_mut(&IdBatiment::Commandement) {
+        b.niveau = niveau;
+    }
     let mut total = contenu_adapte(d, sorte, niveau);
     for g in 0..TIRAGES {
         let mut plus = rares_trouves(sorte, g * 7_919, "banc");
-        let table = moteur::butins::tirer(d, &sorte.id, niveau, g * 7_919, "banc");
+        let table = moteur::butins::tirer(d, &etat, &sorte.id, g * 7_919, "banc");
         moteur::butins::ajouter(&mut plus, table);
         for (objet, q) in plus {
             *total.entry(objet).or_insert(0.0) += q / TIRAGES as f64;

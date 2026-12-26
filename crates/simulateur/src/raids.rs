@@ -18,7 +18,6 @@ use std::collections::BTreeMap;
 use moteur::donnees::Donnees;
 use moteur::etat::{EtatBase, TUTO_LIBRE};
 use moteur::temps::avancer_avec;
-use moteur::vue::{grade, Grade};
 
 use crate::joueur::Joueur;
 use crate::mesure::Suivi;
@@ -39,7 +38,7 @@ pub fn raider(
     let d = &planetes[&colons[i].3];
     {
         let (j, e, _, _) = &colons[i];
-        if !j.profil.pillard || t < j.dernier_raid + JOUR || grade(e) != Grade::Major {
+        if !j.profil.pillard || t < j.dernier_raid + JOUR {
             return t;
         }
         let Some(f) = e.flottes.first() else {
@@ -56,14 +55,13 @@ pub fn raider(
             return t;
         }
     }
-    // La cible : un colon Major d'une autre planète, pas sécurisé, le plus riche en minerai.
+    // La cible : un colon d'une autre planète, pas sécurisé, le plus riche en minerai.
     let Some(c) = (0..colons.len())
         .filter(|&k| {
             k != i
                 && colons[k].3 != colons[i].3
                 && securisee[k] <= t
                 && colons[k].1.tutoriel >= TUTO_LIBRE
-                && grade(&colons[k].1) == Grade::Major
         })
         .max_by(|&a, &b| {
             let kg =

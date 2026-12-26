@@ -52,6 +52,36 @@ pub struct Profil {
     /// D1550 : la ligue qu'il rejoint dès que la Chambre de Commerce l'accepte.
     #[serde(default)]
     pub ligue: Option<moteur::types::Ligue>,
+    /// Les TX qu'il garde de côté avant toute dépense.
+    #[serde(default = "reserve")]
+    pub reserve_tx: i64,
+    /// La valeur (TX) à partir de laquelle il fait partir un cargo de vente.
+    #[serde(default = "vente")]
+    pub vente_min: f64,
+    /// `--soiree` : minutes entre deux tours de sa base, minutes de retard à l'arrivée, et l'option qu'il prend aux choix de la
+    /// prise en main (0 : la première).
+    #[serde(default = "cinq")]
+    pub pause_min: f64,
+    #[serde(default)]
+    pub retard_min: f64,
+    #[serde(default)]
+    pub depart: usize,
+    /// Il connaît les autres sources de fer : il refond sa ferraille au lieu de la vendre, achète de la roche aux mines de
+    /// l'État, installe un Recycleur ; et il fait les courses quand son éclaireuse se repose.
+    #[serde(default)]
+    pub malin: bool,
+}
+
+fn reserve() -> i64 {
+    crate::joueur::RESERVE_TX
+}
+
+fn vente() -> f64 {
+    60.0
+}
+
+fn cinq() -> f64 {
+    5.0
 }
 
 fn normal() -> String {
