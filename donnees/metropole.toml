@@ -298,7 +298,7 @@ objet = "ferraille"
 compagnie = "astrocasse"
 vente = 0.6
 
-# OreBay (Hautbourg) et CashCaillou (Val-Nadir) n'achètent que le minerai, un peu plus cher : il
+# OreBay (Hautbourg) et CashCaillou (Val-Nadir) n'achètent que le minerai et (D1785) les coulées, un peu plus cher : il
 # faut bien payer le voyage.
 [[article]]
 objet = "minerai_brut"
@@ -329,6 +329,36 @@ vente = 1.05
 objet = "cuprite"
 compagnie = "cashcaillou"
 vente = 1.8
+
+[[article]]
+objet = "lingot_fer"
+compagnie = "orebay"
+vente = 43.0
+
+[[article]]
+objet = "lingot_cuivre"
+compagnie = "orebay"
+vente = 65.0
+
+[[article]]
+objet = "lingot_alliage"
+compagnie = "orebay"
+vente = 41.0
+
+[[article]]
+objet = "lingot_fer"
+compagnie = "cashcaillou"
+vente = 42.0
+
+[[article]]
+objet = "lingot_cuivre"
+compagnie = "cashcaillou"
+vente = 68.0
+
+[[article]]
+objet = "lingot_alliage"
+compagnie = "cashcaillou"
+vente = 41.0
 
 # Minerais raffinés et roches brutes (D549). PROVISOIRE (Q-K22) : une roche se rachète 35 % de ce
 # qu'elle rapporte une fois raffinée.

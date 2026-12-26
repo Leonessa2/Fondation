@@ -3037,14 +3037,22 @@ mod tests {
                 let ville = &d.metropole.villes[0].id;
                 let t = 1_000_000;
                 assert_eq!(d.cours(ville, o, t), d.cours(ville, &lingot, t), "{o}");
-                // Couler rapporte : le lingot vaut plus que son minerai.
-                if let Some(minerai) = d.rachat(&r.entree, "sellr") {
-                    let kg = r.kg.unwrap_or(d.production.fonderie.minerai_par_lingot);
-                    assert!(prix.unwrap() > minerai * kg, "{o}");
+                for c in ["sellr", "orebay", "cashcaillou"] {
+                    // Les deux autres acheteurs paient un peu mieux : il faut bien payer le voyage.
+                    let la = d.rachat(o, c).unwrap();
+                    assert!(la >= prix.unwrap(), "{o} : {c}");
+                    assert_eq!(Some(la), d.rachat(&lingot, c), "{o} : {c}");
+                    // Couler rapporte : le lingot vaut plus que son minerai.
+                    if let Some(minerai) = d.rachat(&r.entree, c) {
+                        let kg = r.kg.unwrap_or(d.production.fonderie.minerai_par_lingot);
+                        assert!(la > minerai * kg, "{o} : {c}");
+                    }
                 }
             }
             for o in ["plaque", "fil", "ferraille", "pompe_1"] {
-                assert_eq!(d.rachat(o, "sellr"), None, "{o}");
+                for c in ["sellr", "orebay", "cashcaillou"] {
+                    assert_eq!(d.rachat(o, c), None, "{o} : {c}");
+                }
             }
         }
     }

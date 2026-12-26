@@ -1798,12 +1798,12 @@
       },
       "orebay": {
         "nom": "OreBay",
-        "metier": "Rachète ton minerai.",
+        "metier": "Rachète ton minerai et tes lingots.",
         "slogan": "Votre minerai part au plus offrant. C’est nous."
       },
       "cashcaillou": {
         "nom": "CashCaillou",
-        "metier": "Rachète ton minerai.",
+        "metier": "Rachète ton minerai et tes lingots.",
         "slogan": "Nous payons ce que notre cargo parvient à ramener."
       },
       "total": {

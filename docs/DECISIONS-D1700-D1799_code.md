@@ -981,6 +981,7 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 **D1785 · 26/12/2026 · Sellr reprend aussi les coulées de la Fonderie** — Preda : « Sellr doit pouvoir accepter la vente des produits issus de la Fonderie ». Précise D1770.
 - Sellr rachète les lingots de fer (41,6 TX), de cuivre (64 TX) et d'alliage (40 TX), sur toutes les planètes. Les prix ne changent pas ; AstroCasse les reprend toujours, au même prix.
 - Les coulées de forme (disque, carré, étoile, moulin) ne se vendaient nulle part : elles se vendent maintenant aux deux, au prix et au cours de leur lingot.
-- Pièces de la Façonneuse, machines, équipements et ferraille restent chez AstroCasse. OreBay et CashCaillou ne prennent toujours que le minerai (PROVISOIRE).
+- Pièces de la Façonneuse, machines, équipements et ferraille restent chez AstroCasse.
+- **OreBay et CashCaillou** aussi (Preda, 26/12 : « orebay et cashcaillou aussi »), un peu plus cher que Sellr : fer 43 et 42 TX, cuivre 65 et 68, alliage 41 (prix PROVISOIRES).
 - **Vérifié** : essais du moteur, du serveur et du simulateur ; vraie vente d'un lot de lingots et de coulées (683 TX bruts, 527 nets), une plaque refusée ; 1366 × 768, 1024 × 768 et téléphone.
 - **État** : branche `sellr-fonderie` (dossier `code-retours`), en local ; envoi à demander.
