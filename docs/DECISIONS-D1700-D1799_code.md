@@ -970,3 +970,10 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 
 - **Vérifié** (D1770 à D1779) : essais du moteur et du serveur, simulateur, écrans en 1366 × 768, 1024 × 768 et au téléphone, ouverture de la carte filmée pendant une vraie éclipse.
 - **État** : dans la branche `retours-25`, envoi à demander.
+
+**D1780 · 26/12/2026 · Marais : un simple décor** — Preda : « garder les marais », vert trop vif à corriger, vrais emplacements ; puis « simple décor », sans toucher aux déplacements.
+- **Où** : quatre marais fixes par planète, sur des rives que la marée recouvre, loin des bases et des autres lieux (`client/src/lib/marais.ts`). À découvert l'été, souvent noyés l'automne, absents l'hiver. Les cases « marais » des grilles ne servent pas : elles changent de place à chaque saison et à chaque marée.
+- **Sans effet** : le moteur ne les connaît pas, les flottes passent dessus. Pas de marais sans carte graphique (repli 2D).
+- **Aspect** : herbe terne par plaques, bords rongés, clairières ; couleurs propres à chaque planète, Aurele, Lazuria et Opaline comprises (pas encore vues en jeu : planètes non ouvertes).
+- **Vérifié** : 1366 × 768, 1024 × 768, téléphone, animations coupées, carte graphique perdue puis rendue ; environ 0,15 ms de plus par image sur ce PC.
+- **État** : dans la branche `surface-nuit`, envoi à demander.

@@ -1894,7 +1894,7 @@
           <h4>Saisons et marées<small>D632 · D1013 · D1575</small></h4>
           <img class="banniere" src={fondDe('teide')} alt="" loading="lazy" />
           <p>Chaque planète a <b>12 cartes de passage</b> : 4 saisons, une par semaine, et 3 temps de marée. La marée tourne sur <b>24 h, en miroir</b> : 9 h de marée haute d’un côté de la planète (l’autre côté est bas), 3 h de <b>mi-marée</b>, 9 h de marée haute de l’autre côté, puis 3 h de mi-marée. Le premier côté tourne avec la saison : <b>ouest</b> au printemps, <b>nord-ouest</b> en été, <b>est</b> en automne, <b>nord-est</b> en hiver ; la carte l’écrit en toutes lettres (D1575). Un changement de saison tombe toujours avec le début d’une marée du premier côté (le lundi à 0 h).</p>
-          <p>Les cases sont libres, lentes (×2,5 : montagne, neige, haut-fond, glace, sous-bois) ou infranchissables (mer profonde, haute montagne, marais, fourré du printemps) ; les flottes qui volent ignorent la carte.</p>
+          <p>Les cases sont libres, lentes (×2,5 : montagne, neige, haut-fond, glace, sous-bois) ou infranchissables (mer profonde, haute montagne, marais, fourré du printemps) ; les flottes qui volent ignorent la carte. Les marais dessinés sur la carte (D1780) sont un décor : on les traverse.</p>
         </article>
         <article id="wiki-trajets">
           <h4>Trajets recalculés<small>D695 · D894 · D896 · D942</small></h4>

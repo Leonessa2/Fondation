@@ -37,17 +37,20 @@ const CIELS: Record<string, Ciel> = {
 };
 export const cielDe = (planete: string): Ciel => CIELS[planete] ?? { nuages: [0.95, 0.97, 1], part: 1 };
 
-/** D1756 (essai) : les couleurs des marais, celles de l'outil des cartes (rendu12.py) : la vase, les herbes, les mares. */
+/** D1756 : les couleurs des marais, celles de l'outil des cartes (rendu12.py) : la vase, les herbes, les mares. */
 export type Bourbe = readonly [vase: readonly number[], herbes: readonly number[], mares: readonly number[]];
 export const BOURBES: Record<string, Bourbe> = {
   teide: [[84, 84, 58], [98, 116, 58], [40, 82, 88]],
-  celean: [[84, 96, 92], [124, 128, 84], [50, 100, 124]],
+  celean: [[84, 96, 92], [98, 118, 108], [50, 100, 124]],
   jademe: [[80, 110, 60], [110, 150, 60], [50, 110, 110]],
   naesepe: [[82, 76, 44], [110, 108, 50], [36, 112, 96]],
   thalys: [[104, 96, 140], [130, 126, 170], [60, 44, 120]],
   veyra: [[96, 60, 60], [130, 60, 60], [92, 44, 72]],
   meride: [[60, 32, 24], [90, 42, 26], [196, 62, 12]],
   ossane: [[70, 68, 76], [96, 94, 104], [30, 28, 40]],
+  aurele: [[38, 35, 33], [122, 98, 38], [18, 50, 86]],
+  lazuria: [[48, 72, 128], [70, 118, 200], [186, 102, 20]],
+  opaline: [[118, 160, 142], [136, 204, 168], [104, 160, 192]],
 };
 
 let travailleur: Worker | null | undefined;

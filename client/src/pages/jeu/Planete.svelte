@@ -1727,6 +1727,18 @@
     });
     return () => (vivant = false);
   });
+  // D1780 : les marais, un simple décor ; l'eau les recouvre avec la marée, l'hiver ils disparaissent.
+  $effect(() => {
+    if (!glActif || !enCalques) return;
+    const m = moteur;
+    const [p, saison] = [planete, saisonMatiere];
+    if (m === null) return;
+    let vivant = true;
+    void import('../../lib/marais').then(({ maraisDe }) => {
+      if (vivant) m.poserMarais(maraisDe(p, saison), p);
+    });
+    return () => (vivant = false);
+  });
   $effect(() => {
     if (!glActif) return;
     const moins = matchMedia('(prefers-reduced-motion: reduce)');

@@ -223,7 +223,7 @@ export class SurfaceGL {
     this.arriveeMatiere = 0;
   }
 
-  /** D1756 (essai) : où sont les marais, case par case de 10 unités (255 : marais) ; nul : ils ne se dessinent pas. */
+  /** D1756, D1780 : où sont les marais, case par case de 10 unités (255 : marais) ; nul : ils ne se dessinent pas. */
   poserMarais(cases: Uint8Array | null): void {
     const gl = this.gl;
     if (this.marais !== null) gl.deleteTexture(this.marais);

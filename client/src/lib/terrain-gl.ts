@@ -104,6 +104,7 @@ export class TerrainGL {
   private dangers: DangerPose[] = [];
   private eclairage: Eclairage | null = null;
   private reglage: { mer: Mer; ciel: Ciel; matiere: Matiere | null } | null = null;
+  private marais: { cases: Uint8Array | null; planete: string } | null = null;
   /** Faux : l'image reste fixe (le système demande moins de mouvement). */
   private anime = true;
   /** Le temps de la carte graphique par image animée, en ms ; le palier monte (moins d'images, puis plus de nuages) s'il est trop long. */
@@ -210,6 +211,7 @@ export class TerrainGL {
     this.surface = new SurfaceGL(gl, this.tampon, this.aniso);
     if (this.reglage !== null) this.regler(this.reglage.mer, this.reglage.ciel, this.reglage.matiere);
     this.surface.eclairage = this.eclairage;
+    if (this.marais !== null) this.poserMarais(this.marais.cases, this.marais.planete);
     this.surface.fixe = !this.anime;
     void this.chargerDangers();
     const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') as { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
@@ -245,8 +247,9 @@ export class TerrainGL {
     this.recomposer();
   }
 
-  /** Essai : où sont les marais (surface-gl.ts). */
+  /** D1780 : où sont les marais de la planète montrée ; nul : aucun. Un décor, sans effet sur les déplacements. */
   poserMarais(cases: Uint8Array | null, planete = 'teide'): void {
+    this.marais = { cases, planete };
     if (this.surface !== null) this.surface.bourbe = BOURBES[planete] ?? BOURBES.teide;
     this.surface?.poserMarais(cases);
     this.recomposer();

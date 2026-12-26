@@ -162,43 +162,56 @@ void main() {
   }
   if (mucus > 0.01) c *= 1.0 + mucus * battement * 0.09;
 
-  // D1756, les marais : on n'y passe pas, et cela se voit. Une prairie noyée : des chenaux qui serpentent, du sable
+  // D1756, D1780, les marais : un simple décor. Une prairie noyée : des chenaux qui serpentent, du sable
   // mouillé, des touffes d'herbe en relief, aux couleurs de la planète. Sur celle des sables, du sable mouvant.
   if (uBourbe) {
     float brut = textureLod(uMarais, mu, 0.0).r;
     if (brut > 0.02) {
       float bord = textureLod(uBruit, m / 200.0, detail(200.0) + 1.5).r;
-      float mar = smoothstep(0.10, 0.46, brut + (bord - 0.5) * 0.45) * (1.0 - smoothstep(0.15, 0.6, ma.r));
+      // Le contour se découpe en langues et en baies : deux bruits, un large et un fin, le rongent.
+      float langue = textureLod(uBruit, m / 80.0 + 0.31, detail(80.0) + 1.0).r;
+      float mar = smoothstep(0.34, 0.74, brut + (bord - 0.5) * 1.15 + (langue - 0.5) * 0.75) * smoothstep(0.02, 0.30, brut) * (1.0 - smoothstep(0.15, 0.6, ma.r));
       if (mar > 0.005) {
         float l0 = dot(c, LUMA);
         if (uMer == 1) {
           float s = textureLod(uBruit, m / vec2(120.0, 125.0) + (bord - 0.5) * 0.3, detail(120.0) + 1.6).r;
           float onde = sin(s * 44.0 + t * 0.55);
           float fond = smoothstep(0.56, 0.72, s);
-          c = mix(c, vec3(0.70, 0.45, 0.39) * (0.40 + l0 * 0.80) * (1.0 + onde * 0.085 * pres) * (1.0 - fond * 0.28), smoothstep(0.1, 0.7, mar) * 0.86);
+          c = mix(c, vec3(0.70, 0.45, 0.39) * (0.40 + l0 * 0.80) * (1.0 + onde * 0.045 * pres) * (1.0 - fond * 0.28), smoothstep(0.1, 0.7, mar) * 0.86);
         } else {
           const vec2 L = vec2(-0.6, -0.8);
           // Les chenaux suivent les lignes de niveau d'un bruit doux : ils serpentent et se rejoignent.
           vec2 mt = m + (vec2(textureLod(uBruit, m / 100.0 + 0.2, detail(100.0) + 1.8).r, textureLod(uBruit, m / 100.0 + 0.7, detail(100.0) + 1.8).r) - 0.5) * 18.0;
           float nA = textureLod(uBruit, mt / vec2(240.0, 250.0) + 0.11, detail(240.0) + 2.2).r;
           float nB = textureLod(uBruit, mt / vec2(120.0, 125.0) + 0.47, detail(120.0) + 1.8).r;
-          float canal = min(abs(nA - 0.5) / 0.085, abs(nB - 0.5) / 0.045) + (1.0 - mar) * 1.1;
+          // Les petits bras ne partent que des grands : loin d'eux, ils s'éteignent, sans boucles perdues.
+          float grand = abs(nA - 0.5) / 0.085;
+          float canal = min(grand, abs(nB - 0.5) / 0.050 + smoothstep(1.3, 3.0, grand) * 1.4) + (1.0 - mar) * 1.1;
           // Le sable mouillé d'abord, plus sombre et plus froid.
           c = mix(c, mix(c, uVase, 0.45) * 0.80, mar * 0.85);
           // L'eau des chenaux : claire au bord, plus profonde au milieu ; elle frémit à peine.
           float mouille = (1.0 - smoothstep(0.80, 1.10, canal)) * smoothstep(0.42, 0.62, mar), profond = 1.0 - smoothstep(0.0, 0.85, canal);
           vec2 rid = (mix(textureLod(uVagues, a1 * 2.0 + t * vec2(0.010, 0.006), uNiveau.x + 1.6).xy, textureLod(uVagues, a2 * 2.0 + t * vec2(0.010, 0.006), uNiveau.y + 1.6).xy, uOctave) - 0.5) * 2.0;
-          vec3 onde = mix(mix(c, min(uFlaque * 1.60, vec3(0.80)), 0.60), uFlaque * 1.10, profond) * (1.0 + 0.11 * dot(rid, L)) + vec3(0.05, 0.07, 0.07) * smoothstep(0.45, 0.65, bord);
+          vec3 onde = mix(mix(c, min(uFlaque * 1.25, vec3(0.80)), 0.60), uFlaque * 1.10, profond) * (1.0 + 0.11 * dot(rid, L)) + vec3(0.05, 0.07, 0.07) * smoothstep(0.45, 0.65, bord);
           c = mix(c, onde, mouille);
           // Les touffes, immobiles comme toute la végétation (D1758) : boursouflées, éclairées du nord-ouest, serrées loin de l'eau, clairsemées sur ses bords.
           float dense = clamp((canal - 0.9) * 0.55, 0.0, 0.36) - (1.0 - mar) * 0.55;
           float p0 = herbier(m), p1 = herbier(m + L * 0.9), p2 = herbier(m + L * 1.5);
+          // Des bosquets de tailles inégales, des clairières : un bruit plus large serre ou desserre les touffes.
+          float large = textureLod(uBruit, m / vec2(96.0, 100.0) + 0.83, detail(96.0) + 1.4).r;
+          dense += (large - 0.52) * 0.62;
           float touffe = smoothstep(0.50, 0.57, p0 * 0.62 + dense + 0.10);
           float voisine = smoothstep(0.50, 0.57, p2 * 0.62 + dense + 0.10);
           c *= 1.0 - voisine * (1.0 - touffe) * 0.34;
-          float relief = clamp(0.52 + (p0 - p1) * 4.2, 0.0, 1.0);
+          float relief = clamp(0.50 + (p0 - p1) * 3.2, 0.0, 1.0);
           float varie = textureLod(uBruit, m / 60.0 + 0.6, detail(60.0) + 0.5).r;
-          vec3 herbe = mix(uVase * 0.62, mix(uHerbe, uHerbe * vec3(1.12, 1.08, 0.86), smoothstep(0.40, 0.62, varie)), relief) * (0.88 + 0.34 * relief);
+          // Une herbe d'eau, terne et sombre : le vert perd de son éclat, tire vers la vase par plaques, jaunit au sec.
+          float vif = smoothstep(0.17, 0.33, max(uHerbe.r, max(uHerbe.g, uHerbe.b)) - min(uHerbe.r, min(uHerbe.g, uHerbe.b)));
+          vec3 terne = mix(vec3(dot(uHerbe, LUMA)), uHerbe, mix(1.20, 0.60, vif)) * mix(0.96, 0.76, vif);
+          vec3 roux = mix(terne, uVase * 0.98, 0.52);
+          vec3 vert = mix(terne, roux, smoothstep(0.44, 0.58, large * 0.60 + varie * 0.40));
+          // Des plaques claires et d'autres dans l'ombre, pour qu'aucune étendue ne soit d'un seul ton.
+          vec3 herbe = mix(uVase * 0.46, vert, 0.28 + 0.72 * relief) * (0.86 + 0.30 * relief) * mix(0.92, 1.34, smoothstep(0.36, 0.66, textureLod(uBruit, m / vec2(150.0, 125.0) + 0.57, detail(150.0) + 1.0).r));
           c = mix(c, herbe, touffe);
         }
       }
