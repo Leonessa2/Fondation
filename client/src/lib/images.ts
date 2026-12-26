@@ -22,6 +22,7 @@ import vigCuisine from '../images/scenes/vignette-cu.webp';
 import vigQuai from '../images/scenes/vignette-qu.webp';
 import vigLabo from '../images/scenes/vignette-la.webp';
 import vigLanceMissiles from '../images/scenes/vignette-lm.webp';
+import vigExcavation from '../images/scenes/vignette-ex.webp';
 import vigSpatioport from '../images/scenes/vignette-sp.webp';
 import vigPerimetre from '../images/scenes/vignette-pe.webp';
 import banForeuse from '../images/ban_foreuse.webp';
@@ -387,6 +388,7 @@ export const VIGNETTES: Partial<Record<IdBatiment, string>> = {
   quai: vigQuai,
   labo: vigLabo,
   lance_missiles: vigLanceMissiles,
+  foreuse: vigExcavation,
   spatioport: vigSpatioport,
   perimetre: vigPerimetre,
 };

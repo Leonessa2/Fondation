@@ -822,6 +822,22 @@ qu'elle soit le plus legere possible sans perdre en qualiter. et essaye d'amelio
   Puis le missile est arraché vers le haut en une demi-seconde, moteur éteint, poussé par un bélier ; les jauges se vident d'un coup, un souffle balaie le sol.
 - Cycle de 16 s au lieu de 28, un départ toutes les 8 s. Fleur de lys sur le mât de droite. Coût : 3,5 à 4,1 ms en Très haute, 0,7 à 0,8 ms en Basse.
 
+**D1252 · 26/12/2026 · Excavation : la grande vis, au fond du sous-sol** — dans le jeu, envoyé sur le test le 26/12 avec l'accord de Preda (« tu peut envoyer »)
+
+- Deux versions **refusées par Preda le 26/12** : plateforme d'acier et mur de blocs qui s'abat, mécha qui s'éveille ; puis galerie où quatre ROBX décrochent des blocs,
+  mécha endormi. Repartie d'une feuille blanche. Puis retour de Preda sur la grande vis : ce doit être **les pierres de la Raffinerie**, **les ROBX doivent travailler**, la mine
+  est « sympa » mais à enrichir ; repris le jour même.
+- Une vis de forage de deux mètres prend son élan, tombe dans son puits et mord la roche. Elle cale sur une couche dure, la brise d'un coup (étincelles, lampes qui
+  vacillent, poussière qui tombe de la voûte, pierres qui sautent), puis remonte rougie, ses filets chargés de roche.
+- Un couloir d'acier arrive sur ses rails et bute dessous. La vis se dévisse par à-coups : toute la charge s'écroule, glisse et part sur le tapis vers la surface. Cycle de 15 s.
+- 89 blocs, gros, moyens et petits, taillés comme ceux que broie la Raffinerie : gangue grise, éclats roses, verts et bruns. Leur chute est calculée d'avance (`outils/avalanche.mjs` : poids, chocs, frottements).
+- Trois ROBX au front de taille, derrière le tapis : chacun dégage un bloc au marteau, le tire à la pince, pivote et le pose sur le tapis, en 7,5 s, décalé des deux autres.
+- Grotte taillée à facettes, filons des trois minerais en vrais éclats qui sortent de la roche, déblais au pied du front de taille, traces de vieux forages dans la paroi, ancien puits vidé au premier plan ; fleur de lys ton sur ton sur le cintre entre deux ROBX. Ni câble, ni engin à l'arrêt.
+- La bannière remplace la photo de l'Excavation (D1643 n'y voulait pas de visuel animé : la demande du 26/12 passe devant).
+- La Raffinerie prend ses pierres dans `roche.js` : même rendu, valeur pour valeur. Deux motifs ajoutés aux matières communes, sans effet sur les autres scènes.
+- Deuxième reprise (« essaye d'améliorer ») : cadrage décalé pour voir deux ROBX en entier à côté de l'encadré, lumière sur les robots, tapis prolongé.
+- Coût : 4,1 ms par image en Très haute, 2,9 en Haute et 1,2 en Basse sur la RTX 2080 SUPER.
+
 **D1253 · 26/12/2026 · Périmètre : la batterie du rempart, la nuit** — dans le jeu, envoyé sur le test le 26/12 avec l'accord de Preda (« parfait »)
 
 - Trois canons en ligne sur le mur de la colonie, vus en biais. Un obus monte de la soute, un refouloir le pousse dans la culasse, la tourelle se pointe.

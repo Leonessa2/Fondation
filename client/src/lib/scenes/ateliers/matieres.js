@@ -70,6 +70,12 @@ const T = [
   // la plaine de cendre (l'usure du sommet : brûlé, de 0 à 1)
   ['terre', [0.128, 0.118, 0.108], 0.90, 0, 0, 24, 0],
   ['kraft', [0.40, 0.265, 0.140], 0.78, 0, 0.12, 2, 0],
+  // le sous-sol de l'Excavation : la roche, l'acier poli par le passage des roches
+  ['basalte', [0.105, 0.102, 0.104], 0.90, 0, 0, 24, 0],
+  ['usee', [0.150, 0.138, 0.128], 0.46, 0.85, 1, 25, 0],
+  ['foret', [0.27, 0.265, 0.26], 0.40, 1, 0.8, 26, 0],
+  ['filonrose', [0.165, 0.052, 0.076], 0.70, 0, 0, 15, 0],
+  ['filonvert', [0.036, 0.092, 0.072], 0.74, 0, 0, 15, 0],
 ];
 export const M = Object.fromEntries(T.map((t, i) => [t[0], i]));
 const B = new Float32Array(288), P = new Float32Array(288);

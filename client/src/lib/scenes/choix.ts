@@ -8,6 +8,7 @@ import imageSa from '../../images/scenes/scene-sa.webp';
 import imageSc from '../../images/scenes/scene-sc.webp';
 import imageCe from '../../images/scenes/scene-ce.webp';
 import imageRe from '../../images/scenes/scene-re.webp';
+import imageEx from '../../images/scenes/scene-ex.webp';
 import imageRf from '../../images/scenes/scene-rf.webp';
 import imageFu from '../../images/scenes/scene-fu.webp';
 import imageEn from '../../images/scenes/scene-en.webp';
@@ -44,6 +45,7 @@ export const SCENES: Partial<Record<string, CleScene>> = {
   centrale: 'ce',
   recycleur: 're',
   raffinerie: 'rf',
+  foreuse: 'ex',
   fusionneur: 'fu',
   entrepot: 'en',
   cuisine: 'cu',
@@ -63,6 +65,7 @@ export const IMAGES_SCENES: Record<CleScene, string> = {
   ce: imageCe,
   re: imageRe,
   rf: imageRf,
+  ex: imageEx,
   fu: imageFu,
   en: imageEn,
   cu: imageCu,
