@@ -6,6 +6,7 @@ import type { FicheVaisseau } from "./FicheVaisseau";
 import type { PlaqueBlindage } from "./PlaqueBlindage";
 import type { ReglesCombat } from "./ReglesCombat";
 import type { ReglesEquipage } from "./ReglesEquipage";
+import type { ReglesExtraction } from "./ReglesExtraction";
 import type { ReglesFlottes } from "./ReglesFlottes";
 import type { ReglesInteret } from "./ReglesInteret";
 import type { ReglesSaut } from "./ReglesSaut";
@@ -34,4 +35,8 @@ unites: ReglesUnites, saut: ReglesSaut,
 /**
  * D981 : les stations des ligues.
  */
-station: ReglesStations, vitesse: ReglesVitesse, combat: ReglesCombat, equipage: ReglesEquipage, equipier: Array<FicheEquipier>, interet: ReglesInteret, point_interet: Array<SorteInteret>, };
+station: ReglesStations, 
+/**
+ * D1873 : extraire un filon ou un astéroïde.
+ */
+extraction: ReglesExtraction, vitesse: ReglesVitesse, combat: ReglesCombat, equipage: ReglesEquipage, equipier: Array<FicheEquipier>, interet: ReglesInteret, point_interet: Array<SorteInteret>, };

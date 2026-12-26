@@ -39,6 +39,7 @@ pub const PLANETES: [&str; 12] = [
 ];
 const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
 const CARNET_TOML: &str = include_str!("../../../donnees/carnet.toml");
+const QUETES_TOML: &str = include_str!("../../../donnees/quetes.toml");
 const EPREUVES_TOML: &str = include_str!("../../../donnees/epreuves.toml");
 const OPERATION_TOML: &str = include_str!("../../../donnees/operation.toml");
 const EPREUVES_LIGUE_TOML: &str = include_str!("../../../donnees/epreuves_ligue.toml");
@@ -537,6 +538,8 @@ pub struct ReglesForeuse {
     pub places_niveau_0: u32,
     /// D1557 : ce que chaque niveau au-dessus du premier ajoute au débit d'un ROBX (part).
     pub robot_par_niveau: f64,
+    /// D1880 : ce que la grande vis de forage tire du sous-sol, avec ou sans ROBX, au niveau 1 (kg par heure).
+    pub vis_kg_h: f64,
     /// D1557 : la part de son débit au niveau 0, la mine pas encore retapée.
     pub part_niveau_0: f64,
     pub objet: String,
@@ -1437,6 +1440,8 @@ pub struct FichierFlottes {
     pub saut: ReglesSaut,
     /// D981 : les stations des ligues.
     pub station: crate::stations::ReglesStations,
+    /// D1873 : extraire un filon ou un astéroïde.
+    pub extraction: crate::ouvrages::ReglesExtraction,
     pub vitesse: crate::flottes::ReglesVitesse,
     pub combat: ReglesCombat,
     pub equipage: crate::equipage::ReglesEquipage,
@@ -2005,6 +2010,8 @@ pub struct Donnees {
     pub missions: FichierMissions,
     /// D1362 : le carnet de colonie et ses aides.
     pub carnet: crate::carnet::FichierCarnet,
+    /// D1871 : les quêtes et leurs étapes.
+    pub quetes: crate::quetes::FichierQuetes,
     /// D1525 : les épreuves de montage de l'Ordre des Bénédictrices, à la Capitale.
     pub epreuves: crate::epreuves::ReglesEpreuves,
     /// D1549 : l'épreuve de la semaine de chaque ligue.
@@ -2421,6 +2428,7 @@ fn fichiers() -> Result<Donnees, toml::de::Error> {
         carte: toml::from_str(CARTE_TOML)?,
         missions: toml::from_str(MISSIONS_TOML)?,
         carnet: toml::from_str(CARNET_TOML)?,
+        quetes: toml::from_str(QUETES_TOML)?,
         epreuves: toml::from_str(EPREUVES_TOML)?,
         epreuves_ligue: toml::from_str(EPREUVES_LIGUE_TOML)?,
         operation: toml::from_str(OPERATION_TOML)?,

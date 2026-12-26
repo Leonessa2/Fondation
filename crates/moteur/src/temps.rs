@@ -46,6 +46,8 @@ fn avancer_tout(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     crate::tirs::liberer(etat, maintenant, None);
     // D1850 : les dividendes de ses actions, et celles qui arrivent sur une autre planète.
     crate::bourse::avancer(d, etat, etat.calcule_le, maintenant);
+    // D1873 : les filons extraits, les réparations finies.
+    crate::ouvrages::avancer(d, etat, maintenant);
     // D1859 : le train en tournée livre et se fait payer, gare après gare.
     crate::tournees::avancer(etat, maintenant);
     // D1862 : les escortes : attaques subies, parts touchées, retours.
@@ -285,6 +287,8 @@ fn avancer_tout(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     // La forme de l'équipage est écrite à cette heure (D609).
     crate::equipage::regler_tous(d, etat, maintenant);
     crate::interet::expirer(etat, maintenant);
+    // D1870 : les camps et les sauvetages de ce colon.
+    crate::appels::naitre(d, etat, depuis, maintenant);
     // D1433 : les denrées de l'Entrepôt vieillissent.
     crate::cuisine::conserver(d, etat, maintenant);
     // D1651 : ce qui attend au pied du monte-charge entre à l'Entrepôt.
@@ -621,7 +625,7 @@ mod tests {
         etat.ajouter("minerai_charge", 50.0);
         avancer(&mut etat, HEURE);
         assert_eq!(etat.calcule_le, HEURE);
-        // Un ROBX Gen I au niveau 0 : 60 kg de roches du sous-sol (D549) ; les 50 kg chargés dans la Raffinerie
+        // Un ROBX Gen I au niveau 0 et la grande vis (D1880) : 72 kg de roches du sous-sol (D549) ; les 50 kg chargés dans la Raffinerie
         // sont traités ; minerais et scories restent dans son stockage (D572).
         assert!(proche(etat.stock(&raffine("teidite")), 20.0, 1e-6));
         assert!(proche(etat.stock(&raffine("ferrite")), 2.0, 1e-6));
@@ -635,7 +639,7 @@ mod tests {
             .map(|r| etat.stock(&crate::etat::cle_dans(IdBatiment::Foreuse, &r.id)))
             .sum();
         // D887 : dans le stockage de l'Excavation.
-        assert!(proche(roches, 60.0, 1e-6));
+        assert!(proche(roches, 72.0, 1e-6));
         assert!(proche(etat.stock("scories"), 0.0, 1e-6));
         // D911 : la ligne Gen I à pleine charge brûle 160 kg/h.
         assert!(proche(

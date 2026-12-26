@@ -453,9 +453,9 @@ corruptibles = ["foreuse", "raffinerie", "fonderie", "faconneuse", "chantier", "
 # (tiré entre les deux bornes) ; base tombée à 0 %, part_a_zero_pct ; en ligne droite entre les deux
 # (Preda, 07/12). Au plus plafond_pillage_pct du minerai stocké pour tout le raid. Base à 0 %
 # à l'arrivée des forces : sécurisée securisee_s ; sinon délai par assaillant. Une prime est mise sur la
-# tête du pillard (D673) ; elle baisse jusqu'à rien en prime_duree_s. Grade Major (BIBLE §4.2, D687) : il faut
-# l'être pour raider, et on est à l'abri des raids jusqu'à l'être (Preda : « Major »). On le devient en
-# finissant la prise en main avec points_major points de classement (≈ tous les bâtiments au niveau 3).
+# tête du pillard (D673) ; elle baisse jusqu'à rien en prime_duree_s. D1869 (Preda, 26/12) : plus de
+# grade à avoir pour raider ; seule la prise en main met une colonie à l'abri. Le grade Major (D687) reste pour
+# les abonnements et le drapeau : points_major points de classement (≈ tous les bâtiments au niveau 3).
 # PROVISOIRE (Q-K71) : tous ces chiffres, et la façon de gagner les grades.
 [combat.raid]
 # D1112 : la colonie se bat au modèle commun des structures ([[combat.structures]], avant : blindage caché 0,985).
@@ -1350,6 +1350,34 @@ trouve_avec = []
 trouve_contenu = {}
 pieces = []
 
+# D1873 (Preda, 26/12 : « un Châssis-Véhicule-Terran : Extracteur, un type de vaisseau optimisé pour extraire des filons
+# terrestres, et pour sa version aérienne des astéroïdes … beaucoup plus vite … du minerai en plus grosse quantité qu'un
+# véhicule de combat … qu'il ne vole pas la vedette au cargo, ravitailleur ni au réparateur, chacun doit être optimisé dans
+# son domaine »). Sa soute : quatre fois celle d'un Fox, mais deux fois et demie moins qu'un Stockeur pour le même prix ; une
+# Cuve ordinaire (le Ravitailleur en a vingt fois plus) ; il ne répare rien, et sans tourelle il ne tire pas.
+# PROVISOIRE (Q-K373) : tous ces chiffres.
+[[vaisseau]]
+id = "extracteur"
+code = "EX"
+detection_u = 45.0
+usine = "terre"
+attaque = "normale"
+armure = "moyenne"
+attaque_points = 0.0
+defense_points = 3.0
+tourelles = ["normale"]
+protections = ["legere", "moyenne"]
+pv = 140.0
+cadence = 0.8
+vitesse_terre_kmh = 45.0
+vitesse_air_kmh = 55.0
+soute_kg = 2000.0
+blindage = 60.0
+transporte = 0
+trouve_avec = []
+trouve_contenu = {}
+pieces = []
+
 # D981 (Preda, 14/12, N4 et N5) : les stations des ligues. Seules dans leur flotte, très lentes, jamais de saut ;
 # elles ne servent que déployées. La station radar (Support) voit loin et répare les flottes arrimées ; elle porte des
 # tourelles. La station marchande (Trader) reçoit des cargos comme des Quais de plus. Vendues par AstroCasse aux seuls
@@ -1509,7 +1537,8 @@ mw = 1.5
 blindage = 2.0
 stockage_kg = 20.0
 # D1475 : le Radar, le même qu'au Périmètre ; D1837 : le détecteur de radar des Raiders (metiers.toml).
-accepte = ["radar_perimetre_1", "radar_perimetre_2", "detecteur_radar_1", "detecteur_radar_2"]
+# D1873 : ou la Foreuse de bord : elle prend toute la place, il faut choisir entre elle et un Radar.
+accepte = ["radar_perimetre_1", "radar_perimetre_2", "detecteur_radar_1", "detecteur_radar_2", "foreuse_bord"]
 origine = {}
 
 # La Cuve (D332 à D334, D853). Elle se remplit d'eau à une Métropole dès qu'un feu brûle sur la planète ; une cuve
@@ -1593,6 +1622,15 @@ portance_kg = 3000.0
 puissance = 0.0
 
 # D841 : les apports des tourelles sont tirés de [tourelles].
+
+# D1873 : extraire un filon (au sol) ou un astéroïde (en vol, l'Extracteur seulement), en kg par seconde réelle et par
+# véhicule. Un filon de 800 kg : deux passages de huit minutes au plus pour un Fox et sa Foreuse de bord, un seul de trois
+# minutes et demie pour un Extracteur. PROVISOIRE (Q-K373).
+[extraction]
+vaisseau = "extracteur"
+vaisseau_kg_s = 4.0
+module = "foreuse_bord"
+module_kg_s = 1.0
 
 # D981 : les stations des ligues. Une flotte arrêtée à arrimage_u d'une station radar déployée y est arrimée :
 # reparation_pct_h points de dégâts réparés par heure de jeu, sur chaque véhicule. Chaque station marchande déployée

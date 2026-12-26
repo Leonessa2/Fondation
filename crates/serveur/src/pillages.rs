@@ -550,9 +550,6 @@ async fn piller_convoi(
     let ici = donnees_de(&planete);
     let mut base = lire_etat(&moi.4)?;
     moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
-    if moteur::vue::grade(&base) != moteur::vue::Grade::Major {
-        return Err(ErreurApi::Regle("raid_grade".into()));
-    }
     let mut base_cible = lire_etat(&cible.4)?;
     moteur::temps::avancer_avec(base_cible.donnees(), &mut base_cible, instant);
     let (route, convoi) = {
@@ -668,9 +665,6 @@ async fn piller_capitale(
     let instant = horloge.heure(maintenant_ms());
     let mut base = lire_etat(&moi.3)?;
     moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
-    if moteur::vue::grade(&base) != moteur::vue::Grade::Major {
-        return Err(ErreurApi::Regle("raid_grade".into()));
-    }
     // La planète de l'escale de la flotte : celle du train visé.
     let ville = base
         .flottes
@@ -790,9 +784,6 @@ async fn piller_tournee(
     let ici = donnees_de(planete);
     let mut base = lire_etat(&moi.4)?;
     moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
-    if moteur::vue::grade(&base) != moteur::vue::Grade::Major {
-        return Err(ErreurApi::Regle("raid_grade".into()));
-    }
     let mut base_logistic = lire_etat(&logistic.4)?;
     moteur::temps::avancer_avec(base_logistic.donnees(), &mut base_logistic, instant);
     let parti_le = base_logistic.tournee.as_ref().map_or(0, |t| t.depart);
@@ -1008,10 +999,6 @@ pub async fn piller(
     let ici = donnees_de(&planete);
     let mut base = lire_etat(&moi.4)?;
     moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
-    // Il faut être Major pour piller, comme pour raider (BIBLE §4.2, D687).
-    if moteur::vue::grade(&base) != moteur::vue::Grade::Major {
-        return Err(ErreurApi::Regle("raid_grade".into()));
-    }
     let mut base_logistic = lire_etat(&logistic.4)?;
     moteur::temps::avancer_avec(base_logistic.donnees(), &mut base_logistic, instant);
     let train = base_logistic

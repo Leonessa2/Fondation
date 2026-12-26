@@ -24,6 +24,7 @@ import type { FichierMissions } from "./FichierMissions";
 import type { FichierObjets } from "./FichierObjets";
 import type { FichierParlement } from "./FichierParlement";
 import type { FichierProduction } from "./FichierProduction";
+import type { FichierQuetes } from "./FichierQuetes";
 import type { FichierRecyclage } from "./FichierRecyclage";
 import type { FichierRoches } from "./FichierRoches";
 import type { FichierSecurite } from "./FichierSecurite";
@@ -46,6 +47,10 @@ planete: string, batiments: FichierBatiments, centrale: FichierCentrale, product
  * D1362 : le carnet de colonie et ses aides.
  */
 carnet: FichierCarnet, 
+/**
+ * D1871 : les quêtes et leurs étapes.
+ */
+quetes: FichierQuetes, 
 /**
  * D1525 : les épreuves de montage de l'Ordre des Bénédictrices, à la Capitale.
  */

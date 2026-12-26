@@ -391,7 +391,6 @@
       "abri": "Abri",
       "abris": {
         "tutoriel": "S’installe : intouchable pendant sa prise en main",
-        "protegee": "Protégée tant que son colon n’est pas Major",
         "securisee": "Sécurisée par les forces de sécurité · encore {temps}",
         "recente": "Tu l’as raidée il y a peu : de nouveau possible dans {temps}"
       },
@@ -490,7 +489,6 @@
       "demi_tour": "{nom} fait demi-tour : de retour à l’escale dans {temps}",
       "retour_charge": "{nom} rentre chargé : à l’escale dans {temps}",
       "aucune_flotte": "Il faut une flotte armée en escale dans une Métropole {de_planete}.",
-      "pas_major": "Les raids s’ouvrent au grade de Major ({points} points).",
       "saboter": "Saboter avec {nom}",
       "sabote": "{nom} part saboter le Superviseur {n}.",
       "sabote_structure": "{nom} part saboter : {cible}.",
@@ -809,6 +807,26 @@
       "poser_plateforme": "Poser une plateforme",
       "plateforme_posee": "Plateforme de surveillance posée."
     },
+    "quetes": {
+      "quete": "Quête",
+      "remonter": "Remonter",
+      "remontee": "Pièce remontée, à l’Entrepôt.",
+      "manque": "Il manque : {quoi}",
+      "liste": {
+        "chasseur": {
+          "titre": "Le Chasseur",
+          "fin": "Le Chasseur a sauté. Quête accomplie.",
+          "etapes": {
+            "carcasse": { "but": "Un Chasseur s’est écrasé. Ramène sa carcasse.", "lieu": "Carcasse d’un Chasseur", "radio": "Carcasse de Chasseur en {position}. Son canon a l’air intact : il irait sur ton Buggy." },
+            "pilotage": { "but": "Des bandits ont pris son poste de pilotage.", "lieu": "Camp : poste de pilotage", "radio": "Les bandits en {position} ont démonté le poste de pilotage du Chasseur." },
+            "energie": { "but": "Son générateur est dans un autre camp.", "lieu": "Camp : générateur", "radio": "Le générateur du Chasseur éclaire un camp en {position}." },
+            "propulsion": { "but": "Sa turbine est mieux gardée.", "lieu": "Camp : turbine", "radio": "Turbine du Chasseur repérée en {position}. Camp solide." },
+            "arme": { "but": "Il ne lui manque que ses armes.", "lieu": "Camp : armes", "radio": "Dernier camp en {position} : ils ont gardé les armes du Chasseur." },
+            "saut": { "but": "Monte le Chasseur, puis saute vers une autre planète." }
+          }
+        }
+      }
+    },
     "carnet": {
       "titre": "Carnet",
       "rang": "Rang : {rang}",
@@ -1094,6 +1112,7 @@
       "androide": "Androïde",
       "humain": "Humain",
       "survivant": "Survivants",
+      "fugitif": "Fugitif",
       "regulateur": "Régulateur",
       "economiseur": "Économiseur",
       "refroidisseur": "Refroidisseur",
@@ -1149,6 +1168,7 @@
       "gen_bouclier_2": "Générateur de bouclier Gen II",
       "radar_perimetre_1": "Radar Gen I",
       "radar_perimetre_2": "Radar Gen II",
+      "foreuse_bord": "Foreuse de bord",
       "detecteur_radar_1": "Détecteur de radar Gen I",
       "detecteur_radar_2": "Détecteur de radar Gen II",
       "blindage_legere": "Plaque de blindage légère",
@@ -1296,6 +1316,7 @@
       "cuirasse": "Cuirassé",
       "eclaireur": "Éclaireur",
       "reparateur": "Réparateur",
+      "extracteur": "Extracteur",
       "station_radar": "Station radar",
       "station_marchande": "Station marchande",
       "graham": "Graham",
@@ -1901,13 +1922,16 @@
       "montage_incomplet": "Ce plan ne va pas au bout.",
       "commande_fermee": "La commande du jour est déjà remplie, ou close : reviens à la prochaine.",
       "raid_tutoriel": "Cette colonie s’installe encore : on ne la raide pas pendant sa prise en main.",
-      "raid_protegee": "Cette colonie est protégée tant que son colon n’est pas Major.",
-      "raid_grade": "Il faut être Major pour raider une colonie d’une autre planète.",
       "interception_trop_tard": "Trop tard : ta flotte n’arrive nulle part sur sa route avant lui.",
       "pillard_cache": "Les radars ont perdu ce pillard.",
       "demi_tour_impossible": "Trop tard pour faire demi-tour : le raid est déjà joué.",
       "raid_securisee": "Cette colonie est tombée : les forces de sécurité la protègent quelques heures.",
       "raid_trop_tot": "Tu as raidé cette colonie il y a peu.",
+      "foreuse_requise": "Il faut un Extracteur au sol, ou une Foreuse de bord dans l’Atelier d’un véhicule.",
+      "extracteur_volant_requis": "Il faut un Extracteur qui vole.",
+      "intercepteur_requis": "Il faut un Intercepteur dans la flotte.",
+      "trop_lent": "Cette flotte n’arriverait pas à temps.",
+      "fugitif_hors_de_portee": "Aucune halte à ta portée avant qu’il ne reparte.",
       "interet_perdu": "Trop tard : quelqu’un l’a déjà récupéré, ou il a disparu.",
       "annonce_partie": "Cette annonce n’est plus là : quelqu’un l’a achetée, ou son vendeur l’a retirée.",
       "trop_d_annonces": "Vingt annonces au Comptoir, c’est le maximum : retires-en une d’abord.",
@@ -3050,6 +3074,7 @@
       "androide_1": "Ne dort pas, ne mange pas, ne se syndique pas. Pour l’instant.",
       "androide_2": "Version améliorée : il sourit maintenant. Personne n’a demandé qu’il sourie.",
       "humain": "Modèle d’origine, sans garantie constructeur. Consomme de l’air, de l’eau et beaucoup de patience.",
+      "fugitif": "Il jure que c’est une erreur. Il le jurait déjà la dernière fois.",
       "survivant": "Il a tout vu, tout perdu, et il demande s’il reste du café.",
       "graham": "Il conduit vite, il conduit bien, il conduit en chantant faux.",
       "charly": "Elle trouve tout ce qui traîne sur une carte, sauf ses clés.",
@@ -3214,6 +3239,8 @@
       "cuirasse": "Quatre couches de blindage et une seule vitesse : la sienne.",
       "eclaireur": "Part devant, voit loin, revient raconter. Le plus dur, c’est de revenir.",
       "reparateur": "Une clé, des plaques et beaucoup de patience. Il a réparé pire que toi.",
+      "extracteur": "Il ne voit pas un paysage : il voit ce qu’il y a dessous.",
+      "foreuse_bord": "Une foreuse montée là où l’on rangeait les outils. Le conducteur s’y fait.",
       "coulee": "Du métal sorti du moule, encore tiède. La Façonneuse l’attend.",
       "plan": "Les plans d’un équipement de Gen. II. Un seul usage : l’Assembleuse a la main lourde."
     },
@@ -3408,6 +3435,8 @@
         "habitant": "Vit à la Résidence de la Capitale.",
         "humain": "Donne du CPU au Commandement.",
         "recrue": "Il en faut dix pour une escouade.",
+        "fugitif": "À livrer dans une Métropole ou à la Capitale, contre une prime.",
+        "foreuse_bord": "Se pose dans l’Atelier d’un véhicule : il peut extraire un filon, lentement.",
         "survivant": "À déposer dans une Métropole, une Résidence ou à la Capitale, contre une prime.",
         "escouade": "Dix Prédaciens, la garnison d’un bastion.",
         "tourelle_garnison": "Défend un bastion.",
@@ -6305,7 +6334,7 @@
         "ligue": "La base d’un colon de ta ligue.",
         "metropole": "",
         "capitale": "Fort-Couronne, la base de l’Imperium sur Teide.",
-        "interet": "À toi seul pendant 5 minutes, puis visible de tous.",
+        "interet": "À toi seul pour l’instant, puis visible de tous.",
         "interet_debut": "Toi seul le vois. Envoie une flotte, puis Récupérer en soute.",
         "interet_public": "Au premier qui arrête une flotte dessus.",
         "abandonnee": "Colonie abandonnée. Une flotte armée peut l’attaquer et la piller.",
@@ -6324,7 +6353,14 @@
         "meteorites": "Fragment de météorite",
         "detresse": "Appel de détresse",
         "nid": "Nid de l’Essaim",
-        "bandits": "Camp de bandits"
+        "bandits": "Camp de bandits",
+        "filon": "Filon à nu",
+        "asteroide": "Astéroïde",
+        "convoi": "Convoi en panne sèche",
+        "fugitif": "Fugitif",
+        "panne": "Véhicule de l’État en panne",
+        "avarie": "Infrastructure endommagée",
+        "coursier": "Course médicale"
       },
       "butins_details": {
         "crash": "Au premier qui arrête une flotte dessus.",
@@ -6332,16 +6368,35 @@
         "meteorites": "Du minerai déjà raffiné. Au premier qui arrête une flotte dessus.",
         "detresse": "Des survivants à ramener en ville, contre une prime.",
         "nid": "Sur le point d’éclore. Seule une flotte armée peut le détruire, contre une prime.",
-        "bandits": "À nettoyer avec une flotte armée. Prime de la Métropole, et leur butin."
+        "bandits": "À nettoyer avec une flotte armée. Prime de la Métropole, et leur butin.",
+        "filon": "Pour un Extracteur, ou un véhicule avec une Foreuse de bord à l’Atelier.",
+        "asteroide": "En orbite basse, au-dessus de ce point. Pour un Extracteur qui vole.",
+        "convoi": "Il attend du carburant, pris dans la Cuve de ta flotte.",
+        "fugitif": "Son véhicule est abîmé et s’arrête souvent. À livrer dans une Métropole ou à la Capitale.",
+        "panne": "Pour un Réparateur, avec des plaques en soute.",
+        "avarie": "Pour un Réparateur, avec des plaques en soute.",
+        "coursier": "Un blessé attend ce médicament. Livré trop tard, il meurt. Pour un Intercepteur."
       },
       "radio_butins": {
         "crash": "NNN : un cargo s’est écrasé en {position}. Au premier arrivé.",
         "attaque": "NNN : l’Essaim a attaqué un convoi en {position}. Restes à ramasser.",
         "meteorites": "NNN : pluie de météorites autour de {position}.",
-        "detresse": "NNN : appel de détresse en {position}.",
+        "detresse": "Appel de détresse en {position}. Personne d’autre ne l’a encore capté.",
         "nid": "NNN : un nid de l’Essaim repéré en {position}. Prime à qui le détruit.",
-        "bandits": "NNN : un camp de bandits en {position}. Prime à qui le nettoie."
+        "bandits": "Camp de bandits en {position}. Personne d’autre ne le sait encore.",
+        "filon": "Filon à nu en {position}. Personne d’autre ne le sait encore.",
+        "asteroide": "Astéroïde en orbite basse au-dessus de {position}. Personne d’autre ne l’a encore vu.",
+        "convoi": "Convoi en panne sèche en {position}. Il demande du carburant.",
+        "fugitif": "NNN : un fugitif roule vers {position} dans un véhicule abîmé. Prime à qui le livre.",
+        "panne": "NNN : un véhicule de l’État est en panne en {position}. On demande un Réparateur.",
+        "avarie": "NNN : une infrastructure est endommagée en {position}. On demande un Réparateur.",
+        "coursier": "Médicament urgent à livrer depuis {position}. On demande un Intercepteur."
       },
+      "camp_leve": "Il lève le camp dans",
+      "camp_force": "Force restante",
+      "course_vers": "Pour",
+      "course_temps": "À livrer en",
+      "niveau_camp": "Niveau",
       "eclosion": "Éclosion dans",
       "radio_survivants": "{n} survivants mis à l’abri : prime de {prime} TX.",
       "radio_eau": "{litres} L d’eau chargés gratuitement pour les feux.",
@@ -6601,7 +6656,10 @@
       "attaquer_abandonnee": "Attaquer la colonie",
       "attaquer_abandonnee_note": "Colonie abandonnée · {nom}",
       "abandonnee_attaquee": "Attaque menée contre {nom} : voir le journal.",
-      "recupere_interet": "{nom} : contenu chargé en soute."
+      "recupere_interet": "{nom} : contenu chargé en soute.",
+      "camp_tient": "Combat perdu : le camp tient toujours.",
+      "camp_part": "Combat perdu. Le camp est affaibli et s’en va dans {temps} : une autre flotte peut encore l’attaquer.",
+      "camp_parti": "Combat perdu : le camp est parti."
     },
     "replay_combat": {
       "titre": "Défense de la base",
@@ -7804,6 +7862,9 @@
       "assemblages": "Recettes de l’Assembleuse"
     },
     "resume_lignes": {
+      "vis": "Vis de forage",
+      "vis_detail": "Tourne en permanence, sans ROBX",
+      "vis_detail_mw": "Tourne en permanence, sans ROBX · {mw} MW",
       "arret_cpu": "À l’arrêt : CPU",
       "arret_plein": "À l’arrêt : plein",
       "lignes": "Lignes",
@@ -8321,8 +8382,7 @@
       "charge": "On ouvre le registre…",
       "erreur": "Le registre ne répond pas. Réessaie dans un moment.",
       "titre": "Décrets en vigueur",
-      "pour_toi_recrue": "Ni raider ni raidé, jusqu’au grade de Major ({points} / {palier} points).",
-      "pour_toi_major": "Pour toi : tu es Major, ta colonie peut être raidée et tu peux raider.",
+      "pour_toi": "Pour toi : ta colonie peut être raidée, et tu peux raider.",
       "devise": "Tout décret est réputé avoir été souhaité par la population.",
       "sources": {
         "imperatrice": "Impératrice",
@@ -8344,7 +8404,7 @@
         },
         "abri": {
           "titre": "Abri des jeunes colonies",
-          "texte": "Il faut être Major pour raider, et pour être raidé."
+          "texte": "Une colonie en prise en main ne raide pas, et ne se raide pas."
         }
       },
       "adoptee": "Loi {numero} adoptée en session {session} avec {pct} % des voix.",
@@ -9271,6 +9331,7 @@
       "ravitailleur": { "terre": "Camion-citerne", "air": "Citerne volante" },
       "logistique": { "terre": "Logisticien", "air": "Train" },
       "reparateur": { "terre": "Dépanneur", "air": "Atelier volant" },
+      "extracteur": { "terre": "Foreur", "air": "Prospecteur" },
       "station_radar": { "terre": "Station radar", "air": "Station radar" },
       "station_marchande": { "terre": "Station marchande", "air": "Station marchande" }
     },
@@ -9295,6 +9356,7 @@
       "cuirasse": "Le plus lourd : siège et blindage",
       "eclaireur": "Voit loin, ouvre la route",
       "reparateur": "Remet les flottes en état",
+      "extracteur": "Vide un filon ou un astéroïde",
       "station_radar": "Support : voit loin, répare les flottes arrimées",
       "station_marchande": "Trader : reçoit des cargos comme des Quais"
     },
@@ -10160,6 +10222,8 @@
         "installer_contremesures": "Contre-mesures livrées",
         "deposer_survivants": "Survivants déposés",
         "recuperer": "Récupération",
+        "prime_point": "Prime de l’État",
+        "livrer_fugitif": "Fugitif livré",
         "tournee": "Tournée du train",
         "course": "Course livrée",
         "course_rendue": "Course remboursée",
@@ -10218,6 +10282,33 @@
       "titre": "Livraisons en cours",
       "une": "1 livraison en cours",
       "plusieurs": "{n} livraisons en cours"
+    },
+    "ouvrage": {
+      "extraire": "Extraire",
+      "ravitailler": "Ravitailler · {prime} TX",
+      "reparer": "Réparer · {prime} TX",
+      "arreter_fugitif": "Arrêter le fugitif",
+      "livrer": "Livrer le fugitif · {prime} TX",
+      "arreter": "Arrêter le travail",
+      "intercepter": "Intercepter avec {nom}",
+      "en_chasse": "En route vers sa prochaine halte.",
+      "lance": "Au travail.",
+      "extrait": "Extrait : {quoi}",
+      "repare": "Répare pour l’État",
+      "reste": "Reste",
+      "a_fournir": "À fournir",
+      "fugitif_file": "Combat perdu : le fugitif file toujours.",
+      "radio_fugitif": "Fugitif à bord. À livrer dans une Métropole ou à la Capitale.",
+      "radio_livre": "Fugitif livré : {prime} TX de prime.",
+      "radio_extrait": "Extrait : {quoi}.",
+      "radio_convoi": "Convoi ravitaillé : {prime} TX de prime.{quoi}",
+      "radio_laisse": "Il laisse : {quoi}.",
+      "radio_reparation": "Réparation faite pour l’État : {prime} TX.",
+      "partir_course": "Livrer le médicament · {prime} TX",
+      "course": "Médicament à bord › {lieu}",
+      "course_partie": "Médicament à bord, départ vers {lieu}. {temps} pour y arriver.",
+      "radio_course": "Médicament livré à temps à {lieu} : le blessé est sauvé. {prime} TX de prime.",
+      "radio_course_perdue": "Le médicament attendu à {lieu} n’est pas arrivé à temps. Le blessé est mort."
     },
     "journal": {
       "reputation_gain": "Réputation +{n} : {motif}.",

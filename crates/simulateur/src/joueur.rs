@@ -13,7 +13,7 @@
 
 use std::collections::BTreeMap;
 
-use moteur::actions::{jouer_avec, peut_ameliorer, Action, Materiau, Refus};
+use moteur::actions::{peut_ameliorer, Action, Materiau, Refus};
 use moteur::bilan::{self, Bilan};
 use moteur::donnees::Donnees;
 use moteur::etat::EtatBase;
@@ -25,10 +25,12 @@ use crate::mesure::Suivi;
 use crate::profils::Profil;
 
 /// Les TX gardés de côté pour les imprévus (Repair, munitions).
-const RESERVE_TX: i64 = 150;
+pub const RESERVE_TX: i64 = 150;
 /// D1318 : l'arme du Buggy pour les camps de bandits (il porte les familles Perçante et Normale), et ses munitions.
 const TOURELLE_BUGGY: &str = "tourelle_percante_1";
 const MUNITIONS_BUGGY: &str = "munitions_percante";
+const CANON: &str = "tourelle_normale_1";
+const MUNITIONS_CANON: &str = "munitions_normale";
 /// Pas de temps pendant une sortie en Buggy (le joueur regarde l'écran).
 const PAS_S: i64 = 20;
 
@@ -58,6 +60,9 @@ pub struct Joueur {
     pub subis: u32,
     pub perdu_kg: f64,
     pub tombee: u32,
+    /// `--soiree` : pendant que sa flotte roule, il s'occupe de sa base, toutes les tant de minutes.
+    pub tour_min: Option<f64>,
+    prochain_tour: i64,
 }
 
 /// Les niveaux du Commandement dont le simulateur dit le jour (D1550 : à quand les ligues ?).
@@ -97,6 +102,8 @@ impl Joueur {
             subis: 0,
             perdu_kg: 0.0,
             tombee: 0,
+            tour_min: None,
+            prochain_tour: i64::MIN,
         }
     }
 
@@ -142,8 +149,47 @@ impl Joueur {
         }
     }
 
-    fn noter_premiere(&mut self, quoi: &'static str, t: i64) {
+    pub(crate) fn noter_premiere(&mut self, quoi: &'static str, t: i64) {
         self.premieres.entry(quoi).or_insert(t);
+    }
+
+    /// Un tour de sa base pendant que la flotte est en route.
+    fn tour_en_route(&mut self, j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+        let Some(minutes) = self.tour_min.filter(|_| t >= self.prochain_tour) else {
+            return;
+        };
+        self.prochain_tour = t + (minutes * 60.0) as i64;
+        crate::vrai::relire(etat, t);
+        entretenir(j, etat, t);
+        if self.profil.defense {
+            defendre(j, etat, t, false, dose_trop_forte(j.d, etat, t));
+            module_de_tir(j, etat, t);
+        }
+        repondre_a_l_imprevu(j, etat, t);
+        suivre_le_carnet(j, etat, t);
+        logistique(j, etat, t, self.profil.confort);
+        j.quais_pleins = false;
+        crate::vrai::preparer_le_saut(self, j, etat, t);
+        j.reserve = self.profil.reserve_tx;
+        let profil = self.profil.clone();
+        investir(j, etat, t, self.quais_pleins, &profil);
+        self.quais_pleins = j.quais_pleins;
+        self.noter_carnet(etat, t);
+    }
+
+    /// Attend que la flotte arrive, sans oublier la base.
+    fn voyager(&mut self, j: &mut Tentatives, etat: &mut EtatBase, mut t: i64, limite: i64) -> i64 {
+        while t < limite
+            && etat.flottes[0]
+                .trajet
+                .as_ref()
+                .is_some_and(|tr| tr.arrivee > t)
+        {
+            t += PAS_S;
+            avancer_avec(j.d, etat, t);
+            self.tour_en_route(j, etat, t);
+        }
+        t
     }
 
     /// Une connexion : rend l'heure à laquelle le joueur se déconnecte.
@@ -158,11 +204,15 @@ impl Joueur {
         let premiere = suivi.connexions == 0;
         let vague_perdue = suivi.vagues_perdues > self.vagues_perdues_vues;
         self.vagues_perdues_vues = suivi.vagues_perdues;
+        crate::vrai::relire(etat, t);
         let mut j = Tentatives {
             d,
             suivi,
             quais_pleins: false,
             trace: std::env::var("SIM_TRACE").is_ok_and(|n| n == self.profil.nom),
+            reserve: self.profil.reserve_tx,
+            malin: self.profil.malin,
+            vente_min: self.profil.vente_min,
         };
         if j.trace {
             for m in etat.journal.iter().filter(|m| m.instant > self.journal_vu) {
@@ -182,12 +232,15 @@ impl Joueur {
         if premiere {
             installer(&mut j, etat, t);
         }
+        crate::vrai::preparer_le_saut(self, &mut j, etat, t);
+        j.reserve = self.profil.reserve_tx;
         entretenir(&mut j, etat, t);
         if self.profil.defense {
             defendre(&mut j, etat, t, vague_perdue, dose_trop_forte(d, etat, t));
             module_de_tir(&mut j, etat, t);
         }
         if self.profil.explore {
+            t = self.aller_a_ses_points(&mut j, etat, t);
             t = self.explorer(&mut j, etat, t);
             // D1316 (Preda, 19/12 : le joueur trouve du loot, nettoie les camps de pillards) : les événements de la
             // carte.
@@ -217,8 +270,8 @@ impl Joueur {
         if self.profil.defense {
             t = self.porter_la_toxine(&mut j, etat, t);
         }
-        // Un joueur qui explore a déjà sa flotte dehors.
-        if !self.profil.explore {
+        // Un joueur qui explore a déjà sa flotte dehors (sauf si Savanah se repose : le malin fait une course).
+        if !self.profil.explore || (self.profil.malin && t == debut) {
             faire_une_course(&mut j, etat, t);
         }
         logistique(&mut j, etat, t, self.profil.confort);
@@ -270,6 +323,7 @@ impl Joueur {
         if !chez_lui
             || f.mission.is_some()
             || moteur::toxine::empeche(d, etat, dose, debut).is_some()
+            || !crate::vrai::nid_pret(debut)
             || moteur::toxine::apercu(d, etat, debut, usize::MAX)
                 .is_none_or(|a| a.chances.repoussee_pct < CHANCES_DOSE_PCT)
         {
@@ -299,7 +353,7 @@ impl Joueur {
             if !j.essai(etat, &aller, t, true) {
                 return t;
             }
-            t = attendre_arrivee(d, etat, t, t + 7_200);
+            t = self.voyager(j, etat, t, t + 7_200);
             if geste.is_some_and(|g| !j.essai(etat, &g, t, true)) {
                 j.essai(
                     etat,
@@ -336,8 +390,27 @@ impl Joueur {
         // 12,2 demandés) ne roulerait plus.
         // Puis une tourelle Perçante dans le Poste, et ses munitions en soute (10 kg par combat).
         // La Cellule d'abord : un Poste monté sans elle immobilisait le Buggy pour toute la partie.
-        for objet in ["cellule_energie", "veh_combat", TOURELLE_BUGGY] {
-            if etat.stock(objet) >= 1.0
+        // D1871 : le canon de la carcasse d'abord.
+        // Une fois monté, le reste attend à l'Entrepôt : les pièces que rend la quête sont pour le Chasseur, et la soute
+        // sert au minerai.
+        let monte = |etat: &EtatBase, noms: &[&str]| -> f64 {
+            let v = &etat.flottes[0].vaisseaux[0];
+            let poses = v.equipements.iter().filter(|e| noms.contains(&e.as_str()));
+            let dedans = v.contenus.values().flatten();
+            poses.count() as f64
+                + dedans
+                    .filter(|(o, _)| noms.contains(&o.as_str()))
+                    .map(|(_, q)| q)
+                    .sum::<f64>()
+        };
+        for objet in ["cellule_energie", "veh_combat", CANON, TOURELLE_BUGGY] {
+            let deja = match objet {
+                "cellule_energie" => monte(etat, &[objet]) >= 3.0,
+                "veh_combat" => monte(etat, &[objet]) >= 1.0,
+                _ => monte(etat, &[CANON, TOURELLE_BUGGY]) >= 1.0,
+            };
+            if !deja
+                && etat.stock(objet) >= 1.0
                 && j.essai(
                     etat,
                     &Action::ChargerSoute {
@@ -364,19 +437,243 @@ impl Joueur {
                 self.noter_premiere("arme", t);
             }
         }
-        let munitions = etat.stock(MUNITIONS_BUGGY).floor();
-        if munitions >= 1.0 {
-            j.essai(
-                etat,
-                &Action::ChargerSoute {
-                    flotte: 0,
-                    objet: MUNITIONS_BUGGY.into(),
-                    quantite: munitions,
-                    position: None,
-                },
-                t,
-                false,
-            );
+        self.monter_foreuse(j, etat, t);
+        for objet in [MUNITIONS_BUGGY, MUNITIONS_CANON] {
+            let munitions = etat.stock(objet).floor();
+            if munitions >= 1.0 {
+                j.essai(
+                    etat,
+                    &Action::ChargerSoute {
+                        flotte: 0,
+                        objet: objet.into(),
+                        quantite: munitions,
+                        position: None,
+                    },
+                    t,
+                    false,
+                );
+            }
+        }
+    }
+
+    /// D1873 : un filon l'attend : il commande l'Atelier et sa Foreuse de bord dès qu'il en a trois fois le prix, et les monte.
+    fn monter_foreuse(&mut self, j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+        let d = j.d;
+        let module = &d.flottes.extraction.module;
+        let monte = etat.flottes[0].vaisseaux.iter().any(|v| {
+            v.contenus
+                .values()
+                .any(|c| c.get(module).is_some_and(|q| *q >= 1.0))
+        });
+        if monte || etat.tutoriel < moteur::etat::TUTO_LIBRE {
+            return;
+        }
+        let atelier = etat.flottes[0].vaisseaux[0]
+            .equipements
+            .iter()
+            .any(|e| e == "veh_atelier");
+        let mut voulus = vec![module.as_str()];
+        if !atelier {
+            voulus.insert(0, "veh_atelier");
+        }
+        let prix = |o: &str| {
+            let a = d.metropole.articles.iter().find(|a| a.objet == o);
+            a.and_then(|a| a.achat).unwrap_or(f64::INFINITY)
+        };
+        let total: f64 = voulus.iter().map(|o| prix(o)).sum();
+        let filon = etat.points_interet.iter().any(|p| p.sorte == "filon");
+        for objet in voulus {
+            if etat.stock(objet) < 1.0 {
+                let en_route = etat
+                    .commandes
+                    .iter()
+                    .any(|c| c.articles().iter().any(|(o, _)| *o == objet));
+                if filon && !en_route && etat.tx as f64 > 3.0 * total {
+                    let acheter = Action::Acheter {
+                        objet: objet.into(),
+                        quantite: 1.0,
+                        ville: None,
+                    };
+                    j.essai(etat, &acheter, t, true);
+                }
+                return;
+            }
+            let charger = Action::ChargerSoute {
+                flotte: 0,
+                objet: objet.into(),
+                quantite: 1.0,
+                position: None,
+            };
+            let monter = Action::MonterEquipement {
+                flotte: 0,
+                position: 0,
+                objet: objet.into(),
+            };
+            if !(j.essai(etat, &charger, t, true) && j.essai(etat, &monter, t, true)) {
+                return;
+            }
+        }
+    }
+
+    /// D1870, D1871 : sa quête d'abord (la carcasse, les camps, la pièce à remonter), puis ses camps et ses sauvetages tant
+    /// qu'ils ne sont qu'à lui ; les survivants vont à la ville la plus proche, et il rentre décharger après chacun.
+    fn aller_a_ses_points(&mut self, j: &mut Tentatives, etat: &mut EtatBase, debut: i64) -> i64 {
+        let d = j.d;
+        let mut t = debut;
+        let mut faits = std::collections::BTreeSet::new();
+        for _ in 0..4 {
+            let libre = etat.tutoriel >= moteur::etat::TUTO_LIBRE
+                && etat.flottes.first().is_some_and(|f| {
+                    f.saut.is_none() && f.trajet.as_ref().is_none_or(|tr| tr.arrivee <= t)
+                });
+            if !libre {
+                break;
+            }
+            let base = etat.position(d);
+            decharger_si_a_la_base(j, etat, t, base);
+            self.remonter(j, etat, t);
+            self.armer(j, etat, t);
+            let f = &etat.flottes[0];
+            let armee = !moteur::combat::combattants(d, f).is_empty()
+                && f.vaisseaux.iter().all(|v| v.degats_pct < 30.0);
+            // D1873, D1874 : un filon avec une Foreuse de bord, un convoi avec assez de carburant.
+            let peut = |s: &moteur::evenements::SorteEvenement,
+                        p: &moteur::interet::PointInteret| {
+                // D1877 : une course, avec un Intercepteur.
+                (p.course.is_none() || f.vaisseaux.iter().any(|v| v.modele == "buggy"))
+                    && (s.minerais.is_empty() || moteur::ouvrages::debit_kg_s(d, f, s) > 0.0)
+                    && (s.besoin.is_empty()
+                        || p.contenu
+                            .iter()
+                            .all(|(o, q)| f.soute.get(o).is_some_and(|a| *a >= 1.3 * q)))
+            };
+            let Some(p) = etat
+                .points_interet
+                .iter()
+                .filter(|p| p.expire > t + 900 && !faits.contains(&p.numero))
+                .filter(|p| p.quete.is_some() || moteur::appels::sorte(d, p).is_some())
+                .filter(|p| armee || !moteur::appels::sorte(d, p).is_some_and(|s| s.arme))
+                .filter(|p| moteur::appels::sorte(d, p).is_none_or(|s| peut(s, p)))
+                .min_by_key(|p| (p.quete.is_none(), p.expire))
+                .cloned()
+            else {
+                break;
+            };
+            faits.insert(p.numero);
+            let aller = |lieu: [f64; 2]| Action::Deplacer {
+                flotte: 0,
+                x: lieu[0],
+                y: lieu[1],
+            };
+            if !j.essai(etat, &aller(p.point), t, true) {
+                continue;
+            }
+            t = self.voyager(j, etat, t, t + 3600);
+            let prendre = Action::RecupererInteret {
+                flotte: 0,
+                numero: p.numero,
+            };
+            let mut fait = j.essai(etat, &prendre, t, true);
+            // D1878 : le camp a tenu, il reste une minute : on y retourne avec ce qui roule encore.
+            let camp = |etat: &EtatBase| etat.points_interet.iter().any(|x| x.numero == p.numero);
+            if fait && p.sorte == "bandits" && p.quete.is_none() && camp(etat) {
+                crate::vrai::etape("camp_second", t);
+                fait = j.essai(etat, &prendre, t, true);
+                if fait && !camp(etat) {
+                    crate::vrai::etape("camp_second_gagne", t);
+                }
+            }
+            // D1877 : le médicament à bord, elle est déjà partie le livrer.
+            if fait && p.course.is_some() {
+                t = self.voyager(j, etat, t, t + 3600);
+                avancer_avec(d, etat, t + 1);
+                // Le journal fait foi : il dépense aussi en route, ses TX ne disent rien.
+                let livre = etat.journal.iter().rev().find_map(|m| match m.quoi {
+                    moteur::journal::Evenement::Course { livre, .. } => Some(livre),
+                    _ => None,
+                });
+                let livre = livre == Some(true);
+                crate::vrai::etape(
+                    if livre {
+                        "course_livree"
+                    } else {
+                        "course_perdue"
+                    },
+                    t,
+                );
+            }
+            // Un filon : la flotte y travaille, puis rentre avec ce qu'elle porte.
+            while etat.flottes[0].ouvrage.is_some() {
+                t += PAS_S;
+                avancer_avec(d, etat, t);
+            }
+            let pris = fait && !etat.points_interet.iter().any(|x| x.numero == p.numero);
+            let ouvrage = ["filon", "asteroide", "convoi"]
+                .into_iter()
+                .find(|s| fait && *s == p.sorte);
+            if let Some(sorte) = ouvrage {
+                crate::vrai::etape(sorte, t);
+                self.noter_premiere(sorte, t);
+                if !pris {
+                    faits.remove(&p.numero);
+                }
+            }
+            if p.sorte == "bandits" {
+                crate::vrai::etape(if pris { "camp_gagne" } else { "camp_perdu" }, t);
+                if pris {
+                    self.camps += 1;
+                    self.noter_premiere("camp_bandits", t);
+                }
+            }
+            if let (Some(q), true) = (&p.quete, pris) {
+                crate::vrai::etape(&format!("quete:{q}"), t);
+            }
+            if pris && etat.flottes[0].soute.contains_key("survivant") {
+                let ville = d.carte.villes.values().copied().min_by(|a, b| {
+                    moteur::trajets::distance(*a, p.point)
+                        .total_cmp(&moteur::trajets::distance(*b, p.point))
+                });
+                if ville.is_some_and(|v| j.essai(etat, &aller(v), t, true)) {
+                    t = self.voyager(j, etat, t, t + 3600);
+                    if j.essai(etat, &Action::DeposerSurvivants { flotte: 0 }, t, true) {
+                        crate::vrai::etape("survivants_deposes", t);
+                    }
+                }
+            }
+            if j.essai(etat, &aller(base), t, true) {
+                t = self.voyager(j, etat, t, t + 3600);
+            }
+        }
+        let base = etat.position(d);
+        decharger_si_a_la_base(j, etat, t, base);
+        self.remonter(j, etat, t);
+        t
+    }
+
+    /// La pièce de l'étape : il achète ce qui se vend et manque encore, puis il la remonte.
+    fn remonter(&mut self, j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+        if !etat.quete.as_ref().is_some_and(|q| q.pris) {
+            return;
+        }
+        for (objet, q) in moteur::quetes::manque(j.d, etat) {
+            let en_route = etat
+                .commandes
+                .iter()
+                .any(|c| c.articles().iter().any(|(o, _)| *o == objet));
+            if !en_route {
+                let acheter = Action::Acheter {
+                    objet,
+                    quantite: q.ceil(),
+                    ville: None,
+                };
+                j.essai(etat, &acheter, t, true);
+            }
+        }
+        let etape = etat.quete.as_ref().map_or(0, |q| q.etape);
+        if moteur::quetes::manque(j.d, etat).is_empty()
+            && j.essai(etat, &Action::RemonterPiece, t, true)
+        {
+            crate::vrai::etape(&format!("piece:{etape}"), t);
         }
     }
 
@@ -394,7 +691,8 @@ impl Joueur {
         let base = etat.position(d);
         self.armer(j, etat, t);
         let periode = ev::periode(d, t);
-        if !etat.activite.contains_key(&periode) {
+        // Sur le vrai serveur, les événements viennent de lui, partagés entre tous les colons.
+        if !crate::vrai::actif() && !etat.activite.contains_key(&periode) {
             let en_cours = ev::actifs(d, &etat.activite, t)
                 .iter()
                 .filter(|b| {
@@ -408,6 +706,7 @@ impl Joueur {
         }
         let mut sorti = false;
         for _ in 0..4 {
+            self.pris.extend(crate::vrai::butins_pris(t));
             let f = &etat.flottes[0];
             if f.trajet.as_ref().is_some_and(|tr| tr.arrivee > t) || f.saut.is_some() {
                 break;
@@ -420,6 +719,8 @@ impl Joueur {
                 .filter(|b| {
                     !self.pris.contains(&b.id)
                         && b.sorte != "detresse"
+                        // D1876 : il n'a pas de Réparateur.
+                        && !matches!(b.sorte.as_str(), "panne" | "avarie")
                         && b.fin > t + 1800
                         && (armee || !arme(&b.sorte))
                         && moteur::trajets::distance(base, b.point) <= 4_000.0
@@ -435,20 +736,24 @@ impl Joueur {
                 break;
             };
             self.pris.insert(butin.id.clone());
-            if !j.essai(
-                etat,
-                &Action::Deplacer {
+            // D1875 : un fugitif s'attend à une halte.
+            let aller = if butin.haltes.is_empty() {
+                Action::Deplacer {
                     flotte: 0,
                     x: butin.point[0],
                     y: butin.point[1],
-                },
-                t,
-                false,
-            ) {
+                }
+            } else {
+                Action::Intercepter {
+                    flotte: 0,
+                    butin: butin.id.clone(),
+                }
+            };
+            if !j.essai(etat, &aller, t, false) {
                 continue;
             }
             sorti = true;
-            t = attendre_arrivee(d, etat, t, t + 3600);
+            t = self.voyager(j, etat, t, t + 3600);
             if etat.flottes[0]
                 .trajet
                 .as_ref()
@@ -457,9 +762,29 @@ impl Joueur {
                 break;
             }
             avancer_avec(d, etat, t);
+            // Il arrive avant le fugitif : il l'attend.
+            let ici = etat.flottes[0].position;
+            if let Some(h) = butin
+                .haltes
+                .iter()
+                .find(|h| h.a > t && moteur::trajets::distance(h.point, ici) < 1.0)
+            {
+                t = t.max(h.de + 1);
+                avancer_avec(d, etat, t);
+            }
+            let Some(butin) = ev::actifs(d, &etat.activite, t)
+                .into_iter()
+                .find(|b| b.id == butin.id)
+            else {
+                continue;
+            };
             // Comme le serveur : un refus ne change rien (ramasser remplit la soute avant de dire qu'elle déborde).
             let mut essai = etat.clone();
-            let issue = ev::ramasser(d, &mut essai, 0, &butin);
+            let issue = if crate::vrai::actif() {
+                crate::vrai::butin(&mut essai, &butin.id, t)
+            } else {
+                ev::ramasser(d, &mut essai, 0, &butin)
+            };
             if issue.is_ok() {
                 *etat = essai;
             }
@@ -467,6 +792,10 @@ impl Joueur {
                 Ok(true) => {
                     self.evenements += 1;
                     self.noter_premiere("evenement", t);
+                    if butin.sorte == "fugitif" {
+                        self.noter_premiere("fugitif", t);
+                        t = self.livrer_fugitif(j, etat, t);
+                    }
                     if butin.sorte == "bandits" {
                         self.camps += 1;
                         self.noter_premiere("camp_bandits", t);
@@ -492,10 +821,10 @@ impl Joueur {
                 t,
                 false,
             ) {
-                t = attendre_arrivee(d, etat, t, t + 3600);
+                t = self.voyager(j, etat, t, t + 3600);
             } else if egaree && j.essai(etat, &Action::Remorquer { flotte: 0 }, t, true) {
                 // D1318 : prise par la marée (D695), il paie le remorquage plutôt que d'attendre la mer.
-                t = attendre_arrivee(d, etat, t, t + 3600);
+                t = self.voyager(j, etat, t, t + 3600);
             }
             let soute = etat.flottes[0].soute.clone();
             if decharger_si_a_la_base(j, etat, t, base) {
@@ -503,6 +832,24 @@ impl Joueur {
                     *self.butin.entry(objet).or_insert(0.0) += q;
                 }
             }
+        }
+        t
+    }
+
+    /// D1875 : le fugitif à bord, il le livre à la ville la plus proche.
+    fn livrer_fugitif(&mut self, j: &mut Tentatives, etat: &mut EtatBase, debut: i64) -> i64 {
+        let ici = etat.flottes[0].position;
+        let loin = |p: &[f64; 2]| moteur::trajets::distance(*p, ici);
+        let villes = j.d.carte.villes.values().copied();
+        let Some([x, y]) = villes.min_by(|a, b| loin(a).total_cmp(&loin(b))) else {
+            return debut;
+        };
+        if !j.essai(etat, &Action::Deplacer { flotte: 0, x, y }, debut, true) {
+            return debut;
+        }
+        let t = self.voyager(j, etat, debut, debut + 3600);
+        if j.essai(etat, &Action::LivrerFugitif { flotte: 0 }, t, true) {
+            crate::vrai::etape("fugitif_livre", t);
         }
         t
     }
@@ -515,6 +862,9 @@ impl Joueur {
             suivi: &mut suivi,
             quais_pleins: false,
             trace: std::env::var("SIM_TRACE").is_ok_and(|n| n == self.profil.nom),
+            reserve: self.profil.reserve_tx,
+            malin: self.profil.malin,
+            vente_min: self.profil.vente_min,
         };
         self.explorer(&mut j, etat, t)
     }
@@ -610,12 +960,17 @@ impl Joueur {
             {
                 t += PAS_S;
                 avancer_avec(d, etat, t);
+                self.tour_en_route(j, etat, t);
                 let point = etat
                     .points_interet
                     .iter()
                     .find(|p| {
                         // D1826 : Sellr rachète les pompes depuis D1604 : les conteneurs se ramassent comme le reste.
-                        p.expire > t && !recuperes.contains(&p.numero)
+                        // D1870 : les camps, les sauvetages et la quête ont leur propre sortie.
+                        p.expire > t
+                            && !recuperes.contains(&p.numero)
+                            && p.quete.is_none()
+                            && moteur::appels::sorte(d, p).is_none()
                     })
                     .map(|p| (p.numero, p.point));
                 let Some((numero, ici)) = point else { continue };
@@ -632,7 +987,7 @@ impl Joueur {
                 ) {
                     continue;
                 }
-                t = attendre_arrivee(d, etat, t, t + 1800);
+                t = self.voyager(j, etat, t, t + 1800);
                 if j.essai(
                     etat,
                     &Action::RecupererInteret { flotte: 0, numero },
@@ -659,7 +1014,7 @@ impl Joueur {
             t,
             false,
         ) {
-            t = attendre_arrivee(d, etat, t, t + 3600);
+            t = self.voyager(j, etat, t, t + 3600);
         }
         let soute = etat.flottes[0].soute.clone();
         if decharger_si_a_la_base(j, etat, t, base) {
@@ -673,28 +1028,43 @@ impl Joueur {
 
 /// Ce que le joueur tente : chaque refus est compté (pour le rapport), sauf ceux qui ne disent rien de
 /// l'équilibrage (le joueur essaie, attend, réessaie).
-struct Tentatives<'a> {
-    d: &'a Donnees,
+pub(crate) struct Tentatives<'a> {
+    pub(crate) d: &'a Donnees,
     suivi: &'a mut Suivi,
     quais_pleins: bool,
     /// SIM_TRACE=<nom du joueur> : chaque geste et sa réponse, sur la sortie d'erreur.
     trace: bool,
+    /// Les TX qu'il garde de côté, et la valeur à partir de laquelle il fait partir un cargo de vente.
+    reserve: i64,
+    vente_min: f64,
+    malin: bool,
 }
 
 impl Tentatives<'_> {
-    fn essai(&mut self, etat: &mut EtatBase, action: &Action, t: i64, compter: bool) -> bool {
-        let resultat = jouer_avec(self.d, etat, action, t);
+    pub(crate) fn essai(
+        &mut self,
+        etat: &mut EtatBase,
+        action: &Action,
+        t: i64,
+        compter: bool,
+    ) -> bool {
+        let resultat = crate::vrai::jouer(self.d, etat, action, t);
         if self.trace {
             let jour = (t - crate::DEBUT) as f64 / 86_400.0;
             eprintln!("j{jour:.4} {:>6} TX  {action:?} → {resultat:?}", etat.tx);
         }
         match resultat {
             Ok(()) => {
+                self.suivi.geste(action, t);
+                if crate::vrai::actif() {
+                    return true;
+                }
                 // D1362 : le carnet de colonie, comme le serveur après chaque action.
                 moteur::carnet::aider(self.d, etat, t);
                 moteur::carnet::ouvrir_les_attaques(etat, t);
                 moteur::toxine::lancer_seul(self.d, etat);
                 moteur::carnet::premieres_trouvailles(self.d, etat, t);
+                moteur::quetes::suivre(self.d, etat, t);
                 true
             }
             Err(refus) => {
@@ -729,19 +1099,6 @@ fn attendre_cargos(d: &Donnees, etat: &mut EtatBase, t: i64) -> i64 {
         }
         _ => t,
     }
-}
-
-fn attendre_arrivee(d: &Donnees, etat: &mut EtatBase, mut t: i64, limite: i64) -> i64 {
-    while t < limite
-        && etat.flottes[0]
-            .trajet
-            .as_ref()
-            .is_some_and(|tr| tr.arrivee > t)
-    {
-        t += PAS_S;
-        avancer_avec(d, etat, t);
-    }
-    t
 }
 
 fn decharger_si_a_la_base(j: &mut Tentatives, etat: &mut EtatBase, t: i64, base: [f64; 2]) -> bool {
@@ -803,7 +1160,7 @@ fn suivre_le_carnet(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
     if etat.vague.is_some() && !etat.bouclier {
         j.essai(etat, &Action::Bouclier { actif: true }, t, false);
     }
-    if etat.niveau(IdBatiment::Perimetre) < 2 && etat.tx > RESERVE_TX {
+    if etat.niveau(IdBatiment::Perimetre) < 2 && etat.tx > j.reserve {
         j.essai(
             etat,
             &Action::Ameliorer {
@@ -858,7 +1215,12 @@ fn faire_une_course(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
     // D1364 : les trouvailles des débuts : il en ramasse une par sortie, puis rentre.
     let ici = etat.flottes[0].position;
     let portee = d.flottes.regles.portee_u;
-    if let Some(p) = etat.points_interet.iter().find(|p| p.prive).cloned() {
+    if let Some(p) = etat
+        .points_interet
+        .iter()
+        .find(|p| p.prive && p.quete.is_none())
+        .cloned()
+    {
         if moteur::trajets::distance(ici, p.point) <= portee {
             let prendre = Action::RecupererInteret {
                 flotte: 0,
@@ -883,6 +1245,65 @@ fn faire_une_course(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
         if j.essai(etat, &suivre, t, false) {
             j.essai(etat, &aller(m.retrait), t, false);
         }
+        return;
+    }
+    if j.malin && etat.installes.contains(&IdBatiment::Fonderie) {
+        acheter_de_la_roche(j, etat, t);
+    }
+}
+
+/// Plus de course à faire : de la roche à la mine de l'État la plus proche, quand la Raffinerie a de la place.
+fn acheter_de_la_roche(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    let d = j.d;
+    let ici = etat.flottes[0].position;
+    let base = etat.position(d);
+    let mine = d
+        .capitale
+        .mines
+        .iter()
+        .filter_map(|m| {
+            let a = m.article.iter().find(|a| a.objet == "roche_brute")?;
+            Some((
+                m.id.clone(),
+                a.prix_tx,
+                moteur::infrastructures::point_mine(d, m)?,
+            ))
+        })
+        .min_by(|a, b| {
+            moteur::trajets::distance(base, a.2).total_cmp(&moteur::trajets::distance(base, b.2))
+        });
+    let Some((mine, prix, point)) = mine else {
+        return;
+    };
+    let aller = |p: [f64; 2]| Action::Deplacer {
+        flotte: 0,
+        x: p[0],
+        y: p[1],
+    };
+    let f = &etat.flottes[0];
+    let place = (f.soute_max_kg(d) - f.soute_kg(d)).max(0.0);
+    let budget = ((etat.tx - j.reserve).max(0) as f64 / 2.0 / prix).floor();
+    if moteur::trajets::distance(ici, point) <= d.flottes.regles.portee_u {
+        let mut kg = place.min(budget).floor();
+        while kg >= 10.0 {
+            let acheter = Action::AcheterMine {
+                flotte: 0,
+                mine: mine.clone(),
+                objet: "roche_brute".into(),
+                quantite: kg,
+            };
+            if j.essai(etat, &acheter, t, true) {
+                break;
+            }
+            kg = (kg / 2.0).floor();
+        }
+        j.essai(etat, &aller(base), t, false);
+    } else if place >= 50.0
+        && budget >= 100.0
+        && etat.stock("roche_brute") < 100.0
+        && stockage::place_kg(d, etat, IdBatiment::Raffinerie) >= 100.0
+    {
+        j.essai(etat, &aller(point), t, false);
     }
 }
 
@@ -1010,12 +1431,29 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
             };
             j.essai(etat, &recette, t, false);
         }
+        // Le malin refond sa ferraille (40 kg par lingot), puis revient à la ferrite.
+        if j.malin {
+            let voulue = if etat.stock("ferraille") >= 40.0 {
+                "refonte_ferraille"
+            } else {
+                "lingot_fer"
+            };
+            if etat.fonderie.recette.as_deref() != Some(voulue) {
+                let recette = Action::ChoisirRecette {
+                    batiment: IdBatiment::Fonderie,
+                    recette: Some(voulue.into()),
+                    quantite: None,
+                };
+                j.essai(etat, &recette, t, false);
+            }
+        }
         // D1148 : la Fonderie prend la ferrite à l'Entrepôt ; rien à charger.
     }
     // Vente : tout ce que les compagnies reprennent, sauf ce qui sert à la base.
     let b = bilan::calculer_avec(d, etat);
     let plein = b.entrepot_kg / b.entrepot_capacite_kg.max(1.0);
     let deborde = plein > 0.9;
+    let malin = j.malin;
     let garder = |objet: &str| -> f64 {
         match objet {
             "plaque" | "fil" | "lingot_fer" => {
@@ -1029,6 +1467,7 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
                 }
             }
             // La ferraille ne s'évacue pas (le Centre de recyclage n'enlève que les scories) : vendue tout de suite.
+            "ferraille" if malin && !deborde => f64::INFINITY,
             "ferraille" => 0.0,
             "scories" | "charbon" | "carburant" | "lingot_cuivre" | "minerai_brut" => f64::INFINITY,
             "ferrite" if fonderie => f64::INFINITY,
@@ -1060,7 +1499,7 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
         .iter()
         .map(|a| a.quantite * d.valeur(&a.objet).unwrap_or(0.0))
         .sum();
-    if valeur >= 60.0 {
+    if valeur >= j.vente_min {
         if confort
             && etat
                 .contrats
@@ -1092,7 +1531,13 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
 }
 
 /// Les améliorations que le joueur juge utiles maintenant, de la plus urgente à la moins urgente.
-fn utiles(d: &Donnees, etat: &EtatBase, b: &Bilan, quais_pleins: bool) -> Vec<IdBatiment> {
+fn utiles(
+    d: &Donnees,
+    etat: &EtatBase,
+    b: &Bilan,
+    quais_pleins: bool,
+    reserve: i64,
+) -> Vec<IdBatiment> {
     let mut v = Vec::new();
     let debit = |id: IdBatiment| {
         b.machines
@@ -1149,7 +1594,7 @@ fn utiles(d: &Donnees, etat: &EtatBase, b: &Bilan, quais_pleins: bool) -> Vec<Id
         .filter(|r| !etat.recherches.contains(&r.id))
         .map(|r| r.prix_tx)
         .min()
-        .is_some_and(|prix| etat.tx >= prix + RESERVE_TX);
+        .is_some_and(|prix| etat.tx >= prix + reserve);
     if plafond && payable && etat.niveau(IdBatiment::Labo) == 0 {
         v.insert(0, IdBatiment::Labo);
     }
@@ -1252,7 +1697,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
     if confort && libres > 0 && !en_location {
         if let Some(r) = d.metropole.locations.robots.first() {
             let prix = r.prix_jour_tx * 3 * i64::from(libres);
-            if etat.tx >= prix + RESERVE_TX {
+            if etat.tx >= prix + j.reserve {
                 let action = Action::LouerRobots {
                     generation: r.generation,
                     nombre: libres,
@@ -1310,7 +1755,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
                     manque.push((m.objet.clone(), q));
                 }
             }
-            if (etat.tx as f64) < f.prix_tx as f64 + composants * 1.2 + RESERVE_TX as f64 {
+            if (etat.tx as f64) < f.prix_tx as f64 + composants * 1.2 + j.reserve as f64 {
                 break;
             }
             // Livrés par un cargo : la recherche part à un passage suivant.
@@ -1452,7 +1897,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
         && cpu_libre >= 1
         && marge_mw >= d.production.foreuse.robx[0].mw
         && !en_route(etat, "robx_1")
-        && etat.tx >= 400 + RESERVE_TX
+        && etat.tx >= 400 + j.reserve
     {
         j.essai(
             etat,
@@ -1476,7 +1921,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
     if (robots_sans_cpu || cpu_libre < 1)
         && etat.commandement.personnel.len() < personnel
         && !en_route(etat, "androide_1")
-        && etat.tx >= 500 + RESERVE_TX
+        && etat.tx >= 500 + j.reserve
     {
         j.essai(
             etat,
@@ -1506,7 +1951,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
         .unwrap_or_default();
     if b.demande_mw > b.capacite_mw * 0.95 && etat.niveau(IdBatiment::Centrale) >= 1 {
         for objet in pieces_a_acheter {
-            if etat.stock(objet) < 1.0 && !en_route(etat, objet) && etat.tx >= 400 + RESERVE_TX {
+            if etat.stock(objet) < 1.0 && !en_route(etat, objet) && etat.tx >= 400 + j.reserve {
                 j.essai(
                     etat,
                     &Action::Acheter {
@@ -1526,10 +1971,12 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
         || etat.stock("kit_fonderie") >= 1.0
         || en_route(etat, "kit_fonderie");
     let epargne = !fonderie
-        && utiles(d, etat, &b, quais_pleins).iter().any(|id| {
-            moteur::actions::cout_amelioration(d, *id, etat.niveau(*id) + 1)
-                .is_some_and(|c| c.materiaux.iter().any(|m| m.objet == "lingot_fer"))
-        });
+        && utiles(d, etat, &b, quais_pleins, j.reserve)
+            .iter()
+            .any(|id| {
+                moteur::actions::cout_amelioration(d, *id, etat.niveau(*id) + 1)
+                    .is_some_and(|c| c.materiaux.iter().any(|m| m.objet == "lingot_fer"))
+            });
     // D1318 (Preda, 19/12 : « arme-le ») : un Poste de combat pour le Buggy (AstroCasse, 800 TX) et une Cellule d'énergie (150 TX) pour le faire marcher, pour prendre les camps
     // de bandits ; quand il ne met pas de côté pour la Fonderie et qu'il lui reste de quoi améliorer.
     let poste = etat.flottes.first().is_some_and(|f| {
@@ -1553,7 +2000,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
         && !epargne
         && etat.stock(TOURELLE_BUGGY) < 1.0
         && !en_route(etat, TOURELLE_BUGGY)
-        && etat.tx >= 800 + 1000 + RESERVE_TX
+        && etat.tx >= 800 + 1000 + j.reserve
     {
         j.essai(
             etat,
@@ -1574,7 +2021,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
     if monte
         && en_soute + etat.stock(MUNITIONS_BUGGY) < 20.0
         && !en_route(etat, MUNITIONS_BUGGY)
-        && etat.tx >= 60 + RESERVE_TX
+        && etat.tx >= 60 + j.reserve
     {
         j.essai(
             etat,
@@ -1592,7 +2039,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
         && !poste
         && !epargne
         && !etat.flottes.is_empty()
-        && etat.tx >= 950 + 1000 + RESERVE_TX
+        && etat.tx >= 950 + 1000 + j.reserve
     {
         // La Cellule d'abord ; sans quai libre pour elle, le Poste attend aussi.
         for objet in ["cellule_energie", "veh_combat"] {
@@ -1609,7 +2056,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
             }
         }
     }
-    if epargne && etat.tx >= 4000 + RESERVE_TX {
+    if epargne && etat.tx >= 4000 + j.reserve {
         j.essai(
             etat,
             &Action::Acheter {
@@ -1622,6 +2069,35 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
         );
     }
 
+    // Le Recycleur (but du carnet) : après la Fonderie, avec les TX qui dorment ; il traite les scories.
+    if j.malin && etat.installes.contains(&IdBatiment::Fonderie) {
+        if etat.stock("kit_recycleur") >= 1.0 {
+            let poser = Action::InstallerBatiment {
+                objet: "kit_recycleur".into(),
+            };
+            j.essai(etat, &poser, t, true);
+        } else if !etat.installes.contains(&IdBatiment::Recycleur)
+            && !en_route(etat, "kit_recycleur")
+            && etat.tx >= 3000 + j.reserve
+        {
+            let achat = Action::Acheter {
+                objet: "kit_recycleur".into(),
+                quantite: 1.0,
+                ville: None,
+            };
+            j.essai(etat, &achat, t, true);
+        }
+        let scories = etat.stock("scories");
+        if etat.installes.contains(&IdBatiment::Recycleur) && scories >= 1.0 {
+            j.essai(etat, &Action::ChargerRecycleur { kg: scories }, t, false);
+            let vider = Action::Vider {
+                batiment: IdBatiment::Recycleur,
+                partie: Some(stockage::Partie::Sortie),
+            };
+            j.essai(etat, &vider, t, false);
+        }
+    }
+
     // D1143 : les plaques et le fil chez AstroCasse quand les améliorations des deux prochains niveaux en attendent, avec
     // au plus la moitié des TX au-dessus de la réserve (le reste paie les améliorations).
     for objet in ["plaque", "fil"] {
@@ -1629,7 +2105,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
         let Some(prix) = d.article_achat(objet).and_then(|a| a.achat) else {
             continue;
         };
-        let budget = (etat.tx - RESERVE_TX).max(0) as f64 / 2.0;
+        let budget = (etat.tx - j.reserve).max(0) as f64 / 2.0;
         let q = manque.min((budget / prix).floor());
         if q >= 1.0 && !en_route(etat, objet) {
             j.essai(
@@ -1650,7 +2126,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
     let mut note = false;
     for _ in 0..40 {
         let b = bilan::calculer_avec(d, etat);
-        let mut liste = utiles(d, etat, &b, quais_pleins);
+        let mut liste = utiles(d, etat, &b, quais_pleins, j.reserve);
         // D1592 : il se concentre sur ses bâtiments ; ce qu'il néglige ne suit que de loin, quand la base en a besoin.
         let dans = |l: &[String], id: IdBatiment| {
             l.iter().any(|p| p.eq_ignore_ascii_case(&format!("{id:?}")))
@@ -1754,9 +2230,9 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
             match peut_ameliorer(d, etat, *id, t) {
                 Ok(cout) => {
                     let reserve = if utile {
-                        RESERVE_TX
+                        j.reserve
                     } else {
-                        RESERVE_TX + 3 * cout.tx
+                        j.reserve + 3 * cout.tx
                     };
                     if etat.tx - cout.tx >= reserve
                         && j.essai(etat, &Action::Ameliorer { batiment: *id }, t, true)
@@ -1783,7 +2259,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
                             && !etat.installes.contains(&IdBatiment::Fonderie)
                             && etat.stock("kit_fonderie") < 1.0
                             && !en_route(etat, "kit_fonderie")
-                            && etat.tx >= 4000 + RESERVE_TX
+                            && etat.tx >= 4000 + j.reserve
                         {
                             j.essai(
                                 etat,
@@ -1803,7 +2279,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
                                     .places(etat.niveau(IdBatiment::Commandement))
                                     .saturating_sub(etat.commandement.baies.len())
                             && !en_route(etat, "androide_1")
-                            && etat.tx >= 500 + RESERVE_TX
+                            && etat.tx >= 500 + j.reserve
                         {
                             j.essai(
                                 etat,
@@ -1846,7 +2322,7 @@ fn regulateur(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
         };
         if etat.stock("regulateur") < 1.0 {
             let en_route = etat.commandes.iter().any(|c| c.objet == "regulateur");
-            if !en_route && etat.tx >= 3000 + RESERVE_TX {
+            if !en_route && etat.tx >= 3000 + j.reserve {
                 let acheter = Action::Acheter {
                     objet: "regulateur".into(),
                     quantite: 1.0,
@@ -1916,8 +2392,7 @@ fn module_de_tir(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
             objet: MODULE.into(),
         };
         j.essai(etat, &poser, t, false);
-    } else if etat.tx >= 1800 + 2 * RESERVE_TX && !etat.commandes.iter().any(|c| c.objet == MODULE)
-    {
+    } else if etat.tx >= 1800 + 2 * j.reserve && !etat.commandes.iter().any(|c| c.objet == MODULE) {
         let acheter = Action::Acheter {
             objet: MODULE.into(),
             quantite: 1.0,
@@ -1970,7 +2445,7 @@ fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool,
     // D986 : après une vague perdue, deux tourelles louées à Open Security pour un jour, s'il y a de quoi.
     if vague_perdue && moteur::locations::tourelles(etat, t).is_empty() {
         if let Some(r) = d.metropole.locations.tourelles.first() {
-            if etat.tx >= 2 * r.prix_jour_tx + 800 + RESERVE_TX {
+            if etat.tx >= 2 * r.prix_jour_tx + 800 + j.reserve {
                 let action = Action::LouerTourelles {
                     objet: r.objet.clone(),
                     nombre: 2,
@@ -1989,7 +2464,7 @@ fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool,
     if (vague_perdue || se_prepare)
         && (vieilles > 0 || etat.tourelles.len() < places)
         && !commandee
-        && etat.tx >= 800 + RESERVE_TX
+        && etat.tx >= 800 + j.reserve
     {
         j.essai(
             etat,

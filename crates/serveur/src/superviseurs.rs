@@ -366,10 +366,6 @@ pub async fn saboter(
     let instant = horloge.heure(maintenant_ms());
     let mut base = lire_etat(&texte)?;
     moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
-    // Comme pour raider (D687) : il faut être Major.
-    if moteur::vue::grade(&base) != moteur::vue::Grade::Major {
-        return Err(ErreurApi::Regle("raid_grade".into()));
-    }
     let ici = donnees_de(&demande.planete);
     let d = base.donnees();
     // D1112 : la cible à son niveau (les chantiers de la planète). D1827 : le combat se joue à l'arrivée (`attaques`).

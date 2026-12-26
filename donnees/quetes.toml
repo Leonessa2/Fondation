@@ -1,0 +1,64 @@
+# D1871 (Preda, 26/12 : « une quête principale pour donner un second vaisseau au joueur, par exemple un châssis de Chasseur
+# qu'il va retaper, et il trouve les pièces dans les camps durant cette quête … sans donner pour autant directement l'item
+# qu'on a besoin ») : les quêtes, dans l'ordre. Leurs points ne sont qu'au colon : jamais publics, sans limite de temps.
+# - apres, cible : la mesure du carnet (carnet.toml) qui la fait commencer ;
+# - une étape : un point (sorte : une trouvaille de flottes.toml, ou « bandits ») à loin_u de la base, au niveau de camp
+#   niveau ; contenu va en soute, remorque à l'Entrepôt ; demande : ce qu'il faut à l'Entrepôt pour remonter rend.
+# Un camp donne les composants rares (aucun ne se vend). Les plaques, les épaves en donnent (un Worker les façonne) ; tant
+# qu'il en manque, les autres butins les cherchent d'abord (butins.toml [besoin]).
+# PROVISOIRE (Q-K370) : tous les chiffres. Le Chasseur entier vaut 9 650 TX en boutique (compte de l'outil de simulation).
+
+[[quete]]
+id = "chasseur"
+apres = "trouvailles"
+cible = 2.0
+
+# La carcasse, remorquée à la base. Son vieux canon arme le Buggy : sans lui, aucun camp ne se prend. La Cellule d'énergie
+# va avec : sans une troisième, le Buggy qui porte un Poste de combat ne roule plus.
+[[quete.etape]]
+id = "carcasse"
+sorte = "epave"
+loin_u = 180.0
+contenu = { ferraille = 40.0 }
+remorque = { chasseur = 1.0, veh_combat = 1.0, tourelle_normale_1 = 1.0, cellule_energie = 1.0, munitions_normale = 80.0 }
+
+[[quete.etape]]
+id = "pilotage"
+sorte = "bandits"
+loin_u = 200.0
+niveau = 1
+contenu = { capteur = 1.0, circuit = 2.0, composite = 1.0 }
+demande = { capteur = 1.0, circuit = 2.0, composite = 1.0, plaque = 1.0 }
+rend = { veh_poste = 1.0, ia_bord = 1.0, veh_quai = 1.0 }
+
+[[quete.etape]]
+id = "energie"
+sorte = "bandits"
+loin_u = 260.0
+niveau = 1
+contenu = { rouleau_b = 1.0, cable_r = 2.0, fil = 2.0 }
+demande = { rouleau_b = 1.0, cable_r = 2.0, fil = 2.0, plaque = 1.0 }
+rend = { veh_generateur = 1.0, cellule_energie = 3.0, veh_cuve = 1.0 }
+
+[[quete.etape]]
+id = "propulsion"
+sorte = "bandits"
+loin_u = 320.0
+niveau = 2
+contenu = { helice = 4.0, moteur_elec = 2.0, faisceau = 1.0 }
+demande = { helice = 4.0, moteur_elec = 2.0, faisceau = 1.0, plaque = 2.0 }
+rend = { veh_turbine = 1.0, moteur_z8 = 1.0 }
+
+[[quete.etape]]
+id = "arme"
+sorte = "bandits"
+loin_u = 380.0
+niveau = 2
+contenu = { plaque_blindee = 1.0, moteur_elec = 1.0, circuit = 2.0 }
+demande = { plaque_blindee = 1.0, moteur_elec = 1.0, circuit = 2.0, plaque = 1.0 }
+rend = { veh_combat = 1.0, tourelle_percante_1 = 1.0 }
+
+# Le premier saut du Chasseur vers une autre planète.
+[[quete.etape]]
+id = "saut"
+saute = "chasseur"

@@ -744,6 +744,14 @@ pub struct Flotte {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub chantier: Option<String>,
+    /// D1873, D1876 : elle extrait un filon ou répare pour l'État (elle ne bouge pas).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub ouvrage: Option<crate::ouvrages::Ouvrage>,
+    /// D1877 : le médicament qu'elle porte, et où il est attendu.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub course: Option<crate::ouvrages::MedicamentABord>,
     /// D1844 : pas de flotte ici : des missiles en vol occupent l'emplacement jusqu'à leur arrivée.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -837,10 +845,16 @@ pub fn point_d_arrivee(d: &Donnees, ville: &str, depart: i64, flotte: usize) -> 
         .or_else(|| ici.carte.villes.get(ville).copied())
 }
 
+/// D636, D1875 : ceux qui restent à bord jusqu'à une Métropole : ils ne se déchargent pas à la base.
+pub fn passager(objet: &str) -> bool {
+    matches!(objet, "survivant" | crate::ouvrages::FUGITIF)
+}
+
 /// Ce qu'une flotte ne perd jamais, même tombée à 0 % (D656) : les humains (personnel, survivants)
 /// et l'équipage. PROVISOIRE : les objets de quête s'y ajouteront quand il y en aura.
 pub fn imperdable(d: &Donnees, objet: &str) -> bool {
-    matches!(objet, "humain" | "survivant")
+    objet == "humain"
+        || passager(objet)
         || d.objet(objet).is_some_and(|f| f.categorie == "equipage")
 }
 
@@ -872,6 +886,8 @@ impl Flotte {
             sortie: false,
             etal: BTreeMap::new(),
             chantier: None,
+            ouvrage: None,
+            course: None,
             tir: None,
         }
     }
@@ -894,6 +910,7 @@ impl Flotte {
             c.perdu = true;
         }
         self.mission = None;
+        self.ouvrage = None;
         self.escorte = None;
         self.trajet = None;
         self.poursuite = None;
@@ -1193,7 +1210,7 @@ impl Flotte {
             return Err(Refus::StationDeployee);
         }
         // D1170 : au Chantier d'une structure d'État, elle le quitte d'abord.
-        if self.chantier.is_some() || self.en_escorte() {
+        if self.chantier.is_some() || self.ouvrage.is_some() || self.en_escorte() {
             return Err(Refus::FlotteOccupee);
         }
         for v in &self.vaisseaux {
@@ -1529,6 +1546,17 @@ pub fn a_sec_pour(
 ) -> bool {
     preparer_avec(d, etat, flotte, but, maintenant, true).is_none()
         && preparer_avec(d, etat, flotte, but, maintenant, false).is_some()
+}
+
+/// D1877 : le trajet sans regarder le carburant à bord : le temps qu'un véhicule type mettrait.
+pub(crate) fn preparer_sans_carburant(
+    d: &Donnees,
+    etat: &EtatBase,
+    flotte: usize,
+    but: Point,
+    maintenant: i64,
+) -> Option<Trajet> {
+    preparer_avec(d, etat, flotte, but, maintenant, false)
 }
 
 /// D1462 (Preda, 21/12 : « savoir combien de carburant cela représente quand je fais un trajet, et si je vais en avoir assez

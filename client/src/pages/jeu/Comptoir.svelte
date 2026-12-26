@@ -5,6 +5,7 @@
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { demander, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { passager } from '../../lib/depots';
   import { nombre, pourMille, remplir } from '../../lib/format';
   import { ui } from '../../lib/interface.svelte';
   import FormulaireAnnonce from './AnnonceComptoir.svelte';
@@ -33,7 +34,7 @@
   const interdit = (o: string) =>
     !fiche(o) ||
     o === 'humain' ||
-    o === 'survivant' ||
+    passager(o) ||
     fiche(o)?.categorie === 'equipage' ||
     catalogue.marche_noir.article.some((a) => a.prohibe && a.objet === o);
   // La livraison d'un achat : la course de la Métropole favorite, moins les frais de port de la ligue (D664).

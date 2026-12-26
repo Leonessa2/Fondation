@@ -47,8 +47,8 @@ pub struct Colonie {
     pub nom: String,
     #[ts(type = "[number, number]")]
     pub point: [f64; 2],
-    /// Pourquoi on ne peut pas la raider maintenant : « tutoriel » (elle s'installe), « protegee »
-    /// (pas encore Major, D687), « securisee » (tombée à 0 %, D35), « recente » (ce joueur vient de la raider, D1452).
+    /// Pourquoi on ne peut pas la raider maintenant : « tutoriel » (elle s'installe), « securisee »
+    /// (tombée à 0 %, D35), « recente » (ce joueur vient de la raider, D1452).
     /// Aucune : on peut.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -121,10 +121,6 @@ pub(crate) async fn abri(
 ) -> Resultat<Option<(String, Option<i64>)>> {
     if etat.tutoriel < TUTO_LIBRE {
         return Ok(Some(("tutoriel".into(), None)));
-    }
-    // À l'abri jusqu'au grade Major (D687, Preda : « Major »).
-    if moteur::vue::grade(etat) != moteur::vue::Grade::Major {
-        return Ok(Some(("protegee".into(), None)));
     }
     let securisee: Option<i64> = sqlx::query_scalar(
         "select max(securisee_jusqu) from trains where cible = $1 and securisee_jusqu > $2",
@@ -327,10 +323,6 @@ pub async fn raider(
     let instant = horloge.heure(maintenant_ms());
     let mut base = lire_etat(&moi.4)?;
     moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
-    // Il faut être Major pour raider (BIBLE §4.2, D687).
-    if moteur::vue::grade(&base) != moteur::vue::Grade::Major {
-        return Err(ErreurApi::Regle("raid_grade".into()));
-    }
     let base_cible = lire_etat(&cible.4)?;
     if let Some((raison, _)) = abri(&mut transaction, cible.0, &base_cible, instant).await? {
         return Err(ErreurApi::Regle(format!("raid_{raison}")));

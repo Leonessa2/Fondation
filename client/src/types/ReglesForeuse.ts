@@ -12,6 +12,10 @@ places_niveau_0: number,
  */
 robot_par_niveau: number, 
 /**
+ * D1880 : ce que la grande vis de forage tire du sous-sol, avec ou sans ROBX, au niveau 1 (kg par heure).
+ */
+vis_kg_h: number, 
+/**
  * D1557 : la part de son débit au niveau 0, la mine pas encore retapée.
  */
 part_niveau_0: number, objet: string, 

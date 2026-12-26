@@ -1,0 +1,715 @@
+# Les 40 joueurs de `simuler --soiree 4` (26/12) : tous acharnés (4 h de suite, sans ligue), tous différents. Dix façons de jouer,
+# quatre tempéraments ; 20 sur Teide, 20 sur Aliare, chaque façon de jouer sur les deux.
+# Champs : voir profils.toml, et reserve_tx (TX gardés), vente_min (valeur d'un envoi), pause_min (minutes entre deux tours de
+# la base), retard_min (arrivée), depart (option prise aux choix de la prise en main), malin
+# (connaît les autres sources de fer ; les dix « pressés » ne les ont pas trouvées, pour mesurer ce qu'elles valent).
+
+[[joueur]]
+nom = "Mineur pressé"
+description = "tout pour le minerai ; pressé"
+planete = "teide"
+heures = [20]
+priorite = ["Foreuse", "Raffinerie", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 10
+defense = false
+confort = false
+reserve_tx = 0
+vente_min = 40
+pause_min = 2
+retard_min = 0
+depart = 0
+
+[[joueur]]
+nom = "Mineur régulier"
+description = "tout pour le minerai ; régulier"
+planete = "aliare"
+heures = [20]
+priorite = ["Foreuse", "Raffinerie", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = true
+exploration_min = 20
+defense = false
+confort = false
+reserve_tx = 150
+vente_min = 60
+pause_min = 4
+retard_min = 11
+depart = 2
+malin = true
+
+[[joueur]]
+nom = "Mineur prudent"
+description = "tout pour le minerai ; prudent"
+planete = "teide"
+heures = [20]
+priorite = ["Foreuse", "Raffinerie", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 30
+defense = true
+confort = false
+reserve_tx = 600
+vente_min = 150
+pause_min = 7
+retard_min = 2
+depart = 1
+malin = true
+
+[[joueur]]
+nom = "Mineur économe"
+description = "tout pour le minerai ; économe"
+planete = "aliare"
+heures = [20]
+priorite = ["Foreuse", "Raffinerie", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 40
+defense = false
+confort = true
+reserve_tx = 1500
+vente_min = 400
+pause_min = 12
+retard_min = 13
+depart = 0
+malin = true
+
+[[joueur]]
+nom = "Énergie pressé"
+description = "la Centrale d'abord ; pressé"
+planete = "aliare"
+heures = [20]
+priorite = ["Centrale", "Foreuse", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 20
+defense = false
+confort = false
+reserve_tx = 0
+vente_min = 40
+pause_min = 2.5
+retard_min = 7
+depart = 1
+
+[[joueur]]
+nom = "Énergie régulier"
+description = "la Centrale d'abord ; régulier"
+planete = "teide"
+heures = [20]
+priorite = ["Centrale", "Foreuse", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = true
+exploration_min = 30
+defense = false
+confort = false
+reserve_tx = 150
+vente_min = 60
+pause_min = 4.5
+retard_min = 18
+depart = 0
+malin = true
+
+[[joueur]]
+nom = "Énergie prudent"
+description = "la Centrale d'abord ; prudent"
+planete = "aliare"
+heures = [20]
+priorite = ["Centrale", "Foreuse", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 40
+defense = true
+confort = false
+reserve_tx = 600
+vente_min = 150
+pause_min = 7.5
+retard_min = 9
+depart = 2
+malin = true
+
+[[joueur]]
+nom = "Énergie économe"
+description = "la Centrale d'abord ; économe"
+planete = "teide"
+heures = [20]
+priorite = ["Centrale", "Foreuse", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 10
+defense = false
+confort = true
+reserve_tx = 1500
+vente_min = 400
+pause_min = 12.5
+retard_min = 0
+depart = 1
+malin = true
+
+[[joueur]]
+nom = "Cerveau pressé"
+description = "le Commandement et ses robots d'abord ; pressé"
+planete = "teide"
+heures = [20]
+priorite = ["Commandement", "Foreuse", "Raffinerie"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 30
+defense = false
+confort = false
+reserve_tx = 0
+vente_min = 40
+pause_min = 3
+retard_min = 14
+depart = 2
+
+[[joueur]]
+nom = "Cerveau régulier"
+description = "le Commandement et ses robots d'abord ; régulier"
+planete = "aliare"
+heures = [20]
+priorite = ["Commandement", "Foreuse", "Raffinerie"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = true
+exploration_min = 40
+defense = false
+confort = false
+reserve_tx = 150
+vente_min = 60
+pause_min = 5
+retard_min = 5
+depart = 1
+malin = true
+
+[[joueur]]
+nom = "Cerveau prudent"
+description = "le Commandement et ses robots d'abord ; prudent"
+planete = "teide"
+heures = [20]
+priorite = ["Commandement", "Foreuse", "Raffinerie"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 10
+defense = true
+confort = false
+reserve_tx = 600
+vente_min = 150
+pause_min = 8
+retard_min = 16
+depart = 0
+malin = true
+
+[[joueur]]
+nom = "Cerveau économe"
+description = "le Commandement et ses robots d'abord ; économe"
+planete = "aliare"
+heures = [20]
+priorite = ["Commandement", "Foreuse", "Raffinerie"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 20
+defense = false
+confort = true
+reserve_tx = 1500
+vente_min = 400
+pause_min = 13
+retard_min = 7
+depart = 2
+malin = true
+
+[[joueur]]
+nom = "Marchand pressé"
+description = "il vend sans arrêt, ses quais d'abord ; pressé"
+planete = "aliare"
+heures = [20]
+priorite = ["Quai", "Entrepot", "Foreuse", "Raffinerie"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 40
+defense = false
+confort = false
+reserve_tx = 0
+vente_min = 20
+pause_min = 2
+retard_min = 1
+depart = 0
+
+[[joueur]]
+nom = "Marchand régulier"
+description = "il vend sans arrêt, ses quais d'abord ; régulier"
+planete = "teide"
+heures = [20]
+priorite = ["Quai", "Entrepot", "Foreuse", "Raffinerie"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = true
+exploration_min = 10
+defense = false
+confort = false
+reserve_tx = 150
+vente_min = 20
+pause_min = 4
+retard_min = 12
+depart = 2
+malin = true
+
+[[joueur]]
+nom = "Marchand prudent"
+description = "il vend sans arrêt, ses quais d'abord ; prudent"
+planete = "aliare"
+heures = [20]
+priorite = ["Quai", "Entrepot", "Foreuse", "Raffinerie"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 20
+defense = true
+confort = false
+reserve_tx = 600
+vente_min = 20
+pause_min = 7
+retard_min = 3
+depart = 1
+malin = true
+
+[[joueur]]
+nom = "Marchand économe"
+description = "il vend sans arrêt, ses quais d'abord ; économe"
+planete = "teide"
+heures = [20]
+priorite = ["Quai", "Entrepot", "Foreuse", "Raffinerie"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 30
+defense = false
+confort = true
+reserve_tx = 1500
+vente_min = 20
+pause_min = 12
+retard_min = 14
+depart = 0
+malin = true
+
+[[joueur]]
+nom = "Stockeur pressé"
+description = "il garde tout et vend par gros lots ; pressé"
+planete = "teide"
+heures = [20]
+priorite = ["Entrepot", "Raffinerie", "Foreuse"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 10
+defense = false
+confort = false
+reserve_tx = 0
+vente_min = 1500
+pause_min = 2.5
+retard_min = 8
+depart = 1
+
+[[joueur]]
+nom = "Stockeur régulier"
+description = "il garde tout et vend par gros lots ; régulier"
+planete = "aliare"
+heures = [20]
+priorite = ["Entrepot", "Raffinerie", "Foreuse"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = true
+exploration_min = 20
+defense = false
+confort = false
+reserve_tx = 150
+vente_min = 1500
+pause_min = 4.5
+retard_min = 19
+depart = 0
+malin = true
+
+[[joueur]]
+nom = "Stockeur prudent"
+description = "il garde tout et vend par gros lots ; prudent"
+planete = "teide"
+heures = [20]
+priorite = ["Entrepot", "Raffinerie", "Foreuse"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 30
+defense = true
+confort = false
+reserve_tx = 600
+vente_min = 1500
+pause_min = 7.5
+retard_min = 10
+depart = 2
+malin = true
+
+[[joueur]]
+nom = "Stockeur économe"
+description = "il garde tout et vend par gros lots ; économe"
+planete = "aliare"
+heures = [20]
+priorite = ["Entrepot", "Raffinerie", "Foreuse"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 40
+defense = false
+confort = true
+reserve_tx = 1500
+vente_min = 1500
+pause_min = 12.5
+retard_min = 1
+depart = 1
+malin = true
+
+[[joueur]]
+nom = "Gardien pressé"
+description = "sa défense d'abord ; pressé"
+planete = "aliare"
+heures = [20]
+priorite = ["Perimetre", "Commandement", "Foreuse"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 20
+defense = true
+confort = false
+reserve_tx = 0
+vente_min = 40
+pause_min = 3
+retard_min = 15
+depart = 2
+
+[[joueur]]
+nom = "Gardien régulier"
+description = "sa défense d'abord ; régulier"
+planete = "teide"
+heures = [20]
+priorite = ["Perimetre", "Commandement", "Foreuse"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = true
+exploration_min = 30
+defense = true
+confort = false
+reserve_tx = 150
+vente_min = 60
+pause_min = 5
+retard_min = 6
+depart = 1
+malin = true
+
+[[joueur]]
+nom = "Gardien prudent"
+description = "sa défense d'abord ; prudent"
+planete = "aliare"
+heures = [20]
+priorite = ["Perimetre", "Commandement", "Foreuse"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 40
+defense = true
+confort = false
+reserve_tx = 600
+vente_min = 150
+pause_min = 8
+retard_min = 17
+depart = 0
+malin = true
+
+[[joueur]]
+nom = "Gardien économe"
+description = "sa défense d'abord ; économe"
+planete = "teide"
+heures = [20]
+priorite = ["Perimetre", "Commandement", "Foreuse"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 10
+defense = true
+confort = true
+reserve_tx = 1500
+vente_min = 400
+pause_min = 13
+retard_min = 8
+depart = 2
+malin = true
+
+[[joueur]]
+nom = "Explorateur pressé"
+description = "toujours dehors en Buggy ; pressé"
+planete = "teide"
+heures = [20]
+priorite = ["Spatioport", "Foreuse", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = true
+exploration_min = 30
+defense = true
+confort = false
+reserve_tx = 0
+vente_min = 40
+pause_min = 2
+retard_min = 2
+depart = 0
+
+[[joueur]]
+nom = "Explorateur régulier"
+description = "toujours dehors en Buggy ; régulier"
+planete = "aliare"
+heures = [20]
+priorite = ["Spatioport", "Foreuse", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = true
+exploration_min = 40
+defense = true
+confort = false
+reserve_tx = 150
+vente_min = 60
+pause_min = 4
+retard_min = 13
+depart = 2
+malin = true
+
+[[joueur]]
+nom = "Explorateur prudent"
+description = "toujours dehors en Buggy ; prudent"
+planete = "teide"
+heures = [20]
+priorite = ["Spatioport", "Foreuse", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = true
+exploration_min = 10
+defense = true
+confort = false
+reserve_tx = 600
+vente_min = 150
+pause_min = 7
+retard_min = 4
+depart = 1
+malin = true
+
+[[joueur]]
+nom = "Explorateur économe"
+description = "toujours dehors en Buggy ; économe"
+planete = "aliare"
+heures = [20]
+priorite = ["Spatioport", "Foreuse", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = true
+exploration_min = 20
+defense = true
+confort = true
+reserve_tx = 1500
+vente_min = 400
+pause_min = 12
+retard_min = 15
+depart = 0
+malin = true
+
+[[joueur]]
+nom = "Industriel pressé"
+description = "la Fonderie au plus vite ; pressé"
+planete = "aliare"
+heures = [20]
+priorite = ["Fonderie", "Raffinerie", "Foreuse", "Centrale"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 40
+defense = false
+confort = false
+reserve_tx = 0
+vente_min = 40
+pause_min = 2.5
+retard_min = 9
+depart = 1
+
+[[joueur]]
+nom = "Industriel régulier"
+description = "la Fonderie au plus vite ; régulier"
+planete = "teide"
+heures = [20]
+priorite = ["Fonderie", "Raffinerie", "Foreuse", "Centrale"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = true
+exploration_min = 10
+defense = false
+confort = false
+reserve_tx = 150
+vente_min = 60
+pause_min = 4.5
+retard_min = 0
+depart = 0
+malin = true
+
+[[joueur]]
+nom = "Industriel prudent"
+description = "la Fonderie au plus vite ; prudent"
+planete = "aliare"
+heures = [20]
+priorite = ["Fonderie", "Raffinerie", "Foreuse", "Centrale"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 20
+defense = true
+confort = false
+reserve_tx = 600
+vente_min = 150
+pause_min = 7.5
+retard_min = 11
+depart = 2
+malin = true
+
+[[joueur]]
+nom = "Industriel économe"
+description = "la Fonderie au plus vite ; économe"
+planete = "teide"
+heures = [20]
+priorite = ["Fonderie", "Raffinerie", "Foreuse", "Centrale"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = false
+exploration_min = 30
+defense = false
+confort = true
+reserve_tx = 1500
+vente_min = 400
+pause_min = 12.5
+retard_min = 2
+depart = 1
+malin = true
+
+[[joueur]]
+nom = "Chercheur pressé"
+description = "il creuse et il cherche ; pressé"
+planete = "teide"
+heures = [20]
+priorite = ["Labo", "Foreuse", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = true
+exploration_min = 10
+defense = false
+confort = false
+reserve_tx = 0
+vente_min = 40
+pause_min = 3
+retard_min = 16
+depart = 2
+
+[[joueur]]
+nom = "Chercheur régulier"
+description = "il creuse et il cherche ; régulier"
+planete = "aliare"
+heures = [20]
+priorite = ["Labo", "Foreuse", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = true
+exploration_min = 20
+defense = false
+confort = false
+reserve_tx = 150
+vente_min = 60
+pause_min = 5
+retard_min = 7
+depart = 1
+malin = true
+
+[[joueur]]
+nom = "Chercheur prudent"
+description = "il creuse et il cherche ; prudent"
+planete = "teide"
+heures = [20]
+priorite = ["Labo", "Foreuse", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = true
+exploration_min = 30
+defense = true
+confort = false
+reserve_tx = 600
+vente_min = 150
+pause_min = 8
+retard_min = 18
+depart = 0
+malin = true
+
+[[joueur]]
+nom = "Chercheur économe"
+description = "il creuse et il cherche ; économe"
+planete = "aliare"
+heures = [20]
+priorite = ["Labo", "Foreuse", "Commandement"]
+neglige = ["Radar", "Caserne", "LanceMissiles", "Gare", "Cuisine", "Bourse", "Recycleur", "Fusionneur", "Chantier"]
+explore = true
+exploration_min = 40
+defense = false
+confort = true
+reserve_tx = 1500
+vente_min = 400
+pause_min = 13
+retard_min = 9
+depart = 2
+malin = true
+
+[[joueur]]
+nom = "Touche-à-tout pressé"
+description = "un peu de tout, sans préférence ; pressé"
+planete = "aliare"
+heures = [20]
+priorite = []
+neglige = []
+explore = true
+exploration_min = 20
+defense = true
+confort = true
+reserve_tx = 0
+vente_min = 40
+pause_min = 2
+retard_min = 3
+depart = 0
+
+[[joueur]]
+nom = "Touche-à-tout régulier"
+description = "un peu de tout, sans préférence ; régulier"
+planete = "teide"
+heures = [20]
+priorite = []
+neglige = []
+explore = true
+exploration_min = 30
+defense = true
+confort = true
+reserve_tx = 150
+vente_min = 60
+pause_min = 4
+retard_min = 14
+depart = 2
+malin = true
+
+[[joueur]]
+nom = "Touche-à-tout prudent"
+description = "un peu de tout, sans préférence ; prudent"
+planete = "aliare"
+heures = [20]
+priorite = []
+neglige = []
+explore = true
+exploration_min = 40
+defense = true
+confort = true
+reserve_tx = 600
+vente_min = 150
+pause_min = 7
+retard_min = 5
+depart = 1
+malin = true
+
+[[joueur]]
+nom = "Touche-à-tout économe"
+description = "un peu de tout, sans préférence ; économe"
+planete = "teide"
+heures = [20]
+priorite = []
+neglige = []
+explore = true
+exploration_min = 10
+defense = true
+confort = true
+reserve_tx = 1500
+vente_min = 400
+pause_min = 12
+retard_min = 16
+depart = 0
+malin = true
