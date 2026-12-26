@@ -2051,11 +2051,6 @@
     background: #c4161c;
     color: #e9e2d0;
   }
-  .signe-marque[data-ens='tiki_bar'],
-  .tete-marque .signe[data-ens='tiki_bar'] {
-    background: #ff7a59;
-    color: #2b0f1e;
-  }
   /* 24 : l'en-tête compact du panier, aux couleurs de la marque. */
   .ecran.compacte {
     height: auto;

@@ -1808,7 +1808,7 @@
       },
       "total": {
         "nom": "LePlein",
-        "metier": "Vend le combustible de la Centrale.",
+        "metier": "Les combustibles, solides et liquides.",
         "slogan": "Le plein, toujours. Le prix, souvent."
       },
       "coop_miniere": {
@@ -1828,12 +1828,12 @@
       },
       "agency": {
         "nom": "Agency",
-        "metier": "Bâtiments en kit, pompes, chaudières et turbines ; ouvriers à la mission.",
+        "metier": "Bâtiments en kit ; ouvriers à la mission.",
         "slogan": "Des bâtiments clés en main. Clés en option."
       },
       "bazar": {
         "nom": "Le Bazar",
-        "metier": "Outils et modules (en attendant mieux).",
+        "metier": "Modules et machines des lignes (en attendant mieux).",
         "slogan": "Un peu de tout, en attendant de mettre de l’ordre."
       },
       "repair": {
@@ -1848,22 +1848,22 @@
       },
       "defense_steel": {
         "nom": "Defense Steel",
-        "metier": "Lasers pour le Périmètre, Gen I et Gen II.",
+        "metier": "Tourelles, munitions et boucliers pour le Périmètre.",
         "slogan": "La nuit, l’Essaim compte nos tourelles."
       },
       "astrocasse": {
         "nom": "AstroCasse",
-        "metier": "Vend des coques, toutes classes. Rachète lingots, pièces et machines.",
+        "metier": "Vaisseaux, véhicules et blindages. Rachète lingots, pièces et machines.",
         "slogan": "Des coques solides. Le reste, c’est votre affaire."
       },
       "coyotech": {
         "nom": "CoyoTech",
-        "metier": "Atelier de véhicule.",
-        "slogan": "On voit tout. On ne dit rien. Sauf à vous."
+        "metier": "Pompes, chaudières et turbines pour la Centrale.",
+        "slogan": "Du courant pour tous. Les étincelles sont offertes."
       },
       "open_security": {
         "nom": "Open Security",
-        "metier": "Contrats de défense temporaire.",
+        "metier": "Équipe les Marines ; gardes sous contrat.",
         "slogan": "Vous dormez. Nous veillons."
       },
       "recyclage": {
@@ -2858,8 +2858,8 @@
       "nouvelles": {
         "astrocasse": {"hausse":["Un armateur commande douze coques. Il a payé d’avance, ce qui inquiète tout le monde.","La fissure du modèle 4 était décorative."],"baisse":["Une coque livrée sans fond. Le client avait décoché l’option.","Grève des soudeurs : ils demandent des masques."]},
         "sellr": {"hausse":["Les colons vendent plus que jamais. Sellr aussi, au même endroit, plus cher.","Record de ventes de calcaire. Personne ne sait qui l’achète."],"baisse":["Un entrepôt Sellr a perdu ses clés, puis son stock.","Un audit trouve deux prix sur la même étiquette."]},
-        "agency": {"hausse":["Trois quartiers à bâtir avant l’hiver.","Une pompe Agency a tenu un an. L’action s’envole."],"baisse":["Un bâtiment clés en main livré sans porte.","Les ouvriers à la mission ont accompli la leur : partir."]},
-        "coyotech": {"hausse":["Le nouvel atelier règle les moteurs tout seul. Il choisit aussi la musique.","CoyoTech rachète un concurrent qu’elle surveillait depuis longtemps."],"baisse":["CoyoTech dit ne rien voir. Pour une fois, c’est vrai.","Mille véhicules rappelés pour un bruit."]},
+        "agency": {"hausse":["Trois quartiers à bâtir avant l’hiver.","Agency a livré un bâtiment avec tous ses murs. L’action s’envole."],"baisse":["Un bâtiment clés en main livré sans porte.","Les ouvriers à la mission ont accompli la leur : partir."]},
+        "coyotech": {"hausse":["Le nouvel atelier règle les moteurs tout seul. Il choisit aussi la musique.","CoyoTech rachète un concurrent tombé en panne de courant."],"baisse":["Panne de courant chez CoyoTech. La gêne est réelle.","Mille véhicules rappelés pour un bruit."]},
         "defense_steel": {"hausse":["La Garde commande des lasers par caisses entières.","L’Essaim approche : les carnets se remplissent."],"baisse":["Une semaine calme. Les actionnaires sont consternés.","Un laser a refusé de tirer pour motif personnel."]},
         "latter_electronics": {"hausse":["Une baie de calcul a battu son inventeur aux échecs. Il en a commandé deux.","Nouvelle génération d’androïdes : ils disent bonjour."],"baisse":["Un androïde a demandé une augmentation. Il l’a eue.","La notice est arrivée. Elle contredit la machine."]},
         "total": {"hausse":["LePlein annonce le plein, puis le prix.","Une pompe en panne : les autres augmentent par solidarité."],"baisse":["Une citerne LePlein est arrivée vide. Le chauffeur, non.","Un ministre demande où passe le combustible."]},
@@ -2869,11 +2869,11 @@
       },
       "faits": {
         "mine": {"coop_miniere_baisse":"Une mine de l’État touchée : la Coop Minière compte ses robots.","astrocasse_baisse":"Une mine de l’État touchée : AstroCasse manque de tôle.","cashcaillou_hausse":"Une mine de l’État touchée : le moindre caillou prend de la valeur.","orebay_hausse":"Une mine de l’État touchée : les enchères s’emballent chez OreBay."},
-        "raffinerie": {"total_baisse":"Une raffinerie de l’État touchée : LePlein manque de plein.","total_hausse":"Une raffinerie de l’État touchée : LePlein double ses prix, avec tristesse.","coyotech_baisse":"Une raffinerie de l’État touchée : CoyoTech essaie ses moteurs en poussant."},
+        "raffinerie": {"total_baisse":"Une raffinerie de l’État touchée : LePlein manque de plein.","total_hausse":"Une raffinerie de l’État touchée : LePlein double ses prix, avec tristesse.","coyotech_baisse":"Une raffinerie de l’État touchée : CoyoTech fait tourner ses turbines à la main."},
         "usine_munitions": {"defense_steel_baisse":"L’usine de munitions touchée : Defense Steel livre en retard.","latter_electronics_hausse":"L’usine de munitions touchée : Latter y envoie des androïdes. Ils démissionnent moins.","agency_hausse":"L’usine de munitions touchée : Agency avait déjà le devis."},
-        "arsenal": {"defense_steel_hausse":"L’Arsenal touché : l’État rachète tout chez Defense Steel.","coyotech_hausse":"L’Arsenal touché : l’État fait réparer ses blindés chez CoyoTech.","astrocasse_baisse":"L’Arsenal touché : les commandes de coques attendront."},
+        "arsenal": {"defense_steel_hausse":"L’Arsenal touché : l’État rachète tout chez Defense Steel.","coyotech_hausse":"L’Arsenal touché : l’État commande des turbines de secours à CoyoTech.","astrocasse_baisse":"L’Arsenal touché : les commandes de coques attendront."},
         "habitation": {"agency_hausse":"Une Résidence touchée : Agency reloge, au prix fort.","sellr_baisse":"Une Résidence touchée : moins de clients chez Sellr.","latter_electronics_hausse":"Une Résidence touchée : il faut tout balayer, Latter vend des androïdes."},
-        "barrage": {"latter_electronics_baisse":"Un barrage touché : Latter s’éclaire à la bougie.","agency_hausse":"Un barrage touché : Agency vend des pompes. Beaucoup de pompes.","total_hausse":"Un barrage touché : chacun ressort son groupe électrogène."},
+        "barrage": {"latter_electronics_baisse":"Un barrage touché : Latter s’éclaire à la bougie.","agency_hausse":"Un barrage touché : Agency a justement une digue en kit.","total_hausse":"Un barrage touché : chacun ressort son groupe électrogène."},
         "attaque": {"defense_steel_hausse":"L’État attaqué : il commande des tourelles à Defense Steel.","agency_hausse":"L’État attaqué : Agency refait les murs, encore.","sellr_baisse":"L’État attaqué : les colons restent chez eux, leurs TX aussi."},
         "defense": {"agency_hausse":"L’attaque est repoussée : on reconstruit avec Agency.","defense_steel_hausse":"L’attaque est repoussée : les tourelles ont fait leur publicité."},
         "bastion": {"defense_steel_hausse":"Un bastion est tombé : tout le monde veut du Defense Steel.","sellr_baisse":"Un bastion est tombé : Sellr baisse le rideau.","orebay_baisse":"Un bastion est tombé : plus personne n’enchérit."},
@@ -3494,7 +3494,7 @@
         },
         "industrie": {
           "nom": "Zone industrielle",
-          "devise": "Robots, équipements et pièces."
+          "devise": "Une entreprise par bâtiment de ta colonie."
         },
         "promenade": {
           "nom": "Promenade",
@@ -5786,7 +5786,7 @@
         "support": {
           "nom": "Support",
           "devise": "« Personne ne touche à mes voisins. »",
-          "compagnie": "CoyoTech",
+          "compagnie": "AstroCasse",
           "compagnie_note": "atelier de véhicule",
           "avantages": [
             [
@@ -6897,7 +6897,7 @@
       "entrepot_marine": "À l’Entrepôt",
       "entrepot_marine_aide": "Ce qui équipe ce Marine",
       "entrepot_marine_vide": "Rien pour lui.",
-      "manque_marine": "Prends-les à l’Entrepôt, ou chez Defense Steel.",
+      "manque_marine": "Prends-les à l’Entrepôt, ou chez Open Security.",
       "types_unite": { "terre": "À pied (Preda-Sol)", "air": "En vol (Preda-Air)", "aucun": "Ne bouge pas" },
       "cuve_aide": "Le carburant du véhicule.",
       "quai_aide": "Il charge et décharge. Sans lui, le véhicule ne part pas.",

@@ -17,6 +17,7 @@
   import { aide, voies } from '../../lib/carnet.svelte';
   import { session } from '../../lib/etat.svelte';
   import { nomMecha, OBJET as MECHA, phraseObjet } from '../../lib/excavation';
+  import { ENSEIGNES } from '../../lib/enseignes';
   import { fenetreSaut } from '../../lib/flottes';
   import { duree, dureeJeuReel, nombre, pourcent, remplir, taux } from '../../lib/format';
   import { nomAtelier, nomSorteInfra } from '../../lib/infrastructures';
@@ -294,6 +295,7 @@
         ['planetes', 'Planètes et exotiques'],
         ['compagnies', 'Compagnies'],
         ['regles-prix', 'Taxes, cours et LePlein'],
+        ['entreprises', 'Qui fournit quel bâtiment'],
         ['open-security', 'Contrats d’Open Security'],
         ['commande', 'Commande du jour'],
         ['missions', 'Missions de Preum’s'],
@@ -964,7 +966,7 @@
         </article>
         <article id="wiki-cuisine">
           <h4>Cuisine des rations</h4>
-          <p>En kit chez Agency (ligue Worker, {nombre(c.metropole.article.find((a) => a.objet === 'kit_cuisine')?.achat ?? 0)} TX), {nombre(c.batiments.batiment.find((b) => b.id === 'cuisine')?.c0_mw ?? 0)} MW. Elle fait des rations bien plus nourrissantes que celles de Defense Steel. Une ligne à la construction, une de plus tous les {nombre(c.cuisine.regles.lignes_niveaux)} niveaux ({nombre(c.cuisine.regles.lignes_max)} au plus) ; toutes tournent en même temps, à la vitesse du courant reçu.</p>
+          <p>En kit chez Agency (ligue Worker, {nombre(c.metropole.article.find((a) => a.objet === 'kit_cuisine')?.achat ?? 0)} TX), {nombre(c.batiments.batiment.find((b) => b.id === 'cuisine')?.c0_mw ?? 0)} MW. Elle fait des rations bien plus nourrissantes que celles d’Open Security. Une ligne à la construction, une de plus tous les {nombre(c.cuisine.regles.lignes_niveaux)} niveaux ({nombre(c.cuisine.regles.lignes_max)} au plus) ; toutes tournent en même temps, à la vitesse du courant reçu.</p>
           <p><b>Le jeu</b> : chaque denrée a des signes cachés (saveurs et nutriments) et chaque famille de machines les change à sa façon. On pose des denrées et des machines sur le plan de travail, on <b>goûte</b> (un échantillon de chaque denrée), et le résultat de chaque combinaison s’écrit au carnet. Un plat qui a exactement les signes de la ration, avec ses denrées, est la recette : elle entre au livre, se sauvegarde sur une ligne et produit par fournées. Les codes sont les mêmes pour tous ; seul le serveur les connaît.</p>
           <p><b>Rations par fournée</b> : la recette précise en donne {nombre(c.cuisine.regles.rations_precise)} ; chaque perte en trop en retire une (une au moins), chaque perte entière en moins, avec des machines Gen. II, en ajoute une ({nombre(c.cuisine.regles.rations_max)} au plus). Diluer prend {nombre(c.cuisine.regles.eau_l)} L d’eau par passage. Le plan prend {nombre(c.cuisine.regles.machines_base)} machines et {nombre(c.cuisine.regles.entrees_base)} entrées, puis une machine de plus tous les {nombre(c.cuisine.regles.machines_niveaux)} niveaux et une entrée de plus tous les {nombre(c.cuisine.regles.entrees_niveaux)}.</p>
           <p><b>Étoiles</b> : Productivité (rations par fournée) et Consommation (énergie par ration, comparée à la recette précise).</p>
@@ -1019,7 +1021,7 @@
           <p>Les classes de soutien n'ont pas de points d'attaque : le Chasseur prend l'ascendant sur elles.</p>
           <p><i>Pas encore dans le jeu</i> : le rôle de l’Éclaireur au-delà de sa grande détection, les environnements maritime et souterrain.</p>
           <p><b>Le châssis décide</b> : les familles de tourelles qu’il porte, les plaques de blindage qu’il accepte dans sa <b>Structure</b> (un Bâtiment-Véhicule vendu par AstroCasse), ses PV et sa cadence. La plaque la plus lourde posée donne au véhicule son armure, et toutes ajoutent leurs points au blindage. Les PV comptent au combat par rapport à {nombre(c.flottes.combat.pv_reference)} : 200 PV, c’est deux fois moins de dégâts reçus ; la cadence multiplie la puissance des tourelles.</p>
-          <p>Plaques (Defense Steel) : {c.flottes.plaque.map((p) => `${armures[p.armure]} ${nombre(p.points)} points, ${nombre(p.poids_kg)} kg, ${nombre(p.achat)} TX`).join(' · ')}. Chaque classe a ses PV et sa cadence (le Fox 100 PV, cadence 1,2 ; le Cuirassé 400 PV, cadence 0,8).</p>
+          <p>Plaques (AstroCasse) : {c.flottes.plaque.map((p) => `${armures[p.armure]} ${nombre(p.points)} points, ${nombre(p.poids_kg)} kg, ${nombre(p.achat)} TX`).join(' · ')}. Chaque classe a ses PV et sa cadence (le Fox 100 PV, cadence 1,2 ; le Cuirassé 400 PV, cadence 0,8).</p>
         </article>
         <article id="wiki-composants">
           <h4>Bâtiments-Véhicule<small>D968 · D969 · D971 · D1439</small></h4>
@@ -1081,7 +1083,7 @@
         </article>
         <article id="wiki-marines">
           <h4>Marines (Châssis-Units-Terran)<small>D1114 · D1115 · D1159 · D1417 · D1431 · D1435</small></h4>
-          <p>L’infanterie terrane, de classe <b>marine</b>, est un <b>Châssis-Unit</b>, pas un véhicule : une <b>escouade de dix Prédaciens</b> (Attaque Normale, armure Moyenne), que Defense Steel recrute à la Métropole avec dix recrues de la Caserne. Elle sort nue : ses Bâtiments-Unités (Armement, Structure, Sac, Sol ou Air, Expérience ; article suivant) reçoivent des items, et ce sont eux qui font ses chiffres.</p>
+          <p>L’infanterie terrane, de classe <b>marine</b>, est un <b>Châssis-Unit</b>, pas un véhicule : une <b>escouade de dix Prédaciens</b> (Attaque Normale, armure Moyenne), qu’Open Security recrute à la Métropole avec dix recrues de la Caserne. Elle sort nue : ses Bâtiments-Unités (Armement, Structure, Sac, Sol ou Air, Expérience ; article suivant) reçoivent des items, et ce sont eux qui font ses chiffres.</p>
           <p>Avec des <b>bottes</b>, c’est un <b>Preda-Sol</b>, au sol ; avec un <b>réacteur dorsal</b>, un <b>Preda-Air</b>, en l’air ; sans l’un ni l’autre, elle ne part pas. Elle porte elle-même son équipement ({nombre(c.flottes.vaisseau.find((v) => v.unite)?.porte_kg ?? 0)} kg). On compose une flotte avec elles, seules ou avec des véhicules terrestres. Les bastions en alignent aussi : les Prédaciens de leur Caserne.</p>
           <table>
             <thead><tr><th></th><th>Type</th><th>Classe</th><th>Vitesse</th><th>Porte</th><th>Sac à dos</th><th>Code</th><th>Attaque</th><th>Points att. / déf.</th><th>Armure</th><th>Détection</th><th>PV</th><th>Cadence</th><th>Armes</th><th>Armures</th></tr></thead>
@@ -1099,7 +1101,7 @@
               {/each}
             </tbody>
           </table>
-          <p><b>Rations</b> : le carburant des escouades. Une ration ({nombre(c.flottes.unites.repas.achat)} TX chez Defense Steel) fait marcher une escouade {nombre(c.flottes.unites.repas.km)} km à pleine vitesse ; elle la prend dans sa flotte (dans son seul sac si « Équilibrer le chargement » est coupé). Sans ration, elle avance quand même : à {nombre(c.flottes.unites.repas.allure_sans_pct)} % de sa vitesse, en perdant {nombre(c.flottes.unites.repas.perte_pct_km, 1)} point d’état par km, puis, à {nombre(c.flottes.unites.repas.etat_min_pct)} % d’état, à {nombre(c.flottes.unites.repas.allure_epuise_pct)} % de sa vitesse. Dans une flotte qui vole, elle ne marche pas.</p>
+          <p><b>Rations</b> : le carburant des escouades. Une ration ({nombre(c.flottes.unites.repas.achat)} TX chez Open Security) fait marcher une escouade {nombre(c.flottes.unites.repas.km)} km à pleine vitesse ; elle la prend dans sa flotte (dans son seul sac si « Équilibrer le chargement » est coupé). Sans ration, elle avance quand même : à {nombre(c.flottes.unites.repas.allure_sans_pct)} % de sa vitesse, en perdant {nombre(c.flottes.unites.repas.perte_pct_km, 1)} point d’état par km, puis, à {nombre(c.flottes.unites.repas.etat_min_pct)} % d’état, à {nombre(c.flottes.unites.repas.allure_epuise_pct)} % de sa vitesse. Dans une flotte qui vole, elle ne marche pas.</p>
           <p><b>État et guérison</b> : les tirs d’une escouade suivent son état ; à 100 % de dégâts, elle meurt. Arrêtée, elle guérit seule de {nombre(c.flottes.unites.repas.repos_pct_h, 1)} point par heure réelle, ou de {nombre(c.flottes.unites.repas.ration_pct_h, 1)} avec des rations (une ration rend {nombre(c.flottes.unites.repas.ration_pct)} points). À la colonie, au Spatioport et près d’un Superviseur, d’une Métropole, de la Capitale, d’une infrastructure de la carte ou d’un bastion debout, elle est soignée : {nombre(c.flottes.unites.repas.soin_pct_h, 1)} points par heure, sans ration.</p>
           <p>Les escouades de l’État (Casernes des villes et des bastions) gardent aussi leurs blessures d’un combat à l’autre et guérissent au même rythme.</p>
           <p><b>Mort</b> : une unité dont l’état tombe à 0 % <b>meurt</b>. Elle quitte sa flotte avec son équipement, et le journal le dit ; une flotte qui n’a plus rien redevient un emplacement vide. Un véhicule, lui, est rapatrié à 0 % et se répare. Les escouades de la Caserne d’un bastion meurent aussi : elles manquent aux combats suivants, jusqu’à ce que la Caserne de la Capitale lui en renvoie.</p>
@@ -1119,7 +1121,7 @@
               {/each}
             </tbody>
           </table>
-          <p><b>Armes d’infanterie</b> : une par type d’attaque ({c.flottes.unites.familles.map((f) => armes.familles[f as keyof typeof armes.familles] ?? f).join(', ')}), mêmes cibles et mêmes munitions que la tourelle du même type ; puissance {c.flottes.unites.puissance.map((p) => nombre(p)).join(' / ')} (Gen I / Gen II), {nombre(c.flottes.unites.munitions_kg)} kg de munitions par combat ; Defense Steel vend la Gen I ({nombre(c.flottes.unites.achat[0] ?? 0)} TX).</p>
+          <p><b>Armes d’infanterie</b> : une par type d’attaque ({c.flottes.unites.familles.map((f) => armes.familles[f as keyof typeof armes.familles] ?? f).join(', ')}), mêmes cibles et mêmes munitions que la tourelle du même type ; puissance {c.flottes.unites.puissance.map((p) => nombre(p)).join(' / ')} (Gen I / Gen II), {nombre(c.flottes.unites.munitions_kg)} kg de munitions par combat ; Open Security vend la Gen I ({nombre(c.flottes.unites.achat[0] ?? 0)} TX).</p>
           <p><b>Armures d’infanterie</b> : {c.flottes.plaque.filter((p) => p.id.startsWith('armure_inf_')).map((p) => `${armures[p.armure]} ${nombre(p.points)} points (${nombre(p.achat)} TX)`).join(', ')}.</p>
           <p><b>Sacs à dos</b> : {c.flottes.unites.sac.map((s) => `${nomObjet(s.id)} ${nombre(s.soute_kg)} kg (${nombre(s.achat)} TX)`).join(', ')}.</p>
           <p><b>Sol ou Air</b> : {c.flottes.unites.deplacement.map((p) => `${nomObjet(p.id)} ${nombre(p.vitesse_kmh)} km/h (${nombre(p.achat)} TX)`).join(', ')}.</p>
@@ -1325,13 +1327,23 @@
           </table>
         </article>
         <article id="wiki-regles-prix">
-          <h4>Taxes, cours et LePlein<small>D582 · D644 · D738 · D741 · D750 · D858 · D1128 · D1145 · D1176 · D1435 · D1444</small></h4>
+          <h4>Taxes, cours et LePlein<small>D582 · D644 · D738 · D741 · D750 · D858 · D1128 · D1145 · D1176 · D1435 · D1444 · D1788</small></h4>
           <p>La taxe de l’Imperium prend 20 % sur les ventes et 10 % sur le combustible. Ce que le joueur paie est arrondi au TX inférieur.</p>
           <p>La zone industrielle ne vend que la <b>Gen I</b> (robots, pompes, chaudières, turbines, tourelles) : la suite est fabriquée par la ligue Worker.</p>
           <p><b>Cours du jour</b> : le prix de ces catégories bouge d’au plus {nombre(c.metropole.cours.amplitude_pct)} % autour de sa base, avec un nouveau cap toutes les {duree(c.metropole.cours.periode_s)}, le même pour tous dans une Métropole : {c.metropole.cours.categories.map((x) => (categories[x] ?? x).toLowerCase()).join(', ')}. Les autres gardent leur prix.</p>
           <p><b>LePlein</b> : son contrat ({nombre(c.metropole.leplein.contrat_tx)} TX, {c.metropole.leplein.contrat_jours} jours) livre du carburant dès que la réserve passe sous {nombre(c.metropole.leplein.seuil_pct)} % de la capacité de la Centrale.</p>
           <p>Le <b>Centre de Recyclage</b> n’enlève que les déchets ({c.recyclage.enleve.map((o) => nomObjet(o)).join(', ')}, {nombre(c.recyclage.enlevement_kg_tx, 1)} TX le kg) ; la ferraille se vend chez AstroCasse, et le contrôleur de la Capitale la compte toujours comme déchet gardé à la base.</p>
-          <p><b>Agency</b> ne reprend rien : elle vend les bâtiments en kit, les pompes, chaudières et turbines Gen I, et loue ses ouvriers ; les outils et les modules sont au <b>Bazar</b> (un outil de développement, qui met en vente des objets en attendant leurs compagnies et disparaîtra de la version finale), et l’occasion se cède au Centre de Recyclage.</p>
+          <p><b>Agency</b> ne reprend rien : elle vend tous les bâtiments en kit et loue ses ouvriers ; la presse, le Packageur, les machines et les moules des lignes sont au <b>Bazar</b> (un outil de développement, qui met en vente des objets en attendant leurs compagnies et disparaîtra de la version finale), et l’occasion se cède au Centre de Recyclage.</p>
+        </article>
+        <article id="wiki-entreprises">
+          <h4>Qui fournit quel bâtiment<small>D1788</small></h4>
+          <p>Une entreprise liée à un bâtiment prend sa couleur et son symbole, et vend ce dont il a besoin. Sans bâtiment, elle reste sans couleur.</p>
+          <table>
+            <thead><tr><th>Bâtiment</th><th>Entreprise</th><th>Rôle</th></tr></thead>
+            <tbody>
+              {#each ENSEIGNES.filter((e) => e.batiment) as e (e.id)}<tr><td style:color={e.vif}>{textes.jeu.batiments[e.batiment!].nom}</td><td>{(textes.jeu.compagnies as Record<string, { nom: string; metier: string }>)[e.id].nom}</td><td>{(textes.jeu.compagnies as Record<string, { nom: string; metier: string }>)[e.id].metier}</td></tr>{/each}
+            </tbody>
+          </table>
         </article>
         <article id="wiki-open-security">
           <h4>Contrats d’Open Security</h4>

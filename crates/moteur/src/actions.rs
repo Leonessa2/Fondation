@@ -7907,9 +7907,9 @@ mod tests {
         // Sur Teide, le Sellr la rachète au prix d'ailleurs (D287) ; pas sa propre téidite.
         assert_eq!(d.rachat_etranger("sellr", "aliarium"), Some(7.5));
         assert_eq!(d.rachat_etranger("orebay", "teidite"), None);
-        // D1128 : Agency ne reprend rien (D935 retirée).
-        assert_eq!(d.rachat("pompe_1", "agency"), None);
-        assert_eq!(d.rachat("chaudiere_1", "agency"), None);
+        // D1128, D1788 : CoyoTech, qui vend les pompes et les chaudières, ne les reprend pas.
+        assert_eq!(d.rachat("pompe_1", "coyotech"), None);
+        assert_eq!(d.rachat("chaudiere_1", "coyotech"), None);
         // Vendu sans cours du jour, au stock de la Métropole (D287) : 7,5 × 10 t × ln(10,04 / 10) = 299 TX bruts.
         etat.ajouter("aliarium", 40.0);
         let vente = Action::Vendre {
@@ -8526,23 +8526,23 @@ mod tests {
             articles: articles(liste),
             ville: None,
         };
-        // Le charbon ne se vend pas chez Agency.
+        // Le charbon ne se vend pas chez CoyoTech.
         assert_eq!(
             jouer(
                 &mut etat,
-                &panier("agency", &[("pompe_1", 1.0), ("charbon", 100.0)]),
+                &panier("coyotech", &[("pompe_1", 1.0), ("charbon", 100.0)]),
                 T0
             ),
             Err(Refus::PasEnVente)
         );
         let ligne = [("pompe_1", 1.0), ("chaudiere_1", 1.0), ("turbine_1", 1.0)];
         let avant: Vec<f64> = ligne.iter().map(|(objet, _)| etat.stock(objet)).collect();
-        // D1444 : les équipements de la Centrale sont chez Agency, plus au Bazar.
+        // D1788 : les équipements de la Centrale sont chez CoyoTech, plus chez Agency.
         assert_eq!(
-            jouer(&mut etat, &panier("bazar", &ligne), T0),
+            jouer(&mut etat, &panier("agency", &ligne), T0),
             Err(Refus::PasEnVente)
         );
-        jouer(&mut etat, &panier("agency", &ligne), T0).unwrap();
+        jouer(&mut etat, &panier("coyotech", &ligne), T0).unwrap();
         assert_eq!(etat.tx, 5000 - 1100);
         assert_eq!(etat.commandes.len(), 1);
         let arrivee = etat.commandes[0].arrivee;
@@ -8564,7 +8564,11 @@ mod tests {
         // Plus de Quai libre : refusé, et rien n'est payé.
         let avant = etat.tx;
         assert_eq!(
-            jouer(&mut etat, &panier("agency", &[("pompe_1", 1.0)]), T0 + 1000),
+            jouer(
+                &mut etat,
+                &panier("coyotech", &[("pompe_1", 1.0)]),
+                T0 + 1000
+            ),
             Err(Refus::QuaisOccupes)
         );
         assert_eq!(etat.tx, avant);

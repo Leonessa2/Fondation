@@ -100,6 +100,11 @@
         cle = 'munitions';
         titre = tv.munitions;
         sous = '';
+      } else if (nef && enseigne.id === 'open_security') {
+        // D1788 : l'escouade, avec ce qui l'équipe.
+        cle = 'unite';
+        titre = poses.unite;
+        sous = '';
       } else if (nef) {
         // D840 : une structure de véhicule n'est ni terrestre ni aérienne, c'est sa propulsion qui décide.
         cle = 'nef';

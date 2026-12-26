@@ -272,8 +272,12 @@
                     {/if}
                   </span>
                   <span class="pied">
-                    <span class="signe"><Icone trace={SIGNES_ENSEIGNES[e.id] ?? ''} taille={16} /></span>
-                    <b class="marque">{compagnies[e.id]?.nom ?? e.id}</b>
+                    <span class="signe"><Icone trace={SIGNES_ENSEIGNES[e.id] ?? ''} taille={22} /></span>
+                    <span class="qui">
+                      <b class="marque">{compagnies[e.id]?.nom ?? e.id}</b>
+                      <!-- D1788 : le bâtiment de la colonie qu'elle fournit, à sa couleur. -->
+                      {#if e.batiment}<small>{textes.jeu.batiments[e.batiment].nom}</small>{/if}
+                    </span>
                     <span class="fleche"><Icone trace={ferme ? SIGNES.cadenas : SIGNES.droite} taille={18} /></span>
                   </span>
                 {/snippet}
@@ -683,16 +687,16 @@
   .pied {
     display: flex;
     align-items: center;
-    gap: 8px;
-    height: 52px;
+    gap: 10px;
+    height: 66px;
     padding: 0 10px 0 12px;
     box-sizing: border-box;
     border-top: 2px solid var(--b-vif);
   }
   .signe {
     flex: none;
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
     display: grid;
     place-items: center;
     background: var(--b-encre);
@@ -706,13 +710,17 @@
     background: #c4161c;
     color: #e9e2d0;
   }
-  [data-ens='tiki_bar'] .signe {
-    background: #ff7a59;
-    color: #2b0f1e;
-  }
-  .marque {
+  .qui {
     flex: 1;
     min-width: 0;
+    display: grid;
+    gap: 3px;
+  }
+  .qui small {
+    font: 600 12px/1 var(--corps);
+    color: var(--b-vif);
+  }
+  .marque {
     font: 700 17px/1.05 var(--titre);
     letter-spacing: 0.03em;
     color: #eef3fb;
@@ -732,7 +740,7 @@
   .ferme .pied {
     border-top-color: rgba(255, 255, 255, 0.14);
   }
-  .ferme .marque,
+  .ferme .qui,
   .ferme .signe {
     opacity: 0.55;
   }

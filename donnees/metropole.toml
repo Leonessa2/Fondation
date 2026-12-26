@@ -438,12 +438,19 @@ objet = "munitions"
 compagnie = "defense_steel"
 achat = 0.6
 
-# D1114 : Defense Steel recrute les escouades de Prédaciens (dix soldats, sans équipement). PROVISOIRE (Q-K204) : prix.
+# D1114 : Open Security (D1788) recrute les escouades de Prédaciens (dix soldats, sans équipement). PROVISOIRE (Q-K204) : prix.
 [[article]]
 objet = "predaciens"
-compagnie = "defense_steel"
+compagnie = "open_security"
 # D1417 : nu ; ses bottes ou son réacteur dorsal, son sac, ses armes et son armure s'achètent à part (flottes.toml).
 achat = 4200.0
+
+# D1788 (Preda, 26/12 : « chaque entreprise sera en lien avec un bâtiment de la colonie, elle partagera la même couleur et un
+# symbole proche, et vendra ce dont a besoin le bâtiment ») : Latter Electronics, le Commandement ; CoyoTech, la Centrale ;
+# LePlein, l'Entrepôt ; la Coop Minière, l'Excavation ; Sellr, la Raffinerie ; AstroCasse, le Spatioport ; Defense Steel, le
+# Périmètre ; Open Security, la Caserne ; le Centre de Recyclage, le Recycleur. Hors catégorie : Agency (tous les kits), le
+# Bazar (ce qui attend sa compagnie : modules, machines et moules des lignes), Repair, le Comptoir, le Tiki Bar.
+# PROVISOIRE (Q-K369) : CoyoTech à la Centrale, AstroCasse au Spatioport.
 
 # Coop Minière : robots miniers.
 [[article]]
@@ -472,21 +479,13 @@ compagnie = "latter_electronics"
 achat = 500.0
 vente = 364.0
 
-# Agency : équipements de Centrale de première génération, et les trois outils (en attendant l'Atelier).
-# D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes. D750 (D857) : Agency ne reprend
-# rien ; l'occasion se cède au Centre de recyclage. D935 (Preda, 11/12, Q-K121 : « Agency les reprend ») : sauf les
-# pompes Gen I, que les conteneurs donnent en nombre. D1128 (Preda, 16/12, Q-K146 : « Agency ne reprend aucun
-# équipement de colonie, c'est une autre entreprise ») : plus de reprise du tout.
-# D1145 (Preda, 16/12 : Agency ne fait pas commerce des équipements de colonie, « c'est une autre entreprise » ;
-# « mets ça dans une entreprise fourre-tout qu'on réorganisera plus tard ») : les équipements de la Centrale, les outils et
-# les modules passent d'Agency au Bazar. Agency ne garde que les bâtiments en kit et ses ouvriers à la mission.
-# D1176 (Preda, 17/12, Q-K225) : le Bazar ne sert qu'au développement (mettre en vente des objets en attendant
-# leurs compagnies) ; il ne restera pas dans la version finale.
-# D1444 (Preda, 21/12 : « code les sept points ») : les pompes, chaudières et turbines ont leur compagnie : Agency les
-# vend (revient sur D1128 et D1145 pour elles seules) ; elle ne les reprend toujours pas.
+# CoyoTech (D1788, Preda, 26/12 ; revient sur D1444) : tout l'équipement de la Centrale, pompes, chaudières, turbines et ses
+# trois outils. D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes. D1128 : elle ne reprend rien ;
+# AstroCasse et le Centre de Recyclage s'en chargent. Le Bazar (D1145, D1176) ne sert qu'au développement : il met en
+# vente ce qui attend sa compagnie, et ne restera pas dans la version finale.
 [[article]]
 objet = "pompe_1"
-compagnie = "agency"
+compagnie = "coyotech"
 achat = 300.0
 
 
@@ -498,13 +497,13 @@ vente = 228.0
 # D1176 (Q-K226 : « certains s'achètent ») : le moule disque (D1200 le proposait en Métropole). PROVISOIRE (Q-K271).
 [[article]]
 objet = "moule_disque"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 achat = 400.0
 vente = 263.0
 
 [[article]]
 objet = "chaudiere_1"
-compagnie = "agency"
+compagnie = "coyotech"
 achat = 400.0
 
 
@@ -515,7 +514,7 @@ vente = 304.0
 
 [[article]]
 objet = "turbine_1"
-compagnie = "agency"
+compagnie = "coyotech"
 achat = 400.0
 
 
@@ -526,7 +525,7 @@ vente = 304.0
 
 [[article]]
 objet = "regulateur"
-compagnie = "bazar"
+compagnie = "coyotech"
 achat = 1500.0
 
 
@@ -537,7 +536,7 @@ vente = 976.0
 
 [[article]]
 objet = "economiseur"
-compagnie = "bazar"
+compagnie = "coyotech"
 achat = 1500.0
 
 
@@ -548,7 +547,7 @@ vente = 958.0
 
 [[article]]
 objet = "refroidisseur"
-compagnie = "bazar"
+compagnie = "coyotech"
 achat = 1500.0
 
 
@@ -583,7 +582,7 @@ vente = 1305.0
 
 [[article]]
 objet = "bras_chargeur"
-compagnie = "bazar"
+compagnie = "recyclage"
 achat = 1200.0
 
 
@@ -829,7 +828,7 @@ compagnie = "astrocasse"
 achat = 800.0
 vente = 544.0
 
-# D973 : la Structure, pour les plaques de blindage (vendues par Defense Steel). PROVISOIRE (Q-K173).
+# D973 : la Structure, pour les plaques de blindage (vendues ici aussi, D1788). PROVISOIRE (Q-K173).
 [[article]]
 objet = "veh_structure"
 compagnie = "astrocasse"
@@ -863,16 +862,15 @@ vente = 740.0
 # Defense Steel (BIBLE §9.2, D643) : les tourelles, toutes les familles de la Gen I à la Gen V (D841) : tirées
 # de [tourelles] dans flottes.toml. PROVISOIRE (Q-K55, Q-K103).
 
-# D1418 (Preda, 21/12 : « supprime les drones pour l'instant ») : CoyoTech ne vend plus que ses équipements de véhicule.
 # D1327 : plus de radar de bord ; le Radar (D840) reste, pour les stations radar des Logisticiens.
-# D1329 : l'Atelier des véhicules et son Sonar, chez CoyoTech (le prix de l'ancien radar de bord). PROVISOIRE (Q-K323).
+# D1329, D1788 : l'Atelier des véhicules, chez AstroCasse (le prix de l'ancien radar de bord). PROVISOIRE (Q-K323).
 [[article]]
 objet = "veh_atelier"
-compagnie = "coyotech"
+compagnie = "astrocasse"
 achat = 500.0
 vente = 345.0
 
-# D1475 : le Sonar et le Radar de CoyoTech sont le Radar du Périmètre, chez Defense Steel.
+# D1475 : l'ancien Sonar et l'ancien Radar de bord sont le Radar du Périmètre, chez Defense Steel.
 
 # D855 : les bâtiments en kit, vendus par la Capitale (Office des bâtiments) et livrés par cargo à l'Entrepôt. La
 # Façonneuse et le Fusionneur sont des bâtiments de ligue : réservés aux Workers. PROVISOIRE (Q-K108) : prix et ligue.
@@ -916,11 +914,15 @@ vente = 2258.0
 
 [[article]]
 objet = "kit_radar"
-compagnie = "coyotech"
+compagnie = "agency"
 ligue = "logistic"
 # D1838 (Preda, 24/12 : le Support a son outil « dans son bâtiment Support à sa colonie »).
 aussi = ["support"]
 achat = 3000.0
+
+[[article]]
+objet = "kit_radar"
+compagnie = "astrocasse"
 vente = 2245.0
 
 [[article]]
@@ -937,7 +939,7 @@ vente = 3017.0
 
 [[article]]
 objet = "kit_lance_missiles"
-compagnie = "defense_steel"
+compagnie = "agency"
 ligue = "raider"
 # D1845 (Preda, 24/12) : le Support y charge ses missiles courte distance.
 aussi = ["support"]
@@ -1213,67 +1215,67 @@ vente = 1363.0
 
 [[article]]
 objet = "machine_tapis"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 achat = 70.0
 vente = 48.0
 
 [[article]]
 objet = "machine_tuyau"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 achat = 28.0
 vente = 17.5
 
 [[article]]
 objet = "machine_aiguilleur"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 achat = 280.0
 vente = 183.0
 
 [[article]]
 objet = "machine_coupeuse"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 achat = 300.0
 vente = 196.0
 
 [[article]]
 objet = "machine_formeuse"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 achat = 480.0
 vente = 331.0
 
 [[article]]
 objet = "matrice_formeuse"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 achat = 200.0
 vente = 128.0
 
 [[article]]
 objet = "machine_presse"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 achat = 750.0
 vente = 517.0
 
 [[article]]
 objet = "machine_tourneuse"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 achat = 320.0
 vente = 209.0
 
 [[article]]
 objet = "machine_empileuse"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 achat = 300.0
 vente = 196.0
 
 [[article]]
 objet = "machine_peintre"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 achat = 300.0
 vente = 205.0
 
 [[article]]
 objet = "machine_pompe"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 achat = 280.0
 vente = 184.0
 
@@ -1299,67 +1301,67 @@ vente = 3031.0
 
 [[article]]
 objet = "machine_tapis2"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 vente = 89.0
 
 [[article]]
 objet = "machine_pont"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 vente = 206.0
 
 [[article]]
 objet = "machine_aiguilleur2"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 vente = 351.0
 
 [[article]]
 objet = "machine_coupeuse2"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 vente = 366.0
 
 [[article]]
 objet = "machine_formeuse2"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 vente = 963.0
 
 [[article]]
 objet = "machine_tourneuse2"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 vente = 380.0
 
 [[article]]
 objet = "machine_empileuse2"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 vente = 366.0
 
 [[article]]
 objet = "machine_peintre2"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 vente = 376.0
 
 [[article]]
 objet = "machine_melangeur"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 vente = 329.0
 
 [[article]]
 objet = "moule_disque"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 vente = 263.0
 
 [[article]]
 objet = "moule_carre"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 vente = 289.0
 
 [[article]]
 objet = "moule_etoile"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 vente = 477.0
 
 [[article]]
 objet = "moule_moulin"
-compagnie = "coop_miniere"
+compagnie = "bazar"
 vente = 477.0
 
 # D1604 : ce qu'un Worker fabrique et dont il n'a pas l'usage se revend ; D1770 : plus chez Sellr, chez AstroCasse. PROVISOIRE : les prix.

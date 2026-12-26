@@ -3019,6 +3019,59 @@ mod tests {
         assert!(sous_sol > 0.0, "sous-sol {sous_sol:.2}");
     }
 
+    /// D1788 (Preda, 26/12) : chaque entreprise vend ce dont a besoin le bâtiment qu'elle suit.
+    #[test]
+    fn chaque_entreprise_suit_son_batiment() {
+        let d = donnees();
+        let vendeur = |o: &str| d.article_achat(o).map(|a| a.compagnie.as_str());
+        for (compagnie, objets) in [
+            ("latter_electronics", &["baie_1", "androide_1"][..]),
+            (
+                "coyotech",
+                &["pompe_1", "chaudiere_1", "turbine_1", "regulateur"][..],
+            ),
+            ("total", &["charbon", "carburant"][..]),
+            (
+                "coop_miniere",
+                &["robx_1", "mecha_porteur", "mecha_tir1"][..],
+            ),
+            (
+                "astrocasse",
+                &["chasseur", "veh_atelier", "blindage_legere"][..],
+            ),
+            (
+                "defense_steel",
+                &["munitions", "munitions_normale", "tourelle_normale_1"][..],
+            ),
+            ("open_security", &["predaciens", "arme_normale_1"][..]),
+            ("recyclage", &["bras_chargeur"][..]),
+        ] {
+            for o in objets {
+                assert_eq!(vendeur(o), Some(compagnie), "{o}");
+            }
+        }
+        // Le bouclier et le radar du Périmètre, chez Defense Steel ; les rations et les sacs des Marines, chez Open Security.
+        for g in &d.production.perimetre.generateurs {
+            assert_eq!(vendeur(&g.id), Some("defense_steel"), "{}", g.id);
+        }
+        let unites = &d.flottes.unites;
+        assert_eq!(vendeur(&unites.repas.objet), Some("open_security"));
+        for s in &unites.sacs {
+            assert_eq!(vendeur(&s.id), Some("open_security"), "{}", s.id);
+        }
+        // Agency garde tous les bâtiments en kit.
+        for b in d
+            .batiments
+            .batiments
+            .iter()
+            .filter_map(|b| b.objet.as_deref())
+        {
+            if d.article_achat(b).is_some_and(|a| a.achat.is_some()) {
+                assert_eq!(vendeur(b), Some("agency"), "{b}");
+            }
+        }
+    }
+
     /// D1785 (Preda, 26/12) : Sellr reprend tout ce que la Fonderie coule, sur chaque planète, au prix d'AstroCasse ; une
     /// coulée de forme vaut son lingot. Les pièces de la Façonneuse et la ferraille n'y vont toujours pas (D1770).
     #[test]

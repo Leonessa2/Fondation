@@ -144,7 +144,7 @@
       return { titre: te.ouvre, valeur: n, unite: u.join(' '), sous: remplir(te.horaires, h), orange: true };
     }
     if (id === 'repair') return { titre: te.degats, valeur: nombre(vue.etat.degats_pct), unite: '%', sous: te.a_reparer };
-    if (id === 'open_security') return { titre: te.gardes, valeur: nombre(gardes), sous: gardes > 0 ? te.contrat_en_cours : te.aucun_contrat };
+    if (id === 'open_security' && panier.lignes.length === 0) return { titre: te.gardes, valeur: nombre(gardes), sous: gardes > 0 ? te.contrat_en_cours : te.aucun_contrat };
     if (id === 'recyclage') {
       return { titre: te.enlever, valeur: nombre(Math.round(kgDechets)), unite: 'kg', sous: kgDechets > 0 ? te.dechets : te.aucun_dechet };
     }
@@ -410,6 +410,8 @@
     {:else if id === 'comptoir'}
       <ComptoirPage {vue} bind:miennes />
     {:else if id === 'open_security'}
+      <!-- D1788 : ce qui équipe un Marine d'abord, les contrats de gardes ensuite. -->
+      <Vitrine {vue} {ville} {enseigne} />
       <OpenSecurity {vue} {ville} />
     {:else if id === 'recyclage'}
       {#if onglets && onglet === 'catalogue'}
@@ -656,10 +658,6 @@
     background: #c4161c;
     color: #e9e2d0;
   }
-  .racc.actif[data-ens='tiki_bar'] .signe {
-    background: #ff7a59;
-    color: #2b0f1e;
-  }
   .racc.fermee .signe {
     opacity: 0.35;
     filter: grayscale(1);
@@ -779,10 +777,6 @@
     background: #c4161c;
     color: #e9e2d0;
   }
-  [data-ens='tiki_bar'] .plaque .signe {
-    background: #ff7a59;
-    color: #2b0f1e;
-  }
   .mot {
     margin: 0;
     font-family: var(--b-police);
@@ -798,8 +792,8 @@
     font-size: min(var(--b-h), calc((100cqi - 110px) / var(--lettres, 8) * 1.6));
   }
   [data-ens='coyotech'] .mot {
-    background: #c9a6ff;
-    color: #170d2b;
+    background: var(--b-encre);
+    color: var(--b-fond);
     padding: 6px 10px 2px;
   }
   .provisoire {
