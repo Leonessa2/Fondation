@@ -792,9 +792,10 @@ pub async fn agir(
     }
     crate::raids::resoudre(&etat, connecte.compte_id).await;
     let mut transaction = etat.base.begin().await?;
+    // D1868 : « no key », comme dans `ma_base`.
     let ligne: Option<(Uuid, String, String, String, i64, i16, i64)> = sqlx::query_as(
         "select id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
-         from bases where compte_id = $1 for update",
+         from bases where compte_id = $1 for no key update",
     )
     .bind(connecte.compte_id)
     .fetch_optional(&mut *transaction)
@@ -1929,9 +1930,11 @@ pub(crate) async fn ma_base(
     connexion: &mut sqlx::PgConnection,
     compte_id: Uuid,
 ) -> Resultat<MaBase> {
+    // D1868 : « no key » : un prêt ou un envoi qui cite cette base s’inscrit sans attendre qu’elle ait fini, sinon deux joueurs
+    // s’attendent l’un l’autre.
     let ligne: Option<(Uuid, String, String, String, i64, i16, i64)> = sqlx::query_as(
         "select id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
-         from bases where compte_id = $1 for update",
+         from bases where compte_id = $1 for no key update",
     )
     .bind(compte_id)
     .fetch_optional(&mut *connexion)

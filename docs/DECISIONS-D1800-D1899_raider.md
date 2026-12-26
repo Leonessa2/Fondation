@@ -387,3 +387,7 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 **D1866 · 26/12/2026 · Un colis arrivé prévient son destinataire.** Preda, 25/12 : « fait 1 & 3 » (1).
 - Une ligne au journal, une alerte sur l'appareil s'il les a acceptées, un point orange sur l'onglet Colis du Chantier. Les liens ouvrent directement cet onglet (`/b/chantier?onglet=colis`, valable pour tout bâtiment).
 - Une seule fois par colis, à la personne nommée ; jamais à toute une planète ni à une ligue.
+
+**D1868 · 26/12/2026 · Prendre un prêt pendant que son Trader joue ne bloque plus.** Preda, 26/12 : « corrige le prêt et envoie ».
+- Trouvé en faisant jouer des clics simultanés au vrai serveur : l'un attendait la base du Trader, l'autre les bastions de la planète. La base de données en annulait un après une à trois secondes (« erreur interne »). Aucun TX perdu.
+- La base d'un joueur se réserve maintenant sans empêcher qu'on la cite (`for no key update`), pour ses actions et pour tout ce qui passe par `ma_base`. Essai : `prendre_un_pret_pendant_que_le_trader_joue`.

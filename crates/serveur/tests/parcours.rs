@@ -8791,6 +8791,64 @@ async fn un_trader_prete_et_touche_les_remboursements(base: PgPool) {
     assert_eq!(geste().await, avant + part + rendu - 306);
 }
 
+/// D1868 : prendre un prêt pendant que son Trader joue ou retire une offre ne bloque plus personne (verrous croisés sur
+/// la base du Trader et les bastions : la base de données en annulait un, « erreur interne »).
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn prendre_un_pret_pendant_que_le_trader_joue(base: PgPool) {
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    sqlx::query(
+        "update bases set planete = 'teide', etat = etat || jsonb_build_object('tutoriel', $1::int, 'tx', 50000)",
+    )
+    .bind(i32::from(moteur::etat::TUTO_LIBRE))
+    .execute(&base)
+    .await
+    .unwrap();
+    for _ in 0..8 {
+        let offre: i64 = sqlx::query_scalar(
+            "insert into offres_pret (preteur, planete, montant_tx, taux_pct, jours) \
+             select id, planete, 100, 5, 3 from bases where nom = 'Avant-poste de Varek' returning id",
+        )
+        .fetch_one(&base)
+        .await
+        .unwrap();
+        let prendre = banc.appel(
+            Method::POST,
+            "/api/prets/emprunter",
+            Some(json!({ "offre": offre })),
+            Some(&helia),
+        );
+        let retirer = || {
+            banc.appel(
+                Method::POST,
+                "/api/prets/retirer",
+                Some(json!({ "offre": 0 })),
+                Some(&varek),
+            )
+        };
+        let jouer = || {
+            banc.appel(
+                Method::POST,
+                "/api/base/action",
+                Some(json!({ "type": "rembourser", "pret": 0, "tx": 1 })),
+                Some(&varek),
+            )
+        };
+        let (pris, a, b, c, d) = tokio::join!(prendre, retirer(), jouer(), retirer(), jouer());
+        assert_eq!(pris.statut, StatusCode::OK, "{:?}", pris.corps);
+        for r in [a, b, c, d] {
+            assert_eq!(r.statut, StatusCode::UNPROCESSABLE_ENTITY, "{:?}", r.corps);
+        }
+    }
+}
+
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn predamillion_se_joue_se_tire_et_paie(base: PgPool) {
     // D1101 : un ticket se paie et compte dans la cagnotte ; le tirage d'une semaine passée se fait une fois, paie les
