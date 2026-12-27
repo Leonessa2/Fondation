@@ -28,6 +28,8 @@ import vigSpatioport from '../images/scenes/vignette-sp.webp';
 import vigPerimetre from '../images/scenes/vignette-pe.webp';
 import vigCaserne from '../images/scenes/vignette-ca.webp';
 import vigBourse from '../images/scenes/vignette-bo.webp';
+import vigChantier from '../images/scenes/vignette-ch.webp';
+import vigCommandement from '../images/scenes/vignette-cm.webp';
 import banForeuse from '../images/ban_foreuse.webp';
 import banPerimetre from '../images/ban_perimetre.webp';
 import banQuai from '../images/ban_quai.webp';
@@ -397,6 +399,8 @@ export const VIGNETTES: Partial<Record<IdBatiment, string>> = {
   perimetre: vigPerimetre,
   caserne: vigCaserne,
   bourse: vigBourse,
+  chantier: vigChantier,
+  commandement: vigCommandement,
 };
 
 /** Photo d'un équipement de la Centrale (salle des machines). */

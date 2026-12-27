@@ -21,6 +21,8 @@ import imageSp from '../../images/scenes/scene-sp.webp';
 import imagePe from '../../images/scenes/scene-pe.webp';
 import imageCa from '../../images/scenes/scene-ca.webp';
 import imageBo from '../../images/scenes/scene-bo.webp';
+import imageCh from '../../images/scenes/scene-ch.webp';
+import imageCm from '../../images/scenes/scene-cm.webp';
 
 /** Une image coûte au plus ce temps à la carte graphique, sinon la bannière garde l'image fixe. PROVISOIRE. */
 const MAX_MS = 10;
@@ -60,6 +62,8 @@ export const SCENES: Partial<Record<string, CleScene>> = {
   perimetre: 'pe',
   caserne: 'ca',
   bourse: 'bo',
+  chantier: 'ch',
+  commandement: 'cm',
 };
 
 /** L'image fixe de chaque scène, montrée avant le rendu 3D ou à sa place. */
@@ -83,6 +87,8 @@ export const IMAGES_SCENES: Record<CleScene, string> = {
   pe: imagePe,
   ca: imageCa,
   bo: imageBo,
+  ch: imageCh,
+  cm: imageCm,
 };
 
 /** D1144 : le poste de coulée montre le moule et le métal de la recette en cours à la Fonderie. */
