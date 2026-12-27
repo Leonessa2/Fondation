@@ -365,7 +365,9 @@ mod tests {
         let bilan = calculer_avec(d, &etat);
         let plafond = plafond_kg_h(d, &niveaux(d, SOUS_SOL)[0]);
         let foreuse = &bilan.machines[&IdBatiment::Foreuse];
-        assert!(foreuse.debit_h <= plafond + 1e-9, "{}", foreuse.debit_h);
+        // D1880 : la grande vis s'ajoute à ce que prennent les ROBX.
+        let robots = foreuse.debit_h - bilan.vis_kg_h;
+        assert!(robots <= plafond + 1e-9, "{robots}");
         assert_eq!(foreuse.frein, Some(Frein::Plafond));
         let brute = cle_dans(IdBatiment::Foreuse, "roche_brute");
         assert!(bilan.debits.get(&brute).copied().unwrap_or(0.0) > 0.0);
@@ -382,7 +384,8 @@ mod tests {
         etat.recherches.insert("sous_sol_100m".into());
         // La recherche seule ne change rien : la ligne reste à −50 m.
         let bilan = calculer_avec(d, &etat);
-        assert!(bilan.machines[&IdBatiment::Foreuse].debit_h <= plafond + 1e-9);
+        let robots = bilan.machines[&IdBatiment::Foreuse].debit_h - bilan.vis_kg_h;
+        assert!(robots <= plafond + 1e-9);
         jouer_avec(d, &mut etat, &creuser, T).unwrap();
         assert_eq!(m_ligne(d, &etat, 0), 100);
         // À −100 m, son plafond à elle (le double) ; D1107 : toujours la roche brute, en attendant les roches que
@@ -473,7 +476,10 @@ mod tests {
         etat.batiments.get_mut(&IdBatiment::Foreuse).unwrap().niveau = 10;
         etat.foreuse.robots = vec![1; 2];
         etat.commandement.baies = vec![2; 5];
-        let debit = |e: &EtatBase| calculer_avec(d, e).machines[&IdBatiment::Foreuse].debit_h;
+        let debit = |e: &EtatBase| {
+            let b = calculer_avec(d, e);
+            b.machines[&IdBatiment::Foreuse].debit_h - b.vis_kg_h
+        };
         let avant = debit(&etat);
         assert!(avant > 1.0, "{avant}");
         jouer_avec(d, &mut etat, &Action::RepartirProfondeurs, T).unwrap();

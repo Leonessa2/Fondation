@@ -10,6 +10,7 @@
   // soute se surcharge (jusqu'à une limite) : la flotte va moins vite tant qu'on ne l'a pas allégée (D1438).
   // Pendant la prise en main, on n'y voit que les pièces du véhicule à remonter.
   import { agir, enStock, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { passager } from '../../lib/depots';
   import { tick, untrack } from 'svelte';
   import { aCharger } from '../../lib/a-charger.svelte';
   import { cuveMax } from '../../lib/batiments';
@@ -215,7 +216,7 @@
       {@const n = aSortir(objet, q)}
       <li>
         <span class="nom">{nomObjet(objet)} <small class="mono">{quantiteCourte(objet, q)}</small></span>
-        {#if objet !== 'survivant'}
+        {#if !passager(objet)}
           <span class="sortir">
             <span class="nombre" role="group" aria-label={t.quantite_decharger}>
               <button aria-label={tl.moins} disabled={n <= 1} onclick={() => reglerSortie(objet, q, -pas(objet))}>−</button>

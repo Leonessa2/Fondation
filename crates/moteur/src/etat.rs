@@ -321,6 +321,18 @@ pub struct EtatBase {
     pub points_interet: Vec<crate::interet::PointInteret>,
     #[serde(default)]
     pub points_interet_vus: u32,
+    /// D1870 : combien de camps, de sauvetages et de points de quête sont nés pour ce colon.
+    #[serde(default)]
+    pub appels_vus: u32,
+    /// D1872 : les camps pris de suite sans rien d'utile en plus.
+    #[serde(default)]
+    pub camps_vides: u32,
+    /// D1871 : la quête en cours, et celles qui sont finies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub quete: Option<crate::quetes::EtatQuete>,
+    #[serde(default)]
+    pub quetes_faites: Vec<String>,
     /// Les tempêtes dont l'équipage a déjà déterré le trésor (D813), les plus récentes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tresors_vus: Vec<String>,
@@ -1188,6 +1200,10 @@ impl EtatBase {
             stockages_alertes: Vec::new(),
             points_interet: Vec::new(),
             points_interet_vus: 0,
+            appels_vus: 0,
+            camps_vides: 0,
+            quete: None,
+            quetes_faites: Vec::new(),
             tresors_vus: Vec::new(),
             tresors_pris: Vec::new(),
             camps_connus: Vec::new(),

@@ -83,7 +83,7 @@ export function conseils(vue: VueBase): Conseil[] {
       });
   }
   // D1834 : un Raider dont une flotte armée attend dans une Métropole ennemie : ses cibles.
-  if (vue.etat.ligue === 'raider' && vue.grade === 'major') {
+  if (vue.etat.ligue === 'raider') {
     const planetes = jeu.catalogue!.metropole.planete;
     for (const [numero, f] of vue.etat.flottes.entries()) {
       const ville = f && f.vaisseaux.length > 0 && combattants(f) > 0 ? escale(f, vue.maintenant) : null;

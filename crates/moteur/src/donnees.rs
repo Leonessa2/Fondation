@@ -39,6 +39,7 @@ pub const PLANETES: [&str; 12] = [
 ];
 const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
 const CARNET_TOML: &str = include_str!("../../../donnees/carnet.toml");
+const QUETES_TOML: &str = include_str!("../../../donnees/quetes.toml");
 const EPREUVES_TOML: &str = include_str!("../../../donnees/epreuves.toml");
 const OPERATION_TOML: &str = include_str!("../../../donnees/operation.toml");
 const EPREUVES_LIGUE_TOML: &str = include_str!("../../../donnees/epreuves_ligue.toml");
@@ -537,6 +538,8 @@ pub struct ReglesForeuse {
     pub places_niveau_0: u32,
     /// D1557 : ce que chaque niveau au-dessus du premier ajoute au débit d'un ROBX (part).
     pub robot_par_niveau: f64,
+    /// D1880 : ce que la grande vis de forage tire du sous-sol, avec ou sans ROBX, au niveau 1 (kg par heure).
+    pub vis_kg_h: f64,
     /// D1557 : la part de son débit au niveau 0, la mine pas encore retapée.
     pub part_niveau_0: f64,
     pub objet: String,
@@ -1437,6 +1440,8 @@ pub struct FichierFlottes {
     pub saut: ReglesSaut,
     /// D981 : les stations des ligues.
     pub station: crate::stations::ReglesStations,
+    /// D1873 : extraire un filon ou un astéroïde.
+    pub extraction: crate::ouvrages::ReglesExtraction,
     pub vitesse: crate::flottes::ReglesVitesse,
     pub combat: ReglesCombat,
     pub equipage: crate::equipage::ReglesEquipage,
@@ -2005,6 +2010,8 @@ pub struct Donnees {
     pub missions: FichierMissions,
     /// D1362 : le carnet de colonie et ses aides.
     pub carnet: crate::carnet::FichierCarnet,
+    /// D1871 : les quêtes et leurs étapes.
+    pub quetes: crate::quetes::FichierQuetes,
     /// D1525 : les épreuves de montage de l'Ordre des Bénédictrices, à la Capitale.
     pub epreuves: crate::epreuves::ReglesEpreuves,
     /// D1549 : l'épreuve de la semaine de chaque ligue.
@@ -2188,7 +2195,7 @@ impl Donnees {
         self.metropole.articles.iter().find(|a| a.objet == objet)
     }
 
-    /// L'article qu'on achète (D1143 : la plaque est rachetée par Sellr et vendue par AstroCasse) : le premier qui a un
+    /// L'article qu'on achète (D1143 : la plaque est rachetée par AstroCasse et vendue par Bricolr) : le premier qui a un
     /// prix d'achat, sinon le premier tout court.
     pub fn article_achat(&self, objet: &str) -> Option<&Article> {
         self.metropole
@@ -2421,6 +2428,7 @@ fn fichiers() -> Result<Donnees, toml::de::Error> {
         carte: toml::from_str(CARTE_TOML)?,
         missions: toml::from_str(MISSIONS_TOML)?,
         carnet: toml::from_str(CARNET_TOML)?,
+        quetes: toml::from_str(QUETES_TOML)?,
         epreuves: toml::from_str(EPREUVES_TOML)?,
         epreuves_ligue: toml::from_str(EPREUVES_LIGUE_TOML)?,
         operation: toml::from_str(OPERATION_TOML)?,
@@ -3017,6 +3025,70 @@ mod tests {
             .sum();
         eprintln!("Sous-sol : {sous_sol:.2} TX/kg une fois raffiné");
         assert!(sous_sol > 0.0, "sous-sol {sous_sol:.2}");
+    }
+
+    /// D1788 (Preda, 26/12) : chaque entreprise vend ce dont a besoin le bâtiment qu'elle suit.
+    #[test]
+    fn chaque_entreprise_suit_son_batiment() {
+        let d = donnees();
+        let vendeur = |o: &str| d.article_achat(o).map(|a| a.compagnie.as_str());
+        for (compagnie, objets) in [
+            ("latter_electronics", &["baie_1", "androide_1"][..]),
+            (
+                "coyotech",
+                &["pompe_1", "chaudiere_1", "turbine_1", "regulateur"][..],
+            ),
+            ("total", &["charbon", "carburant", "eau"][..]),
+            (
+                "coop_miniere",
+                &["robx_1", "mecha_porteur", "mecha_tir1"][..],
+            ),
+            (
+                "astrocasse",
+                &["chasseur", "veh_atelier", "blindage_legere"][..],
+            ),
+            (
+                "defense_steel",
+                &["munitions", "munitions_normale", "tourelle_normale_1"][..],
+            ),
+            ("open_security", &["predaciens", "arme_normale_1"][..]),
+            ("recyclage", &["bras_chargeur"][..]),
+            (
+                "popotte",
+                &["proteine", "gel_nutritif", "cuisine_robot_coupe"][..],
+            ),
+            ("moole", &["moule_disque", "machine_tapis"][..]),
+            ("bricolr", &["presse", "packageur", "plaque", "fil"][..]),
+        ] {
+            for o in objets {
+                assert_eq!(vendeur(o), Some(compagnie), "{o}");
+            }
+        }
+        // Le bouclier et le radar du Périmètre, chez Defense Steel ; les rations et les sacs des Marines, chez Open Security.
+        for g in &d.production.perimetre.generateurs {
+            assert_eq!(vendeur(&g.id), Some("defense_steel"), "{}", g.id);
+        }
+        let unites = &d.flottes.unites;
+        assert_eq!(vendeur(&unites.repas.objet), Some("open_security"));
+        for s in &unites.sacs {
+            assert_eq!(vendeur(&s.id), Some("open_security"), "{}", s.id);
+        }
+        // D1789 : le Bazar n'a plus rien à vendre.
+        assert_eq!(d.articles_de("bazar").count(), 0);
+        // D1790 : Agency ne vend que des bâtiments en kit, et les vend tous.
+        for a in d.articles_de("agency") {
+            assert!(a.objet.starts_with("kit_"), "{}", a.objet);
+        }
+        for b in d
+            .batiments
+            .batiments
+            .iter()
+            .filter_map(|b| b.objet.as_deref())
+        {
+            if d.article_achat(b).is_some_and(|a| a.achat.is_some()) {
+                assert_eq!(vendeur(b), Some("agency"), "{b}");
+            }
+        }
     }
 
     /// D1785 (Preda, 26/12) : Sellr reprend tout ce que la Fonderie coule, sur chaque planète, au prix d'AstroCasse ; une

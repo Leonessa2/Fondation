@@ -43,7 +43,9 @@ import type { Trajet } from '../types/Trajet';
 import type { VueBase } from '../types/VueBase';
 import { api, ErreurApi, texteErreur } from './api';
 import { hordeEnMots, superviseurDe, vagueReperee } from './combat.svelte';
-import { duree, nombre, poids, remplir } from './format';
+import { duree, nombre, poids, rebours, remplir } from './format';
+import { nomStructure } from './villes';
+import type { PointInteret } from '../types/PointInteret';
 import { suivrePresence } from './absence.svelte';
 import { cheminBatiment } from './ecrans';
 import { lire, type Ligne } from './journal';
@@ -445,7 +447,14 @@ export async function recupererButin(demande: DemandeButin, succes: string): Pro
   if (jeu.occupe) return false;
   jeu.occupe = true;
   try {
+    const echappe = () => jeu.vue?.etat.journal.filter((m) => m.quoi.type === 'fugitif' && !m.quoi.gagne).at(-1)?.instant;
+    const avant = echappe();
     recevoir(await api.recupererButin(demande));
+    // D1875 : le fugitif a tenu : il file toujours.
+    if (echappe() !== avant) {
+      annoncer({ genre: 'erreur', texte: textes.jeu.ouvrage.fugitif_file });
+      return false;
+    }
     publics.pris = [...publics.pris, demande.id];
     annoncer({ genre: 'succes', texte: succes });
     return true;
@@ -461,13 +470,64 @@ export async function recupererButin(demande: DemandeButin, succes: string): Pro
 }
 
 /** Récupère avec une flotte le point d'intérêt public d'un autre colon (D631). Le premier arrivé le prend. */
+/** L'heure du dernier combat perdu contre des bandits. */
+const defaite = (): number | undefined => jeu.vue?.etat.journal.filter((m) => m.quoi.type === 'bandits' && !m.quoi.gagne).at(-1)?.instant;
+
+/** D1877 : le médicament est à bord et la flotte partie : où, et en combien de temps. */
+function courseLancee(numero: number): string | null {
+  const vue = jeu.vue;
+  const course = vue?.etat.flottes[numero]?.course;
+  if (!vue || !course) return null;
+  return remplir(textes.jeu.ouvrage.course_partie, { lieu: nomStructure(course.structure, jeu.planete), temps: rebours(course.avant - vue.maintenant) });
+}
+
+/** D1878 : ce qu'on dit d'un camp qui a tenu : il attend (quête), il s'en va dans une minute, ou il est parti. */
+const campTenu = (p: PointInteret | undefined): string => {
+  const t = textes.jeu.flotte;
+  const reste = p ? p.expire - (jeu.vue?.maintenant ?? 0) : 0;
+  if (reste <= 0) return t.camp_parti;
+  return p?.entame == null ? t.camp_tient : remplir(t.camp_part, { temps: rebours(reste) });
+};
+
+/** D1870 : son point : une trouvaille, un sauvetage, ou un camp. Un camp qui a tenu est toujours là : on le dit. */
+export async function recupererPoint(flotte: number, numero: number, nom?: string): Promise<boolean> {
+  const avant = defaite();
+  if (!(await agir({ type: 'recuperer_interet', flotte, numero }))) return false;
+  const course = courseLancee(flotte);
+  if (course) {
+    annoncer({ genre: 'succes', texte: course });
+    return true;
+  }
+  const reste = jeu.vue?.etat.points_interet.find((p) => p.numero === numero);
+  if (defaite() !== avant) {
+    annoncer({ genre: 'erreur', texte: campTenu(reste) });
+    return false;
+  }
+  if (reste) {
+    // D1873 : un filon se vide pendant que la flotte travaille.
+    const travaille = jeu.vue?.etat.flottes[flotte]?.ouvrage != null;
+    annoncer(travaille ? { genre: 'succes', texte: textes.jeu.ouvrage.lance } : { genre: 'erreur', texte: textes.jeu.flotte.camp_tient });
+    return travaille;
+  }
+  if (nom) annoncer({ genre: 'succes', texte: remplir(textes.jeu.flotte.recupere_interet, { nom }) });
+  return true;
+}
+
 export async function recupererPublic(demande: DemandeInteret, succes: string): Promise<boolean> {
   if (jeu.occupe) return false;
   jeu.occupe = true;
   try {
+    const avant = defaite();
     recevoir(await api.recupererInteret(demande));
+    if (defaite() !== avant) {
+      // Ce qu'il devient est chez son colon : on le relit.
+      publics.liste = await api.voisins().then((r) => r.interets).catch(() => publics.liste);
+      annoncer({ genre: 'erreur', texte: campTenu(publics.liste.find((p) => p.base === demande.base && p.point.numero === demande.numero)?.point) });
+      return false;
+    }
+    const travaille = jeu.vue?.etat.flottes[demande.flotte]?.ouvrage != null;
     publics.liste = publics.liste.filter((p) => p.base !== demande.base || p.point.numero !== demande.numero);
-    annoncer({ genre: 'succes', texte: succes });
+    annoncer({ genre: 'succes', texte: courseLancee(demande.flotte) ?? (travaille ? textes.jeu.ouvrage.lance : succes) });
     return true;
   } catch (erreur) {
     const refus: Record<string, string> = textes.jeu.refus;

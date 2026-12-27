@@ -27,7 +27,7 @@
   const protection = $derived(!fiche || fiche.places === 0 ? t.structure_nue : cible.armee ? t.structure_armee : t.structure_vide);
   const debout = $derived(cible.etat_pct > 0);
   const auPlancher = $derived(fiche !== undefined && cible.etat_pct <= fiche.plancher_pct + 1e-6);
-  const raider = $derived(vue.etat.ligue === 'raider' && vue.etat.installes.includes('lance_missiles') && vue.grade === 'major');
+  const raider = $derived(vue.etat.ligue === 'raider' && vue.etat.installes.includes('lance_missiles'));
   const derniere = $derived.by(() => {
     const m = vue.etat.journal.filter((x) => x.quoi.type === 'structure_frappee' && x.quoi.structure === structure && x.quoi.planete === planete).at(-1);
     return m && m.quoi.type === 'structure_frappee' && vue.maintenant - m.instant < 3600 ? m.quoi : null;

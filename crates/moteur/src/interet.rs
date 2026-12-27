@@ -95,6 +95,18 @@ pub struct PointInteret {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub prive: bool,
+    /// D1871 : le point d'une quête (« quête:étape »).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub quete: Option<String>,
+    /// D1877 : ce qu'on y prend est attendu ailleurs, vite.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub course: Option<crate::ouvrages::Medicament>,
+    /// D1878 : un camp attaqué une première fois : ce qu'il lui reste de force (0 à 1). Il s'en va aussitôt après.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub entame: Option<f64>,
 }
 
 /// D1133 (Preda, 16/12, Q-K88 : « un trésor de tempête par planète ») : oublie les trésors qu'un autre colon a déjà
@@ -109,8 +121,16 @@ impl PointInteret {
     /// Vrai si tous les colons de la planète le voient (D631).
     pub fn public(&self, d: &Donnees, maintenant: i64) -> bool {
         !self.prive
-            && self.repere + d.flottes.interet.prive_s <= maintenant
+            && self.quete.is_none()
+            // D1873 : un filon que son colon finit d'extraire n'a plus rien pour les autres.
+            && (self.contenu.is_empty() || self.contenu.values().any(|q| *q >= 1.0))
+            && self.repere + self.prive_s(d) <= maintenant
             && maintenant < self.expire
+    }
+
+    /// Combien de temps il n'est qu'à son colon : une trouvaille de Savanah, un camp ou un sauvetage (D1870).
+    pub fn prive_s(&self, d: &Donnees) -> i64 {
+        crate::appels::sorte(d, self).map_or(d.flottes.interet.prive_s, |s| s.prive_s)
     }
 
     /// Ce qu'on y récupère.
@@ -307,7 +327,7 @@ pub fn reperer(
         // D1187 : la table des butins ajoute ce qui sert au palier du colon.
         crate::butins::ajouter(
             &mut contenu,
-            crate::butins::tirer(d, &sorte, niveau, trajet.depart, &format!("{equipier}:{k}")),
+            crate::butins::tirer(d, etat, &sorte, trajet.depart, &format!("{equipier}:{k}")),
         );
         etat.points_interet_vus += 1;
         trouvailles += 1;
@@ -321,6 +341,9 @@ pub fn reperer(
             contenu,
             tempete: None,
             prive: false,
+            quete: None,
+            course: None,
+            entame: None,
         });
         let note = crate::journal::Evenement::PointInteret {
             sorte,
@@ -370,6 +393,9 @@ fn deterrer(
         contenu: contenu_adapte(d, sorte, niveau),
         tempete: Some(g.id.clone()),
         prive: false,
+        quete: None,
+        course: None,
+        entame: None,
     });
     let note = crate::journal::Evenement::PointInteret {
         sorte: sorte.id.clone(),
@@ -500,7 +526,11 @@ mod tests {
         );
         // Ils disparaissent une heure après avoir été repérés.
         crate::temps::avancer_avec(d, &mut une_fois, arrivee + d.flottes.interet.duree_s + 1);
-        assert!(une_fois.points_interet.is_empty());
+        // D1870 : ne restent que les camps et les sauvetages.
+        assert!(une_fois
+            .points_interet
+            .iter()
+            .all(|p| crate::appels::sorte(d, p).is_some()));
     }
 
     /// D1449 : une sortie de 20 km donne souvent quelque chose (avant : jamais sous 30 km), une de 60 km presque toujours.
@@ -735,6 +765,9 @@ mod tests {
             contenu: BTreeMap::new(),
             tempete: None,
             prive: false,
+            quete: None,
+            course: None,
+            entame: None,
         };
         assert!(!p.public(d, T0 + d.flottes.interet.prive_s - 1));
         assert!(p.public(d, T0 + d.flottes.interet.prive_s));
@@ -748,7 +781,9 @@ mod tests {
         etat.equipage.get_mut("charly").unwrap().actif = false;
         let arrivee = long_trajet(&mut etat);
         crate::temps::avancer_avec(d, &mut etat, arrivee + 1);
-        assert!(etat.points_interet.is_empty());
+        // Les camps, les filons et les convois viennent sans elle (D1870).
+        assert!(etat.points_interet.iter().all(|p| p.equipier.is_empty()));
+        assert_eq!(etat.points_interet_vus, 0);
     }
 
     #[test]
@@ -767,6 +802,9 @@ mod tests {
             contenu: BTreeMap::new(),
             tempete: None,
             prive: false,
+            quete: None,
+            course: None,
+            entame: None,
         });
         let recuperer = Action::RecupererInteret {
             flotte: 0,

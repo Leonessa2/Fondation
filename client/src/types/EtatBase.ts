@@ -23,6 +23,7 @@ import type { EtatCuisine } from "./EtatCuisine";
 import type { EtatExcavation } from "./EtatExcavation";
 import type { EtatForeuse } from "./EtatForeuse";
 import type { EtatIncidents } from "./EtatIncidents";
+import type { EtatQuete } from "./EtatQuete";
 import type { EtatRaffinerie } from "./EtatRaffinerie";
 import type { EtatRecette } from "./EtatRecette";
 import type { EtatRecycleur } from "./EtatRecycleur";
@@ -287,6 +288,18 @@ stockages_alertes: Array<IdBatiment>,
  * Les points d'intérêt repérés sur la carte (D611), et combien en tout.
  */
 points_interet: Array<PointInteret>, points_interet_vus: number, 
+/**
+ * D1870 : combien de camps, de sauvetages et de points de quête sont nés pour ce colon.
+ */
+appels_vus: number, 
+/**
+ * D1872 : les camps pris de suite sans rien d'utile en plus.
+ */
+camps_vides: number, 
+/**
+ * D1871 : la quête en cours, et celles qui sont finies.
+ */
+quete?: EtatQuete, quetes_faites: Array<string>, 
 /**
  * Les tempêtes dont l'équipage a déjà déterré le trésor (D813), les plus récentes.
  */

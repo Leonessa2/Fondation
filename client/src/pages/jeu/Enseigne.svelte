@@ -10,7 +10,9 @@
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { cheminBatiment, cheminCompagnie, cheminFlotte, cheminVille } from '../../lib/ecrans';
   import {
+    allumee,
     compteARebours,
+    ETEINTE,
     horaires,
     identite,
     ENSEIGNES_PROVISOIRES,
@@ -144,7 +146,7 @@
       return { titre: te.ouvre, valeur: n, unite: u.join(' '), sous: remplir(te.horaires, h), orange: true };
     }
     if (id === 'repair') return { titre: te.degats, valeur: nombre(vue.etat.degats_pct), unite: '%', sous: te.a_reparer };
-    if (id === 'open_security') return { titre: te.gardes, valeur: nombre(gardes), sous: gardes > 0 ? te.contrat_en_cours : te.aucun_contrat };
+    if (id === 'open_security' && panier.lignes.length === 0) return { titre: te.gardes, valeur: nombre(gardes), sous: gardes > 0 ? te.contrat_en_cours : te.aucun_contrat };
     if (id === 'recyclage') {
       return { titre: te.enlever, valeur: nombre(Math.round(kgDechets)), unite: 'kg', sous: kgDechets > 0 ? te.dechets : te.aucun_dechet };
     }
@@ -206,7 +208,8 @@
 
   // --- LePlein : l'abonnement, le combustible choisi d'abord (D644, D748) ------------------------
   const reglesPlein = catalogue.metropole.leplein;
-  const combustiblesPlein = articles.filter((x) => x.compagnie === 'total' && x.achat != null).map((x) => x.objet);
+  // D1790 : LePlein vend aussi l'eau ; elle ne se brûle pas.
+  const combustiblesPlein = articles.filter((x) => x.compagnie === 'total' && x.achat != null && x.objet !== 'eau').map((x) => x.objet);
   const finPlein = $derived(vue.etat.contrats?.total ?? 0);
   const pleinActif = $derived(finPlein > vue.maintenant);
   // D964 : choisir le combustible ne fait rien tout seul ; il se valide (sinon, abonnement en cours, le plein partait
@@ -316,7 +319,7 @@
             class:fermee
             class:rond={signeRond(e.id)}
             data-ens={e.id}
-            style={varsMarque(e.id)}
+            style={libre && !allumee(vue, e) ? `${varsMarque(e.id)}; ${ETEINTE}` : varsMarque(e.id)}
             title={avecPanier.includes(e.id) ? remplir(te.racc_panier, { nom: titreFerme }) : titreFerme}
           >
             {#snippet contenu()}
@@ -410,6 +413,8 @@
     {:else if id === 'comptoir'}
       <ComptoirPage {vue} bind:miennes />
     {:else if id === 'open_security'}
+      <!-- D1788 : ce qui équipe un Marine d'abord, les contrats de gardes ensuite. -->
+      <Vitrine {vue} {ville} {enseigne} />
       <OpenSecurity {vue} {ville} />
     {:else if id === 'recyclage'}
       {#if onglets && onglet === 'catalogue'}
@@ -656,10 +661,6 @@
     background: #c4161c;
     color: #e9e2d0;
   }
-  .racc.actif[data-ens='tiki_bar'] .signe {
-    background: #ff7a59;
-    color: #2b0f1e;
-  }
   .racc.fermee .signe {
     opacity: 0.35;
     filter: grayscale(1);
@@ -779,10 +780,6 @@
     background: #c4161c;
     color: #e9e2d0;
   }
-  [data-ens='tiki_bar'] .plaque .signe {
-    background: #ff7a59;
-    color: #2b0f1e;
-  }
   .mot {
     margin: 0;
     font-family: var(--b-police);
@@ -796,11 +793,6 @@
     color: inherit;
     /* Signe (52 px), écart et marges de la plaque retirés ; environ 0,6 em par lettre. */
     font-size: min(var(--b-h), calc((100cqi - 110px) / var(--lettres, 8) * 1.6));
-  }
-  [data-ens='coyotech'] .mot {
-    background: #c9a6ff;
-    color: #170d2b;
-    padding: 6px 10px 2px;
   }
   .provisoire {
     margin: 10px 0 0;

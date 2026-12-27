@@ -17,6 +17,21 @@ objet = "charbon"
 quantite = 80.0
 chance = 30.0
 
+# D1872 (Preda, 26/12 : « une table de loot toujours adaptée au joueur … ce qui lui est utile actuellement et pour se
+# développer … prendre en compte aussi sa ligue » ; « après deux camps sans rien d'utile, le suivant donne forcément » :
+# « oui ») :
+# - une ligne ne compte que tant que l'Entrepôt a moins de jusqu_a de l'objet (absent : deux fois la quantité, dix fois en
+#   vrac), et pour ses ligues s'il y en a ;
+# - [besoin] : en plus, chance % de trouver une part de ce qui manque au colon : la pièce de sa quête d'abord, sinon les
+#   matériaux de ses prochains niveaux ; après camps_vides_max camps sans rien d'utile, le suivant donne forcément.
+# PROVISOIRE (Q-K372) : tous ces chiffres.
+[besoin]
+sources = ["epave", "conteneur", "tresor", "crash", "attaque", "bandits", "convoi"]
+chance = 45.0
+part_pct = 60.0
+poids_max_kg = 64.0
+camps_vides_max = 2
+
 # --- Débutant (Commandement 0 à 9) ---
 [[ligne]]
 sources = ["epave", "crash", "attaque"]
@@ -45,6 +60,15 @@ objet = "machine_tapis"
 quantite = 2.0
 chance = 12.0
 niveau_max = 9
+
+# D1873 : la Foreuse de bord, pour les filons, tant que le colon n'en a pas.
+[[ligne]]
+sources = ["bandits", "crash", "convoi"]
+objet = "foreuse_bord"
+quantite = 1.0
+jusqu_a = 1.0
+chance = 25.0
+niveau_max = 14
 
 [[ligne]]
 sources = ["epave", "bandits"]
@@ -214,6 +238,7 @@ niveau_max = 29
 sources = ["tresor", "epave"]
 objet = "kit_soute_n3"
 quantite = 1.0
+jusqu_a = 1.0
 chance = 6.0
 niveau_min = 10
 niveau_max = 29
@@ -222,6 +247,7 @@ niveau_max = 29
 sources = ["bandits"]
 objet = "kit_combat_n3"
 quantite = 1.0
+jusqu_a = 1.0
 chance = 8.0
 niveau_min = 10
 niveau_max = 29
@@ -230,6 +256,7 @@ niveau_max = 29
 sources = ["bandits", "tresor"]
 objet = "kit_structure_n3"
 quantite = 1.0
+jusqu_a = 1.0
 chance = 6.0
 niveau_min = 10
 niveau_max = 29
@@ -238,6 +265,7 @@ niveau_max = 29
 sources = ["epave", "conteneur"]
 objet = "kit_moteur_n3"
 quantite = 1.0
+jusqu_a = 1.0
 chance = 5.0
 niveau_min = 10
 niveau_max = 29
@@ -282,6 +310,7 @@ niveau_min = 30
 sources = ["tresor", "bandits"]
 objet = "plan_chassis_train"
 quantite = 1.0
+jusqu_a = 1.0
 chance = 2.0
 niveau_min = 30
 
@@ -332,6 +361,7 @@ niveau_min = 30
 sources = ["tresor", "epave"]
 objet = "kit_soute_n8"
 quantite = 1.0
+jusqu_a = 1.0
 chance = 6.0
 niveau_min = 30
 
@@ -339,6 +369,7 @@ niveau_min = 30
 sources = ["bandits"]
 objet = "kit_combat_n8"
 quantite = 1.0
+jusqu_a = 1.0
 chance = 8.0
 niveau_min = 30
 
@@ -346,6 +377,7 @@ niveau_min = 30
 sources = ["bandits", "tresor"]
 objet = "kit_structure_n8"
 quantite = 1.0
+jusqu_a = 1.0
 chance = 6.0
 niveau_min = 30
 
@@ -353,6 +385,7 @@ niveau_min = 30
 sources = ["epave", "conteneur"]
 objet = "kit_moteur_n8"
 quantite = 1.0
+jusqu_a = 1.0
 chance = 5.0
 niveau_min = 30
 
@@ -364,30 +397,35 @@ niveau_min = 30
 sources = ["bandits"]
 objet = "module_ravitaillement"
 quantite = 1.0
+jusqu_a = 1.0
 chance = 6.0
 
 [[ligne]]
 sources = ["bandits"]
 objet = "moule_disque"
 quantite = 1.0
+jusqu_a = 1.0
 chance = 8.0
 
 [[ligne]]
 sources = ["bandits"]
 objet = "moule_carre"
 quantite = 1.0
+jusqu_a = 1.0
 chance = 6.0
 
 [[ligne]]
 sources = ["bandits"]
 objet = "moule_etoile"
 quantite = 1.0
+jusqu_a = 1.0
 chance = 4.0
 
 [[ligne]]
 sources = ["bandits"]
 objet = "moule_moulin"
 quantite = 1.0
+jusqu_a = 1.0
 chance = 3.0
 
 # --- D1630 : les minerais rares des Gen III à V (GISEMENTS.md § 8), à partir du palier où ils servent. PROVISOIRE. ---
@@ -432,3 +470,136 @@ objet = "diamants"
 quantite = 2.0
 chance = 10.0
 niveau_min = 25
+
+# --- D1872 : ce que chaque ligue trouve en plus, pour son métier. PROVISOIRE (Q-K372). ---
+# Raider : de quoi attaquer.
+[[ligne]]
+sources = ["bandits", "attaque"]
+objet = "missile_assaut_1"
+quantite = 2.0
+chance = 30.0
+niveau_max = 9
+ligues = ["raider"]
+jusqu_a = 6.0
+
+[[ligne]]
+sources = ["bandits", "crash"]
+objet = "cellule_energie"
+quantite = 2.0
+chance = 25.0
+ligues = ["raider"]
+jusqu_a = 6.0
+
+[[ligne]]
+sources = ["bandits", "tresor"]
+objet = "detecteur_radar_1"
+quantite = 1.0
+chance = 8.0
+niveau_min = 8
+ligues = ["raider"]
+jusqu_a = 1.0
+
+# Support : de quoi défendre et réparer.
+[[ligne]]
+sources = ["bandits", "attaque"]
+objet = "contremesure_1"
+quantite = 2.0
+chance = 30.0
+ligues = ["support"]
+jusqu_a = 6.0
+
+[[ligne]]
+sources = ["bandits", "crash"]
+objet = "missile_court_1"
+quantite = 2.0
+chance = 25.0
+ligues = ["support"]
+jusqu_a = 6.0
+
+[[ligne]]
+sources = ["epave", "crash", "attaque"]
+objet = "plaque"
+quantite = 2.0
+chance = 30.0
+ligues = ["support"]
+jusqu_a = 10.0
+
+# Worker : de quoi fabriquer.
+[[ligne]]
+sources = ["epave", "conteneur", "bandits"]
+objet = "capteur"
+quantite = 2.0
+chance = 30.0
+ligues = ["worker"]
+jusqu_a = 6.0
+
+[[ligne]]
+sources = ["tresor", "crash", "bandits"]
+objet = "calculateur"
+quantite = 1.0
+chance = 15.0
+niveau_max = 29
+ligues = ["worker"]
+jusqu_a = 3.0
+
+[[ligne]]
+sources = ["conteneur", "attaque"]
+objet = "composite"
+quantite = 3.0
+chance = 30.0
+ligues = ["worker"]
+jusqu_a = 12.0
+
+# Trader : de quoi vendre.
+[[ligne]]
+sources = ["cristaux", "conteneur", "bandits"]
+objet = "argent"
+quantite = 6.0
+chance = 30.0
+ligues = ["trader"]
+jusqu_a = 60.0
+
+[[ligne]]
+sources = ["tresor", "bandits"]
+objet = "or"
+quantite = 3.0
+chance = 20.0
+niveau_max = 14
+ligues = ["trader"]
+jusqu_a = 40.0
+
+[[ligne]]
+sources = ["tresor", "cristaux"]
+objet = "diamants"
+quantite = 1.0
+chance = 10.0
+niveau_min = 5
+niveau_max = 24
+ligues = ["trader"]
+jusqu_a = 20.0
+
+# Logistic : de quoi rouler et ravitailler.
+[[ligne]]
+sources = ["conteneur", "bandits", "attaque"]
+objet = "charbon"
+quantite = 120.0
+chance = 30.0
+ligues = ["logistic"]
+jusqu_a = 1200.0
+
+[[ligne]]
+sources = ["epave", "bandits"]
+objet = "cellule_energie"
+quantite = 2.0
+chance = 25.0
+ligues = ["logistic"]
+jusqu_a = 6.0
+
+[[ligne]]
+sources = ["tresor", "crash"]
+objet = "wagon"
+quantite = 1.0
+chance = 5.0
+niveau_min = 10
+ligues = ["logistic"]
+jusqu_a = 2.0

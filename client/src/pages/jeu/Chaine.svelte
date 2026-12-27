@@ -5,6 +5,7 @@
   import { aller } from '../../lib/etat.svelte';
   import { nombre, poids, remplir } from '../../lib/format';
   import { viser } from '../../lib/viser.svelte';
+  import MarqueBatiment from '../../lib/MarqueBatiment.svelte';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
   import type { EtapeChaine } from '../../types/EtapeChaine';
@@ -72,7 +73,7 @@
     {#if chaine.a_acheter.length > 0}
       <p class="wa">
         {t.chaine_acheter}
-        {#each chaine.a_acheter as m (m.objet)}<b>{quantiteCourte(m.objet, m.quantite)} {nomObjet(m.objet)}</b>{/each}
+        {#each chaine.a_acheter as m (m.objet)}<b><MarqueBatiment objet={m.objet} /> {quantiteCourte(m.objet, m.quantite)} {nomObjet(m.objet)}</b>{/each}
       </p>
     {/if}
     {#if chaine.matieres.length > 0}

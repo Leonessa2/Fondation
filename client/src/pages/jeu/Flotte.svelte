@@ -63,6 +63,7 @@
     vitesseRoute,
     vitessesRoute,
   } from '../../lib/flottes';
+  import { statutOuvrage } from '../../lib/points';
   import { aller } from '../../lib/etat.svelte';
   import { duree, mw, nombre, poids, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -78,6 +79,7 @@
   import { nomCouvert, nomStructure, nomVille } from '../../lib/villes';
   import { mesVols } from '../../lib/tirs';
   import { attente, montre, planeteVisee, pret, TUTO, visio } from '../../lib/visio.svelte';
+  import MarqueBatiment from '../../lib/MarqueBatiment.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { effetObjet } from '../../lib/batiments';
@@ -534,6 +536,10 @@
           <!-- D1775 : elle charge ou décharge ; un départ déjà donné attend la fin. -->
           {tv.au_quai}{but && flotte.trajet ? ` › ${nomLieu(vue, but)}` : ''}
           <b>{rebours(auQuai)}</b>
+        {:else if flotte.course && flotte.trajet}
+          <!-- D1877 : un médicament à bord : le temps qui reste au blessé. -->
+          {remplir(textes.jeu.ouvrage.course, { lieu: nomStructure(flotte.course.structure, jeu.planete) })}
+          <b>{rebours(Math.max(0, flotte.course.avant - vue.maintenant))}</b>
         {:else if but && flotte.trajet}
           {remplir(t.en_route, { lieu: nomLieu(vue, but) })}
           {#if flotte.trajet.barrage === null}<b>{rebours(reste)}</b>{/if}
@@ -543,6 +549,10 @@
         {:else if flotte.chantier}
           <!-- D1170 : ses Réparateurs travaillent au Chantier d'une structure d'État. -->
           {remplir(textes.jeu.chantier_etat.colon_flotte, { lieu: nomStructure(flotte.chantier) })}
+        {:else if flotte.ouvrage}
+          <!-- D1873, D1876 : elle extrait un filon, ou répare pour l'État. -->
+          {statutOuvrage(flotte.ouvrage)}
+          <b>{rebours(Math.max(0, flotte.ouvrage.fin - vue.maintenant))}</b>
         {:else if flotte.deployee}
           <!-- D981 : la station déployée sert, mais ne bouge plus. -->
           {remplir(genreStation === 'radar' ? t.station_radar_deployee : t.station_marchande_deployee, { lieu: nomLieu(vue, flotte.position) })}
@@ -954,7 +964,7 @@
         {:else if manque.includes(id)}
           <article class="absent">
             <span class="vue">{@render image(id, 34)}</span>
-            <div class="nom"><b>{nomObjet(id)}</b><span>{tv.manque}</span></div>
+            <div class="nom"><b>{nomObjet(id)} <MarqueBatiment objet={id} /></b><span>{tv.manque}</span></div>
             {#if installable(vehicule, id) && flotte.soute[id]}
               <button class="btn sm" disabled={jeu.occupe} onclick={() => monter(id)}>{textes.jeu.fiche.installer}…</button>
             {:else}

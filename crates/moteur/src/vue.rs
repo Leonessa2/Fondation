@@ -249,7 +249,7 @@ pub fn points(etat: &EtatBase) -> i64 {
 #[ts(export)]
 pub enum Grade {
     Recrue,
-    /// Raide les colonies des autres planètes et peut être raidé (D687).
+    /// Les abonnements et le drapeau (D687) ; plus rien pour les raids (D1869).
     Major,
 }
 

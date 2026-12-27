@@ -352,9 +352,14 @@ pub fn deployer(d: &mut Donnees) {
     }
 }
 
-/// D973 : les plaques de blindage deviennent des objets (catégorie « vehicule ») vendus par la compagnie des tourelles.
+/// D1788 : le blindage des véhicules se vend avec eux, chez AstroCasse (le Spatioport).
+const COMPAGNIE_VEHICULES: &str = "astrocasse";
+/// D1788 : ce qui équipe un Marine se vend chez Open Security (la Caserne).
+const COMPAGNIE_MARINES: &str = "open_security";
+
+/// D973 : les plaques de blindage deviennent des objets (catégorie « vehicule »), vendus par [`COMPAGNIE_VEHICULES`].
 pub fn deployer_plaques(d: &mut Donnees) {
-    let compagnie = d.flottes.tourelles.compagnie.clone();
+    let compagnie = COMPAGNIE_VEHICULES.to_string();
     let rachat = d.flottes.tourelles.rachat_pct;
     for p in d.flottes.plaques.clone() {
         d.objets.objets.push(FicheObjet {
@@ -480,11 +485,11 @@ pub fn experience(d: &Donnees, objet: &str) -> Option<f64> {
         .map(|e| e.multiplicateur)
 }
 
-/// D1116 : ajoute aux données les objets, les apports et les articles des armes d'infanterie (Defense Steel, la Gen I en
+/// D1116 : ajoute aux données les objets, les apports et les articles des armes d'infanterie (Open Security, la Gen I en
 /// Métropole comme les tourelles) et les objets d'Expérience (jamais vendus) ; remplace le marqueur [`TOUTES_ARMES`].
 pub fn deployer_unites(d: &mut Donnees) {
     let r = d.flottes.unites.clone();
-    let compagnie = d.flottes.tourelles.compagnie.clone();
+    let compagnie = COMPAGNIE_MARINES.to_string();
     let rachat = d.flottes.tourelles.rachat_pct;
     let mut ids = Vec::new();
     for f in &r.familles {

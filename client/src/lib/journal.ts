@@ -8,10 +8,11 @@ import type { VueBase } from '../types/VueBase';
 import { voitEtat } from './acces';
 import { metalBadge, texteBadge } from './badges';
 import { aide, nomBut } from './carnet.svelte';
-import { contenuCargo, jeu, nomObjet, quantiteCourte } from './base.svelte';
+import { contenuCargo, jeu, nomObjet, objetCompte, quantiteCourte } from './base.svelte';
 import { CHEMIN_DOSSIER, cheminBastion, cheminBatiment, cheminFlotte, cheminRapport, cheminSurface, cheminVue } from './ecrans';
 import { direBesoins, nomAppel } from './depannages.svelte';
 import { nomBastion } from './front';
+import { texteEtape, texteQuete } from './points';
 import { coordonnees, type Point } from './carte';
 import { nomFlotte } from './flottes';
 import { nomMonnaie } from './monnaie.svelte';
@@ -770,11 +771,28 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'survivants':
       // Des survivants ramenés dans une Métropole (D636).
       return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_survivants, { n: q.nombre, prime: q.prime_tx }));
+    case 'ouvrage': {
+      // D1873, D1874, D1876 : un filon extrait, un convoi ravitaillé, une réparation pour l'État.
+      const to = textes.jeu.ouvrage;
+      const quoi = Object.entries(q.contenu).map(([o, n]) => objetCompte(o, n ?? 0)).join(', ');
+      const nom = nomFlotte(vue, q.flotte);
+      if (q.prime_tx > 0) return ligne(nom, 'ok', remplir(q.sorte === 'convoi' ? to.radio_convoi : to.radio_reparation, { prime: nombre(q.prime_tx), quoi: quoi ? ` ${remplir(to.radio_laisse, { quoi })}` : '' }));
+      return ligne(nom, 'ok', remplir(to.radio_extrait, { quoi }));
+    }
+    case 'fugitif':
+      return ligne(nomFlotte(vue, q.flotte), q.gagne ? 'ok' : 'alerte', q.gagne ? textes.jeu.ouvrage.radio_fugitif : textes.jeu.ouvrage.fugitif_file);
+    case 'course':
+      // D1877 : un médicament livré à temps, ou trop tard.
+      return ligne(nomFlotte(vue, q.flotte), q.livre ? 'ok' : 'alerte', remplir(q.livre ? textes.jeu.ouvrage.radio_course : textes.jeu.ouvrage.radio_course_perdue, { lieu: nomStructure(q.structure, jeu.planete), prime: nombre(q.prime_tx) }));
+    case 'fugitif_livre':
+      return ligne(textes.jeu.journal.saison, 'ok', remplir(textes.jeu.ouvrage.radio_livre, { prime: nombre(q.prime_tx) }));
     case 'annonce': {
       // Un événement public (D636), annoncé par NNN avec ses coordonnées.
       const radio: Record<string, string> = textes.jeu.planete.radio_butins;
       const texte = remplir(radio[q.sorte] ?? radio.crash, { position: coordonnees(q.point, 2) });
-      return auPoint(ligne(tj.saison, q.sorte === 'attaque' ? 'alerte' : 'info', texte), q.point);
+      // D1870 : un camp ou un sauvetage n'est d'abord qu'à lui : Savanah le signale, pas NNN.
+      const prive = jeu.catalogue?.evenements.sorte.some((s) => s.id === q.sorte && s.prive_s > 0);
+      return auPoint(ligne(prive ? nomObjet('charly') : tj.saison, q.sorte === 'attaque' ? 'alerte' : 'info', texte), q.point);
     }
     case 'commandes_publiees':
       // Les commandes du lundi (D289), au Bureau des commandes de la Capitale (D839).
@@ -809,6 +827,12 @@ export function lire(vue: VueBase, m: Message): Ligne {
         position: coordonnees(q.point, 2),
       });
       return auPoint(ligne(nomObjet(q.equipier), 'info', texte), q.point);
+    }
+    case 'quete': {
+      // D1871 : l'étape d'une quête, repérée par Savanah ; sans étape, la quête est finie.
+      const etape = q.etape ? texteEtape(q.quete, q.etape) : undefined;
+      if (!q.point || !etape?.radio) return ligne(tj.saison, 'ok', texteQuete(q.quete)?.fin ?? '');
+      return auPoint(ligne(nomObjet('charly'), 'info', remplir(etape.radio, { position: coordonnees(q.point, 2) })), q.point);
     }
     case 'vibrations':
       // D1131 : un ver va surgir derrière la flotte.

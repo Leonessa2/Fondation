@@ -2,16 +2,23 @@
 // V5 (D738 à D751), une identité par enseigne : signe dessiné, nom dans sa police, couleurs, forme, illustration.
 
 import { BANNIERES, photoObjet } from './images';
-import { nomObjet } from './base.svelte';
+import { jeu, nomObjet } from './base.svelte';
+import { BATIMENTS } from './icones';
 import { vignette } from './vignettes';
+import type { IdBatiment } from '../types/IdBatiment';
+import type { VueBase } from '../types/VueBase';
 import hAgency from '../images/h_agency.webp';
 // D1176 (Q-K225 : « carte blanche pour son apparence ») : le vieux hangar, déjà dans le jeu (bannière de l'Entrepôt).
 import hBazar from '../images/ban_entrepot.webp';
 import hAstrocasse from '../images/h_astrocasse.webp';
 import hAvis from '../images/h_avis.webp';
+import hMoole from '../images/ban_fonderie.webp';
+import hPopotte from '../images/ban_cuisine.webp';
+import hBricolr from '../images/ban_atelier.webp';
 import hComptoir from '../images/h_comptoir.webp';
 import hCoopMiniere from '../images/h_coop_miniere.webp';
-import hCoyotech from '../images/h_coyotech.webp';
+// D1789 : WattElse fournit la Centrale ; son illustration remplace le drone d'espionnage.
+import hCoyotech from '../images/ban_centrale.webp';
 import hDefenseSteel from '../images/h_defense_steel.webp';
 import hLatter from '../images/h_latter_electronics.webp';
 import hOpenSecurity from '../images/h_open_security.webp';
@@ -30,48 +37,85 @@ import sObus from '../images/s_obus.webp';
 import sRadar from '../images/s_radar.webp';
 import sUv from '../images/s_uv.webp';
 
-/** Les quartiers d'une Métropole (D73, maquette v4 D577), chacun avec sa couleur et son image provisoire. */
+/** Les quartiers d'une Métropole (D73, maquette v4 D577) ; D1788 : une seule teinte, la couleur dit le bâtiment. */
 export const QUARTIERS: { id: string; couleur: string; image: string | undefined }[] = [
-  { id: 'marchand', couleur: '#43d1ff', image: BANNIERES.quai },
-  { id: 'industrie', couleur: '#f0b429', image: BANNIERES.fonderie },
-  { id: 'promenade', couleur: '#b48cff', image: BANNIERES.spatioport },
+  // D1790 (Preda, 27/12) : en tête, celles dont on se sert sans arrêt.
+  { id: 'quotidien', couleur: '#c9dbef', image: BANNIERES.entrepot },
+  { id: 'industrie', couleur: '#c9dbef', image: BANNIERES.fonderie },
+  { id: 'marchand', couleur: '#c9dbef', image: BANNIERES.quai },
+  { id: 'promenade', couleur: '#c9dbef', image: BANNIERES.spatioport },
 ];
 
-/** Fond de l'enseigne, encre, couleur vive. */
-export type Enseigne = { id: string; sigle: string; fond: string; encre: string; vif: string; quartier: string };
+/** Fond de l'enseigne, encre, couleur vive ; `batiment` : celui de la colonie qu'elle fournit (D1788). */
+export type Enseigne = { id: string; sigle: string; fond: string; encre: string; vif: string; quartier: string; batiment: IdBatiment | null };
+
+/** D1788 (Preda, 26/12 : « périmètre c'est rouge, donc j'ai besoin de l'entreprise qui est couleur rouge dans la
+ * Métropole ») : chaque entreprise prend la couleur du bâtiment qu'elle fournit, lue dans `icones.ts`. Celles qui n'en
+ * fournissent aucun restent sans couleur. D1789 : WattElse est l'ancienne CoyoTech (même
+ * identifiant, gardé dans les parties et la Bourse). */
+const FOURNIT: Record<string, IdBatiment> = {
+  latter_electronics: 'commandement',
+  coyotech: 'centrale',
+  total: 'entrepot',
+  astrocasse: 'spatioport',
+  coop_miniere: 'foreuse',
+  sellr: 'raffinerie',
+  orebay: 'raffinerie',
+  cashcaillou: 'raffinerie',
+  moole: 'fonderie',
+  bricolr: 'chantier',
+  popotte: 'cuisine',
+  recyclage: 'recycleur',
+  defense_steel: 'perimetre',
+  open_security: 'caserne',
+};
+const FOND = '#0b1220';
+const NEUTRE = '#dfe6ee';
+const couleurDe = (id: string) => (FOURNIT[id] ? BATIMENTS[FOURNIT[id]].couleur : NEUTRE);
+const enseigne = (id: string, sigle: string, quartier: string): Enseigne => ({
+  id,
+  sigle,
+  fond: FOND,
+  encre: couleurDe(id),
+  vif: couleurDe(id),
+  quartier,
+  batiment: FOURNIT[id] ?? null,
+});
 
 /** Les annonces de missions (D541) ; D984 : Preum's est à la Capitale, ses couleurs restent ici. */
 export const ANNONCES = 'preums';
 
 export const ENSEIGNES: Enseigne[] = [
-  { id: 'repair', sigle: 'RE', fond: '#ff7a2f', encre: '#0b0b0b', vif: '#ff7a2f', quartier: 'marchand' },
-  { id: 'sellr', sigle: 'SE', fond: '#ffc414', encre: '#0b0b0b', vif: '#ffc414', quartier: 'marchand' },
-  { id: 'orebay', sigle: 'OB', fond: '#2f6bff', encre: '#f4f8ff', vif: '#6f9dff', quartier: 'marchand' },
-  { id: 'cashcaillou', sigle: 'CC', fond: '#1f8f4d', encre: '#f1ffe0', vif: '#4fd68a', quartier: 'marchand' },
-  { id: 'coop_miniere', sigle: 'CM', fond: '#0a0d07', encre: '#c8ff00', vif: '#c8ff00', quartier: 'industrie' },
-  { id: 'agency', sigle: 'AG', fond: '#1d1b22', encre: '#ff4f8b', vif: '#ff4f8b', quartier: 'industrie' },
-  // D1145 : le Bazar, fourre-tout provisoire (équipements de la Centrale, outils, modules, partis d'Agency). D1176
-  // (Preda, 17/12, Q-K225 : « le Bazar ne sert qu'au développement… il ne restera pas dans la version finale »).
-  { id: 'bazar', sigle: 'BZ', fond: '#2a2216', encre: '#ffd27a', vif: '#ffb547', quartier: 'industrie' },
-  { id: 'latter_electronics', sigle: 'LE', fond: '#d4ff2a', encre: '#0b0d05', vif: '#d4ff2a', quartier: 'industrie' },
-  // Le Centre de recyclage (D646) : rachat d'occasion et revente. Pas de catalogue : il ouvre en jeu libre.
-  { id: 'recyclage', sigle: 'RC', fond: '#13201a', encre: '#b8f5c8', vif: '#5fe08a', quartier: 'industrie' },
-  // CoyoTech (D648 ; D1418 : plus de drones) : équipements de véhicule. Violet « classifié » (D72).
-  { id: 'coyotech', sigle: 'CT', fond: '#170d2b', encre: '#c9a6ff', vif: '#a66bff', quartier: 'industrie' },
-  // Open Security (D647) : contrats de défense temporaire. Cyan sur marine (D72). Pas de catalogue.
-  { id: 'open_security', sigle: 'OS', fond: '#0a1a33', encre: '#5fe6ff', vif: '#5fe6ff', quartier: 'industrie' },
-  // Defense Steel (D643) : les lasers du Périmètre. Orange militaire (D72).
-  { id: 'defense_steel', sigle: 'DS', fond: '#1c1d16', encre: '#ff8a1f', vif: '#ff8a1f', quartier: 'industrie' },
-  { id: 'astrocasse', sigle: 'AC', fond: '#0e2a3d', encre: '#9ef0ff', vif: '#5fd8ff', quartier: 'industrie' },
-  { id: 'total', sigle: 'LP', fond: '#e3221b', encre: '#0a0a0a', vif: '#ff5a52', quartier: 'marchand' },
+  // D1790 : celles de tous les jours. L'acheteur de minerai est celui de la Métropole.
+  enseigne('total', 'LP', 'quotidien'),
+  enseigne('sellr', 'SE', 'quotidien'),
+  enseigne('orebay', 'OB', 'quotidien'),
+  enseigne('cashcaillou', 'CC', 'quotidien'),
+  enseigne('repair', 'RE', 'quotidien'),
   // Le Comptoir (D645) : objets à prix fixe entre colons. Pas de catalogue : il ouvre en jeu libre.
-  { id: 'comptoir', sigle: 'CO', fond: '#0b1a2b', encre: '#e8f3ff', vif: '#43d1ff', quartier: 'marchand' },
+  enseigne('comptoir', 'CO', 'quotidien'),
+  // Agency vend les bâtiments en kit, rien d'autre (D1790).
+  enseigne('agency', 'AG', 'industrie'),
+  // Celles des bâtiments, dans l'ordre de la colonie.
+  enseigne('latter_electronics', 'LE', 'industrie'),
+  enseigne('coyotech', 'WE', 'industrie'),
+  enseigne('astrocasse', 'AC', 'industrie'),
+  enseigne('coop_miniere', 'CM', 'industrie'),
+  enseigne('moole', 'MO', 'industrie'),
+  enseigne('bricolr', 'BR', 'industrie'),
+  enseigne('recyclage', 'RC', 'industrie'),
+  enseigne('defense_steel', 'DS', 'industrie'),
+  enseigne('open_security', 'OS', 'industrie'),
+  enseigne('popotte', 'PO', 'industrie'),
+  // Hors catégorie.
+  // D1176 : le Bazar met en vente ce qui attend sa compagnie ; il ne restera pas dans la version finale.
+  enseigne('bazar', 'BZ', 'marchand'),
   // D945 : les gares des Superviseurs (le cargo qui va chercher un envoi de la bourse de fret). Pas une boutique.
-  { id: 'gare', sigle: 'GA', fond: '#0a2422', encre: '#7fe8dc', vif: '#3fd6c6', quartier: 'marchand' },
+  { ...enseigne('gare', 'GA', 'marchand'), encre: BATIMENTS.gare.couleur, vif: BATIMENTS.gare.couleur },
   // La Chambre de Commerce : les ligues (D584). Elle n'est qu'à la Capitale (D626, D743).
-  { id: 'chambre', sigle: 'CH', fond: '#0c1a33', encre: '#f0b429', vif: '#f0b429', quartier: 'marchand' },
+  { ...enseigne('chambre', 'CH', 'marchand'), fond: '#0c1a33', encre: '#f0b429', vif: '#f0b429' },
   // Le Tiki Bar (D642) : cadeaux à un autre colon. Pas de catalogue : il ouvre en jeu libre.
-  { id: 'tiki_bar', sigle: 'TB', fond: '#2b0f1e', encre: '#ffb03d', vif: '#ff7a59', quartier: 'promenade' },
+  enseigne('tiki_bar', 'TB', 'promenade'),
 ];
 
 /** L'illustration d'une enseigne (D739) : le décor de sa page et l'image de sa carte sur la Métropole. */
@@ -92,6 +136,9 @@ export const IMAGES_ENSEIGNES: Record<string, string | undefined> = {
   latter_electronics: hLatter,
   recyclage: hRecyclage,
   coyotech: hCoyotech,
+  moole: hMoole,
+  bricolr: hBricolr,
+  popotte: hPopotte,
   open_security: hOpenSecurity,
   defense_steel: hDefenseSteel,
   astrocasse: hAstrocasse,
@@ -107,6 +154,10 @@ const VIGNETTES: Record<string, string> = {
   orebay: 'h_sellr',
   cashcaillou: 'h_sellr',
   bazar: 'ban_entrepot',
+  coyotech: 'ban_centrale',
+  moole: 'ban_fonderie',
+  bricolr: 'ban_atelier',
+  popotte: 'ban_cuisine',
 };
 export function vignetteEnseigne(id: string): string | undefined {
   return IMAGES_ENSEIGNES[id] && vignette(VIGNETTES[id] ?? `h_${id}`, IMAGES_ENSEIGNES[id]);
@@ -114,7 +165,7 @@ export function vignetteEnseigne(id: string): string | undefined {
 
 /** L'enseigne d'une compagnie ; Sellr par défaut (une ancienne commande, par exemple). */
 export function enseigneDe(compagnie: string): Enseigne {
-  return ENSEIGNES.find((e) => e.id === compagnie) ?? ENSEIGNES[1];
+  return ENSEIGNES.find((e) => e.id === compagnie) ?? ENSEIGNES.find((e) => e.id === 'sellr')!;
 }
 
 // --- Identité de chaque marque (maquette V5, D738 ; ville.css `[data-ens]`, ville.js `SIGNE`, `MOT`) --------
@@ -137,30 +188,57 @@ export type Identite = {
   mot: string;
 };
 
+/** D1788 : la couleur du bâtiment fourni, sur un fond commun. */
+const teintes = (id: string) => ({ fond: FOND, encre: couleurDe(id), vif: couleurDe(id), clair: couleurDe(id) });
+
 const ID: Record<string, Identite> = {
-  sellr: { fond: '#ffc414', encre: '#0b0b0b', vif: '#ffc414', clair: '#ffc414', police: "'Big Shoulders Display', sans-serif", poids: 900, taille: 84, espace: '-0.01em', rayon: 0, majuscules: false, italique: false, mot: 'SELLR' },
-  repair: { fond: '#121110', encre: '#ff7a2f', vif: '#ff7a2f', clair: '#ff7a2f', police: "'Saira Stencil One', sans-serif", poids: 400, taille: 70, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'Repair' },
-  comptoir: { fond: '#f2efe6', encre: '#0b1a2b', vif: '#43d1ff', clair: '#43d1ff', police: "'Fraunces', serif", poids: 700, taille: 60, espace: '-0.02em', rayon: 0, majuscules: false, italique: true, mot: 'Le Comptoir' },
-  coop_miniere: { fond: '#0a0d07', encre: '#c8ff00', vif: '#c8ff00', clair: '#c8ff00', police: "'Rubik Mono One', sans-serif", poids: 400, taille: 36, espace: '-0.02em', rayon: 0, majuscules: false, italique: false, mot: 'Coop\nMinière' },
-  agency: { fond: '#1d1b22', encre: '#ff4f8b', vif: '#ff4f8b', clair: '#ff4f8b', police: "'Syne', sans-serif", poids: 800, taille: 78, espace: '-0.04em', rayon: 14, majuscules: false, italique: false, mot: 'agency.' },
-  bazar: { fond: '#2a2216', encre: '#ffd27a', vif: '#ffb547', clair: '#ffb547', police: "'Bricolage Grotesque', sans-serif", poids: 800, taille: 64, espace: '-0.02em', rayon: 4, majuscules: false, italique: false, mot: 'Le Bazar' },
-  latter_electronics: { fond: '#d4ff2a', encre: '#0b0d05', vif: '#d4ff2a', clair: '#d4ff2a', police: "'Space Grotesk', sans-serif", poids: 700, taille: 46, espace: '-0.03em', rayon: 0, majuscules: false, italique: false, mot: 'Latter\nElectronics' },
-  recyclage: { fond: '#13201a', encre: '#b8f5c8', vif: '#5fe08a', clair: '#5fe08a', police: "'Bricolage Grotesque', sans-serif", poids: 800, taille: 46, espace: '-0.03em', rayon: 10, majuscules: false, italique: false, mot: 'Centre de\nRecyclage' },
-  coyotech: { fond: '#170d2b', encre: '#c9a6ff', vif: '#a66bff', clair: '#c9a6ff', police: "'Special Elite', monospace", poids: 400, taille: 62, espace: '0.04em', rayon: 0, majuscules: false, italique: false, mot: 'COYOTECH' },
-  open_security: { fond: '#0a1a33', encre: '#5fe6ff', vif: '#5fe6ff', clair: '#5fe6ff', police: "'Oxanium', sans-serif", poids: 700, taille: 46, espace: '0', rayon: 6, majuscules: true, italique: false, mot: 'Open\nSecurity' },
-  defense_steel: { fond: '#1c1d16', encre: '#ff8a1f', vif: '#ff8a1f', clair: '#ff8a1f', police: "'Black Ops One', sans-serif", poids: 400, taille: 48, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'DEFENSE\nSTEEL' },
-  astrocasse: { fond: '#0e2a3d', encre: '#9ef0ff', vif: '#5fd8ff', clair: '#5fd8ff', police: "'Bungee', sans-serif", poids: 400, taille: 52, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'AstroCasse' },
-  total: { fond: '#e3221b', encre: '#0a0a0a', vif: '#ff5a52', clair: '#ff5a52', police: "'Anton', sans-serif", poids: 400, taille: 88, espace: '0.01em', rayon: 0, majuscules: false, italique: false, mot: 'LEPLEIN' },
+  sellr: { ...teintes('sellr'), police: "'Big Shoulders Display', sans-serif", poids: 900, taille: 84, espace: '-0.01em', rayon: 0, majuscules: false, italique: false, mot: 'SELLR' },
+  repair: { ...teintes('repair'), police: "'Saira Stencil One', sans-serif", poids: 400, taille: 70, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'Repair' },
+  comptoir: { ...teintes('comptoir'), police: "'Fraunces', serif", poids: 700, taille: 60, espace: '-0.02em', rayon: 0, majuscules: false, italique: true, mot: 'Le Comptoir' },
+  coop_miniere: { ...teintes('coop_miniere'), police: "'Rubik Mono One', sans-serif", poids: 400, taille: 36, espace: '-0.02em', rayon: 0, majuscules: false, italique: false, mot: 'Coop\nMinière' },
+  agency: { ...teintes('agency'), police: "'Syne', sans-serif", poids: 800, taille: 78, espace: '-0.04em', rayon: 14, majuscules: false, italique: false, mot: 'agency.' },
+  bazar: { ...teintes('bazar'), police: "'Bricolage Grotesque', sans-serif", poids: 800, taille: 64, espace: '-0.02em', rayon: 4, majuscules: false, italique: false, mot: 'Le Bazar' },
+  latter_electronics: { ...teintes('latter_electronics'), police: "'Space Grotesk', sans-serif", poids: 700, taille: 46, espace: '-0.03em', rayon: 0, majuscules: false, italique: false, mot: 'Latter\nElectronics' },
+  recyclage: { ...teintes('recyclage'), police: "'Bricolage Grotesque', sans-serif", poids: 800, taille: 46, espace: '-0.03em', rayon: 10, majuscules: false, italique: false, mot: 'Centre de\nRecyclage' },
+  coyotech: { ...teintes('coyotech'), police: "'Bungee', sans-serif", poids: 400, taille: 60, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'WattElse' },
+  moole: { ...teintes('moole'), police: "'Rubik Mono One', sans-serif", poids: 400, taille: 56, espace: '-0.02em', rayon: 14, majuscules: false, italique: false, mot: 'Moolé' },
+  bricolr: { ...teintes('bricolr'), police: "'Bricolage Grotesque', sans-serif", poids: 800, taille: 76, espace: '-0.04em', rayon: 4, majuscules: false, italique: false, mot: 'Bricolr' },
+  popotte: { ...teintes('popotte'), police: "'Fraunces', serif", poids: 700, taille: 74, espace: '-0.02em', rayon: 18, majuscules: false, italique: false, mot: 'Popotte' },
+  open_security: { ...teintes('open_security'), police: "'Oxanium', sans-serif", poids: 700, taille: 46, espace: '0', rayon: 6, majuscules: true, italique: false, mot: 'Open\nSecurity' },
+  defense_steel: { ...teintes('defense_steel'), police: "'Black Ops One', sans-serif", poids: 400, taille: 48, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'DEFENSE\nSTEEL' },
+  astrocasse: { ...teintes('astrocasse'), police: "'Bungee', sans-serif", poids: 400, taille: 52, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'AstroCasse' },
+  total: { ...teintes('total'), police: "'Anton', sans-serif", poids: 400, taille: 88, espace: '0.01em', rayon: 0, majuscules: false, italique: false, mot: 'LEPLEIN' },
   [ANNONCES]: { fond: '#6a2cff', encre: '#f6f1ff', vif: '#b48cff', clair: '#b48cff', police: "'Barlow Condensed', sans-serif", poids: 800, taille: 88, espace: '-0.01em', rayon: 0, majuscules: false, italique: true, mot: 'PREUM’S' },
-  tiki_bar: { fond: '#2b0f1e', encre: '#ffb03d', vif: '#ff7a59', clair: '#ffb03d', police: "'Pacifico', cursive", poids: 400, taille: 62, espace: '0', rayon: 18, majuscules: false, italique: false, mot: 'Tiki Bar' },
+  tiki_bar: { ...teintes('tiki_bar'), police: "'Pacifico', cursive", poids: 400, taille: 62, espace: '0', rayon: 18, majuscules: false, italique: false, mot: 'Tiki Bar' },
   avis: { fond: '#e9e2d0', encre: '#1a1210', vif: '#c4161c', clair: '#e9e2d0', police: "'Rye', serif", poids: 400, taille: 38, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'AVIS DE\nRECHERCHE' },
   // Les acheteurs des autres Métropoles (PROVISOIRE : pas d'identité dans la maquette, on reprend la forme de Sellr).
-  orebay: { fond: '#2f6bff', encre: '#f4f8ff', vif: '#6f9dff', clair: '#6f9dff', police: "'Big Shoulders Display', sans-serif", poids: 900, taille: 84, espace: '-0.01em', rayon: 0, majuscules: false, italique: false, mot: 'OREBAY' },
-  cashcaillou: { fond: '#1f8f4d', encre: '#f1ffe0', vif: '#4fd68a', clair: '#4fd68a', police: "'Big Shoulders Display', sans-serif", poids: 900, taille: 70, espace: '-0.01em', rayon: 0, majuscules: false, italique: false, mot: 'CASHCAILLOU' },
+  orebay: { ...teintes('orebay'), police: "'Big Shoulders Display', sans-serif", poids: 900, taille: 84, espace: '-0.01em', rayon: 0, majuscules: false, italique: false, mot: 'OREBAY' },
+  cashcaillou: { ...teintes('cashcaillou'), police: "'Big Shoulders Display', sans-serif", poids: 900, taille: 70, espace: '-0.01em', rayon: 0, majuscules: false, italique: false, mot: 'CASHCAILLOU' },
 };
 
 export function identite(id: string): Identite {
   return ID[id] ?? ID.sellr;
+}
+
+/** D1790 : une entreprise s'allume quand la colonie a son bâtiment ; en gris sinon, mais ouverte. Celles de tous les jours
+ * et celles qui ne suivent aucun bâtiment sont toujours allumées. */
+export function allumee(vue: VueBase, e: Enseigne): boolean {
+  return e.batiment === null || e.quartier === 'quotidien' || vue.batiments.some((b) => b.id === e.batiment && b.connecte);
+}
+/** La marque d'une enseigne éteinte. */
+export const ETEINTE = `--b-encre: #8c98a8; --b-vif: #8c98a8; --b-clair: #8c98a8`;
+
+let parObjet: Map<string, IdBatiment> | null = null;
+/** D1790 : le bâtiment qui se sert d'un objet, d'après l'entreprise qui le vend ; un kit, le bâtiment qu'il pose. Les
+ * générations suivantes, que la ligue Worker fabrique, gardent la marque de la première. */
+export function batimentDeObjet(objet: string): IdBatiment | null {
+  if (parObjet === null) {
+    if (!jeu.catalogue) return null;
+    parObjet = new Map();
+    for (const a of jeu.catalogue.metropole.article) if (a.achat != null && FOURNIT[a.compagnie]) parObjet.set(a.objet, FOURNIT[a.compagnie]);
+    for (const b of jeu.catalogue.batiments.batiment) if (b.objet) parObjet.set(b.objet, b.id as IdBatiment);
+  }
+  return parObjet.get(objet) ?? parObjet.get(objet.replace(/_\d+$/, '_1')) ?? null;
 }
 
 /** Les variables CSS d'une marque, à poser sur l'élément qui porte `data-ens`. */
@@ -179,28 +257,34 @@ export function varsMarque(id: string): string {
     `--b-casse: ${m.majuscules ? 'uppercase' : 'none'}`,
     `--b-style: ${m.italique ? 'italic' : 'normal'}`,
     // Les prix des cartes : plus petits dans les polices larges (ville.css, 22).
-    `--b-prix: ${['coyotech', 'coop_miniere', 'avis'].includes(id) ? 18 : 24}px`,
+    `--b-prix: ${['coyotech', 'coop_miniere', 'moole', 'avis'].includes(id) ? 18 : 24}px`,
   ].join('; ');
 }
 
-/** Le signe de chaque marque (tracés 24 × 24, un trait commun ; ville.js `SIGNE`). */
+/** Sellr, OreBay et CashCaillou : l'entonnoir de la Raffinerie et une pièce. */
+const ACHETEUR = `${BATIMENTS.raffinerie.trace} M16.4 17.5a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0`;
+
+/** Le signe de chaque marque (tracés 24 × 24, un trait commun ; ville.js `SIGNE`). D1788 : une entreprise liée à un
+ * bâtiment reprend le symbole de ce bâtiment, avec un détail à elle. */
 export const SIGNES_ENSEIGNES: Record<string, string> = {
-  sellr: 'M3 12V4h8l10 10-7 7z M5.9 8a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0',
-  orebay: 'M3 12V4h8l10 10-7 7z M5.9 8a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0',
-  cashcaillou: 'M3 12V4h8l10 10-7 7z M5.9 8a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0',
+  sellr: ACHETEUR,
+  orebay: ACHETEUR,
+  cashcaillou: ACHETEUR,
   repair: 'M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z M8.4 12a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0',
   comptoir: 'M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M8 8h8 M8 12h8 M8 16h5',
-  coop_miniere: 'M3 9c5-5 13-5 18 0 M12 6v15',
+  coop_miniere: `${BATIMENTS.foreuse.trace} M2 17h5 M17 17h5`,
   agency: 'M4 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M12 12h9 M18 12v3 M21 12v2',
   bazar: 'M3 8l9-5 9 5v10l-9 5-9-5z M3 8l9 5 9-5 M12 13v10',
-  latter_electronics:
-    'M8 7h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4',
-  recyclage: 'M5 13a7 7 0 0 1 12.2-5.6 M19 11a7 7 0 0 1-12.2 5.6 M17.5 3.5v4h-4 M6.5 20.5v-4h4',
-  coyotech: 'M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
-  open_security: 'M12 2.5l8 3v6c0 4.8-3.4 8.6-8 10-4.6-1.4-8-5.2-8-10v-6z M8.5 12l2.4 2.4 4.6-4.8',
-  defense_steel: 'M4 13l8-6 8 6 M4 19l8-6 8 6',
-  astrocasse: 'M12 2.5l6.5 17-6.5-3.8-6.5 3.8z M12 9v6.5',
-  total: 'M12 2.5s7 7.6 7 12.5a7 7 0 0 1-14 0c0-4.9 7-12.5 7-12.5z',
+  latter_electronics: `${BATIMENTS.commandement.trace} M5 3a7 7 0 0 0 0 6 M19 3a7 7 0 0 1 0 6`,
+  recyclage: `${BATIMENTS.recycleur.trace} M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0`,
+  coyotech: 'M12 1.8a10.2 10.2 0 1 0 0 20.4a10.2 10.2 0 1 0 0-20.4 M13 5.5l-5.4 7.6h4.2l-.6 5.4 5.2-7.4h-4z',
+  moole: `${BATIMENTS.fonderie.trace} M3 22h18`,
+  bricolr: `${BATIMENTS.chantier.trace} M14 18l2 2 4-5`,
+  popotte: `${BATIMENTS.cuisine.trace} M9 23h6`,
+  open_security: `${BATIMENTS.caserne.trace} M8 13h8`,
+  defense_steel: `${BATIMENTS.perimetre.trace} M8 11l4-3 4 3 M8 15l4-3 4 3`,
+  astrocasse: `${BATIMENTS.spatioport.trace} M10.4 9a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0`,
+  total: 'M3 9l9-5 9 5v11H3z M12 9.5s3.4 3.6 3.4 5.9a3.4 3.4 0 0 1-6.8 0c0-2.3 3.4-5.9 3.4-5.9z',
   [ANNONCES]: 'M13 2.5L4.5 14h7l-1 7.5L19.5 10h-7z',
   tiki_bar: 'M4 4h16l-8 9z M12 13v7 M8 20.5h8',
   avis: 'M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0 M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M12 1.5v4 M12 18.5v4 M1.5 12h4 M18.5 12h4',
