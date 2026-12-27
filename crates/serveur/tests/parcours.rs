@@ -1954,7 +1954,7 @@ async fn les_badges_se_donnent_se_reprennent_et_tombent_tout_seuls(base: PgPool)
     .unwrap();
     assert!(vu_le > 1_000);
 
-    // Un vote au Parlement : Isoloir.
+    // Un vote au Parlement : Isoloir. On ne vote que de J4 à J6 : les autres jours, c'est refusé.
     sqlx::query("update bases set etat = jsonb_set(etat, '{tutoriel}', '100')")
         .execute(&base)
         .await
@@ -1967,9 +1967,22 @@ async fn les_badges_se_donnent_se_reprennent_et_tombent_tout_seuls(base: PgPool)
             Some(&helia),
         )
         .await;
-    assert_eq!(vote.statut, StatusCode::OK, "{:?}", vote.corps);
+    let heure = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let ouvert = moteur::parlement::vote_ouvert(heure);
+    if ouvert {
+        assert_eq!(vote.statut, StatusCode::OK, "{:?}", vote.corps);
+    } else {
+        assert_eq!(vote.corps["erreur"], "vote_ferme");
+    }
     let siens = badges("Helia").await;
-    assert!(siens.iter().any(|b| b["id"] == "isoloir"), "{siens:?}");
+    assert_eq!(
+        siens.iter().any(|b| b["id"] == "isoloir"),
+        ouvert,
+        "{siens:?}"
+    );
 }
 
 /// Le colon de cette réponse a-t-il ce badge ?
