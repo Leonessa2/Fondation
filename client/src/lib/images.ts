@@ -26,6 +26,8 @@ import vigLanceMissiles from '../images/scenes/vignette-lm.webp';
 import vigExcavation from '../images/scenes/vignette-ex.webp';
 import vigSpatioport from '../images/scenes/vignette-sp.webp';
 import vigPerimetre from '../images/scenes/vignette-pe.webp';
+import vigCaserne from '../images/scenes/vignette-ca.webp';
+import vigBourse from '../images/scenes/vignette-bo.webp';
 import banForeuse from '../images/ban_foreuse.webp';
 import banPerimetre from '../images/ban_perimetre.webp';
 import banQuai from '../images/ban_quai.webp';
@@ -393,6 +395,8 @@ export const VIGNETTES: Partial<Record<IdBatiment, string>> = {
   foreuse: vigExcavation,
   spatioport: vigSpatioport,
   perimetre: vigPerimetre,
+  caserne: vigCaserne,
+  bourse: vigBourse,
 };
 
 /** Photo d'un équipement de la Centrale (salle des machines). */
