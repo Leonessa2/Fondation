@@ -10,7 +10,9 @@
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { cheminBatiment, cheminCompagnie, cheminFlotte, cheminVille } from '../../lib/ecrans';
   import {
+    allumee,
     compteARebours,
+    ETEINTE,
     horaires,
     identite,
     ENSEIGNES_PROVISOIRES,
@@ -206,7 +208,8 @@
 
   // --- LePlein : l'abonnement, le combustible choisi d'abord (D644, D748) ------------------------
   const reglesPlein = catalogue.metropole.leplein;
-  const combustiblesPlein = articles.filter((x) => x.compagnie === 'total' && x.achat != null).map((x) => x.objet);
+  // D1790 : LePlein vend aussi l'eau ; elle ne se brûle pas.
+  const combustiblesPlein = articles.filter((x) => x.compagnie === 'total' && x.achat != null && x.objet !== 'eau').map((x) => x.objet);
   const finPlein = $derived(vue.etat.contrats?.total ?? 0);
   const pleinActif = $derived(finPlein > vue.maintenant);
   // D964 : choisir le combustible ne fait rien tout seul ; il se valide (sinon, abonnement en cours, le plein partait
@@ -316,7 +319,7 @@
             class:fermee
             class:rond={signeRond(e.id)}
             data-ens={e.id}
-            style={varsMarque(e.id)}
+            style={libre && !allumee(vue, e) ? `${varsMarque(e.id)}; ${ETEINTE}` : varsMarque(e.id)}
             title={avecPanier.includes(e.id) ? remplir(te.racc_panier, { nom: titreFerme }) : titreFerme}
           >
             {#snippet contenu()}

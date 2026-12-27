@@ -11,6 +11,7 @@
   import type { Action } from '../../types/Action';
   import type { VueBase } from '../../types/VueBase';
   import Bras from './Bras.svelte';
+  import MarqueBatiment from '../../lib/MarqueBatiment.svelte';
   import ImageObjet from './ImageObjet.svelte';
 
   let { vue, batiment }: { vue: VueBase; batiment: AvecFile } = $props();
@@ -121,7 +122,7 @@
   {/if}
   {#if manques.length > 0}
     <div class="file">
-      <span class="wa">{remplir(t.manque_pieces, { liste: manques.map((m) => `${quantiteCourte(m.objet, m.quantite)} × ${nomObjet(m.objet)}`).join(', ') })}</span>
+      <span class="wa">{t.manque_pieces.split('{liste}')[0]}{#each manques as m, i (m.objet)}{#if i > 0},{' '}{/if}<MarqueBatiment objet={m.objet} /> {quantiteCourte(m.objet, m.quantite)} × {nomObjet(m.objet)}{/each}{t.manque_pieces.split('{liste}')[1]}</span>
       <button class="btn sm" disabled={jeu.occupe} onclick={() => void agir({ type: 'completer_chaine' }, t.refait)}>{t.refaire}</button>
     </div>
   {/if}

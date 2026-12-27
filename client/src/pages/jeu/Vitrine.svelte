@@ -6,6 +6,7 @@
   // Une flotte arrêtée en ville peut aussi emporter un article tout de suite (D544).
   import { onMount } from 'svelte';
   import { agir, contenuCargo, enStock, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { objetsManquants } from '../../lib/besoins';
   import { effetObjet, sorteDe } from '../../lib/batiments';
   import { nombre, poids, remplir, taux } from '../../lib/format';
   import { OBJET as MECHA, ouMonter } from '../../lib/excavation';
@@ -18,6 +19,7 @@
     ajouterPanier,
     cherche,
     coutAchat,
+    ouvertA,
     dansPanier,
     dernierPanier,
     fraisPort,
@@ -174,10 +176,15 @@
     if (seulUtile && !utile(a.objet)) return false;
     return !seulPayable || coutAchat(vue, catalogue, a, ville.id, pasPanier(a.objet)) <= vue.etat.tx;
   }
+  /** D1790 : ce qui manque à la colonie passe devant, dans son rayon et parmi les rayons. */
+  const manque = $derived(libre ? objetsManquants(vue, catalogue) : new Set<string>());
+  const devant = (a: Article, b: Article) => Number(manque.has(b.objet)) - Number(manque.has(a.objet));
+  const rayonDevant = (g: Groupe) => Number(g.articles.some((a) => manque.has(a.objet)));
   const triees = $derived(
     familles
       .filter((g) => !long || rayonVu === null || g.cle === rayonVu)
-      .map((g) => ({ ...g, articles: g.articles.filter(garde) }))
+      .map((g) => ({ ...g, articles: g.articles.filter(garde).sort(devant) }))
+      .sort((a, b) => rayonDevant(b) - rayonDevant(a))
       .filter((g) => g.articles.length > 0),
   );
 
@@ -198,7 +205,7 @@
   /** D747 (47) : des rayons d'un ou deux articles se rangent dans une seule grille ; le rayon s'écrit sur l'image. */
   const fusion = $derived(familles.length >= 2 && familles.every((g) => g.articles.length <= 2));
   const groupes = $derived(
-    fusion ? [{ cle: 'tout', titre: tv.catalogue, sous: '', articles: triees.flatMap((g) => g.articles) }] : triees,
+    fusion ? [{ cle: 'tout', titre: tv.catalogue, sous: '', articles: triees.flatMap((g) => g.articles).sort(devant) }] : triees,
   );
   /** Les petites familles se rangent côte à côte : la vitrine est une grille de `colonnes` cartes, et chaque famille en
    * prend autant qu'elle a d'articles. */
@@ -293,6 +300,7 @@
             <span class="image">
               {#if photo}<img src={photo} alt="" loading="lazy" />{:else}{@const dessin = dessinObjet(article.objet, fiche(article.objet)?.categorie ?? '')}<span class="dessin"><Icone trace={dessin.trace} couleur={dessin.couleur} taille={46} /></span>{/if}
               {#if r}<span class="rayon">{r}</span>{/if}
+              {#if manque.has(article.objet)}<i class="besoin" title={textes.jeu.ville_v5.annuaire.besoin}></i>{/if}
             </span>
             <div class="corps">
               <b class="nom">{nomObjet(article.objet)}</b>
@@ -325,9 +333,8 @@
                     </span>
                   </span>
                 {:else}
-                  <button class="ajout" onclick={() => ajouterPanier(enseigne.id, article.objet)}>
-                    <Icone trace={SIGNES.plus} taille={14} />
-                    {t.au_panier}
+                  <button class="ajout" disabled={!ouvertA(article, vue.etat.ligue)} onclick={() => ajouterPanier(enseigne.id, article.objet)}>
+                    {#if ouvertA(article, vue.etat.ligue)}<Icone trace={SIGNES.plus} taille={14} /> {t.au_panier}{:else}{remplir(textes.jeu.office.reserve, { ligue: [article.ligue!, ...(article.aussi ?? [])].map((l) => l.charAt(0).toUpperCase() + l.slice(1)).join(' · ') })}{/if}
                   </button>
                 {/if}
               </span>
@@ -348,7 +355,7 @@
                 <button
                   class="lien soute"
                   class:clignote={vue.etat.tutoriel === TUTO.ACHETER_CARBURANT && pret()}
-                  disabled={jeu.occupe || prix > vue.etat.tx || pas * (fiche(article.objet)?.poids_kg ?? 1) > libres + 1e-6}
+                  disabled={jeu.occupe || !ouvertA(article, vue.etat.ligue) || prix > vue.etat.tx || pas * (fiche(article.objet)?.poids_kg ?? 1) > libres + 1e-6}
                   onclick={() => emporter(article, flotte.numero)}
                 >
                   {remplir(t.emporter, { nom: nomFlotte(vue, flotte.numero), tx: nombre(prix) })}
@@ -382,6 +389,17 @@
 </div>
 
 <style>
+  .besoin {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #08101c;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 10px 3px var(--b-vif);
+  }
   .vitrine {
     display: flow-root;
     padding: 6px 18px 24px;
@@ -647,7 +665,18 @@
     text-transform: uppercase;
     cursor: pointer;
   }
-  .ajout:hover {
+  /* D1790 : un article réservé à une autre ligue. */
+  .ajout:disabled {
+    padding: 0;
+    border: 0;
+    color: #ffb547;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    text-align: left;
+    cursor: default;
+  }
+  .ajout:hover:enabled {
     background: color-mix(in srgb, var(--b-clair) 14%, transparent);
   }
   .pas {

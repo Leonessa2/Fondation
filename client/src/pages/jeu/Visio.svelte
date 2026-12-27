@@ -49,6 +49,7 @@
     type Replique,
   } from '../../lib/visio.svelte';
   import { sonner } from '../../lib/son.svelte';
+  import MarqueBatiment from '../../lib/MarqueBatiment.svelte';
   import textes from '../../textes/fr.json';
   import type { OptionChoix } from '../../types/OptionChoix';
   import type { VueBase } from '../../types/VueBase';
@@ -859,7 +860,7 @@
               <span class="vignette">
                 {#if photo}<img src={photo} alt="" />{:else}<Icone trace={dessinObjet(l.objet, fiche(l.objet)?.categorie ?? '').trace} taille={20} />{/if}
               </span>
-              <span class="nom">{nomObjet(l.objet)}</span>
+              <span class="nom"><MarqueBatiment objet={l.objet} taille={16} /> {nomObjet(l.objet)}</span>
               <span class="prix">{nombre(l.prix)} {monnaie.sigle}</span>
               <!-- D748 (F58) : « − » à 1 retire l'article ; pas de bouton « Retirer » en double. -->
               <span class="pas">

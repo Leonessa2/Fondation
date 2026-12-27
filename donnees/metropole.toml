@@ -428,7 +428,7 @@ objet = "calcaire"
 compagnie = "sellr"
 vente = 0.05
 
-# Total vend les combustibles.
+# LePlein (total) vend les combustibles, et l'eau de la Cuisine (D1790).
 [[article]]
 objet = "charbon"
 compagnie = "total"
@@ -457,7 +457,7 @@ achat = 4200.0
 # symbole proche, et vendra ce dont a besoin le bâtiment ») : Latter Electronics, le Commandement ; WattElse (coyotech), la Centrale ;
 # LePlein, l'Entrepôt ; la Coop Minière, l'Excavation ; Sellr, la Raffinerie ; AstroCasse, le Spatioport ; Defense Steel, le
 # Périmètre ; Open Security, la Caserne ; le Centre de Recyclage, le Recycleur. Moolé, la Fonderie et les
-# lignes ; Bricolr, le Chantier. Hors catégorie : Agency (tous les kits), Repair, le Comptoir, le Tiki Bar. Le Bazar n'a plus
+# lignes ; Bricolr, le Chantier. Popotte, la Cuisine ; l'eau est chez LePlein (D1790). Hors catégorie : Agency (les kits seulement), Repair, le Comptoir, le Tiki Bar. Le Bazar n'a plus
 # rien à vendre : il disparaît de la Métropole (il revient dès qu'un article lui est donné). D1789 : noms validés par Preda.
 
 # Coop Minière : robots miniers.
@@ -1052,19 +1052,19 @@ vente = 3751.0
 
 [[article]]
 objet = "proteine"
-compagnie = "agency"
+compagnie = "popotte"
 ligue = "worker"
 achat = 3.0
 
 [[article]]
 objet = "gel_nutritif"
-compagnie = "agency"
+compagnie = "popotte"
 ligue = "worker"
 achat = 3.0
 
 [[article]]
 objet = "eau"
-compagnie = "agency"
+compagnie = "total"
 ligue = "worker"
 achat = 0.2
 

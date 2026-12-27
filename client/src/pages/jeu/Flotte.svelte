@@ -79,6 +79,7 @@
   import { nomCouvert, nomStructure, nomVille } from '../../lib/villes';
   import { mesVols } from '../../lib/tirs';
   import { attente, montre, planeteVisee, pret, TUTO, visio } from '../../lib/visio.svelte';
+  import MarqueBatiment from '../../lib/MarqueBatiment.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { effetObjet } from '../../lib/batiments';
@@ -963,7 +964,7 @@
         {:else if manque.includes(id)}
           <article class="absent">
             <span class="vue">{@render image(id, 34)}</span>
-            <div class="nom"><b>{nomObjet(id)}</b><span>{tv.manque}</span></div>
+            <div class="nom"><b>{nomObjet(id)} <MarqueBatiment objet={id} /></b><span>{tv.manque}</span></div>
             {#if installable(vehicule, id) && flotte.soute[id]}
               <button class="btn sm" disabled={jeu.occupe} onclick={() => monter(id)}>{textes.jeu.fiche.installer}…</button>
             {:else}

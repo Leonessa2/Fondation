@@ -2,16 +2,18 @@
 // V5 (D738 à D751), une identité par enseigne : signe dessiné, nom dans sa police, couleurs, forme, illustration.
 
 import { BANNIERES, photoObjet } from './images';
-import { nomObjet } from './base.svelte';
+import { jeu, nomObjet } from './base.svelte';
 import { BATIMENTS } from './icones';
 import { vignette } from './vignettes';
 import type { IdBatiment } from '../types/IdBatiment';
+import type { VueBase } from '../types/VueBase';
 import hAgency from '../images/h_agency.webp';
 // D1176 (Q-K225 : « carte blanche pour son apparence ») : le vieux hangar, déjà dans le jeu (bannière de l'Entrepôt).
 import hBazar from '../images/ban_entrepot.webp';
 import hAstrocasse from '../images/h_astrocasse.webp';
 import hAvis from '../images/h_avis.webp';
 import hMoole from '../images/ban_fonderie.webp';
+import hPopotte from '../images/ban_cuisine.webp';
 import hBricolr from '../images/ban_atelier.webp';
 import hComptoir from '../images/h_comptoir.webp';
 import hCoopMiniere from '../images/h_coop_miniere.webp';
@@ -37,6 +39,8 @@ import sUv from '../images/s_uv.webp';
 
 /** Les quartiers d'une Métropole (D73, maquette v4 D577) ; D1788 : une seule teinte, la couleur dit le bâtiment. */
 export const QUARTIERS: { id: string; couleur: string; image: string | undefined }[] = [
+  // D1790 (Preda, 27/12) : en tête, celles dont on se sert sans arrêt.
+  { id: 'quotidien', couleur: '#c9dbef', image: BANNIERES.entrepot },
   { id: 'industrie', couleur: '#c9dbef', image: BANNIERES.fonderie },
   { id: 'marchand', couleur: '#c9dbef', image: BANNIERES.quai },
   { id: 'promenade', couleur: '#c9dbef', image: BANNIERES.spatioport },
@@ -60,6 +64,7 @@ const FOURNIT: Record<string, IdBatiment> = {
   cashcaillou: 'raffinerie',
   moole: 'fonderie',
   bricolr: 'chantier',
+  popotte: 'cuisine',
   recyclage: 'recycleur',
   defense_steel: 'perimetre',
   open_security: 'caserne',
@@ -81,26 +86,28 @@ const enseigne = (id: string, sigle: string, quartier: string): Enseigne => ({
 export const ANNONCES = 'preums';
 
 export const ENSEIGNES: Enseigne[] = [
+  // D1790 : celles de tous les jours. L'acheteur de minerai est celui de la Métropole.
+  enseigne('total', 'LP', 'quotidien'),
+  enseigne('sellr', 'SE', 'quotidien'),
+  enseigne('orebay', 'OB', 'quotidien'),
+  enseigne('cashcaillou', 'CC', 'quotidien'),
+  enseigne('repair', 'RE', 'quotidien'),
+  // Le Comptoir (D645) : objets à prix fixe entre colons. Pas de catalogue : il ouvre en jeu libre.
+  enseigne('comptoir', 'CO', 'quotidien'),
+  // Agency vend les bâtiments en kit, rien d'autre (D1790).
+  enseigne('agency', 'AG', 'industrie'),
   // Celles des bâtiments, dans l'ordre de la colonie.
   enseigne('latter_electronics', 'LE', 'industrie'),
   enseigne('coyotech', 'WE', 'industrie'),
-  enseigne('total', 'LP', 'industrie'),
   enseigne('astrocasse', 'AC', 'industrie'),
   enseigne('coop_miniere', 'CM', 'industrie'),
-  // L'acheteur de minerai de chaque Métropole.
-  enseigne('sellr', 'SE', 'industrie'),
-  enseigne('orebay', 'OB', 'industrie'),
-  enseigne('cashcaillou', 'CC', 'industrie'),
   enseigne('moole', 'MO', 'industrie'),
   enseigne('bricolr', 'BR', 'industrie'),
   enseigne('recyclage', 'RC', 'industrie'),
   enseigne('defense_steel', 'DS', 'industrie'),
   enseigne('open_security', 'OS', 'industrie'),
+  enseigne('popotte', 'PO', 'industrie'),
   // Hors catégorie.
-  enseigne('repair', 'RE', 'marchand'),
-  enseigne('agency', 'AG', 'marchand'),
-  // Le Comptoir (D645) : objets à prix fixe entre colons. Pas de catalogue : il ouvre en jeu libre.
-  enseigne('comptoir', 'CO', 'marchand'),
   // D1176 : le Bazar met en vente ce qui attend sa compagnie ; il ne restera pas dans la version finale.
   enseigne('bazar', 'BZ', 'marchand'),
   // D945 : les gares des Superviseurs (le cargo qui va chercher un envoi de la bourse de fret). Pas une boutique.
@@ -131,6 +138,7 @@ export const IMAGES_ENSEIGNES: Record<string, string | undefined> = {
   coyotech: hCoyotech,
   moole: hMoole,
   bricolr: hBricolr,
+  popotte: hPopotte,
   open_security: hOpenSecurity,
   defense_steel: hDefenseSteel,
   astrocasse: hAstrocasse,
@@ -149,6 +157,7 @@ const VIGNETTES: Record<string, string> = {
   coyotech: 'ban_centrale',
   moole: 'ban_fonderie',
   bricolr: 'ban_atelier',
+  popotte: 'ban_cuisine',
 };
 export function vignetteEnseigne(id: string): string | undefined {
   return IMAGES_ENSEIGNES[id] && vignette(VIGNETTES[id] ?? `h_${id}`, IMAGES_ENSEIGNES[id]);
@@ -194,6 +203,7 @@ const ID: Record<string, Identite> = {
   coyotech: { ...teintes('coyotech'), police: "'Bungee', sans-serif", poids: 400, taille: 60, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'WattElse' },
   moole: { ...teintes('moole'), police: "'Rubik Mono One', sans-serif", poids: 400, taille: 56, espace: '-0.02em', rayon: 14, majuscules: false, italique: false, mot: 'Moolé' },
   bricolr: { ...teintes('bricolr'), police: "'Bricolage Grotesque', sans-serif", poids: 800, taille: 76, espace: '-0.04em', rayon: 4, majuscules: false, italique: false, mot: 'Bricolr' },
+  popotte: { ...teintes('popotte'), police: "'Fraunces', serif", poids: 700, taille: 74, espace: '-0.02em', rayon: 18, majuscules: false, italique: false, mot: 'Popotte' },
   open_security: { ...teintes('open_security'), police: "'Oxanium', sans-serif", poids: 700, taille: 46, espace: '0', rayon: 6, majuscules: true, italique: false, mot: 'Open\nSecurity' },
   defense_steel: { ...teintes('defense_steel'), police: "'Black Ops One', sans-serif", poids: 400, taille: 48, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'DEFENSE\nSTEEL' },
   astrocasse: { ...teintes('astrocasse'), police: "'Bungee', sans-serif", poids: 400, taille: 52, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'AstroCasse' },
@@ -208,6 +218,27 @@ const ID: Record<string, Identite> = {
 
 export function identite(id: string): Identite {
   return ID[id] ?? ID.sellr;
+}
+
+/** D1790 : une entreprise s'allume quand la colonie a son bâtiment ; en gris sinon, mais ouverte. Celles de tous les jours
+ * et celles qui ne suivent aucun bâtiment sont toujours allumées. */
+export function allumee(vue: VueBase, e: Enseigne): boolean {
+  return e.batiment === null || e.quartier === 'quotidien' || vue.batiments.some((b) => b.id === e.batiment && b.connecte);
+}
+/** La marque d'une enseigne éteinte. */
+export const ETEINTE = `--b-encre: #8c98a8; --b-vif: #8c98a8; --b-clair: #8c98a8`;
+
+let parObjet: Map<string, IdBatiment> | null = null;
+/** D1790 : le bâtiment qui se sert d'un objet, d'après l'entreprise qui le vend ; un kit, le bâtiment qu'il pose. Les
+ * générations suivantes, que la ligue Worker fabrique, gardent la marque de la première. */
+export function batimentDeObjet(objet: string): IdBatiment | null {
+  if (parObjet === null) {
+    if (!jeu.catalogue) return null;
+    parObjet = new Map();
+    for (const a of jeu.catalogue.metropole.article) if (a.achat != null && FOURNIT[a.compagnie]) parObjet.set(a.objet, FOURNIT[a.compagnie]);
+    for (const b of jeu.catalogue.batiments.batiment) if (b.objet) parObjet.set(b.objet, b.id as IdBatiment);
+  }
+  return parObjet.get(objet) ?? parObjet.get(objet.replace(/_\d+$/, '_1')) ?? null;
 }
 
 /** Les variables CSS d'une marque, à poser sur l'élément qui porte `data-ens`. */
@@ -249,6 +280,7 @@ export const SIGNES_ENSEIGNES: Record<string, string> = {
   coyotech: 'M12 1.8a10.2 10.2 0 1 0 0 20.4a10.2 10.2 0 1 0 0-20.4 M13 5.5l-5.4 7.6h4.2l-.6 5.4 5.2-7.4h-4z',
   moole: `${BATIMENTS.fonderie.trace} M3 22h18`,
   bricolr: `${BATIMENTS.chantier.trace} M14 18l2 2 4-5`,
+  popotte: `${BATIMENTS.cuisine.trace} M9 23h6`,
   open_security: `${BATIMENTS.caserne.trace} M8 13h8`,
   defense_steel: `${BATIMENTS.perimetre.trace} M8 11l4-3 4 3 M8 15l4-3 4 3`,
   astrocasse: `${BATIMENTS.spatioport.trace} M10.4 9a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0`,

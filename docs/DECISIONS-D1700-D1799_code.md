@@ -1001,3 +1001,13 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - **Bazar** : plus rien à vendre, il disparaît de la Métropole.
 - **AstroCasse = Spatioport** : gardée. **En réserve, sans boutique** : Débarq (Quai), Kobaye (Labo), jusqu'à ce qu'ils aient de vrais objets.
 - **Nom à surveiller** : une société belge de conseil en énergie s'appelle « Watt Else » (wattelse.be). À revoir avant la sortie publique.
+
+**D1790 · 27/12/2026 · La Métropole suit la colonie** — Preda accepte les cinq propositions de Claude (« 1/ ok 2/ ok 3/ ok 4/ ok 5/ ok fait tout et envoie ») et ajoute : « met tout en tête dans une catégorie séparée LePlein, Sellr, Repair et Comptoir qui sont les entreprises que le joueur utilisera très souvent ». Complète D1788 et D1789, respecte D1560 (aucun bouton de la base vers une boutique).
+- **Tous les jours** : LePlein, l'acheteur de minerai de la ville (Sellr, OreBay ou CashCaillou), Repair, Comptoir, en tête et toujours allumés.
+- **La Métropole s'allume avec la colonie** : une entreprise est en gris tant que son bâtiment n'est pas là. Elle reste ouverte.
+- **Marque du bâtiment** : un objet qui s'achète porte partout le symbole de son bâtiment, à sa couleur (Entrepôt, ateliers, « Il manque », paniers). Un kit porte celui du bâtiment qu'il pose.
+- **Point lumineux**, dans la Métropole seulement : l'entreprise vend ce qui manque en ce moment (combustible, étage vide d'une ligne, CPU, robot, munitions, pièces d'une commande, denrées, équipement d'un véhicule). Rien si l'objet est à l'Entrepôt ou en route. L'article passe devant dans la vitrine.
+- **Agency ne vend plus que des kits** (et loue ses ouvriers). **Cuisine = Popotte** : protéine, gel nutritif, machines. L'eau passe chez LePlein, sans taxe ni livraison, jamais dans le plein automatique. Mêmes prix.
+- **Couleurs** : Excavation jaune de chantier (`#ffe14a`), trop proche de la Fonderie avant ; Recycleur vert franc (`#7ccf3a`) ; Cuisine bleue (`#6f8cff`), grise avant. PROVISOIRE.
+- **Corrigé au passage** : un article réservé à une autre ligue ne se met plus au panier, « Réservé à la ligue Worker » est écrit à la place.
+- **Vérifié** : essais du moteur, du serveur et du simulateur ; 1366 × 768, 1024 × 768 et téléphone.

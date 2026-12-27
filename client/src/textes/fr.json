@@ -1602,6 +1602,7 @@
         "trouver": "Où trouver…",
         "trouver_aide": "une pompe, des munitions, un véhicule",
         "chez": "chez {nom}",
+        "besoin": "Il t’en manque",
         "introuvable": "Aucune enseigne d’ici ne le vend.",
         "favorite": "Ta favorite",
         "rendre_favorite": "En faire ta favorite",
@@ -1829,7 +1830,7 @@
       },
       "total": {
         "nom": "LePlein",
-        "metier": "Les combustibles, solides et liquides.",
+        "metier": "Les combustibles, solides et liquides, et l’eau.",
         "slogan": "Le plein, toujours. Le prix, souvent."
       },
       "coop_miniere": {
@@ -1861,6 +1862,11 @@
         "nom": "Bricolr",
         "metier": "Presse, Packageur, plaques et fil pour le Chantier.",
         "slogan": "Il reste toujours une vis. C’est normal."
+      },
+      "popotte": {
+        "nom": "Popotte",
+        "metier": "Denrées et machines pour la Cuisine.",
+        "slogan": "Personne n’a jamais redemandé la recette. On la garde."
       },
       "bazar": {
         "nom": "Le Bazar",
@@ -3527,13 +3533,17 @@
         "panier": "Panier · {n} · {tx} TX"
       },
       "quartiers": {
+        "quotidien": {
+          "nom": "Tous les jours",
+          "devise": "Le plein, la vente, les réparations, les échanges."
+        },
         "marchand": {
           "nom": "Quartier marchand",
           "devise": "On achète, on vend, on négocie."
         },
         "industrie": {
           "nom": "Zone industrielle",
-          "devise": "Une entreprise par bâtiment de ta colonie."
+          "devise": "Agency vend le bâtiment, l’entreprise de sa couleur le fait tourner."
         },
         "promenade": {
           "nom": "Promenade",
@@ -9023,7 +9033,7 @@
       "notes": "Étoiles",
       "machine_detail": "Gen. {g} · pertes {p} par passage · {s} s · {mw} MW",
       "pertes_court": "pertes {p}",
-      "rien_stock": "Aucune denrée. Les fermes de la carte et Agency en vendent.",
+      "rien_stock": "Aucune denrée. Les fermes de la carte et Popotte en vendent.",
       "stockage_droite": "À l’Entrepôt",
       "stockage_note": "À l’Entrepôt, les denrées périssent. En soute, elles restent fraîches.",
       "eau_detail": "{n} L par fournée et par passage à Diluer",

@@ -3038,7 +3038,7 @@ mod tests {
                 "coyotech",
                 &["pompe_1", "chaudiere_1", "turbine_1", "regulateur"][..],
             ),
-            ("total", &["charbon", "carburant"][..]),
+            ("total", &["charbon", "carburant", "eau"][..]),
             (
                 "coop_miniere",
                 &["robx_1", "mecha_porteur", "mecha_tir1"][..],
@@ -3053,6 +3053,10 @@ mod tests {
             ),
             ("open_security", &["predaciens", "arme_normale_1"][..]),
             ("recyclage", &["bras_chargeur"][..]),
+            (
+                "popotte",
+                &["proteine", "gel_nutritif", "cuisine_robot_coupe"][..],
+            ),
             ("moole", &["moule_disque", "machine_tapis"][..]),
             ("bricolr", &["presse", "packageur", "plaque", "fil"][..]),
         ] {
@@ -3071,7 +3075,10 @@ mod tests {
         }
         // D1789 : le Bazar n'a plus rien à vendre.
         assert_eq!(d.articles_de("bazar").count(), 0);
-        // Agency garde tous les bâtiments en kit.
+        // D1790 : Agency ne vend que des bâtiments en kit, et les vend tous.
+        for a in d.articles_de("agency") {
+            assert!(a.objet.starts_with("kit_"), "{}", a.objet);
+        }
         for b in d
             .batiments
             .batiments
