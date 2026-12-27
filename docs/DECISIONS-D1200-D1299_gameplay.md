@@ -874,3 +874,19 @@ qu'elle soit le plus legere possible sans perdre en qualiter. et essaye d'amelio
 - Périmètre : peinte à plat (sans relief ni cerne), un tiers plus petite, plus basse, juste au-dessus de la barre d’onglets de la page.
 - Excavation : la plaque du mur disparaît ; la fleur est peinte sur le flanc de la caisse et la suit dans ses allers-retours.
 - Assembleuse et Fonderie : fleur sur une petite plaque boulonnée au mur (`plaque`, dans `embleme.js`) ; à la Fonderie, au milieu d’un panneau plein, loin des poteaux et du panneau des chiffres.
+
+**D1257 · 27/12/2026 · Caserne : le colosse équipé devant le dortoir, scène animée** — demande de Preda ; envoi sur le test accordé le 27/12
+
+- Demandes de Preda : « qu’une units a la fois », équipée « comme la scene de tychus starcraft 2 » ; tuyaux de plein dans le dos ; épée tronçonneuse ; « des colosses repris de justice », pantalon orange ; montage caché « dans une epaisse fumée ». Retirés à sa demande : les chaînes, le cigare, la visière qui s’ouvre.
+- Fond, demande de Preda : « une salle dortoir séparée par une vitre de la salle d’équipement ». Derrière la cloison vitrée, un couloir de couchettes à trois étages file jusqu’au fond, surveillé par une caméra à œil rouge sur rail ; des armures attendent en niches de chaque côté. Remplace la nef d’usine.
+- Retours de Preda, repris le 27/12 : quatre bras de plus verrouillent et soudent ; buste et épaulières s’emboîtent en deux temps ; les coudes des bras ne basculent plus et ne traversent plus le corps ; pendant le plein il arme un poing puis l’autre et les regarde ; l’épée lui est remise directement (« je n’aime pas le passage où on lui présente des armes et il hésite » : retiré) ; il descend lame tournante, dans une fumée bien plus épaisse.
+- Côté droit (« mal exploité ») : un robot affûte l’épée suivante à la meule, et un élévateur range une armure d’une niche à l’autre (`armurerie.js`).
+- Fichiers : `caserne.js`, `armurerie.js`, `dortoir.js` (le fond), `armure.js`, `recrue.js`. Réglage `bordDoux` des fumées, nul par défaut. Cycle de 31,45 s. Coût : 4,2 / 2,7 / 1,0 ms (Très haute, Haute, Basse) sur la RTX 2080 SUPER.
+
+**D1258 · 27/12/2026 · Bourse : le poste du trader, scène animée** — demande de Preda ; envoi sur le test accordé le 27/12
+
+- Preda a refusé la première version (la Comptable des Cours : « ne me convient pas du tout ») et demandé « un setup de trader », d’après une image de salle de contrôle ronde.
+- Une salle ronde, un bureau en arc, un seul grand écran courbe (« je préfère que les 6 écrans soient réunis en un seul »). Il suit une valeur à la fois, bougie par bougie : diamants, or, AstroCasse, cuivre. Quand l’or s’envole, les deux ailes se resserrent ; au sommet l’ordre part et une onde verte court du poste au plafond.
+- Les autres écrans suivent « les cours des matériaux et entreprises » : seize matériaux avec leurs images du jeu, huit entreprises avec le symbole et la couleur de leur enseigne (D1788), prix, sens et variation. Prix inventés pour le décor, pas ceux du serveur. Des chiffres, aucun mot.
+- Retours de Preda : « des problemes d’animation » (défilement par à-coups, chiffres qui sautent, passage au grand graphique trop sec : repris, cycle porté de 24 à 32 s) ; couleur « un peu trop neuve » (le blanc devient un acier gris écaillé et rouillé, dalles encrassées, une dalle éteinte, une qui flanche, bandes de danger).
+- Fichier : `bourse.js` (clé `bo`). Images des matériaux : `decor-bourse.webp`. Écrans calculés par le motif 28 de `nuances.js`, absent des autres scènes. Coût : 2,8 / 1,8 / 0,5 ms.

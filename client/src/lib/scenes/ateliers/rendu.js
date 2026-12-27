@@ -103,17 +103,17 @@ export class Rendu {
     this.programmes(0, 1);
   }
   /** Les programmes communs, en vue droite ou en perspective. */
-  programmes(recul, tous) {
-    this.rec = recul; const p = (nom, vs, fs) => { const a = [vs, fs].map((x) => (recul ? S.enPerspective(x, recul, PROF) : x)); if (!tous && a[0] === vs && !/uZ|uV/.test(fs) && !/vZ=/.test(vs)) return; if (this.P[nom]) this.gl.deleteProgram(this.P[nom].pr); this.programme(nom, ...a); };
+  programmes(recul, tous, dedans = false) {
+    this.rec = recul; this.dedans = dedans; const p = (nom, vs, fs) => { const a = [vs, fs].map((x) => (recul ? S.enPerspective(x, recul, PROF, dedans) : x)); if (!tous && a[0] === vs && !/uZ|uV/.test(fs) && !/vZ=/.test(vs)) return; if (this.P[nom]) this.gl.deleteProgram(this.P[nom].pr); this.programme(nom, ...a); };
     p('ombre', S.V_OMBRE, S.F_VIDE); p('pre', S.V_PRE, S.F_PRE); p('ao', S.V_PLEIN, S.F_AO); p('aoflou', S.V_PLEIN, S.F_AOFLOU); p('decode', S.V_PLEIN, S.F_DECODE); p('air', S.V_PLEIN, S.F_AIR(NL)); p('copie', S.V_PLEIN, S.F_COPIE);
     p('etincelle', S.V_ETINCELLE, S.F_ETINCELLE); p('fumee', S.V_FUMEE, S.F_FUMEE); p('lueur', S.V_LUEUR, S.F_LUEUR); p('baisse', S.V_PLEIN, S.F_BAISSE); p('monte', S.V_PLEIN, S.F_MONTE); p('final', S.V_PLEIN, S.F_FINAL);
   }
   /** Le programme de la scène : le commun, que huit ateliers partagent (le navigateur le garde), ou un propre à ses matières ; il se compile
    *  pendant que le reste se prépare. */
   preparer(sc) {
-    const mo = new Set(), vus = new Set(); for (const g of [sc.fixe, sc.mobile]) for (let i = 1; i < g.nv * 4; i += 4) vus.add(g.att[i]); for (const m of vus) mo.add(Math.round(MATIERES.P[m * 4 + 2]));
+    const mo = new Set(), vus = new Set(); for (const g of [sc.fixe, sc.mobile]) for (let i = 1; i < g.nv * 4; i += 4) vus.add(g.att[i]); for (const m of vus) mo.add(Math.round((sc.matieres || MATIERES).P[m * 4 + 2]));
     if ([...mo].every((m) => COMMUN.includes(m))) for (const m of COMMUN) mo.add(m);
-    const cle = [...mo].sort((a, b) => a - b).join(); if (sc.decor && !this.P.decor) this.programme('decor', S.V_PLEIN, S.F_DECOR); const rec = sc.recul || 0; if (rec !== this.rec) { this.programmes(rec); this.motifs = null; } if (cle === this.motifs) return; this.motifs = cle; if (this.P.scene) this.gl.deleteProgram(this.P.scene.pr); { const f = S.F_SCENE(NL, mo); this.programme('scene', S.V_SCENE, rec ? S.enPerspective(f, rec, PROF) : f); }
+    const cle = [...mo].sort((a, b) => a - b).join(); if (sc.decor && !this.P.decor) this.programme('decor', S.V_PLEIN, S.F_DECOR); const rec = sc.recul || 0; if (rec !== this.rec || !!sc.dedans !== this.dedans) { this.programmes(rec, 0, !!sc.dedans); this.motifs = null; } if (cle === this.motifs) return; this.motifs = cle; if (this.P.scene) this.gl.deleteProgram(this.P.scene.pr); { const f = S.F_SCENE(NL, mo); this.programme('scene', S.V_SCENE, rec ? S.enPerspective(f, rec, PROF, !!sc.dedans) : f); }
   }
   programme(nom, vs, fs) {
     const gl = this.gl, pr = gl.createProgram(), sh = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([t, s]) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(pr, o); return o; });
@@ -243,7 +243,7 @@ export class Rendu {
     // la scène, une fois à l'envers pour le sol, une fois à l'endroit
     const u = this.prg('scene'), lp = new Float32Array(NL * 4), lc = new Float32Array(NL * 4), lampes = E.lampes.filter((l) => l[7] > 0).slice(0, NL); lampes.forEach((l, i) => { lp.set(l.slice(0, 4), i * 4); for (let k = 0; k < 3; k++) lc[i * 4 + k] = l[4 + k] * l[7]; });
     this.tex(u.uPc, 0, this.tPc); this.tex(u.uO, 1, R.omb.z); this.tex(u.uG, 2, this.tG); this.tex(u.uAO, 3, R.ao2.t); this.tex(u.uSC, 4, this.tSC); this.tex(u.uSP, 5, this.tSP);
-    gl.uniformMatrix4fv(u.uVP, false, this.VP); gl.uniformMatrix4fv(u.uVL, false, this.VL); gl.uniform4fv(u.uMB, MATIERES.B); gl.uniform4fv(u.uMP, MATIERES.P); gl.uniform3fv(u.uK, sc.cle.dir); gl.uniform3fv(u.uKC, sc.cle.col); gl.uniform3fv(u.uTeinte, sc.teinte); gl.uniform1f(u.uVoile, sc.voile ?? 1);
+    gl.uniformMatrix4fv(u.uVP, false, this.VP); gl.uniformMatrix4fv(u.uVL, false, this.VL); { const m = sc.matieres || MATIERES; gl.uniform4fv(u.uMB, m.B); gl.uniform4fv(u.uMP, m.P); } gl.uniform3fv(u.uK, sc.cle.dir); gl.uniform3fv(u.uKC, sc.cle.col); gl.uniform3fv(u.uTeinte, sc.teinte); gl.uniform1f(u.uVoile, sc.voile ?? 1);
     gl.uniform4fv(u.uLP, lp); gl.uniform4fv(u.uLC, lc); gl.uniform1i(u.uNL, lampes.length); gl.uniform4fv(u.uFl, sc.flaques); gl.uniform1f(u.uS, tps); gl.uniform1f(u.uLod, -Math.log2(this.pxU) + 0.2); gl.uniform1f(u.uExt, 1.4 / this.pxU); gl.uniform1f(u.uNeonY, sc.neon[0]); gl.uniform1f(u.uNeonZ, sc.neon[1]); gl.uniform1f(u.uNeonF, sc.neon[2] ?? 1.1); gl.uniform3fv(u.uFroid, sc.froid || [0.30, 0.31, 0.33]); gl.uniform4fv(u.uSol, sc.sol.rect); gl.uniform1i(u.uTaps, Q.taps); { const b = E.balai; gl.uniform4fv(u.uBal, !b ? [1, 0, 0, 0] : b.length > 2 ? b.slice(0, 4) : [1, 0, b[0], b[1]]); gl.uniform4fv(u.uBz, b && b.length > 2 ? b.slice(4, 8) : [0.95, 2, 0, 0.62]); } // plan de la lame : direction, distance, force ; puis hauteurs et largeur lues
     const pen = (sc.penombre || 0.05) / this.lxOmbre; gl.uniform2f(u.uOpx, pen, pen / this.rapOmbre);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
@@ -270,7 +270,7 @@ export class Rendu {
   ecran(p) { const { AXE, DROITE, HAUT } = this.oeil; const s = this.sc, q = v3.sub(p, s.cible), w = s.recul ? 1 + v3.dot(q, AXE) / s.recul : 1; return [0.5 + v3.dot(q, DROITE) / (CADRE.L * s.ech * w), 0.5 + v3.dot(q, HAUT) / (CADRE.H * s.ech * w)]; }
   effets(E, s) { const { AXE, DROITE, HAUT } = this.oeil;
     const gl = this.gl, R = this.rt, sc = this.sc; gl.enable(gl.BLEND);
-    let u = this.prg('fumee'); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.tex(u.uG, 0, this.tG); this.tex(u.uZ, 1, R.pre.z); gl.uniformMatrix4fv(u.uVP, false, this.VP); gl.uniform1f(u.uS, s); gl.uniform1f(u.uT, sc.T); gl.uniform3fv(u.uR, DROITE); gl.uniform3fv(u.uU, HAUT); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform1f(u.uProf, PROF); gl.bindVertexArray(this.iF.vao); if (this.iF.n) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.iF.n);
+    let u = this.prg('fumee'); gl.uniform1f(u.uBord, sc.bordDoux || 0); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.tex(u.uG, 0, this.tG); this.tex(u.uZ, 1, R.pre.z); gl.uniformMatrix4fv(u.uVP, false, this.VP); gl.uniform1f(u.uS, s); gl.uniform1f(u.uT, sc.T); gl.uniform3fv(u.uR, DROITE); gl.uniform3fv(u.uU, HAUT); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform1f(u.uProf, PROF); gl.bindVertexArray(this.iF.vao); if (this.iF.n) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.iF.n);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const n = Math.min(64, E.lueurs.length); for (let i = 0; i < n; i++) this.lu.set(E.lueurs[i], i * 12);
     if (n) { u = this.prg('lueur'); this.tex(u.uG, 1, this.tG); gl.uniform1f(u.uB, s / sc.T); gl.bindBuffer(gl.ARRAY_BUFFER, this.iL.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.lu, 0, n * 12); this.tex(u.uZ, 0, R.pre.z); gl.uniformMatrix4fv(u.uVP, false, this.VP); gl.uniform3fv(u.uR, DROITE); gl.uniform3fv(u.uU, HAUT); gl.uniform2f(u.uRes, this.L, this.H); gl.uniform1f(u.uProf, PROF); gl.bindVertexArray(this.iL.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
     // les étincelles passent derrière les pièces : la profondeur vient du relief de la vue

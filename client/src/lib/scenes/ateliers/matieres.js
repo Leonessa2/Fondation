@@ -76,6 +76,9 @@ const T = [
   ['foret', [0.27, 0.265, 0.26], 0.40, 1, 0.8, 26, 0],
   ['filonrose', [0.165, 0.052, 0.076], 0.70, 0, 0, 15, 0],
   ['filonvert', [0.036, 0.092, 0.072], 0.74, 0, 0, 15, 0],
+  // la recrue de la Caserne
+  ['ombre', [0.0012, 0.0012, 0.0014], 1, 0, 0, 0, 0],
+  ['bagne', [0.560, 0.135, 0.016], 0.82, 0, 0, 0, 0],
 ];
 export const M = Object.fromEntries(T.map((t, i) => [t[0], i]));
 const B = new Float32Array(288), P = new Float32Array(288);
