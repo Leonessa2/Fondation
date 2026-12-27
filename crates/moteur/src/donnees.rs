@@ -3057,8 +3057,13 @@ mod tests {
                 "popotte",
                 &["proteine", "gel_nutritif", "cuisine_robot_coupe"][..],
             ),
-            ("moole", &["moule_disque", "machine_tapis"][..]),
-            ("bricolr", &["presse", "packageur", "plaque", "fil"][..]),
+            ("moole", &["moule_disque"][..]),
+            ("bricolr", &["presse", "packageur"][..]),
+            // D1791 : ce qui ne sert à aucun bâtiment qui ait son entreprise attend au Bazar.
+            (
+                "bazar",
+                &["machine_tapis", "circuit", "faisceau", "plaque", "fil"][..],
+            ),
         ] {
             for o in objets {
                 assert_eq!(vendeur(o), Some(compagnie), "{o}");
@@ -3073,8 +3078,6 @@ mod tests {
         for s in &unites.sacs {
             assert_eq!(vendeur(&s.id), Some("open_security"), "{}", s.id);
         }
-        // D1789 : le Bazar n'a plus rien à vendre.
-        assert_eq!(d.articles_de("bazar").count(), 0);
         // D1790 : Agency ne vend que des bâtiments en kit, et les vend tous.
         for a in d.articles_de("agency") {
             assert!(a.objet.starts_with("kit_"), "{}", a.objet);

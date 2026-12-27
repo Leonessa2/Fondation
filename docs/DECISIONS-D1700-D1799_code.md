@@ -1011,3 +1011,9 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - **Couleurs** : Excavation jaune de chantier (`#ffe14a`), trop proche de la Fonderie avant ; Recycleur vert franc (`#7ccf3a`) ; Cuisine bleue (`#6f8cff`), grise avant. PROVISOIRE.
 - **Corrigé au passage** : un article réservé à une autre ligue ne se met plus au panier, « Réservé à la ligue Worker » est écrit à la place.
 - **Vérifié** : essais du moteur, du serveur et du simulateur ; 1366 × 768, 1024 × 768 et téléphone.
+
+**D1791 · 27/12/2026 · Le Bazar garde ce qui n'a pas d'entreprise** — Preda : « tout ce que tu n'as pas pu classer, mets-le dans Bazar, que je voie si je dois créer une autre entreprise ». Revient en partie sur D1789.
+- **Au Bazar, mêmes prix** : les machines des lignes et la matrice de formeuse (Moolé avant), avec le rachat des Gen. 2 ; plaque et fil (Bricolr avant) ; circuit et faisceau (Latter Electronics avant).
+- **Restent** : Moolé, les moules ; Bricolr, la presse et le Packageur ; Latter Electronics, les baies et les androïdes.
+- Le Bazar revient dans le Quartier marchand. Ses objets n'ont pas de marque de bâtiment.
+- **Vérifié** : essais du moteur, du serveur et du simulateur ; un tapis refusé chez Moolé, accepté au Bazar ; 1366 × 768, 1024 × 768 et téléphone.

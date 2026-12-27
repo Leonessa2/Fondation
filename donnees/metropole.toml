@@ -275,7 +275,7 @@ vente = 64.0
 # dizaines de milliers de TX sans emploi. Les Workers restent moins chers au Comptoir. PROVISOIRE (Q-K224) : les prix.
 [[article]]
 objet = "plaque"
-compagnie = "bricolr"
+compagnie = "bazar"
 achat = 120.0
 
 [[article]]
@@ -285,7 +285,7 @@ vente = 91.5
 
 [[article]]
 objet = "fil"
-compagnie = "bricolr"
+compagnie = "bazar"
 achat = 28.0
 
 [[article]]
@@ -456,9 +456,9 @@ achat = 4200.0
 # D1788 (Preda, 26/12 : « chaque entreprise sera en lien avec un bâtiment de la colonie, elle partagera la même couleur et un
 # symbole proche, et vendra ce dont a besoin le bâtiment ») : Latter Electronics, le Commandement ; WattElse (coyotech), la Centrale ;
 # LePlein, l'Entrepôt ; la Coop Minière, l'Excavation ; Sellr, la Raffinerie ; AstroCasse, le Spatioport ; Defense Steel, le
-# Périmètre ; Open Security, la Caserne ; le Centre de Recyclage, le Recycleur. Moolé, la Fonderie et les
-# lignes ; Bricolr, le Chantier. Popotte, la Cuisine ; l'eau est chez LePlein (D1790). Hors catégorie : Agency (les kits seulement), Repair, le Comptoir, le Tiki Bar. Le Bazar n'a plus
-# rien à vendre : il disparaît de la Métropole (il revient dès qu'un article lui est donné). D1789 : noms validés par Preda.
+# Périmètre ; Open Security, la Caserne ; le Centre de Recyclage, le Recycleur. Moolé, la
+# Fonderie ; Bricolr, le Chantier. Popotte, la Cuisine ; l'eau est chez LePlein (D1790). Hors catégorie : Agency (les kits seulement), Repair, le Comptoir, le Tiki Bar. Le Bazar
+# vend ce qui attend son entreprise (D1791 : machines des lignes, plaques, fil, circuits, faisceaux). D1789 : noms validés par Preda.
 
 # Coop Minière : robots miniers.
 [[article]]
@@ -1174,13 +1174,13 @@ vente = 2.4
 
 [[article]]
 objet = "circuit"
-compagnie = "latter_electronics"
+compagnie = "bazar"
 achat = 60.0
 vente = 37.5
 
 [[article]]
 objet = "faisceau"
-compagnie = "latter_electronics"
+compagnie = "bazar"
 achat = 75.0
 vente = 47.0
 
@@ -1236,67 +1236,67 @@ vente = 1363.0
 
 [[article]]
 objet = "machine_tapis"
-compagnie = "moole"
+compagnie = "bazar"
 achat = 70.0
 vente = 48.0
 
 [[article]]
 objet = "machine_tuyau"
-compagnie = "moole"
+compagnie = "bazar"
 achat = 28.0
 vente = 17.5
 
 [[article]]
 objet = "machine_aiguilleur"
-compagnie = "moole"
+compagnie = "bazar"
 achat = 280.0
 vente = 183.0
 
 [[article]]
 objet = "machine_coupeuse"
-compagnie = "moole"
+compagnie = "bazar"
 achat = 300.0
 vente = 196.0
 
 [[article]]
 objet = "machine_formeuse"
-compagnie = "moole"
+compagnie = "bazar"
 achat = 480.0
 vente = 331.0
 
 [[article]]
 objet = "matrice_formeuse"
-compagnie = "moole"
+compagnie = "bazar"
 achat = 200.0
 vente = 128.0
 
 [[article]]
 objet = "machine_presse"
-compagnie = "moole"
+compagnie = "bazar"
 achat = 750.0
 vente = 517.0
 
 [[article]]
 objet = "machine_tourneuse"
-compagnie = "moole"
+compagnie = "bazar"
 achat = 320.0
 vente = 209.0
 
 [[article]]
 objet = "machine_empileuse"
-compagnie = "moole"
+compagnie = "bazar"
 achat = 300.0
 vente = 196.0
 
 [[article]]
 objet = "machine_peintre"
-compagnie = "moole"
+compagnie = "bazar"
 achat = 300.0
 vente = 205.0
 
 [[article]]
 objet = "machine_pompe"
-compagnie = "moole"
+compagnie = "bazar"
 achat = 280.0
 vente = 184.0
 
@@ -1322,47 +1322,47 @@ vente = 3031.0
 
 [[article]]
 objet = "machine_tapis2"
-compagnie = "moole"
+compagnie = "bazar"
 vente = 89.0
 
 [[article]]
 objet = "machine_pont"
-compagnie = "moole"
+compagnie = "bazar"
 vente = 206.0
 
 [[article]]
 objet = "machine_aiguilleur2"
-compagnie = "moole"
+compagnie = "bazar"
 vente = 351.0
 
 [[article]]
 objet = "machine_coupeuse2"
-compagnie = "moole"
+compagnie = "bazar"
 vente = 366.0
 
 [[article]]
 objet = "machine_formeuse2"
-compagnie = "moole"
+compagnie = "bazar"
 vente = 963.0
 
 [[article]]
 objet = "machine_tourneuse2"
-compagnie = "moole"
+compagnie = "bazar"
 vente = 380.0
 
 [[article]]
 objet = "machine_empileuse2"
-compagnie = "moole"
+compagnie = "bazar"
 vente = 366.0
 
 [[article]]
 objet = "machine_peintre2"
-compagnie = "moole"
+compagnie = "bazar"
 vente = 376.0
 
 [[article]]
 objet = "machine_melangeur"
-compagnie = "moole"
+compagnie = "bazar"
 vente = 329.0
 
 [[article]]

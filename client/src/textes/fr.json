@@ -1855,12 +1855,12 @@
       },
       "moole": {
         "nom": "Moolé",
-        "metier": "Moules pour la Fonderie, machines pour les lignes.",
+        "metier": "Moules pour la Fonderie.",
         "slogan": "Ça chauffe, ça coule, ça refroidit. Dans cet ordre."
       },
       "bricolr": {
         "nom": "Bricolr",
-        "metier": "Presse, Packageur, plaques et fil pour le Chantier.",
+        "metier": "Presse et Packageur pour le Chantier.",
         "slogan": "Il reste toujours une vis. C’est normal."
       },
       "popotte": {
@@ -1870,7 +1870,7 @@
       },
       "bazar": {
         "nom": "Le Bazar",
-        "metier": "Modules et machines des lignes (en attendant mieux).",
+        "metier": "Pièces et machines des lignes, en attendant leur entreprise.",
         "slogan": "Un peu de tout, en attendant de mettre de l’ordre."
       },
       "repair": {
