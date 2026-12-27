@@ -6,10 +6,13 @@ import { Forge, mat, v3 } from './forge.js';
 import { peindreSol } from './hall.js';
 import { cl, doux, etincelles, fumees, hasard, mix, ph, souple } from './gestes.js';
 import { coulee } from './embleme.js';
-import { M } from './matieres.js';
+import { M as M0, MATIERES } from './matieres.js';
 import { deplier } from './plis.js';
 import { TOURELLE } from './tourelle.js';
 
+// le port travaille dehors depuis des années : ses peintures ont leur propre usure (motif 29), et les pièces mobiles la leur. [usure, taille des plaques]
+const M = { ...M0 }, TABLE = { B: MATIERES.B.slice(), P: MATIERES.P.slice() }, use = (i, u, k) => { TABLE.P[i * 4 + 1] = u; TABLE.P[i * 4 + 2] = 29; TABLE.P[i * 4 + 3] = k; };
+for (const [n, u, k] of [['nuit', 0.80, 1], ['blindage', 0.85, 1], ['ambre', 0.90, 1.5], ['clair', 0.85, 1.4], ['rouille', 0.9, 1.6], ['coque', 0.50, 0.8]]) use(M0[n], u, k);
 const T = 36, TAU = 2 * Math.PI, I = mat.pos(0, 0, 0), HORS = mat.mul(mat.pos(0, -60, 0), mat.ech(0, 0, 0));
 const amorti = (t, t0, f, a) => (t < t0 ? 0 : Math.exp(-(t - t0) * f) * Math.sin((t - t0) * a)), tour = (t, m) => ((t % m) + m) % m;
 /** L'œil : hauteur du regard, côté ; le paysage est peint avec le même (outils/decor.html). */
@@ -242,11 +245,17 @@ export function quai() {
     fait('pi', 0, (H) => { for (const [x, z] of PIEDS) { const s = Math.sign(x); H.en(M.poli).cyl([x, 0.46, z], 0.080, 0.42, { seg: 16 }); H.en(M.usine).cyl([x, 0.64, z], 0.125, 0.20, { seg: 18 }); H.en(M.canon).boite([x, 0.055, z], [0.27, 0.045, 0.36], 0.02).pave([x, 0.13, z], [0.13, 0.05, 0.17], 0.02); H.en(M.ambre).pave([x, 0.104, z + 0.27], [0.20, 0.008, 0.05], 0.004).pave([x, 0.104, z - 0.27], [0.20, 0.008, 0.05], 0.004); H.en(M.acier).tuyau([[x - s * 0.06, 0.20, z + 0.13], [x - s * 0.30, 0.52, z + 0.13]], 0.030, { seg: 8 }).tuyau([[x - s * 0.06, 0.20, z - 0.13], [x - s * 0.30, 0.52, z - 0.13]], 0.030, { seg: 8 }); } });
     const boite = (n, t) => G.sur(N(n)).marque(20 + (t % 9)).dans(mat.ech(q.kc, q.kc, q.kc), () => conteneur(G, t % 5)), kb = mat.ech(q.kb, q.kb, q.kb); for (let j = 0; j < q.n; j++) { boite('cs' + j + '-' + i, j * 3 + i + 2); if (!i) boite('ce' + j, j * 2 + 1); }
     q.B.forEach((a, u) => { const f = (n, fn, e = kb) => { const H = G.sur(N(n + u + '-' + i)).marque(80 + u); H.dans(e, () => fn(H)); }; f('bt', brasTour); f('bb', brasBas); f('bh', brasHaut); f('bp', (H) => pince(H, q.kc), I); f('lf', (H) => { const [a, b] = q.S0; H.en(M.canon).pave([0, -0.05, 0], [a - 0.015, 0.05, b - 0.015], 0.012); H.en(M.acier); for (let z = -b + 0.10; z < b - 0.05; z += 0.13 * q.kc) H.pave([0, 0.002, z], [a * 0.82, 0.007, 0.022 * q.kc], 0.003); H.en(M.ambre); for (const s of [-1, 1]) H.pave([s * (a - 0.045), 0.004, 0], [0.018, 0.006, b - 0.05], 0.003); H.en(M.poli); for (const s of [-1, 1]) H.cyl([0, -0.9, s * b * 0.6], 0.09 * q.kc, 0.85, { seg: 14 }); }, I); }); });
+  // l'esplanade a vécu : traces de pneus, huile, suie des tuyères, dalles rapiécées et fendues
+  const usee = (x, mat) => { const r = hasard(7301), T3 = (c, a) => `rgba(${mat ? '236,128,0' : c},${a})`, n = (a, b) => a + (b - a) * r(); x.setLineDash([]); x.lineCap = 'round';
+    for (let i = 0; i < 46; i++) { const l = n(0.7, 2.6), h = n(0.7, 2.2); x.fillStyle = T3(r() < 0.6 ? '20,22,26' : '150,140,128', n(0.22, 0.50)); x.fillRect(Math.round(n(-13, 34)), Math.round(n(-14, 9)), l, h); }
+    for (let i = 0; i < 90; i++) { const a = n(-13, 34), b = n(-18, 10), d = n(0.25, 1.5), g = x.createRadialGradient(a, b, 0, a, b, d); g.addColorStop(0, T3(r() < 0.7 ? '8,8,10' : '110,52,22', n(0.6, 0.95))); g.addColorStop(0.6, T3('10,9,9', 0.22)); g.addColorStop(1, T3('10,9,9', 0)); x.fillStyle = g; x.fillRect(a - d, b - d, 2 * d, 2 * d); }
+    for (let i = 0; i < 26; i++) { const a = n(-12, 30), b = n(1.5, 9), t = n(-0.35, 0.35), l = n(4, 13), c = n(-2.2, 2.2); for (const s of [-0.42, 0.42]) { x.strokeStyle = T3('4,4,5', n(0.65, 0.95)); x.lineWidth = n(0.09, 0.17); x.beginPath(); x.moveTo(a, b + s); x.quadraticCurveTo(a + l / 2, b + s + c, a + l, b + s + t * l); x.stroke(); } }
+    for (let i = 0; i < 40; i++) { let a = n(-13, 34), b = n(-12, 9), t = n(0, TAU); x.strokeStyle = T3('6,6,8', 0.8); x.lineWidth = n(0.015, 0.035); x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 7; k++) { t += n(-0.8, 0.8); a += Math.cos(t) * n(0.12, 0.4); b += Math.sin(t) * n(0.12, 0.4); x.lineTo(a, b); } x.stroke(); } };
   const sol = (() => { const RL = [-14, -53, 58, 64], S = peindreSol({ rect: [0, 0, 23, 24], zones: [], caniveaux: [[0, 7.2, 23, 0.12]], traces: [] }), K = 44, vers = (de, marques) => { const c = document.createElement('canvas'); c.width = RL[2] * K; c.height = RL[3] * K; const x = c.getContext('2d'); for (const u of [0, 23, 46]) for (const v of [-8, 16, 40]) x.drawImage(de, u * K, v * K, 23 * K, 24 * K); x.scale(K, K); x.translate(-RL[0], -RL[1]);
       // la chaussée : bitume lissé par les roues, bords jaunes, axe clair
       const rm = AIRES[0].R + 0.1 + LR / 2, pied = mat.pt(AIRES[0].P, [rm * Math.sin(TOUR[0]), 0, rm * Math.cos(TOUR[0])]), trace = (w, st) => { x.lineWidth = w; x.strokeStyle = st; x.setLineDash([]); x.beginPath(); x.moveTo(pied[0], pied[2]); x.bezierCurveTo(pied[0] + 1.5, pied[2] + 0.75, pied[0] + 1.6, 4.4, pied[0] - 2, 4.9); x.lineTo(-14, 5.2); x.stroke(); };
       { x.setTransform(1, 0, 0, 1, 0, 0); if (marques) { x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgb(118,128,148)'; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'source-over'; } x.scale(K, K); x.translate(-RL[0], -RL[1]); }
-      if (marques) { trace(2.14, 'rgba(182,138,30,.75)'); trace(2.0, 'rgb(27,30,34)'); } else trace(2.2, 'rgba(66,128,255,.6)'); return c; }; return { couleur: vers(S.couleur, true), props: vers(S.props, false), rect: RL }; })();
+      usee(x, !marques); if (marques) { trace(2.14, 'rgba(182,138,30,.75)'); trace(2.0, 'rgb(27,30,34)'); } else trace(2.2, 'rgba(66,128,255,.6)'); return c; }; return { couleur: vers(S.couleur, true), props: vers(S.props, false), rect: RL }; })();
 
   // ── la vie
   const FROID = [0.72, 0.86, 1], BLANC = [1, 0.95, 0.86], CHAUD = [1, 0.56, 0.24], BLEU = [0.45, 0.66, 1], cle = { dir: [0.66, 0.27, -0.62], col: [8.2, 4.5, 2.4] }, teinte = [0.110, 0.088, 0.110], flaques = new Float32Array(24);
@@ -310,7 +319,7 @@ export function quai() {
     for (const w of [0, 1, 4, 5]) { const [x, z] = PIEDS[w], D = mat.dir(q.P, [Math.sign(x), 0, 0]); fen(q, POSE + 0.05, POSE + 0.95, { n: nb(44), o: () => mat.pt(q.P, [x * 1.12 * k, 0.55 * k, z * k + q.zr]), v: (t, r) => { const u = (3.0 + 7.5 * r()) * k; return [D[0] * u + pl(r) * 0.5 * k, (0.35 * pl(r) - 0.3) * k, D[2] * u + pl(r) * 0.5 * k]; }, vie: 0.75, r0: 0.05 * k, r1: 0.52 * k, monte: 0.25, frein: 2.6, col: FRO, a: 0.42 }); }
     if (i < 2) { const t0 = tour(q.dt + POSE, T); gerbes.push({ t0, t1: t0 + 0.08, n: i ? 40 : 120, vie: 0.7, taille: 1.1, force: 1, trainee: 0.035, o: (t, r) => { const [x, z] = PIEDS[Math.floor(r() * 6)]; return mat.pt(q.P, [x * k, 0.05, z * k + q.zr]); }, v: (t, r) => [pl(r) * 3.6 * k, 0.8 + 2 * r(), pl(r) * 3.6 * k] }); } });
   if (np > 1020) throw new Error('trop de pièces : ' + np);
-  return { T, noms, vue: VUE, recul: RECUL, decor: quai.decor, cible: CIBLE, ech: ECH, fixe: F.fini(), mobile: G.fini(), sol, neon: [2.3, -900, 0], froid: [0.13, 0.18, 0.30], cle, brume: [0, 0.0015], voile: 0.055, hautReflet: 5, boite: [-15, 26, 9, -24, 9], penombre: 0.10, rayonAO: 0.42, teinte, expo: 1.0, flaques, etincelles: etincelles(T, gerbes, (x, z) => { for (const q of AIRES) if (Math.hypot(x - q.o[0], z - q.o[2]) < q.R) return q.o[1]; return 0; }), fumees: fumees(T, bouffees), pose };
+  return { T, matieres: TABLE, noms, vue: VUE, recul: RECUL, decor: quai.decor, cible: CIBLE, ech: ECH, fixe: F.fini(), mobile: G.fini(), sol, neon: [2.3, -900, 0], froid: [0.13, 0.18, 0.30], cle, brume: [0, 0.0015], voile: 0.055, hautReflet: 5, boite: [-15, 26, 9, -24, 9], penombre: 0.10, rayonAO: 0.42, teinte, expo: 1.0, flaques, etincelles: etincelles(T, gerbes, (x, z) => { for (const q of AIRES) if (Math.hypot(x - q.o[0], z - q.o[2]) < q.R) return q.o[1]; return 0; }), fumees: fumees(T, bouffees), pose };
 }
 /** Le paysage, à charger avant la scène ; sans lui, le fond reste noir. */
 export async function paysage() { try { const i = new Image(); i.src = new URL('./decor-quai.webp', import.meta.url).href; await i.decode(); quai.decor = i; } catch { quai.decor = null; } return quai; }

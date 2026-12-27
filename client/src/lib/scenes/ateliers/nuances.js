@@ -193,6 +193,14 @@ void main(){
       vec3 q=texture(uSC,(r.xy+u*r.zw)/2048.).rgb; q*=q; if(k>2.5) q*=.80+.75*exp(-6.*fract(fract(vQ.z)-(mod(i,3.)<1.5?u.x:u.y))); ru=1.; em=mix(q,vec3(1.,.40,.09)*dot(q,vec3(.45,.75,.35))*1.5,vQ.y)*vQ.x; }
     else if(k<8.5) em=vQ.yzw*vQ.x;
     else { if(vE>vQ.y||vE<vQ.z) discard; em=B.rgb*vQ.x*(.22+.78*exp((vE-vQ.y)*5.)); } }
+  else if(mo==29){ // le port en plein air : peinture qui part par plaques, rouille autour, coulures sous les joints, suie, rayures ; Q.y : combien, Q.w : taille des plaques
+    float k=Q.w; vec4 a=grain(vO,vON,.16*k,dec), c=grain(vO,vON,.55*k,dec*1.3+.4); vec3 w=abs(vON); bool plat=w.y>w.x&&w.y>w.z; vec2 u=plat?vO.xz:(w.x>w.z?vO.zy:vO.xy);
+    float z=smoothstep(.40,.64,a.r), ta=a.g*.42+c.r*.36+h.g*.22, s=mix(.640,.528,us*(.45+.55*z)), pl=smoothstep(s,s+.012,ta), bo=smoothstep(s-.050,s-.004,ta), se=1.02-.50*us*z-(c.g-.48)*.9-(h.g-.48)*.7, ar=smoothstep(se,se+.08,vE)*step(.02,us), ab=smoothstep(se-.22,se-.03,vE)*step(.02,us);
+    float co=0.; if(!plat){ float l=max(uLod+log2(1.5*k*512.),0.); co=smoothstep(.47,.62,textureLod(uG,vec2(u.x*1.5*k+dec,u.y*.075*k+dec),l).g)*smoothstep(.30,.52,a.b); }
+    float ra=smoothstep(.50,.74,c.b*.5+h.b*.5)*smoothstep(.44,.60,a.a), cr=smoothstep(.40,.66,a.b*.55+c.a*.45);
+    b*=.74+.46*bru; b=mix(b,vec3(dot(b,vec3(.35,.45,.20)))*1.12,.22*us*c.a); b*=1.-.52*us*cr; b=mix(b,vec3(.120,.050,.021)*(.6+.8*h.r),min(1.,us*co*.95)); ru=mix(ru,.80,us*max(cr*.7,co));
+    float r1=max(bo,ab), n1=max(pl,ar), ox=smoothstep(.40,.60,c.g*.55+h.a*.45); b=mix(b,vec3(.150,.060,.024)*(.55+.9*h.g),r1*.80); b=mix(b,mix(vec3(.25,.25,.26),vec3(.135,.056,.024),ox)*(.55+.8*h.g),n1); me=mix(me,.85*(1.-ox),n1); ru=mix(ru,mix(.38,.85,ox),n1); b=mix(b,b*1.5+.03,ra*us*.45*(1.-n1));
+    n=normalize(n+(h.rgb-.5)*.16*n1); }
   else if(mo==28){ // Bourse : cours calculés, matériaux et entreprises. vQ = force, valeur (0 à 15 : matériaux, 16 à 23 : entreprises), défilement en bougies, mise en page
     float k=Q.w, a=vQ.y; vec2 u=vO.xy*.5+.5; if(k<.5) u=vec2(atan(vO.x,-vO.z)/1.706+.5,(vO.y-1.135)/.90); vec2 w=fwidth(u); b=vec3(.006); ru=k>5.5?.2:1.; me=0.; vec3 f=vec3(.003,.009,.020), VE=vec3(.03,.95,.40), RO=vec3(1.,.075,.05), BC=vec3(.80,.92,1.); float ti=floor(vQ.z*2.)*.5;
     if(k<.5){ // le grand écran : l'actif suivi, son prix, sa variation, les suivants ; dessous, ses bougies

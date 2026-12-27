@@ -100,8 +100,8 @@ export function commandement() {
   ARCS.forEach(([R, h], k) => { const r0 = R - 1.95, r1 = k < 3 ? ARCS[k + 1][0] - 1.95 : R + 7; arc(r0, r1 + 0.05, -0.1, h, M.gradin); arc(r0 - 0.035, r0 + 0.10, h - 0.10, h + 0.012, M.usine); arc(r0 - 0.045, r0 - 0.034, h - 0.075, h - 0.050, M.neon, { ch: 0 }); });
 
   // ── un poste : le pupitre-armoire, trois moniteurs, la tablette, la barre d'accord ; la salle est vers -z
-  // au premier rang, à droite, l'écran des caméras avance jusqu'au bout de l'arc : pas de septième poste
-  const VIDES = { 5: 1, 25: 1, 33: 1 }, POSTES = []; ARCS.forEach(([R, h, n], k) => { for (const s of deux) for (let i = 0; i < n; i++) { if (!k && s > 0 && i === n - 1) continue; const a = (s * (ALLEE + LARG * (i + 0.5))) / R; POSTES.push({ P: mat.mul(mat.pos(Math.sin(a) * R, h, CZ + Math.cos(a) * R), mat.ry(a)), k, i, s, j: POSTES.length, tenu: !(k * 20 + (s > 0 ? 10 : 0) + i in VIDES) }); } });
+  // au premier rang, les écrans des caméras avancent jusqu'au bout de l'arc : pas de septième poste
+  const VIDES = { 5: 1, 25: 1, 33: 1 }, POSTES = []; ARCS.forEach(([R, h, n], k) => { for (const s of deux) for (let i = 0; i < n; i++) { if (!k && i === n - 1) continue; const a = (s * (ALLEE + LARG * (i + 0.5))) / R; POSTES.push({ P: mat.mul(mat.pos(Math.sin(a) * R, h, CZ + Math.cos(a) * R), mat.ry(a)), k, i, s, j: POSTES.length, tenu: !(k * 20 + (s > 0 ? 10 : 0) + i in VIDES) }); } });
   const rang = POSTES.map((p, i) => [p.k * 10 + p.i + (p.s > 0 ? 0.5 : 0), i]).sort((a, b) => a[0] - b[0]); rang.forEach(([, i], o) => (POSTES[i].ordre = o));
   for (const p of POSTES) { const L = LARG / 2 - 0.012; F.dans(p.P, () => {
       F.en(M.pupitre).boite([0, 0.36, -1.36], [L, 0.36, 0.27], 0.03); F.dans([0, 0.98, -1.30], [-0.30, 0, 0], () => { F.en(M.pupitre).boite([0, 0, -0.10], [L, 0.25, 0.10], 0.035); F.en(M.nuit).boite([0, 0.005, 0.004], [L - 0.05, 0.215, 0.012], 0.010); for (let i = 0; i < 3; i++) F.en(M.noir).boite([(i - 1) * 0.655, 0.005, 0.018], [0.300, 0.190, 0.010], 0.008); });

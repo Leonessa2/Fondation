@@ -910,3 +910,10 @@ qu'elle soit le plus legere possible sans perdre en qualiter. et essaye d'amelio
 - 117 moniteurs, tous différents (demande de Preda) : 18 familles d’affichage, cinq teintes, écrans partagés ; un balayage lumineux les fait vivre.
 - Fichiers : `commandement.js` (clé `cm`), `androide.js` (écrit par `outils/androide.mjs`) et `decor-commandement.webp` (181 Ko, images des écrans, fabriquées par `outils/decor-commandement.html`). Cycle de 24 s. Coût en Haute : 3,2 à 4 ms de carte graphique (le Quai, au même moment : 2,2 à 2,7) ; juste sous la limite de 4 ms, le jeu passe donc parfois en Moyenne.
 - Moteur commun, sans effet sur les autres scènes : motif 27 (écrans, voyants, tracés) dans `nuances.js`, réglages `sc.matieres` et `sc.dedans` (salle fermée) dans `rendu.js`.
+
+**D1261 · 27/12/2026 · Commandement, Chantier et Quai : trois retouches** — demandes de Preda (« le robot en bas a gauche pret de l ecran doit etre supprimer », « l'essaim a ces yeux mal fait », « le quai es pas assez usée ») ; envoyées sur le site de test le 27/12 avec l’accord de Preda (« Envoie les trois »)
+- Commandement : l’androïde du fond, collé au bord des écrans de gauche, est retiré avec son poste (Preda l’a entouré sur une capture).
+- Chantier : les yeux de l’Essaim ne passent plus par l’allègement des modèles (il en faisait de grands triangles orange) ; `outils/horde.mjs` pose un petit œil par côté, orbite sombre et braise au milieu, qui suit la tête.
+- Quai : une usure à part (motif 29 de `nuances.js`, employé par cette scène seule) : peinture qui part par plaques, rouille, crasse, coulures, sur les murs, cargos, bras et conteneurs ; au sol, traces de pneus, huile, suie, dalles fendues.
+- Coût inchangé (Quai 2,0 ms, Chantier 2,8 ms en Haute).
+- Caserne : les épaulières (« un genre de boule sur les avant bras ») sont corrigées à part (`9314ef69`).

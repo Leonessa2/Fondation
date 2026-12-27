@@ -43,7 +43,7 @@ function coude(S, B, a, b, pole) { const v = v3.sub(B, S), l = v3.len(v) || 1e-4
 // et l'engin a avancé d'une travée entre-temps ; la boucle se referme donc seule.
 const FOULEES = 22, TB1 = 1.45, LG = FOULEES * 1.31 * TB1, NRG = 6, NCH = 4, ZMORT = -21, HB = SOL + 1.5; // foulées par cycle, taille des Grouillants, chemin par cycle, rangées par cycle, cycles de marche
 const TITANS = [{ x: 1, td: 4.6, zm: -62, cap: -0.75, s: 5.2 }, { x: -22, td: 10.4, zm: -70, cap: 0.80, s: 5.0 }, { x: 38, td: 14.0, zm: -66, cap: -0.70, s: 5.4 }, { x: -58, td: 7.0, zm: -78, cap: 0.75, s: 5.6 }], NTI = 4, PASB = 4; // le pas du Béhémoth : quatre foulées par cycle
-const PEAUB = [M.bpeau, M.bchitine, M.bcorne, M.bglande, M.braiseb, M.bpeau, M.bglande];
+const PEAUB = [M.bpeau, M.bchitine, M.bcorne, M.bglande, M.braiseb, M.bpeau, M.bglande, M.suie];
 function bete(G, { m, e, i, p, g }, sur, ech = 1, O = [0, 0, 0], cap = 0) { // `g` : l'os que suit chaque point ; sans lui, une pose figée
   const n = i.length / 3, c = Math.cos(cap) * ech, s = Math.sin(cap) * ech, P0 = m.map((_, v) => { const [x, y, z] = [p[v * 3], p[v * 3 + 1], p[v * 3 + 2]]; return [O[0] + x * c + z * s, O[1] + y * ech, O[2] - x * s + z * c]; }), FN = [], par = m.map(() => []);
   for (let t = 0; t < n; t++) { const [a, b, d] = [0, 1, 2].map((k) => P0[i[t * 3 + k]]); FN.push(v3.cross(v3.sub(b, a), v3.sub(d, a))); for (let k = 0; k < 3; k++) par[i[t * 3 + k]].push(t); }
