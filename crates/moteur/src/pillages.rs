@@ -456,9 +456,7 @@ fn lancer(
     if d.planete_de_ville(&ville).map(|p| p.id.as_str()) != Some(ici.planete.as_str()) {
         return Err(Refus::PasSurPlace);
     }
-    if combat::combattants(d, flotte).is_empty() {
-        return Err(Refus::SansArme);
-    }
+    combat::prete_a_tirer(d, flotte)?;
     let depuis = ici
         .carte
         .villes

@@ -1135,7 +1135,7 @@ fn faire_le_plein(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
         .get("carburant")
         .copied()
         .unwrap_or(0.0)
-        < 100.0
+        < 300.0
         && !etat
             .commandes
             .iter()
@@ -1145,7 +1145,8 @@ fn faire_le_plein(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
             etat,
             &Action::Acheter {
                 objet: "carburant".into(),
-                quantite: 300.0,
+                // D1796 : un demi-kilo par km : de quoi remplir le réservoir.
+                quantite: 700.0,
                 ville: None,
             },
             t,
@@ -1466,7 +1467,7 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
                     besoin * 2.0 + avance
                 }
             }
-            // La ferraille ne s'évacue pas (le Centre de recyclage n'enlève que les scories) : vendue tout de suite.
+            // La ferraille ne s'évacue pas (la casse n'enlève que les scories) : vendue tout de suite.
             "ferraille" if malin && !deborde => f64::INFINITY,
             "ferraille" => 0.0,
             "scories" | "charbon" | "carburant" | "lingot_cuivre" | "minerai_brut" => f64::INFINITY,
@@ -1497,7 +1498,7 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
         .collect();
     let valeur: f64 = articles
         .iter()
-        .map(|a| a.quantite * d.valeur(&a.objet).unwrap_or(0.0))
+        .map(|a| a.quantite * crate::worker::repris(d, &a.objet))
         .sum();
     if valeur >= j.vente_min {
         if confort

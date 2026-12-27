@@ -24,7 +24,7 @@
     type Sujet,
   } from '../../lib/ecrans';
   import { aller, route, session } from '../../lib/etat.svelte';
-  import { couleurEtat } from '../../lib/batiments';
+  import { couleurEtat, excavationPleine } from '../../lib/batiments';
   import { nomFlotte } from '../../lib/flottes';
   import { nomBastion } from '../../lib/front';
   import { nombre, rebours, remplir } from '../../lib/format';
@@ -63,6 +63,7 @@
   let sortirSur = $state(false);
   /** D1432 : l'attaque annoncée reste écrite tant que la vague est en route. */
   const vague = $derived(vue.etat.tutoriel >= TUTO.LIBRE ? vagueReperee(vue) : null);
+  const excavationArretee = $derived(vue.etat.tutoriel >= TUTO.LIBRE && excavationPleine(vue));
   const nNouveaux = $derived(vue.etat.tutoriel >= TUTO.LIBRE ? totalNouveaux() : jeu.non_lus);
 
   const saisons: Record<string, string> = textes.jeu.planete.saisons;
@@ -503,6 +504,11 @@
   <Lien vers={cheminBatiment('perimetre')} classe="attaque">{#if ui.etroit}<small>{t.vague_court}</small>{temps}{:else}{dit}{/if}</Lien>
 {/snippet}
 
+{#snippet pleine()}
+  <!-- D2002 (Preda, 27/12) : l'Excavation pleine s'est arrêtée ; elle se vide depuis sa page. -->
+  <Lien vers={cheminBatiment('foreuse')} classe="attaque pleine">{#if ui.etroit}<small>{textes.jeu.batiments.foreuse.nom}</small>{t.pleine_court}{:else}{t.excavation_pleine}{/if}</Lien>
+{/snippet}
+
 {#if ui.etroit}
   <header class="haut mobile">
     <div class="rang">
@@ -517,7 +523,7 @@
         <p>{horloge}</p>
       </div>
       <!-- D1542 : l'attaque tient dans la première rangée ; avant, elle prenait une barre de plus et poussait la page. -->
-      {#if vague}{@render attaque()}{/if}
+      {#if vague}{@render attaque()}{:else if excavationArretee}{@render pleine()}{/if}
       {@render compte()}
     </div>
     <ul class="bande" class:rangee-haut={barres.rangees || surCarte} inert={barres.rangees || surCarte} bind:this={bande} aria-label={t.ressources_titre}>
@@ -552,6 +558,7 @@
     </div>
     <span class="hachures" aria-hidden="true"></span>
     {#if vague}{@render attaque()}{/if}
+    {#if excavationArretee}{@render pleine()}{/if}
 
     <div class="centre">
     <ul class="ressources" class:cache={navigateur && adresse} aria-hidden={navigateur && adresse} aria-label={t.ressources_titre}>
@@ -835,6 +842,10 @@
       text-align: center;
       white-space: normal;
     }
+    /* Une seule des deux tient ici : l'attaque passe devant. */
+    .pc:has(:global(.attaque:not(.pleine))) :global(.attaque.pleine) {
+      display: none;
+    }
     .pc:has(:global(.attaque)) .ressources :global(.jeton) {
       padding: 0 8px;
       gap: 4px;
@@ -928,6 +939,14 @@
     font: 700 13px var(--titre);
     letter-spacing: 1px;
     white-space: nowrap;
+  }
+  .haut :global(.attaque.pleine) {
+    border-color: rgba(255, 181, 71, 0.6);
+    background: rgba(255, 181, 71, 0.14);
+    color: #ffd394;
+  }
+  .mobile :global(.attaque.pleine small) {
+    color: #ffb547;
   }
   .mobile :global(.attaque) {
     flex-direction: column;

@@ -35,7 +35,7 @@ const FERRITE: &str = "ferrite";
 const LINGOT: &str = "lingot_fer";
 const PLAQUE: &str = "plaque";
 const VIS: &str = "vis";
-const MUNITIONS: &str = "munitions";
+const MUNITIONS: &str = "munitions_normale";
 const CARBURANT: &str = "carburant";
 /// Ce que la Capitale vend aux Métropoles (ses sous-produits, et ce qui dépasse sa réserve).
 pub const EXPORT: &str = "export";
@@ -1236,7 +1236,10 @@ mod tests {
             mines.iter().filter(|m| m.sorte() == "habitation").count(),
             3
         );
-        assert!(arsenal.article.iter().any(|a| a.objet == "munitions"));
+        assert!(arsenal
+            .article
+            .iter()
+            .any(|a| a.objet == "munitions_normale"));
     }
 
     /// Du sol aux munitions et au carburant, à des niveaux qui couvrent le besoin ; hors service, rien.

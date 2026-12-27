@@ -64,9 +64,7 @@ pub fn partir(
     if flotte.saut.is_some() {
         return Err(Refus::PasSurPlace);
     }
-    if combat::combattants(d, flotte).is_empty() {
-        return Err(Refus::SansArme);
-    }
+    combat::prete_a_tirer(d, flotte)?;
     flotte.depart_possible(d)?;
     let trajet = crate::flottes::trajet_ou_refus(d, etat, numero, couverture.point, maintenant)?;
     if trajet.maree.is_some() {

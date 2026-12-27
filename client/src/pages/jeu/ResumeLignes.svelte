@@ -42,7 +42,7 @@
 
 <Panneau titre={t.lignes} droite={remplir(batiment === 'faconneuse' ? (n === 1 ? t.total_pieces_1 : t.total_pieces) : n === 1 ? t.total_1 : t.total, { n, kg: nombre(total, total < 10 && total % 1 >= 0.05 ? 1 : 0) })}>
   <div class="table">
-    {#if batiment === 'foreuse'}<VisForage {vue} />{/if}
+    {#if batiment === 'foreuse'}<VisForage {vue} {ouvrir} />{/if}
     {#each rangees as r (r.i)}
       <button class="rangee" onclick={() => ouvrir(`ligne_${r.i}`)}>
         <span class="nom">{remplir(t.ligne, { n: r.i + 1 })}</span>

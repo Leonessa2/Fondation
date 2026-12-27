@@ -36,8 +36,4 @@ pleine_vue_u: number,
  * chaque Superviseur part de `radar_depart`, chaque projet de la Capitale dans sa région lui ajoute
  * `radar_par_projet` niveaux, jusqu'à `radar_max`, où la chance vaut `reperage_max_pct` (toujours un échec possible).
  */
-radar_depart: number, radar_par_projet: number, radar_max: number, reperage_max_pct: number, 
-/**
- * D851 : un radar de bord qui marche multiplie le rayon de détection de la flotte.
- */
-detection_radar_x: number, };
+radar_depart: number, radar_par_projet: number, radar_max: number, reperage_max_pct: number, };

@@ -188,15 +188,15 @@ export function place(b: EtatBastion, rang?: number): [number, number, number] {
   return [Math.max(0, r.munitions_kg - b.munitions_kg), Math.max(0, r.carburant_kg - b.carburant_kg), Math.max(0, r.plaques - b.plaques)];
 }
 
-/** Le prix d'une ressource à la Métropole (son achat, sinon ce qu'on en tire), comme le moteur. */
+/** Le prix d'une ressource à la Métropole (son achat, sinon ce qu'elle vaut, D1798), comme le moteur. */
 export function prix(objet: string): number {
   const articles = jeu.catalogue!.metropole.article.filter((a) => a.objet === objet);
-  return articles.find((a) => a.achat != null)?.achat ?? articles.find((a) => a.vente != null)?.vente ?? 0;
+  return articles.find((a) => a.achat != null)?.achat ?? articles.find((a) => a.valeur != null)?.valeur ?? articles.find((a) => a.vente != null)?.vente ?? 0;
 }
 
 /** La valeur des ressources d'une livraison, aux prix de la Métropole. */
 export function valeur(munitions: number, carburant: number, plaques: number): number {
-  return munitions * prix('munitions') + carburant * prix('carburant') + plaques * prix('plaque');
+  return munitions * prix('munitions_normale') + carburant * prix('carburant') + plaques * prix('plaque');
 }
 
 /** La prime du Trésor (la moitié de la valeur, D862) et le civisme d'une livraison (moteur, front::prime). */

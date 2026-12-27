@@ -120,6 +120,7 @@ pub fn tableau(d: &Donnees) {
             contenu: s.contenu.clone(),
             tempete: false,
             rares: BTreeMap::new(),
+            poids: 0.0,
         }))
         .collect();
     println!("Valeur moyenne d'une trouvaille (TX, tout revendu), et l'objet qui y pèse le plus");

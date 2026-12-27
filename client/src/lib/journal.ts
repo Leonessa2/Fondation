@@ -208,7 +208,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       // Une livraison à un bastion du front (D861).
       const tf = textes.jeu.front;
       const lignes = [
-        { objet: 'munitions', quantite: q.munitions_kg },
+        { objet: 'munitions_normale', quantite: q.munitions_kg },
         { objet: 'carburant', quantite: q.carburant_kg },
         { objet: 'plaque', quantite: q.plaques },
       ].filter((l) => l.quantite > 0);

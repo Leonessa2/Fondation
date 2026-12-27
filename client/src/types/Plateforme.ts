@@ -5,7 +5,7 @@
  */
 export type Plateforme = { point: [number, number], 
 /**
- * Son Radar (l'objet) : il donne son rayon.
+ * Son Radar (l'objet) : il multiplie sa vue.
  */
 radar: string, fin: number, 
 /**

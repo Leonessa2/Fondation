@@ -331,8 +331,10 @@ export function detectionDe(flotte: Flotte, portee_x: number): number {
     const fiche = ficheVaisseau(v.modele);
     if (fiche && (fiche.station === null || flotte.deployee)) rayon = Math.max(rayon, fiche.detection_u);
   }
-  const radar = flotte.vaisseaux.some((v) => v.equipements.includes('veh_atelier') && Object.entries(v.contenus['veh_atelier'] ?? {}).some(([o, q]) => o.startsWith('radar_perimetre_') && (q ?? 0) >= 1 - 1e-9));
-  return rayon * (radar ? jeu.catalogue!.flottes.combat.sabotage.detection_radar_x : 1) * (radar || flotte.deployee ? portee_x : 1);
+  // D1794 : le meilleur Radar à bord multiplie cette vue.
+  const dedans = flotte.vaisseaux.filter((v) => v.equipements.includes('veh_atelier')).map((v) => v.contenus['veh_atelier'] ?? {});
+  const radars = jeu.catalogue!.production.perimetre.radar.filter((r) => dedans.some((c) => (c[r.id] ?? 0) >= 1 - 1e-9));
+  return rayon * Math.max(1, ...radars.map((r) => r.vue_x)) * (radars.length > 0 || flotte.deployee ? portee_x : 1);
 }
 
 /** D1837 : la flotte porte un détecteur de radar dans un Atelier. */

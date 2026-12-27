@@ -787,6 +787,7 @@ mod tests {
             [(crate::armes::VIEUX_STOCK.to_string(), 2.0)].into(),
         );
         flotte.vaisseaux.push(v);
+        crate::combat::armer_essai(d, &mut flotte);
         etat.flottes.push(flotte);
         let (enleve, gagne) = crate::superviseurs::desinfecter(
             d,

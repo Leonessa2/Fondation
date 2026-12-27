@@ -140,7 +140,7 @@
   );
   const chargeDepot = $derived(b.carburant_kg + b.plaques * plaqueKg);
   const capaciteDepot = $derived(r.carburant_kg + maxP * plaqueKg);
-  const contenuMunitions = $derived((b.munitions_kg > 1e-6 ? [['munitions', b.munitions_kg]] : []) as [string, number][]);
+  const contenuMunitions = $derived((b.munitions_kg > 1e-6 ? [['munitions_normale', b.munitions_kg]] : []) as [string, number][]);
   /** D890 : la garnison : les tourelles de l'Enceinte (front.toml). D891 : les emplacements, les opérateurs et les
    *  Prédaciens suivent le niveau de leur bâtiment (chantier de la Capitale). */
   const garnison = jeu.catalogue!.front.garnison;

@@ -340,9 +340,7 @@ pub fn partir_par(
     if d.planete_de_ville(&ville).map(|p| p.id.as_str()) != Some(ici.planete.as_str()) {
         return Err(Refus::PasSurPlace);
     }
-    if combat::combattants(d, flotte).is_empty() {
-        return Err(Refus::SansArme);
-    }
+    combat::prete_a_tirer(d, flotte)?;
     // D1775 : elle finit d'abord de charger ou de décharger.
     if flotte.fin_du_quai() > maintenant {
         return Err(Refus::AuQuai);
@@ -1667,12 +1665,12 @@ mod tests {
             b.integrite = 100.0;
         }
         let ici = etat.position(d);
-        // Le pillard passe à 100 u de la colonie, sans s'y arrêter.
-        let depuis = [ici[0] - 1000.0, ici[1] + 100.0];
+        // Le pillard passe à 150 u de la colonie, sans s'y arrêter.
+        let depuis = [ici[0] - 1000.0, ici[1] + 150.0];
         let raid = RaidEnRoute {
             base: "b".into(),
             nom: "Autre".into(),
-            point: [ici[0] + 1000.0, ici[1] + 100.0],
+            point: [ici[0] + 1000.0, ici[1] + 150.0],
             depart: 0,
             arrivee: 1000,
             demi_tour: None,
@@ -1703,10 +1701,10 @@ mod tests {
         );
         assert!(
             vu_par_ma_colonie(d, &etat, depuis, &raid, 600),
-            "il passe à 100 u"
+            "il passe à 150 u"
         );
         let bilan = crate::bilan::calculer_avec(d, &etat);
-        assert_eq!(bilan.radar_u, 150.0);
+        assert_eq!(bilan.radar_u, 2.0 * d.production.perimetre.vue_u);
         let perimetre = |b: &crate::bilan::Bilan| {
             b.consommation_mw
                 .get(&crate::types::IdBatiment::Perimetre)

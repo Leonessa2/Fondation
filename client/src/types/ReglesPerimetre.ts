@@ -41,7 +41,7 @@ module_cpu: number,
  */
 contremesures: ReglesContremesures, 
 /**
- * D1300 : sans radar qui porte plus loin, la colonie voit les pillards à moins de `vue_u`, chacun avec
+ * D1300 : sans radar, la colonie voit les pillards à moins de `vue_u`, chacun avec
  * `vue_chance_pct` de chance.
  */
 vue_u: number, vue_chance_pct: number, };

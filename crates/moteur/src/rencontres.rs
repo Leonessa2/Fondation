@@ -348,9 +348,7 @@ pub fn rendez_vous(
     if flotte.saut.is_some() {
         return Err(Refus::PasSurPlace);
     }
-    if combat::combattants(d, flotte).is_empty() {
-        return Err(Refus::SansArme);
-    }
+    combat::prete_a_tirer(d, flotte)?;
     flotte.depart_possible(d)?;
     let debut = maintenant.max(h.depart);
     for k in 1..ESSAIS {
@@ -398,6 +396,7 @@ mod tests {
             f.vaisseaux
                 .push(Vaisseau::d_usine(d, crate::flottes::ESCOUADE));
         }
+        crate::combat::armer_essai(d, &mut f);
         etat.flottes = vec![f];
         let genre = d
             .flottes

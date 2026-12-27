@@ -1255,7 +1255,7 @@ async fn la_base_du_joueur(base: PgPool) {
     let passe = agir(helia.clone(), json!({ "type": "passer_tutoriel" })).await;
     assert_eq!(passe.corps["etat"]["tutoriel"], 100);
     assert_eq!(passe.corps["etat"]["commandement"]["ia"], true);
-    let vendre = json!({ "type": "vendre", "objet": "lingot_fer", "compagnie": "astrocasse", "quantite": 1000000 });
+    let vendre = json!({ "type": "vendre", "objet": "lingot_fer", "compagnie": "sellr", "quantite": 1000000 });
     let refus = agir(helia.clone(), vendre).await;
     assert_eq!(refus.statut, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(refus.corps["erreur"], "objet_absent");
@@ -2392,9 +2392,9 @@ async fn la_bourse_de_fret_et_le_train_logistic(base: PgPool) {
             etat.ajouter("wagon", 2.0);
             // D1152 : le train d'un Logistic brûle son carburant, pris à l'Entrepôt.
             etat.ajouter("carburant", 2_000.0);
-            etat.ajouter("munitions", 500.0);
+            etat.ajouter("munitions_normale", 500.0);
         } else {
-            etat.ajouter("munitions", 300.0);
+            etat.ajouter("munitions_normale", 300.0);
         }
         sqlx::query("update bases set etat = $2::jsonb where id = $1")
             .bind(id)
@@ -2570,7 +2570,7 @@ async fn la_bourse_de_fret_et_le_train_logistic(base: PgPool) {
         )
         .await;
     assert_eq!(train.statut, StatusCode::OK, "{:?}", train.corps);
-    assert_eq!(train.corps["etat"]["entrepot"]["munitions"], 300.0);
+    assert_eq!(train.corps["etat"]["entrepot"]["munitions_normale"], 300.0);
     let voie: String = sqlx::query_scalar("select voie from bastion_livraisons")
         .fetch_one(&base)
         .await
@@ -2589,7 +2589,7 @@ async fn la_bourse_de_fret_et_le_train_logistic(base: PgPool) {
             Method::POST,
             "/api/fret/envoyer",
             Some(
-                json!({ "objet": "munitions", "quantite": 100.0, "destinataire": "", "bastion": 0,
+                json!({ "objet": "munitions_normale", "quantite": 100.0, "destinataire": "", "bastion": 0,
                 "prix_tx": 50, "delai_h": 2 }),
             ),
             Some(&helia),
@@ -3706,7 +3706,7 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
             // D1129 : à sec, une flotte ne part pas.
-            f.soute.insert("carburant".into(), 200.0);
+            f.soute.insert("carburant".into(), 800.0);
             f.soute.insert("munitions_magique".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
@@ -4674,7 +4674,7 @@ async fn un_colon_ravitaille_un_bastion_du_front(base: PgPool) {
     etat.tutoriel = TUTO_FINI;
     let mut f = Flotte::vide(d.carte.bastions[0].point);
     f.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
-    f.soute.insert("munitions".into(), 2000.0);
+    f.soute.insert("munitions_normale".into(), 2000.0);
     etat.flottes.push(f);
     let n = etat.flottes.len() - 1;
     let tx_avant = etat.tx;
@@ -4698,7 +4698,7 @@ async fn un_colon_ravitaille_un_bastion_du_front(base: PgPool) {
     let tx = reponse.corps["etat"]["tx"].as_i64().unwrap();
     assert!(tx >= tx_avant + prime, "{tx} {tx_avant}");
     // D864 : le dépôt se vide un peu entre deux passages (les lots de la Capitale arrivent à l'heure).
-    let reste = reponse.corps["etat"]["flottes"][n]["soute"]["munitions"]
+    let reste = reponse.corps["etat"]["flottes"][n]["soute"]["munitions_normale"]
         .as_f64()
         .unwrap();
     assert!((reste - (2000.0 - place)).abs() < 1.0, "{reste}");
@@ -4736,7 +4736,7 @@ async fn un_colon_ravitaille_un_bastion_du_front(base: PgPool) {
         .appel(Method::POST, "/api/base/action", Some(encore), Some(&tom))
         .await;
     if plein.statut == StatusCode::OK {
-        let reste = plein.corps["etat"]["flottes"][n]["soute"]["munitions"].as_f64();
+        let reste = plein.corps["etat"]["flottes"][n]["soute"]["munitions_normale"].as_f64();
         assert!(
             reste.unwrap_or(0.0) > 2000.0 - place - 50.0,
             "{:?}",
@@ -4813,10 +4813,15 @@ async fn la_capitale_partage_sa_production(base: PgPool) {
             .len(),
         5
     );
-    assert!(usines.corps["stock"]["munitions"].as_f64().unwrap() > 0.0);
+    assert!(usines.corps["stock"]["munitions_normale"].as_f64().unwrap() > 0.0);
     assert_eq!(usines.corps["parts"]["electricite"].as_f64(), Some(1.0));
     // D1165 : la page Composants lit sa réserve visée et ses envois en route.
-    assert!(usines.corps["reserves"]["munitions"].as_f64().unwrap() > 0.0);
+    assert!(
+        usines.corps["reserves"]["munitions_normale"]
+            .as_f64()
+            .unwrap()
+            > 0.0
+    );
     assert!(usines.corps["en_route"].is_array());
 
     // D1164, D1165 : le registre de l'État n'est lisible que par la ligue Logistic (et le panneau d'essai).
@@ -6054,7 +6059,7 @@ async fn les_colis_et_leur_historique(base: PgPool) {
         etat.tutoriel = TUTO_LIBRE;
         etat.tx = 1_000;
         etat.commandes.clear();
-        etat.ajouter("munitions", 300.0);
+        etat.ajouter("munitions_normale", 300.0);
         etat.ajouter("plaque", 10.0);
         sqlx::query("update bases set etat = $2::jsonb where id = $1")
             .bind(id)
@@ -6070,7 +6075,7 @@ async fn les_colis_et_leur_historique(base: PgPool) {
         .appel(
             Method::POST,
             "/api/colis/emballer",
-            Some(json!({ "contenu": { "munitions": 200.0, "plaque": 11.0 } })),
+            Some(json!({ "contenu": { "munitions_normale": 200.0, "plaque": 11.0 } })),
             Some(&helia),
         )
         .await;
@@ -6080,12 +6085,12 @@ async fn les_colis_et_leur_historique(base: PgPool) {
         .appel(
             Method::POST,
             "/api/colis/emballer",
-            Some(json!({ "contenu": { "munitions": 200.0, "plaque": 4.0 } })),
+            Some(json!({ "contenu": { "munitions_normale": 200.0, "plaque": 4.0 } })),
             Some(&helia),
         )
         .await;
     assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
-    assert_eq!(fait.corps["etat"]["entrepot"]["munitions"], 100.0);
+    assert_eq!(fait.corps["etat"]["entrepot"]["munitions_normale"], 100.0);
     assert_eq!(fait.corps["etat"]["entrepot"]["plaque"], 6.0);
     assert_eq!(fait.corps["etat"]["tx"], 1_000 - prix);
     assert!(a_le_badge(&fait.corps, "trop_de_ruban"), "D1748");
@@ -6095,7 +6100,7 @@ async fn les_colis_et_leur_historique(base: PgPool) {
     assert_eq!(liste.statut, StatusCode::OK, "{:?}", liste.corps);
     let colis = &liste.corps["colis"][0];
     assert_eq!(colis["etat"], "pret");
-    assert_eq!(colis["contenu"]["munitions"], 200.0);
+    assert_eq!(colis["contenu"]["munitions_normale"], 200.0);
     assert_eq!(colis["historique"][0]["evenement"], "emballe");
     assert_eq!(colis["historique"][0]["acteur"], "Avant-poste de Helia");
     let id = colis["id"].as_str().unwrap().to_string();
@@ -6123,7 +6128,7 @@ async fn les_colis_et_leur_historique(base: PgPool) {
         )
         .await;
     assert_eq!(defait.statut, StatusCode::OK, "{:?}", defait.corps);
-    assert_eq!(defait.corps["etat"]["entrepot"]["munitions"], 300.0);
+    assert_eq!(defait.corps["etat"]["entrepot"]["munitions_normale"], 300.0);
     assert_eq!(defait.corps["etat"]["entrepot"]["plaque"], 10.0);
     // Une seconde fois : il n'y a plus rien à défaire.
     let encore = banc
@@ -6195,7 +6200,7 @@ async fn les_courses_de_gare_en_gare(base: PgPool) {
         etat.tutoriel = TUTO_LIBRE;
         etat.tx = 1_000;
         etat.commandes.clear();
-        etat.ajouter("munitions", 300.0);
+        etat.ajouter("munitions_normale", 300.0);
         etat.ajouter("plaque", 10.0);
         if logistic {
             etat.ligue = Some(Ligue::Logistic);
@@ -6234,7 +6239,7 @@ async fn les_courses_de_gare_en_gare(base: PgPool) {
                 .appel(
                     Method::POST,
                     "/api/colis/emballer",
-                    Some(json!({ "contenu": { "munitions": kg } })),
+                    Some(json!({ "contenu": { "munitions_normale": kg } })),
                     Some(&cookie),
                 )
                 .await;
@@ -6417,7 +6422,7 @@ async fn les_courses_de_gare_en_gare(base: PgPool) {
         .clone();
     assert_eq!(
         (cargo["compagnie"].clone(), cargo["objet"].clone()),
-        (json!("gare"), json!("munitions"))
+        (json!("gare"), json!("munitions_normale"))
     );
     // Toren est payé à sa prochaine action (un colis emballé), une seule fois.
     donner_packageur(&base).await;
@@ -6619,7 +6624,7 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
             e.tutoriel = TUTO_LIBRE;
             e.tx = 1_000;
             e.commandes.clear();
-            e.ajouter("munitions", 300.0);
+            e.ajouter("munitions_normale", 300.0);
         }),
     )
     .await;
@@ -6641,7 +6646,7 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
             e.ajouter("wagon", 1.0);
             // D1152 : le train d'un Logistic brûle son carburant, pris à l'Entrepôt.
             e.ajouter("carburant", 2_000.0);
-            e.ajouter("munitions", 10.0);
+            e.ajouter("munitions_normale", 10.0);
         }),
     )
     .await;
@@ -6700,7 +6705,7 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
         .appel(
             Method::POST,
             "/api/colis/emballer",
-            Some(json!({ "contenu": { "munitions": 100.0 } })),
+            Some(json!({ "contenu": { "munitions_normale": 100.0 } })),
             Some(&helia),
         )
         .await;
@@ -6797,7 +6802,7 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
     assert_eq!(pille.statut, StatusCode::OK, "{:?}", pille.corps);
     let en_route = &pille.corps["etat"]["flottes"][0]["saut"]["pillage"];
     assert_eq!(en_route["pille"], true, "{en_route:?}");
-    assert_eq!(en_route["butin"]["munitions"], 100.0);
+    assert_eq!(en_route["butin"]["munitions_normale"], 100.0);
     let encore = banc
         .appel(
             Method::POST,
@@ -6847,7 +6852,7 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
         .appel(
             Method::POST,
             "/api/colis/emballer",
-            Some(json!({ "contenu": { "munitions": 10.0 } })),
+            Some(json!({ "contenu": { "munitions_normale": 10.0 } })),
             Some(&toren),
         )
         .await;
@@ -6884,7 +6889,7 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
     let maintenant = chez_ilsa.corps["maintenant"].as_i64().unwrap();
     moteur::temps::avancer_avec(etat_ilsa.donnees(), &mut etat_ilsa, maintenant);
     let flotte = &etat_ilsa.flottes[0];
-    assert_eq!(flotte.soute.get("munitions"), Some(&100.0));
+    assert_eq!(flotte.soute.get("munitions_normale"), Some(&100.0));
     assert!(flotte.saut.as_ref().unwrap().pillage.is_none());
     assert!(etat_ilsa.journal.iter().any(|m| matches!(
         &m.quoi,
@@ -7276,7 +7281,7 @@ async fn les_lignes_des_superviseurs(base: PgPool) {
         etat.tutoriel = TUTO_LIBRE;
         etat.tx = 5_000;
         etat.commandes.clear();
-        etat.ajouter("munitions", 300.0);
+        etat.ajouter("munitions_normale", 300.0);
         if logistic {
             etat.ligue = Some(Ligue::Logistic);
             // D1520 : le but « ligue » du carnet, déjà payé.
@@ -7325,7 +7330,7 @@ async fn les_lignes_des_superviseurs(base: PgPool) {
                 .appel(
                     Method::POST,
                     "/api/colis/emballer",
-                    Some(json!({ "contenu": { "munitions": 50.0 } })),
+                    Some(json!({ "contenu": { "munitions_normale": 50.0 } })),
                     Some(&helia),
                 )
                 .await;
@@ -7622,7 +7627,7 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
             e.tutoriel = TUTO_LIBRE;
             e.tx = 1_000;
             e.commandes.clear();
-            e.ajouter("munitions", 300.0);
+            e.ajouter("munitions_normale", 300.0);
             // D957 : une flotte lourdement armée, à sa base, pour couper la route du pilleur.
             let d = moteur::donnees::donnees();
             let mut f = Flotte::vide(e.position(d));
@@ -7665,7 +7670,7 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
             e.ajouter("wagon", 1.0);
             // D1152 : le train d'un Logistic brûle son carburant, pris à l'Entrepôt.
             e.ajouter("carburant", 2_000.0);
-            e.ajouter("munitions", 10.0);
+            e.ajouter("munitions_normale", 10.0);
         }),
     )
     .await;
@@ -7724,7 +7729,7 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
         .appel(
             Method::POST,
             "/api/colis/emballer",
-            Some(json!({ "contenu": { "munitions": 100.0 } })),
+            Some(json!({ "contenu": { "munitions_normale": 100.0 } })),
             Some(&helia),
         )
         .await;
@@ -7821,7 +7826,7 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
     assert_eq!(pille.statut, StatusCode::OK, "{:?}", pille.corps);
     let en_route = &pille.corps["etat"]["flottes"][0]["saut"]["pillage"];
     assert_eq!(en_route["pille"], true, "{en_route:?}");
-    assert_eq!(en_route["butin"]["munitions"], 100.0);
+    assert_eq!(en_route["butin"]["munitions_normale"], 100.0);
 
     // D957 : Helia (Teide) voit le pilleur et lui coupe la route avant le train.
     let vus = banc
@@ -7897,7 +7902,7 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
         .rencontre;
     moteur::temps::avancer_avec(etat_ilsa.donnees(), &mut etat_ilsa, quand);
     assert!(etat_ilsa.flottes[0].saut.is_none());
-    assert!(!etat_ilsa.flottes[0].soute.contains_key("munitions"));
+    assert!(!etat_ilsa.flottes[0].soute.contains_key("munitions_normale"));
     assert!(sqlx::query("delete from pillages_interceptions")
         .execute(&base)
         .await
@@ -7993,7 +7998,7 @@ async fn un_train_de_la_capitale_se_pille(base: PgPool) {
         "gare:0",
         Some(0),
         [
-            ("munitions".to_string(), 400.0),
+            ("munitions_normale".to_string(), 400.0),
             ("carburant".to_string(), 100.0),
         ]
         .into(),
@@ -8043,7 +8048,7 @@ async fn un_train_de_la_capitale_se_pille(base: PgPool) {
     assert_eq!(pille.statut, StatusCode::OK, "{:?}", pille.corps);
     let en_route = &pille.corps["etat"]["flottes"][0]["saut"]["pillage"];
     assert_eq!(en_route["pille"], true, "{en_route:?}");
-    assert_eq!(en_route["butin"]["munitions"], 400.0);
+    assert_eq!(en_route["butin"]["munitions_normale"], 400.0);
     let rencontre = en_route["rencontre"].as_i64().unwrap();
     let texte: String =
         sqlx::query_scalar("select etat::text from etat_trains where planete = 'teide'")
@@ -8141,7 +8146,7 @@ async fn une_flotte_porte_le_colis_a_la_gare(base: PgPool) {
         e.tutoriel = TUTO_LIBRE;
         e.tx = 2_000;
         e.commandes.clear();
-        e.ajouter("munitions", 300.0);
+        e.ajouter("munitions_normale", 300.0);
     }))
     .await;
     let d = moteur::donnees::donnees();
@@ -8155,7 +8160,7 @@ async fn une_flotte_porte_le_colis_a_la_gare(base: PgPool) {
                 .appel(
                     Method::POST,
                     "/api/colis/emballer",
-                    Some(json!({ "contenu": { "munitions": 40.0 } })),
+                    Some(json!({ "contenu": { "munitions_normale": 40.0 } })),
                     Some(&helia),
                 )
                 .await;
@@ -8271,7 +8276,7 @@ async fn une_flotte_porte_le_colis_a_la_gare(base: PgPool) {
         .appel(
             Method::POST,
             "/api/colis/emballer",
-            Some(json!({ "contenu": { "munitions": 10.0 } })),
+            Some(json!({ "contenu": { "munitions_normale": 10.0 } })),
             Some(&helia),
         )
         .await;
@@ -8336,7 +8341,7 @@ async fn un_convoi_de_colis_se_pille(base: PgPool) {
             e.tutoriel = TUTO_LIBRE;
             e.tx = 2_000;
             e.commandes.clear();
-            e.ajouter("munitions", 300.0);
+            e.ajouter("munitions_normale", 300.0);
         }),
     )
     .await;
@@ -8388,7 +8393,7 @@ async fn un_convoi_de_colis_se_pille(base: PgPool) {
         .appel(
             Method::POST,
             "/api/colis/emballer",
-            Some(json!({ "contenu": { "munitions": 40.0 } })),
+            Some(json!({ "contenu": { "munitions_normale": 40.0 } })),
             Some(&helia),
         )
         .await;
@@ -8455,7 +8460,7 @@ async fn un_convoi_de_colis_se_pille(base: PgPool) {
     assert_eq!(pille.statut, StatusCode::OK, "{:?}", pille.corps);
     let en_route = &pille.corps["etat"]["flottes"][0]["saut"]["pillage"];
     assert_eq!(en_route["pille"], true, "{en_route:?}");
-    assert_eq!(en_route["butin"]["munitions"], 40.0);
+    assert_eq!(en_route["butin"]["munitions_normale"], 40.0);
     // Le convoi attend son combat ; il n'apparaît plus comme une proie.
     let (_, texte): (uuid::Uuid, String) =
         sqlx::query_as("select id, etat::text from bases where nom = 'Avant-poste de Helia'")
@@ -8505,7 +8510,7 @@ async fn un_convoi_de_colis_se_pille(base: PgPool) {
         .appel(
             Method::POST,
             "/api/colis/emballer",
-            Some(json!({ "contenu": { "munitions": 10.0 } })),
+            Some(json!({ "contenu": { "munitions_normale": 10.0 } })),
             Some(&helia),
         )
         .await;
@@ -10512,6 +10517,8 @@ async fn une_colonie_abandonnee_s_attaque_et_se_reinstalle(base: PgPool) {
     etat_helia.tutoriel = TUTO_LIBRE;
     let mut flotte = Flotte::vide(ici);
     flotte.soute.insert("carburant".into(), 200.0);
+    // D1792 : sans munitions, une tourelle n'attaque pas.
+    flotte.soute.insert("munitions_magique".into(), 100.0);
     let mut buggy = Vaisseau::d_usine(d, "buggy");
     buggy.equipements.push("veh_combat".into());
     buggy.contenus.insert(
@@ -10701,6 +10708,8 @@ async fn la_prime_de_desinfection_se_partage(base: PgPool) {
             );
             flotte.vaisseaux.push(v);
         }
+        // D1792 : de quoi tirer.
+        flotte.soute.insert("munitions_percante".into(), 500.0);
         flotte
     };
     let poser = |nom: &'static str, flotte: Flotte| {
@@ -12590,7 +12599,7 @@ async fn un_support_veille_sur_toute_sa_planete(base: PgPool) {
         .collect();
     assert_eq!(
         rayons,
-        [150.0 * d.metiers.support.radar.portee_x, 280.0],
+        [200.0 * d.metiers.support.radar.portee_x, 280.0],
         "la troisième est éteinte"
     );
     assert_eq!(postes[0]["base"], "Avant-poste de Tom");

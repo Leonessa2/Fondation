@@ -265,6 +265,7 @@ pub fn deployer(d: &mut Donnees) {
             aussi: Vec::new(),
             achat: Some(prix),
             vente: None,
+            valeur: None,
         });
         d.production.constructeur.recettes.push(RecetteFaconneuse {
             id: m.id.clone(),

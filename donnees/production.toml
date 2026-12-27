@@ -274,11 +274,11 @@ dome_places = 3
 dome_places_tous_les = 10
 # D1300 (Preda, 18/12 : « oui il faut une portée de vue, les vaisseaux ennemis qui traversent le cercle ont une
 # chance d'être vus et donc détectés ») : sans radar qui marche, la colonie voit les pillards qui passent à moins de
-# vue_u, chacun avec vue_chance_pct de chance (tiré une fois par pillard). Un radar qui porte plus loin voit tout son
-# rayon, sûrement. PROVISOIRE (Q-K301) : les deux chiffres.
+# vue_u, chacun avec vue_chance_pct de chance (tiré une fois par pillard). Avec un radar, elle voit vue_x fois plus loin, et
+# sûrement (D1794). PROVISOIRE (Q-K301) : les deux chiffres.
 # D1475 (Preda, 21/12 : « le bouclier doit se régénérer plus vite quand il est éteint ») : éteint, sa recharge × ceci.
 recharge_eteint = 3.0
-vue_u = 50.0
+vue_u = 100.0
 vue_chance_pct = 50.0
 # D1548 : le CPU qu'occupe un module de tir. Mesuré au simulateur : à 2, il coûtait 6 % de niveaux en deux semaines.
 module_cpu = 1
@@ -345,22 +345,25 @@ achat = 2400.0
 
 # D1189 (Preda, 18/12, Q-K268 : « les colonies des joueurs peuvent installer dans leur Périmètre un objet radar qui
 # augmente la portée de détection autour de la colonie ») : un radar posé dans le Périmètre (une place) repère les pillards
-# en route dans son rayon autour de la colonie (rayon_u), comme une flotte qui les voit passer (D851) : ils s'affichent
+# en route autour de la colonie, comme une flotte qui les voit passer (D851) : ils s'affichent
 # sur la carte et s'interceptent. Il consomme mw tant que le Périmètre est relié. Vendus par la compagnie des tourelles.
 # PROVISOIRE (Q-K286) : tous les chiffres.
 # D1475 (Preda, 21/12 : « les items radar et le sonar sont le même item, et peuvent se mettre dans la colonie et les
 # véhicules ») : le même Radar va au Périmètre ou dans l'Atelier d'un véhicule ; l'ancien Sonar et l'ancien radar des
 # stations sont devenus des Radars Gen I. Poids et prix revus pour les deux usages.
+# D1794 (Preda, 27/12 : « les radars ne doivent pas avoir de portée définie, il joue juste le rôle de multiplicateur de la valeur
+# qu'a le véhicule, l'unité, la colonie et autre bâtiment ») : vue_x multiplie la vue de ce qui le porte : la colonie (vue_u
+# plus haut), un véhicule ou une escouade (detection_u, flottes.toml), une plateforme (metiers.toml).
 [[perimetre.radar]]
 id = "radar_perimetre_1"
-rayon_u = 150.0
+vue_x = 2.0
 mw = 4.0
 poids_kg = 10.0
 achat = 500.0
 
 [[perimetre.radar]]
 id = "radar_perimetre_2"
-rayon_u = 300.0
+vue_x = 3.0
 mw = 8.0
 poids_kg = 15.0
 achat = 1500.0
@@ -535,18 +538,11 @@ entrees = [{ objet = "lithium", quantite = 2.0 }, { objet = "lingot_alliage", qu
 
 # Munitions, missiles et contre-mesures
 [[assembleuse.recette]]
-id = "munitions"
-rayon = "munitions"
-sortie = "munitions"
-quantite = 300.0
-ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "vis", quantite = 2.0 }, { objet = "charbon", quantite = 140.0 }, { objet = "scories", quantite = 126.0 }]
-
-[[assembleuse.recette]]
 id = "munitions_normale"
 rayon = "munitions"
+# D1799 : elles servent aussi aux bastions, comme les anciennes munitions sans type : le même lot de 300 kg.
 sortie = "munitions_normale"
-quantite = 150.0
+quantite = 300.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "vis", quantite = 2.0 }, { objet = "composite", quantite = 1.0 }, { objet = "charbon", quantite = 52.0 }, { objet = "scories", quantite = 40.0 }]
 

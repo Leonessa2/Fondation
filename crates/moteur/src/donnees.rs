@@ -643,7 +643,7 @@ pub struct ReglesPerimetre {
     pub module_cpu: u32,
     /// D1817 : le système contre-mesure, contre les missiles des Raiders.
     pub contremesures: crate::contremesures::ReglesContremesures,
-    /// D1300 : sans radar qui porte plus loin, la colonie voit les pillards à moins de `vue_u`, chacun avec
+    /// D1300 : sans radar, la colonie voit les pillards à moins de `vue_u`, chacun avec
     /// `vue_chance_pct` de chance.
     #[serde(default)]
     pub vue_u: f64,
@@ -657,7 +657,8 @@ pub struct ReglesPerimetre {
 #[serde(deny_unknown_fields)]
 pub struct RadarPerimetre {
     pub id: String,
-    pub rayon_u: f64,
+    /// D1794 : il n'a pas de portée à lui : il multiplie la vue de ce qui le porte.
+    pub vue_x: f64,
     pub mw: f64,
     pub poids_kg: f64,
     pub achat: f64,
@@ -704,7 +705,8 @@ fn deployer_generateurs(d: &mut Donnees) {
             ligue: None,
             aussi: Vec::new(),
             achat: Some(achat),
-            vente: Some((achat * rachat / 100.0).round()),
+            vente: None,
+            valeur: Some((achat * rachat / 100.0).round()),
         });
     }
 }
@@ -1238,6 +1240,10 @@ pub struct Article {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub vente: Option<f64>,
+    /// D1798 : ce que l'objet vaut à la sortie d'un atelier ; aucune compagnie n'en donne ce prix.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub valeur: Option<f64>,
 }
 
 impl Article {
@@ -1541,6 +1547,9 @@ pub struct ReglesDefense {
     pub pv_tourelle: f64,
     /// D1112 : une vague ôte au plus tant de points d'état à la colonie.
     pub degats_max_pct: f64,
+    /// D1793 : la défense est tenue quand cette part de la horde est tombée, ou que la base a perdu moins de tant de points.
+    pub tenue_part: f64,
+    pub tenue_degats_pct: f64,
     /// Une vague qui atteint la base corrompt tant de bâtiments (D694).
     pub corrompus_par_vague: usize,
     /// Les bâtiments que l'Essaim peut corrompre.
@@ -2195,7 +2204,7 @@ impl Donnees {
         self.metropole.articles.iter().find(|a| a.objet == objet)
     }
 
-    /// L'article qu'on achète (D1143 : la plaque est rachetée par AstroCasse et vendue par Bricolr) : le premier qui a un
+    /// L'article qu'on achète (la casse aussi a un article pour la plaque, sans le vendre) : le premier qui a un
     /// prix d'achat, sinon le premier tout court.
     pub fn article_achat(&self, objet: &str) -> Option<&Article> {
         self.metropole
@@ -2215,7 +2224,8 @@ impl Donnees {
     }
 
     /// D1770 : ce que vaut un produit de la base (minerai, pièces, équipements des ateliers) : seulement ce que son repreneur
-    /// ne vend pas lui-même. C'est là que les commandes du jour choisissent (D1616).
+    /// ne vend pas lui-même. C'est là que les commandes du jour choisissent (D1616). D1798 : le prix de Sellr pour ce qu'il
+    /// prend, sinon la valeur notée à la casse. Le quart d'un prix neuf n'est pas une valeur : une commande n'en demande pas.
     pub fn valeur(&self, objet: &str) -> Option<f64> {
         self.metropole
             .articles
@@ -2224,9 +2234,34 @@ impl Donnees {
                 a.objet == objet
                     // La plaque et le fil s'achètent aussi (D982), mais sortent d'abord de la Façonneuse.
                     && (a.achat.is_none() || matches!(objet, "plaque" | "fil"))
-                    && matches!(a.compagnie.as_str(), "sellr" | "astrocasse")
             })
-            .find_map(|a| a.vente)
+            .find_map(|a| match a.compagnie.as_str() {
+                "sellr" => a.vente,
+                crate::recyclage::COMPAGNIE => a.valeur.or_else(|| {
+                    a.vente
+                        .filter(|_| crate::recyclage::prix_neuf(self, objet).is_none())
+                }),
+                _ => None,
+            })
+    }
+
+    /// D1798 : ce que vaut un objet, d'où qu'il vienne : à la sortie d'un atelier, sinon ce qu'un acheteur en donne (le quart
+    /// de la casse n'est pas une valeur : elle le tire d'un prix neuf).
+    pub fn valeur_ou_vente(&self, objet: &str) -> f64 {
+        let siens = || self.metropole.articles.iter().filter(|a| a.objet == objet);
+        siens()
+            .filter_map(|a| a.valeur)
+            .reduce(f64::max)
+            .or_else(|| {
+                siens()
+                    .filter(|a| {
+                        a.compagnie != crate::recyclage::COMPAGNIE
+                            || crate::recyclage::prix_neuf(self, objet).is_none()
+                    })
+                    .filter_map(|a| a.vente)
+                    .reduce(f64::max)
+            })
+            .unwrap_or(0.0)
     }
 
     /// D1770 : la compagnie d'une Métropole qui reprend cet objet : Sellr pour le minerai et (D1785) les coulées de la Fonderie.
@@ -2539,6 +2574,7 @@ fn assembler(mut d: Donnees) -> Donnees {
     crate::faconneuse::deployer_coulees(&mut d);
     crate::cuisine::deployer(&mut d);
     crate::kits::deployer(&mut d);
+    crate::recyclage::deployer(&mut d);
     placer_missions(&mut d);
     // D1154 : ce qui revient au stock d'une mine, c'est ce qu'extraient ses robots d'État.
     if let Some(r) = &d.capitale.mine_stock.robots {
@@ -3049,21 +3085,23 @@ mod tests {
             ),
             (
                 "defense_steel",
-                &["munitions", "munitions_normale", "tourelle_normale_1"][..],
+                &["munitions_normale", "tourelle_normale_1"][..],
             ),
-            ("open_security", &["predaciens", "arme_normale_1"][..]),
-            ("recyclage", &["bras_chargeur"][..]),
+            (
+                "open_security",
+                &["predaciens", "arme_normale_1", "armure_inf_legere"][..],
+            ),
+            ("debarq", &["bras_chargeur"][..]),
             (
                 "popotte",
                 &["proteine", "gel_nutritif", "cuisine_robot_coupe"][..],
             ),
             ("moole", &["moule_disque"][..]),
             ("bricolr", &["presse", "packageur"][..]),
-            // D1791 : ce qui ne sert à aucun bâtiment qui ait son entreprise attend au Bazar.
-            (
-                "bazar",
-                &["machine_tapis", "circuit", "faisceau", "plaque", "fil"][..],
-            ),
+            // D1798 : les ateliers ont leur entreprise ; le Bazar a fermé.
+            ("uzine", &["machine_tapis", "plaque", "fil"][..]),
+            ("vissay", &["circuit", "faisceau"][..]),
+            ("kimonte", &["fixation", "calculateur"][..]),
         ] {
             for o in objets {
                 assert_eq!(vendeur(o), Some(compagnie), "{o}");
@@ -3094,7 +3132,7 @@ mod tests {
         }
     }
 
-    /// D1785 (Preda, 26/12) : Sellr reprend tout ce que la Fonderie coule, sur chaque planète, au prix d'AstroCasse ; une
+    /// D1785 (Preda, 26/12) : Sellr reprend tout ce que la Fonderie coule, sur chaque planète, ; une
     /// coulée de forme vaut son lingot. Les pièces de la Façonneuse et la ferraille n'y vont toujours pas (D1770).
     #[test]
     fn sellr_reprend_les_coulees_de_la_fonderie() {
@@ -3104,7 +3142,6 @@ mod tests {
                 let o = &r.sortie;
                 let prix = d.rachat(o, "sellr");
                 assert!(prix.is_some(), "{planete} : {o}");
-                assert_eq!(prix, d.rachat(o, "astrocasse"), "{o}");
                 assert_eq!(d.repreneur(o), Some("sellr"), "{o}");
                 let (_, metal) = crate::faconneuse::moule_et_metal(o).unwrap();
                 let lingot = crate::faconneuse::lingot(metal);

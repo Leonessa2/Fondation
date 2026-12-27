@@ -1040,7 +1040,7 @@ pub fn livrer_bastion(
         return Err(Refus::QuantiteInvalide);
     }
     for (objet, n) in [
-        ("munitions", munitions_kg),
+        ("munitions_normale", munitions_kg),
         ("carburant", carburant_kg),
         ("plaque", plaques),
     ] {
@@ -1071,7 +1071,7 @@ pub fn livrer_bastion(
     // Le Superviseur porte la cargaison de sa gare au bastion.
     let arrivee = en_gare + d.front.logistique.livraison_s;
     for (objet, n) in [
-        ("munitions", munitions_kg),
+        ("munitions_normale", munitions_kg),
         ("carburant", carburant_kg),
         ("plaque", plaques),
     ] {
@@ -1109,7 +1109,7 @@ pub fn livrer_bastion(
 }
 
 /// D947 : ce qu'un envoi de la bourse peut porter à un bastion.
-pub const OBJETS_FRONT: [&str; 3] = ["munitions", "carburant", "plaque"];
+pub const OBJETS_FRONT: [&str; 3] = ["munitions_normale", "carburant", "plaque"];
 
 /// D947 : la gare d'un bastion (celle du Superviseur le plus proche).
 pub fn gare_bastion(d: &Donnees, bastion: usize) -> Option<String> {
@@ -1129,7 +1129,8 @@ pub fn livraison_envoi(
     voie: crate::front::Voie,
 ) -> crate::front::LivraisonBastion {
     let de = |o: &str| if objet == o { quantite } else { 0.0 };
-    let (munitions_kg, carburant_kg, plaques) = (de("munitions"), de("carburant"), de("plaque"));
+    let (munitions_kg, carburant_kg, plaques) =
+        (de("munitions_normale"), de("carburant"), de("plaque"));
     let (prime_tx, civisme) = crate::front::prime(d, munitions_kg, carburant_kg, plaques);
     crate::front::LivraisonBastion {
         bastion,
@@ -1334,10 +1335,10 @@ mod tests {
         let d = donnees();
         let mut etat = logisticien();
         etat.tx = 1_000;
-        etat.ajouter("munitions", 300.0);
+        etat.ajouter("munitions_normale", 300.0);
         etat.ajouter("plaque", 4.0);
         let mut contenu = BTreeMap::new();
-        contenu.insert("munitions".to_string(), 200.0);
+        contenu.insert("munitions_normale".to_string(), 200.0);
         contenu.insert("plaque".to_string(), 5.0);
         // D978 : sans le Packageur au Chantier, on n'emballe pas.
         assert_eq!(
@@ -1351,7 +1352,11 @@ mod tests {
         // Il manque une plaque : rien ne bouge, même pas les munitions.
         assert_eq!(emballer(d, &mut etat, &contenu), Err(Refus::ObjetAbsent));
         assert_eq!(
-            (etat.stock("munitions"), etat.stock("plaque"), etat.tx),
+            (
+                etat.stock("munitions_normale"),
+                etat.stock("plaque"),
+                etat.tx
+            ),
             (300.0, 4.0, 1_000)
         );
         contenu.insert("plaque".to_string(), 1.5);
@@ -1365,7 +1370,7 @@ mod tests {
         assert_eq!(prix, d.ligues.colis.tailles[0].prix_tx);
         assert!((poids - (200.0 + 4.0 * d.objet("plaque").unwrap().poids_kg)).abs() < 1e-6);
         assert_eq!(
-            (etat.stock("munitions"), etat.stock("plaque")),
+            (etat.stock("munitions_normale"), etat.stock("plaque")),
             (100.0, 0.0)
         );
         assert_eq!(etat.tx, 1_000 - prix);
@@ -1375,12 +1380,12 @@ mod tests {
         assert!(r.paquet(25_000.0, 1).is_none());
         deballer(d, &mut etat, &contenu).unwrap();
         assert_eq!(
-            (etat.stock("munitions"), etat.stock("plaque")),
+            (etat.stock("munitions_normale"), etat.stock("plaque")),
             (300.0, 4.0)
         );
         // Trop lourd pour un paquet.
-        etat.ajouter("munitions", 30_000.0);
-        let lourd = BTreeMap::from([("munitions".to_string(), 25_000.0)]);
+        etat.ajouter("munitions_normale", 30_000.0);
+        let lourd = BTreeMap::from([("munitions_normale".to_string(), 25_000.0)]);
         assert_eq!(emballer(d, &mut etat, &lourd), Err(Refus::TropLourd));
         assert_eq!(
             emballer(d, &mut etat, &BTreeMap::new()),
@@ -1668,7 +1673,7 @@ mod tests {
         assert_eq!(etat.train.as_ref().unwrap().gare, vers);
         // Le destinataire fait chercher le contenu : un cargo, plusieurs lignes.
         let contenu = BTreeMap::from([
-            ("munitions".to_string(), 100.0),
+            ("munitions_normale".to_string(), 100.0),
             ("plaque".to_string(), 2.0),
         ]);
         let retour = retirer_colis(d, &mut etat, &vers, &contenu, t1).unwrap();
@@ -1679,7 +1684,7 @@ mod tests {
         );
         etat.livrer(d, retour);
         assert_eq!(
-            (etat.stock("munitions"), etat.stock("plaque")),
+            (etat.stock("munitions_normale"), etat.stock("plaque")),
             (100.0, 2.0)
         );
     }
@@ -1744,7 +1749,7 @@ mod tests {
     fn le_train_ravitaille_un_bastion() {
         let d = donnees();
         let mut etat = logisticien();
-        etat.ajouter("munitions", 3_000.0);
+        etat.ajouter("munitions_normale", 3_000.0);
         etat.ajouter("carburant", 500.0);
         etat.ajouter("plaque", 10.0);
         assert_eq!(
@@ -1761,7 +1766,7 @@ mod tests {
         let m = pm.min(1_000.0);
         let arrivee = livrer_bastion(d, &mut etat, 0, m, 400.0, 0.0, T0).unwrap();
         assert!(arrivee > T0);
-        assert_eq!(etat.stock("munitions"), 3_000.0 - m);
+        assert_eq!(etat.stock("munitions_normale"), 3_000.0 - m);
         // D1172 : 400 kg livrés ; le train brûle le carburant de son réservoir, pas celui de l'Entrepôt.
         assert_eq!(etat.stock("carburant"), 10_500.0 - 400.0);
         assert!(etat.train.as_ref().unwrap().carburant(d) < d.ligues.train.reservoir_kg);

@@ -52,6 +52,9 @@ pub struct SorteInteret {
     /// Le trésor qu'une tempête déterre (D813) : jamais tiré au hasard en route.
     #[serde(default)]
     pub tempete: bool,
+    /// Son poids au tirage, face aux autres sortes (le trésor n'en a pas).
+    #[serde(default)]
+    pub poids: f64,
     /// D1176 (Q-K226) : des objets rares (un moule de la Fonderie dans une épave), chacun avec sa chance en %.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
@@ -309,18 +312,25 @@ pub fn reperer(
             .flottes
             .sortes_interet
             .iter()
-            .filter(|s| !s.tempete)
+            .filter(|s| !s.tempete && s.poids > 0.0)
             .collect();
-        if sortes.is_empty() {
+        let mut reste = tirage(trajet.depart, &format!("{equipier}:sorte"), k) / 100.0
+            * sortes.iter().map(|s| s.poids).sum::<f64>();
+        let Some(choisie) = sortes
+            .iter()
+            .find(|s| {
+                reste -= s.poids;
+                reste < 0.0
+            })
+            .or(sortes.last())
+            .copied()
+        else {
             continue;
-        }
-        let rang = (tirage(trajet.depart, &format!("{equipier}:sorte"), k) / 100.0
-            * sortes.len() as f64) as usize;
-        let rang = rang.min(sortes.len() - 1);
-        let sorte = sortes[rang].id.clone();
-        let mut contenu = contenu_adapte(d, sortes[rang], niveau);
+        };
+        let sorte = choisie.id.clone();
+        let mut contenu = contenu_adapte(d, choisie, niveau);
         contenu.extend(rares_trouves(
-            sortes[rang],
+            choisie,
             trajet.depart,
             &format!("{equipier}:{k}"),
         ));

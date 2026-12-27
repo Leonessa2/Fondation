@@ -8,7 +8,8 @@
 //   « FGR1 », puis un octet : le nombre de barrages n (D1004 : 3) ;
 //   les 12 grilles de passage (D299), saison par saison (printemps, été, automne, hiver), marée A, mi, B ;
 //   les ruptures (D299, D1005) : pour chaque barrage 1..n, les 12 états dans le même ordre ;
-//   les 4 forêts denses (D1002, D1010), une par saison.
+//   les 4 forêts denses (D1002, D1010), une par saison ;
+//   les montagnes (D1795), les mêmes en toute saison : 1 = flanc, 2 = haute montagne.
 // Chaque bloc : sa longueur en octets (u32 petit-boutiste), puis des suites de cases identiques, de gauche à droite
 // puis de haut en bas (480 × 300) : un octet = sorte (2 bits de gauche) et nombre (6 bits) ; nombre 0 = la longueur
 // est dans les deux octets suivants (grand-boutiste).
@@ -46,6 +47,21 @@ function image(dossier, fichier) {
   return im.px;
 }
 
+/** D1795 : les montagnes : les cases de montagne de l'été (sans neige), et les cases fermées qui sont hautes (pas la mer). */
+const HAUTE = 60; // relief.png : 0..255 pour 0..1,25 unité de relief ; une case fermée de mer ou de marais reste sous 60
+function montagnes(dossier, ete) {
+  const r = lirePngGris(join(dossier, 'relief.png'));
+  const pas = r.largeur / W;
+  return ete.map((code, i) => {
+    if (code === 1) return 1;
+    if (code !== 2) return 0;
+    const [x, y] = [i % W, Math.floor(i / W)];
+    let [somme, n] = [0, 0];
+    for (let b = Math.floor(y * pas); b < (y + 1) * pas; b++) for (let a = Math.floor(x * pas); a < (x + 1) * pas; a++, n++) somme += r.px[b * r.largeur + a];
+    return somme / n >= HAUTE ? 2 : 0;
+  });
+}
+
 const cheminEssais = join(racine, 'donnees', 'essais_cartes.json');
 const essais = existsSync(cheminEssais) ? JSON.parse(readFileSync(cheminEssais, 'utf8')) : {};
 
@@ -77,6 +93,8 @@ for (const planete of planetes) {
     foret += cases.filter((v) => v).length;
     blocs.push(suites(cases));
   }
+  const mont = montagnes(dossier, grilles['ete_mi']);
+  blocs.push(suites(mont));
   const fichier = Buffer.concat([Buffer.from('FGR1', 'latin1'), Buffer.from([barrages]), ...blocs]);
   writeFileSync(join(racine, 'donnees', `grilles_${planete}.bin`), fichier);
 
@@ -90,7 +108,7 @@ for (const planete of planetes) {
     return [`${saison}_${compat === '1' ? 'A' : 'mi'}`, ...centre(lieux[e.de]), ...centre(lieux[e.vers]), Math.round(e.cout * 1000) / 100];
   });
   console.log(
-    `${planete} : ${fichier.length} octets, ${barrages} barrages (${changees} cases changées), ${foret} cases de forêt dense, ${liste.length} essais`,
+    `${planete} : ${fichier.length} octets, ${barrages} barrages (${changees} cases changées), ${foret} cases de forêt dense, ${mont.filter((v) => v).length} de montagne, ${liste.length} essais`,
   );
 }
 const ordre = Object.fromEntries(PLANETES.filter((p) => essais[p]).map((p) => [p, essais[p]]));

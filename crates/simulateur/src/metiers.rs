@@ -145,7 +145,7 @@ fn tournee(
     };
     munir(f);
     let n = f.vaisseaux.len() as f64;
-    s.frais = n * MUNITIONS_KG * prix(d, "munitions")
+    s.frais = n * MUNITIONS_KG * prix(d, "munitions_normale")
         + 2.0 * f.carburant_saut_kg(d, SAUT_S) * prix(d, "carburant");
     let mut kg = 0.0;
     for k in 0..ATTAQUES {
@@ -207,7 +207,7 @@ fn garde(d: &Donnees, f: &Flotte, faits: &mut Journee, t: i64) -> Sortie {
     Sortie {
         recette: moteur::metiers::prime_soutien(d, faits.faire(t, apport.1), apport),
         soin: 0.0,
-        frais: f.vaisseaux.len() as f64 * MUNITIONS_KG * prix(d, "munitions"),
+        frais: f.vaisseaux.len() as f64 * MUNITIONS_KG * prix(d, "munitions_normale"),
     }
 }
 

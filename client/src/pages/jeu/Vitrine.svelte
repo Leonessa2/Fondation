@@ -25,7 +25,6 @@
     fraisPort,
     pasPanier,
     pleinCentrale,
-    rachatDuJour,
     reglerPanier,
     reprendrePanier,
     tendance,
@@ -232,14 +231,6 @@
     const mecha = m ? [m.chassis, ...m.equipements.map((e) => e.objet)].filter((o) => `${MECHA}${o}` === objet).length : 0;
     return enStock(objet) + centrale + hangar + mecha;
   }
-  /** D1770 : ce que l'enseigne reprend sans le vendre, quand le joueur en a. */
-  const reprises = $derived(
-    libre ? catalogue.metropole.article.filter((a) => a.compagnie === enseigne.id && a.vente != null && !articles.includes(a) && enStock(a.objet) >= 1) : [],
-  );
-  function revendre(article: Article) {
-    ui.acheteur = article.compagnie;
-    ui.offre = article.objet;
-  }
   /** D750 : la puissance d'une turbine dépend de la chaudière qui l'alimente. */
   function effet(objet: string): string | null {
     const e = effetObjet(catalogue, objet);
@@ -293,8 +284,6 @@
           {@const n = possede(article.objet)}
           {@const r = rayon(article.objet)}
           {@const combustible = fiche(article.objet)?.categorie === 'combustible'}
-          <!-- Un prix de revente seulement sur les articles qui en ont un (D750, D1770). -->
-          {@const revente = article.vente != null}
           {@const tours = pourTourelles(article.objet)}
           <article id={`article-${article.objet}`} class:dedans={dedans > 0} class:vise={vise === article.objet}>
             <span class="image">
@@ -307,10 +296,7 @@
               {#if e}<span class="effet">{e}</span>{/if}
               {#if tours}<span class="tours">{tours}</span>{/if}
               <span class="possede">
-                {remplir(t.tu_en_as, { n: n >= 1 ? quantiteCourte(article.objet, n) : '0' })}{#if revente}{' · '}{remplir(t.rachat, { tx: prixFormat.format(rachatDuJour(vue, catalogue, article.objet, article.compagnie) ?? 0) })}{/if}
-                {#if revente && enStock(article.objet) >= 1}
-                  · <button class="lien" onclick={() => revendre(article)}>{t.revendre}</button>
-                {/if}
+                {remplir(t.tu_en_as, { n: n >= 1 ? quantiteCourte(article.objet, n) : '0' })}
               </span>
               <span class="bas">
                 <span class="prix">
@@ -368,24 +354,6 @@
     </section>
   {/each}
   </div>
-  {#if reprises.length > 0}
-    <section class="reprises" aria-label={tv.reprend}>
-      <h2><b>{tv.reprend}</b><span class="n">{reprises.length}</span><span class="trait"></span></h2>
-      <ul>
-        {#each reprises as a (a.objet)}
-          <li>
-            <span class="nom">{libelleQuantite(a.objet, Math.floor(enStock(a.objet)))}</span>
-            <span class="prix">{prixFormat.format(rachatDuJour(vue, catalogue, a.objet, a.compagnie) ?? 0)}<small>{fiche(a.objet)?.vrac ? `${monnaie.sigle}/kg` : monnaie.sigle}</small></span>
-            <button class="lien" onclick={() => revendre(a)}>{t.revendre}</button>
-          </li>
-        {/each}
-      </ul>
-    </section>
-  {/if}
-  {#if libre && articles.length <= 3 && articles.some((a) => /_1$/.test(a.objet))}
-    <!-- Z20 : une page de deux ou trois articles dit d'où vient la suite (D746, 36). -->
-    <p class="rien">{textes.jeu.ville_v5.annuaire.gen_i}{textes.jeu.ville_v5.annuaire.gen_suite}</p>
-  {/if}
 </div>
 
 <style>
@@ -473,30 +441,6 @@
   }
   .filtres .usage[aria-pressed='true'] {
     border-style: solid;
-  }
-  .reprises {
-    margin-top: 22px;
-  }
-  .reprises ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-    gap: 6px 12px;
-  }
-  .reprises li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: 12px;
-    min-height: 44px;
-    padding: 0 12px;
-    background: rgba(8, 18, 34, 0.82);
-    border: 1px solid rgba(130, 170, 215, 0.2);
-  }
-  .reprises .prix {
-    font-size: 15px;
   }
   .rien {
     margin: 18px 0 0;

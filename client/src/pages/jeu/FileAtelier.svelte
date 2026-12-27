@@ -82,7 +82,7 @@
 </script>
 
 <!-- L’enveloppe : les pages de bâtiment ôtent la marge intérieure de ce qu’elles empilent. -->
-<div>
+<div class="enveloppe">
 <div class="travail" class:arret={travaux.length === 0}>
   {#each travaux as x (x.recette)}
     <ImageObjet objet={sortie(x.recette)} taille={travaux.length > 1 ? 40 : 52} />

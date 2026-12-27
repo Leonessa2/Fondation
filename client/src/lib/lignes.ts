@@ -1,7 +1,7 @@
 // D917 : l'état de chaque ligne d'un bâtiment à lignes (Excavation, Raffinerie, Chantier), partagé par le résumé
 // « Fonctionnement » (ResumeLignes) et les onglets « Ligne N » de la page (point orange quand la ligne est à l'arrêt).
 import { nomObjet } from './base.svelte';
-import { enMaintenance, kgRobot, nombreLignes, placesMaintenance } from './batiments';
+import { excavationPleine, kgRobot, nombreLignes } from './batiments';
 import { nombre, remplir } from './format';
 import { besoins, ficheRation, ligneCuisine, lireBrouillon, mesurer, quantites } from './cuisine';
 import { ligneSauvee, nomPieces, piecesParCoulee, piecesParLigne } from './faconneuse';
@@ -15,12 +15,6 @@ import type { VueBase } from '../types/VueBase';
 
 /** `a_part` : ce qu'elle fait ne se compte pas avec les autres lignes (l'équipe qui répare la base). */
 export type RangeeLigne = { i: number; quoi: string; detail: string; kg: number; ton: 'vert' | 'orange' | 'neutre'; etat: string; unite?: string; a_part?: boolean };
-
-/** Le stockage de l'Excavation est plein : plus rien n'en sort. */
-export function excavationPleine(vue: VueBase): boolean {
-  const s = vue.batiments.find((b) => b.id === 'foreuse')?.stockage;
-  return !!s && s.capacite_kg > 0 && s.poids_kg >= s.capacite_kg - 1e-6;
-}
 
 /** Une rangée par ligne : ce qu'elle traite, son débit (kg/h), son état. */
 export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBatiment): RangeeLigne[] {
@@ -128,29 +122,13 @@ export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBati
       };
     });
   }
-  // Le Chantier : un équipement par ligne ; seule la première presse travaille (PROVISOIRE, LignesChantier). D1558 : de
-  // base, la ligne 1 porte l'équipe de ROBX qui répare la base ; les équipements suivent.
+  // Le Chantier : un équipement par ligne ; seule la première presse travaille (PROVISOIRE, LignesChantier). D2001 :
+  // la maintenance n'en est pas une : son panneau est au-dessus.
   const poses = vue.etat.modules?.chantier ?? [];
   const presse = poses.indexOf('presse');
-  const maintenance = enMaintenance(vue);
   return Array.from({ length: n }, (_, i) => {
-    if (maintenance && i === 0) {
-      const equipe = vue.etat.commandement.maintenance.length;
-      const travaille = equipe > 0 && (vue.etat.degats_pct > 1e-6 || vue.batiments.some((b) => b.corrompu));
-      return {
-        i,
-        quoi: t.maintenance,
-        detail: remplir(t.robots, { n: equipe, total: placesMaintenance(catalogue, vue) }),
-        kg: equipe * catalogue.production.commandement.maintenance_pct_h,
-        ton: travaille ? 'vert' : 'neutre',
-        etat: travaille ? t.repare : equipe > 0 ? t.prete : t.en_attente,
-        unite: t.pct_h,
-        a_part: true,
-      };
-    }
-    const rang = i - (maintenance ? 1 : 0);
-    const objet = poses[rang] ?? null;
-    const marche = objet === 'presse' && rang === presse && debit > 1e-6;
+    const objet = poses[i] ?? null;
+    const marche = objet === 'presse' && i === presse && debit > 1e-6;
     return {
       i,
       quoi: objet ? nomObjet(objet) : t.vide,

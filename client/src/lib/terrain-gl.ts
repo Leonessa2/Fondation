@@ -67,6 +67,13 @@ void main() {
 /** Au plus tant d'octets envoyés à la carte graphique par image (au moins un morceau passe toujours). */
 const ENVOI_PAR_IMAGE = 12 * 1024 * 1024;
 
+/** D2004 (Preda, 27/12 : « quand je passe de la vue Planète à Espace puis que je reviens, le marais se recharge ») : la carte
+ *  quittée garde ce temps sa toile, ses tuiles, son eau et ses marais, puis rend la mémoire vidéo. */
+const VEILLE_MS = 180_000;
+let enVeille: { moteur: TerrainGL; planete: string; minuteur: number } | null = null;
+/** Le moteur qui répond aux tuiles (`quiALesTextures`). */
+let repond: TerrainGL | null = null;
+
 export class TerrainGL {
   private gl: WebGL2RenderingContext;
   private programme: WebGLProgram | null = null;
@@ -120,6 +127,9 @@ export class TerrainGL {
   perdu = false;
   qualite: Qualite;
 
+  /** D2004 : la page de la carte est fermée : plus rien ne tourne. */
+  private dort = false;
+
   private constructor(
     readonly toile: HTMLCanvasElement,
     gl: WebGL2RenderingContext,
@@ -134,14 +144,73 @@ export class TerrainGL {
       this.prevoirEnvoi(0);
     });
     quiALesTextures((image) => this.textures.has(image));
+    repond = this;
     toile.addEventListener('webglcontextlost', this.perte);
     toile.addEventListener('webglcontextrestored', this.retour);
     for (const geste of ['pointermove', 'pointerdown', 'keydown'] as const) window.addEventListener(geste, this.reveiller, { passive: true });
     this.preparer();
   }
 
-  /** Le moteur sur cette toile, ou null si le navigateur n'a pas de WebGL2. */
-  static creer(toile: HTMLCanvasElement, qualite: Qualite, surPerte: (perdu: boolean) => void): TerrainGL | null {
+  /** Le moteur de la carte dans ce cadre, réveillé s'il dormait ; null si le navigateur n'a pas de WebGL2. */
+  static ouvrir(cadre: HTMLElement, planete: string, qualite: Qualite, surPerte: (perdu: boolean) => void): TerrainGL | null {
+    const v = enVeille;
+    enVeille = null;
+    if (v !== null) {
+      clearTimeout(v.minuteur);
+      const m = v.moteur;
+      if (!m.perdu) {
+        cadre.append(m.toile);
+        m.reveil(qualite, surPerte, v.planete !== planete);
+        return m;
+      }
+      m.detruire();
+    }
+    const toile = document.createElement('canvas');
+    cadre.append(toile);
+    const m = TerrainGL.creer(toile, qualite, surPerte);
+    if (m === null) toile.remove();
+    return m;
+  }
+
+  /** La page se ferme : la carte s'endort telle quelle. */
+  endormir(planete: string): void {
+    this.toile.remove();
+    if (enVeille !== null || repond !== this || this.perdu) return this.detruire();
+    this.dort = true;
+    this.arreterBoucle();
+    clearTimeout(this.relance);
+    this.relance = 0;
+    this.surPerte = (perdu) => {
+      if (!perdu || enVeille?.moteur !== this) return;
+      clearTimeout(enVeille.minuteur);
+      enVeille = null;
+      this.detruire();
+    };
+    const minuteur = window.setTimeout(() => {
+      if (enVeille?.moteur === this) enVeille = null;
+      this.detruire();
+    }, VEILLE_MS);
+    enVeille = { moteur: this, planete, minuteur };
+  }
+
+  private reveil(qualite: Qualite, surPerte: (perdu: boolean) => void, ailleurs: boolean): void {
+    this.dort = false;
+    this.qualite = qualite;
+    this.surPerte = surPerte;
+    this.derniere = null;
+    this.signature = '';
+    this.dangers = [];
+    this.eclairage = null;
+    if (this.surface !== null) this.surface.eclairage = null;
+    this.derniereActivite = performance.now();
+    if (ailleurs) {
+      this.regler('eau', { nuages: [1, 1, 1], part: 1 }, null);
+      this.poserMarais(null);
+    }
+    this.prevoirEnvoi(0);
+  }
+
+  private static creer(toile: HTMLCanvasElement, qualite: Qualite, surPerte: (perdu: boolean) => void): TerrainGL | null {
     const gl = toile.getContext('webgl2', {
       alpha: false,
       antialias: false,
@@ -328,7 +397,7 @@ export class TerrainGL {
   }
 
   private prevoirEnvoi(delai: number): void {
-    if (this.envoiPrevu !== 0 || this.aEnvoyer.length === 0) return;
+    if (this.dort || this.envoiPrevu !== 0 || this.aEnvoyer.length === 0) return;
     const lancer = () => {
       this.envoiPrevu = 0;
       this.envoyerDAvance();
@@ -342,7 +411,7 @@ export class TerrainGL {
   /** Demande à la carte de se redessiner (une tuile refusée en mouvement, ou arrivée d'avance). Le rappel de perte du
    *  contexte sert aussi à ça : appelé avec l'état actuel, il ne change rien d'autre que redessiner. */
   private relancerApres(delai: number): void {
-    if (this.relance !== 0) return;
+    if (this.dort || this.relance !== 0) return;
     this.relance = window.setTimeout(() => {
       this.relance = 0;
       if (!this.perdu) this.surPerte(false);
@@ -351,7 +420,7 @@ export class TerrainGL {
 
   /** Un envoi d'avance, si la carte est immobile ; sinon plus tard. */
   private envoyerDAvance(): void {
-    if (this.perdu) return;
+    if (this.perdu || this.dort) return;
     if (this.enMouvement()) return this.prevoirEnvoi(250);
     while (this.aEnvoyer.length > 0) {
       const image = this.aEnvoyer.shift()!;
@@ -431,7 +500,7 @@ export class TerrainGL {
 
   /** Entre deux images, rien ne tourne : le navigateur n'est réveillé que pour dessiner. */
   private prevoir(): void {
-    if (this.trame !== 0 || this.attente !== 0) return;
+    if (this.dort || this.trame !== 0 || this.attente !== 0) return;
     const reste = this.pas - (performance.now() - this.derniereTrame) - 10;
     if (reste < 4) this.trame = requestAnimationFrame(this.boucle);
     else {
@@ -468,7 +537,7 @@ export class TerrainGL {
 
   /** Une image animée de plus, sur le terrain déjà posé. */
   private recomposer(): void {
-    if (this.perdu || this.surface === null || this.derniere === null || this.vue === null) return;
+    if (this.perdu || this.dort || this.surface === null || this.derniere === null || this.vue === null) return;
     if (!this.surface.vivante) return this.relancerApres(120);
     if (!this.surPose) return this.relancerApres(0);
     const { finesse } = this.derniere;
@@ -581,7 +650,10 @@ export class TerrainGL {
 
   detruire(): void {
     this.arreterEcoute();
-    quiALesTextures(null);
+    if (repond === this) {
+      quiALesTextures(null);
+      repond = null;
+    }
     for (const geste of ['pointermove', 'pointerdown', 'keydown'] as const) window.removeEventListener(geste, this.reveiller);
     this.arreterBoucle();
     this.surface?.detruire();

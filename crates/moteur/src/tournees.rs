@@ -903,7 +903,7 @@ pub fn butin(
             .articles
             .iter()
             .filter(|a| a.objet == objet)
-            .flat_map(|a| [a.achat, a.vente])
+            .flat_map(|a| [a.achat, a.vente, a.valeur])
             .flatten()
             .fold(0.0, f64::max)
     };

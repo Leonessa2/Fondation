@@ -12,4 +12,8 @@ ligue?: Ligue,
 /**
  * D1838 : ouvert aussi aux membres de ces ligues (le bâtiment Radar : au Logistic et au Support).
  */
-aussi?: Array<Ligue>, achat?: number, vente?: number, };
+aussi?: Array<Ligue>, achat?: number, vente?: number, 
+/**
+ * D1798 : ce que l'objet vaut à la sortie d'un atelier ; aucune compagnie n'en donne ce prix.
+ */
+valeur?: number, };

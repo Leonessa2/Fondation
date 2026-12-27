@@ -8,8 +8,6 @@ import { vignette } from './vignettes';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { VueBase } from '../types/VueBase';
 import hAgency from '../images/h_agency.webp';
-// D1176 (Q-K225 : « carte blanche pour son apparence ») : le vieux hangar, déjà dans le jeu (bannière de l'Entrepôt).
-import hBazar from '../images/ban_entrepot.webp';
 import hAstrocasse from '../images/h_astrocasse.webp';
 import hAvis from '../images/h_avis.webp';
 import hMoole from '../images/ban_fonderie.webp';
@@ -66,6 +64,12 @@ const FOURNIT: Record<string, IdBatiment> = {
   bricolr: 'chantier',
   popotte: 'cuisine',
   recyclage: 'recycleur',
+  // D1798 (Preda, 27/12 : « créer les entreprises pour chaque bâtiment ») : le Bazar est fermé, chacun a la sienne.
+  uzine: 'faconneuse',
+  vissay: 'assembleuse',
+  kimonte: 'constructeur',
+  fuzyon: 'fusionneur',
+  debarq: 'quai',
   defense_steel: 'perimetre',
   open_security: 'caserne',
 };
@@ -91,6 +95,8 @@ export const ENSEIGNES: Enseigne[] = [
   enseigne('sellr', 'SE', 'quotidien'),
   enseigne('orebay', 'OB', 'quotidien'),
   enseigne('cashcaillou', 'CC', 'quotidien'),
+  // D1798 (Preda, 27/12) : la casse, la seule qui reprenne autre chose que le minerai ; elle enlève aussi les déchets.
+  enseigne('recyclage', 'KA', 'quotidien'),
   enseigne('repair', 'RE', 'quotidien'),
   // Le Comptoir (D645) : objets à prix fixe entre colons. Pas de catalogue : il ouvre en jeu libre.
   enseigne('comptoir', 'CO', 'quotidien'),
@@ -99,17 +105,19 @@ export const ENSEIGNES: Enseigne[] = [
   // Celles des bâtiments, dans l'ordre de la colonie.
   enseigne('latter_electronics', 'LE', 'industrie'),
   enseigne('coyotech', 'WE', 'industrie'),
-  enseigne('astrocasse', 'AC', 'industrie'),
+  enseigne('astrocasse', 'KR', 'industrie'),
+  enseigne('debarq', 'DQ', 'industrie'),
   enseigne('coop_miniere', 'CM', 'industrie'),
   enseigne('moole', 'MO', 'industrie'),
+  enseigne('uzine', 'UZ', 'industrie'),
+  enseigne('vissay', 'VI', 'industrie'),
+  enseigne('kimonte', 'KI', 'industrie'),
+  enseigne('fuzyon', 'FU', 'industrie'),
   enseigne('bricolr', 'BR', 'industrie'),
-  enseigne('recyclage', 'RC', 'industrie'),
   enseigne('defense_steel', 'DS', 'industrie'),
   enseigne('open_security', 'OS', 'industrie'),
   enseigne('popotte', 'PO', 'industrie'),
   // Hors catégorie.
-  // D1176 : le Bazar met en vente ce qui attend sa compagnie ; il ne restera pas dans la version finale.
-  enseigne('bazar', 'BZ', 'marchand'),
   // D945 : les gares des Superviseurs (le cargo qui va chercher un envoi de la bourse de fret). Pas une boutique.
   { ...enseigne('gare', 'GA', 'marchand'), encre: BATIMENTS.gare.couleur, vif: BATIMENTS.gare.couleur },
   // La Chambre de Commerce : les ligues (D584). Elle n'est qu'à la Capitale (D626, D743).
@@ -119,9 +127,6 @@ export const ENSEIGNES: Enseigne[] = [
 ];
 
 /** L'illustration d'une enseigne (D739) : le décor de sa page et l'image de sa carte sur la Métropole. */
-/** D1176 : les enseignes provisoires, outils de développement : leur page le dit. */
-export const ENSEIGNES_PROVISOIRES = ['bazar'];
-
 export const IMAGES_ENSEIGNES: Record<string, string | undefined> = {
   sellr: hSellr,
   // Les acheteurs des autres Métropoles reprennent l'illustration de Sellr (PROVISOIRE : pas d'image à eux).
@@ -131,8 +136,12 @@ export const IMAGES_ENSEIGNES: Record<string, string | undefined> = {
   comptoir: hComptoir,
   coop_miniere: hCoopMiniere,
   agency: hAgency,
-  // D1145, D1176 : le Bazar a son décor à lui (il ne restera pas dans la version finale).
-  bazar: hBazar,
+  // D1798 : comme Moolé et Popotte, l'image de leur bâtiment.
+  uzine: BANNIERES.faconneuse,
+  vissay: BANNIERES.assembleuse,
+  kimonte: BANNIERES.constructeur,
+  fuzyon: BANNIERES.fusionneur,
+  debarq: BANNIERES.quai,
   latter_electronics: hLatter,
   recyclage: hRecyclage,
   coyotech: hCoyotech,
@@ -153,7 +162,11 @@ const VIGNETTES: Record<string, string> = {
   sellr: 'h_sellr',
   orebay: 'h_sellr',
   cashcaillou: 'h_sellr',
-  bazar: 'ban_entrepot',
+  uzine: 'ban_faconneuse',
+  vissay: 'ban_assembleuse',
+  kimonte: 'ban_constructeur',
+  fuzyon: 'ban_fusionneur',
+  debarq: 'ban_quai',
   coyotech: 'ban_centrale',
   moole: 'ban_fonderie',
   bricolr: 'ban_atelier',
@@ -197,16 +210,20 @@ const ID: Record<string, Identite> = {
   comptoir: { ...teintes('comptoir'), police: "'Fraunces', serif", poids: 700, taille: 60, espace: '-0.02em', rayon: 0, majuscules: false, italique: true, mot: 'Le Comptoir' },
   coop_miniere: { ...teintes('coop_miniere'), police: "'Rubik Mono One', sans-serif", poids: 400, taille: 36, espace: '-0.02em', rayon: 0, majuscules: false, italique: false, mot: 'Coop\nMinière' },
   agency: { ...teintes('agency'), police: "'Syne', sans-serif", poids: 800, taille: 78, espace: '-0.04em', rayon: 14, majuscules: false, italique: false, mot: 'agency.' },
-  bazar: { ...teintes('bazar'), police: "'Bricolage Grotesque', sans-serif", poids: 800, taille: 64, espace: '-0.02em', rayon: 4, majuscules: false, italique: false, mot: 'Le Bazar' },
+  uzine: { ...teintes('uzine'), police: "'Saira Stencil One', sans-serif", poids: 400, taille: 70, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'Uziné' },
+  vissay: { ...teintes('vissay'), police: "'Oxanium', sans-serif", poids: 700, taille: 66, espace: '-0.02em', rayon: 6, majuscules: false, italique: false, mot: 'Vissay' },
+  kimonte: { ...teintes('kimonte'), police: "'Syne', sans-serif", poids: 800, taille: 60, espace: '-0.03em', rayon: 4, majuscules: false, italique: false, mot: 'Kimonte' },
+  fuzyon: { ...teintes('fuzyon'), police: "'Bungee', sans-serif", poids: 400, taille: 58, espace: '0', rayon: 10, majuscules: false, italique: false, mot: 'Fuzyon' },
+  debarq: { ...teintes('debarq'), police: "'Anton', sans-serif", poids: 400, taille: 78, espace: '0.01em', rayon: 0, majuscules: false, italique: false, mot: 'Débarq' },
   latter_electronics: { ...teintes('latter_electronics'), police: "'Space Grotesk', sans-serif", poids: 700, taille: 46, espace: '-0.03em', rayon: 0, majuscules: false, italique: false, mot: 'Latter\nElectronics' },
-  recyclage: { ...teintes('recyclage'), police: "'Bricolage Grotesque', sans-serif", poids: 800, taille: 46, espace: '-0.03em', rayon: 10, majuscules: false, italique: false, mot: 'Centre de\nRecyclage' },
+  recyclage: { ...teintes('recyclage'), police: "'Bricolage Grotesque', sans-serif", poids: 800, taille: 70, espace: '-0.04em', rayon: 10, majuscules: false, italique: false, mot: 'Kasstou' },
   coyotech: { ...teintes('coyotech'), police: "'Bungee', sans-serif", poids: 400, taille: 60, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'WattElse' },
   moole: { ...teintes('moole'), police: "'Rubik Mono One', sans-serif", poids: 400, taille: 56, espace: '-0.02em', rayon: 14, majuscules: false, italique: false, mot: 'Moolé' },
   bricolr: { ...teintes('bricolr'), police: "'Bricolage Grotesque', sans-serif", poids: 800, taille: 76, espace: '-0.04em', rayon: 4, majuscules: false, italique: false, mot: 'Bricolr' },
   popotte: { ...teintes('popotte'), police: "'Fraunces', serif", poids: 700, taille: 74, espace: '-0.02em', rayon: 18, majuscules: false, italique: false, mot: 'Popotte' },
   open_security: { ...teintes('open_security'), police: "'Oxanium', sans-serif", poids: 700, taille: 46, espace: '0', rayon: 6, majuscules: true, italique: false, mot: 'Open\nSecurity' },
   defense_steel: { ...teintes('defense_steel'), police: "'Black Ops One', sans-serif", poids: 400, taille: 48, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'DEFENSE\nSTEEL' },
-  astrocasse: { ...teintes('astrocasse'), police: "'Bungee', sans-serif", poids: 400, taille: 52, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'AstroCasse' },
+  astrocasse: { ...teintes('astrocasse'), police: "'Bungee', sans-serif", poids: 400, taille: 64, espace: '0', rayon: 0, majuscules: false, italique: false, mot: 'Kaross' },
   total: { ...teintes('total'), police: "'Anton', sans-serif", poids: 400, taille: 88, espace: '0.01em', rayon: 0, majuscules: false, italique: false, mot: 'LEPLEIN' },
   [ANNONCES]: { fond: '#6a2cff', encre: '#f6f1ff', vif: '#b48cff', clair: '#b48cff', police: "'Barlow Condensed', sans-serif", poids: 800, taille: 88, espace: '-0.01em', rayon: 0, majuscules: false, italique: true, mot: 'PREUM’S' },
   tiki_bar: { ...teintes('tiki_bar'), police: "'Pacifico', cursive", poids: 400, taille: 62, espace: '0', rayon: 18, majuscules: false, italique: false, mot: 'Tiki Bar' },
@@ -235,7 +252,7 @@ export function batimentDeObjet(objet: string): IdBatiment | null {
   if (parObjet === null) {
     if (!jeu.catalogue) return null;
     parObjet = new Map();
-    for (const a of jeu.catalogue.metropole.article) if (a.achat != null && FOURNIT[a.compagnie]) parObjet.set(a.objet, FOURNIT[a.compagnie]);
+    for (const a of jeu.catalogue.metropole.article) if (a.achat != null && FOURNIT[a.compagnie] && !parObjet.has(a.objet)) parObjet.set(a.objet, FOURNIT[a.compagnie]);
     for (const b of jeu.catalogue.batiments.batiment) if (b.objet) parObjet.set(b.objet, b.id as IdBatiment);
   }
   return parObjet.get(objet) ?? parObjet.get(objet.replace(/_\d+$/, '_1')) ?? null;
@@ -274,7 +291,11 @@ export const SIGNES_ENSEIGNES: Record<string, string> = {
   comptoir: 'M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M8 8h8 M8 12h8 M8 16h5',
   coop_miniere: `${BATIMENTS.foreuse.trace} M2 17h5 M17 17h5`,
   agency: 'M4 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M12 12h9 M18 12v3 M21 12v2',
-  bazar: 'M3 8l9-5 9 5v10l-9 5-9-5z M3 8l9 5 9-5 M12 13v10',
+  uzine: `${BATIMENTS.faconneuse.trace} M2 22h20`,
+  vissay: `${BATIMENTS.assembleuse.trace} M2 22h20`,
+  kimonte: `${BATIMENTS.constructeur.trace} M2 22h20`,
+  fuzyon: `${BATIMENTS.fusionneur.trace} M2 22h20`,
+  debarq: `${BATIMENTS.quai.trace} M2 22h20`,
   latter_electronics: `${BATIMENTS.commandement.trace} M5 3a7 7 0 0 0 0 6 M19 3a7 7 0 0 1 0 6`,
   recyclage: `${BATIMENTS.recycleur.trace} M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0`,
   coyotech: 'M12 1.8a10.2 10.2 0 1 0 0 20.4a10.2 10.2 0 1 0 0-20.4 M13 5.5l-5.4 7.6h4.2l-.6 5.4 5.2-7.4h-4z',

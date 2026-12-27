@@ -1789,7 +1789,7 @@ id = "usine_munitions"
 sorte = "usine_munitions"
 superviseur = 8
 decalage_u = [-23.0, 55.0]
-article = [{ objet = "munitions", prix_tx = 1.0 }]
+article = [{ objet = "munitions_normale", prix_tx = 1.0 }]
 stock = { max_kg = 10000.0, refait_kg_h = 400.0 }
 
 [[mine]]
@@ -1818,7 +1818,7 @@ superviseur = 3
 decalage_u = [42.0, 42.0]
 # D1404 (Preda, 20/12 : « l'Arsenal doit vendre des munitions ») : comme l'usine de munitions, son propre stock. PROVISOIRE
 # (Q-K330) : prix et stock.
-article = [{ objet = "munitions", prix_tx = 1.0 }]
+article = [{ objet = "munitions_normale", prix_tx = 1.0 }]
 stock = { max_kg = 10000.0, refait_kg_h = 400.0 }
 
 # D1404 (Preda, 20/12 : « mets 3 Résidences ») : la troisième, posée en dernier près de la Capitale.
@@ -1902,7 +1902,7 @@ max_kg = 20000.0
 # D1460 : les rations de ses garnisons (en rations simples ; un plat en vaut plusieurs), au plus tant par jour.
 max_rations = 40.0
 prime_max_pct = 100.0
-prix = { ferrite = 1.0, charbon = 0.1, petrole = 0.2, lingot_fer = 41.6, plaque = 91.5, vis = 2.9, munitions = 0.6, carburant = 0.3, ration = 10.0 }
+prix = { ferrite = 1.0, charbon = 0.1, petrole = 0.2, lingot_fer = 41.6, plaque = 91.5, vis = 2.9, munitions_normale = 0.6, carburant = 0.3, ration = 10.0 }
 
 # Chaque infrastructure de cette sorte ôte part_pct % × ce qui lui manque d'état à la productivité de ces ateliers (une mine
 # à 0 % : −20 % sur la Foreuse). Les habitations serviront la population (lot T5). PROVISOIRE (Q-K250).

@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1780.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Plage pleine le 27/12/2026 : la suite est en D2000–D2099.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -866,7 +866,7 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
   - Coût ajouté par effet, en 1920 × 1080 sur RTX 2080 Super : 0,01 à 0,19 ms par image. Vus en forêt, désert, mer, banquise et neige, en trois qualités, pendant l'éclipse, en 1024 × 768 et 390 × 844. Films : `maquettes/surface-effets/neuf`. **Pas encore envoyés sur le test.**
 - **Retours de Preda du 25/12 au soir** : acceptés, brouillard, radiation, neige (« sa peut aller »). Règle : rien de ce qui tombe d'un nuage (pluie, foudre) ne se dessine devant lui. Repris, aspect à valider, pas envoyés : tempête, pluie, nuage magnétique, vent fort, explosion, éboulement, vers, ver qui surgit, nuage de pollution.
 - **Suite des retours de Preda du 25/12 au soir** : « l'explosion c'est nul on va la retirer » : la zone de danger « Explosion » n'existe plus (données, événements de la Capitale, dessins, textes). Le tirage des dangers change donc à la mise en ligne : ceux en cours sur les cartes seront remplacés. Restent dix-huit effets dessinés. Neige et brouillard acquis. Ver qui surgit, éboulement, nuage de pollution, tempête, pluie, nuage magnétique, vent fort et radiation repris, aspect à valider. Coût au zoom 8 (RTX 2080 Super, 1920 × 1080, carte seule 0,095 ms) : 0,15 à 0,40 ms par image, 0,69 pour le nuage de pollution. Essais du moteur : 1 324 réussis.
-- **Ver qui surgit et radiation refaits, 25/12 au soir** : ver en volume 3D calculé sur la carte graphique, cycle de 15 s ; radiation sans cercle ni fumée. Coût au zoom 8 : +0,11 ms pour le ver, +0,06 ms pour la radiation. Aspect à valider.
+- **Ver qui surgit et radiation refaits, 25/12 au soir** : ver en volume 3D calculé sur la carte graphique, cycle de 15 s ; radiation sans cercle ni fumée. Coût au zoom 8 : +0,11 ms pour le ver, +0,06 ms pour la radiation. Envoyés sur le site de test le 25/12 (`2f117977`), avec l'accord de Preda. Aspect validé par Preda le 25/12 au soir ; le halo rouge des hordes est gardé tel quel.
 - **État (D1750 à D1759, et D1766)** : envoi sur le site de test accordé par Preda le 25/12 (« quand tu a terminer il faudra verifier et envoyer le cas echeant », pour cet envoi seulement), réunie avec `main` `7862cecf`, panneau d'essai retiré. Les marais (D1756) ne sont pas affichés : avis de Preda et emplacement réel attendus ; au printemps, leurs mares ont des bords anguleux.
 
 **D1760 · 24/12/2026 · Pages PC : les défauts de l'audit et l'action remontée (branche `pages-pc`, dossier `code-pages`)** — Preda : « Étapes 1 et 2 ». Audit : `AUDIT-COLONIE-METROPOLE-CAPITALE.md`.
@@ -969,14 +969,42 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 **D1779 · 25/12/2026 · Écran de récompense d'un badge** — Preda : « un écran de récompense qui apparaît et qui met en valeur le badge que j'ai obtenu ». Le badge en grand, son nom, son texte ; plusieurs se suivent ([Entrée], [Échap] ferme tout). Il attend la fin d'un combat rejoué ou d'une fenêtre ouverte. Un appareil neuf ne rejoue pas les badges déjà obtenus.
 
 - **Vérifié** (D1770 à D1779) : essais du moteur et du serveur, simulateur, écrans en 1366 × 768, 1024 × 768 et au téléphone, ouverture de la carte filmée pendant une vraie éclipse.
-- **État** : dans la branche `retours-25`, envoi à demander.
+- **État** : envoyées sur `main` le 25/12 (`d5fe9cca`), accord de Preda (« Envoie sur le test ») ; site de test contrôlé.
 
 **D1780 · 26/12/2026 · Marais : un simple décor** — Preda : « garder les marais », vert trop vif à corriger, vrais emplacements ; puis « simple décor », sans toucher aux déplacements.
 - **Où** : quatre marais fixes par planète, sur des rives que la marée recouvre, loin des bases et des autres lieux (`client/src/lib/marais.ts`). À découvert l'été, souvent noyés l'automne, absents l'hiver. Les cases « marais » des grilles ne servent pas : elles changent de place à chaque saison et à chaque marée.
 - **Sans effet** : le moteur ne les connaît pas, les flottes passent dessus. Pas de marais sans carte graphique (repli 2D).
 - **Aspect** : herbe terne par plaques, bords rongés, clairières ; couleurs propres à chaque planète, Aurele, Lazuria et Opaline comprises (pas encore vues en jeu : planètes non ouvertes).
 - **Vérifié** : 1366 × 768, 1024 × 768, téléphone, animations coupées, carte graphique perdue puis rendue ; environ 0,15 ms de plus par image sur ce PC.
-- **État** : dans la branche `surface-nuit`, envoi à demander.
+- **État** : sur le site de test le 26/12 (`2eaa0184`).
+
+**D1781 · 26/12/2026 · Les imprévus sont des histoires.** Preda : « il ne me convienne pas », « certains de ces choix puisse avoir des conséquences plus tard (inspire-toi de Until Dawn / Life is Strange) ». Remplace le contenu de D1537 ; le rythme de D1546 (un par jour, au retour) ne change pas.
+- Treize histoires, 51 scènes. Une réponse peut appeler une autre scène un à quatre jours plus tard, laisser une marque, ajouter une phrase à une autre histoire ou y ouvrir une réponse de plus (bord doré).
+- Quand toutes les histoires sont finies : **la Longue Nuit**. Ceux que le joueur a aidés viennent, ceux qu'il a trahis se vengent ; « Tenir le mur » dépend des amis moins les ennemis (paliers à 3 et 6). Le lendemain, **l'aube** dit ce que chacun est devenu, puis tout recommence, avec une impression de déjà-vu.
+- Seul le prix est écrit sur la réponse ; gains, risques et chances se découvrent (avant : tout était affiché). Une réponse au moins ne coûte rien. Pas de punition hors de l'état et des dégâts.
+- Les réponses qui donnent un badge (D1748) sont gardées. Règles : `donnees/incidents.toml` ; chiffres PROVISOIRES.
+
+**D1782 · 26/12/2026 · Une scène illustrée par imprévu.** Preda : « une petite illustration de la scène comme les pubs ». Les images des pubs (`maquettes/pubs/images_creees`), une par scène et une autre pour certaines issues ; l'avant-plan découpé s'approche plus vite que le décor, avec braises, neige ou poussière. Rien ne bouge hors de l'écran ni pour qui a demandé moins d'animations. Copies en 1280 × 720 dans `client/src/images/imprevus` (6,3 Mo, chargées scène par scène).
+
+**D1783 · 26/12/2026 · « Mes choix »**, sous-page du Dossier : chaque histoire scène par scène, ce qui reste à venir en noir, et le nombre d'issues déjà vues.
+
+Mesuré au simulateur (Teide, 60 jours, huit profils, avec et sans imprévus) : niveau de base égal à un près (Raider +4), étapes de progression proches. Vérifié en 1366 × 768, 1024 × 768 et au téléphone.
+
+**D1784 · 26/12/2026 · Imprévus : papillon, univers, images des issues.** Preda : « met un papillon comme symbole pour "On s'en souviendra." », « que tout colle à l'univers du jeu, et bien illustré ».
+- **Papillon** : dessin maison (`Papillon.svelte`), il bat des ailes puis se pose ; immobile pour qui a demandé moins d'animations.
+- **Univers** (LANGUE-PREDACIENNE, D442, D443) : les ROBX ne parlent plus, ils font des choses que personne n'a ordonnées, et l'Édit du Silence les menace ; CALOS-92 parle froid et numéroté ; un Synthétique a des souvenirs humains et la politesse d'Éternité ; Sœur Maëva vouvoie et dit « Génératrice » ; ce sont les Marines qui baptisent, se chauffent et ont faim.
+- **Images** : 73 issues sur 194 ont leur propre image (18 avant), les autres gardent celle de la scène.
+- **Maquette pour valider** : `maquettes/atelier-idees/imprevus` (http://localhost:5204), faite depuis les vrais fichiers du jeu. Toutes les issues sont atteignables (2 284 parties jouées au hasard, 24 à 35 jours par partie sur un essai de 60).
+- Personnages nouveaux, à valider par Preda : Josse, Odile, Biscotte, Palissade, le matricule Dix-sept.
+
+**D1786 · 26/12/2026 · Imprévus : rappel du contexte, histoires et gains crédibles.** Preda : « vu que les histoires s'étalent sur plusieurs jours réels, il faut rappeler le contexte », « il y a quand même des choses surréalistes, pas crédibles ni logiques, surtout sur les récompenses. Comment une personne peut rapporter 420 kg de minerai ? ». Corrige D1784.
+- **Pas plus long qu'un tweet** (Preda, le même jour : « il y a beaucoup trop de texte, ça doit être pas plus long qu'un tweet, les gens ne liront pas ») : rappel, scène et réponses tiennent ensemble en 280 signes (228 au plus) ; un résultat, en 90. Un essai du moteur refuse plus long.
+- **Le rappel** : une phrase en tête de chaque suite, avec le jour (« Il y a 3 jours ») et l'image du choix dont elle vient (`rappels` dans fr.json). Un premier essai rappelait toutes les étapes : trop long, retiré.
+- **La Longue Nuit** n'affiche que des noms, en rouge ceux qui manquent ou trahissent ; l'aube, quatre phrases au plus.
+- **Règles d'écriture** : rien de surnaturel ; un gain dit qui paie et pourquoi ; à pied, on ne rapporte que ce qui se porte ; une réparation dit qui l'a faite, un dégât dit d'où il vient ; jamais de chiffre en kg ou en TX dans une phrase (ils montent avec le niveau).
+- **Quantités aux vrais prix du jeu** : une plaque pèse 32 kg et vaut 90 TX. Avant, 25 plaques s'achetaient 200 TX et une pelle coûtait 4 plaques. Chiffres PROVISOIRES.
+- **Réécrits** : les 51 scènes, avec la même trame (mêmes histoires, mêmes personnages, mêmes images). Exemples : le fichier « daté de demain » devient une ombre sur une photo aérienne, la Centrale ne parle plus (un vieil enregistreur), la plaque chaude est radioactive.
+- Nouvelle marque `frere_sauve` ; `palissade_reste` retirée.
 
 **D1785 · 26/12/2026 · Sellr reprend aussi les coulées de la Fonderie** — Preda : « Sellr doit pouvoir accepter la vente des produits issus de la Fonderie ». Précise D1770.
 - Sellr rachète les lingots de fer (41,6 TX), de cuivre (64 TX) et d'alliage (40 TX), sur toutes les planètes. Les prix ne changent pas ; AstroCasse les reprend toujours, au même prix.
@@ -984,7 +1012,7 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - Pièces de la Façonneuse, machines, équipements et ferraille restent chez AstroCasse.
 - **OreBay et CashCaillou** aussi (Preda, 26/12 : « orebay et cashcaillou aussi »), un peu plus cher que Sellr : fer 43 et 42 TX, cuivre 65 et 68, alliage 41 (prix PROVISOIRES).
 - **Vérifié** : essais du moteur, du serveur et du simulateur ; vraie vente d'un lot de lingots et de coulées (683 TX bruts, 527 nets), une plaque refusée ; 1366 × 768, 1024 × 768 et téléphone.
-- **État** : branche `sellr-fonderie` (dossier `code-retours`), en local ; envoi à demander.
+- **État** : sur le site de test le 26/12 (`fde9e23e`, `/api/sante` lu).
 
 **D1788 · 26/12/2026 · Chaque entreprise de la Métropole suit un bâtiment de la colonie** — Preda : « chaque entreprise sera en lien avec un bâtiment de la colonie, elle partagera la même couleur et un symbole proche, et vendra ce qu'a besoin le bâtiment » ; « périmètre c'est rouge, donc j'ai besoin de l'entreprise qui est couleur rouge ». Revient sur D1444 (pompes chez Agency).
 - **Fixé par Preda** : Commandement = Latter Electronics ; Entrepôt = LePlein ; Excavation = Coop Minière ; Raffinerie = Sellr ; Périmètre = Defense Steel ; Recycleur = Centre de Recyclage ; Caserne = Open Security. Hors catégorie : Repair, Comptoir, Agency, Bazar, Tiki Bar.
@@ -993,7 +1021,7 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - **Rayons déplacés, aux mêmes prix** : pompes, chaudières, turbines (Agency) et les trois outils de la Centrale (Bazar) vers CoyoTech ; Marines, armes, sacs, bottes, réacteurs, rations (Defense Steel) vers Open Security ; blindages (Defense Steel) et atelier de véhicule (CoyoTech) vers AstroCasse ; kits du Radar et du Lance-missiles vers Agency, qui a tous les kits ; bras chargeur (Bazar) vers le Centre de Recyclage ; machines et moules des lignes (Coop Minière) vers le Bazar.
 - **Sans entreprise** : Quai, Fonderie, Chantier, Labo.
 - **Vérifié** : essais du moteur, du serveur et du simulateur ; achat de pompe refusé chez Agency et accepté chez CoyoTech ; 1366 × 768, 1024 × 768 et téléphone.
-- **État** : en local, branche `enseignes` (dossier `code-enseignes`), pas envoyé.
+- **État** : sur le site de test le 27/12 (`5cdd3e92`, `/api/sante` lu), accord de Preda pour cet envoi.
 
 **D1789 · 26/12/2026 · WattElse, Moolé et Bricolr** — noms choisis par Preda parmi des propositions de Claude ; complète D1788 et répond à Q-K369.
 - **Centrale = WattElse** : c'est CoyoTech renommée. L'identifiant `coyotech` reste (parties, Bourse).
@@ -1001,6 +1029,7 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - **Bazar** : plus rien à vendre, il disparaît de la Métropole.
 - **AstroCasse = Spatioport** : gardée. **En réserve, sans boutique** : Débarq (Quai), Kobaye (Labo), jusqu'à ce qu'ils aient de vrais objets.
 - **Nom à surveiller** : une société belge de conseil en énergie s'appelle « Watt Else » (wattelse.be). À revoir avant la sortie publique.
+- **État** : sur le site de test le 27/12 (`5cdd3e92`, `/api/sante` lu), accord de Preda pour cet envoi.
 
 **D1790 · 27/12/2026 · La Métropole suit la colonie** — Preda accepte les cinq propositions de Claude (« 1/ ok 2/ ok 3/ ok 4/ ok 5/ ok fait tout et envoie ») et ajoute : « met tout en tête dans une catégorie séparée LePlein, Sellr, Repair et Comptoir qui sont les entreprises que le joueur utilisera très souvent ». Complète D1788 et D1789, respecte D1560 (aucun bouton de la base vers une boutique).
 - **Tous les jours** : LePlein, l'acheteur de minerai de la ville (Sellr, OreBay ou CashCaillou), Repair, Comptoir, en tête et toujours allumés.
@@ -1011,9 +1040,36 @@ Retour d'un joueur sur téléphone, transmis par Preda : il n'arrive pas à équ
 - **Couleurs** : Excavation jaune de chantier (`#ffe14a`), trop proche de la Fonderie avant ; Recycleur vert franc (`#7ccf3a`) ; Cuisine bleue (`#6f8cff`), grise avant. PROVISOIRE.
 - **Corrigé au passage** : un article réservé à une autre ligue ne se met plus au panier, « Réservé à la ligue Worker » est écrit à la place.
 - **Vérifié** : essais du moteur, du serveur et du simulateur ; 1366 × 768, 1024 × 768 et téléphone.
+- **État** : sur le site de test le 27/12 (`26e32e34`, `/api/sante` lu), accord de Preda pour cet envoi. « Popotte » : plusieurs vraies marques alimentaires « Popote » existent, à revoir avant la sortie publique, comme WattElse.
 
 **D1791 · 27/12/2026 · Le Bazar garde ce qui n'a pas d'entreprise** — Preda : « tout ce que tu n'as pas pu classer, mets-le dans Bazar, que je voie si je dois créer une autre entreprise ». Revient en partie sur D1789.
 - **Au Bazar, mêmes prix** : les machines des lignes et la matrice de formeuse (Moolé avant), avec le rachat des Gen. 2 ; plaque et fil (Bricolr avant) ; circuit et faisceau (Latter Electronics avant).
 - **Restent** : Moolé, les moules ; Bricolr, la presse et le Packageur ; Latter Electronics, les baies et les androïdes.
 - Le Bazar revient dans le Quartier marchand. Ses objets n'ont pas de marque de bâtiment.
 - **Vérifié** : essais du moteur, du serveur et du simulateur ; un tapis refusé chez Moolé, accepté au Bazar ; 1366 × 768, 1024 × 768 et téléphone.
+- **État** : sur le site de test le 27/12 (`36df11d9`, `/api/sante` lu), accord de Preda pour cet envoi. Pas de nouvelle entreprise pour l'instant.
+
+**D1792 · 27/12/2026 · Pas de victoire sans tourelle ni munitions** — Preda : « je suis arrivé à gagner des camps de pillards avec mon véhicule qui n'a pas de tourelle ».
+- Un combat de la carte (camp, nid, pillard, horde) demande de pouvoir tirer : un véhicule avec une tourelle et ses munitions, une escouade avec une arme et les siennes. Sinon le jeu refuse et dit ce qui manque. Les munitions tirées sont brûlées.
+
+**D1793 · 27/12/2026 · Une défense tenue le dit** — Preda : « une attaque de l'Essaim que j'ai remportée facilement, et ça m'a marqué "L'Essaim passe" ». Le titre suit le résultat du combat.
+
+**D1794 · 27/12/2026 · Le radar est un multiplicateur** — Preda : « les radars ne doivent pas avoir de portée définie ». Un radar multiplie la vue de ce qui le porte (colonie, véhicule, escouade, plateforme, bâtiment) ; plus aucune portée fixe.
+
+**D1795 · 27/12/2026 · Chacun sur son terrain** — Preda : la coulée de lave « seulement depuis une montagne » ; les hordes aériennes « il n'y a que les montagnes qui les empêchent d'aller en ligne droite ».
+- Coulée de lave et éboulement naissent contre une montagne, l'incendie dans une forêt, l'inondation sur une rive. Sans ce terrain, le danger n'a pas lieu. La coulée est aussi trois fois plus rare, l'éboulement un peu plus rare.
+- Une horde aérienne vole en ligne droite, au-dessus de l'eau et des forêts ; elle contourne les montagnes.
+
+**D1796 · 27/12/2026 · Rouler consomme** — Preda : « je ne consomme que 1 kg ». Un véhicule brûle maintenant 0,5 kg par km. Un bastion ravitaillé garde de quoi faire rentrer le véhicule.
+
+**D1797 · 27/12/2026 · Courses médicales** — Preda : « très rares, et on doit pouvoir livrer à la Métropole, à la Capitale et aux Résidences ». Environ une tous les quatre jours par colon (six par jour avant). Livrées à une Métropole, à la Capitale ou à une Résidence ; plus aux Superviseurs.
+
+**D1798 · 27/12/2026 · Une entreprise par bâtiment, une seule casse** — Preda : « aucune entreprise ne doit racheter, à part une société de casse dédiée qui reprend à 1/4 du prix » ; « créer les entreprises pour chaque bâtiment ». Remplace D1791 et une partie de D1770.
+- **Kasstou** (l'ancien Centre de Recyclage) est la casse : elle reprend tout au quart du prix neuf, sauf les gens et les vivres, enlève les déchets et revend l'occasion. Elle est dans « Tous les jours », avec LePlein et Sellr.
+- **Sellr, OreBay et CashCaillou** gardent l'achat du minerai et des coulées de la Fonderie. Personne d'autre ne rachète.
+- **Kaross** (l'ancien AstroCasse) ne vend que des véhicules et ce qui se pose dessus. L'équipement des Marines est chez Open Security.
+- **Le Bazar ferme.** Ses objets vont à Uziné (Façonneuse), Vissay (Assembleuse), Kimonte (Constructeur), Fuzyon (Fusionneur) et Débarq (Quai). Mêmes prix.
+- Labo, Radar, Gare, Lance-missiles et Bourse n'ont pas d'entreprise : rien ne s'y achète. Les sept noms sont PROVISOIRES (Q-K377).
+- **Commandes du jour** : elles ne demandent que ce qui a une vraie valeur d'atelier, jamais un objet que seule la casse estime (il aurait été payé au quart). Mesuré sur 14 jours, un Worker qui suit ses commandes garde son revenu d'avant : 7 438 TX par jour contre 7 350 au niveau 5, 16 432 contre 11 489 au niveau 10, 40 409 contre 40 588 au niveau 20, 61 036 contre 67 573 au niveau 30. Fabriquer pour la casse ne rapporte plus : le minerai chez Sellr paie mieux. Le joueur automatique suit ces règles.
+
+**D1799 · 27/12/2026 · Plus de munitions sans type** — Preda : « Munitions seul ne doit pas exister, elles sont toujours d'un type précis ». Les bastions, les trains et la Capitale emploient des M-Normal. Les stocks déjà en jeu sont convertis (migration **0101**).

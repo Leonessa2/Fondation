@@ -357,7 +357,7 @@ pub(crate) fn ravitailler(
     Ok(())
 }
 
-/// D1877 : le lieu de l'État qui attend le médicament de ce point, et le temps qu'on a : celui d'un Fox en bon état, par la
+/// D1877 : le lieu de l'État qui attend le médicament de ce point (D1797 : une Métropole, la Capitale ou une Résidence), et le temps qu'on a : celui d'un Fox en bon état, par la
 /// route, et un peu plus. Abîmé, surchargé ou suivi d'un véhicule lent par la route, il risque de ne pas y arriver.
 pub(crate) fn course(
     d: &Donnees,
@@ -370,6 +370,8 @@ pub(crate) fn course(
     let [pres, loin] = sorte.course_u;
     let lieux: Vec<(String, Point)> = crate::superviseurs::structures(d)
         .into_iter()
+        .filter(|(id, _)| !id.starts_with("superviseur:"))
+        .chain(crate::infrastructures::residences_nommees(d))
         .filter(|(_, p)| (pres..=loin).contains(&trajets::distance(point, *p)))
         .collect();
     let mut essai = etat.clone();
@@ -908,6 +910,7 @@ mod tests {
         }
         assert_eq!(etat.flottes[0].depart_possible(d), Ok(()));
         etat.flottes[0].soute = BTreeMap::from([("carburant".into(), 900.0)]);
+        crate::combat::armer_essai(d, &mut etat.flottes[0]);
         // Il part de la halte du milieu : il y a le temps.
         let action = Action::Intercepter {
             flotte: 0,

@@ -62,7 +62,8 @@ pub(crate) fn deployer(d: &mut Donnees) {
             ligue: Some(Ligue::Raider),
             aussi: Vec::new(),
             achat: Some(r.achat),
-            vente: Some((r.achat * rachat / 100.0).round()),
+            vente: None,
+            valeur: Some((r.achat * rachat / 100.0).round()),
         });
     }
 }
@@ -242,6 +243,10 @@ mod tests {
         let r = &d.metiers.support.radar;
         assert_eq!(portee_x(d, &etat), r.portee_x);
         assert_eq!(crate::dome::rayon_radar(d, &etat), 300.0 * r.portee_x);
+        // D1794 : un Radar Gen II multiplie plus la vue d'un véhicule qu'un Gen I.
+        let vue = d.flottes.vaisseau("buggy").unwrap().detection_u;
+        assert_eq!(f.detection_u(d), 2.0 * vue);
+        assert_eq!(flotte_avec("radar_perimetre_2").detection_u(d), 3.0 * vue);
         assert_eq!(detection_u(d, &etat, &f), f.detection_u(d) * r.portee_x);
         // Sans radar, une flotte du Support voit comme les autres.
         let mut nue = f.clone();

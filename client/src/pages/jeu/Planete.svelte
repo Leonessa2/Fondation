@@ -1685,14 +1685,14 @@
   // D1311 (plan WebGL, lots W1 et W5) : le terrain est posé par la carte graphique (`terrain-gl.ts`) dans une toile sous
   // celle-ci, qui ne garde que ce qui se dessine par-dessus (masque « Se déplacer », trajets) et les gestes. En qualité
   // « 2D » (sans WebGL2, rendu logiciel, carte trop lente, ou choix), tout se dessine ici comme avant.
-  let toileGl = $state<HTMLCanvasElement | null>(null);
+  let cadreGl = $state<HTMLElement | null>(null);
   let qualiteCarte = $state<Qualite>(qualiteDepart());
   let moteur: TerrainGL | null = null;
   let glActif = $state(false);
   $effect(() => {
-    const t = toileGl;
+    const t = cadreGl;
     if (t === null) return;
-    const m = untrack(() => TerrainGL.creer(t, qualiteCarte, (perdu) => {
+    const m = untrack(() => TerrainGL.ouvrir(t, planete, qualiteCarte, (perdu) => {
       glActif = !perdu;
       arrivees += 1;
     }));
@@ -1704,7 +1704,8 @@
     moteur = m;
     glActif = true;
     return () => {
-      m.detruire();
+      // D2004 : quittée, la carte s'endort ; au retour, l'eau et les marais sont déjà là.
+      m.endormir(untrack(() => planete));
       if (moteur === m) moteur = null;
       glActif = false;
     };
@@ -2954,7 +2955,7 @@
 
 <div class="planete" class:etroit={ui.etroit} class:vise={deplacement || trace.enCours} class:trace={trace.enCours} bind:clientWidth={largeur} bind:clientHeight={hauteur}>
   {#if qualiteCarte !== '2d'}
-    <canvas class="terrain" bind:this={toileGl} aria-hidden="true"></canvas>
+    <div class="terrain" bind:this={cadreGl} aria-hidden="true"></div>
   {/if}
   {#if compteur}
     <div class="compteur" role="status">
@@ -4374,7 +4375,12 @@
     border: 1px solid rgba(120, 190, 255, 0.3);
   }
   /* D1311 : la toile WebGL du terrain, sous celle des gestes (qui reste transparente en WebGL). */
-  canvas.terrain {
+  .terrain,
+  .terrain :global(canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
   }
   .detection {

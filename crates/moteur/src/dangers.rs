@@ -111,6 +111,10 @@ pub struct SorteDanger {
     /// Superviseur, d'une Métropole ou de la Capitale (0 : n'importe où). Son bord frôle la structure, sans la recouvrir.
     #[serde(default)]
     pub pres_etat_pct: f64,
+    /// D1795 : le seul terrain où il naît (rien : partout où l'on va).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub terrain: Option<TerrainDanger>,
     /// La précision perdue par les tirs d'un combat joué dedans (BIBLE §11.2, D810) : l'orage.
     #[serde(default)]
     pub tirs_pct: f64,
@@ -555,6 +559,47 @@ fn tires(d: &Donnees, de: i64, a: i64, garder: impl Fn(i64, i64) -> bool) -> Vec
     liste
 }
 
+/// D1795 (Preda, 27/12 : « elle doit avoir lieu que depuis une montagne et pas en pleine plaine ») : le terrain d'un danger.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum TerrainDanger {
+    /// Une montagne : la coulée de lave, l'éboulement.
+    Montagne,
+    /// La forêt dense de la saison : l'incendie.
+    Foret,
+    /// Une terre au bord de l'eau : l'inondation.
+    Rive,
+}
+
+impl TerrainDanger {
+    fn est(self, d: &Donnees, p: Point, t: i64) -> bool {
+        let terrain = d.terrain(t);
+        match self {
+            TerrainDanger::Montagne => trajets::dans_la_montagne(p, terrain.planete),
+            TerrainDanger::Foret => trajets::dans_la_foret(p, terrain),
+            TerrainDanger::Rive => trajets::sur_la_rive(p, terrain),
+        }
+    }
+}
+
+/// D1795 : où naît un danger lié à un terrain : tiré au sort jusqu'à y tomber. Rien si le sort ne l'y mène pas : il n'a pas
+/// lieu, plutôt qu'ailleurs.
+fn sur_son_terrain(
+    d: &Donnees,
+    voulu: TerrainDanger,
+    (periode, place): (i64, u32),
+    debut: i64,
+) -> Option<Point> {
+    const ESSAIS: u32 = 40;
+    let (largeur, hauteur) = trajets::taille();
+    let tire =
+        |n: u32| tirage(periode, "danger-terrain", (place * 2 * ESSAIS + n) as usize) / 100.0;
+    (0..ESSAIS)
+        .map(|essai| [tire(2 * essai) * largeur, tire(2 * essai + 1) * hauteur])
+        .find(|&p| voulu.est(d, p, debut))
+}
+
 /// Les dangers ordinaires, tirés période par période.
 fn tires_par_periode(
     d: &Donnees,
@@ -601,11 +646,14 @@ fn tires_par_periode(
                 continue;
             }
             let (largeur, hauteur) = trajets::taille();
-            let point = pres_de_l_etat(d, sorte, (periode, place), debut).or_else(|| {
-                (0..6)
-                    .map(|essai| [tire(3 + 2 * essai) * largeur, tire(4 + 2 * essai) * hauteur])
-                    .find(|&p| trajets::praticable(p, d.terrain(debut)))
-            });
+            let point = match sorte.terrain {
+                Some(t) => sur_son_terrain(d, t, (periode, place), debut),
+                None => pres_de_l_etat(d, sorte, (periode, place), debut).or_else(|| {
+                    (0..6)
+                        .map(|essai| [tire(3 + 2 * essai) * largeur, tire(4 + 2 * essai) * hauteur])
+                        .find(|&p| trajets::praticable(p, d.terrain(debut)))
+                }),
+            };
             if let Some(point) = point {
                 liste.push(Danger {
                     id: format!("{periode}-{place}"),
@@ -735,6 +783,29 @@ pub fn traverser(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// D1795 : sur un an et trois planètes, une coulée ou un éboulement naît sur une montagne, un incendie dans la forêt dense,
+    /// une inondation au bord de l'eau ; et la coulée reste rare.
+    #[test]
+    fn un_danger_nait_sur_son_terrain() {
+        const JOUR: i64 = 86_400;
+        for planete in crate::donnees::PLANETES_OUVERTES {
+            let d = crate::donnees::donnees_de(planete);
+            let t = 1_800_000_000;
+            let mut coulees = 0;
+            for semaine in 0..52 {
+                let de = t + semaine * 7 * JOUR;
+                for g in tires_par_periode(d, de, de + JOUR, &|debut, _| debut >= de) {
+                    let s = d.dangers.sorte(&g.sorte).unwrap();
+                    if let Some(voulu) = s.terrain {
+                        assert!(voulu.est(d, g.point, g.debut), "{planete} {g:?}");
+                    }
+                    coulees += usize::from(g.sorte == "coulee");
+                }
+            }
+            assert!((1..=30).contains(&coulees), "{planete} : {coulees}");
+        }
+    }
     use crate::donnees::donnees;
 
     /// D815 : une Tempête solaire allume des feux partout, puis une pluie les éteint au même endroit.
@@ -907,8 +978,13 @@ mod tests {
                     .tempete_solaire
                     .as_ref()
                     .is_some_and(|r| r.pluie == g.sorte);
+                // D1795 : une montagne n'est pas toujours praticable.
+                let montagne = d
+                    .dangers
+                    .sorte(&g.sorte)
+                    .is_some_and(|s| s.terrain == Some(TerrainDanger::Montagne));
                 assert!(
-                    pluie || trajets::praticable(g.point, d.terrain(g.debut)),
+                    pluie || montagne || trajets::praticable(g.point, d.terrain(g.debut)),
                     "{g:?}"
                 );
                 vus.insert(g.id.clone());

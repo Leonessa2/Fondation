@@ -406,7 +406,7 @@ mod tests {
         assert!(p
             .usines
             .iter()
-            .all(|u| u.produit != "munitions" && u.produit != "carburant"));
+            .all(|u| u.produit != "munitions_normale" && u.produit != "carburant"));
     }
 
     /// D1331 : la Capitale sert d'abord les Relais énergétiques ; ce qui reste va à ses bâtiments et aux abonnés.

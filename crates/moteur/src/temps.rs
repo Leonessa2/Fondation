@@ -522,11 +522,10 @@ fn reparation_seule(d: &Donnees, etat: &EtatBase) -> f64 {
     }
 }
 
-/// Vrai si des robots de maintenance ont encore quelque chose à réparer. D1558 : en jeu libre, l'équipe de la ligne 1 du
+/// Vrai si des robots de maintenance ont encore quelque chose à réparer. D1558 : en jeu libre, l'équipe du
 /// Chantier s'y met toute seule ; l'ordre ne sert qu'à la prise en main.
 fn maintenance_au_travail(etat: &EtatBase) -> bool {
     (etat.commandement.reparation || etat.tutoriel >= crate::etat::TUTO_LIBRE)
-        && etat.chantier_tache == crate::etat::TacheChantier::Maintenance
         && !etat.commandement.maintenance.is_empty()
         && (etat.degats_pct > 0.0 || etat.a_purger().is_some())
 }

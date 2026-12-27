@@ -118,9 +118,7 @@ pub fn prete(d: &Donnees, etat: &EtatBase, flotte: &Flotte) -> Result<(), Refus>
         return Err(Refus::FlotteOccupee);
     }
     flotte.depart_possible(d)?;
-    if combat::combattants(d, flotte).is_empty() {
-        return Err(Refus::SansArme);
-    }
+    combat::prete_a_tirer(d, flotte)?;
     Ok(())
 }
 

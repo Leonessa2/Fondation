@@ -8,7 +8,7 @@ import type { VagueToxine } from "./VagueToxine";
  */
 export type Defense = { 
 /**
- * Toute la horde est tombée.
+ * La base a tenu (D1793).
  */
 repoussee: boolean, 
 /**

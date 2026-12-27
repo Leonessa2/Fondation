@@ -15,7 +15,6 @@
     ETEINTE,
     horaires,
     identite,
-    ENSEIGNES_PROVISOIRES,
     IMAGES_ENSEIGNES,
     ouvreDans,
     QUARTIERS,
@@ -25,7 +24,6 @@
     venduEnMetropole,
     type Enseigne,
   } from '../../lib/enseignes';
-  import { session } from '../../lib/etat.svelte';
   import { nomFlotte } from '../../lib/flottes';
   import { duree, nombre, remplir } from '../../lib/format';
   import { echeance } from './institutions';
@@ -111,7 +109,8 @@
   // --- Ce que l'enseigne propose -----------------------------------------------------------------
   const siens = $derived(articles.filter((x) => x.compagnie === id));
   const vend = $derived(siens.some((x) => x.achat != null));
-  const acheteur = $derived(!vend && siens.some((x) => x.vente != null));
+  // La casse a sa page à elle (CentreRecyclage).
+  const acheteur = $derived(!vend && id !== 'recyclage' && siens.some((x) => x.vente != null));
   const catalogueN = $derived(siens.filter((x) => x.achat != null && venduEnMetropole(x.objet, id)).length);
   /** Les onglets Catalogue / Services (D746, 36) : seulement là où l'enseigne a les deux. */
   // D870 : pendant la prise en main, les services (contrats, abonnements) ne sont pas encore ouverts.
@@ -354,10 +353,6 @@
         </h1>
       </div>
       <p class="slogan">{compagnies[id]?.slogan}</p>
-      {#if ENSEIGNES_PROVISOIRES.includes(id) && session.moi?.admin}
-        <!-- D1176 (Q-K225) : un outil de développement, qui disparaîtra quand chaque objet aura sa compagnie. -->
-        <p class="provisoire">{te.provisoire}</p>
-      {/if}
     </div>
     <dl class="cadre">
       <div class:orange={cadre.orange}>
@@ -793,17 +788,6 @@
     color: inherit;
     /* Signe (52 px), écart et marges de la plaque retirés ; environ 0,6 em par lettre. */
     font-size: min(var(--b-h), calc((100cqi - 110px) / var(--lettres, 8) * 1.6));
-  }
-  .provisoire {
-    margin: 10px 0 0;
-    padding: 4px 10px;
-    display: inline-block;
-    border: 1px dashed currentColor;
-    border-radius: 3px;
-    font: 600 11px/1.4 var(--mono, monospace);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    opacity: 0.85;
   }
 
   .slogan {

@@ -996,10 +996,6 @@ pub enum Action {
     ReparerBase,
     /// Renvoyer le dernier robot de l'équipe de maintenance dans l'Entrepôt.
     RetirerMaintenance,
-    /// D1558 : ce que fait la ligne 1 du Chantier.
-    ChoisirTacheChantier {
-        tache: TacheChantier,
-    },
     /// Vider le stockage de la Foreuse vers l'Entrepôt (D533).
     ViderForeuse,
     /// Changer la source d'une ligne de l'Excavation (D548), et D993 sa profondeur (en m ; aucune : la moins
@@ -1188,6 +1184,8 @@ pub enum Refus {
     PasAssezDEau,
     /// Aucun véhicule terrestre armé et debout dans la flotte (D603).
     SansArme,
+    /// D1792 : ses tourelles n'ont aucune munition à tirer.
+    SansMunitions,
     /// D1873 : ni Extracteur au sol, ni Foreuse de bord dans la flotte.
     ForeuseRequise,
     /// D1873 : un astéroïde demande un Extracteur qui vole.
@@ -1842,11 +1840,8 @@ fn charger_munitions(d: &Donnees, etat: &mut EtatBase, maintenant: i64) -> Resul
 /// Emplacements de modules d'un bâtiment à son niveau (D572) ; 0 : il n'en prend pas.
 pub fn places_modules(d: &Donnees, etat: &EtatBase, batiment: IdBatiment) -> usize {
     match batiment {
-        // D1558 : en maintenance, la ligne 1 ne prend pas d'équipement.
-        IdBatiment::Chantier => {
-            let maintenance = etat.chantier_tache == TacheChantier::Maintenance;
-            d.production.chantier.places(etat.niveau(batiment)) - usize::from(maintenance)
-        }
+        // D2001 : l'équipe de maintenance a sa ligne à elle, à part de celles-ci.
+        IdBatiment::Chantier => d.production.chantier.places(etat.niveau(batiment)),
         IdBatiment::Recycleur => 1,
         // D1607, D1612 : le Bras chargeur.
         IdBatiment::Raffinerie
@@ -2633,10 +2628,6 @@ fn appliquer(
             {
                 return Err(Refus::DemandeInvalide);
             }
-            // D1558 : l'équipe tient dans la ligne 1 du Chantier, quand elle est en maintenance.
-            if etat.chantier_tache != TacheChantier::Maintenance {
-                return Err(Refus::DemandeInvalide);
-            }
             let regles = &d.production.chantier;
             if etat.commandement.maintenance.len()
                 >= regles.places_robots(etat.niveau(IdBatiment::Chantier))
@@ -2655,37 +2646,6 @@ fn appliquer(
                 return Err(Refus::RienAReparer);
             }
             etat.commandement.reparation = true;
-            Ok(())
-        }
-        Action::ChoisirTacheChantier { tache } => {
-            if etat.tutoriel < TUTO_LIBRE || etat.chantier_tache == *tache {
-                return Err(Refus::DemandeInvalide);
-            }
-            etat.chantier_tache = *tache;
-            match tache {
-                // L'équipe rentre à l'Entrepôt.
-                TacheChantier::Fabrication => {
-                    etat.commandement.reparation = false;
-                    for g in std::mem::take(&mut etat.commandement.maintenance) {
-                        etat.ajouter(&format!("robx_{g}"), 1.0);
-                    }
-                }
-                // L'équipement de la ligne 1 laisse sa place, si les autres lignes sont prises.
-                TacheChantier::Maintenance => {
-                    let id = IdBatiment::Chantier;
-                    let poses = etat.modules.get(&id).cloned().unwrap_or_default();
-                    if poses.len() > places_modules(d, etat, id) {
-                        let objet = poses[0].clone();
-                        let batiment = id;
-                        appliquer(
-                            d,
-                            etat,
-                            &Action::RetirerModule { batiment, objet },
-                            maintenant,
-                        )?;
-                    }
-                }
-            }
             Ok(())
         }
         Action::RetirerMaintenance => {
@@ -3973,9 +3933,7 @@ fn appliquer(
             if !choisie.est_a(d, lieu) {
                 return Err(Refus::PasSurPlace);
             }
-            if crate::combat::combattants(d, choisie).is_empty() {
-                return Err(Refus::SansArme);
-            }
+            crate::combat::prete_a_tirer(d, choisie)?;
             crate::combat::livrer(d, etat, *flotte, *ruche, maintenant);
             Ok(())
         }
@@ -4063,7 +4021,7 @@ fn appliquer(
             if choisie.saut.is_some() {
                 return Err(Refus::FlotteEnRoute);
             }
-            let porte = ["munitions", "carburant", "plaque"]
+            let porte = ["munitions_normale", "carburant", "plaque"]
                 .iter()
                 .any(|o| choisie.soute.get(*o).is_some_and(|&n| n > 0.0));
             if !porte {
@@ -4071,7 +4029,7 @@ fn appliquer(
             }
             // D1436 : seulement le carburant de son retour : rien à livrer.
             let reserve = crate::front::reserve_retour(d, d.front.bastion(*bastion), choisie);
-            if ["munitions", "plaque"]
+            if ["munitions_normale", "plaque"]
                 .iter()
                 .all(|o| choisie.soute.get(*o).is_none_or(|&n| n <= 0.0))
                 && choisie.soute.get("carburant").copied().unwrap_or(0.0) <= reserve
@@ -4123,9 +4081,7 @@ fn appliquer(
             if choisie.saut.is_some() {
                 return Err(Refus::FlotteEnRoute);
             }
-            if crate::combat::combattants(d, choisie).is_empty() {
-                return Err(Refus::SansArme);
-            }
+            crate::combat::prete_a_tirer(d, choisie)?;
             choisie.depart_possible(d)?;
             if choisie
                 .prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, maintenant)
@@ -4151,9 +4107,7 @@ fn appliquer(
             if choisie.saut.is_some() {
                 return Err(Refus::FlotteEnRoute);
             }
-            if crate::combat::combattants(d, choisie).is_empty() {
-                return Err(Refus::SansArme);
-            }
+            crate::combat::prete_a_tirer(d, choisie)?;
             choisie.depart_possible(d)?;
             if choisie
                 .prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, maintenant)
@@ -7665,8 +7619,8 @@ mod tests {
         for _ in 0..2 {
             let mut flotte = Flotte::vide(ici);
             flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
-            flotte.soute.insert("munitions".into(), 2000.0);
-            flotte.soute.insert("carburant".into(), 300.0);
+            flotte.soute.insert("munitions_normale".into(), 1830.0);
+            flotte.soute.insert("carburant".into(), 465.0);
             etat.flottes.push(flotte);
         }
         let n = etat.flottes.len() - 2;
@@ -7711,7 +7665,7 @@ mod tests {
         );
         // La moitié de la valeur : 1600 × 0,6 / 2 + 259,4 × 0,3 / 2.
         assert_eq!((l.prime_tx, l.civisme, l.acheminement_tx), (518, 11, 0));
-        assert_eq!(etat.flottes[n].soute.get("munitions"), Some(&400.0));
+        assert_eq!(etat.flottes[n].soute.get("munitions_normale"), Some(&230.0));
         assert_eq!(
             etat.flottes[n].soute.get("carburant").copied(),
             Some(d.front.reserve_retour_kg)
@@ -7780,6 +7734,7 @@ mod tests {
             );
             flotte.vaisseaux.push(v);
         }
+        crate::combat::armer_essai(d, &mut flotte);
         etat.flottes.push(flotte);
         let n = etat.flottes.len() - 1;
         let id = crate::superviseurs::CAPITALE;
@@ -7830,6 +7785,7 @@ mod tests {
             );
             flotte.vaisseaux.push(v);
         }
+        crate::combat::armer_essai(d, &mut flotte);
         etat.flottes.push(flotte);
         let n = etat.flottes.len() - 1;
         let nettoyer = Action::NettoyerBastion {
@@ -7840,11 +7796,16 @@ mod tests {
         let mut tombe = crate::front::EtatBastion::neuf(&d.front, T0);
         crate::front::subir(&mut tombe, 200.0, T0);
         etat.bastions.insert(0, tombe);
-        // Trois Buggys armés ne font pas le poids contre l'infection : le combat est perdu, leurs dégâts gardés.
+        // Un Buggy armé, déjà bien abîmé, ne fait pas le poids contre l'infection : le combat est perdu, ses dégâts gardés.
         let mut seul = etat.clone();
+        seul.flottes[n].vaisseaux.truncate(1);
+        seul.flottes[n].vaisseaux[0].degats_pct = 90.0;
         jouer(&mut seul, &nettoyer, T0 + 10).unwrap();
         assert!(!seul.livraisons_bastions.iter().any(|l| l.nettoyage));
-        assert!(seul.flottes[n].vaisseaux.iter().any(|v| v.degats_pct > 0.0));
+        assert!(seul.flottes[n]
+            .vaisseaux
+            .iter()
+            .all(|v| v.degats_pct > 90.0));
         assert!(seul.journal.iter().any(|m| matches!(
             m.quoi,
             crate::journal::Evenement::Nettoyage { manque: true, .. }
@@ -7871,8 +7832,8 @@ mod tests {
         let mut etat = base();
         etat.tutoriel = TUTO_LIBRE;
         let mut flotte = Flotte::vide(etat.position(d));
-        // D1129 : à sec, une flotte ne part pas.
-        flotte.soute.insert("carburant".into(), 200.0);
+        // D1129 : à sec, une flotte ne part pas (D1796 : un demi-kilo par km et par véhicule).
+        flotte.soute.insert("carburant".into(), 1_000.0);
         for _ in 0..3 {
             let mut v = Vaisseau::d_usine(d, "buggy");
             // Un androïde de plus au poste de bord : de quoi piloter les tourelles.
@@ -7892,6 +7853,7 @@ mod tests {
             );
             flotte.vaisseaux.push(v);
         }
+        crate::combat::armer_essai(d, &mut flotte);
         etat.flottes.push(flotte);
         let n = etat.flottes.len() - 1;
         let aller = Action::AllerAttaquer {
@@ -8672,44 +8634,30 @@ mod tests {
         );
     }
 
-    /// D1558 : la ligne 1 du Chantier est en maintenance ou en fabrication ; ce qui l'occupait rentre à l'Entrepôt.
+    /// D1558, D2001 : l'équipe de maintenance répare d'elle-même, et ne prend la place d'aucun équipement.
     #[test]
-    fn la_ligne_1_du_chantier_choisit_sa_tache() {
+    fn la_maintenance_du_chantier_a_sa_ligne() {
         let mut etat = base();
         etat.tutoriel = TUTO_FINI;
         etat.ajouter("robx_1", 5.0);
-        etat.ajouter("presse", 1.0);
+        etat.ajouter("presse", 2.0);
         let id = IdBatiment::Chantier;
+        let presse = Action::PoserModule {
+            batiment: id,
+            objet: "presse".into(),
+        };
+        jouer(&mut etat, &presse, T0).unwrap();
         let affecter = Action::AffecterMaintenance { generation: None };
         for _ in 0..3 {
             jouer(&mut etat, &affecter, T0).unwrap();
         }
         assert_eq!(jouer(&mut etat, &affecter, T0), Err(Refus::PlusDePlace));
-        // L'équipe répare d'elle-même, sans ordre : 60 points par heure, et 20 pour la base seule.
+        assert!(etat.module_pose(id, "presse"));
+        // Sans ordre : 60 points par heure, et 20 pour la base seule.
         etat.degats_pct = 80.0;
         temps::avancer(&mut etat, T0 + 1800);
         assert!((etat.degats_pct - 40.0).abs() < 1e-6, "{}", etat.degats_pct);
-        let t = T0 + 1800;
-        let presse = Action::PoserModule {
-            batiment: id,
-            objet: "presse".into(),
-        };
-        assert_eq!(jouer(&mut etat, &presse, t), Err(Refus::PlusDePlace));
-        let tache = |tache| Action::ChoisirTacheChantier { tache };
-        jouer(&mut etat, &tache(TacheChantier::Fabrication), t).unwrap();
-        assert!(etat.commandement.maintenance.is_empty());
-        assert_eq!(etat.stock("robx_1"), 5.0);
-        assert_eq!(jouer(&mut etat, &affecter, t), Err(Refus::DemandeInvalide));
-        jouer(&mut etat, &presse, t).unwrap();
-        jouer(&mut etat, &tache(TacheChantier::Maintenance), t).unwrap();
-        assert!(!etat.module_pose(id, "presse"));
-        assert_eq!(etat.stock("presse"), 1.0);
-        // Au niveau 5, une deuxième ligne garde l'équipement.
-        etat.batiments.get_mut(&id).unwrap().niveau = 5;
-        jouer(&mut etat, &presse, t).unwrap();
-        jouer(&mut etat, &tache(TacheChantier::Fabrication), t).unwrap();
-        jouer(&mut etat, &tache(TacheChantier::Maintenance), t).unwrap();
-        assert!(etat.module_pose(id, "presse"));
+        assert_eq!(etat.commandement.maintenance.len(), 3);
     }
 
     /// D1475 : à quai, un véhicule se range au Spatioport ou laisse sa place à un autre ; ce qui ne tient plus à bord va à
@@ -9823,7 +9771,6 @@ mod tests {
             quantite: Some(2),
         };
         assert_eq!(jouer(&mut etat, &commande, T0), Err(Refus::ModuleRequis));
-        etat.chantier_tache = TacheChantier::Fabrication;
         etat.ajouter("presse", 1.0);
         jouer(
             &mut etat,

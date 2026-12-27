@@ -57,7 +57,7 @@ fn reprendre(d: &Donnees, texte: &str, instant: i64) -> (ReseauEtat, Vec<Inscrip
         let lieu = moteur::superviseurs::rang_vise(&lot.noeud)
             .map_or_else(|| registre::CAPITALE.to_string(), registre::gare);
         let contenu: BTreeMap<String, f64> = [
-            ("munitions", lot.munitions_kg),
+            ("munitions_normale", lot.munitions_kg),
             ("carburant", lot.carburant_kg),
             ("plaque", lot.plaques),
         ]

@@ -34,6 +34,14 @@ impl Reserve {
             Reserve::Chacun => crate::combat::profil_vehicule(d, v, &mut v.soute.clone()),
         }
     }
+
+    /// Où ce véhicule prend ses munitions.
+    pub(crate) fn stock<'a>(&'a self, v: &'a Vaisseau) -> &'a BTreeMap<String, f64> {
+        match self {
+            Reserve::Commune(stock) => stock,
+            Reserve::Chacun => &v.soute,
+        }
+    }
 }
 
 impl Vaisseau {

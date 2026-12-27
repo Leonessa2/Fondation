@@ -184,9 +184,6 @@ pub struct EtatBase {
     /// Ce que fabrique le Chantier avec sa presse (D572).
     #[serde(default)]
     pub chantier: EtatRecette,
-    /// D1558 : ce que fait la ligne 1 du Chantier.
-    #[serde(default)]
-    pub chantier_tache: TacheChantier,
     /// D1149 : ce qu'assemble l'Assembleuse.
     #[serde(default)]
     pub assembleuse: EtatRecette,
@@ -960,16 +957,6 @@ pub struct EtatForeuse {
     pub vidages: Vec<usize>,
 }
 
-/// D1558 : la tâche de la ligne 1 du Chantier : une équipe de ROBX qui répare la base, ou un équipement qui fabrique.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-#[serde(rename_all = "snake_case")]
-pub enum TacheChantier {
-    #[default]
-    Maintenance,
-    Fabrication,
-}
-
 /// Les lignes de la Raffinerie (D549) : la roche que traite chacune (aucune : à l'arrêt). Une ligne
 /// absente : la première traite le minerai brut chargé, les autres sont à l'arrêt.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
@@ -1159,7 +1146,6 @@ impl EtatBase {
             faconneuse_paralleles: Vec::new(),
             moules_postes: Vec::new(),
             chantier: EtatRecette::default(),
-            chantier_tache: TacheChantier::Maintenance,
             assembleuse: EtatRecette::default(),
             constructeur: EtatRecette::default(),
             cuisine: Default::default(),
@@ -1445,6 +1431,12 @@ impl EtatBase {
             &|g| g,
             false,
         );
+        // D1799 : les munitions sans type sont des munitions normales. À chaque lecture aussi : un colis en route en porte encore.
+        self.changer_objets(
+            &|o| (o == "munitions").then(|| "munitions_normale".to_string()),
+            &|g| g,
+            false,
+        );
         // D1425 : « Équilibrer le chargement » est enclenché de base.
         if self.version < 23 {
             for f in &mut self.flottes {
@@ -1475,9 +1467,8 @@ impl EtatBase {
     }
 
     /// D1557, D1558 : l'Excavation ne reçoit plus qu'un ROBX, et un de plus tous les dix niveaux ; l'équipe de maintenance
-    /// tient dans la ligne 1 du Chantier. D'une base d'avant, les meilleurs robots restent en place, les loués d'abord ;
-    /// les autres, et les modules des lignes fermées, vont à l'Entrepôt. Un Chantier plein d'équipements garde sa ligne 1
-    /// en fabrication.
+    /// tient dans sa ligne du Chantier. D'une base d'avant, les meilleurs robots restent en place, les loués d'abord ;
+    /// les autres, et les modules des lignes fermées, vont à l'Entrepôt.
     fn un_robot_par_ligne(&mut self) {
         let d = self.donnees();
         let places = d
@@ -1523,15 +1514,10 @@ impl EtatBase {
         self.foreuse.profondeurs.truncate(lignes);
         self.foreuse.changements.truncate(lignes);
 
-        let chantier = &d.production.chantier;
-        let niveau = self.niveau(IdBatiment::Chantier);
-        let poses = self.modules.get(&IdBatiment::Chantier).map_or(0, Vec::len);
-        let equipe = if poses >= chantier.places(niveau) {
-            self.chantier_tache = TacheChantier::Fabrication;
-            0
-        } else {
-            chantier.places_robots(niveau)
-        };
+        let equipe = d
+            .production
+            .chantier
+            .places_robots(self.niveau(IdBatiment::Chantier));
         let maintenance = &mut self.commandement.maintenance;
         maintenance.sort_unstable_by(|a, b| b.cmp(a));
         let reste = maintenance.split_off(equipe.min(maintenance.len()));
@@ -2792,10 +2778,9 @@ mod tests {
         base.mettre_a_jour();
         assert_eq!(base.foreuse.robots, vec![1, 1]);
         assert_eq!(base.locations[0].nombre, 2);
-        assert_eq!(base.stock("robx_1"), 1.0 + 3.0);
-        assert_eq!((base.stock("robx_4"), base.stock("robx_2")), (1.0, 2.0));
-        assert_eq!(base.chantier_tache, TacheChantier::Fabrication);
-        assert!(base.commandement.maintenance.is_empty());
+        assert_eq!(base.stock("robx_1"), 1.0 + 1.0);
+        assert_eq!((base.stock("robx_4"), base.stock("robx_2")), (1.0, 1.0));
+        assert_eq!(base.commandement.maintenance, vec![2, 1, 1]);
     }
 
     /// D1430 : une base pas encore remise à jour garde une Tour de drones ; elle ne compte pas aux points, et n'arrête rien.

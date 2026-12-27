@@ -11,4 +11,8 @@ nombre_max: number,
 /**
  * Le temps qu'elle tient (secondes réelles).
  */
-duree_s: number, };
+duree_s: number, 
+/**
+ * D1794 : ce qu'elle voit d'elle-même, que son Radar multiplie.
+ */
+vue_u: number, };

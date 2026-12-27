@@ -2032,7 +2032,7 @@
     border-bottom: 1px solid rgba(120, 190, 255, 0.1);
     color: #c9dbef;
   }
-  /* Le signe de la marque (D746) : carré à ses couleurs, rond pour l'Avis, AstroCasse et le Tiki Bar. */
+  /* Le signe de la marque (D746) : carré à ses couleurs, rond pour l'Avis, Kaross et le Tiki Bar. */
   .signe-marque {
     display: grid;
     place-items: center;

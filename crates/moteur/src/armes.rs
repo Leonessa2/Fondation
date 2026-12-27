@@ -187,6 +187,10 @@ pub struct FamilleTourelle {
     /// Elle existe aussi en génération 0 : le vieux stock de l'arrivée.
     #[serde(default)]
     pub vieux_stock: bool,
+    /// D1799 : le prix de ses munitions, s'il n'est pas celui des autres (TX/kg).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub munitions_achat: Option<f64>,
 }
 
 /// Une tourelle lue de son identifiant.
@@ -322,7 +326,8 @@ pub fn deployer(d: &mut Donnees) {
             aussi: Vec::new(),
             // D741 : les Métropoles ne vendent que la Gen I.
             achat: (g == 1).then_some(achat),
-            vente: Some((achat * r.rachat_pct / 100.0).round()),
+            vente: None,
+            valeur: Some((achat * r.rachat_pct / 100.0).round()),
         });
     }
     // D862 : les munitions de chaque famille, en vrac ; la compagnie les vend, les Workers les fabriquent.
@@ -340,8 +345,9 @@ pub fn deployer(d: &mut Donnees) {
             compagnie: r.compagnie.clone(),
             ligue: None,
             aussi: Vec::new(),
-            achat: Some(r.munitions_achat),
+            achat: Some(f.munitions_achat.unwrap_or(r.munitions_achat)),
             vente: None,
+            valeur: None,
         });
     }
     for e in &mut d.flottes.equipements {
@@ -352,14 +358,15 @@ pub fn deployer(d: &mut Donnees) {
     }
 }
 
-/// D1788 : le blindage des véhicules se vend avec eux, chez AstroCasse (le Spatioport).
+/// D1788 : le blindage des véhicules se vend avec eux, chez Kaross (le Spatioport).
 const COMPAGNIE_VEHICULES: &str = "astrocasse";
 /// D1788 : ce qui équipe un Marine se vend chez Open Security (la Caserne).
 const COMPAGNIE_MARINES: &str = "open_security";
 
-/// D973 : les plaques de blindage deviennent des objets (catégorie « vehicule »), vendus par [`COMPAGNIE_VEHICULES`].
+/// D973 : les plaques de blindage deviennent des objets (catégorie « vehicule »), vendus par [`COMPAGNIE_VEHICULES`]. D1798 (Preda,
+/// 27/12 : « Armure d'infanterie légère n'a rien à faire là, c'est tout ce qui est véhicule ») : celles des Marines, par
+/// [`COMPAGNIE_MARINES`].
 pub fn deployer_plaques(d: &mut Donnees) {
-    let compagnie = COMPAGNIE_VEHICULES.to_string();
     let rachat = d.flottes.tourelles.rachat_pct;
     for p in d.flottes.plaques.clone() {
         d.objets.objets.push(FicheObjet {
@@ -371,11 +378,17 @@ pub fn deployer_plaques(d: &mut Donnees) {
         });
         d.metropole.articles.push(Article {
             objet: p.id.clone(),
-            compagnie: compagnie.clone(),
+            compagnie: if p.id.starts_with("armure_inf_") {
+                COMPAGNIE_MARINES
+            } else {
+                COMPAGNIE_VEHICULES
+            }
+            .to_string(),
             ligue: None,
             aussi: Vec::new(),
             achat: Some(p.achat),
-            vente: Some((p.achat * rachat / 100.0).round()),
+            vente: None,
+            valeur: Some((p.achat * rachat / 100.0).round()),
         });
     }
 }
@@ -516,7 +529,8 @@ pub fn deployer_unites(d: &mut Donnees) {
                 ligue: None,
                 aussi: Vec::new(),
                 achat: (g == 1).then_some(achat),
-                vente: Some((achat * rachat / 100.0).round()),
+                vente: None,
+                valeur: Some((achat * rachat / 100.0).round()),
             });
             ids.push(id);
         }
@@ -547,7 +561,8 @@ pub fn deployer_unites(d: &mut Donnees) {
             ligue: None,
             aussi: Vec::new(),
             achat: Some(achat),
-            vente: Some((achat * rachat / 100.0).round()),
+            vente: None,
+            valeur: Some((achat * rachat / 100.0).round()),
         });
     }
     // D1428 : les rations, qui se mangent et ne se reprennent pas.
@@ -565,6 +580,7 @@ pub fn deployer_unites(d: &mut Donnees) {
         aussi: Vec::new(),
         achat: Some(r.repas.achat),
         vente: None,
+        valeur: None,
     });
     let listes = [
         (TOUTES_ARMES, ids),

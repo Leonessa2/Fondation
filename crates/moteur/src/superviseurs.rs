@@ -60,8 +60,6 @@ pub struct ReglesSuperviseurs {
     #[serde(skip)]
     #[ts(skip)]
     pub reperage_par_rang: Vec<f64>,
-    /// D851 : un radar de bord qui marche multiplie le rayon de détection de la flotte.
-    pub detection_radar_x: f64,
 }
 
 impl ReglesSuperviseurs {
@@ -413,9 +411,7 @@ pub fn desinfecter(
     if !f.est_a(d, point) {
         return Err(Refus::PasSurPlace);
     }
-    if crate::combat::combattants(d, f).is_empty() {
-        return Err(Refus::SansArme);
-    }
+    crate::combat::prete_a_tirer(d, f)?;
     let niveau = (0..d.carte.ruches.len())
         .map(|ruche| crate::combat::niveau_ruche(d, etat, ruche, instant))
         .max()
@@ -427,13 +423,7 @@ pub fn desinfecter(
     let gagne = abattu || reste * 100.0 < d.capitale.desinfection.reste_min_pct;
     let reste = if gagne { 0.0 } else { reste };
     let enleve_pct = ((depart - reste) * 100.0).max(0.0);
-    for (i, sante) in santes {
-        if let Some(v) = etat.flottes[numero].vaisseaux.get_mut(i) {
-            let unite = d.flottes.vaisseau(&v.modele).is_some_and(|f| f.unite);
-            v.degats_pct = ((1.0 - sante) * 100.0).clamp(0.0, if unite { 100.0 } else { 99.0 });
-        }
-    }
-    etat.enterrer(d, instant);
+    crate::evenements::blesser(d, etat, numero, santes);
     crate::journal::noter(
         etat,
         instant,
@@ -766,6 +756,7 @@ mod tests {
             v.equipements.push("veh_combat".into());
             flotte.vaisseaux.push(v);
         }
+        crate::combat::armer_essai(d, &mut flotte);
         etat.flottes = vec![flotte];
         let combat = CibleInfra {
             sorte: crate::structures::SUPERVISEUR.into(),

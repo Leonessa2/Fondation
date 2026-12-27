@@ -284,9 +284,15 @@ mod tests {
         let mut v = crate::flottes::Vaisseau::d_usine(d, "buggy");
         let nu = resume_vehicule(d, &v);
         assert_eq!(nu.puissance, 0.0);
+        // D1792 : un Poste de combat vide ne vaut rien ; avec une tourelle, le châssis y ajoute ses points d'attaque.
         v.equipements.push("veh_combat".into());
+        assert_eq!(resume_vehicule(d, &v).puissance, 0.0);
+        let tourelle = crate::armes::objet("percante", 1);
+        let seule = d.flottes.apport(&tourelle).unwrap().puissance;
+        v.contenus
+            .insert("veh_combat".into(), [(tourelle, 1.0)].into());
         let arme = resume_vehicule(d, &v);
-        assert!((arme.puissance - 3.0 * 8.0 * 1.2).abs() < 1e-9);
+        assert!((arme.puissance - (seule + 3.0 * 8.0) * 1.2).abs() < 1e-9);
         assert_eq!(arme.attaques, vec![Attaque::Percante]);
         assert_eq!(arme.armure, Armure::Legere);
         assert!(arme.niveau > nu.niveau);

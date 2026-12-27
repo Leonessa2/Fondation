@@ -131,7 +131,7 @@ quantite = 50.0
 # Bastions · Enceinte : la capacité de son stockage de munitions, en % ; 2 emplacements de tourelles de plus par niveau.
 [[chantier]]
 id = "bastion_enceinte"
-objet = "munitions"
+objet = "munitions_normale"
 effet_base = 100.0
 effet_par_niveau = 25.0
 par_region = true
@@ -486,7 +486,7 @@ quantite = 94.0
 # Capitale · Arsenal : sa production de munitions pour les bastions, en %.
 [[chantier]]
 id = "capitale_arsenal"
-objet = "munitions"
+objet = "munitions_normale"
 effet_base = 100.0
 effet_par_niveau = 20.0
 

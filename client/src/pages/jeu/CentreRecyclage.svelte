@@ -1,13 +1,13 @@
 <script lang="ts">
-  // Le Centre de recyclage, enseigne de la Métropole (BIBLE §8.4, D646 ; à ne pas confondre avec le Recycleur de la base) : il rachète l'occasion (vaisseaux, véhicules, robots,
-  // équipements), payée tout de suite ; et revend d'occasion ce que les colons de la planète lui ont
-  // cédé, livré par cargo.
+  // Kasstou, la casse (l'ancien Centre de recyclage : BIBLE §8.4, D646 ; à ne pas confondre avec le Recycleur de la base).
+  // D1798 (Preda, 27/12) : la seule qui reprenne ce qui n'est ni minerai ni coulée, au quart du prix neuf, payé tout de
+  // suite ; elle enlève les déchets, et revend d'occasion ce que les colons de la planète lui ont cédé, livré par cargo.
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
-  import { agir, demander, fiche, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
-  import { nombre, poids, remplir } from '../../lib/format';
+  import { agir, demander, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
+  import { nombre, remplir } from '../../lib/format';
   import ImageObjet from './ImageObjet.svelte';
-  import { fraisPort } from '../../lib/ventes.svelte';
+  import { aLaCasse, fraisPort, rachat as prixRachat } from '../../lib/ventes.svelte';
   import { trajet } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { Occasion } from '../../types/Occasion';
@@ -16,7 +16,6 @@
   // D746 (44) : les kilos de déchets à faire enlever, pour l'encadré de la page.
   let { vue, kg = $bindable(0) }: { vue: VueBase; kg?: number } = $props();
   const tv = textes.jeu.ville_v5.recyclage;
-  const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
 
   const t = textes.jeu.centre_recyclage;
   const catalogue = jeu.catalogue!;
@@ -31,12 +30,9 @@
     const prix = catalogue.metropole.article.filter((a) => a.objet === objet && a.achat != null).map((a) => a.achat!);
     return prix.length > 0 ? Math.max(...prix) : null;
   }
-  function reprend(objet: string): boolean {
-    const f = fiche(objet);
-    return !!f && !f.vrac && regles.categories.includes(f.categorie) && prixNeuf(objet) !== null;
-  }
+  const reprend = (objet: string): boolean => prixRachat(catalogue, objet, 'recyclage') !== undefined;
   const rachat = (objet: string, q: number) => {
-    const montant = Math.floor(((prixNeuf(objet) ?? 0) * q * regles.rachat_pct) / 100);
+    const montant = Math.floor((prixRachat(catalogue, objet, 'recyclage') ?? 0) * q + 1e-9);
     return montant - Math.floor((montant * taxe) / 100);
   };
   const occasion = (objet: string, q: number) =>
@@ -62,14 +58,10 @@
   // L'enlèvement légal des déchets de l'Entrepôt (D664) : le prix au kg plus la course ; la facture
   // compte pour le contrôleur de la Capitale (D658).
   const dechets = $derived(
-    // D750 (Q14) : le Centre n'enlève que les déchets (recyclage.enleve) ; la ferraille se vend à AstroCasse (D1770).
+    // D750 (Q14) : elle n'enlève que les déchets (recyclage.enleve) ; la ferraille et les débris, elle les reprend.
     catalogue.recyclage.enleve
       .map((objet) => ({ objet, kg: (vue.etat.entrepot as Record<string, number>)[objet] ?? 0 }))
       .filter((d) => d.kg > 0),
-  );
-  const ferraille = $derived((vue.etat.entrepot as Record<string, number>).ferraille ?? 0);
-  const acheteur = $derived(
-    catalogue.metropole.article.find((a) => a.objet === 'ferraille' && a.vente !== null && a.vente !== undefined)?.compagnie ?? '',
   );
   const kgDechets = $derived(dechets.reduce((s, d) => s + d.kg, 0));
   $effect(() => {
@@ -92,6 +84,11 @@
 
   // D1432 (Z16) : on choisit combien de chaque objet, puis tout part d'un seul clic.
   let choix = $state<Record<string, number>>({});
+  // Venu de l'Entrepôt avec des objets cochés : ils sont déjà choisis.
+  onMount(() => {
+    for (const c of cessibles) if (aLaCasse.objets.includes(c.objet)) choix[c.objet] = c.quantite;
+    aLaCasse.objets = [];
+  });
   const combien = (c: { objet: string; quantite: number }) => Math.min(choix[c.objet] ?? 0, c.quantite);
   const aCeder = $derived(cessibles.map((c) => ({ objet: c.objet, quantite: combien(c) })).filter((c) => c.quantite > 0));
   const gain = $derived(aCeder.reduce((s, c) => s + rachat(c.objet, c.quantite), 0));
@@ -122,7 +119,7 @@
   <p class="note">{remplir(tv.enlever_texte, { prix: String(regles.enlevement_kg_tx).replace('.', ',') })}</p>
   {#if dechets.length === 0}
     <p class="note fine">
-      {tv.aucun_dechet}{#if ferraille > 0}{' '}{remplir(tv.ferraille, { kg: poids(ferraille), nom: compagnies[acheteur]?.nom ?? acheteur })}{/if}
+      {tv.aucun_dechet}
     </p>
   {:else}
     <ul class="objets">
@@ -153,6 +150,40 @@
 </section>
 
 <section class="recyclage">
+  <h2>{t.ceder_titre}</h2>
+  <p class="note">{remplir(t.ceder_texte, { pct: regles.rachat_pct, taxe })}</p>
+  {#if cessibles.length === 0}
+    <p class="note">{t.rien}</p>
+  {:else}
+    <ul class="objets">
+      {#each cessibles as c (c.objet)}
+        {@const n = combien(c)}
+        <li class:choisi={n > 0}>
+          <ImageObjet objet={c.objet} />
+          <div class="quoi">
+            <h3>{libelleQuantite(c.objet, c.quantite)}</h3>
+            <p>{remplir(catalogue.objets.objet.find((o) => o.id === c.objet)?.vrac ? t.le_kilo : t.piece, { tx: nombre((prixRachat(catalogue, c.objet, 'recyclage') ?? 0) * (1 - taxe / 100), 2) })}</p>
+          </div>
+          <div class="pas">
+            <button aria-label={textes.jeu.ventes.moins} disabled={n < 1} onclick={() => (choix[c.objet] = n - 1)}>−</button>
+            <b>{n}</b>
+            <button aria-label={textes.jeu.ventes.plus} disabled={n >= c.quantite} onclick={() => (choix[c.objet] = n + 1)}>+</button>
+            {#if c.quantite > 1}
+              <button class="tout" disabled={n >= c.quantite} onclick={() => (choix[c.objet] = c.quantite)}>{textes.jeu.ventes.tout}</button>
+            {/if}
+          </div>
+        </li>
+      {/each}
+    </ul>
+    <button class="cta ceder" disabled={jeu.occupe || aCeder.length === 0} onclick={() => void ceder()}>
+      {aCeder.length === 0
+        ? t.ceder_choisir
+        : remplir(t.ceder_lot, { n: nombre(aCeder.reduce((s, c) => s + c.quantite, 0)), tx: nombre(gain) })}
+    </button>
+  {/if}
+</section>
+
+<section class="recyclage">
   <h2>{t.occasion_titre}</h2>
   <p class="note">{remplir(tv.occasion_texte, { pct: regles.revente_pct })}</p>
   {#if stock === null}
@@ -178,39 +209,6 @@
         </li>
       {/each}
     </ul>
-  {/if}
-
-
-  <h2>{t.ceder_titre}</h2>
-  <p class="note">{remplir(t.ceder_texte, { pct: regles.rachat_pct, taxe })}</p>
-  {#if cessibles.length === 0}
-    <p class="note">{t.rien}</p>
-  {:else}
-    <ul class="objets">
-      {#each cessibles as c (c.objet)}
-        {@const n = combien(c)}
-        <li class:choisi={n > 0}>
-          <ImageObjet objet={c.objet} />
-          <div class="quoi">
-            <h3>{libelleQuantite(c.objet, c.quantite)}</h3>
-            <p>{remplir(t.piece, { tx: nombre(rachat(c.objet, 1)) })}</p>
-          </div>
-          <div class="pas">
-            <button aria-label={textes.jeu.ventes.moins} disabled={n < 1} onclick={() => (choix[c.objet] = n - 1)}>−</button>
-            <b>{n}</b>
-            <button aria-label={textes.jeu.ventes.plus} disabled={n >= c.quantite} onclick={() => (choix[c.objet] = n + 1)}>+</button>
-            {#if c.quantite > 1}
-              <button class="tout" disabled={n >= c.quantite} onclick={() => (choix[c.objet] = c.quantite)}>{textes.jeu.ventes.tout}</button>
-            {/if}
-          </div>
-        </li>
-      {/each}
-    </ul>
-    <button class="cta ceder" disabled={jeu.occupe || aCeder.length === 0} onclick={() => void ceder()}>
-      {aCeder.length === 0
-        ? t.ceder_choisir
-        : remplir(t.ceder_lot, { n: nombre(aCeder.reduce((s, c) => s + c.quantite, 0)), tx: nombre(gain) })}
-    </button>
   {/if}
 </section>
 

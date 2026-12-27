@@ -135,7 +135,7 @@
   const bastionOk = $derived(
     train !== null &&
       munitions + carburant + plaques > 0 &&
-      munitions <= Math.min(enStockN('munitions'), placeLibre[0]) + 1e-6 &&
+      munitions <= Math.min(enStockN('munitions_normale'), placeLibre[0]) + 1e-6 &&
       carburant <= Math.min(enStockN('carburant'), placeLibre[1]) + 1e-6 &&
       plaques <= Math.min(enStockN('plaque'), placeLibre[2]) + 1e-6 &&
       Number.isInteger(plaques) &&
@@ -144,7 +144,7 @@
   /** Remplit chaque case de ce qui tient : le stock, la place au dépôt et celle du train. */
   function remplirBastion() {
     let reste = capacite;
-    munitions = Math.max(0, Math.floor(Math.min(enStockN('munitions'), placeLibre[0], reste)));
+    munitions = Math.max(0, Math.floor(Math.min(enStockN('munitions_normale'), placeLibre[0], reste)));
     reste -= munitions;
     carburant = Math.max(0, Math.floor(Math.min(enStockN('carburant'), placeLibre[1], reste)));
     reste -= carburant;
@@ -328,9 +328,9 @@
         </label>
         <ul class="charge">
           <li>
-            <ImageObjet objet="munitions" taille={44} />
+            <ImageObjet objet="munitions_normale" taille={44} />
             <label>{t.munitions} <input type="number" min="0" step="100" bind:value={munitions} /></label>
-            <span class="note">{remplir(t.place_stock, { place: poids(placeLibre[0]), stock: poids(enStockN('munitions')) })}</span>
+            <span class="note">{remplir(t.place_stock, { place: poids(placeLibre[0]), stock: poids(enStockN('munitions_normale')) })}</span>
           </li>
           <li>
             <ImageObjet objet="carburant" taille={44} />

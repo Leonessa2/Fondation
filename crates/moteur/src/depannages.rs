@@ -397,13 +397,7 @@ mod tests {
     #[test]
     fn un_depannage_ne_cree_pas_de_tx() {
         let d = donnees();
-        let vente = d
-            .metropole
-            .articles
-            .iter()
-            .filter(|a| a.objet == PLAQUE)
-            .filter_map(|a| a.vente)
-            .fold(0.0, f64::max);
+        let vente = d.valeur(PLAQUE).unwrap();
         let r = &d.metiers.logistic.depannage;
         assert!(vente / r.points_par_plaque > d.metiers.support.prime_par_point_tx);
         // Et il reste une marge au Logistic qui achète ses plaques.

@@ -1,17 +1,16 @@
 <script lang="ts">
   // D1651 : le sous-sol de la colonie. L'étage en chantier et ce qu'il contient, le mécha et son équipement. Demandes de
   // Preda (23/12) : ni image animée ni 3D dans la page, aucun étage injouable affiché, aucun bouton vers une boutique.
-  import type { ComponentProps } from 'svelte';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { aMonter, autresChassis, bilan, court, degats, emplacements, MATIERES, nomChassis, nomFamille, nomMecha, phrase, phraseChassis, phraseObjet, prixNiveau, reserve, ROCHE } from '../../lib/excavation';
   import { nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { monnaie } from '../../lib/monnaie.svelte';
-  import { sceneEnAvance } from '../../lib/scene-avance';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
-  import Descente, { type Bilan } from './Descente.svelte';
+  import type { Bilan } from './Descente.svelte';
+  import EntrerSousSol from './EntrerSousSol.svelte';
   import { echeance } from './institutions';
 
   let { vue, ouvrir }: { vue: VueBase; ouvrir: (o: string) => void } = $props();
@@ -67,36 +66,9 @@
   });
   const tire = $derived(Math.min(b?.coups ?? 0, Math.floor((vue.etat.entrepot[c.munition] ?? 0) / c.kg_coup)));
 
-  /** La descente en cours. Elle garde son étage : le chantier peut finir pendant qu'on est en bas, et l'étage s'ouvre alors sous nos yeux. */
-  let descente = $state<Omit<ComponentProps<typeof Descente>, 'fermer'> | null>(null);
+  /** Ce que la dernière descente a remonté. */
   let rapporte = $state<Bilan | null>(null);
-  const peut = $derived(!!fiche?.creuse && !!mecha && !panne && !jeu.occupe);
-  $effect(() => {
-    if (peut) sceneEnAvance('/excavation/index.html');
-  });
-  function prendre() {
-    if (!peut || descente || !etage || !mecha || !recherche) return;
-    rapporte = null;
-    descente = { etage: $state.snapshot(etage), mecha: $state.snapshot(mecha), fin: recherche.fin, robots };
-  }
-  function touche(e: KeyboardEvent) {
-    if (e.key !== 'Enter' || e.repeat || descente || (e.target as HTMLElement | null)?.closest?.('button, input, textarea, select, a')) return;
-    e.preventDefault();
-    prendre();
-  }
 </script>
-
-<svelte:window onkeydown={touche} />
-
-{#if descente}
-  <Descente
-    {...descente}
-    fermer={(r) => {
-      descente = null;
-      rapporte = r.cubes > 0 ? r : null;
-    }}
-  />
-{/if}
 
 {#if rapporte}
   <p class="retour" role="status">
@@ -134,8 +106,7 @@
     </table>
     {#if fiche.creuse && mecha}
       <div class="depart">
-        <button class="cta" disabled={!peut} onclick={prendre}>{t.prendre} <span class="touche">[Entrée]</span></button>
-        {#if panne}<em>{remplir(t.panne, { temps: echeance((abime / 100) * c.reparation_s) })}</em>{/if}
+        <EntrerSousSol {vue} touche retour={(b) => (rapporte = b)} />
       </div>
     {/if}
   </Panneau>
@@ -346,36 +317,6 @@
     align-items: center;
     gap: 8px 16px;
   }
-  .depart em {
-    font-style: normal;
-    font-size: 14px;
-    color: #ffb547;
-  }
-  .cta {
-    min-height: 52px;
-    padding: 12px 30px;
-    border: 1px solid #43d1ff;
-    background: rgba(67, 209, 255, 0.16);
-    color: #e8f3ff;
-    font: 700 17px var(--titre);
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-  .cta:hover:not(:disabled) {
-    background: rgba(67, 209, 255, 0.3);
-  }
-  .cta:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-  .touche {
-    margin-left: 8px;
-    font: 400 14px var(--mono);
-    letter-spacing: 0;
-    text-transform: none;
-    color: #8fd8f2;
-  }
   .lot {
     margin: 0;
     font-size: 14px;
@@ -522,12 +463,6 @@
   :global(.fd.etroit) td {
     padding: 7px 5px;
     font-size: 13px;
-  }
-  :global(.fd.etroit) .cta {
-    width: 100%;
-  }
-  :global(.fd.etroit) .touche {
-    display: none;
   }
   :global(.fd.etroit) .objet {
     width: 100%;

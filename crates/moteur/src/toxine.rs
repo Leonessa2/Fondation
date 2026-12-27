@@ -305,7 +305,7 @@ fn a_sa_mesure(
     dispo: usize,
 ) -> Vec<(String, usize)> {
     let visees = regles(d).chances_visees_pct;
-    let tenue = |h: &[(String, usize)]| chances(d, etat, ruche, h, instant).repoussee_pct >= visees;
+    let tenue = |h: &[(String, usize)]| chances(d, etat, ruche, h, instant).nette_pct >= visees;
     let k = hordes::la_plus_grande(unites, tenue);
     let mut horde = hordes::a_l_echelle(d, unites, k);
     // Les gros monstres d'un vieux nid entrent d'un bloc : entre deux échelles, la horde passait de « sans danger » à

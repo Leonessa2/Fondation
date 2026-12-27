@@ -258,7 +258,7 @@ fn vendre(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte, choix: impl Fn(
     for (compagnie, articles) in par_compagnie(d, articles) {
         let valeur: f64 = articles
             .iter()
-            .map(|a| a.quantite * d.valeur(&a.objet).unwrap_or(0.0))
+            .map(|a| a.quantite * repris(d, &a.objet))
             .sum();
         if agir(
             d,
@@ -275,7 +275,14 @@ fn vendre(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte, choix: impl Fn(
     }
 }
 
-/// D1770, D1785 : Sellr prend le minerai et les coulées de la Fonderie ; le reste va à la compagnie qui en vend, un lot chacune, le plus gros d'abord.
+/// D1798 : ce qu'en donne celui qui le reprend : Sellr au prix plein, la casse le quart.
+pub fn repris(d: &Donnees, objet: &str) -> f64 {
+    d.repreneur(objet)
+        .and_then(|c| d.rachat(objet, c))
+        .unwrap_or(0.0)
+}
+
+/// D1770, D1785, D1798 : Sellr prend le minerai et les coulées de la Fonderie ; le reste va à la casse ; un lot chacune, le plus gros d'abord.
 pub fn par_compagnie(d: &Donnees, articles: Vec<Materiau>) -> Vec<(String, Vec<Materiau>)> {
     let mut lots: BTreeMap<String, Vec<Materiau>> = BTreeMap::new();
     for a in articles {
@@ -283,11 +290,7 @@ pub fn par_compagnie(d: &Donnees, articles: Vec<Materiau>) -> Vec<(String, Vec<M
             lots.entry(c.to_string()).or_default().push(a);
         }
     }
-    let vaut = |l: &[Materiau]| -> f64 {
-        l.iter()
-            .map(|a| a.quantite * d.valeur(&a.objet).unwrap_or(0.0))
-            .sum()
-    };
+    let vaut = |l: &[Materiau]| -> f64 { l.iter().map(|a| a.quantite * repris(d, &a.objet)).sum() };
     let mut lots: Vec<_> = lots.into_iter().collect();
     lots.sort_by(|a, b| vaut(&b.1).total_cmp(&vaut(&a.1)));
     lots
@@ -314,9 +317,15 @@ fn meilleurs(d: &Donnees, e: &EtatBase) -> Vec<(f64, IdBatiment, String, String,
         let par_h = machines.get(&b).map_or(0.0, |m| m.capacite_h) * choisie.map_or(1.0, temps);
         let par_h = par_h.max(1.0);
         for r in recettes {
-            let Some(prix) = d.valeur(&r.sortie) else {
+            // D1798 : il ne fabrique pour vendre que ce qui rapporte plus que son minerai chez Sellr.
+            let Some(minerais) = chaine::minerais_pris(d, e, b, r, 1.0) else {
                 continue;
             };
+            let brut: f64 = minerais.iter().map(|(o, (kg, _))| kg * repris(d, o)).sum();
+            let prix = repris(d, &r.sortie) - brut / r.quantite;
+            if prix <= 0.0 {
+                continue;
+            }
             let Ok(ch) = chaine::prevoir(d, e, b, &r.id, r.quantite as u32) else {
                 continue;
             };
@@ -437,10 +446,14 @@ fn passer(d: &Donnees, e: &mut EtatBase, essai: &Essai, t: i64, c: &mut Compte) 
         But::Vendeur | But::Commandes => {
             let finis: Vec<String> = c.lances.keys().cloned().collect();
             vendre(d, e, t, c, |o| finis.iter().any(|f| f == o));
-            // Les minerais dont il n'a pas l'usage : ce qui dépasse une réserve.
+            // Les minerais dont il n'a pas l'usage : ce qui dépasse une réserve, et ce que ses commandes attendent.
+            let promis = match essai.but {
+                But::Commandes => pour_commandes(d, e),
+                _ => BTreeMap::new(),
+            };
             let trop: Vec<String> = minerais
                 .iter()
-                .filter(|m| e.stock(m) > RESERVE_KG)
+                .filter(|m| e.stock(m) > RESERVE_KG + promis.get(*m).copied().unwrap_or(0.0))
                 .cloned()
                 .chain(
                     (e.stock("roche_brute")
@@ -618,6 +631,22 @@ fn rendre_speciales(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
 }
 
 /// Livre les commandes du jour qui sont prêtes, et lance ce qui manque aux autres.
+/// Les minerais que ses commandes du jour attendent encore.
+fn pour_commandes(d: &Donnees, e: &EtatBase) -> BTreeMap<String, f64> {
+    let mut promis = BTreeMap::new();
+    for x in e.commandes_jour.liste.iter().filter(|x| !x.livree) {
+        let recettes = moteur::ateliers::recettes(d, x.batiment);
+        let Some(r) = recettes.iter().find(|r| r.sortie == x.objet) else {
+            continue;
+        };
+        let lots = f64::from(x.quantite) / r.quantite;
+        for (o, (kg, _)) in chaine::minerais_pris(d, e, x.batiment, r, lots).unwrap_or_default() {
+            *promis.entry(o).or_insert(0.0) += kg;
+        }
+    }
+    promis
+}
+
 fn honorer(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
     for x in e.commandes_jour.liste.clone() {
         if x.livree {

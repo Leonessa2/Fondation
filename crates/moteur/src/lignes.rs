@@ -306,7 +306,7 @@ mod tests {
             "gare:1",
             Some(0),
             std::collections::BTreeMap::from([
-                ("munitions".to_string(), 80.0),
+                ("munitions_normale".to_string(), 80.0),
                 ("carburant".to_string(), 20.0),
                 ("plaque".to_string(), 3.0),
             ]),
@@ -333,7 +333,7 @@ mod tests {
         assert_eq!(train.arrivee, 60 + duree);
         assert_eq!(train.de, d.carte.superviseurs[0]);
         assert_eq!(train.tourelles, d.ligues.train.capitale_tourelles);
-        assert_eq!(contenu["munitions"], 80.0);
+        assert_eq!(contenu["munitions_normale"], 80.0);
         assert_eq!(contenu["plaque"], 3.0);
     }
 

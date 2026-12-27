@@ -106,19 +106,20 @@ pub fn radar<'a>(d: &'a Donnees, etat: &EtatBase) -> Option<&'a RadarPerimetre> 
         .and_then(|r| fiche_radar(d, r))
 }
 
-/// Le rayon (u) où le radar du Périmètre repère les pillards autour de la colonie, plus grand pour un Support (D1839) ; 0 sans
-/// radar qui marche.
+/// Le rayon (u) où la colonie repère sûrement les pillards avec le radar de son Périmètre : sa vue, multipliée par lui (D1794),
+/// et encore pour un Support (D1839) ; 0 sans radar qui marche.
 pub fn rayon_radar(d: &Donnees, etat: &EtatBase) -> f64 {
-    radar(d, etat).map_or(0.0, |r| r.rayon_u * crate::veille::portee_x(d, etat))
+    let vue = d.production.perimetre.vue_u;
+    radar(d, etat).map_or(0.0, |r| vue * r.vue_x * crate::veille::portee_x(d, etat))
 }
 
 /// D1300 (Preda, 18/12 : « il faut une portée de vue, les vaisseaux ennemis qui traversent le cercle ont une chance
 /// d'être vus et donc détectés ») : le rayon (u) où la colonie voit passer les pillards, et la chance (%) qu'elle voie
-/// celui qui y passe : un radar du Périmètre qui marche et porte plus loin voit tout, sûrement ; sinon, sa vue.
+/// celui qui y passe : avec un radar du Périmètre qui marche, sûrement ; sinon, à l'œil nu.
 pub fn vue(d: &Donnees, etat: &EtatBase) -> (f64, f64) {
     let p = &d.production.perimetre;
     let radar = rayon_radar(d, etat);
-    if radar > 0.0 && radar >= p.vue_u {
+    if radar > 0.0 {
         (radar, 100.0)
     } else {
         (p.vue_u, p.vue_chance_pct)

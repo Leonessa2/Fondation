@@ -205,7 +205,7 @@ impl EnvoisBastions {
                         .sum()
                 };
                 let manques: BTreeMap<String, f64> = [
-                    ("munitions", pm),
+                    ("munitions_normale", pm),
                     ("carburant", pc),
                     ("plaque", pp),
                     (tourelle.as_str(), pt),
@@ -219,7 +219,10 @@ impl EnvoisBastions {
             })
             .collect();
         let lots = BTreeMap::from([
-            ("munitions".to_string(), r.munitions_kg_h * periode_h),
+            (
+                "munitions_normale".to_string(),
+                r.munitions_kg_h * periode_h,
+            ),
             ("carburant".to_string(), r.carburant_kg_h * periode_h),
             ("plaque".to_string(), r.plaques_capitale_h * periode_h),
             (tourelle.clone(), r.tourelles_par_lot),
@@ -453,12 +456,15 @@ mod tests {
         let mut stock: BTreeMap<String, f64> = visees.clone();
         assert!(besoins_du_jour(d, "teide", 3, &stock, &visees, 0, 50).is_empty());
         stock.insert("plaque".into(), 0.0);
-        stock.insert("munitions".into(), 100.0);
+        stock.insert("munitions_normale".into(), 100.0);
         stock.insert("ferrite".into(), 300.0);
         stock.insert("carburant".into(), 450.0);
         let b = besoins_du_jour(d, "teide", 3, &stock, &visees, 0, 50);
         let objets: Vec<&str> = b.iter().map(|x| x.objet.as_str()).collect();
-        assert_eq!(objets, ["plaque", "munitions", "ferrite", "carburant"]);
+        assert_eq!(
+            objets,
+            ["plaque", "munitions_normale", "ferrite", "carburant"]
+        );
         assert!(b.iter().all(|x| x.prime_tx == 0.0 && x.fin > x.debut));
         assert_eq!(b[0].quantite, 500.0);
         assert!(b[0].id.starts_with("besoin-3-teide-"));
@@ -652,7 +658,7 @@ mod tests {
                     debout.len(),
                     moyen,
                     tombes,
-                    q("munitions"),
+                    q("munitions_normale"),
                     q("plaque"),
                     q(&a.population.escouade),
                     q(&a.population.habitant),

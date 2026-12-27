@@ -131,6 +131,8 @@ pub struct ReglesPlateforme {
     /// Le temps qu'elle tient (secondes réelles).
     #[ts(type = "number")]
     pub duree_s: i64,
+    /// D1794 : ce qu'elle voit d'elle-même, que son Radar multiplie.
+    pub vue_u: f64,
 }
 
 /// D1813 : l'appel de la Capitale au secours d'un bastion.
@@ -151,7 +153,7 @@ pub struct ReglesAppel {
 pub struct Plateforme {
     #[ts(type = "[number, number]")]
     pub point: Point,
-    /// Son Radar (l'objet) : il donne son rayon.
+    /// Son Radar (l'objet) : il multiplie sa vue.
     pub radar: String,
     #[ts(type = "number")]
     pub fin: i64,
@@ -505,11 +507,12 @@ pub fn payer_soutien(
     tx
 }
 
-/// Le rayon d'une plateforme : celui de son Radar, plus grand que chez les autres (D1839 : seul un Support en pose).
+/// Le rayon d'une plateforme : sa vue, multipliée par son Radar (D1794) et par sa ligue (D1839 : seul un Support en pose).
 pub fn rayon_plateforme_u(d: &Donnees, p: &Plateforme) -> f64 {
     p.rayon_u.unwrap_or_else(|| {
-        crate::dome::fiche_radar(d, &p.radar)
-            .map_or(0.0, |r| r.rayon_u * crate::veille::portee_au_niveau(d, 0))
+        crate::dome::fiche_radar(d, &p.radar).map_or(0.0, |r| {
+            d.metiers.support.plateforme.vue_u * r.vue_x * crate::veille::portee_au_niveau(d, 0)
+        })
     })
 }
 
@@ -548,9 +551,12 @@ pub fn poser_plateforme(
         .radars
         .iter()
         .filter(|r| flotte.soute.get(&r.id).copied().unwrap_or(0.0) >= 1.0 - 1e-9)
-        .max_by(|a, b| a.rayon_u.total_cmp(&b.rayon_u))
+        .max_by(|a, b| a.vue_x.total_cmp(&b.vue_x))
         .ok_or(Refus::RadarManquant)?;
-    let (radar, rayon_u) = (radar.id.clone(), radar.rayon_u * portee);
+    let (radar, rayon_u) = (
+        radar.id.clone(),
+        d.metiers.support.plateforme.vue_u * radar.vue_x * portee,
+    );
     if let Some(q) = flotte.soute.get_mut(&radar) {
         *q -= 1.0;
         if *q <= 1e-9 {

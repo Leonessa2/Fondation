@@ -466,7 +466,7 @@ pub fn a_sa_mesure(
         * la_plus_grande(unites, |horde| {
             crate::combat::jouer_horde(d, etat, ruche, horde, instant)
                 .defense
-                .is_some_and(|x| x.repoussee && x.degats_pct <= r.degats_geres_pct)
+                .is_some_and(|x| x.nette && x.degats_pct <= r.degats_geres_pct)
         });
     let f = force(d, unites);
     if f > 0.0 {
@@ -536,7 +536,8 @@ pub(crate) fn plus_faible_frappeur<'a>(
         .min_by(|a, b| f(a).total_cmp(&f(b)))
 }
 
-/// Le chemin d'une horde de `de` à `vers`, partie à `depart`, et son arrivée. Par les airs : tout droit. Au sol : par
+/// Le chemin d'une horde de `de` à `vers`, partie à `depart`, et son arrivée. Par les airs : tout droit, en
+/// contournant les montagnes (D1795). Au sol : par
 /// la carte de chaque moment (saison, marée, barrages connus au départ) ; à chaque changement en route, la suite
 /// repart du point atteint sur la nouvelle carte (comme les flottes des colons, D893). Aucun si le sol ne mène pas
 /// à la cible.
@@ -552,7 +553,7 @@ pub fn tracer(
     let duree =
         |chemin: &Chemin, v: f64| (trajets::longueur(chemin) / v.max(1e-6) * 3600.0).round() as i64;
     if aerienne {
-        let chemin = trajets::voler(de, vers, &[]);
+        let chemin = trajets::survoler(de, vers, d.terrain(depart).planete);
         let arrivee = depart + duree(&chemin, r.vitesse_air_u_h);
         return Some((chemin, arrivee));
     }
@@ -604,7 +605,7 @@ pub fn cible_perdue(
 
 /// D900 : une horde au sol en marche reprend son chemin à `instant` (un barrage vient de céder) : la part faite du
 /// chemin, puis le meilleur chemin du point atteint vers `vers` sur la carte du moment ; son arrivée suit, à la même
-/// vitesse. D1554 : une horde aérienne aussi, tout droit.
+/// vitesse. D1554 : une horde aérienne aussi.
 /// Rien s'il n'y a plus de chemin au sol (elle garde alors l'ancien).
 pub fn retracer(
     d: &Donnees,
@@ -1093,6 +1094,7 @@ mod tests {
             v.equipements.push("veh_combat".into());
             f.vaisseaux.push(v);
         }
+        crate::combat::armer_essai(d, &mut f);
         aidee.soutiens = vec![f.clone(), f];
         let (aide, blessures, _) = combat_bastion(d, r, &mut sec.clone(), &sol, &aidee, 1_000);
         assert!(aide < seul, "{aide} contre {seul}");

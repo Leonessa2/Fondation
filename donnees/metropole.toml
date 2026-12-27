@@ -3,6 +3,10 @@
 # base soit jouable ; l'échelle des TX reste à recaler par le Gameplay (FEUILLE-DE-ROUTE, phase 1).
 # achat = ce que le joueur paie (par kg si vrac, sinon par unité) ; vente = ce que la compagnie lui donne.
 # Une ligne sans « achat » ne s'achète pas ; sans « vente », elle ne se revend pas.
+# D1798 (Preda, 27/12 : « aucune entreprise ne doit racheter, à part une société de casse dédiée qui reprend à 1/4 du prix ») :
+# « valeur » = ce que l'objet vaut à la sortie d'un atelier (les commandes des Workers et les dons s'y tiennent) ; personne
+# n'en donne ce prix. La casse (compagnie « recyclage », Kasstou) reprend tout au quart : ses articles sont ajoutés au
+# chargement (recyclage.rs). Seuls le minerai et les coulées de la Fonderie se vendent, à Sellr, OreBay et CashCaillou.
 # Première version : achats et ventes immédiats (les délais de livraison viendront avec la carte, J3).
 
 # Les ventes partent par cargo (D524, D529) : la compagnie envoie un vaisseau, qui paie à son arrivée.
@@ -199,11 +203,9 @@ s_par_point = 36.0
 # Dégâts restants si le joueur passe la prise en main (Repair est réputé passé).
 degats_passe_pct = 25.0
 
-# D1770 (Preda, 25/12 : « on ne devrait pouvoir y vendre que du minerai ») : Sellr ne rachète que le minerai et la roche ;
-# lingots, pièces, machines et équipements se revendent à AstroCasse (Agency, le Bazar et Defense Steel ne reprennent toujours
-# rien, D1128). Les denrées ne se revendent plus. PROVISOIRE : le choix d'AstroCasse.
-# D1785 (Preda, 26/12 : « Sellr doit pouvoir accepter la vente des produits issus de la Fonderie ») : Sellr reprend aussi les
-# lingots, au prix d'AstroCasse, qui les garde ; les coulées des autres moules suivent leur lingot (`deployer_coulees`).
+# D1770 (Preda, 25/12 : « on ne devrait pouvoir y vendre que du minerai »), D1785 (« et les produits issus de la Fonderie ») :
+# Sellr ne rachète que le minerai, la roche et les coulées (celles des autres moules suivent leur lingot :
+# `deployer_coulees`). D1798 : le reste ne se rachète plus nulle part, sauf à la casse, au quart.
 
 # D986 (Preda, 14/12, N8 ; D963 : une durée, pas une fin au changement de saison) : les locations. Sellr loue des
 # ROBX, posés tout de suite sur la Foreuse et rendus à la fin (ils quittent la Foreuse au milieu de leur travail) ;
@@ -253,45 +255,35 @@ objet = "lingot_fer"
 compagnie = "sellr"
 vente = 41.6
 
-[[article]]
-objet = "lingot_fer"
-compagnie = "astrocasse"
-# D1148 : le lingot de 16 kg, au même prix au kg qu'avant (2,6 TX/kg).
-vente = 41.6
 
 [[article]]
 objet = "lingot_cuivre"
 compagnie = "sellr"
 vente = 64.0
 
-[[article]]
-objet = "lingot_cuivre"
-compagnie = "astrocasse"
-vente = 64.0
-
-# D1143 (équilibrage, simulateur sur 90 jours) : Bricolr (D1789, AstroCasse avant) vend des plaques et du fil de récupération, cher (plus de deux
+# D1143 (équilibrage, simulateur sur 90 jours) : Uziné (D1798) vend des plaques et du fil de récupération, cher (plus de deux
 # fois ce qu'on en donne). Sans eux, personne n'atteint le Commandement 25 (il faut environ 900 plaques et 550 fils),
 # donc personne ne devient Worker, seule ligue qui en fabrique : les joueurs assidus plafonnaient dès le jour 15 avec des
 # dizaines de milliers de TX sans emploi. Les Workers restent moins chers au Comptoir. PROVISOIRE (Q-K224) : les prix.
 [[article]]
 objet = "plaque"
-compagnie = "bazar"
+compagnie = "uzine"
 achat = 120.0
 
 [[article]]
 objet = "plaque"
-compagnie = "astrocasse"
-vente = 91.5
+compagnie = "recyclage"
+valeur = 91.5
 
 [[article]]
 objet = "fil"
-compagnie = "bazar"
+compagnie = "uzine"
 achat = 28.0
 
 [[article]]
 objet = "fil"
-compagnie = "astrocasse"
-vente = 17.5
+compagnie = "recyclage"
+valeur = 17.5
 
 # Le minerai exotique de la planète, racheté chez soi au cours plancher (D283) : 1,5 TX/kg. Sur une
 # autre planète, l'article prend le nom de son exotique.
@@ -303,7 +295,7 @@ vente = 1.5
 # La ferraille du Recycleur (D552). PROVISOIRE (Q-K24).
 [[article]]
 objet = "ferraille"
-compagnie = "astrocasse"
+compagnie = "recyclage"
 vente = 0.6
 
 # OreBay (Hautbourg) et CashCaillou (Val-Nadir) n'achètent que le minerai et (D1785) les coulées, un peu plus cher : il
@@ -439,13 +431,6 @@ objet = "carburant"
 compagnie = "total"
 achat = 0.3
 
-# Defense Steel : les munitions des bastions du front (D861). PROVISOIRE (Q-K113) : 0,6 TX le kg (2 t = 1 200 TX,
-# pour une prime de 180 TX et le civisme : le front se paie surtout en civisme et en terrain tenu).
-[[article]]
-objet = "munitions"
-compagnie = "defense_steel"
-achat = 0.6
-
 # D1114 : Open Security (D1788) recrute les escouades de Prédaciens (dix soldats, sans équipement). PROVISOIRE (Q-K204) : prix.
 [[article]]
 objet = "predaciens"
@@ -455,42 +440,43 @@ achat = 4200.0
 
 # D1788 (Preda, 26/12 : « chaque entreprise sera en lien avec un bâtiment de la colonie, elle partagera la même couleur et un
 # symbole proche, et vendra ce dont a besoin le bâtiment ») : Latter Electronics, le Commandement ; WattElse (coyotech), la Centrale ;
-# LePlein, l'Entrepôt ; la Coop Minière, l'Excavation ; Sellr, la Raffinerie ; AstroCasse, le Spatioport ; Defense Steel, le
-# Périmètre ; Open Security, la Caserne ; le Centre de Recyclage, le Recycleur. Moolé, la
-# Fonderie ; Bricolr, le Chantier. Popotte, la Cuisine ; l'eau est chez LePlein (D1790). Hors catégorie : Agency (les kits seulement), Repair, le Comptoir, le Tiki Bar. Le Bazar
-# vend ce qui attend son entreprise (D1791 : machines des lignes, plaques, fil, circuits, faisceaux). D1789 : noms validés par Preda.
+# LePlein, l'Entrepôt ; la Coop Minière, l'Excavation ; Sellr, la Raffinerie ; Kaross (astrocasse), le Spatioport ; Defense Steel, le
+# Périmètre ; Open Security, la Caserne ; Kasstou (recyclage), le Recycleur. Moolé, la
+# Fonderie ; Bricolr, le Chantier. Popotte, la Cuisine ; l'eau est chez LePlein (D1790). Hors catégorie : Agency (les kits seulement), Repair, le Comptoir, le Tiki Bar. D1789 : noms
+# validés par Preda. D1798 (Preda, 27/12 : « créer les entreprises pour chaque bâtiment ») : Uziné, la Façonneuse ; Vissay,
+# l'Assembleuse ; Kimonte, le Constructeur ; Fuzyon, le Fusionneur ; Débarq, le Quai. Le Bazar ferme. Le Labo, le Radar, la Gare,
+# le Lance-missiles et la Bourse n'ont rien qui s'achète : pas d'entreprise. PROVISOIRE : les noms.
 
 # Coop Minière : robots miniers.
 [[article]]
 objet = "robx_1"
 compagnie = "coop_miniere"
 achat = 400.0
-vente = 299.0
+valeur = 299.0
 
 [[article]]
 objet = "robx_2"
 compagnie = "coop_miniere"
 # D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes. D1630 : une Gen II se rachète au moins le prix
 # de ce qu'elle contient (480 TX pour 1 035 de matières, avant), et les Gen III à V ont leur prix. PROVISOIRE.
-vente = 1050.0
+valeur = 1050.0
 
 # Latter Electronics : baies de calcul et androïdes.
 [[article]]
 objet = "baie_1"
 compagnie = "latter_electronics"
 achat = 600.0
-vente = 398.0
+valeur = 398.0
 
 [[article]]
 objet = "androide_1"
 compagnie = "latter_electronics"
 achat = 500.0
-vente = 364.0
+valeur = 364.0
 
 # WattElse (l'ancienne CoyoTech, qui garde son identifiant ; D1788, Preda, 26/12 ; revient sur D1444) : tout l'équipement de la Centrale, pompes, chaudières, turbines et ses
 # trois outils. D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes. D1128 : elle ne reprend rien ;
-# AstroCasse et le Centre de Recyclage s'en chargent. Le Bazar (D1145, D1176) ne sert qu'au développement : il met en
-# vente ce qui attend sa compagnie, et ne restera pas dans la version finale.
+# la casse s'en charge.
 [[article]]
 objet = "pompe_1"
 compagnie = "coyotech"
@@ -499,15 +485,15 @@ achat = 300.0
 
 [[article]]
 objet = "pompe_1"
-compagnie = "astrocasse"
-vente = 228.0
+compagnie = "recyclage"
+valeur = 228.0
 
 # D1176 (Q-K226 : « certains s'achètent ») : le moule disque (D1200 le proposait en Métropole). PROVISOIRE (Q-K271).
 [[article]]
 objet = "moule_disque"
 compagnie = "moole"
 achat = 400.0
-vente = 263.0
+valeur = 263.0
 
 [[article]]
 objet = "chaudiere_1"
@@ -517,8 +503,8 @@ achat = 400.0
 
 [[article]]
 objet = "chaudiere_1"
-compagnie = "astrocasse"
-vente = 304.0
+compagnie = "recyclage"
+valeur = 304.0
 
 [[article]]
 objet = "turbine_1"
@@ -528,8 +514,8 @@ achat = 400.0
 
 [[article]]
 objet = "turbine_1"
-compagnie = "astrocasse"
-vente = 304.0
+compagnie = "recyclage"
+valeur = 304.0
 
 [[article]]
 objet = "regulateur"
@@ -539,8 +525,8 @@ achat = 1500.0
 
 [[article]]
 objet = "regulateur"
-compagnie = "astrocasse"
-vente = 976.0
+compagnie = "recyclage"
+valeur = 976.0
 
 [[article]]
 objet = "economiseur"
@@ -550,8 +536,8 @@ achat = 1500.0
 
 [[article]]
 objet = "economiseur"
-compagnie = "astrocasse"
-vente = 958.0
+compagnie = "recyclage"
+valeur = 958.0
 
 [[article]]
 objet = "refroidisseur"
@@ -561,8 +547,8 @@ achat = 1500.0
 
 [[article]]
 objet = "refroidisseur"
-compagnie = "astrocasse"
-vente = 993.0
+compagnie = "recyclage"
+valeur = 993.0
 
 # Les modules de bâtiment (D572). PROVISOIRE : prix.
 [[article]]
@@ -573,8 +559,8 @@ achat = 2500.0
 
 [[article]]
 objet = "presse"
-compagnie = "astrocasse"
-vente = 1683.0
+compagnie = "recyclage"
+valeur = 1683.0
 
 # D978 : le Packageur. PROVISOIRE (Q-K178) : prix.
 [[article]]
@@ -585,19 +571,19 @@ achat = 1800.0
 
 [[article]]
 objet = "packageur"
-compagnie = "astrocasse"
-vente = 1305.0
+compagnie = "recyclage"
+valeur = 1305.0
 
 [[article]]
 objet = "bras_chargeur"
-compagnie = "recyclage"
+compagnie = "debarq"
 achat = 1200.0
 
 
 [[article]]
 objet = "bras_chargeur"
-compagnie = "astrocasse"
-vente = 829.0
+compagnie = "recyclage"
+valeur = 829.0
 
 # D1652 (Preda, 23/12) : les châssis et les équipements du mécha. La Coop Minière les vend, et rachète ceux des Workers.
 # PROVISOIRE (Q-K360) : prix.
@@ -605,143 +591,143 @@ vente = 829.0
 objet = "mecha_porteur"
 compagnie = "coop_miniere"
 achat = 2000.0
-vente = 1445.0
+valeur = 1445.0
 
 [[article]]
 objet = "mecha_eclaireur"
 compagnie = "coop_miniere"
 achat = 2000.0
-vente = 1453.0
+valeur = 1453.0
 
 [[article]]
 objet = "mecha_foreur"
 compagnie = "coop_miniere"
 achat = 2900.0
-vente = 2068.0
+valeur = 2068.0
 
 [[article]]
 objet = "mecha_stock1"
 compagnie = "coop_miniere"
 achat = 700.0
-vente = 489.0
+valeur = 489.0
 
 [[article]]
 objet = "mecha_stock2"
 compagnie = "coop_miniere"
 achat = 1750.0
-vente = 1228.0
+valeur = 1228.0
 
 [[article]]
 objet = "mecha_tir1"
 compagnie = "coop_miniere"
 achat = 900.0
-vente = 647.0
+valeur = 647.0
 
 [[article]]
 objet = "mecha_tir2"
 compagnie = "coop_miniere"
 achat = 2250.0
-vente = 1576.0
+valeur = 1576.0
 
 [[article]]
 objet = "mecha_plaque1"
 compagnie = "coop_miniere"
 achat = 650.0
-vente = 455.0
+valeur = 455.0
 
 [[article]]
 objet = "mecha_plaque2"
 compagnie = "coop_miniere"
 achat = 1500.0
-vente = 1065.0
+valeur = 1065.0
 
 [[article]]
 objet = "mecha_sonar"
 compagnie = "coop_miniere"
 achat = 1000.0
-vente = 715.0
+valeur = 715.0
 
 [[article]]
 objet = "mecha_soudeur"
 compagnie = "coop_miniere"
 achat = 1600.0
-vente = 1144.0
+valeur = 1144.0
 
 [[article]]
 objet = "mecha_phare2"
 compagnie = "coop_miniere"
 achat = 1150.0
-vente = 812.0
+valeur = 812.0
 
 [[article]]
 objet = "mecha_prop2"
 compagnie = "coop_miniere"
 achat = 1400.0
-vente = 987.0
+valeur = 987.0
 
 [[article]]
 objet = "mecha_gene2"
 compagnie = "coop_miniere"
 achat = 1800.0
-vente = 1272.0
+valeur = 1272.0
 
 [[article]]
 objet = "mecha_fore2"
 compagnie = "coop_miniere"
 achat = 1800.0
-vente = 1258.0
+valeur = 1258.0
 
-# AstroCasse vend des coques de vaisseaux de toutes les classes, sans équipement (D573).
+# Kaross vend des coques de vaisseaux de toutes les classes, sans équipement (D573).
 # PROVISOIRE (Q-NEF2) : prix. Pas de rachat.
 [[article]]
 objet = "buggy"
 compagnie = "astrocasse"
 achat = 1500.0
-vente = 1099.0
+valeur = 1099.0
 
 [[article]]
 objet = "maraudeur"
 compagnie = "astrocasse"
 achat = 3500.0
-vente = 2492.0
+valeur = 2492.0
 
 # D975 : les nouvelles classes, en coque nue. PROVISOIRE (Q-K175) : prix.
 [[article]]
 objet = "destroyer"
 compagnie = "astrocasse"
 achat = 9000.0
-vente = 6079.0
+valeur = 6079.0
 
 [[article]]
 objet = "cuirasse"
 compagnie = "astrocasse"
 achat = 20000.0
-vente = 13882.0
+valeur = 13882.0
 
 [[article]]
 objet = "eclaireur"
 compagnie = "astrocasse"
 achat = 2500.0
-vente = 1651.0
+valeur = 1651.0
 
 [[article]]
 objet = "reparateur"
 compagnie = "astrocasse"
 achat = 4000.0
-vente = 2839.0
+valeur = 2839.0
 
 # D1873 : l'Extracteur en coque nue, et la Foreuse de bord. PROVISOIRE (Q-K373) : prix.
 [[article]]
 objet = "extracteur"
 compagnie = "astrocasse"
 achat = 4000.0
-vente = 2800.0
+valeur = 2800.0
 
 [[article]]
 objet = "foreuse_bord"
 compagnie = "astrocasse"
 achat = 400.0
-vente = 240.0
+valeur = 240.0
 
 # D981 : les stations, aux seuls membres de leur ligue. PROVISOIRE (Q-K180) : prix.
 [[article]]
@@ -749,65 +735,65 @@ objet = "station_radar"
 compagnie = "astrocasse"
 ligue = "support"
 achat = 25000.0
-vente = 16141.0
+valeur = 16141.0
 
 [[article]]
 objet = "station_marchande"
 compagnie = "astrocasse"
 ligue = "trader"
 achat = 25000.0
-vente = 16350.0
+valeur = 16350.0
 
 [[article]]
 objet = "chasseur"
 compagnie = "astrocasse"
 achat = 3000.0
-vente = 1999.0
+valeur = 1999.0
 
 [[article]]
 objet = "bombardier"
 compagnie = "astrocasse"
 achat = 5000.0
-vente = 3552.0
+valeur = 3552.0
 
 [[article]]
 objet = "furtif"
 compagnie = "astrocasse"
 achat = 6000.0
-vente = 4075.0
+valeur = 4075.0
 
 [[article]]
 objet = "porte_vaisseaux"
 compagnie = "astrocasse"
 achat = 12000.0
-vente = 8512.0
+valeur = 8512.0
 
 [[article]]
 objet = "cargo"
 compagnie = "astrocasse"
 achat = 4000.0
-vente = 2939.0
+valeur = 2939.0
 
 [[article]]
 objet = "ravitailleur"
 compagnie = "astrocasse"
 achat = 4500.0
-vente = 3186.0
+valeur = 3186.0
 
 [[article]]
 objet = "logistique"
 compagnie = "astrocasse"
 achat = 5500.0
-vente = 3616.0
+valeur = 3616.0
 
-# D840 : AstroCasse vend aussi les composants des structures (Navigation, Générateur, Moteur ou Propulseur, Poste de
+# D840 : Kaross vend aussi les composants des structures (Navigation, Générateur, Moteur ou Propulseur, Poste de
 # combat) et ce qui les fait marcher (IA de bord, Cellule d'énergie, Moteur M4 ou A8) : sans eux, une structure
 # achetée nue ne roule ni ne vole. PROVISOIRE (Q-K102) : les prix.
 [[article]]
 objet = "veh_poste"
 compagnie = "astrocasse"
 achat = 400.0
-vente = 296.0
+valeur = 296.0
 
 # D1439 : le Quai, indispensable ; Navigation et Générateur coûtent 100 TX de moins chacun, pour qu'un véhicule complet garde
 # son prix. PROVISOIRE (Q-K335).
@@ -815,25 +801,25 @@ vente = 296.0
 objet = "veh_quai"
 compagnie = "astrocasse"
 achat = 200.0
-vente = 130.0
+valeur = 130.0
 
 [[article]]
 objet = "veh_generateur"
 compagnie = "astrocasse"
 achat = 400.0
-vente = 264.0
+valeur = 264.0
 
 [[article]]
 objet = "veh_moteur"
 compagnie = "astrocasse"
 achat = 700.0
-vente = 468.0
+valeur = 468.0
 
 [[article]]
 objet = "veh_turbine"
 compagnie = "astrocasse"
 achat = 900.0
-vente = 588.0
+valeur = 588.0
 
 # La Cuve (D332, D853 ; D1340 : elle est aussi le Réservoir, sur tous les véhicules ; D1450 : indispensable, et moins chère ;
 # Navigation et Générateur coûtent encore 100 TX de moins chacun). PROVISOIRE (Q-K106).
@@ -841,55 +827,55 @@ vente = 588.0
 objet = "veh_cuve"
 compagnie = "astrocasse"
 achat = 200.0
-vente = 152.0
+valeur = 152.0
 
 [[article]]
 objet = "veh_combat"
 compagnie = "astrocasse"
 achat = 800.0
-vente = 544.0
+valeur = 544.0
 
 # D973 : la Structure, pour les plaques de blindage (vendues ici aussi, D1788). PROVISOIRE (Q-K173).
 [[article]]
 objet = "veh_structure"
 compagnie = "astrocasse"
 achat = 600.0
-vente = 405.0
+valeur = 405.0
 
 [[article]]
 objet = "ia_bord"
 compagnie = "astrocasse"
 achat = 400.0
-vente = 266.0
+valeur = 266.0
 
 [[article]]
 objet = "cellule_energie"
 compagnie = "astrocasse"
 achat = 150.0
-vente = 105.0
+valeur = 105.0
 
 [[article]]
 objet = "moteur_m4"
 compagnie = "astrocasse"
 achat = 900.0
-vente = 604.0
+valeur = 604.0
 
 [[article]]
 objet = "moteur_z8"
 compagnie = "astrocasse"
 achat = 1200.0
-vente = 740.0
+valeur = 740.0
 
 # Defense Steel (BIBLE §9.2, D643) : les tourelles, toutes les familles de la Gen I à la Gen V (D841) : tirées
 # de [tourelles] dans flottes.toml. PROVISOIRE (Q-K55, Q-K103).
 
 # D1327 : plus de radar de bord ; le Radar (D840) reste, pour les stations radar des Logisticiens.
-# D1329, D1788 : l'Atelier des véhicules, chez AstroCasse (le prix de l'ancien radar de bord). PROVISOIRE (Q-K323).
+# D1329, D1788 : l'Atelier des véhicules, chez Kaross (le prix de l'ancien radar de bord). PROVISOIRE (Q-K323).
 [[article]]
 objet = "veh_atelier"
 compagnie = "astrocasse"
 achat = 500.0
-vente = 345.0
+valeur = 345.0
 
 # D1475 : l'ancien Sonar et l'ancien Radar de bord sont le Radar du Périmètre, chez Defense Steel.
 
@@ -903,8 +889,8 @@ achat = 2500.0
 
 [[article]]
 objet = "kit_recycleur"
-compagnie = "astrocasse"
-vente = 1876.0
+compagnie = "recyclage"
+valeur = 1876.0
 
 [[article]]
 objet = "kit_fonderie"
@@ -914,8 +900,8 @@ achat = 4000.0
 
 [[article]]
 objet = "kit_fonderie"
-compagnie = "astrocasse"
-vente = 2995.0
+compagnie = "recyclage"
+valeur = 2995.0
 
 # D984 (Preda : « Agency permet d'installer de nouveaux bâtiments en les achetant ; supprimer l'Office des bâtiments ») :
 # tous les kits passent de la Capitale à Agency.
@@ -930,8 +916,8 @@ achat = 3000.0
 
 [[article]]
 objet = "kit_caserne"
-compagnie = "astrocasse"
-vente = 2258.0
+compagnie = "recyclage"
+valeur = 2258.0
 
 [[article]]
 objet = "kit_radar"
@@ -943,8 +929,8 @@ achat = 3000.0
 
 [[article]]
 objet = "kit_radar"
-compagnie = "astrocasse"
-vente = 2245.0
+compagnie = "recyclage"
+valeur = 2245.0
 
 [[article]]
 objet = "kit_gare"
@@ -955,8 +941,8 @@ achat = 4000.0
 
 [[article]]
 objet = "kit_gare"
-compagnie = "astrocasse"
-vente = 3017.0
+compagnie = "recyclage"
+valeur = 3017.0
 
 [[article]]
 objet = "kit_lance_missiles"
@@ -969,8 +955,8 @@ achat = 5000.0
 
 [[article]]
 objet = "kit_lance_missiles"
-compagnie = "astrocasse"
-vente = 3762.0
+compagnie = "recyclage"
+valeur = 3762.0
 
 # D983 : la Bourse, aux seuls Traders. PROVISOIRE (Q-K182) : prix.
 [[article]]
@@ -982,8 +968,8 @@ achat = 4000.0
 
 [[article]]
 objet = "kit_bourse"
-compagnie = "astrocasse"
-vente = 3014.0
+compagnie = "recyclage"
+valeur = 3014.0
 
 [[article]]
 objet = "kit_faconneuse"
@@ -994,8 +980,8 @@ achat = 5000.0
 
 [[article]]
 objet = "kit_faconneuse"
-compagnie = "astrocasse"
-vente = 3753.0
+compagnie = "recyclage"
+valeur = 3753.0
 
 # D1149 : l'Assembleuse, comme la Façonneuse. PROVISOIRE (Q-K233) : vendeur, ligue, prix.
 [[article]]
@@ -1007,8 +993,8 @@ achat = 5000.0
 
 [[article]]
 objet = "kit_assembleuse"
-compagnie = "astrocasse"
-vente = 3773.0
+compagnie = "recyclage"
+valeur = 3773.0
 
 # D1142 : le Constructeur, comme la Façonneuse. PROVISOIRE (Q-K223) : vendeur, ligue, prix.
 [[article]]
@@ -1020,8 +1006,8 @@ achat = 5000.0
 
 [[article]]
 objet = "kit_constructeur"
-compagnie = "astrocasse"
-vente = 3766.0
+compagnie = "recyclage"
+valeur = 3766.0
 
 [[article]]
 objet = "kit_fusionneur"
@@ -1032,8 +1018,8 @@ achat = 6000.0
 
 [[article]]
 objet = "kit_fusionneur"
-compagnie = "astrocasse"
-vente = 4511.0
+compagnie = "recyclage"
+valeur = 4511.0
 
 # D1433 : la Cuisine des Workers : son kit, ses denrées de synthèse, l'eau à Agency (ses machines s'y ajoutent au
 # chargement). D1770 : ni les denrées, ni le compost, ni
@@ -1047,8 +1033,8 @@ achat = 5000.0
 
 [[article]]
 objet = "kit_cuisine"
-compagnie = "astrocasse"
-vente = 3751.0
+compagnie = "recyclage"
+valeur = 3751.0
 
 [[article]]
 objet = "proteine"
@@ -1074,413 +1060,412 @@ achat = 0.2
 
 [[article]]
 objet = "barre"
-compagnie = "astrocasse"
-vente = 11.5
+compagnie = "recyclage"
+valeur = 11.5
 
 [[article]]
 objet = "vis"
-compagnie = "astrocasse"
-vente = 2.9
+compagnie = "recyclage"
+valeur = 2.9
 
 [[article]]
 objet = "disque"
-compagnie = "astrocasse"
-vente = 23.0
+compagnie = "recyclage"
+valeur = 23.0
 
 [[article]]
 objet = "demi"
-compagnie = "astrocasse"
-vente = 23.0
+compagnie = "recyclage"
+valeur = 23.0
 
 [[article]]
 objet = "engrenage"
-compagnie = "astrocasse"
-vente = 34.5
+compagnie = "recyclage"
+valeur = 34.5
 
 [[article]]
 objet = "poutre"
-compagnie = "astrocasse"
-vente = 46.0
+compagnie = "recyclage"
+valeur = 46.0
 
 [[article]]
 objet = "ecrou"
-compagnie = "astrocasse"
-vente = 23.0
+compagnie = "recyclage"
+valeur = 23.0
 
 [[article]]
 objet = "croisillon"
-compagnie = "astrocasse"
-vente = 23.0
+compagnie = "recyclage"
+valeur = 23.0
 
 [[article]]
 objet = "plaque_r"
-compagnie = "astrocasse"
-vente = 96.0
+compagnie = "recyclage"
+valeur = 96.0
 
 [[article]]
 objet = "cable_b"
-compagnie = "astrocasse"
-vente = 18.5
+compagnie = "recyclage"
+valeur = 18.5
 
 [[article]]
 objet = "cable_r"
-compagnie = "astrocasse"
-vente = 18.5
+compagnie = "recyclage"
+valeur = 18.5
 
 [[article]]
 objet = "helice"
-compagnie = "astrocasse"
-vente = 35.0
+compagnie = "recyclage"
+valeur = 35.0
 
 [[article]]
 objet = "disque_j"
-compagnie = "astrocasse"
-vente = 37.0
+compagnie = "recyclage"
+valeur = 37.0
 
 [[article]]
 objet = "rouleau_b"
-compagnie = "astrocasse"
-vente = 72.5
+compagnie = "recyclage"
+valeur = 72.5
 
 [[article]]
 objet = "rouleau_r"
-compagnie = "astrocasse"
-vente = 72.5
+compagnie = "recyclage"
+valeur = 72.5
 
 [[article]]
 objet = "lingot_alliage"
 compagnie = "sellr"
 vente = 40.0
 
-[[article]]
-objet = "lingot_alliage"
-compagnie = "astrocasse"
-vente = 40.0
 
 [[article]]
 objet = "debris_fer"
-compagnie = "astrocasse"
-vente = 1.5
+compagnie = "recyclage"
+valeur = 1.5
+vente = 0.38
 
 [[article]]
 objet = "debris_alliage"
-compagnie = "astrocasse"
-vente = 1.95
+compagnie = "recyclage"
+valeur = 1.95
+vente = 0.49
 
 [[article]]
 objet = "debris_cuivre"
-compagnie = "astrocasse"
-vente = 2.4
+compagnie = "recyclage"
+valeur = 2.4
+vente = 0.6
 
 [[article]]
 objet = "circuit"
-compagnie = "bazar"
+compagnie = "vissay"
 achat = 60.0
-vente = 37.5
+valeur = 37.5
 
 [[article]]
 objet = "faisceau"
-compagnie = "bazar"
+compagnie = "vissay"
 achat = 75.0
-vente = 47.0
+valeur = 47.0
 
 [[article]]
 objet = "fixation"
-compagnie = "astrocasse"
-vente = 29.0
+compagnie = "recyclage"
+valeur = 29.0
 
 [[article]]
 objet = "composite"
-compagnie = "astrocasse"
-vente = 26.0
+compagnie = "recyclage"
+valeur = 26.0
 
 [[article]]
 objet = "plaque_blindee"
-compagnie = "astrocasse"
-vente = 174.0
+compagnie = "recyclage"
+valeur = 174.0
 
 [[article]]
 objet = "moteur_elec"
-compagnie = "astrocasse"
-vente = 79.0
+compagnie = "recyclage"
+valeur = 79.0
 
 [[article]]
 objet = "capteur"
-compagnie = "astrocasse"
-vente = 52.0
+compagnie = "recyclage"
+valeur = 52.0
 
 [[article]]
 objet = "calculateur"
-compagnie = "astrocasse"
-vente = 179.0
+compagnie = "recyclage"
+valeur = 179.0
 
 [[article]]
 objet = "module_vidage"
-compagnie = "astrocasse"
-vente = 284.0
+compagnie = "recyclage"
+valeur = 284.0
 
 [[article]]
 objet = "module_ravitaillement"
-compagnie = "astrocasse"
-vente = 285.0
+compagnie = "recyclage"
+valeur = 285.0
 
 [[article]]
 objet = "moteur_rail"
-compagnie = "astrocasse"
-vente = 1131.0
+compagnie = "recyclage"
+valeur = 1131.0
 
 [[article]]
 objet = "wagon"
-compagnie = "astrocasse"
-vente = 1363.0
+compagnie = "recyclage"
+valeur = 1363.0
 
 [[article]]
 objet = "machine_tapis"
-compagnie = "bazar"
+compagnie = "uzine"
 achat = 70.0
-vente = 48.0
+valeur = 48.0
 
 [[article]]
 objet = "machine_tuyau"
-compagnie = "bazar"
+compagnie = "uzine"
 achat = 28.0
-vente = 17.5
+valeur = 17.5
 
 [[article]]
 objet = "machine_aiguilleur"
-compagnie = "bazar"
+compagnie = "uzine"
 achat = 280.0
-vente = 183.0
+valeur = 183.0
 
 [[article]]
 objet = "machine_coupeuse"
-compagnie = "bazar"
+compagnie = "uzine"
 achat = 300.0
-vente = 196.0
+valeur = 196.0
 
 [[article]]
 objet = "machine_formeuse"
-compagnie = "bazar"
+compagnie = "uzine"
 achat = 480.0
-vente = 331.0
+valeur = 331.0
 
 [[article]]
 objet = "matrice_formeuse"
-compagnie = "bazar"
+compagnie = "uzine"
 achat = 200.0
-vente = 128.0
+valeur = 128.0
 
 [[article]]
 objet = "machine_presse"
-compagnie = "bazar"
+compagnie = "uzine"
 achat = 750.0
-vente = 517.0
+valeur = 517.0
 
 [[article]]
 objet = "machine_tourneuse"
-compagnie = "bazar"
+compagnie = "uzine"
 achat = 320.0
-vente = 209.0
+valeur = 209.0
 
 [[article]]
 objet = "machine_empileuse"
-compagnie = "bazar"
+compagnie = "uzine"
 achat = 300.0
-vente = 196.0
+valeur = 196.0
 
 [[article]]
 objet = "machine_peintre"
-compagnie = "bazar"
+compagnie = "uzine"
 achat = 300.0
-vente = 205.0
+valeur = 205.0
 
 [[article]]
 objet = "machine_pompe"
-compagnie = "bazar"
+compagnie = "uzine"
 achat = 280.0
-vente = 184.0
+valeur = 184.0
 
 [[article]]
 objet = "machine_bras"
-compagnie = "astrocasse"
-vente = 272.0
+compagnie = "recyclage"
+valeur = 272.0
 
 [[article]]
 objet = "robot_ouvrier"
-compagnie = "astrocasse"
-vente = 266.0
+compagnie = "recyclage"
+valeur = 266.0
 
 [[article]]
 objet = "charge_breche"
-compagnie = "astrocasse"
-vente = 1825.0
+compagnie = "recyclage"
+valeur = 1825.0
 
 [[article]]
 objet = "chassis_train"
-compagnie = "astrocasse"
-vente = 3031.0
+compagnie = "recyclage"
+valeur = 3031.0
 
 [[article]]
 objet = "machine_tapis2"
-compagnie = "bazar"
-vente = 89.0
+compagnie = "uzine"
+valeur = 89.0
 
 [[article]]
 objet = "machine_pont"
-compagnie = "bazar"
-vente = 206.0
+compagnie = "uzine"
+valeur = 206.0
 
 [[article]]
 objet = "machine_aiguilleur2"
-compagnie = "bazar"
-vente = 351.0
+compagnie = "uzine"
+valeur = 351.0
 
 [[article]]
 objet = "machine_coupeuse2"
-compagnie = "bazar"
-vente = 366.0
+compagnie = "uzine"
+valeur = 366.0
 
 [[article]]
 objet = "machine_formeuse2"
-compagnie = "bazar"
-vente = 963.0
+compagnie = "uzine"
+valeur = 963.0
 
 [[article]]
 objet = "machine_tourneuse2"
-compagnie = "bazar"
-vente = 380.0
+compagnie = "uzine"
+valeur = 380.0
 
 [[article]]
 objet = "machine_empileuse2"
-compagnie = "bazar"
-vente = 366.0
+compagnie = "uzine"
+valeur = 366.0
 
 [[article]]
 objet = "machine_peintre2"
-compagnie = "bazar"
-vente = 376.0
+compagnie = "uzine"
+valeur = 376.0
 
 [[article]]
 objet = "machine_melangeur"
-compagnie = "bazar"
-vente = 329.0
+compagnie = "uzine"
+valeur = 329.0
 
 [[article]]
 objet = "moule_disque"
 compagnie = "moole"
-vente = 263.0
+valeur = 263.0
 
 [[article]]
 objet = "moule_carre"
 compagnie = "moole"
-vente = 289.0
+valeur = 289.0
 
 [[article]]
 objet = "moule_etoile"
 compagnie = "moole"
-vente = 477.0
+valeur = 477.0
 
 [[article]]
 objet = "moule_moulin"
 compagnie = "moole"
-vente = 477.0
+valeur = 477.0
 
-# D1604 : ce qu'un Worker fabrique et dont il n'a pas l'usage se revend ; D1770 : plus chez Sellr, chez AstroCasse. PROVISOIRE : les prix.
+# D1604 : ce que vaut ce qu'un Worker fabrique (D1798 : la casse en donne le quart). PROVISOIRE : les prix.
 # D1630 : le rachat des Gen II à V (les colons des autres ligues les achètent aux Workers, au Comptoir). PROVISOIRE.
 [[article]]
 objet = "robx_3"
 compagnie = "coop_miniere"
-vente = 2830.0
+valeur = 2830.0
 
 [[article]]
 objet = "robx_4"
 compagnie = "coop_miniere"
-vente = 7520.0
+valeur = 7520.0
 
 [[article]]
 objet = "robx_5"
 compagnie = "coop_miniere"
-vente = 18650.0
+valeur = 18650.0
 
 [[article]]
 objet = "baie_2"
 compagnie = "latter_electronics"
-vente = 1350.0
+valeur = 1350.0
 
 [[article]]
 objet = "baie_3"
 compagnie = "latter_electronics"
-vente = 3680.0
+valeur = 3680.0
 
 [[article]]
 objet = "baie_4"
 compagnie = "latter_electronics"
-vente = 9580.0
+valeur = 9580.0
 
 [[article]]
 objet = "baie_5"
 compagnie = "latter_electronics"
-vente = 23650.0
+valeur = 23650.0
 
 [[article]]
 objet = "pompe_2"
-compagnie = "astrocasse"
-vente = 830.0
+compagnie = "recyclage"
+valeur = 830.0
 
 [[article]]
 objet = "pompe_3"
-compagnie = "astrocasse"
-vente = 2130.0
+compagnie = "recyclage"
+valeur = 2130.0
 
 [[article]]
 objet = "pompe_4"
-compagnie = "astrocasse"
-vente = 5490.0
+compagnie = "recyclage"
+valeur = 5490.0
 
 [[article]]
 objet = "pompe_5"
-compagnie = "astrocasse"
-vente = 13550.0
+compagnie = "recyclage"
+valeur = 13550.0
 
 [[article]]
 objet = "chaudiere_2"
-compagnie = "astrocasse"
-vente = 1060.0
+compagnie = "recyclage"
+valeur = 1060.0
 
 [[article]]
 objet = "chaudiere_3"
-compagnie = "astrocasse"
-vente = 2770.0
+compagnie = "recyclage"
+valeur = 2770.0
 
 [[article]]
 objet = "chaudiere_4"
-compagnie = "astrocasse"
-vente = 6940.0
+compagnie = "recyclage"
+valeur = 6940.0
 
 [[article]]
 objet = "chaudiere_5"
-compagnie = "astrocasse"
-vente = 16700.0
+compagnie = "recyclage"
+valeur = 16700.0
 
 [[article]]
 objet = "turbine_2"
-compagnie = "astrocasse"
-vente = 1060.0
+compagnie = "recyclage"
+valeur = 1060.0
 
 [[article]]
 objet = "turbine_3"
-compagnie = "astrocasse"
-vente = 2740.0
+compagnie = "recyclage"
+valeur = 2740.0
 
 [[article]]
 objet = "turbine_4"
-compagnie = "astrocasse"
-vente = 6780.0
+compagnie = "recyclage"
+valeur = 6780.0
 
 [[article]]
 objet = "turbine_5"
-compagnie = "astrocasse"
-vente = 16300.0
+compagnie = "recyclage"
+valeur = 16300.0
 
 # D1630 : les minerais rares des Gen III à V, pour qui n'en a pas trouvé ; ses flottes en ramènent (butins.toml). Deux fois et
 # demie leur prix de rachat. PROVISOIRE (Q-K340) : la compagnie.
@@ -1518,3 +1503,35 @@ achat = 125.0
 objet = "diamants"
 compagnie = "coop_miniere"
 achat = 200.0
+
+# D1798 : Kimonte vend ce que le Constructeur assemble, à 1,7 fois sa valeur (les fabriquer reste bien moins cher) ; Fuzyon, la
+# cellule que brûle le Fusionneur, au prix de Kaross. PROVISOIRE : les prix.
+[[article]]
+objet = "fixation"
+compagnie = "kimonte"
+achat = 49.0
+
+[[article]]
+objet = "composite"
+compagnie = "kimonte"
+achat = 45.0
+
+[[article]]
+objet = "moteur_elec"
+compagnie = "kimonte"
+achat = 135.0
+
+[[article]]
+objet = "capteur"
+compagnie = "kimonte"
+achat = 90.0
+
+[[article]]
+objet = "calculateur"
+compagnie = "kimonte"
+achat = 305.0
+
+[[article]]
+objet = "cellule_energie"
+compagnie = "fuzyon"
+achat = 150.0

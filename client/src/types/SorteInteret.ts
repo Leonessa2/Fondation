@@ -9,6 +9,10 @@ export type SorteInteret = { id: string, contenu: { [key in string]: number },
  */
 tempete: boolean, 
 /**
+ * Son poids au tirage, face aux autres sortes (le trésor n'en a pas).
+ */
+poids: number, 
+/**
  * D1176 (Q-K226) : des objets rares (un moule de la Fonderie dans une épave), chacun avec sa chance en %.
  */
 rares?: { [key in string]: number }, };

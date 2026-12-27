@@ -195,9 +195,7 @@ pub async fn attaquer(
         .get(demande.flotte)
         .filter(|f| f.trajet.is_none() && f.saut.is_none() && f.est_a(d, point))
         .ok_or(ErreurApi::Regle("pas_sur_place".into()))?;
-    if moteur::combat::combattants(d, flotte).is_empty() {
-        return Err(ErreurApi::Regle("sans_arme".into()));
-    }
+    moteur::combat::prete_a_tirer(d, flotte).map_err(|r| ErreurApi::Regle(r.code()))?;
     // Le combat des raids (D685), sans train ni forces de sécurité : rien ne plafonne le pillage que la soute.
     let mut combat = moteur::raids::jouer(
         d,

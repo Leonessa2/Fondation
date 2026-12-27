@@ -321,14 +321,9 @@ pub fn atteignables(d: &Donnees, depart: Depart) -> BTreeSet<String> {
     }
 }
 
-/// Le meilleur rachat d'un objet dans une Métropole, en TX.
+/// Ce que vaut un objet, en TX (D1798 : la casse n'en donne que le quart).
 pub fn rachat(d: &Donnees, objet: &str) -> f64 {
-    d.metropole
-        .articles
-        .iter()
-        .filter(|a| a.objet == objet)
-        .filter_map(|a| a.vente)
-        .fold(0.0, f64::max)
+    d.valeur_ou_vente(objet)
 }
 
 #[cfg(test)]
@@ -571,9 +566,12 @@ mod tests {
                 ));
             }
         }
+        // D1798 : ce qu'on en tire vraiment, chez Sellr ou à la casse.
         for (o, c) in &cout {
-            if rachat(d, o) > c * 0.999 {
-                erreurs.push(format!("{o} : coûte {c:.1}, se revend {:.1}", rachat(d, o)));
+            let siens = d.metropole.articles.iter().filter(|a| a.objet == *o);
+            let vente = siens.filter_map(|a| a.vente).fold(0.0, f64::max);
+            if vente > c * 0.999 {
+                erreurs.push(format!("{o} : coûte {c:.1}, se revend {vente:.1}"));
             }
         }
         assert!(erreurs.is_empty(), "{erreurs:#?}");
@@ -622,13 +620,7 @@ mod tests {
                     Voie::Cadeau { .. } => "cadeau".into(),
                 })
                 .collect();
-            let vente = d
-                .metropole
-                .articles
-                .iter()
-                .filter(|a| a.objet == o.id)
-                .filter_map(|a| a.vente)
-                .fold(0.0, f64::max);
+            let vente = rachat(d, &o.id);
             println!(
                 "{}|{}|{}|{}|{}|{}",
                 o.categorie,

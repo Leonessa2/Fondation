@@ -346,7 +346,7 @@ pub async fn envoyer(
             d,
             &mut moi.etat,
             b,
-            de("munitions"),
+            de("munitions_normale"),
             de("carburant"),
             de("plaque"),
             moi.instant,

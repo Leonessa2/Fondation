@@ -353,6 +353,11 @@ mod tests {
                     d.metropole.articles.iter().any(|a| a.compagnie == c.client),
                     "{c:?}"
                 );
+                // D1798 : jamais un objet que seule la casse estime, au quart de son prix neuf.
+                assert!(
+                    d.valeur(&c.objet) != d.rachat(&c.objet, "recyclage"),
+                    "{c:?}"
+                );
                 objets.insert(c.objet.clone());
             }
             assert!(liste[2].lot.is_some());
@@ -442,8 +447,9 @@ mod tests {
             eprintln!("{b:?} : {}", liste.len());
             for x in liste {
                 let prix = d.valeur(&x.sortie).map(|p| p * x.quantite);
+                let neuf = crate::recyclage::prix_neuf(d, &x.sortie).map(|p| p * x.quantite);
                 eprintln!(
-                    "  {} {prix:?} TX, {:?} kg",
+                    "  {} {prix:?} TX, neuf {neuf:?} TX, {:?} kg",
                     x.id,
                     chaine::roche_kg(d, &etat, b, &x, 1.0)
                 );

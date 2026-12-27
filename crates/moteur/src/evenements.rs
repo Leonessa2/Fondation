@@ -495,12 +495,12 @@ pub(crate) fn ramasser_avec(
     force: &mut f64,
 ) -> Result<bool, crate::actions::Refus> {
     let sorte = d.evenements.sortes.iter().find(|s| s.id == butin.sorte);
-    let armee = etat
-        .flottes
-        .get(flotte)
-        .is_some_and(|f| !crate::combat::combattants(d, f).is_empty());
-    if sorte.is_some_and(|s| s.arme) && !armee {
-        return Err(crate::actions::Refus::SansArme);
+    if sorte.is_some_and(|s| s.arme) {
+        // D1792 : une tourelle, et de quoi tirer.
+        match etat.flottes.get(flotte) {
+            Some(f) => crate::combat::prete_a_tirer(d, f)?,
+            None => return Err(crate::actions::Refus::SansArme),
+        }
     }
     // D1876 : une réparation publique ne se ramasse pas, elle se fait.
     if let Some(s) = sorte.filter(|s| s.travail_s > 0) {
@@ -537,6 +537,7 @@ pub(crate) fn ramasser_avec(
         id: butin.sorte.clone(),
         contenu: butin.contenu.clone(),
         tempete: false,
+        poids: 0.0,
         rares: Default::default(),
     };
     // D1187, D1872 : la table des butins ajoute ce qui sert à ce colon.
@@ -599,13 +600,16 @@ pub(crate) fn ramasser_avec(
     Ok(true)
 }
 
-/// Les dégâts d'un combat de la carte, véhicule par véhicule ; une escouade à 0 % meurt.
-fn blesser(
+/// Les dégâts d'un combat de la carte, véhicule par véhicule ; une escouade à 0 % meurt. D1792 : ils y ont tiré leurs
+/// munitions.
+pub(crate) fn blesser(
     d: &Donnees,
     etat: &mut crate::etat::EtatBase,
     flotte: usize,
     santes: Vec<(usize, f64)>,
 ) {
+    let rangs: Vec<usize> = santes.iter().map(|(i, _)| *i).collect();
+    crate::combat::depenser_munitions(d, &mut etat.flottes[flotte], &rangs);
     for (i, sante) in santes {
         if let Some(v) = etat.flottes[flotte].vaisseaux.get_mut(i) {
             let unite = d.flottes.vaisseau(&v.modele).is_some_and(|f| f.unite);
@@ -856,6 +860,12 @@ mod tests {
             "veh_combat".into(),
             [(crate::armes::VIEUX_STOCK.to_string(), 2.0)].into(),
         );
+        // D1792 : une tourelle sans munitions ne suffit pas ; le combat les brûle.
+        assert_eq!(
+            ramasser(d, &mut etat, 0, &nid),
+            Err(crate::actions::Refus::SansMunitions)
+        );
+        crate::combat::armer_essai(d, &mut etat.flottes[0]);
         let avant = etat.tx;
         ramasser(d, &mut etat, 0, &nid).unwrap();
         assert_eq!(etat.tx - avant, 200);
@@ -899,6 +909,7 @@ mod tests {
                 );
                 flotte.vaisseaux.push(v);
             }
+            crate::combat::armer_essai(d, &mut flotte);
             etat.flottes = vec![flotte];
             let avant = etat.tx;
             let pris = ramasser(d, &mut etat, 0, &camp).unwrap();
@@ -910,9 +921,11 @@ mod tests {
         assert!(pris);
         assert_eq!(etat.tx - avant, 250);
         assert!(etat.flottes[0].soute["ferraille"] >= 60.0);
-        // Quatre Buggys contre le camp d'un colon au Commandement 25 (niveau 6) : perdu (D1318 : un seul n'aurait pas la
+        // D1792 : les munitions tirées sont parties.
+        assert!(etat.flottes[0].soute.get("munitions_percante") < Some(&100.0));
+        // Quatre Buggys contre le camp d'un colon au Commandement 60 (niveau 13) : perdu (D1318 : un seul n'aurait pas la
         // place pour son butin, refusé avant le combat).
-        let (pris, etat, avant) = attaquer(4, 25);
+        let (pris, etat, avant) = attaquer(4, 60);
         assert!(!pris);
         assert_eq!(etat.tx, avant);
         assert!(etat
@@ -922,7 +935,7 @@ mod tests {
         assert!(etat.journal.iter().any(|m| matches!(
             m.quoi,
             crate::journal::Evenement::Bandits {
-                niveau: 6,
+                niveau: 13,
                 gagne: false,
                 ..
             }
@@ -946,6 +959,7 @@ mod tests {
         let mut v = Vaisseau::d_usine(d, "buggy");
         v.equipements.push("veh_combat".into());
         flotte.vaisseaux.push(v);
+        crate::combat::armer_essai(d, &mut flotte);
         // D1438 : pleine jusqu'à la surcharge permise.
         let pleine = flotte.soute_limite_kg(d);
         flotte.soute.insert("ferraille".into(), pleine);
@@ -969,13 +983,13 @@ mod tests {
         let place = flotte.soute_limite_kg(d);
         let contenu = BTreeMap::from([
             ("ferraille".to_string(), place),
-            ("munitions".to_string(), place),
+            ("munitions_normale".to_string(), place),
             ("circuit".to_string(), 1.0),
             ("carburant".to_string(), 1e6),
         ]);
         let pris = ce_qui_tient(d, &flotte, &contenu);
         assert_eq!(pris["circuit"], 1.0);
-        assert!((pris["ferraille"] - pris["munitions"]).abs() < 1e-6);
+        assert!((pris["ferraille"] - pris["munitions_normale"]).abs() < 1e-6);
         for (objet, quantite) in pris {
             *flotte.soute.entry(objet).or_insert(0.0) += quantite;
         }

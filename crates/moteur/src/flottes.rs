@@ -424,6 +424,21 @@ impl Vaisseau {
             })
     }
 
+    /// D1794 : ce que multiplie la vue du véhicule : son meilleur Radar ; 1 sans.
+    pub fn radar_x(&self, d: &Donnees) -> f64 {
+        if !self.radar() {
+            return 1.0;
+        }
+        let dedans = &self.contenus[RADAR];
+        d.production
+            .perimetre
+            .radars
+            .iter()
+            .filter(|r| dedans.get(&r.id).is_some_and(|q| *q >= 1.0 - 1e-9))
+            .map(|r| r.vue_x)
+            .fold(1.0, f64::max)
+    }
+
     /// Poids de ce que contient un équipement.
     pub fn contenu_kg(&self, d: &Donnees, equipement: &str) -> f64 {
         self.contenus
@@ -501,23 +516,36 @@ impl Vaisseau {
         bord * d.flottes.regles.facteur_stockage(niveau)
     }
 
-    /// D975 : vrai s'il a de quoi tirer : une arme dans ses équipements, ou l'arme de bord de son châssis (ses points
-    /// d'attaque), avec un Poste de combat monté.
+    /// D1792 (Preda, 27/12 : « il faut toujours prendre en compte les munitions et les tourelles ») : vrai s'il porte une
+    /// tourelle (ou, pour une unité, une arme), ou des missiles à lancer. Un Poste de combat vide ne tire pas.
     pub fn arme(&self, d: &Donnees) -> bool {
-        self.apports(d).puissance > 0.0 || self.attaque_de_bord(d) > 0.0
+        self.apports(d).puissance > 0.0 || !crate::missiles::arsenal(d, self).0.is_empty()
     }
 
-    /// D975 : la puissance de l'arme de bord du châssis (points d'attaque), s'il a un Poste de combat ; sinon 0.
+    /// D1792 : vrai s'il est armé et que `stock` a de quoi charger au moins une de ses armes.
+    pub fn charge_ses_armes(&self, d: &Donnees, stock: &BTreeMap<String, f64>) -> bool {
+        !crate::missiles::arsenal(d, self).0.is_empty()
+            || self
+                .equipements
+                .iter()
+                .filter_map(|e| self.contenus.get(e))
+                .flatten()
+                .any(|(objet, q)| {
+                    *q > 0.0
+                        && d.flottes.apport(objet).is_some_and(|a| a.puissance > 0.0)
+                        && crate::combat::munition_de(d, objet)
+                            .is_none_or(|(m, _)| stock.get(&m).is_some_and(|s| *s > 1e-6))
+                })
+    }
+
+    /// D975 : ce que les points d'attaque du châssis ajoutent à ses tourelles (D1792 : rien sans tourelle).
     pub fn attaque_de_bord(&self, d: &Donnees) -> f64 {
-        // D1116 : son Armement, pour une unité.
-        let poste = self
-            .equipements
-            .iter()
-            .any(|e| e == "veh_combat" || e == ARMEMENT);
-        match d.flottes.vaisseau(&self.modele) {
-            Some(f) if poste => f.attaque_points * d.flottes.combat.puissance_point_chassis,
-            _ => 0.0,
+        if self.apports(d).puissance <= 0.0 {
+            return 0.0;
         }
+        d.flottes.vaisseau(&self.modele).map_or(0.0, |f| {
+            f.attaque_points * d.flottes.combat.puissance_point_chassis
+        })
     }
 
     /// D973 : vrai si son châssis accepte cet objet : une tourelle d'une famille qu'il porte, une plaque d'une armure
@@ -1965,11 +1993,12 @@ impl Flotte {
             .filter(|f| f.station.is_none() || self.deployee)
             .map(|f| f.detection_u)
             .fold(0.0, f64::max);
-        if self.detecte() {
-            rayon * d.flottes.combat.sabotage.detection_radar_x
-        } else {
-            rayon
-        }
+        // D1794 : le meilleur Radar à bord multiplie cette vue.
+        self.vaisseaux
+            .iter()
+            .map(|v| v.radar_x(d))
+            .fold(1.0, f64::max)
+            * rayon
     }
 
     /// Où est la flotte à cet instant.

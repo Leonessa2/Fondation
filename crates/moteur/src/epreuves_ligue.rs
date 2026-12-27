@@ -424,12 +424,8 @@ fn combattre(
     let (mut unites, mut profils) = (Vec::new(), Vec::new());
     let mut modeles = Vec::new();
     for (modele, n) in flotte {
-        let mut v = Vaisseau::d_usine(d, modele);
-        if !v.arme(d) {
-            v.equipements.push("veh_combat".into());
-            v.contenus.insert("veh_combat".into(), BTreeMap::new());
-        }
-        let profil = combat::profil_vehicule(d, &v, &mut BTreeMap::new());
+        // D1792 : la flotte prêtée vient armée et approvisionnée.
+        let profil = combat::profil_fourni(d, &Vaisseau::d_usine(d, modele));
         for _ in 0..*n {
             unites.push(UniteCombat {
                 camp: Camp::Assaillant,

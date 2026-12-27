@@ -59,6 +59,8 @@ struct Paquet {
     ruptures: Vec<Vec<&'static [u8]>>,
     /// Les 4 forêts denses, une par saison.
     forets: Vec<&'static [u8]>,
+    /// D1795 : les montagnes (1 un flanc, 2 une haute montagne), en toute saison.
+    montagnes: &'static [u8],
 }
 
 fn octets(planete: u8) -> &'static [u8] {
@@ -87,10 +89,12 @@ fn paquet(planete: u8) -> &'static Paquet {
             .map(|_| (0..12).map(|_| bloc()).collect())
             .collect();
         let forets = (0..4).map(|_| bloc()).collect();
+        let montagnes = bloc();
         Paquet {
             etats,
             ruptures,
             forets,
+            montagnes,
         }
     })
 }
@@ -541,6 +545,59 @@ fn contourner(a: Point, b: Point, obstacles: &[(Point, f64)], reste: u8, points:
     contourner(passage, b, obstacles, reste - 1, points);
 }
 
+/// D1795 : les montagnes d'une planète, une valeur par case.
+fn montagnes(planete: u8) -> &'static [u8] {
+    static CARTES: [OnceLock<Vec<u8>>; 12] = [const { OnceLock::new() }; 12];
+    CARTES[usize::from(planete).min(11)].get_or_init(|| decoder(paquet(planete).montagnes))
+}
+
+/// D1795 : cet endroit est une montagne.
+pub fn dans_la_montagne(p: Point, planete: u8) -> bool {
+    let (x, y) = case_de(p);
+    montagnes(planete)[numero(x, y)] > 0
+}
+
+/// D1795 : une terre à deux cases au plus de l'eau (une case fermée qui n'est pas une montagne).
+pub fn sur_la_rive(p: Point, terrain: Terrain) -> bool {
+    let (x, y) = case_de(p);
+    let (sol, monts) = (sortes(terrain), montagnes(terrain.planete));
+    sol[numero(x, y)] > 0
+        && (-2..=2).any(|dy| {
+            (-2..=2).any(|dx| {
+                let i = numero(x + dx, y + dy);
+                sol[i] == 0 && monts[i] == 0
+            })
+        })
+}
+
+/// D1795 (Preda, 27/12 : « les hordes aériennes ne sont pas soumises au problème de déplacement terrestre, il n'y a que les
+/// montagnes qui les empêchent d'aller en ligne droite ») : le chemin d'une horde volante. Ni la mer, ni la forêt, ni la marée
+/// ne comptent ; elle contourne les montagnes, et n'en franchit une que si elle n'a pas d'autre passage (sa couvée ou sa cible
+/// y est).
+pub fn survoler(depart: Point, arrivee: Point, planete: u8) -> Chemin {
+    static CARTES: [OnceLock<Vec<u8>>; 12] = [const { OnceLock::new() }; 12];
+    /// Ce que coûte une case de montagne : elle vaut un détour de quinze cases.
+    const SOMMET: u8 = 15 * NORMALE;
+    let grille = CARTES[usize::from(planete).min(11)].get_or_init(|| {
+        montagnes(planete)
+            .iter()
+            .map(|&m| if m > 0 { SOMMET } else { NORMALE })
+            .collect()
+    });
+    let Some(brut) = case_par_case(depart, arrivee, &[], grille) else {
+        return voler(depart, arrivee, &[]);
+    };
+    // Tous ses points sont à la même allure : la longueur du chemin est la distance.
+    let mut chemin = lisser_sur(&brut, &[], grille);
+    let mut cout = 0.0;
+    for i in 1..chemin.len() {
+        let (a, b) = (chemin[i - 1], chemin[i]);
+        cout += ((b[0] - a[0]).powi(2) + (b[1] - a[1]).powi(2)).sqrt();
+        chemin[i][2] = cout;
+    }
+    chemin
+}
+
 /// La taille de la carte, en unités.
 pub fn taille() -> (f64, f64) {
     (f64::from(LARGEUR) * CASE_U, f64::from(HAUTEUR) * CASE_U)
@@ -548,6 +605,10 @@ pub fn taille() -> (f64, f64) {
 
 /// Remplace les zigzags d'une case à l'autre par des lignes droites, là où le terrain est normal.
 fn lisser(brut: &Chemin, dangers: &[(Point, f64)], terrain: Terrain) -> Chemin {
+    lisser_sur(brut, dangers, grille(terrain))
+}
+
+fn lisser_sur(brut: &Chemin, dangers: &[(Point, f64)], grille: &[u8]) -> Chemin {
     let droite = |a: [f64; 3], b: [f64; 3]| {
         let (x, y) = (b[0] - a[0], b[1] - a[1]);
         let longueur = (x * x + y * y).sqrt();
@@ -556,8 +617,7 @@ fn lisser(brut: &Chemin, dangers: &[(Point, f64)], terrain: Terrain) -> Chemin {
             let part = f64::from(k) / f64::from(pas.max(1));
             let p = [a[0] + x * part, a[1] + y * part];
             let (cx, cy) = case_de(p);
-            grille(terrain)[numero(cx, cy)] == NORMALE
-                && dangers.iter().all(|&(d, r)| distance(d, p) > r)
+            grille[numero(cx, cy)] == NORMALE && dangers.iter().all(|&(d, r)| distance(d, p) > r)
         });
         libre.then_some(longueur)
     };
@@ -744,6 +804,45 @@ mod tests_vol {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// D1795 : une horde volante va tout droit par-dessus la mer, et contourne les montagnes ; partie d'un sommet, elle en
+    /// redescend.
+    #[test]
+    fn une_horde_volante_ne_craint_que_les_montagnes() {
+        let traverse = |c: &Chemin, planete: u8| {
+            (0..=400)
+                .filter(|k| {
+                    let p = point_a(c, longueur(c) * f64::from(*k) / 400.0);
+                    dans_la_montagne(p, planete)
+                })
+                .count()
+        };
+        let mut droits = 0;
+        let mut detours = 0;
+        for planete in 0..3 {
+            for (de, vers) in [
+                ([300.0, 400.0], [1_900.0, 2_300.0]),
+                ([4_500.0, 200.0], [600.0, 2_700.0]),
+                ([2_400.0, 300.0], [2_500.0, 1_700.0]),
+                ([1_200.0, 2_800.0], [3_900.0, 1_000.0]),
+            ] {
+                let tout_droit = voler(de, vers, &[]);
+                let c = survoler(de, vers, planete);
+                assert!(longueur(&c) >= longueur(&tout_droit) - 1.0);
+                assert!(longueur(&c) < 1.6 * longueur(&tout_droit) + 100.0);
+                if traverse(&tout_droit, planete) == 0 {
+                    assert!(longueur(&c) < longueur(&tout_droit) + 1.0);
+                    droits += 1;
+                } else {
+                    assert!(traverse(&c, planete) <= traverse(&tout_droit, planete));
+                    detours += 1;
+                }
+                let bout = point_a(&c, longueur(&c));
+                assert!(distance(bout, vers) < 1.0, "{bout:?} {vers:?}");
+            }
+        }
+        assert!(detours > 0, "{droits} tout droit, {detours} détours");
+    }
     use std::collections::BTreeMap;
 
     use crate::donnees::{donnees, PLANETES};

@@ -27,6 +27,10 @@ pv_tourelle: number,
  */
 degats_max_pct: number, 
 /**
+ * D1793 : la défense est tenue quand cette part de la horde est tombée, ou que la base a perdu moins de tant de points.
+ */
+tenue_part: number, tenue_degats_pct: number, 
+/**
  * Une vague qui atteint la base corrompt tant de bâtiments (D694).
  */
 corrompus_par_vague: number, 

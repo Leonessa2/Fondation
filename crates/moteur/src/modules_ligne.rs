@@ -80,6 +80,7 @@ pub fn deployer(d: &mut Donnees) {
                 aussi: Vec::new(),
                 achat: a.achat.map(|p| (p * r.prix_pct / 100.0).round()),
                 vente: None,
+                valeur: None,
             });
         }
         let ingredient = |objet: &str, quantite: f64| Ingredient {

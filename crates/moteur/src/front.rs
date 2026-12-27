@@ -794,11 +794,12 @@ pub struct LivraisonBastion {
 
 /// Le prix d'une ressource à la Métropole (son prix d'achat, sinon ce qu'on en tire).
 pub fn prix(d: &Donnees, objet: &str) -> f64 {
-    let articles = || d.metropole.articles.iter().filter(|a| a.objet == objet);
-    articles()
+    d.metropole
+        .articles
+        .iter()
+        .filter(|a| a.objet == objet)
         .find_map(|a| a.achat)
-        .or_else(|| articles().find_map(|a| a.vente))
-        .unwrap_or(0.0)
+        .unwrap_or_else(|| d.valeur_ou_vente(objet))
 }
 
 /// D1174 (Preda, 17/12, Q-K209) : la réputation d'une livraison à un bastion, au tonnage (arrondi au-dessus).
@@ -828,7 +829,7 @@ pub fn civisme_plaques(d: &Donnees, etat: &mut EtatBase, plaques: f64, instant: 
 /// La prime et le civisme d'une livraison (D862) : la moitié de la valeur des ressources, le civisme au tonnage.
 pub fn prime(d: &Donnees, munitions_kg: f64, carburant_kg: f64, plaques: f64) -> (i64, i64) {
     let r = &d.front;
-    let valeur = munitions_kg * prix(d, "munitions")
+    let valeur = munitions_kg * prix(d, "munitions_normale")
         + carburant_kg * prix(d, "carburant")
         + plaques * prix(d, "plaque");
     let tx = valeur * r.prime_valeur_pct / 100.0;
@@ -927,12 +928,12 @@ pub fn livrer(
     let choisie = etat.flottes.get(flotte).ok_or(Refus::DemandeInvalide)?;
     let soute = &choisie.soute;
     let reserve = reserve_retour(d, r, choisie);
-    let munitions = porte(soute, "munitions").min(pm);
+    let munitions = porte(soute, "munitions_normale").min(pm);
     let carburant = (porte(soute, "carburant") - reserve).max(0.0).min(pc);
     let plaques = porte(soute, "plaque").floor().min(pp.floor());
     if munitions + carburant + plaques <= EPSILON {
         let carburant = porte(soute, "carburant");
-        let rien = porte(soute, "munitions") + porte(soute, "plaque");
+        let rien = porte(soute, "munitions_normale") + porte(soute, "plaque");
         return Err(if rien > EPSILON || carburant > reserve + EPSILON {
             Refus::DepotPlein
         } else if carburant > EPSILON {
@@ -954,7 +955,7 @@ pub fn livrer(
     etat.tx -= paye;
     let soute = &mut etat.flottes[flotte].soute;
     for (objet, n) in [
-        ("munitions", munitions),
+        ("munitions_normale", munitions),
         ("carburant", carburant),
         ("plaque", plaques),
     ] {
@@ -1030,9 +1031,7 @@ pub fn nettoyer(
         return Err(Refus::BastionSain);
     }
     let f = etat.flottes.get(flotte).ok_or(Refus::DemandeInvalide)?;
-    if crate::combat::combattants(d, f).is_empty() {
-        return Err(Refus::SansArme);
-    }
+    crate::combat::prete_a_tirer(d, f)?;
     let niveau = d.carte.bastions[bastion]
         .ruches
         .iter()
@@ -1046,14 +1045,8 @@ pub fn nettoyer(
     } else {
         crate::combat::infection_garnison(d, f, &garnison, (instant, bastion, flotte))
     };
-    for (i, sante) in santes {
-        if let Some(v) = etat.flottes[flotte].vaisseaux.get_mut(i) {
-            // Un véhicule n'en sort jamais détruit ; D1115 : une unité (escouade) à 0 % y meurt.
-            let unite = d.flottes.vaisseau(&v.modele).is_some_and(|f| f.unite);
-            v.degats_pct = ((1.0 - sante) * 100.0).clamp(0.0, if unite { 100.0 } else { 99.0 });
-        }
-    }
-    etat.enterrer(d, instant);
+    // Un véhicule n'en sort jamais détruit ; D1115 : une unité (escouade) à 0 % y meurt.
+    crate::evenements::blesser(d, etat, flotte, santes);
     if !nettoye {
         crate::journal::noter(
             etat,

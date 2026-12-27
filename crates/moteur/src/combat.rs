@@ -67,8 +67,12 @@ pub struct Tir {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Defense {
-    /// Toute la horde est tombée.
+    /// La base a tenu (D1793).
     pub repoussee: bool,
+    /// D1793 : plus rien de la horde ne pouvait l'atteindre : c'est sur elle que se mesurent les prochaines hordes.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub nette: bool,
     /// Ce que les dégâts généraux de la base ont pris, en %.
     pub degats_pct: f64,
     /// Les bâtiments que la horde a corrompus en atteignant la base (D694).
@@ -635,8 +639,20 @@ pub fn niveau_ruche(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) ->
 }
 
 /// Les véhicules qui combattent : encore debout, avec de quoi tirer (D841 : aériens compris ; leurs
-/// tourelles disent ce qu'ils peuvent viser).
+/// tourelles disent ce qu'ils peuvent viser). D1792 : une tourelle et ses munitions, ou des missiles.
 pub fn combattants(d: &Donnees, flotte: &Flotte) -> Vec<usize> {
+    let reserve = flotte.reserve();
+    armes(d, flotte)
+        .into_iter()
+        .filter(|&i| {
+            let v = &flotte.vaisseaux[i];
+            v.charge_ses_armes(d, reserve.stock(v))
+        })
+        .collect()
+}
+
+/// Les véhicules debout qui portent une arme, chargée ou non.
+fn armes(d: &Donnees, flotte: &Flotte) -> Vec<usize> {
     flotte
         .vaisseaux
         .iter()
@@ -644,6 +660,17 @@ pub fn combattants(d: &Donnees, flotte: &Flotte) -> Vec<usize> {
         .filter(|(_, v)| v.degats_pct < 100.0 && v.arme(d))
         .map(|(i, _)| i)
         .collect()
+}
+
+/// D1792 : cette flotte peut-elle attaquer ? Il lui faut une tourelle, et ses munitions.
+pub fn prete_a_tirer(d: &Donnees, flotte: &Flotte) -> Result<(), crate::actions::Refus> {
+    if !combattants(d, flotte).is_empty() {
+        Ok(())
+    } else if armes(d, flotte).is_empty() {
+        Err(crate::actions::Refus::SansArme)
+    } else {
+        Err(crate::actions::Refus::SansMunitions)
+    }
 }
 
 /// Vrai si la ruche a été détruite et n'a pas encore repoussé à cet instant ; D1322 : détruite pour le serveur, elle
@@ -881,21 +908,26 @@ impl Profil {
     }
 }
 
+/// Ce que tire une arme : sa munition et les kg d'un combat ; rien pour une arme qui n'en demande pas.
+pub(crate) fn munition_de(d: &Donnees, objet: &str) -> Option<(String, f64)> {
+    let r = &d.flottes.tourelles;
+    if let Some(m) = crate::armes::munition(r, objet) {
+        return Some((m, r.munitions_kg));
+    }
+    // D1116 : une arme d'infanterie tire les munitions de sa famille, moins qu'une tourelle.
+    let a = crate::armes::lire_arme(d, objet)?;
+    Some((
+        format!("munitions_{}", a.famille.id),
+        d.flottes.unites.munitions_kg,
+    ))
+}
+
 /// D862 : une tourelle tire si elle a sa munition (selon sa famille) ; prend dans `stock` ce qu'il faut pour un
 /// combat à `n` tourelles et renvoie la part (0 à 1) qui peut tirer. Une arme qui n'est pas une tourelle n'en a
 /// pas besoin.
 pub(crate) fn armer(d: &Donnees, objet: &str, n: f64, stock: &mut BTreeMap<String, f64>) -> f64 {
-    let r = &d.flottes.tourelles;
-    // D1116 : une arme d'infanterie tire les munitions de sa famille, moins qu'une tourelle.
-    let (m, par_arme) = match crate::armes::munition(r, objet) {
-        Some(m) => (m, r.munitions_kg),
-        None => match crate::armes::lire_arme(d, objet) {
-            Some(a) => (
-                format!("munitions_{}", a.famille.id),
-                d.flottes.unites.munitions_kg,
-            ),
-            None => return 1.0,
-        },
+    let Some((m, par_arme)) = munition_de(d, objet) else {
+        return 1.0;
     };
     let besoin = par_arme * n;
     if besoin <= 1e-9 {
@@ -924,26 +956,54 @@ pub fn consommer(d: &Donnees, flotte: &mut Flotte, combat: &Combat, camp: Camp) 
         .filter(|(_, u)| u.camp == camp)
     {
         if let Some(v) = u.vaisseau.and_then(|i| flotte.vaisseaux.get_mut(i)) {
-            if chacun {
-                let mut sienne = std::mem::take(&mut v.soute);
-                let avant = sienne.clone();
-                profil_vehicule(d, v, &mut sienne);
-                for (o, q) in avant {
-                    let tire = q - sienne.get(&o).copied().unwrap_or(0.0);
-                    if let Some(a) = soute.get_mut(&o).filter(|_| tire > 0.0) {
-                        *a -= tire;
-                    }
-                }
-                soute.retain(|_, q| *q > 1e-9);
-                v.soute = sienne;
-            } else {
-                profil_vehicule(d, v, &mut soute);
-            }
+            tirer(d, v, &mut soute, chacun);
             // D982 : ses missiles tirés et ses contre-mesures dépensées.
             crate::missiles::depenser(d, v, combat, j);
         }
     }
     flotte.soute = soute;
+}
+
+/// D1792 : les véhicules (`rangs`) qui se sont battus sans récit de combat (un camp, un nid naissant, un fugitif) ont tiré,
+/// eux aussi, leurs munitions et leurs missiles.
+pub(crate) fn depenser_munitions(d: &Donnees, flotte: &mut Flotte, rangs: &[usize]) {
+    flotte.ranger(d);
+    let chacun = matches!(flotte.reserve(), crate::portage::Reserve::Chacun);
+    let mut soute = std::mem::take(&mut flotte.soute);
+    for &i in rangs {
+        let Some(v) = flotte.vaisseaux.get_mut(i) else {
+            continue;
+        };
+        tirer(d, v, &mut soute, chacun);
+        if let Some(c) = v.contenus.get_mut(&d.flottes.combat.missiles.lanceur) {
+            c.retain(|o, _| !d.flottes.combat.missiles.assaut.contains(o));
+        }
+    }
+    flotte.soute = soute;
+}
+
+/// Ce véhicule a tiré : ses munitions sortent de la réserve commune ou, à `chacun` les siennes, de sa soute et du total.
+fn tirer(
+    d: &Donnees,
+    v: &mut crate::flottes::Vaisseau,
+    soute: &mut BTreeMap<String, f64>,
+    chacun: bool,
+) {
+    if !chacun {
+        profil_vehicule(d, v, soute);
+        return;
+    }
+    let mut sienne = std::mem::take(&mut v.soute);
+    let avant = sienne.clone();
+    profil_vehicule(d, v, &mut sienne);
+    for (o, q) in avant {
+        let tire = q - sienne.get(&o).copied().unwrap_or(0.0);
+        if let Some(a) = soute.get_mut(&o).filter(|_| tire > 0.0) {
+            *a -= tire;
+        }
+    }
+    soute.retain(|_, q| *q > 1e-9);
+    v.soute = sienne;
 }
 
 /// D1435 (Preda, 21/12 : « le Périmètre devrait avoir un stockage pour ces tourelles, afin d'y mettre des munitions ») :
@@ -982,6 +1042,22 @@ pub(crate) fn profil_vehicule(
     v: &crate::flottes::Vaisseau,
     stock: &mut BTreeMap<String, f64>,
 ) -> Profil {
+    monter_profil(d, v, stock, 0.0)
+}
+
+/// D1792 : le profil d'un véhicule ou d'une escouade que le jeu fournit armé et approvisionné (une garnison de l'État, une
+/// flotte prêtée pour une épreuve) : les armes de son châssis tirent sans tourelle.
+pub(crate) fn profil_fourni(d: &Donnees, v: &crate::flottes::Vaisseau) -> Profil {
+    monter_profil(d, v, &mut BTreeMap::new(), 1.0)
+}
+
+/// `chargee` : la part des armes du châssis qui tire d'office.
+fn monter_profil(
+    d: &Donnees,
+    v: &crate::flottes::Vaisseau,
+    stock: &mut BTreeMap<String, f64>,
+    mut chargee: f64,
+) -> Profil {
     let r = &d.flottes.combat;
     let fiche = d.flottes.vaisseau(&v.modele);
     let blindage = fiche.map_or(0.0, |f| f.blindage)
@@ -1012,6 +1088,8 @@ pub(crate) fn profil_vehicule(
         if part <= 0.0 {
             continue;
         }
+        // D1792 : les canons du châssis suivent la mieux servie de ses tourelles.
+        chargee = chargee.max(part);
         crate::armes::cumuler(
             &mut armes,
             Arme {
@@ -1022,9 +1100,11 @@ pub(crate) fn profil_vehicule(
             },
         );
     }
-    // D975 : l'arme de bord du châssis (ses points d'attaque, de son type d'attaque), avec un Poste de combat. Elle vise
-    // le sol et les airs (l'Intercepteur au sol est le contre du Chasseur), sauf le Siège : le sol seulement.
-    let bord = v.attaque_de_bord(d);
+    // D975 : les points d'attaque du châssis, de son type d'attaque. Ils visent le sol et les airs (l'Intercepteur au sol est
+    // le contre du Chasseur), sauf le Siège : le sol seulement. D1792 : ils s'ajoutent à des tourelles chargées, jamais seuls.
+    let bord = fiche.map_or(0.0, |f| {
+        f.attaque_points * r.puissance_point_chassis * chargee
+    });
     if let (Some(f), true) = (fiche, bord > 0.0) {
         // D1106 : un gros châssis tire plusieurs coups par salve (un par tranche de `points_par_tir` points d'attaque) :
         // sa puissance se répartit au lieu de se perdre sur une seule cible déjà à terre.
@@ -1157,7 +1237,7 @@ pub(crate) fn profil_escouade_aguerrie(d: &Donnees, combats: u32, degats_pct: f6
         v.combats = combats - 1;
         v.aguerrir(d);
     }
-    profil_vehicule(d, &v, &mut BTreeMap::new())
+    profil_fourni(d, &v)
 }
 
 /// D1460 : nourrie de ses rations, la garnison tire plus fort.
@@ -2436,6 +2516,15 @@ pub fn jouer_horde(
     // bouclier dôme allumé prend les dégâts avant la base, tant qu'il a des PV.
     let brut = ((avant + devant - base).max(0.0) * 100.0).min(r.defense.degats_max_pct);
     let bouclier_pct = crate::dome::absorbe(etat, brut);
+    let degats_pct = brut - bouclier_pct;
+    // D842 : plus rien de la horde ne peut l'atteindre (ce qui vole et ne frappe que dans les airs passe au-dessus).
+    let nette = base > 0.0 && !menace(&unites, &profils, &fin, Camp::Assaillant);
+    let horde: usize = horde.iter().map(|(_, n)| *n).sum();
+    let tombees = (0..horde).filter(|&i| fin[i] <= 1e-9).count();
+    let repoussee = nette
+        || (base > 0.0
+            && (degats_pct < r.defense.tenue_degats_pct
+                || tombees as f64 >= r.defense.tenue_part * horde as f64));
     Combat {
         instant,
         ruche,
@@ -2445,10 +2534,9 @@ pub fn jouer_horde(
         ruche_detruite: false,
         lieu: lieu_ruche(d, etat, ruche),
         defense: Some(Defense {
-            // D842 : repoussée quand la base tient et que plus rien de la horde ne peut l'atteindre (ce qui
-            // vole et ne frappe que dans les airs passe au-dessus).
-            repoussee: base > 0.0 && !menace(&unites, &profils, &fin, Camp::Assaillant),
-            degats_pct: brut - bouclier_pct,
+            repoussee,
+            nette,
+            degats_pct,
             corrompus: Vec::new(),
             bouclier_pct,
             bouclier: crate::dome::au_combat(d, etat),
@@ -2512,6 +2600,10 @@ pub struct EstimationVague {
     pub repoussee_pct: f64,
     /// L'état que la base perd, en moyenne (points).
     pub degats_pct: f64,
+    /// D1793 : la part où plus rien ne la menace à la fin (la mesure des hordes, pas ce que voit le joueur).
+    #[serde(skip)]
+    #[ts(skip)]
+    pub nette_pct: f64,
 }
 
 /// D1437 : les chances de la base contre sa vague, avec ce qui la défendra encore à son arrivée. Aucune sans vague, ou si sa
@@ -2545,11 +2637,12 @@ pub(crate) fn estimer_horde(
     arrivee: i64,
     tirages: usize,
 ) -> EstimationVague {
-    let (mut repoussees, mut degats) = (0, 0.0);
+    let (mut repoussees, mut nettes, mut degats) = (0, 0, 0.0);
     for k in 1..=tirages {
         let combat = jouer_horde(d, etat, ruche, horde, arrivee - k as i64);
         if let Some(x) = combat.defense {
             repoussees += usize::from(x.repoussee);
+            nettes += usize::from(x.nette);
             degats += x.degats_pct;
         }
     }
@@ -2557,6 +2650,7 @@ pub(crate) fn estimer_horde(
     EstimationVague {
         repoussee_pct: repoussees as f64 / n * 100.0,
         degats_pct: degats / n,
+        nette_pct: nettes as f64 / n * 100.0,
     }
 }
 
@@ -2618,7 +2712,7 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
             let repoussee = defense.repoussee;
             crate::journal::noter(etat, vague.arrivee, issue);
             // D1748 : Sous cloche, une vague repoussée derrière un bouclier allumé et chargé.
-            if repoussee && defense.bouclier.is_some() && !vague.tutoriel {
+            if defense.nette && defense.bouclier.is_some() && !vague.tutoriel {
                 crate::capitale::accorder(d, etat, "sous_cloche", vague.arrivee);
             }
             // D1588 : la horde d'un nid réveillé par la toxine : l'étape est faite si elle est repoussée.
@@ -2630,6 +2724,36 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
     } else {
         let arretee = crate::journal::Evenement::VagueArretee { ruche: vague.ruche };
         crate::journal::noter(etat, vague.arrivee, arretee);
+    }
+}
+
+/// Pour les essais : chaque véhicule ou escouade sans arme en reçoit une que son châssis porte, et la soute des munitions.
+#[cfg(test)]
+pub(crate) fn armer_essai(d: &Donnees, f: &mut Flotte) {
+    for v in &mut f.vaisseaux {
+        if v.arme(d) {
+            continue;
+        }
+        let (place, sorte) = if v.est_unite(d) {
+            (crate::flottes::ARMEMENT, "arme")
+        } else {
+            ("veh_combat", "tourelle")
+        };
+        if !v.equipements.iter().any(|e| e == place) {
+            v.equipements.push(place.into());
+        }
+        let arme = ["normale", "percante", "magique", "siege"]
+            .iter()
+            .map(|t| format!("{sorte}_{t}_1"))
+            .find(|a| v.porte(d, a))
+            .expect("une arme que porte ce châssis");
+        v.contenus
+            .entry(place.into())
+            .or_default()
+            .insert(arme, 1.0);
+    }
+    for t in ["normale", "percante", "magique", "siege"] {
+        *f.soute.entry(format!("munitions_{t}")).or_default() += 100.0;
     }
 }
 
@@ -2965,7 +3089,8 @@ mod tests {
         };
         assert_eq!(badge(true, 6), (true, true));
         assert_eq!(badge(false, 6), (true, false));
-        assert_eq!(badge(true, 0), (false, false));
+        // D1793 : sans tourelle, le bouclier a tout pris : la base a tenu, mais personne n'a arrêté la horde.
+        assert_eq!(badge(true, 0), (true, false));
     }
 
     /// D1437 : sans vague, rien à estimer ; avec des gardes en poste à son arrivée, la base fait au moins aussi bien, et
@@ -3273,7 +3398,7 @@ mod tests {
     }
 
     /// D975 (Preda, Q3 : « le chasseur doit prendre facilement l'ascendant sur cargo, ravitailleur, réparateur…
-    /// l'intercepteur doit être son contre ») : en duel, châssis nus avec leur Poste de combat (l'arme de bord seule),
+    /// l'intercepteur doit être son contre ») : en duel, les armes du châssis seules,
     /// sur 20 tirages.
     #[test]
     fn les_contres_de_la_nomenclature() {
@@ -3281,13 +3406,12 @@ mod tests {
         let duel = |a: &str, b: &str| -> usize {
             let mut gagne = 0;
             for graine in 0..20u64 {
-                let mut stock = BTreeMap::new();
                 let mut profils = Vec::new();
                 let mut unites = Vec::new();
                 for (modele, camp) in [(a, Camp::Assaillant), (b, Camp::Defenseur)] {
                     let mut v = Vaisseau::d_usine(d, modele);
                     v.equipements.push("veh_combat".into());
-                    profils.push(profil_vehicule(d, &v, &mut stock));
+                    profils.push(profil_fourni(d, &v));
                     unites.push(UniteCombat {
                         camp,
                         genre: "tank".into(),
@@ -3351,7 +3475,7 @@ mod tests {
     ];
 
     /// D1108 : un véhicule de la classe monté pour son domaine (un Moteur au sol, un Propulseur en l'air), avec son Poste
-    /// de combat : l'arme de bord du châssis seule.
+    /// de combat ; il se bat avec les armes de son châssis seules.
     fn monte(d: &Donnees, modele: &str, domaine: crate::donnees::Domaine) -> Vaisseau {
         // D1116 : une unité est formée avec ses Bâtiments-Unités (son Armement : l'attaque de son châssis).
         if d.flottes.vaisseau(modele).is_some_and(|f| f.unite) {
@@ -3393,8 +3517,7 @@ mod tests {
     ) -> Vec<Profil> {
         let v = monte(d, modele, domaine);
         let n = ((budget / cout(d, &v)).floor() as usize).max(1);
-        let mut stock = BTreeMap::new();
-        (0..n).map(|_| profil_vehicule(d, &v, &mut stock)).collect()
+        vec![profil_fourni(d, &v); n]
     }
 
     /// La part des combats que `a` gagne contre `b` (celui à qui il reste le plus de santé par véhicule), chacun tour à
@@ -3799,6 +3922,7 @@ mod tests {
                 v.equipements.push("veh_combat".into());
                 f.vaisseaux.push(v);
             }
+            armer_essai(d, &mut f);
             f
         };
         let cible = |sorte: &str, niveau| crate::superviseurs::CibleInfra {
@@ -3946,12 +4070,17 @@ mod tests {
             jouer(d, &f, 0, 1, 2, 1.0, 1, 42),
             jouer(d, &f, 0, 1, 2, 1.0, 1, 42)
         );
-        // Sans tourelle, le Poste de combat garde l'arme de bord du châssis (D975) ; sans Poste de combat, personne
-        // ne se bat.
-        let mut nue = flotte(1, 0);
-        assert_eq!(combattants(d, &nue), vec![0]);
-        nue.vaisseaux[0].equipements.retain(|e| e != "veh_combat");
-        assert!(combattants(d, &nue).is_empty());
+        // D1792 : sans tourelle, ou sans munitions à la famille de ses tourelles, personne ne se bat.
+        use crate::actions::Refus;
+        assert_eq!(prete_a_tirer(d, &f), Ok(()));
+        assert_eq!(prete_a_tirer(d, &flotte(2, 0)), Err(Refus::SansArme));
+        let mut a_sec = f.clone();
+        a_sec.soute = BTreeMap::from([("munitions_percante".to_string(), 500.0)]);
+        assert_eq!(prete_a_tirer(d, &a_sec), Err(Refus::SansMunitions));
+        assert!(jouer(d, &a_sec, 0, 1, 2, 1.0, 1, 42)
+            .unites
+            .iter()
+            .all(|u| u.camp == Camp::Defenseur));
         let c = jouer(d, &f, 0, 1, 2, 1.0, 1, 42);
         assert_eq!(c.sante.len(), c.salves.len() + 1);
         assert!(c.salves.len() <= d.flottes.combat.salves_max);

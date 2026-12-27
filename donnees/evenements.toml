@@ -84,7 +84,7 @@ duree_s = 5400
 prive_s = 1800
 arme = true
 prime_tx = 250
-contenu = { ferraille = 60.0, carburant = 80.0, munitions = 40.0 }
+contenu = { ferraille = 60.0, carburant = 80.0, munitions_normale = 40.0 }
 
 # D1873 (Preda, 26/12 : « une petite veine à extraire, le joueur doit pouvoir la sécher en deux passages », « du minerai de haute
 # valeur ») : un filon à nu, pour un Extracteur, ou un véhicule avec une Foreuse de bord (flottes.toml [extraction]). Son
@@ -126,15 +126,16 @@ gros_x = 20.0
 gros_prime_x = 5.0
 
 # D1877 (Preda, 26/12 : « Coursier (Intercepteur) : amener un médicament à la Métropole ou autre infrastructure gouv, sinon la
-# personne décède ») : pris ici, attendu dans une Métropole, chez un Superviseur ou à la Capitale, dans le temps d'un Fox en bon
-# état et un quart de plus. PROVISOIRE (Q-K376).
+# personne décède ») : pris ici, attendu dans une Métropole, à la Capitale ou dans une Résidence, dans le temps d'un Fox en bon
+# état et un quart de plus. D1797 (Preda, 27/12 : « elles doivent être très rares ») : environ une tous les quatre jours par colon
+# (six par jour avant). PROVISOIRE (Q-K376).
 [[sorte]]
 id = "coursier"
-poids = 40.0
+poids = 1.5
 duree_s = 5400
 prive_s = 1800
 prime_tx = 500
-course_u = [500.0, 1500.0]
+course_u = [500.0, 2000.0]
 course_marge = 1.25
 
 # D1875 (Preda, 26/12 : « un concept public pas privé, qu'il roule à bord d'un véhicule endommagé et lent, et que le joueur

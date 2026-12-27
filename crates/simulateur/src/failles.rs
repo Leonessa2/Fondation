@@ -173,7 +173,6 @@ fn valeur_de(champ: &str, genre: &str, m: &Mots, etat: &EtatBase, de: &mut De) -
         "Piece" => json!(de.un(&["pompe", "chaudiere", "turbine"])?),
         "Combustible" => json!(de.un(&["biomasse", "charbon", "gaz", "carburant", "nucleaire"])?),
         "Outil" => json!(de.un(&["regulateur", "economiseur", "refroidisseur"])?),
-        "TacheChantier" => json!(de.un(&["maintenance", "fabrication"])?),
         "stockage::Partie" => json!(de.un(&["entree", "sortie"])?),
         "crate::front::Voie" => json!(de.un(&["moi", "superviseur", "train"])?),
         "Vec<Combustible>" => json!(["gaz", "charbon"]),

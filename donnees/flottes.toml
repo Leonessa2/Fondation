@@ -142,8 +142,9 @@ surcharge_plancher_pct = 25.0
 [[vitesse.carburant]]
 objet = "carburant"
 niveau_min = 0
-# D831 : par km de jeu (1 u = 100 m) ; 0,5 kg par ancien km (90 u) = 0,0556 kg par km.
-kg_km = 0.0556
+# D1796 (Preda, 27/12 : « la consommation de carburant pour se déplacer a un problème, je ne consomme que 1 kg ») : par km de
+# jeu (1 u = 100 m). Avant, 0,0556 : le passage à 100 m l'unité (D831) l'avait divisée par neuf.
+kg_km = 0.5
 
 # L'équipage (BIBLE §7, D54, D609) : au poste de navigation d'un véhicule de la flotte, chacun a
 # une compétence qu'on allume ou coupe. Allumée, elle fatigue pendant les trajets (fatigue_*_pct_h
@@ -179,8 +180,10 @@ competence = "cartographie"
 [interet]
 # D1449 (Preda, 21/12 : « je ne trouve pas de spot ») : elle regarde tous les 10 km, avant 30 (une sortie plus courte ne
 # pouvait rien donner) ; une trouvaille la fatigue deux fois moins.
+# D2000 (Preda, 27/12 : « je trouve les conteneurs beaucoup trop facilement ») : chaque sorte a son poids au tirage ; une
+# trouvaille sur huit est un conteneur (une sur trois avant), et la chance passe de 35 à 30 : trois fois moins de conteneurs.
 pas_u = 100.0
-chance_pct = 35.0
+chance_pct = 30.0
 # D631 : un point reste 1 h après avoir été repéré ; privé les 5 premières minutes, puis visible
 # par tous les colons de la planète. Chaque trouvaille coûte fatigue_pct points de forme à l'équipier. Le
 # contenu suit le niveau du Commandement : × (1 + 0,5 × niveau) ; les équipements, D1826 plus bas.
@@ -199,6 +202,7 @@ max = 12
 
 [[point_interet]]
 id = "epave"
+poids = 4.0
 # D1156 : la plaque pèse 32 kg : ses quantités ÷ 16 (arrondies au-dessus), comme le front.
 contenu = { ferraille = 60.0, plaque = 1.0 }
 # D1176 (Q-K226) : une épave cache parfois un moule de la Fonderie (chance en %, tirée pour chacun). PROVISOIRE (Q-K271).
@@ -206,10 +210,12 @@ rares = { moule_carre = 6.0, moule_etoile = 4.0, moule_moulin = 3.0 }
 
 [[point_interet]]
 id = "conteneur"
+poids = 1.0
 contenu = { pompe_1 = 1.0, carburant = 40.0 }
 
 [[point_interet]]
 id = "cristaux"
+poids = 3.0
 contenu = { teidite = 25.0 }
 
 # D813 : le trésor qu'une tempête a déterré (tempete = true) : jamais tiré au hasard en route ; l'équipier qui
@@ -435,6 +441,11 @@ pv_tourelle = 8.0
 # vague lui ôte au plus degats_max_pct points d'état. D1368 (Preda, 21/12 : « toujours gérable ») : 5 (15 avant), une horde
 # par jour au moins : même sans défense, une base tient des semaines.
 degats_max_pct = 5.0
+# D1793 (Preda, 27/12 : « une attaque que j'ai remportée facilement et ça m'a marqué "L'Essaim passe", ce n'est pas logique ») :
+# la défense est tenue si la base est debout et que plus rien ne la menace, ou que tenue_part de la horde est tombée, ou que la
+# base a perdu moins de tenue_degats_pct point. Avant, une seule bête debout après douze salves suffisait à la perdre.
+tenue_part = 0.66
+tenue_degats_pct = 1.0
 # Les bâtiments corrompus (D694 ; Preda, 07/12 : « aucun bâtiment n'est détruit : pris par le zerg, il
 # tombe à 0 %, devient corrompu et inopérant. On peut le reprendre »). Une vague qui atteint la base
 # corrompt corrompus_par_vague bâtiments parmi ceux-ci (jamais le Commandement, la Centrale ni
@@ -527,8 +538,6 @@ reperage_max_pct = 85.0
 # pleine_vue_u (30 km). Raser le bord de son rayon, sortir vite d'une vallée ou passer sous un brouillard (D1841) paie donc
 # même quand on ne peut pas l'éviter tout à fait. PROVISOIRE (Q-K357).
 pleine_vue_u = 300.0
-# D851 : un radar de bord (D692) qui marche multiplie le rayon de détection de la flotte. PROVISOIRE (Q-K107).
-detection_radar_x = 2.0
 
 # D842 (Preda, 08/12) : les unités de l'Essaim, par classe, une au sol et une dans les airs : Kamikaze (explose en
 # touchant), Masse, Artilleur, Assaut, Tank ; et la ruche. vole : elle vole ; portee : cac (corps à corps : seulement ce qui
@@ -763,6 +772,9 @@ munitions_achat = 1.5
 [[tourelles.famille]]
 id = "normale"
 attaque = "normale"
+# D1799 (Preda, 27/12 : « Munitions seul ne doit pas exister, elles sont toujours d'un type précis ») : ce sont aussi celles
+# des bastions et de l'État ; elles gardent le prix des anciennes munitions sans type.
+munitions_achat = 0.6
 
 [[tourelles.famille]]
 id = "percante"
@@ -997,7 +1009,7 @@ combats = 8
 # D1446 (Preda, 21/12 : « le diamètre du radar n’est pas très grand ») : trois fois plus loin, de 4,5 à 18 km.
 # D851 (Preda, 08/12 : « chaque vaisseau a un rayon de détection, même minime ») : detection_u = le rayon où le
 # vaisseau voit une flotte ennemie (un pillard) qui passe, même quand leurs trajets se croisent ; vue, elle peut être
-# interceptée. La flotte voit au rayon de son meilleur vaisseau, × detection_radar_x avec un radar de bord qui marche.
+# interceptée. La flotte voit au rayon de son meilleur vaisseau, multiplié par son Radar (vue_x, production.toml).
 # PROVISOIRE (Q-K107) : 1,5 à 3,5 km selon le type.
 [[vaisseau]]
 id = "buggy"
@@ -1060,7 +1072,7 @@ pieces = []
 unite = true
 porte_kg = 800.0
 
-# Les autres classes (BIBLE §6.2), vendues en coque nue par AstroCasse dans chaque Métropole (D573).
+# Les autres classes (BIBLE §6.2), vendues en coque nue par Kaross dans chaque Métropole (D573).
 # PROVISOIRE (Q-NEF1) : domaine, soute, blindage, places embarquées.
 [[vaisseau]]
 # D1171 (Q-K239) : un vaisseau de combat fait l'aller-retour du plus long saut avec un tiers de marge.
@@ -1253,7 +1265,7 @@ trouve_contenu = {}
 pieces = []
 
 # D975 (Preda, 14/12 : nomenclature militaire) : Destroyer, Cuirassé, Éclaireur et Réparateur rejoignent les classes,
-# vendus en coque nue par AstroCasse. Les classes de soutien (Stockeur, Ravitailleur, Logistique, Réparateur) n'ont
+# vendus en coque nue par Kaross. Les classes de soutien (Stockeur, Ravitailleur, Logistique, Réparateur) n'ont
 # pas de points d'attaque : sans tourelle, elles ne tirent pas (le Chasseur prend l'ascendant sur elles). Le Réparateur et l'Éclaireur n'ont pas encore leur rôle (réparer, voir loin :
 # l'Éclaireur a seulement une grande détection). PROVISOIRE (Q-K175) : tout sauf l'attaque, l'armure et les points.
 [[vaisseau]]
@@ -1380,7 +1392,7 @@ pieces = []
 
 # D981 (Preda, 14/12, N4 et N5) : les stations des ligues. Seules dans leur flotte, très lentes, jamais de saut ;
 # elles ne servent que déployées. La station radar (Support) voit loin et répare les flottes arrimées ; elle porte des
-# tourelles. La station marchande (Trader) reçoit des cargos comme des Quais de plus. Vendues par AstroCasse aux seuls
+# tourelles. La station marchande (Trader) reçoit des cargos comme des Quais de plus. Vendues par Kaross aux seuls
 # membres de la ligue. PROVISOIRE (Q-K180) : tous les chiffres.
 [[vaisseau]]
 id = "station_radar"

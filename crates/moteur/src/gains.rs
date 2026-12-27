@@ -167,12 +167,10 @@ fn donne(d: &Donnees, id: IdBatiment, n: u32) -> Vec<(&'static str, f64)> {
                 r.caserne_recrues_max + r.caserne_recrues_max_par_niveau * f64::from(n),
             ),
         ],
-        // 1 unité de carte = 100 m (D831).
+        // D1794 : un multiplicateur, pas une portée.
         IdBatiment::Radar => vec![(
-            "vue_km",
-            d.front.logistique.trains.detection_base_u
-                * (1.0 + r.radar_vue_base + r.radar_vue_par_niveau * f64::from(n))
-                / 10.0,
+            "vue_pct",
+            100.0 * (1.0 + r.radar_vue_base + r.radar_vue_par_niveau * f64::from(n)),
         )],
         // D1844, D1845 : les missiles d'une salve, et la portée des courtes distances.
         IdBatiment::LanceMissiles => {

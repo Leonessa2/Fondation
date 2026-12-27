@@ -375,7 +375,7 @@
       : ouvert.atelier
         ? (ateliers[ouvert.id]?.texte ?? '')
         : ouvert.id === 'caserne' && regles
-          ? remplir(roles.caserne, { h: nombre(regles.escouade_habitants), m: quantiteCourte('munitions', regles.escouade_munitions_kg), p: nombre(regles.escouade_plaques, 2) })
+          ? remplir(roles.caserne, { h: nombre(regles.escouade_habitants), m: quantiteCourte('munitions_normale', regles.escouade_munitions_kg), p: nombre(regles.escouade_plaques, 2) })
           : (roles[ouvert.id] ?? ''),
   );
 </script>
@@ -639,7 +639,7 @@
                   <section class="cadre">
                     <h3 class="lab">{t.caserne_prend}</h3>
                     <ul class="rangs">
-                      {#each ['habitant', 'munitions', 'plaque', 'escouade'] as o (o)}
+                      {#each ['habitant', 'munitions_normale', 'plaque', 'escouade'] as o (o)}
                         {@const v = prod.reserves[o] ?? 0}
                         <li><span>{nomObjet(o)}</span><span class="mono">{quantiteCourte(o, prod.stock[o] ?? 0)}{#if v > 0} / {quantiteCourte(o, v)}{/if}</span></li>
                       {/each}

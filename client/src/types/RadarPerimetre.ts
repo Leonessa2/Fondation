@@ -3,4 +3,8 @@
 /**
  * D1189 (Q-K268) : un radar du Périmètre : il repère les pillards en route dans son rayon autour de la colonie.
  */
-export type RadarPerimetre = { id: string, rayon_u: number, mw: number, poids_kg: number, achat: number, };
+export type RadarPerimetre = { id: string, 
+/**
+ * D1794 : il n'a pas de portée à lui : il multiplie la vue de ce qui le porte.
+ */
+vue_x: number, mw: number, poids_kg: number, achat: number, };

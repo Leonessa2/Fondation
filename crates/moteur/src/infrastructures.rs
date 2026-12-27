@@ -517,11 +517,16 @@ fn placer_iris(d: &Donnees) -> Point {
 
 /// D1778 : les Résidences de l'État sur la planète.
 pub fn residences(d: &Donnees) -> impl Iterator<Item = Point> + '_ {
+    residences_nommees(d).map(|(_, p)| p)
+}
+
+/// D1797 : les mêmes, avec leur identifiant (`infra:ID`).
+pub fn residences_nommees(d: &Donnees) -> impl Iterator<Item = (String, Point)> + '_ {
     d.capitale
         .mines
         .iter()
         .filter(|m| m.sorte() == "habitation")
-        .filter_map(|m| point_mine(d, m))
+        .filter_map(|m| Some((format!("infra:{}", m.id), point_mine(d, m)?)))
 }
 
 /// La place d'une mine sur la planète.

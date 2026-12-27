@@ -97,11 +97,12 @@ flotte_part = 0.35
 souffle = 2.0
 prime_missile_tx = [300, 500]
 
-# D1812 : une flotte arrêtée laisse sur place un Radar de sa soute : une plateforme de surveillance, avec le rayon de ce
-# Radar. Au plus nombre_max à la fois ; elle tient duree_s, puis son Radar est perdu.
+# D1812 : une flotte arrêtée laisse sur place un Radar de sa soute : une plateforme de surveillance. Elle voit à vue_u,
+# multiplié par ce Radar (D1794). Au plus nombre_max à la fois ; elle tient duree_s, puis son Radar est perdu.
 [support.plateforme]
 nombre_max = 3
 duree_s = 604800
+vue_u = 100.0
 
 # D1813 : ce que la Capitale paie à ses flottes en soutien d'un bastion attaqué : les réparations de ce qu'elles y ont perdu
 # (au prix de flottes.toml, reparation_tx_par_point : ni gain ni perte), et une prime par point d'état que leur présence lui

@@ -187,7 +187,7 @@
     ton={radar && b.radar_u > 0 ? 'vert' : 'neutre'}
   >
     <p class="effet">{radar ? (b.radar_u > 0 ? remplir(t.radar_effet, { km: nombre(b.radar_u / 10) }) : t.radar_coupe) : t.radar_vide}</p>
-    <!-- D1300 : la vue de la colonie, sans radar qui porte plus loin. -->
+    <!-- D1300 : la vue de la colonie, sans radar. -->
     {#if b.vue_pct < 100}<p class="effet">{remplir(t.vue_colonie, { km: nombre(b.vue_u / 10), pct: nombre(b.vue_pct) })}</p>{/if}
     {#if radar}
       {@const choisie = estSelection({ genre: 'radar' })}
@@ -198,7 +198,7 @@
             <span class="photo">{#if photoObjet(radar)}<img src={photoObjet(radar)} alt="" />{:else}<Icone trace={SIGNES.hexagone} taille={26} couleur="#43d1ff" />{/if}</span>
             <span class="nom">
               <b>{nomObjet(radar)}</b>
-              {#if fiche}<span class="v">{remplir(t.radar_fiche, { km: nombre(fiche.rayon_u / 10), mw: mw(fiche.mw) })}</span>{/if}
+              {#if fiche}<span class="v">{remplir(t.radar_fiche, { x: nombre(fiche.vue_x, 1), mw: mw(fiche.mw) })}</span>{/if}
             </span>
           </button>
         </li>

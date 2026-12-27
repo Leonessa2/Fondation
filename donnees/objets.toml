@@ -44,7 +44,7 @@ categorie = "ressource"
 vrac = true
 poids_kg = 1.0
 
-# Ce que le Recycleur récupère en broyant les déchets (D552) ; AstroCasse la rachète.
+# Ce que le Recycleur récupère en broyant les déchets (D552) ; la casse la rachète.
 [[objet]]
 id = "ferraille"
 categorie = "ressource"
@@ -132,13 +132,6 @@ id = "carburant"
 categorie = "combustible"
 vrac = true
 liquide = true
-poids_kg = 1.0
-
-# D861 : les munitions des bastions du front de l'Essaim (vendues par Defense Steel). PROVISOIRE (Q-K113).
-[[objet]]
-id = "munitions"
-categorie = "munition"
-vrac = true
 poids_kg = 1.0
 
 [[objet]]
@@ -946,7 +939,7 @@ vrac = false
 poids_kg = 250.0
 
 # Les reçus de déchets traités du marché noir (D670) : le contrôleur de la Capitale les accepte comme une
-# facture du Centre de recyclage (100, 500 ou 1000 kg). Des papiers, sans poids.
+# facture de la casse (100, 500 ou 1000 kg). Des papiers, sans poids.
 [[objet]]
 id = "recu_dechets_100"
 categorie = "document"

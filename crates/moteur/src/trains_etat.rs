@@ -833,7 +833,7 @@ fn envois_capitale(
         let b = res.production.capitale.besoins.clone();
         // Ce qu'il en faut par heure à ses bastions (pour garder sa réserve avant la marge).
         let flux = |objet: &str| match objet {
-            "munitions" => b.munitions_kg_h,
+            "munitions_normale" => b.munitions_kg_h,
             "carburant" => b.carburant_kg_h,
             "plaque" => b.plaques_bastions_h,
             o if o == regles.tourelle => b.tourelles_h,
@@ -875,7 +875,7 @@ fn envois_capitale(
             );
         }
         let part = |o: &str| parts.get(o).copied().unwrap_or(1.0);
-        res.production.part_munitions = part("munitions");
+        res.production.part_munitions = part("munitions_normale");
         res.production.part_carburant = part("carburant");
         // D1161 : priorité aux réparations : les gares des Superviseurs avant les bastions.
         let gares_d_abord = ctx.allure.priorite == crate::decideur_etat::Priorite::Reparations;
@@ -1368,7 +1368,7 @@ fn livrer(
             bilan.arrivees.push(Arrivee {
                 bastion: b,
                 instant: fin,
-                munitions_kg: q("munitions"),
+                munitions_kg: q("munitions_normale"),
                 carburant_kg: q("carburant"),
                 plaques: q("plaque"),
                 tourelles: q(&d.capitale.ateliers_capitale.tourelle),
@@ -1752,7 +1752,7 @@ mod tests {
             CAPITALE,
             &gare_du_bastion(d, point),
             Some(b),
-            BTreeMap::from([("munitions".to_string(), 400.0)]),
+            BTreeMap::from([("munitions_normale".to_string(), 400.0)]),
             None,
             0,
         );
@@ -1786,7 +1786,7 @@ mod tests {
         // Les mêmes lignes refont les stocks : rien en route, rien à quai.
         let lignes: Vec<Mouvement> = bilan.registre.iter().map(|l| l.mouvement.clone()).collect();
         let mut avec_depot = vec![Mouvement::new(
-            "munitions",
+            "munitions_normale",
             400.0,
             registre::USINES.into(),
             CAPITALE.into(),
@@ -1813,7 +1813,7 @@ mod tests {
             CAPITALE,
             route.last().unwrap(),
             Some(b),
-            BTreeMap::from([("munitions".to_string(), 400.0)]),
+            BTreeMap::from([("munitions_normale".to_string(), 400.0)]),
             None,
             0,
         );
@@ -1887,7 +1887,10 @@ mod tests {
         let mut res = ReseauEtat::neuf(r, 0);
         let (hs, places) = sans_panne();
         let lot = |m: f64, c: f64| {
-            BTreeMap::from([("munitions".to_string(), m), ("carburant".to_string(), c)])
+            BTreeMap::from([
+                ("munitions_normale".to_string(), m),
+                ("carburant".to_string(), c),
+            ])
         };
         // D1158 : le bastion 1 attend aussi des plaques et deux tourelles.
         let tourelle = d.capitale.ateliers_capitale.tourelle.clone();
@@ -2057,7 +2060,7 @@ mod tests {
             CAPITALE,
             &gare_du_bastion(d, point),
             Some(b),
-            BTreeMap::from([("munitions".to_string(), 400.0)]),
+            BTreeMap::from([("munitions_normale".to_string(), 400.0)]),
             None,
             0,
         );
@@ -2077,7 +2080,7 @@ mod tests {
         let train = res.trains.iter().find(|t| t.trajet.is_some()).unwrap().id;
         let (_, _, de, a) = troncon(d, &res, train, depart).expect("en route");
         assert!(de <= depart && depart < a);
-        assert_eq!(res.a_bord(train)["munitions"], 400.0);
+        assert_eq!(res.a_bord(train)["munitions_normale"], 400.0);
         res.trains
             .iter_mut()
             .find(|t| t.id == train)
@@ -2228,7 +2231,7 @@ mod tests {
             avancer(d, r, &mut res, 10 * 86_400, &ctx);
             (
                 res.production.capitale.reserve_h,
-                res.stock(CAPITALE, "munitions"),
+                res.stock(CAPITALE, "munitions_normale"),
             )
         };
         let (sans, base) = stock(None);

@@ -8,4 +8,8 @@ export type FamilleTourelle = { id: string, attaque: Attaque,
 /**
  * Elle existe aussi en génération 0 : le vieux stock de l'arrivée.
  */
-vieux_stock: boolean, };
+vieux_stock: boolean, 
+/**
+ * D1799 : le prix de ses munitions, s'il n'est pas celui des autres (TX/kg).
+ */
+munitions_achat?: number, };

@@ -24,7 +24,7 @@ loin_superviseurs_u = 270.0
 effacer_casier_tx = 5000
 
 # Interdits par le régime : les minerais des autres planètes (contrebande, D601). D1415 : le Poste de combat n'en est plus
-# (AstroCasse le vend, c'est un Bâtiment-Véhicule ordinaire) ; l'inspection ne le saisit plus.
+# (Kaross le vend, c'est un Bâtiment-Véhicule ordinaire) ; l'inspection ne le saisit plus.
 [[article]]
 objet = "aliarium"
 prix_tx = 5.0

@@ -33,7 +33,8 @@ export async function chargerEtLivrer(vue: VueBase, numero: number, livraison: P
 /** D1812, D1839 : le rayon (u) d'une plateforme de surveillance, fixé quand elle se pose. */
 export function rayonPlateforme(p: { radar: string; rayon_u?: number | null }): number {
   const c = jeu.catalogue!;
-  return p.rayon_u ?? (c.production.perimetre.radar.find((r) => r.id === p.radar)?.rayon_u ?? 0) * c.metiers.support.radar.portee_x;
+  const { plateforme, radar } = c.metiers.support;
+  return p.rayon_u ?? plateforme.vue_u * (c.production.perimetre.radar.find((r) => r.id === p.radar)?.vue_x ?? 0) * radar.portee_x;
 }
 /** D1812 : la flotte peut laisser ici une plateforme de surveillance : un Support, un Radar en soute, et moins que le nombre permis. */
 function poseUnePlateforme(vue: VueBase, ici: Point, soute: Partial<Record<string, number>>): boolean {

@@ -54,9 +54,9 @@
   const libre = $derived(choisie ? Math.max(0, souteMax(choisie.flotte) - soute(choisie.flotte)) : 0);
   const reservoirLibre = $derived(choisie ? Math.max(0, reservoirMax(choisie.flotte) - liquides(choisie.flotte)) : 0);
 
-  type Ligne = { objet: 'munitions' | 'carburant' | 'plaque'; titre: string; pas: number; place: number };
+  type Ligne = { objet: 'munitions_normale' | 'carburant' | 'plaque'; titre: string; pas: number; place: number };
   const lignes = $derived<Ligne[]>([
-    { objet: 'munitions', titre: t.munitions, pas: 100, place: placeM },
+    { objet: 'munitions_normale', titre: t.munitions, pas: 100, place: placeM },
     { objet: 'carburant', titre: t.carburant, pas: 100, place: placeC },
     { objet: 'plaque', titre: t.plaques, pas: 10, place: placeP },
   ]);

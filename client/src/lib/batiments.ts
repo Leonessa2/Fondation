@@ -201,8 +201,8 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
     const frein = machine.frein;
     // V5 (16) : « Commande terminée » n'est plus un état à surveiller.
     const discret = frein === 'sans_recette' || frein === 'sans_robot' || frein === 'commande_finie';
-    // D1558 : la ligne 1 du Chantier répare, et rien ne se fabrique : c'est l'équipe qui compte, pas une recette.
-    if (id === 'chantier' && enMaintenance(vue) && discret && machine.debit_h <= 0) {
+    // D1558 : rien ne se fabrique au Chantier : c'est l'équipe de maintenance qui compte, pas une recette.
+    if (id === 'chantier' && discret && machine.debit_h <= 0) {
       const n = vue.etat.commandement.maintenance.length;
       const degats = vue.etat.degats_pct;
       const v = textes.jeu.page_batiment.verdicts;
@@ -359,6 +359,12 @@ function combustibleEnRoute(vue: VueBase): number | null {
   return arrivees.length > 0 ? Math.max(0, Math.min(...arrivees)) : null;
 }
 
+/** L'Excavation n'a plus de place : tout s'y arrête. */
+export function excavationPleine(vue: VueBase): boolean {
+  const s = vue.batiments.find((b) => b.id === 'foreuse')?.stockage;
+  return !!s && s.capacite_kg > 0 && s.poids_kg >= s.capacite_kg - 1e-6;
+}
+
 export function alertes(vue: VueBase): Alerte[] {
   const b = vue.bilan;
   const a = t.alertes;
@@ -422,7 +428,7 @@ export function alertes(vue: VueBase): Alerte[] {
       action: a.reprendre,
     });
   }
-  // D1543, D1558 : ce qui répare vraiment : l'équipe de la ligne 1 du Chantier (toute seule), ou la colonie.
+  // D1543, D1558 : ce qui répare vraiment : l'équipe du Chantier (toute seule), ou la colonie.
   const reparation = vue.etat.commandement.maintenance.length === 0 ? a.se_repare : a.equipe_y_va;
   const vague = vagueReperee(vue);
   if (vague) {
@@ -482,6 +488,16 @@ export function alertes(vue: VueBase): Alerte[] {
       grave: b.etat_base_pct < 50,
       vers: cheminBatiment(ou),
       action: t.batiments[ou].nom,
+    });
+  }
+  // D2002 : l'Excavation pleine s'arrête, vis comprise.
+  if (vue.etat.tutoriel >= TUTO.LIBRE && excavationPleine(vue)) {
+    liste.push({
+      cle: 'excavation_pleine',
+      texte: a.excavation_pleine,
+      grave: false,
+      vers: cheminBatiment('foreuse'),
+      action: t.batiments.foreuse.nom,
     });
   }
   // D1522 : la Raffinerie est à l'arrêt et au moins une heure de travail l'attend (moins, ce serait du bruit).
@@ -886,25 +902,22 @@ export function cuveMax(catalogue: Donnees, vue: VueBase): number {
   return r.cuve_kg * (niveau === 0 ? 1 / r.croissance : r.croissance ** (niveau - 1));
 }
 
-/** Les lignes du Chantier à son niveau, la première (qui a sa tâche) comprise. */
+/** Les lignes d'équipement du Chantier à son niveau ; la maintenance a la sienne, à part (D2001). */
 export function lignesChantier(catalogue: Donnees, vue: VueBase): number {
   const c = catalogue.production.chantier;
   return c.places_base + Math.floor((vue.etat.batiments.chantier?.niveau ?? 0) / Math.max(1, c.places_tous_les));
 }
 
-/** D1558 : la ligne 1 du Chantier répare la base (de base) ; sinon elle fabrique. */
-export const enMaintenance = (vue: VueBase): boolean => vue.etat.chantier_tache !== 'fabrication';
-
-/** D1558 : les ROBX que prend la ligne 1 en maintenance (comme `ReglesChantier::places_robots` du moteur). */
+/** D1558 : les ROBX que prend l'équipe de maintenance (comme `ReglesChantier::places_robots` du moteur). */
 export function placesMaintenance(catalogue: Donnees, vue: VueBase): number {
   const c = catalogue.production.chantier;
   return c.robots_base + Math.floor((vue.etat.batiments.chantier?.niveau ?? 0) / Math.max(1, c.robots_tous_les));
 }
 
-/** Emplacements de modules d'un bâtiment à son niveau (0 : il n'en prend pas) ; en maintenance, la ligne 1 du Chantier n'en prend pas. */
+/** Emplacements de modules d'un bâtiment à son niveau (0 : il n'en prend pas). */
 export function placesModules(catalogue: Donnees, vue: VueBase, batiment: IdBatiment): number {
   if (batiment !== 'chantier') return batimentsDuModule(catalogue, catalogue.production.recycleur.module_auto).includes(batiment) ? 1 : 0;
-  return lignesChantier(catalogue, vue) - (enMaintenance(vue) ? 1 : 0);
+  return lignesChantier(catalogue, vue);
 }
 
 /** D917 : les bâtiments rangés comme la Centrale, une sous-page Fonctionnement qui résume et une par ligne. */

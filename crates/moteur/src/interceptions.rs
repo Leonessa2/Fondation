@@ -171,9 +171,7 @@ pub fn rencontre(
     if flotte.saut.is_some() {
         return Err(Refus::PasSurPlace);
     }
-    if combat::combattants(d, flotte).is_empty() {
-        return Err(Refus::SansArme);
-    }
+    combat::prete_a_tirer(d, flotte)?;
     // Un pillard qui a fait demi-tour (D693) ne se poursuit plus : il rentre. D1135 : celui qui rentre chargé de son
     // raid, si, jusqu'à son escale.
     let (de, a) = troncon(raid);
@@ -752,6 +750,7 @@ mod tests {
             iris: false,
         });
         f.soute.insert("ferrite".into(), 20.0);
+        f.soute.insert("munitions_magique".into(), 200.0);
         pillard.flottes.push(f);
         let fl = pillard.flottes[0].clone();
         let mut combat = jouer(d, &ici.flottes[0], 0, &fl, 0, 1_300);

@@ -8,7 +8,7 @@
   //   Stockage (violet)     : ce qu'il garde, le poids dans le titre ;
   //   Fiche technique (gris): les chiffres de détail, repliés comme un menu.
   import { jeu } from '../../lib/base.svelte';
-  import { A_LIGNES, enMaintenance, type Portrait, PRODUCTION, TEINTES } from '../../lib/batiments';
+  import { A_LIGNES, type Portrait, PRODUCTION, TEINTES } from '../../lib/batiments';
   import { nombre, poids } from '../../lib/format';
   import { coulee, SCENES } from '../../lib/scenes/choix';
   import { TUTO } from '../../lib/visio.svelte';
@@ -41,7 +41,7 @@
   import Lignes from './Lignes.svelte';
   import LigneFaconneuse from './LigneFaconneuse.svelte';
   import { lignesCuisine } from '../../lib/cuisine';
-  import { nbLignesFaconneuse, nbPostesFonderie } from '../../lib/faconneuse';
+  import { nbLignesFaconneuse } from '../../lib/faconneuse';
   import LignesChantier from './LignesChantier.svelte';
   import Operateurs from './Operateurs.svelte';
   import Raffinage from './Raffinage.svelte';
@@ -73,8 +73,6 @@
   } = $props();
   /** D917 : la sous-page d'une ligne (« ligne_0 »…), ou aucune. */
   const seule = $derived(onglet?.startsWith('ligne_') ? Number(onglet.slice(6)) : null);
-  /** D1148 : l'onglet d'un poste de coulée de la Fonderie (« poste_0 »…), ou aucun. */
-  const poste = $derived(onglet?.startsWith('poste_') ? Number(onglet.slice(6)) : null);
   /** D917 : le Fonctionnement résume les lignes, chacune a sa sous-page. */
   const resume = $derived(onglet === 'fonction' && !toutes && A_LIGNES.includes(portrait.id) && portrait.id !== 'cuisine');
   const voir = (partie: string) => onglet === null || onglet === partie;
@@ -95,7 +93,7 @@
   const machine = $derived(vue.bilan.machines[id]);
   /** D1142 (Lot 21, D1220) : la scène animée en tête du Fonctionnement, pour les bâtiments de la chaîne qui en ont une. */
   // Sur PC, elle est derrière le titre (Batiment.svelte) ; ici, seulement au téléphone, qui n'a pas de bannière.
-  const scene = $derived(compact && seule === null && poste === null && onglet !== 'moules' ? SCENES[id] : undefined);
+  const scene = $derived(compact && seule === null && onglet !== 'moules' ? SCENES[id] : undefined);
   /** Le mot d'état, dans le titre de la partie État. */
   const statut = $derived(
     machine && machine.debit_h <= 0 && portrait.statut === 'ok'
@@ -135,8 +133,8 @@
       {#if onglet === null}<p class="role">{roles[id].role}</p>{/if}
       <div class="sous-parties">
         {#if id === 'chantier'}
-          <!-- D1432 (B-CHA), D1558 : la ligne 1 d'abord, avec sa tâche (l'équipe qui répare, de base), les autres ensuite. -->
-          {#if resume && enMaintenance(vue)}<LignesChantier {vue} seule={0} />{/if}
+          <!-- D1432 (B-CHA), D2001 : la maintenance d'abord, puis les lignes d'équipement. -->
+          {#if resume}<LignesChantier {vue} seule="maintenance" />{/if}
           <!-- D994 : la recherche en cours se réalise au Chantier. -->
           {#if vue.etat.recherche}<p class="recherche-chantier">{remplir(textes.jeu.recherches.en_cours_chantier, { nom: (textes.jeu.recherches.liste as Record<string, { nom: string }>)[vue.etat.recherche.id]?.nom ?? vue.etat.recherche.id, temps: echeance(vue.etat.recherche.fin - vue.maintenant) })}</p>{/if}
         {/if}
@@ -155,8 +153,8 @@
           <Cuisine {vue} partie="livre" {ouvrir} /><Cuisine {vue} partie="stockage" {ouvrir} />
         {/if}
         {#if id === 'fonderie'}
-          <Fonderie {vue} partie="fonction" {ouvrir} />
-          {#if onglet === null}{#each Array.from({ length: nbPostesFonderie(vue) }, (_, i) => i) as i (i)}<Fonderie {vue} partie={i} />{/each}<Fonderie {vue} partie="moules" />{/if}
+          <Fonderie {vue} partie="fonction" />
+          {#if onglet === null}<Fonderie {vue} partie="moules" />{/if}
         {/if}
         <!-- D1149 : les anciens assemblages de la Façonneuse sont à l'Assembleuse. -->
         {#if id === 'chantier' && !resume}<LignesChantier {vue} />{/if}
@@ -212,7 +210,6 @@
     <!-- D1864 : les colis, au Chantier ; au téléphone, à la suite. -->
     {#if id === 'chantier' && voir('colis') && vue.etat.tutoriel >= TUTO.LIBRE}<div class="seule colis"><PageColis {vue} /></div>{/if}
     {#if id === 'perimetre' && onglet === 'rapports'}<div class="seule"><Rapports {vue} subis /></div>{/if}
-    {#if id === 'fonderie' && poste !== null}<div class="seule sous-parties"><Fonderie {vue} partie={poste} /></div>{/if}
     {#if id === 'fonderie' && onglet === 'moules'}<div class="seule sous-parties"><Fonderie {vue} partie="moules" /></div>{/if}
     {#if stockage && voir('stockage')}{@render partie(t.stockage, STOCKAGE, stock, poidsStockage)}{/if}
   {/if}
@@ -315,6 +312,11 @@
   }
   .page.onglet .sous-parties > :global(* + *) {
     margin-top: 14px;
+  }
+  /* La commande en cours et sa file ont déjà leur cadre. */
+  .page.onglet .sous-parties > :global(.enveloppe) {
+    padding: 0;
+    border: 0;
   }
   .page.onglet .sous-parties > :global(.verrou) {
     padding: 12px 24px;

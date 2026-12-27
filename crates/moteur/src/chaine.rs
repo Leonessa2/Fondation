@@ -405,6 +405,23 @@ pub fn roche_kg(
     r: &RecetteFaconneuse,
     lots: f64,
 ) -> Option<f64> {
+    let pris = minerais_pris(d, etat, b, r, lots)?;
+    Some(
+        pris.values()
+            .map(|(kg, part)| kg / part)
+            .fold(0.0, f64::max),
+    )
+}
+
+/// Les minerais que prennent `lots` assemblages (sans les déchets), chacun avec sa part dans la roche ; `None` comme pour
+/// [`roche_kg`].
+pub fn minerais_pris(
+    d: &Donnees,
+    etat: &EtatBase,
+    b: IdBatiment,
+    r: &RecetteFaconneuse,
+    lots: f64,
+) -> Option<BTreeMap<String, (f64, f64)>> {
     const TAS: f64 = 1e9;
     let mut parts: BTreeMap<String, f64> = BTreeMap::new();
     for roche in d.roches.roches.iter().filter(|x| x.sous_sol > 0.0) {
@@ -428,8 +445,8 @@ pub fn roche_kg(
     let pris = parts
         .iter()
         .filter(|(o, _)| *o != DECHETS)
-        .map(|(o, p)| (p * TAS - c.a(o)) / p);
-    Some(pris.fold(0.0, f64::max))
+        .map(|(o, p)| (o.clone(), (p * TAS - c.a(o), *p)));
+    Some(pris.collect())
 }
 
 /// Passe toutes les commandes de la chaîne, dans l'ordre.

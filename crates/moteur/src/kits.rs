@@ -87,11 +87,12 @@ pub fn deployer(d: &mut Donnees) {
             });
             d.metropole.articles.push(Article {
                 objet: objet(&k.id, n),
-                compagnie: "astrocasse".into(),
+                compagnie: crate::recyclage::COMPAGNIE.into(),
                 ligue: None,
                 aussi: Vec::new(),
                 achat: None,
-                vente: Some((k.vente * f64::from(unites(n))).round()),
+                vente: None,
+                valeur: Some((k.vente * f64::from(unites(n))).round()),
             });
         }
         d.production.constructeur.recettes.push(RecetteFaconneuse {

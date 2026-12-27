@@ -92,4 +92,10 @@ Lesquels garder ou changer ?
 
 **Q-K367 · 26/12 · Les chiffres de l'argent confié à un Trader (D1865).** Durée, montants, moitié suivie, plafond de 25 %, part de 30 % : décidés par Claude et mesurés ; à revoir après les premiers essais de vrais joueurs.
 
+**Q-K368 · 26/12 · Les réponses des imprévus ne disent plus ce qu'elles rapportent (D1781).** Le prix reste écrit, le reste se découvre, comme dans Until Dawn. PROVISOIRE : garder.
+
 **Q-K369 · 26/12 · Les entreprises des bâtiments que Preda a laissés vides (D1788).** PROVISOIRE : CoyoTech à la Centrale, AstroCasse au Spatioport. Quai, Fonderie, Chantier et Labo n'en ont pas : les moules (Fonderie), la presse et le Packageur (Chantier) attendent au Bazar ; rien ne se vend pour le Quai ni le Labo. Quelles entreprises, et quels noms ? **Répondu le 26/12/2026 (D1789).**
+
+**Q-K377 · 27/12 · Les noms des entreprises (D1798).** PROVISOIRE : Kasstou (la casse), Kaross (véhicules, ex-AstroCasse), Uziné (Façonneuse), Vissay (Assembleuse), Kimonte (Constructeur), Fuzyon (Fusionneur), Débarq (Quai). Preda peut en changer.
+
+**Q-K378 · 27/12 · Une escouade aussi a besoin d'une arme et de munitions (D1792).** Preda n'a parlé que des véhicules. PROVISOIRE : même règle pour les Marines.

@@ -351,7 +351,7 @@ pub(crate) async fn synchroniser(
         // D1158 : sa dotation initiale, une seule fois, inscrite au registre de l'État.
         if cree > 0 {
             let lignes: Vec<moteur::trains_etat::Inscription> = [
-                ("munitions", b.munitions_kg),
+                ("munitions_normale", b.munitions_kg),
                 ("carburant", b.carburant_kg),
                 ("plaque", b.plaques),
                 (d.capitale.ateliers_capitale.tourelle.as_str(), b.tourelles),
@@ -676,7 +676,7 @@ pub(crate) async fn synchroniser(
         ) {
             let gare = moteur::registre::gare(s);
             let contenu: BTreeMap<String, f64> = [
-                ("munitions", l.munitions_kg),
+                ("munitions_normale", l.munitions_kg),
                 ("carburant", l.carburant_kg),
                 ("plaque", l.plaques),
             ]

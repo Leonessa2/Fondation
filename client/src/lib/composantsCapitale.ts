@@ -68,7 +68,7 @@ export const ORDRE_STOCK = [
   'plaque',
   'vis',
   'tourelle_garnison',
-  'munitions',
+  'munitions_normale',
   'carburant',
   'habitant',
   'escouade',

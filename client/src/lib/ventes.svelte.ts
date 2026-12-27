@@ -69,6 +69,9 @@ export const lot = $state<{ compagnie: string | null; objets: string[]; quantite
   ouvert: false,
 });
 
+/** D1798 : les objets cochés à l'Entrepôt, à céder à la casse ; sa page les prend en s'ouvrant. */
+export const aLaCasse = $state<{ objets: string[] }>({ objets: [] });
+
 /** Ce qu'une compagnie donne d'un objet (TX par kg ou par unité), si elle le rachète. */
 export function rachat(catalogue: Donnees, objet: string, compagnie: string): number | undefined {
   const article = catalogue.metropole.article.find((a) => a.objet === objet && a.compagnie === compagnie)?.vente;

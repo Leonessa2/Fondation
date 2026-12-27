@@ -3,20 +3,19 @@
   // par famille, puis les objets en cartes (D626 : plus visuel qu'un tableau), triés par catégorie (D971 : plus de valeur en TX ; une teinte discrète par catégorie). Un clic
   // sur une carte ouvre sa fiche dans le visiophone. On ne vend rien d'ici (D626) : on passe commande à la
   // Métropole, ou on charge une flotte au Quai pour aller vendre.
-  import { tick } from 'svelte';
   import { aCharger } from '../../lib/a-charger.svelte';
   import { agir, jeu, lot, nomObjet, quantiteCourte, unites } from '../../lib/base.svelte';
   import { accepte, cuveMax } from '../../lib/batiments';
   import { cheminBatiment, cheminCompagnie } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { estA, flottesFormees } from '../../lib/flottes';
-  import { cocherTout, rachat } from '../../lib/ventes.svelte';
+  import { aLaCasse, cocherTout, rachat } from '../../lib/ventes.svelte';
   import { villeOuverte, villesConnues } from '../../lib/villes';
   import MarqueBatiment from '../../lib/MarqueBatiment.svelte';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
-  import { basculer, estSelection, selectionner, ui } from '../../lib/interface.svelte';
+  import { basculer, estSelection, selectionner } from '../../lib/interface.svelte';
   import { teinteCategorie } from '../../lib/couleurs-categories';
   import { examinable, montre, repertorie, TUTO } from '../../lib/visio.svelte';
   import { poids, remplir } from '../../lib/format';
@@ -113,15 +112,14 @@
     choix = choix === null ? [] : null;
     if (choix !== null) selectionner(null);
   }
-  /** La compagnie qui reprend le plus de ces objets, la Métropole favorite à égalité (D1770, D1785 : Sellr prend le minerai et les coulées, les
-   *  autres enseignes reprennent le reste). On ne vend rien d'ici (D626) : le lot
+  /** La compagnie qui reprend le plus de ces objets, la Métropole favorite à égalité (D1785, D1798 : Sellr prend le minerai et les coulées, la
+   *  casse le reste). On ne vend rien d'ici (D626) : le lot
    *  se prépare, et se valide chez lui. */
   const acheteur = $derived.by(() => {
     const favorite = villeOuverte(vue, null, null);
     const villes = [favorite, ...villesConnues(vue).filter((v) => v.id !== favorite.id)];
     let mieux: { ville: string; compagnie: string; objets: string[] } | null = null;
-    const autres = [...new Set(catalogue.metropole.article.filter((a) => a.vente != null).map((a) => a.compagnie))].filter((c) => !catalogue.metropole.ville.some((v) => v.acheteur === c));
-    const lieux = [...villes.map((v) => ({ ville: v.id, compagnie: v.acheteur })), ...autres.map((c) => ({ ville: favorite.id, compagnie: c }))];
+    const lieux = [...villes.map((v) => ({ ville: v.id, compagnie: v.acheteur })), { ville: favorite.id, compagnie: 'recyclage' }];
     for (const l of lieux) {
       const repris = pris.map((o) => o.fiche.id).filter((o) => rachat(catalogue, o, l.compagnie) !== undefined);
       if (repris.length > (mieux?.objets.length ?? 0)) mieux = { ...l, objets: repris };
@@ -131,11 +129,9 @@
   function vendre() {
     if (acheteur === null) return;
     const { compagnie, ville, objets: repris } = acheteur;
-    const lot = catalogue.metropole.ville.some((v) => v.acheteur === compagnie);
-    if (lot) cocherTout(compagnie, repris);
+    if (compagnie === 'recyclage') aLaCasse.objets = repris;
+    else cocherTout(compagnie, repris);
     aller(cheminCompagnie(compagnie, ville));
-    // Une enseigne à catalogue reprend un objet à la fois : l'offre du premier s'ouvre.
-    if (!lot) void tick().then(() => ([ui.acheteur, ui.offre] = [compagnie, repris[0]]));
   }
   const flottesIci = $derived(flottesFormees(vue).filter((f) => estA(f.flotte, vue.base)).length);
   function charger() {
