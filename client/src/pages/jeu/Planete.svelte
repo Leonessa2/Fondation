@@ -5,7 +5,7 @@
   import { untrack } from 'svelte';
   import { arrivees as flottesArrivees, rayonPlateforme } from '../../lib/arrivees';
   import { avisToxine, doseAuNid } from '../../lib/toxine.svelte';
-  import { agir, apercuTrajet, bilanCarburant, casesAtteignables, casesCrue, demander, heure, jeu, nomObjet, publics } from '../../lib/base.svelte';
+  import { agir, apercuTrajet, bilanCarburant, casesAtteignables, casesCrue, demander, heure, jeu, nomObjet, objetCompte, publics } from '../../lib/base.svelte';
   import {
     coordonnees,
     lireCoordonnees,
@@ -28,6 +28,7 @@
   import { silo, total } from '../../lib/missiles';
   import { mesVols, placeVol, rencontreHorde, rencontrePillard, volsVus, type Vol } from '../../lib/tirs';
   import { CHEMIN_CAPITALE, CHEMIN_ESPACE, CHEMIN_RESUME, cheminBastion, cheminCouvee, cheminInfrastructure, cheminSuperviseur, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
+  import { extrait, niveauCamp, nomDuPoint, phraseDuPoint, primeConvoi, primeDuPoint, priveS, statutOuvrage } from '../../lib/points';
   import { bastions as bastionsCarte, COULEURS_FRONT, etatBastion, infecte, ravitaillement, statutBastion } from '../../lib/front';
     import AUTRES from '../../lib/planetes-carte.json';
   import {
@@ -417,7 +418,7 @@
   /** Mes flottes parties raider une colonie de cette planète. */
   const enRaid = $derived(visite ? flottesFormees(vue).filter((f) => f.flotte.saut?.raid && villesIci.includes(f.flotte.saut.ville)) : []);
   /** D1452 : les colonies qu'on peut raider maintenant : cerclées de rouge sur la carte, et nommées dans le bandeau. */
-  const raidables = $derived(visite && raideuses.length > 0 && vue.grade === 'major' ? colonies.filter((c) => !c.abri) : []);
+  const raidables = $derived(visite && raideuses.length > 0 ? colonies.filter((c) => !c.abri) : []);
   /** Les étapes de la route tracée par un Raider ; aucune : tout droit (D1840). */
   type ParOu = Point[];
   /** La Métropole où attend cette flotte, sur la planète visitée. */
@@ -436,7 +437,7 @@
   // couvrirait la carte) ; choisir une cible la ferme.
   let listeCibles = $state(false);
   /** D1844 : de quoi attaquer ici : une flotte en escale, ou des missiles longue distance chargés chez moi. */
-  const attaquant = $derived(visite && vue.grade === 'major' && (raideuses.length > 0 || (vue.etat.ligue === 'raider' && vue.etat.installes.includes('lance_missiles') && total(silo(jeu.catalogue!, vue)) > 0)));
+  const attaquant = $derived(visite && (raideuses.length > 0 || (vue.etat.ligue === 'raider' && vue.etat.installes.includes('lance_missiles') && total(silo(jeu.catalogue!, vue)) > 0)));
   let cibleDemandee = '';
   $effect(() => {
     if (!attaquant || cibleDemandee === planete) return;
@@ -668,7 +669,6 @@
   });
   const texteDanger = (sorte: string): TexteDanger => textesDangers[sorte] ?? { nom: sorte, famille: '', effet: '' };
   const sorteDanger = (sorte: string) => jeu.catalogue!.dangers.sorte.find((s) => s.id === sorte);
-  const sortesInteret: Record<string, string> = t.interets;
   // D299 : les trois temps de la marée. D1575 : la marée haute se dit par son côté sur la carte (« à l’est »), pas « côté A » ;
   // il tourne avec la saison, le même sur toutes les planètes (mesuré sur les grilles des cartes).
   const COTES_MAREE: Record<Saison, Record<'a' | 'b', keyof typeof t.maree_cotes>> = {
@@ -683,7 +683,6 @@
     return { nom: remplir(t.maree_pleine, { cote }), aide: remplir(t.maree_pleine_aide, { cote }) };
   };
   const mer = $derived(mareeEnMots(vue.saison, vue.temps_maree));
-  const nomInteret = (sorte: string) => sortesInteret[sorte] ?? sorte;
   const textesButins: Record<string, string> = t.butins;
   /** Le camp de marché noir (D638) : ce qu'il vend, la prime, l'amende. */
   const regles = jeu.catalogue!.marche_noir;
@@ -697,6 +696,7 @@
         return { camp: r.camp, point: [carte.capitale[0] + dx * part, carte.capitale[1] + dy * part] as Point };
       }),
   );
+  const sorteDe = (id: string) => jeu.catalogue!.evenements.sorte.find((s) => s.id === id);
   const textesButinsDetails: Record<string, string> = t.butins_details;
   /** D1767 : l'état, les rations et les contre-mesures des structures de l'État : la ligue Logistic et qui les gère. */
   const etatVu = $derived(voitEtat(vue));
@@ -919,17 +919,17 @@
       ...vue.etat.points_interet.map((p) => ({
         id: `interet${p.numero}`,
         couche: 'interet' as const,
-        nom: nomInteret(p.sorte),
+        nom: nomDuPoint(p),
         point: p.point,
-        texte: p.prive ? t.details.interet_debut : details.interet,
+        texte: phraseDuPoint(p) || (p.prive ? t.details.interet_debut : details.interet),
         interet: p,
       })),
       ...publics.liste.map((p) => ({
         id: `public-${p.base}-${p.point.numero}`,
         couche: 'interet' as const,
-        nom: nomInteret(p.point.sorte),
+        nom: nomDuPoint(p.point),
         point: p.point.point,
-        texte: t.details.interet_public,
+        texte: phraseDuPoint(p.point) || t.details.interet_public,
         interet: p.point,
         autre: p.repere_par,
       })),
@@ -2850,7 +2850,7 @@
   /** D1516, D1528 : une couvée ou une colonie qu'une flotte peut attaquer montre ses ordres : la fiche est plus large. */
   // Ses flottes parties, le Raider garde la même fiche au même endroit : on suit sa route à côté.
   const attaquable = $derived(
-    visite && raideuses.length + mesRaids.length > 0 && vue.grade === 'major' && fiche !== null && (fiche.colonie !== undefined || cleStructure(fiche) !== null),
+    visite && raideuses.length + mesRaids.length > 0 && fiche !== null && (fiche.colonie !== undefined || cleStructure(fiche) !== null),
   );
   const largeurFiche = $derived((ruche !== null && menee !== null && !guide) || attaquable ? 360 : 280);
   /** D1837 : la fiche d'une cible se range au bord droit : la carte montre toute la route, et la fiche ne bouge pas avec elle. */
@@ -3449,6 +3449,21 @@
     {/if}
   </div>
 
+  <!-- D1873 à D1876 : ce qu'il y a à prendre ou à fournir, et ce que l'État paie. -->
+  {#snippet contenu(titre: string, objets: Partial<Record<string, number>>, prime: number)}
+    {#if titre}
+      <div>
+        <dt>{titre}</dt>
+        <dd>{Object.entries(objets).map(([o, q]) => objetCompte(o, q ?? 0)).join(', ')}</dd>
+      </div>
+    {/if}
+    {#if prime > 0}
+      <div>
+        <dt>{t.prime}</dt>
+        <dd>{nombre(prime)} {monnaie.sigle}</dd>
+      </div>
+    {/if}
+  {/snippet}
   {#if fiche}
     <aside class="fiche" class:haute={flottes.length > 0} class:rangee={trace.enCours} style={ancre} use:mesurerFiche>
       <header>
@@ -3596,30 +3611,64 @@
         {/if}
         {#if fiche.interet}
           {@const p = fiche.interet}
-          {#if !p.prive}
+          {@const camp = niveauCamp(jeu.catalogue!, p, vue.etat.batiments.commandement?.niveau ?? 0)}
+          {#if camp !== null}
+            <div>
+              <dt>{t.niveau_camp}</dt>
+              <dd>{camp}</dd>
+            </div>
+          {/if}
+          {#if p.entame != null}
+            <div>
+              <dt>{t.camp_force}</dt>
+              <dd>{nombre(Math.max(1, p.entame * 100))} %</dd>
+            </div>
+          {/if}
+          {#if p.course}
+            <div>
+              <dt>{t.course_vers}</dt>
+              <dd>{nomStructure(p.course.structure, jeu.planete)}</dd>
+            </div>
+            <div>
+              <dt>{t.course_temps}</dt>
+              <dd>{rebours(p.course.duree_s)}</dd>
+            </div>
+            {@render contenu('', {}, primeDuPoint(jeu.catalogue!, p))}
+          {/if}
+          {#if fiche.autre || p.equipier}
             <div>
               <dt>{t.repere_par}</dt>
               <!-- D1564 : la trouvaille d'un autre colon porte son nom à lui : « Savanah » faisait croire à la nôtre. -->
               <dd>{fiche.autre ?? nomObjet(p.equipier)}</dd>
             </div>
           {/if}
+          {#if extrait(jeu.catalogue!, p.sorte) || p.sorte === 'convoi'}
+            {@render contenu(p.sorte === 'convoi' ? textes.jeu.ouvrage.a_fournir : textes.jeu.ouvrage.reste, p.contenu, p.sorte === 'convoi' ? primeConvoi(jeu.catalogue!, p) : 0)}
+          {/if}
           <div>
             <dt>{t.visibilite}</dt>
             {#if p.prive}
               <dd>{t.prive_debut}</dd>
-            {:else if !fiche.autre && instant < p.repere + jeu.catalogue!.flottes.interet.prive_s}
-              <dd>{remplir(t.prive_encore, { temps: rebours(p.repere + jeu.catalogue!.flottes.interet.prive_s - instant) })}</dd>
+            {:else if !fiche.autre && instant < p.repere + priveS(jeu.catalogue!, p)}
+              <dd>{remplir(t.prive_encore, { temps: rebours(p.repere + priveS(jeu.catalogue!, p) - instant) })}</dd>
             {:else}
               <dd>{t.public}</dd>
             {/if}
           </div>
-          <div>
-            <dt>{t.expire}</dt>
-            <dd class="alerte">{rebours(p.expire - instant)}</dd>
-          </div>
+          {#if !p.quete}
+            <div>
+              <dt>{p.entame != null ? t.camp_leve : t.expire}</dt>
+              <dd class="alerte">{rebours(Math.max(0, p.expire - instant))}</dd>
+            </div>
+          {/if}
         {/if}
         {#if fiche.butin}
           {@const b = fiche.butin}
+          {#if b.sorte === 'panne' || b.sorte === 'avarie'}
+            {@render contenu(textes.jeu.ouvrage.a_fournir, b.contenu, sorteDe(b.sorte)?.prime_tx ?? 0)}
+          {:else if b.sorte === 'fugitif'}
+            {@render contenu('', {}, jeu.catalogue!.evenements.regles.prime_fugitif_tx)}
+          {/if}
           <div>
             <dt>{t.visibilite}</dt>
             <dd>{t.public}</dd>
@@ -3891,6 +3940,13 @@
           </button>
         {/if}
         <p class="aide">{remplir(g.id.startsWith('brasier-') ? t.feu_brasier : t.feu_solaire, { km, pleines: c.pleines })}</p>
+      {:else if menee && !ici && fiche.butin?.haltes?.length && libreCarte && !guide}
+        <!-- D1875 : il roule : on l'attend à sa prochaine halte. -->
+        {@const b = fiche.butin}
+        {@const f = menee}
+        <button class="btn plein" disabled={jeu.occupe} onclick={() => void agir({ type: 'intercepter', flotte: f.numero, butin: b.id }, textes.jeu.ouvrage.en_chasse)}>
+          {remplir(textes.jeu.ouvrage.intercepter, { nom: nomFlotte(vue, f.numero) })}
+        </button>
       {:else if menee && ici}
         {#if !guide}<p class="aide">{remplir(tf.ici, { nom: nomFlotte(vue, menee.numero) })}</p>{/if}
         <Ordres {vue} numero={menee.numero} />
@@ -3928,16 +3984,11 @@
         <!-- Visite (D570) : on regarde ; une colonie se raide depuis une escale (D685). -->
         {#if fiche.colonie && libreCarte && !fiche.colonie.abri}
           {@const c = fiche.colonie}
-          {@const rr = jeu.catalogue!.flottes.combat.raid}
-          {#if vue.grade !== 'major'}
-            <span class="flotte">{remplir(tr.pas_major, { points: nombre(rr.points_major) })}</span>
-          {:else}
-            <!-- D1802 à D1804 : tout droit, par la route discrète du Raider, et la salve de son Lance-missiles. -->
-            <RaiderColonie {vue} colonie={c} flottes={raideuses.map((f) => f.numero)} {detecteurs} depuis={escaleDe} duree={dureeVers(c.point as Point)} oncadrer={cadrerRoute} />
-            <!-- D1452 : pas quand ma flotte est justement en route vers elle. -->
-            {#if raideuses.length === 0 && !enRaid.some((f) => f.flotte.saut?.raid?.nom === c.nom)}
-              <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
-            {/if}
+          <!-- D1802 à D1804 : tout droit, par la route discrète du Raider, et la salve de son Lance-missiles. -->
+          <RaiderColonie {vue} colonie={c} flottes={raideuses.map((f) => f.numero)} {detecteurs} depuis={escaleDe} duree={dureeVers(c.point as Point)} oncadrer={cadrerRoute} />
+          <!-- D1452 : pas quand ma flotte est justement en route vers elle. -->
+          {#if raideuses.length === 0 && !enRaid.some((f) => f.flotte.saut?.raid?.nom === c.nom)}
+            <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
           {/if}
           {#each enRaid.filter((f) => f.flotte.saut?.raid?.nom === c.nom) as f (f.numero)}
             <!-- Le demi-tour (D693), avec ce qu'en dit le radar de bord (D692). -->
@@ -3947,18 +3998,13 @@
         <!-- D952 : un train chargé d'une course se pille depuis une escale. -->
         {#if fiche.trainVu && libreCarte && visite}
           {@const tv = fiche.trainVu}
-          {@const rr = jeu.catalogue!.flottes.combat.raid}
-          {#if vue.grade !== 'major'}
-            <span class="flotte">{remplir(tr.pas_major, { points: nombre(rr.points_major) })}</span>
+          {#each raideuses as f (f.numero)}
+            <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void pillerTrain(f.numero, tv)}>
+              {remplir(tp.piller, { nom: nomFlotte(vue, f.numero) })}
+            </button>
           {:else}
-            {#each raideuses as f (f.numero)}
-              <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void pillerTrain(f.numero, tv)}>
-                {remplir(tp.piller, { nom: nomFlotte(vue, f.numero) })}
-              </button>
-            {:else}
-              <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
-            {/each}
-          {/if}
+            <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
+          {/each}
           {#each enPillage.filter((f) => f.flotte.saut?.pillage?.course === tv.course) as f (f.numero)}
             <span class="flotte">{remplir(tp.en_route, { nom: nomFlotte(vue, f.numero), temps: dureeJeuReel(Math.max(0, f.flotte.saut!.pillage!.rencontre - instant)) })}</span>
           {/each}
@@ -3982,14 +4028,10 @@
         {/if}
         <!-- D862, D1821 : un bastion du front ennemi s'attaque depuis une escale. -->
         {#if fiche.bastion !== undefined && libreCarte}
-          {#if vue.grade !== 'major'}
-            <span class="flotte">{remplir(tr.pas_major, { points: nombre(jeu.catalogue!.flottes.combat.raid.points_major) })}</span>
+          {#if raideuses.length > 0}
+            {@render attaquer(`bastion:${fiche.bastion}`, fiche.point, (numero, par) => void saboterStructure(numero, `bastion:${fiche.bastion}`, par))}
           {:else}
-            {#if raideuses.length > 0}
-              {@render attaquer(`bastion:${fiche.bastion}`, fiche.point, (numero, par) => void saboterStructure(numero, `bastion:${fiche.bastion}`, par))}
-            {:else}
-              <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
-            {/if}
+            <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
           {/if}
         {/if}
         <!-- D1829 : la cible de l'opération de la semaine. -->
@@ -3999,14 +4041,10 @@
         <!-- D817 : un Superviseur se sabote depuis une escale, comme un raid. -->
         {#if fiche.couche === 'superviseur' && !fiche.plateforme && libreCarte}
           {@const rang = Number(fiche.id.slice('superviseur'.length))}
-          {#if vue.grade !== 'major'}
-            <span class="flotte">{remplir(tr.pas_major, { points: nombre(jeu.catalogue!.flottes.combat.raid.points_major) })}</span>
+          {#if raideuses.length > 0}
+            {@render attaquer(`superviseur:${rang}`, fiche.point, (numero, par) => void saboter(numero, rang, par))}
           {:else}
-            {#if raideuses.length > 0}
-              {@render attaquer(`superviseur:${rang}`, fiche.point, (numero, par) => void saboter(numero, rang, par))}
-            {:else}
-              <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
-            {/if}
+            <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
           {/if}
         {/if}
         <!-- D1157 : les infrastructures de la Capitale (mines, raffinerie, usine, habitations) : leur fiche, et sur une autre
@@ -4014,8 +4052,6 @@
         {#if fiche.infra === 'mine' || fiche.infra === 'barrage'}
           {#if !libreCarte}
             <Lien vers={cheminInfrastructure(fiche.id)} classe="btn">{tr.fiche_infra}</Lien>
-          {:else if vue.grade !== 'major'}
-            <span class="flotte">{remplir(tr.pas_major, { points: nombre(jeu.catalogue!.flottes.combat.raid.points_major) })}</span>
           {:else}
             {#if raideuses.length > 0}
               {@render attaquer(`infra:${fiche.id}`, fiche.point, (numero, par) => void saboterStructure(numero, `infra:${fiche.id}`, par))}
@@ -4037,14 +4073,10 @@
           {@const etatCible = (cibles[cible]?.etat_pct ?? 0) > 0 ? null : etatStructure(cible)}
           {#if etatCible}<span class="flotte">{etatCible}</span>{/if}
           {#if structuresSup.includes(cible)}
-            {#if vue.grade !== 'major'}
-              <span class="flotte">{remplir(tr.pas_major, { points: nombre(jeu.catalogue!.flottes.combat.raid.points_major) })}</span>
+            {#if raideuses.length > 0}
+              {@render attaquer(cible, fiche.point, (numero, par) => void saboterStructure(numero, cible, par))}
             {:else}
-              {#if raideuses.length > 0}
-                {@render attaquer(cible, fiche.point, (numero, par) => void saboterStructure(numero, cible, par))}
-              {:else}
-                <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
-              {/if}
+              <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
             {/if}
           {/if}
         {/if}
@@ -4176,15 +4208,20 @@
             })}
           {:else if menee.flotte.horde != null}
             {th.statut}
+          {:else if menee.flotte.ouvrage}
+            {statutOuvrage(menee.flotte.ouvrage)} · {rebours(Math.max(0, menee.flotte.ouvrage.fin - instant))}
+          {:else if menee.flotte.course}
+            {remplir(textes.jeu.ouvrage.course, { lieu: nomStructure(menee.flotte.course.structure, jeu.planete) })} · {rebours(Math.max(0, menee.flotte.course.avant - instant))}
           {:else if menee.flotte.couverture?.structure}
             {remplir(menee.flotte.trajet ? ts.en_route : ts.en_poste, { nom: nomCouvert(menee.flotte.couverture) })}
           {:else if menee.flotte.couverture}
             {remplir(menee.flotte.trajet ? tc.en_route : tc.en_poste, { base: menee.flotte.couverture.nom })}
-          {:else}{but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : doseAuNid(vue, menee.flotte) && avisToxine() !== '' ? avisToxine() : remplir(tf.a_larret, { lieu: nomLieu(vue, menee.flotte.position) })}{/if}{#if refusMenee}<b class="refus">{' · '}{refusCourts[refusMenee] ?? refusTextes[refusMenee]}</b>{/if}
+          {:else}{but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : doseAuNid(vue, menee.flotte) && avisToxine() !== '' ? avisToxine() : remplir(tf.a_larret, { lieu: nomLieu(vue, menee.flotte.position) })}{/if}{#if refusMenee && !menee.flotte.ouvrage}<b class="refus">{' · '}{refusCourts[refusMenee] ?? refusTextes[refusMenee]}</b>{/if}
         </span>
         {#if !guide}
           <!-- D1459 : arrivée sans que le joueur regarde, la flotte propose quand même son geste ici. -->
           {#if fiche === null}<Ordres {vue} numero={menee.numero} barre />{/if}
+          {#if !menee.flotte.ouvrage}
           <button class="btn sm" class:plein={deplacement} aria-pressed={deplacement} disabled={jeu.occupe || (refusMenee !== null && !deplacement)} title={refusMenee ? refusTextes[refusMenee] : undefined} onclick={() => {
             deplacement = !deplacement;
             if (deplacement && ui.etroit) {
@@ -4196,6 +4233,7 @@
           </button>
           {#if !estA(menee.flotte, vue.base) && (but === null || !surPlace(but, vue.base))}
             {#if remorquable}{@render remorquer()}{:else}<button class="btn sm" disabled={jeu.occupe || refusMenee !== null} onclick={rentrer}>{tf.rentrer}</button>{/if}
+          {/if}
           {/if}
         {/if}
         {#if menee.flotte.trajet && !menee.flotte.escorte?.fin && (!guide || etape === TUTO.ARRETER)}

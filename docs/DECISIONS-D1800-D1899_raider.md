@@ -391,3 +391,70 @@ Les sorties : trois de trente minutes par jour, en Buggy avec une soute de nivea
 **D1868 · 26/12/2026 · Prendre un prêt pendant que son Trader joue ne bloque plus.** Preda, 26/12 : « corrige le prêt et envoie ».
 - Trouvé en faisant jouer des clics simultanés au vrai serveur : l'un attendait la base du Trader, l'autre les bastions de la planète. La base de données en annulait un après une à trois secondes (« erreur interne »). Aucun TX perdu.
 - La base d'un joueur se réserve maintenant sans empêcher qu'on la cite (`for no key update`), pour ses actions et pour tout ce qui passe par `ma_base`. Essai : `prendre_un_pret_pendant_que_le_trader_joue`.
+
+**D1869 · 26/12/2026 · Plus de grade Major pour piller.** Preda, 26/12 : « tu peux retirer l'obligation du grade Major ».
+- Raids, pillage, attaque des ouvrages et missiles s'ouvrent dès la fin de la prise en main. En face, seule la prise en main met une colonie à l'abri (et les huit heures qui suivent une base tombée).
+- Le grade reste pour les abonnements, le drapeau et l'auréole.
+- Trouvé par la soirée simulée de 40 joueurs : 11 raids refusés sur 11, le grade étant hors de portée en quatre heures.
+
+**D1870 · 26/12/2026 · Camps de bandits et sauvetages : au colon d'abord, à tous ensuite.** Preda, 26/12 : « les spots de la cartographe, les sauvetages et les camps, privés pour une durée puis publics si pas réalisés ».
+- Un camp ou un appel de détresse naît pour un colon, près de sa base : un toutes les 45 minutes, deux au plus en même temps. Il est seul à le voir 30 minutes, puis tout le monde, jusqu'à 1 h 30 après son apparition. Les trouvailles de Savanah gardent leurs 5 minutes.
+- Un camp qui gagne le combat reste en place. Les nids et les autres événements de la planète restent publics d'emblée.
+- PROVISOIRE (Q-K371) : les durées, le rythme, les distances.
+
+**D1871 · 26/12/2026 · Les quêtes, et la première : le Chasseur.** Preda, 26/12 : « la même chose mais dédiée aux quêtes, qui ne tombe pas dans le domaine public » et « un châssis de Chasseur qu'il va retaper, il trouve les pièces dans les camps ».
+- Les lieux d'une quête ne sont qu'à son colon, sans limite de temps. Les étapes sont dans `donnees/quetes.toml` ; une quête de plus s'y écrit sans toucher au code.
+- Le Chasseur, après deux trouvailles : une carcasse à remorquer (son canon, une Cellule d'énergie et des munitions arment le Buggy), puis quatre camps, un par partie manquante. Un camp donne les composants rares, jamais la pièce. Il manque toujours des plaques : les épaves et les autres butins en donnent, un Worker les façonne. (Avec une part seulement des composants, la moitié des joueurs simulés restaient bloqués après le premier camp : aucun ne se vend.) Le carnet compte et remonte la pièce. Dernière étape : sauter vers une autre planète.
+- Mesuré, 400 combats par cas, Buggy et canon de la carcasse : camps de niveau 1 et 2 gagnés 100 fois sur 100 avec les munitions fournies, 87 et 70 fois sans.
+- PROVISOIRE (Q-K370) : les étapes et les quantités.
+
+**D1872 · 26/12/2026 · Le butin sert à celui qui le ramasse.** Preda, 26/12 : « une table de loot toujours adaptée au joueur (…) prendre en compte aussi sa ligue ».
+- Trois tris : le niveau du Commandement, la ligue (des lignes à elle), et ce que l'Entrepôt a déjà.
+- En plus, 45 % des butins donnent une part de ce qui manque à la pièce de la quête ou, sans pièce à remonter, aux prochains niveaux des bâtiments.
+- Après deux camps sans rien d'utile, le suivant donne forcément (Preda : « oui »).
+- La table entière est au wiki, chapitre Technique.
+- PROVISOIRE (Q-K372) : les chances et les quantités.
+
+**D1873 · 26/12/2026 · L'Extracteur, les filons et les astéroïdes.** Preda, 26/12 : « un Châssis-Véhicule-Terran : Extracteur, optimisé pour extraire des filons terrestres, et pour sa version aérienne des astéroïdes », « qu'il ne vole pas la vedette au cargo, ravitailleur ni au réparateur », « une petite veine, le joueur doit pouvoir la sécher en deux passages ».
+- L'Extracteur (EX ; Foreur au sol, Prospecteur en vol) : 2 000 kg de soute, 4 kg par seconde, aucune arme de bord. Un véhicule de combat porte 800 kg au plus ; le Stockeur en porte 5 000 et garde le transport.
+- La Foreuse de bord se pose dans l'Atelier d'un autre véhicule, à la place d'un Radar : 1 kg par seconde, au sol seulement.
+- Un filon : 800 kg de titane, puis lithium, terres rares, argent, uranium selon le niveau du Commandement. Un Fox le vide en deux passages, un Extracteur en un. Privé 30 minutes, puis chacun se sert dans ce qui reste.
+- Un astéroïde : 3 500 kg, en deux passages d'un Extracteur volant. Il ne vient que pour un colon qui en a un.
+- Extraire occupe la flotte sur place. Arrêtée avant la fin, elle garde sa part ; le reste retourne au filon du colon.
+- PROVISOIRE (Q-K373) : les chiffres, et les noms Foreur et Prospecteur. L'image de l'Extracteur est celle du Logistique, en attendant la sienne.
+
+**D1874 · 26/12/2026 · Le convoi en panne sèche.** Preda, 26/12 : « on va demander du carburant (…) pas d'option de pillage, c'est une mission ravitaillement au final ».
+- 60 kg pris dans la Cuve de la flotte, qui garde de quoi rentrer. L'État paie 250 TX, et le convoi laisse parfois ce qui sert au colon (D1872).
+- Un colon qui a un Ravitailleur est appelé par de gros convois : 1 200 kg contre 1 250 TX.
+- PROVISOIRE (Q-K374) : les chiffres.
+
+**D1875 · 26/12/2026 · Le fugitif.** Preda, 26/12 : « un concept public pas privé, qu'il roule à bord d'un véhicule endommagé et lent (…) le faire tomber à 0 % (…) le charger en soute et l'amener à la Métropole ou Capitale ».
+- Il va de halte en halte : cinq haltes de 12 minutes. « Intercepter » envoie la flotte à la première halte qu'elle atteint à temps. Perdu, le combat laisse le fugitif filer.
+- À bord, il ne se décharge pas à la base. Livré : 700 TX.
+- PROVISOIRE (Q-K374) : les chiffres.
+
+**D1876 · 26/12/2026 · Les réparations publiques.** Preda, 26/12 : « réparer un véhicule ou une infrastructure gouv avec un vaisseau réparateur ».
+- Un véhicule de l'État en panne : 4 plaques, 10 minutes, 1 000 TX. Une infrastructure endommagée : 8 plaques, 20 minutes, 1 900 TX. À deux Réparateurs, deux fois plus vite.
+- Deux sortes publiques de plus : 0,8 événement par colon actif et par heure, 8 au plus (avant 0,5 et 6). Appels privés : un toutes les 30 minutes, trois au plus (avant 45 et deux).
+- PROVISOIRE (Q-K374) : les chiffres.
+- Refusés par Preda le même jour : le transport civil, le nid à observer, l'épave géante, la balise de l'Essaim, la cache de contrebandier.
+
+**D1877 · 26/12/2026 · Le coursier.** Preda, 26/12 : « Coursier (Intercepteur) : amener un médicament à la Métropole ou autre infrastructure gouv, sinon la personne décède ».
+- Privé 30 minutes, puis public. Un médicament à prendre et à livrer dans une Métropole, chez un Superviseur ou à la Capitale, à 50 à 150 km.
+- Un clic : la flotte le prend, part et livre toute seule. Il faut un Intercepteur ; une flotte trop lente est refusée avant de partir.
+- Le temps donné : celui d'un Fox en bon état par la route, et un quart de plus. À l'heure, 500 TX. Trop tard, le blessé meurt et rien n'est payé.
+- PROVISOIRE (Q-K376) : les chiffres.
+
+**D1878 · 26/12/2026 · Un camp qui tient laisse une minute.** Preda, 26/12 : « laisser au joueur un second passage (il s'en va au bout de 1 minute) (…) relancer une attaque avec une deuxième flotte qui serait sur les lieux ».
+- Le camp garde ses pertes du premier combat. Battu une seconde fois, le colon ne le retrouve plus : il s'en va aussitôt.
+- Même règle pour un camp devenu public : n'importe qui peut finir le travail pendant cette minute.
+- Le camp d'une quête attend toujours (D1871).
+
+**D1879 · 26/12/2026 · Les flottes à la colonie sont rentrées.** Preda, 26/12 : « elles ne peuvent donc pas être prises pour cible par un joueur d'une autre planète ». Remplace D1728 pour la garnison.
+- Dans un raid, elles tirent toujours pour défendre la colonie, mais rien ne les touche : ni au sol ni en vol, bouclier levé ou tombé.
+- Les flottes d'autres joueurs en couverture restent exposées (D1847). Les hordes de l'Essaim ne changent pas.
+
+**D1880 · 26/12/2026 · La grande vis de forage.** Preda, 26/12 : « l'Excavation dispose d'une grande vis de forage qui exploite et crée en permanence de la roche brute (…) signifier son existence dans la sous-page Fonctionnement, au-dessus de ligne 1 ».
+- Jusqu'ici, rien ne sortait sans ROBX. Elle donne maintenant 24 kg/h de roche brute au niveau 1, un cinquième d'un ROBX Gen I, et monte avec le niveau du bâtiment.
+- Elle s'ajoute à ce que tirent les ROBX, hors plafond de profondeur. Stockage plein, elle s'arrête. Rien pendant la prise en main.
+- PROVISOIRE (Q-K375) : son débit.

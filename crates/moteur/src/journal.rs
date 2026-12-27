@@ -163,6 +163,16 @@ pub enum Evenement {
         sorte: String,
         point: crate::donnees::Point,
     },
+    /// D1871 : une étape de quête commence, son point est sur la carte ; sans étape, la quête est finie.
+    Quete {
+        quete: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        etape: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        point: Option<crate::donnees::Point>,
+    },
     /// Un nid de l'Essaim a éclos sans être détruit (D639) ; `menace` : près de la base, la vague
     /// arrive plus tôt.
     Eclosion {
@@ -288,6 +298,29 @@ pub enum Evenement {
         part_pct: f64,
         #[ts(type = "number")]
         tx: i64,
+    },
+    /// D1873, D1874, D1876 : un filon extrait, un convoi ravitaillé, une réparation pour l'État.
+    Ouvrage {
+        flotte: usize,
+        sorte: String,
+        contenu: std::collections::BTreeMap<String, f64>,
+        #[ts(type = "number")]
+        prime_tx: i64,
+    },
+    /// D1875 : le véhicule du fugitif est tombé à 0 % ; perdu, il file toujours.
+    Fugitif { flotte: usize, gagne: bool },
+    /// D1875 : le fugitif livré, contre la prime.
+    FugitifLivre {
+        #[ts(type = "number")]
+        prime_tx: i64,
+    },
+    /// D1877 : un médicament livré à temps à ce lieu de l'État, contre la prime ; ou trop tard.
+    Course {
+        flotte: usize,
+        structure: String,
+        livre: bool,
+        #[ts(type = "number")]
+        prime_tx: i64,
     },
     /// D1186 : une flotte a attaqué un camp de bandits de ce niveau ; perdu, le camp reste là.
     Bandits {

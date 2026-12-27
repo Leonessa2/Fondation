@@ -45,7 +45,7 @@ etapes = [
 
 [[gabarit]]
 id = "bloc"
-objets = ["mecha_stock*", "mecha_tir*", "mecha_plaque*", "mecha_sonar", "mecha_soudeur", "mecha_phare*", "mecha_prop*", "mecha_gene*", "mecha_fore2", "veh_poste", "veh_generateur", "veh_turbine", "veh_moteur", "veh_combat", "veh_structure", "veh_atelier", "moteur_m4", "moteur_z8", "reacteur_dorsal", "charge_breche", "kit_*_n1", "pompe_*", "chaudiere_*", "turbine_*"]
+objets = ["mecha_stock*", "mecha_tir*", "mecha_plaque*", "mecha_sonar", "mecha_soudeur", "mecha_phare*", "mecha_prop*", "mecha_gene*", "mecha_fore2", "veh_poste", "veh_generateur", "veh_turbine", "veh_moteur", "veh_combat", "veh_structure", "veh_atelier", "foreuse_bord", "moteur_m4", "moteur_z8", "reacteur_dorsal", "charge_breche", "kit_*_n1", "pompe_*", "chaudiere_*", "turbine_*"]
 etapes = [
   { id = "berceau", nom = "Berceau", outil = "soudure", zone = "bas", apres = [], poids = 4, pour = ["plaque", "poutre", "barre", "plaque_r", "pompe_2", "pompe_3", "pompe_4", "chaudiere_2", "chaudiere_3", "chaudiere_4", "turbine_2", "turbine_3", "turbine_4"] },
   { id = "attaches", nom = "Attaches", outil = "vissage", zone = "bas", apres = ["berceau"], poids = 3, pour = ["fixation", "vis"] },
@@ -158,7 +158,7 @@ etapes = [
 
 [[gabarit]]
 id = "cargo"
-objets = ["cargo", "ravitailleur", "logistique", "bombardier"]
+objets = ["cargo", "ravitailleur", "logistique", "bombardier", "extracteur"]
 etapes = [
   { id = "quille", nom = "Quille", outil = "soudure", zone = "milieu", apres = [], poids = 20, pour = ["poutre"] },
   { id = "patins", nom = "Patins", outil = "vissage", zone = "bas", apres = ["quille"], poids = 11, pour = ["fixation"] },
@@ -166,7 +166,7 @@ etapes = [
   { id = "fuselage", nom = "Fuselage", outil = "soudure", zone = "milieu", apres = ["faisceaux"], poids = 24, pour = ["plaque", "composite", "titane"] },
   { id = "rotors_av", nom = "Rotors avant", outil = "levage", zone = "avant", apres = ["fuselage"], poids = 17, pour = ["moteur_elec", "helice"] },
   { id = "rotors_ar", nom = "Rotors arrière", outil = "levage", zone = "arriere", apres = ["fuselage"], poids = 17, pour = ["moteur_elec", "helice"] },
-  { id = "soutes", nom = "Soutes", outil = "levage", zone = "bas", apres = ["fuselage"], poids = 14, pour = ["machine_bras", "pompe_1", "plaque_blindee"] },
+  { id = "soutes", nom = "Soutes", outil = "levage", zone = "bas", apres = ["fuselage"], poids = 14, pour = ["machine_bras", "pompe_1", "plaque_blindee", "engrenage"] },
   { id = "dos", nom = "Dos", outil = "vissage", zone = "toit", apres = ["fuselage"], poids = 13, pour = ["composite"] },
   { id = "derive", nom = "Dérive", outil = "vissage", zone = "arriere", apres = ["fuselage"], poids = 12, pour = ["composite"] },
   { id = "verriere", nom = "Verrière", outil = "levage", zone = "avant", apres = ["fuselage"], poids = 11, pour = [] },

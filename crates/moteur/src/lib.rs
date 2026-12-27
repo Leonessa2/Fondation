@@ -15,6 +15,7 @@
 
 pub mod abandon;
 pub mod actions;
+pub mod appels;
 pub mod armes;
 pub mod ateliers;
 pub mod badges;
@@ -97,6 +98,7 @@ pub mod modules_ligne;
 pub mod montages;
 pub mod operations;
 pub mod ordres;
+pub mod ouvrages;
 pub mod pannes;
 pub mod parlement;
 pub mod perimetre;
@@ -107,6 +109,7 @@ pub mod portage;
 pub mod preparations;
 pub mod prets;
 pub mod programmes;
+pub mod quetes;
 pub mod raids;
 pub mod rapports;
 pub mod rations;

@@ -8,8 +8,12 @@
   import { attente, TUTO } from '../../lib/visio.svelte';
   import { cheminCompagnie, cheminVille } from '../../lib/ecrans';
   import { ecart } from '../../lib/carte';
+  import { objetsManquants } from '../../lib/besoins';
+  import MarqueBatiment from '../../lib/MarqueBatiment.svelte';
   import {
+    allumee,
     compteARebours,
+    ETEINTE,
     illustrationVitrine,
     ouvreDans,
     PICTOS,
@@ -105,6 +109,13 @@
         return mots.every((m) => texte.includes(m) || (m.length > 3 && m.endsWith('s') && texte.includes(m.slice(0, -1))));
       })
       .slice(0, MONTRES);
+  });
+
+  /** D1790 : les enseignes qui vendent ce qui manque à la colonie en ce moment portent un point lumineux. */
+  const attendues = $derived.by(() => {
+    if (debutTuto) return new Set<string>();
+    const manque = objetsManquants(vue, jeu.catalogue!);
+    return new Set(jeu.catalogue!.metropole.article.filter((a) => a.achat != null && manque.has(a.objet)).map((a) => a.compagnie));
   });
 
   /** Les cargos d'achat en route, par enseigne : la carte dit « En route » (D748, 42). */
@@ -218,7 +229,7 @@
                   <Lien vers={cheminCompagnie(a.compagnie, ville.id)} classe="trouve">
                     <span class="photo">{#if photo}<img src={photo} alt="" loading="lazy" />{/if}</span>
                     <b>{nomObjet(a.objet)}</b>
-                    <span>{remplir(tv.annuaire.chez, { nom: compagnies[a.compagnie]?.nom ?? a.compagnie })}</span>
+                    <span><MarqueBatiment objet={a.objet} /> {remplir(tv.annuaire.chez, { nom: compagnies[a.compagnie]?.nom ?? a.compagnie })}</span>
                     <span class="cout">{taux(achatDuJour(vue, a, ville.id))}&nbsp;{fiche(a.objet)?.vrac ? `${monnaie.sigle}/kg` : monnaie.sigle}</span>
                     <Icone trace={SIGNES.droite} taille={14} />
                   </Lien>
@@ -251,7 +262,8 @@
               {@const route = n === 0 ? enRoute(e.id) : null}
               {@const ferme = !ouverte || attente > 0}
               {@const rond = e.id === 'avis' || e.id === 'astrocasse' || e.id === 'tiki_bar'}
-              <div class="tenue" class:ferme class:rond data-ens={e.id} style={varsMarque(e.id)}>
+              {@const eteinte = !debutTuto && !allumee(vue, e)}
+              <div class="tenue" class:ferme class:rond class:eteinte data-ens={e.id} style={eteinte ? `${varsMarque(e.id)}; ${ETEINTE}` : varsMarque(e.id)}>
                 {#snippet carte()}
                   <span class="image">
                     {#if vignetteEnseigne(e.id)}<img src={vignetteEnseigne(e.id)} alt="" loading="lazy" />{/if}
@@ -272,8 +284,12 @@
                     {/if}
                   </span>
                   <span class="pied">
-                    <span class="signe"><Icone trace={SIGNES_ENSEIGNES[e.id] ?? ''} taille={16} /></span>
-                    <b class="marque">{compagnies[e.id]?.nom ?? e.id}</b>
+                    <span class="signe"><Icone trace={SIGNES_ENSEIGNES[e.id] ?? ''} taille={22} />{#if attendues.has(e.id)}<i class="besoin" title={tv.annuaire.besoin}></i>{/if}</span>
+                    <span class="qui">
+                      <b class="marque">{compagnies[e.id]?.nom ?? e.id}</b>
+                      <!-- D1788 : le bâtiment de la colonie qu'elle fournit, à sa couleur. -->
+                      {#if e.batiment}<small>{textes.jeu.batiments[e.batiment].nom}</small>{/if}
+                    </span>
                     <span class="fleche"><Icone trace={ferme ? SIGNES.cadenas : SIGNES.droite} taille={18} /></span>
                   </span>
                 {/snippet}
@@ -683,21 +699,33 @@
   .pied {
     display: flex;
     align-items: center;
-    gap: 8px;
-    height: 52px;
+    gap: 10px;
+    height: 66px;
     padding: 0 10px 0 12px;
     box-sizing: border-box;
     border-top: 2px solid var(--b-vif);
   }
   .signe {
     flex: none;
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
     display: grid;
     place-items: center;
     background: var(--b-encre);
     color: var(--b-fond);
     border-radius: var(--b-rayon);
+    position: relative;
+  }
+  .besoin {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    width: 11px;
+    height: 11px;
+    border: 2px solid #08101c;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 9px 2px var(--b-vif);
   }
   .rond .signe {
     border-radius: 50%;
@@ -706,13 +734,17 @@
     background: #c4161c;
     color: #e9e2d0;
   }
-  [data-ens='tiki_bar'] .signe {
-    background: #ff7a59;
-    color: #2b0f1e;
-  }
-  .marque {
+  .qui {
     flex: 1;
     min-width: 0;
+    display: grid;
+    gap: 3px;
+  }
+  .qui small {
+    font: 600 12px/1 var(--corps);
+    color: var(--b-vif);
+  }
+  .marque {
     font: 700 17px/1.05 var(--titre);
     letter-spacing: 0.03em;
     color: #eef3fb;
@@ -726,13 +758,23 @@
     display: grid;
     color: #c3cedd;
   }
+  /* D1790 : la colonie n'a pas encore son bâtiment. Elle reste ouverte. */
+  .eteinte .image img {
+    filter: grayscale(1) brightness(0.6);
+  }
+  .eteinte :global(a.ens:hover .image img) {
+    filter: grayscale(0.4) brightness(0.85);
+  }
+  .eteinte .marque {
+    color: #b4bfcc;
+  }
   .ferme .image img {
     filter: grayscale(0.85) brightness(0.55);
   }
   .ferme .pied {
     border-top-color: rgba(255, 255, 255, 0.14);
   }
-  .ferme .marque,
+  .ferme .qui,
   .ferme .signe {
     opacity: 0.55;
   }

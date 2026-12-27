@@ -28,10 +28,10 @@
     'train_pille', 'train_attaque', 'abandonnee_attaquee', 'interception_menee', 'interceptee', 'raid_intercepte', 'sabotage', 'demi_tour',
     'pillard_echappe', 'poursuivie', 'alerte_superviseur', 'couverture_combat', 'unites_mortes', 'nettoyage', 'desinfection',
     'frappe_menee', 'structure_frappee', 'frappe_subie', 'tir_perdu', 'couvee_frappee', 'tir_court', 'missiles_abattus', 'flotte_frappee', 'salve_arretee', 'mine_pillee', 'reconnaissance', 'observee', 'prime_defense', 'prime_bastion', 'etoile_operation',
-    'bandits', 'drapeau_pris', 'drapeau_vole', 'drapeaux_perdus', 'ver_attaque',
+    'bandits', 'fugitif', 'drapeau_pris', 'drapeau_vole', 'drapeaux_perdus', 'ver_attaque',
   ]);
   const LIVRAISONS = new Set<Type>([
-    'cargo', 'ravitaillement', 'prime_front', 'plein_automatique', 'vente_comptoir', 'colis_depose', 'colis_perdu', 'colis_arrive', 'commande_remplie', 'tournee_finie', 'depannage_mene', 'depannage_recu',
+    'cargo', 'ravitaillement', 'prime_front', 'plein_automatique', 'vente_comptoir', 'colis_depose', 'colis_perdu', 'colis_arrive', 'commande_remplie', 'tournee_finie', 'depannage_mene', 'depannage_recu', 'course',
   ]);
   type Filtre = 'tout' | 'alertes' | 'combats' | 'livraisons' | 'flottes';
   const FILTRES: Filtre[] = ['tout', 'alertes', 'combats', 'livraisons', 'flottes'];

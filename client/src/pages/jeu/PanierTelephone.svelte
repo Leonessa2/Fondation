@@ -12,6 +12,7 @@
   import Lien from '../../lib/Lien.svelte';
   import { comptePanier, enseignesAvecPanier, noterPanier, pasPanier, reglerPanier, suiteCombustible, viderPanier } from '../../lib/ventes.svelte';
   import { trajet } from '../../lib/villes';
+  import MarqueBatiment from '../../lib/MarqueBatiment.svelte';
   import textes from '../../textes/fr.json';
   import type { Ville } from '../../types/Ville';
   import type { VueBase } from '../../types/VueBase';
@@ -80,7 +81,7 @@
           {#each compte.lignes as l (l.objet)}
             {@const pas = pasPanier(l.objet)}
             <li>
-              <span class="nom">{nomObjet(l.objet)}</span>
+              <span class="nom"><MarqueBatiment objet={l.objet} taille={16} /> {nomObjet(l.objet)}</span>
               <span class="prix">{nombre(l.prix)} {monnaie.sigle}</span>
               <span class="pas">
                 <button aria-label={t.moins} onclick={() => reglerPanier(enseigne, l.objet, l.quantite - pas)}><Icone trace={SIGNES.moins} taille={14} /></button>

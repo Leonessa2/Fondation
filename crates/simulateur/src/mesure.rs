@@ -52,7 +52,31 @@ pub struct Suivi {
     /// D930 : les connexions où une ligne de la Centrale était à court de combustible à l'arrivée (Q-K139).
     pub centrale_a_sec: u32,
     derniere_vague: i64,
+    /// Les gestes réussis, par nom, et l'heure de chaque décision (un geste qui n'est pas de l'entretien courant).
+    pub gestes: BTreeMap<String, u32>,
+    pub decisions: Vec<i64>,
 }
+
+/// Le nom d'un geste, comme dans `Action`.
+pub fn nom_geste(action: &moteur::actions::Action) -> String {
+    let texte = format!("{action:?}");
+    let fin = texte
+        .find(|c: char| !c.is_alphanumeric())
+        .unwrap_or(texte.len());
+    texte[..fin].to_string()
+}
+
+/// L'entretien courant : il ne compte pas comme une décision.
+const ROUTINE: [&str; 8] = [
+    "Vider",
+    "Charger",
+    "ChargerMunitions",
+    "VendreLot",
+    "ReglerPuissance",
+    "AjouterCombustible",
+    "RepartirChargement",
+    "Decharger",
+];
 
 /// Les caps du niveau de la base relevés dans les jalons.
 pub const CAPS_NIVEAU: [u32; 7] = [10, 20, 30, 50, 75, 100, 150];
@@ -70,7 +94,17 @@ impl Suivi {
             excavation_pleine: 0,
             centrale_a_sec: 0,
             derniere_vague: i64::MIN,
+            gestes: BTreeMap::new(),
+            decisions: Vec::new(),
         }
+    }
+
+    pub fn geste(&mut self, action: &moteur::actions::Action, t: i64) {
+        let nom = nom_geste(action);
+        if !ROUTINE.contains(&nom.as_str()) {
+            self.decisions.push(t);
+        }
+        *self.gestes.entry(nom).or_insert(0) += 1;
     }
 
     pub fn refus(&mut self, cle: String) {

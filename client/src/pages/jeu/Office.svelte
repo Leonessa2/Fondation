@@ -5,8 +5,10 @@
   // Les places : celles du Commandement, préinstallés compris.
   import { agir, jeu } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
+  import { BATIMENTS } from '../../lib/icones';
   import { BANNIERES } from '../../lib/images';
   import { coutAchat, ouvertA } from '../../lib/ventes.svelte';
+  import MarqueBatiment from '../../lib/MarqueBatiment.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
@@ -59,10 +61,10 @@
       {@const prix = coutAchat(vue, catalogue, article, vue.etat.metropole, 1)}
       {@const ou = etat(k.id, article.objet)}
       {@const reserve = !ouvertA(article, vue.etat.ligue)}
-      <article class="carte" class:installe={vue.etat.installes.includes(k.id)}>
+      <article class="carte" style:--teinte={BATIMENTS[k.id].couleur} class:installe={vue.etat.installes.includes(k.id)}>
         {#if BANNIERES[k.id]}<img src={BANNIERES[k.id]} alt="" />{/if}
         <header>
-          <h3>{noms[k.id].nom}</h3>
+          <h3><MarqueBatiment objet={article.objet} taille={24} /> {noms[k.id].nom}</h3>
           {#if ou}<span class="etat">{ou}</span>{/if}
         </header>
         {#if article.ligue}<p class="ligue" class:wa={reserve}>{remplir(t.reserve, { ligue: [article.ligue, ...(article.aussi ?? [])].map(majuscule).join(' · ') })}</p>{/if}
@@ -132,10 +134,12 @@
     padding: 0 0 16px;
     background: rgba(4, 10, 22, 0.72);
     border: 1px solid rgba(120, 190, 255, 0.16);
+    /* D1790 : la couleur du bâtiment que pose ce kit. */
+    border-top: 3px solid var(--teinte);
     backdrop-filter: blur(10px);
   }
   .carte.installe {
-    border-color: rgba(95, 224, 160, 0.45);
+    border-color: var(--teinte) rgba(95, 224, 160, 0.45) rgba(95, 224, 160, 0.45);
   }
   .carte img {
     width: 100%;

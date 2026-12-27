@@ -13,6 +13,7 @@
   import textes from '../../textes/fr.json';
   import type { Decrets } from '../../types/Decrets';
   import type { EntreeRegistre } from '../../types/EntreeRegistre';
+  import { TUTO } from '../../lib/visio.svelte';
   import { echeance } from './institutions';
 
   const t = textes.jeu.decrets;
@@ -36,11 +37,7 @@
 
   /** D1432 (A12) : ce que l'abri des jeunes colonies change pour ce colon. */
   const pourToi = $derived(
-    jeu.vue === null
-      ? ''
-      : jeu.vue.grade === 'major'
-        ? t.pour_toi_major
-        : remplir(t.pour_toi_recrue, { points: nombre(jeu.vue.points), palier: nombre(MAJOR) }),
+    jeu.vue === null || jeu.vue.etat.tutoriel < TUTO.LIBRE ? '' : t.pour_toi,
   );
   const planete = $derived(page ? (planetes[page.planete] ?? page.planete) : '');
   const titre = (loi: string) => remplir(noms[loi]?.titre ?? loi, { planete });

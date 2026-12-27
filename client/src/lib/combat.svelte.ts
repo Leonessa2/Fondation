@@ -212,6 +212,7 @@ const DESSIN_MODELE: Record<string, string> = {
   station_marchande: 'frelon',
   cargo: 'frelon',
   ravitailleur: 'frelon',
+  extracteur: 'frelon',
   porte_vaisseaux: 'valkyrie',
 };
 

@@ -19,7 +19,9 @@ export const BATIMENTS: Record<IdBatiment, Dessin> = {
   entrepot: { trace: 'M3 9l9-5 9 5v11H3z M7 20v-7h10v7', couleur: '#ff5f9e' },
   quai: { trace: 'M4 21V5h10 M4 5l4-3 M14 5v4 M12 9h4v3h-4z M2 21h20', couleur: '#3fd6c8' },
   spatioport: { trace: 'M12 2c4 3 5 8 4 13H8C7 10 8 5 12 2z M8 15l-3 4h4 M16 15l3 4h-4', couleur: '#5fe0a0' },
-  foreuse: { trace: 'M9 2h6v5H9z M8 7h8l-2 6h-4z M10 13l2 9 2-9', couleur: '#e0803a' },
+  // D1790 : l'Excavation en jaune de chantier (son orange se confondait avec la Fonderie), le Recycleur en vert franc (avec
+  // le Spatioport), la Cuisine en bleu.
+  foreuse: { trace: 'M9 2h6v5H9z M8 7h8l-2 6h-4z M10 13l2 9 2-9', couleur: '#ffe14a' },
   raffinerie: { trace: 'M3 4h18l-7 8v6l-4 2v-8z', couleur: '#c9a0ff' },
   fonderie: {
     trace: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 0 3 2 4 3 4 0-3-1-6 0-9z',
@@ -31,7 +33,7 @@ export const BATIMENTS: Record<IdBatiment, Dessin> = {
   caserne: { trace: 'M4 15a8 8 0 0 1 16 0v2H4z M12 7v-3 M3 19h18', couleur: '#c7a26b' },
   radar: { trace: 'M5 19l4-4 M4 12a8 8 0 0 0 8 8z M12 4a8 8 0 0 1 8 8 M12 8a4 4 0 0 1 4 4', couleur: '#7fe0c0' },
   gare: { trace: 'M8 3l-3 18 M16 3l3 18 M7 8h10 M6.3 13h11.4 M5.6 18h12.8', couleur: '#b0b8ff' },
-  cuisine: { trace: 'M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z M2 11h20 M8 7c0-1.2 1.2-1.2 1.2-2.4 M12 7c0-1.2 1.2-1.2 1.2-2.4 M16 7c0-1.2 1.2-1.2 1.2-2.4', couleur: '#b6c3d2' },
+  cuisine: { trace: 'M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z M2 11h20 M8 7c0-1.2 1.2-1.2 1.2-2.4 M12 7c0-1.2 1.2-1.2 1.2-2.4 M16 7c0-1.2 1.2-1.2 1.2-2.4', couleur: '#6f8cff' },
   lance_missiles: { trace: 'M12 2c2 2 3 5 3 9v6H9v-6c0-4 1-7 3-9z M9 14l-3 4v3l3-2 M15 14l3 4v3l-3-2', couleur: '#ff8a6b' },
   // D1332 : le Labo, une fiole.
   labo: { trace: 'M9 3h6 M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3 M7.5 15h9', couleur: '#8fd3ff' },
@@ -44,7 +46,7 @@ export const BATIMENTS: Record<IdBatiment, Dessin> = {
   bourse: { trace: 'M3 20h18M4 16l5-5 4 3 7-8M15 6h5v5', couleur: '#5be49b' },
   atelier_vehicules: { trace: 'M14 4a4 4 0 0 0-3.8 5.2L4 15.4V20h4.6l6.2-6.2A4 4 0 0 0 20 10l-2.5 2.5-3-3L17 7a4 4 0 0 0-3-3z', couleur: '#ffb347' },
   fusionneur: { trace: 'M4 5h6v6H4z M4 13h6v6H4z M14 9h6v6h-6z M10 8h2v8h-2 M12 12h2', couleur: '#e2c3ff' },
-  recycleur: { trace: 'M7 19l-4-7 4-7 M17 5l4 7-4 7 M7 5h10 M7 19h10', couleur: '#8fd16a' },
+  recycleur: { trace: 'M7 19l-4-7 4-7 M17 5l4 7-4 7 M7 5h10 M7 19h10', couleur: '#7ccf3a' },
   perimetre: { trace: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', couleur: '#ff4d5e' },
 };
 

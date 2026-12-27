@@ -230,6 +230,9 @@ pub fn premieres_trouvailles(d: &Donnees, etat: &mut EtatBase, instant: i64) {
             contenu,
             tempete: None,
             prive: true,
+            quete: None,
+            course: None,
+            entame: None,
         });
     }
 }

@@ -33,7 +33,7 @@ eau = "eau"
 compost = "compost"
 epluchures = "epluchures"
 poids_ration_kg = 5.0
-compagnie = "agency"
+compagnie = "popotte"
 
 # --- Les denrées ----------------------------------------------------------------------------------
 # frais_j : en jours de jeu (7 jours réels = 90 jours) à partir de son arrivée à l'Entrepôt ; sans lui, elle ne périt pas.

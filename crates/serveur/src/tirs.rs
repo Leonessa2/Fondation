@@ -242,7 +242,6 @@ pub async fn tirer(
     };
     let but = match demande.cible {
         CibleTir::Colonie { base: nom, sur } => {
-            major(&base)?;
             let (id, planete, texte): (Uuid, String, String) =
                 sqlx::query_as("select id, planete, etat::text from bases where nom = $1")
                     .bind(&nom)
@@ -263,7 +262,6 @@ pub async fn tirer(
             longue(planete, format!("base:{id}"), (nom, Some(sur)), point, vol)
         }
         CibleTir::Structure { planete, structure } => {
-            major(&base)?;
             if !moteur::donnees::PLANETES_OUVERTES.contains(&planete.as_str()) || planete == moi.3 {
                 return Err(ErreurApi::Invalide("planete"));
             }
@@ -400,15 +398,6 @@ pub async fn tirer(
         vitesse: horloge.vitesse(),
         temps_reglable: temps_reglable(&etat, &connecte),
     }))
-}
-
-/// Comme pour raider (D687) et saboter (D817) : il faut être Major.
-fn major(base: &EtatBase) -> Resultat<()> {
-    if moteur::vue::grade(base) == moteur::vue::Grade::Major {
-        Ok(())
-    } else {
-        Err(ErreurApi::Regle("raid_grade".into()))
-    }
 }
 
 fn longue(

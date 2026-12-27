@@ -12,6 +12,7 @@
   import { estA, flottesFormees } from '../../lib/flottes';
   import { cocherTout, rachat } from '../../lib/ventes.svelte';
   import { villeOuverte, villesConnues } from '../../lib/villes';
+  import MarqueBatiment from '../../lib/MarqueBatiment.svelte';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
@@ -180,6 +181,7 @@
           {#if photo}<img src={photo} alt="" loading="lazy" />{:else}<Icone trace={dessin.trace} couleur={dessin.couleur} taille={26} />{/if}
           <!-- D965 : combien, sur l'illustration, comme dans les stockages des véhicules. -->
           <span class="combien mono">{quantiteCourte(o.fiche.id, o.quantite)}</span>
+          {#if !debut}<MarqueBatiment objet={o.fiche.id} coin />{/if}
           {#if choix !== null}<span class="coche" aria-hidden="true">{#if choix.includes(o.fiche.id)}<Icone trace={SIGNES.coche} taille={12} />{/if}</span>{/if}
         </span>
         <span class="nom">{nomObjet(o.fiche.id)}</span>
