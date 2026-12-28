@@ -10,6 +10,10 @@ export type OptionChoix = { id: string, tx: number, objets: { [key in string]: n
  */
 a_la_livraison: boolean, 
 /**
+ * D2005 : posés aussitôt (les androïdes à leur poste, le générateur dans le Dôme) : le joueur voit l'effet tout de suite.
+ */
+pose: boolean, 
+/**
  * Le bâtiment que le joueur remet à neuf en premier.
  */
 retape?: IdBatiment, 

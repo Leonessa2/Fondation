@@ -6,6 +6,8 @@ pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr
 
 **Depuis D1345 (20/12)**, les répliques sont resserrées (157 → 117), le Canal Radio se montre sans aller-retour et « Passer » reste toujours accessible : voir DECISIONS-D1300-D1399_code.md. Les numéros de répliques du tableau ci-dessous peuvent ne plus exister.
 
+**Depuis D2005 (28/12)**, la prise en main a sept chapitres et une réplique par geste. Ne se jouent plus : 3, 4 (D1360), 5, 9, 12, 14, 15, 18, 39 et 44 à 46. Le déroulé : 0 transférer · 1, 2 rallumer la Centrale · **6 choisir la salle à sauver**, MÉTRO · 7 vendre à CashCaillou · 8 le geste du pilote · 10 Repair · 11, 13 l'Excavation et son robot · 16, 17 la maintenance · 19 la nuée, le bâtiment à remettre à neuf · 20 la charge de la Centrale · 21, 22 Preum's et la prime du Fixer · 23 la carte · 24 à 28 le Fox · 29 à 37 la mission, la horde, le carburant · 38 la Raffinerie · 40 à 42 le Périmètre · 43 la horde et le crédit · 47 jeu libre. Les tableaux plus bas sont anciens.
+
 **Depuis D543, l'histoire est dans docs/HISTOIRE.md** : l'arrivée du joueur (E0M1 à E0M5) et les raisons de chaque geste. Le déroulé
 ci-dessous reste juste pour les étapes et les gestes ; l'IA s'appelle désormais Rixe.
 

@@ -95,13 +95,12 @@ export const visio = $state<{
 const CHAPITRES = [
   TUTO.TRANSFERER_IA,
   TUTO.OUVRIR_ENTREPOT,
+  // D2005 : la nuée et le bâtiment à retaper finissent ce chapitre ; la Centrale ouvre celui de la mission.
   TUTO.COMMANDER_REPAIR,
-  TUTO.REVENDRE,
   TUTO.REGLER_CHARGE,
-  TUTO.OUVRIR_ANNONCES,
   TUTO.ACTIVER_SPATIOPORT,
   TUTO.PARTIR_LIVRER,
-  // D1369 : le chapitre 9 commence pendant que le Fox rentre, à la Raffinerie.
+  // D1369 : le chapitre 7 commence pendant que le Fox rentre, à la Raffinerie.
   TUTO.RAFFINER,
   // D855 : le chapitre des déchets (Recycleur) a quitté la prise en main.
 ];
@@ -170,6 +169,8 @@ export function choixPose(): string | null {
 
 /** D1365 : le joueur a répondu : la scène ne garde que ce qui va avec sa réponse. */
 export function repondre(choix: string, option: string): void {
+  // D2005 : la réponse a déjà ouvert la scène suivante : elle a fait le tri elle-même.
+  if (choixPose() !== choix) return;
   const reponse = { [choix]: option };
   visio.file = visio.file.filter((r) => r.si === undefined || r.si.replace(/^!|:.*$/g, '') !== choix || vaut(r.si, reponse));
   visio.total = lues + aDire(visio.file);

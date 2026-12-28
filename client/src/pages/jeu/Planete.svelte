@@ -100,7 +100,7 @@
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { nomCible, nomCouvert, nomStructure, nomVille, sousVille, trajet as temps } from '../../lib/villes';
-  import { attente, lieuVise, montre, pret, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
+  import { attente, lieuVise, montre, pret, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import { api } from '../../lib/api';
   import type { Danger } from '../../types/Danger';
@@ -1012,10 +1012,7 @@
   });
 
   /** L'IA n'a pas encore parlé du zoom : la carte reste en K (demande de Preda). */
-  const bloque = $derived(
-    guide &&
-      (etape < TUTO.DECOUVRIR_CARTE || visio.etape !== etape || visio.file.slice(1).some((r) => r.attend === 'zoom:1')),
-  );
+  const bloque = $derived(guide && (etape < TUTO.DECOUVRIR_CARTE || visio.etape !== etape));
   /** Sur PC, le visiophone est posé sur la droite de la carte. */
   const libre = $derived(ui.etroit ? largeur : largeur - 298);
 
@@ -2239,7 +2236,6 @@
         ui.lieuCarte = 'libre';
       } else ui.lieuCarte = couveeSous(point);
     }
-    if (parcouru > 60 && attente() === 'glisser') repliqueSuivante();
     const tenait = trace.tenue !== null;
     trace.tenue = null;
     delete doigts[e.pointerId];
@@ -2277,7 +2273,7 @@
     else if (e.key === 'Home' && !e.repeat) recentrer();
   }
   function relacherTouche(e: KeyboardEvent) {
-    if (tenues.delete(e.code) && tenues.size === 0 && attente() === 'glisser') repliqueSuivante();
+    tenues.delete(e.code);
   }
   // D1364 : un glissé qui commence sur un repère (la base, une trouvaille…) déplace aussi la carte : au doigt, elle semblait
   // bloquée. Tant que le doigt ne bouge pas, c'est un clic sur le repère ; ensuite, la carte prend la main.
@@ -3336,9 +3332,6 @@
 
   {#if presente === 'maree'}
     <p class="maree" class:haute={maree > 0.5}>{maree > 0.5 ? t.maree_haute : t.maree_calme}</p>
-  {/if}
-  {#if attente() === 'glisser'}
-    <span class="main" aria-hidden="true"><Icone trace="M3 12h18 M7 8l-4 4 4 4 M17 8l4 4-4 4" taille={34} /></span>
   {/if}
 
   <div class="outils">
@@ -4876,36 +4869,6 @@
   .fleche.gauche .etiquette {
     left: auto;
     right: calc(100% + 4px);
-  }
-
-  .main {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    display: grid;
-    place-items: center;
-    width: 74px;
-    height: 74px;
-    margin: -37px;
-    border: 2px solid #ffb547;
-    border-radius: 50%;
-    background: rgba(4, 10, 22, 0.8);
-    color: #ffb547;
-    pointer-events: none;
-    animation: balader 2.2s ease-in-out infinite alternate;
-  }
-  @keyframes balader {
-    from {
-      transform: translateX(-70px);
-    }
-    to {
-      transform: translateX(70px);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .main {
-      animation: none;
-    }
   }
 
   .outils {

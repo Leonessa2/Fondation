@@ -153,14 +153,7 @@
       const brut = annonce - Math.floor((annonce * (r.decote_qualite_pct + r.baisse_cours_pct)) / 100);
       const taxe = Math.floor((brut * r.taxe_pct) / 100);
       const course = Math.min(loin.course_tx, brut - taxe);
-      // La deuxième vente, à la Métropole la plus proche : la compagnie offre la course.
-      const quantite2 = d.depart.arrivee.revente_minerai;
-      const brut2 = Math.floor(quantite2 * cours(villeProche().acheteur) + 1e-9);
-      const taxe2 = Math.floor((brut2 * r.taxe_pct) / 100);
       suivreTutoriel(etape, {
-        quantite2: nombre(quantite2),
-        net2: nombre(brut2 - taxe2),
-        course2: nombre(villeProche().course_tx),
         pseudo: moi.pseudo,
         quantite: nombre(quantite),
         brut: nombre(brut),

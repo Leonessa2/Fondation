@@ -1,5 +1,5 @@
-//! Les choix du joueur pendant la prise en main (D1365) : un par chapitre, du 2 au 6, et un face à la horde. Les options
-//! et leurs effets sont dans `donnees/depart.toml`. Un choix qu'on ne fait pas ne bloque rien : la partie suit son cours
+//! Les choix du joueur pendant la prise en main (D1365) : le premier dès que le courant revient (D2005), le dernier face à
+//! la horde. Les options et leurs effets sont dans `donnees/depart.toml`. Un choix qu'on ne fait pas ne bloque rien : la partie suit son cours
 //! sans son effet.
 
 use std::collections::BTreeMap;
@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::actions::Refus;
+use crate::actions::{places_commandement_libres, Refus};
 use crate::donnees::Donnees;
 use crate::etat::EtatBase;
 use crate::types::IdBatiment;
@@ -26,6 +26,9 @@ pub struct OptionChoix {
     /// Versé à la livraison de la première mission, et non tout de suite.
     #[serde(default)]
     pub a_la_livraison: bool,
+    /// D2005 : posés aussitôt (les androïdes à leur poste, le générateur dans le Dôme) : le joueur voit l'effet tout de suite.
+    #[serde(default)]
+    pub pose: bool,
     /// Le bâtiment que le joueur remet à neuf en premier.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -73,10 +76,32 @@ pub fn a_retaper(d: &Donnees, etat: &EtatBase) -> IdBatiment {
         .unwrap_or(IdBatiment::Foreuse)
 }
 
-fn verser(etat: &mut EtatBase, option: &OptionChoix) {
+fn verser(d: &Donnees, etat: &mut EtatBase, option: &OptionChoix) {
     etat.tx += option.tx;
     for (objet, quantite) in &option.objets {
         etat.ajouter(objet, *quantite);
+        while option.pose && etat.stock(objet) >= 1.0 && poser(d, etat, objet) {
+            etat.ajouter(objet, -1.0);
+        }
+    }
+}
+
+/// D2005 : pose un androïde au Commandement ou un générateur dans le Dôme ; faux s'il n'a pas de place.
+fn poser(d: &Donnees, etat: &mut EtatBase, objet: &str) -> bool {
+    if crate::dome::generateur(d, objet).is_some() {
+        let place = etat.dome.len() < crate::dome::places(d, etat);
+        if place {
+            etat.dome.push(objet.to_string());
+        }
+        return place;
+    }
+    let generation = objet.strip_prefix("androide_").and_then(|g| g.parse().ok());
+    match generation {
+        Some(g) if places_commandement_libres(d, etat) > 0 => {
+            etat.commandement.personnel.push(g);
+            true
+        }
+        _ => false,
     }
 }
 
@@ -92,7 +117,7 @@ pub fn choisir(d: &Donnees, etat: &mut EtatBase, choix: &str, option: &str) -> R
         .ok_or(Refus::DemandeInvalide)?;
     etat.choix.insert(pose.id.clone(), retenue.id.clone());
     if !retenue.a_la_livraison {
-        verser(etat, retenue);
+        verser(d, etat, retenue);
     }
     if retenue.degats_pct > 0.0 {
         for v in etat
@@ -115,7 +140,7 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase) {
         .cloned()
         .collect();
     for option in &promis {
-        verser(etat, option);
+        verser(d, etat, option);
     }
 }
 
@@ -150,23 +175,21 @@ mod tests {
         let d = donnees_de("teide");
         let sortie = |rang| prise_en_main_choisie("teide", T0, rang).unwrap();
         // Rang 0 : le poste des opérateurs, l'Excavation, la prime. Rang 1 : l'armurerie, le Quai, le robot.
-        let (mut etat, t) = sortie(0);
-        for _ in 0..2 {
-            jouer_avec(d, &mut etat, &Action::PoserAndroide { generation: 1 }, t).unwrap();
-        }
+        let (etat, _) = sortie(0);
+        // D2005 : les androïdes sont à leur poste, rien ne dort à l'Entrepôt.
+        assert_eq!(etat.commandement.personnel, vec![1, 1]);
+        assert_eq!(etat.stock("androide_1"), 0.0);
         // D1557 : retapée, l'Excavation fait creuser son robot plus vite.
         let foreuse = &d.production.foreuse;
         assert!(
             foreuse.facteur_niveau(&d.production.niveaux, 1)
                 > foreuse.facteur_niveau(&d.production.niveaux, 0)
         );
-        let (mut etat, t) = sortie(1);
+        let (etat, _) = sortie(1);
         assert_eq!(etat.quais(d), 2);
         assert!(etat.stock("robx_1") >= 1.0);
-        let bouclier = Action::PoserGenerateur {
-            objet: "gen_bouclier_1".into(),
-        };
-        jouer_avec(d, &mut etat, &bouclier, t).unwrap();
+        assert_eq!(etat.dome, vec!["gen_bouclier_1"; 2]);
+        assert_eq!(etat.stock("gen_bouclier_1"), 0.0);
     }
 
     /// Un choix ne se fait qu'à son étape, une seule fois ; ce qui est promis tombe à la livraison.
@@ -179,7 +202,7 @@ mod tests {
             option: option.into(),
         };
         assert!(jouer_avec(d, &mut etat, &choisir("piste", "reserve"), T0).is_err());
-        etat.tutoriel = 11;
+        etat.tutoriel = crate::etat::TUTO_OUVRIR_METROPOLE;
         assert!(jouer_avec(d, &mut etat, &choisir("piste", "autre"), T0).is_err());
         jouer_avec(d, &mut etat, &choisir("piste", "reserve"), T0).unwrap();
         assert!(etat.stock("plaque") >= 4.0);

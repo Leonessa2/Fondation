@@ -17,7 +17,7 @@
   const t = textes.jeu.fin_chapitre;
   const titres: string[] = textes.jeu.tutoriel.chapitres;
 
-  /** Le chapitre en cours (1 à 9), 10 une fois en jeu libre, 0 si la prise en main a été passée. */
+  /** Le chapitre en cours (1 à 7), 8 une fois en jeu libre, 0 si la prise en main a été passée. */
   function chapitre(etape: number): number {
     if (etape >= TUTO.FINI) return 0;
     if (etape >= TUTO.LIBRE) return titres.length + 1;

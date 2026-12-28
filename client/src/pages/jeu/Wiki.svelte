@@ -621,8 +621,8 @@
           <p>Au Tiki Bar, on offre {c.tiki.cadeau.map((x) => (textes.jeu.tiki_bar.cadeaux as Record<string, { nom: string }>)[x.id]?.nom ?? x.id).join(', ')}.</p>
         </article>
         <article id="wiki-choix">
-          <h4>Choix de la prise en main<small>D1365, D1530, D1531</small></h4>
-          <p>L’Aide de camp, CashCaillou et le Fixer te laissent décider : une avance ou des plaques, l’allée de l’Entrepôt à fouiller, le bâtiment à remettre à neuf, la charge de la Centrale, la prime du Fixer, et comment passer la horde. Aucune réponse n’est un piège : elles valent à peu près autant, mais servent une autre façon de jouer. L’Aide de camp s’en souvient.</p>
+          <h4>Choix de la prise en main<small>D1365, D1530, D1531, D2005</small></h4>
+          <p>Le premier choix vient au troisième geste, dès que le courant revient : une salle à sauver sur trois, son contenu posé aussitôt (deux androïdes au Commandement, un générateur dans le Dôme, ou des matériaux à l’Entrepôt). Ensuite : une avance ou une plaque, le bâtiment à remettre à neuf, la charge de la Centrale, la prime du Fixer, et comment passer la horde. Aucune réponse n’est un piège : elles valent à peu près autant, mais servent une autre façon de jouer. L’Aide de camp s’en souvient.</p>
           <p><b>Fin de la prise en main</b> : le crédit pris, plus rien n’est débranché ; le Labo, toutes les enseignes de la Métropole et la surcadence de la Centrale s’ouvrent, et les cargos prennent leur vrai délai. <b>Passer la prise en main</b>, à n’importe quelle étape, laisse la même base que la finir : base réparée, robots à l’Excavation, un bâtiment au niveau 1, Centrale à {nombre(c.depart.arrivee.passee.charge_pct)} %, Fox remonté avec {nombre(c.depart.arrivee.passee.carburant_fox_kg)} kg de carburant, tourelles posées, {nombre(c.depart.arrivee.passee.tx)} TX de ventes et le crédit de départ. Seuls les cadeaux des choix manquent.</p>
         </article>
         {#if jeu.vue}

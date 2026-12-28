@@ -2064,10 +2064,9 @@ impl EtatBase {
         let robots_en_stock = self.stock("robx_1") >= 1.0 - EPSILON;
         if self.tutoriel == TUTO_POSER_ROBOTS && !self.foreuse.robots.is_empty() {
             // D1557 : l'Excavation n'a qu'une place ; les autres robots attendent leur tour. C'est le moment où Repair
-            // arrive. Pendant ce temps le robot a rempli le stockage de la Foreuse : de quoi faire une deuxième vente.
+            // arrive. D2005 : plus de stockage à vider ici, ni de deuxième vente à Sellr (étapes 14 et 18).
             self.livrer_scriptes(d);
-            self.foreuse.stock = d.depart.arrivee.revente_minerai;
-            self.tutoriel = TUTO_VIDER_FOREUSE;
+            self.tutoriel = TUTO_RETIRER_ROBOTS;
         }
         if self.tutoriel == TUTO_VIDER_FOREUSE && self.foreuse.stock <= EPSILON {
             self.tutoriel = TUTO_RETIRER_ROBOTS;
@@ -2085,9 +2084,10 @@ impl EtatBase {
             self.tutoriel = TUTO_REPARER_BASE;
         }
         if self.tutoriel == TUTO_REPARER_BASE && self.commandement.reparation {
-            // D1359 : l'IA met elle-même la Métropole voisine en favorite : MÉTRO l'ouvre d'un clic pour la deuxième vente.
+            // D1359 : l'IA met elle-même la Métropole voisine en favorite : MÉTRO l'ouvre d'un clic.
             self.metropole = d.ville_proche().id.clone();
-            self.tutoriel = TUTO_REVENDRE;
+            // D2005 : la nuée arrive aussitôt ; la deuxième vente ne se joue plus.
+            self.tutoriel = TUTO_RETAPER;
         }
         if self.tutoriel == TUTO_RETAPER && self.batiments.values().any(|b| b.niveau >= 1) {
             // Le cargo de la deuxième vente est passé entre-temps.

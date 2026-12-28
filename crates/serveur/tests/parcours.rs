@@ -1200,8 +1200,7 @@ async fn la_base_du_joueur(base: PgPool) {
         (json!({ "type": "transferer_ia" }), 1),
         (json!({ "type": "visiter", "lieu": "centrale" }), 2),
         // D1360 : le courant relance toute la base d'un coup.
-        (json!({ "type": "allumer_centrale" }), 5),
-        (json!({ "type": "visiter", "lieu": "entrepot" }), 6),
+        (json!({ "type": "allumer_centrale" }), 6),
         (json!({ "type": "visiter", "lieu": "metropole" }), 7),
         (vendre_minerai, 8),
         (json!({ "type": "visiter", "lieu": "radio" }), 9),
@@ -1247,7 +1246,7 @@ async fn la_base_du_joueur(base: PgPool) {
         )
         .await;
     assert_eq!(milieu.corps["etat"]["tutoriel"], 20);
-    assert_eq!(milieu.corps["etat"]["tx"], 81);
+    assert_eq!(milieu.corps["etat"]["tx"], 1);
     banc.appel(Method::POST, "/api/base/recommencer", None, Some(&helia))
         .await;
 

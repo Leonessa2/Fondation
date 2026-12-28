@@ -32,7 +32,8 @@ trajet_max_h = 3.0
 [[mission]]
 id = "caisses_perdues"
 niveau = 1
-prime_tx = 60
+# D2005 : 60 avant ; elle prend la place de la deuxième vente à Sellr (81 TX), retirée de la prise en main.
+prime_tx = 140
 charbon_kg = 500.0
 poids_kg = 400.0
 retrait = [2570.0, 2380.0]

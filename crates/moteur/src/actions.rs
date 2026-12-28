@@ -1891,7 +1891,7 @@ fn plus_ancien(poses: &[u8], nouvelle: u8, retenus: impl Fn(u8) -> usize) -> Opt
         .and_then(|g| poses.iter().position(|x| *x == g))
 }
 
-fn places_commandement_libres(d: &Donnees, etat: &EtatBase) -> usize {
+pub(crate) fn places_commandement_libres(d: &Donnees, etat: &EtatBase) -> usize {
     d.production
         .commandement
         .places(etat.niveau(IdBatiment::Commandement))
@@ -2477,7 +2477,15 @@ fn appliquer(
             }
             Ok(())
         }
-        Action::Choisir { choix, option } => crate::choix::choisir(d, etat, choix, option),
+        Action::Choisir { choix, option } => {
+            crate::choix::choisir(d, etat, choix, option)?;
+            // D2005 : le geste obtenu du pilote, son cargo se pose : plus de détour par le Canal Radio.
+            if matches!(etat.tutoriel, TUTO_OUVRIR_RADIO | TUTO_FERMER_RADIO) {
+                etat.livrer_scriptes(d);
+                etat.tutoriel = TUTO_COMMANDER_REPAIR;
+            }
+            Ok(())
+        }
         Action::RepondreIncident { incident, option } => {
             crate::incidents::repondre(d, etat, incident, option, maintenant)
         }
@@ -2518,9 +2526,9 @@ fn appliquer(
                 return Err(Refus::DemandeInvalide);
             }
             // D1360 (Preda, 21/12 : « on peut rallumer toute la base d'un seul coup si c'est mieux ») : le courant de la
-            // Capitale relance d'un coup la Centrale, le Commandement, le Quai et l'Entrepôt. Les étapes 3 et 4 ne se
-            // jouent plus, sauf pour les parties qui s'y trouvent déjà.
-            etat.tutoriel = TUTO_OUVRIR_ENTREPOT;
+            // Capitale relance d'un coup la Centrale, le Commandement, le Quai et l'Entrepôt. Les étapes 3, 4 et 5
+            // (D2005 : ouvrir l'Entrepôt) ne se jouent plus, sauf pour les parties qui s'y trouvent déjà.
+            etat.tutoriel = TUTO_OUVRIR_METROPOLE;
             Ok(())
         }
         Action::Relancer { batiment } => {
@@ -8933,11 +8941,10 @@ mod tests {
         jouer(&mut etat, &Action::AllumerCentrale, 4).unwrap();
         assert!(!etat.centrale_eteinte());
         assert_eq!(etat.centrale.charge_pct, 50);
-        // D1360 : tout repart d'un seul geste, le Commandement, le Quai et l'Entrepôt compris.
-        assert_eq!(etat.tutoriel, TUTO_OUVRIR_ENTREPOT);
+        // D1360 : tout repart d'un seul geste, le Commandement, le Quai et l'Entrepôt compris (D2005 : sans l'ouvrir).
+        assert_eq!(etat.tutoriel, TUTO_OUVRIR_METROPOLE);
         assert!(etat.connecte(IdBatiment::Quai));
         assert!(etat.connecte(IdBatiment::Entrepot));
-        jouer(&mut etat, &visiter(LieuVisite::Entrepot), 6).unwrap();
         jouer(&mut etat, &visiter(LieuVisite::Metropole), 7).unwrap();
         // L'IA ne connaît que la Métropole la plus éloignée.
         assert_eq!(etat.metropole, "val_nadir");
@@ -8979,17 +8986,7 @@ mod tests {
         jouer(&mut etat, &poser, 5007).unwrap();
         assert_eq!(etat.degats_pct, 25.0);
         assert_eq!(etat.integrite(IdBatiment::Entrepot), 100.0);
-        assert_eq!(etat.tutoriel, TUTO_VIDER_FOREUSE);
-
-        // Le stockage de la Foreuse est plein : on le vide vers l'Entrepôt.
-        assert_eq!(etat.foreuse.stock, 200.0);
-        jouer(&mut etat, &Action::ViderForeuse, 5008).unwrap();
-        assert_eq!(etat.foreuse.stock, 0.0);
-        assert!(etat.stock("minerai_brut") >= 200.0);
-        assert_eq!(
-            jouer(&mut etat, &Action::ViderForeuse, 5008),
-            Err(Refus::DemandeInvalide)
-        );
+        // D2005 : plus de stockage à vider.
         // D1557 : les deux robots restés à l'Entrepôt feront l'équipe de maintenance ; celui de la Foreuse y reste.
         assert_eq!(etat.tutoriel, TUTO_AFFECTER_MAINTENANCE);
         assert_eq!(etat.stock("robx_1"), 2.0);
@@ -9006,24 +9003,16 @@ mod tests {
         assert_eq!(etat.commandement.maintenance.len(), 2);
         assert_eq!(etat.tutoriel, TUTO_REPARER_BASE);
         jouer(&mut etat, &Action::ReparerBase, 5010).unwrap();
-        assert_eq!(etat.tutoriel, TUTO_REVENDRE);
-        assert!(etat.stock("minerai_brut") >= 200.0);
-        // Une Métropole plus proche s'est construite : elle devient la favorite (D539).
-        let favorite = Action::ChoisirMetropole {
-            ville: "port_selene".into(),
-        };
-        jouer(&mut etat, &favorite, 5011).unwrap();
-        assert_eq!(etat.metropole, "port_selene");
-        jouer(&mut etat, &vendre("sellr", 200.0), 5011).unwrap();
+        // D2005 : la nuée, puis le bâtiment à retaper, sans deuxième vente. La Métropole voisine est la favorite.
         assert_eq!(etat.tutoriel, TUTO_RETAPER);
+        assert_eq!(etat.metropole, "port_selene");
 
-        // Retaper : le premier niveau ne coûte rien ; le deuxième cargo paie à ce moment-là
-        // (100 annoncés, 20 de taxe, course offerte).
+        // Retaper : le premier niveau ne coûte rien.
         jouer(&mut etat, &retaper, 5012).unwrap();
         assert_eq!(etat.niveau(IdBatiment::Foreuse), 1);
         // Pas de recharge : elle se termine à l'instant même.
         assert_eq!(etat.batiments[&IdBatiment::Foreuse].fin_recharge, 5012);
-        assert_eq!(etat.tx, 81);
+        assert_eq!(etat.tx, 1);
         assert_eq!(etat.tutoriel, TUTO_REGLER_CHARGE);
         let charge = Action::ReglerPuissance {
             mode: Mode::Manuel,
@@ -9159,7 +9148,7 @@ mod tests {
         temps::avancer(&mut etat, t);
         assert_eq!(etat.tutoriel, TUTO_LIVRER);
         jouer(&mut etat, &Action::Livrer { flotte: 0 }, t).unwrap();
-        assert_eq!(etat.tx, 81 + 60);
+        assert_eq!(etat.tx, 1 + 140);
         assert_eq!(etat.mission, None);
 
         // Du carburant de Total dans la soute : pas de livraison à payer.
@@ -9291,6 +9280,32 @@ mod tests {
         .unwrap();
         assert_eq!(etat.tutoriel, TUTO_COMMANDER_REPAIR);
         assert_eq!(etat.tx, 83);
+    }
+
+    /// D2005 : une partie arrêtée à une étape retirée (l'Entrepôt, le stockage à vider, la deuxième vente) va au bout.
+    #[test]
+    fn une_partie_arretee_a_une_etape_retiree_va_au_bout() {
+        let d = donnees();
+        for ancienne in [TUTO_OUVRIR_ENTREPOT, TUTO_VIDER_FOREUSE, TUTO_REVENDRE] {
+            let mut etat = EtatBase::arrivee(0);
+            let mut t = 1;
+            while etat.tutoriel < ancienne {
+                let geste = geste_attendu(d, &etat);
+                jouer(&mut etat, &geste, t).unwrap();
+                if etat.tutoriel > ancienne {
+                    etat.tutoriel = ancienne;
+                    if ancienne == TUTO_VIDER_FOREUSE {
+                        etat.foreuse.stock = d.depart.arrivee.revente_minerai;
+                    } else if ancienne == TUTO_REVENDRE {
+                        etat.ajouter("minerai_brut", d.depart.arrivee.revente_minerai);
+                    }
+                }
+                t += 1;
+            }
+            assert_eq!(etat.tutoriel, ancienne);
+            prise_en_main_par(&mut etat, t, 0, &mut |e, a, t| jouer(e, a, t)).unwrap();
+            assert_eq!(etat.tutoriel, TUTO_LIBRE, "{ancienne}");
+        }
     }
 
     /// D859 : plus la base est grosse, plus Repair coûte et dure.
@@ -9883,7 +9898,7 @@ mod tests {
     fn la_reprise_a_mi_parcours() {
         let etat = mi_parcours("teide", T0).unwrap();
         assert_eq!(etat.tutoriel, TUTO_REGLER_CHARGE);
-        assert_eq!(etat.tx, 81);
+        assert_eq!(etat.tx, 1);
         assert_eq!(etat.degats_pct, 25.0);
         assert_eq!(etat.niveau(IdBatiment::Foreuse), 1);
         assert_eq!(etat.commandement.maintenance.len(), 2);

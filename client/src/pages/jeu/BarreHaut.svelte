@@ -140,7 +140,8 @@
     // Pendant la prise en main, une ressource ne s'affiche qu'une fois utile (D529).
     const etape = vue.etat.tutoriel;
     // D1345 : l'État de la colonie attend la fin de la prise en main : les Dégâts, que l'IA explique, disent la même chose à l'envers.
-    const depuis = { tx: TUTO.OUVRIR_METROPOLE, etat: TUTO.LIBRE, degats: TUTO.ACTIVER_QUAI, watt: TUTO.REBRANCHER_COMMANDEMENT, cpu: TUTO.RETAPER };
+    // D2005 : les androïdes du premier choix se lisent aussitôt : le CPU s'affiche avec eux.
+    const depuis = { tx: TUTO.OUVRIR_METROPOLE, etat: TUTO.LIBRE, degats: TUTO.ACTIVER_QUAI, watt: TUTO.REBRANCHER_COMMANDEMENT, cpu: vue.etat.choix.piste === 'calcul' ? TUTO.OUVRIR_METROPOLE : TUTO.RETAPER };
     const toutes: Ressource[] = [
       { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: etape >= TUTO.LIBRE ? CHEMIN_TRANSACTIONS : CHEMIN_METROPOLE },
       // D1197 (Preda, 18/12) : l'état de la colonie à la place de l'Entrepôt (D750, D934).

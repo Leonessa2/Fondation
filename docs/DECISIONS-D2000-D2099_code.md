@@ -1,6 +1,6 @@
 # Décisions D2000 à D2099 — Code
 
-> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2005.
+> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2006.
 
 **D2000 · 27/12/2026 · Moins de conteneurs** — Preda : « je trouve les conteneurs beaucoup trop facilement, il faut équilibrer ça ». Les trouvailles n'ont plus la même chance : épave 4, cristaux 3, conteneur 1. La chance de trouver quelque chose passe de 35 à 30 % tous les 10 km.
 
@@ -16,3 +16,18 @@
 **D2004 · 27/12/2026 · La carte ne se recharge plus au retour** — Preda : « quand je passe de la vue Planète à Espace puis que je reviens, le marais se recharge ; même chose pour les vagues ». Quittée, la carte s'endort telle quelle trois minutes, puis rend la mémoire vidéo.
 
 **Au passage** : « Infrastructure endommagée » et « Véhicule de l'État en panne » disent « Il faut un Réparateur dans ta flotte ».
+
+**D2005 · 28/12/2026 · La prise en main raccourcie, un vrai choix dès le début** — Preda : « fait 4 », à la proposition « elle guide trop, j'en couperais une partie et je placerais un vrai choix plus tôt ». PROVISOIRE, à juger en jouant (Q-K379).
+- **Premier choix au cinquième clic** (au quatorzième avant, et il ne valait que 20 TX) : dès que le courant revient, trois salles tiennent encore sous la base ; l'Aide de camp en sauve une, les deux autres s'effondrent. Poste des opérateurs (deux androïdes, à leur poste aussitôt : le CPU monte), armurerie (un générateur, déjà dans le Dôme) ou réserve de chantier (plaques et fil). C'est l'ancien choix `piste`, qui attendait le chapitre 3 et dormait à l'Entrepôt.
+- **Retiré** : la visite de l'Entrepôt (étape 5), la présentation du Canal Radio (8 et 9), le stockage de l'Excavation à vider (14), la deuxième vente, à Sellr (18), deux des trois leçons de zoom et le glissé de la carte. Les numéros d'étape restent : une partie arrêtée à une étape retirée va au bout (essai `une_partie_arretee_a_une_etape_retiree_va_au_bout`).
+- **Une réplique, un geste** : les explications sont fondues dans la consigne ou dites pendant que le Fox roule. L'attaque de la nuée suit aussitôt la réparation.
+- **Sept chapitres** au lieu de neuf : Le réveil, Premiers TX, Remettre en état, Première mission, Première flotte, La horde, À l'abri.
+- **Prime des Caisses perdues** : 60 → 140 TX ; elle remplace la deuxième vente. Le joueur sort avec la même somme.
+- **Corrigé** : l'adieu de l'Aide de camp promettait une horde dans la demi-heure, ce qui n'est plus vrai depuis D1588.
+
+| Partie jouée à l'écran par un robot (PC, 1366 × 768) | Avant | Après |
+|---|---|---|
+| Messages | 107 | 69 |
+| Clics | 124 | 87 |
+| Dont « Suite » | 37 | 8 (quatre pendant un trajet) |
+| Premier choix | 14e clic | 5e clic |
