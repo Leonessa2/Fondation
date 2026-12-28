@@ -39,7 +39,7 @@
 - **Raffinerie** : l'avis dit ce que le premier lot a donné (minerai exotique, autres minerais) ; la page paraissait vide.
 - **Canal Radio** : il apparaît avec le jeu libre ; sa pastille « 9+ » n'était jamais expliquée. Une partie arrêtée aux anciennes étapes 8 et 9 le garde.
 - **Rien par-dessus la consigne** : sur PC, le bandeau de chapitre s'efface devant un panneau ouvert ou un choix ; la carte « Niveau 1 » s'efface quand on change de page.
-- **Carte** : un clic pendant qu'elle allait vers la mission l'arrêtait, et la cible pouvait rester sous le visiophone (vu sur Aliare en 1024 × 768). Elle reprend une fois par étape.
+- **Carte** : un clic pendant qu'elle allait vers la mission l'arrêtait, et la cible pouvait rester sous le visiophone (vu sur Aliare en 1024 × 768). Elle reprend une fois par étape, dès la première présentation de la mission.
 - **Reste à Preda** : les vidéos du prologue.
 
 **D2007 · 28/12/2026 · Rangement du code** — Preda : « faire une passe d'organisation […] prends soin de tout bien organiser, structurer », puis « tu peux tout faire ». Aucune règle, aucun texte, aucun écran ne change.

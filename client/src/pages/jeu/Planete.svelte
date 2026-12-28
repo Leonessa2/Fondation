@@ -1885,11 +1885,12 @@
   // Coupée en route, elle reprend une seule fois par étape : ensuite, le joueur la mène où il veut.
   let reprise: string | null = null;
   $effect(() => {
-    const but = aMontrer;
+    // La mission que l'IA présente (DECOUVRIR_CARTE) compte aussi : `aMontrer` n'en parle pas.
+    const but = aMontrer ?? (guide && vise !== null ? `${etape}` : null);
     if (!perdu || !coupe || but === null || reprise === but) return;
     const reprendre = setTimeout(() => {
       reprise = but;
-      viser();
+      recentrer();
     }, 1200);
     return () => clearTimeout(reprendre);
   });
