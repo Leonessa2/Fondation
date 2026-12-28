@@ -101,6 +101,8 @@ export const ui = $state<{
   appel: Appel | null;
   /** Canal Radio déplié. */
   radio: boolean;
+  /** D2006 : la prise en main se termine : la carte finale, puis le premier pas en jeu libre. */
+  adieux: boolean;
   /** Objet dont l'offre de rachat est ouverte dans le visiophone (Métropole). */
   offre: string | null;
   /** La compagnie qui fait cette offre. */
@@ -158,6 +160,7 @@ export const ui = $state<{
   // D1311 (Preda, 19/12 : « le canal radio doit être de base fermé ») : fermé à l'ouverture du jeu, même sur un grand
   // écran ; la prise en main l'ouvre à son étape.
   radio: false,
+  adieux: false,
   offre: null,
   acheteur: null,
   colon: null,

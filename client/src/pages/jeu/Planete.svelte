@@ -1090,7 +1090,10 @@
   // Le voyage vers un lieu : la carte glisse jusqu'à lui.
   let voyage = 0;
   let enVoyage = $state(false);
+  // D2006 : un clic pendant que la carte allait vers ce que l'IA montre l'arrêtait en route, la cible sous le visiophone.
+  let coupe = $state(false);
   function arreter() {
+    if (enVoyage && guide) coupe = true;
     enVoyage = approche = elan = false;
     vitesse = [0, 0];
     cancelAnimationFrame(voyage);
@@ -1099,6 +1102,7 @@
   }
   function voyager(vers: Point, zoom: number) {
     arreter();
+    coupe = false;
     const depart = untrack(() => centre);
     const z0 = untrack(() => z);
     const [dx, dy] = ecart(depart, vers);
@@ -2563,6 +2567,17 @@
   });
   /** Le joueur a perdu de vue ce que l'IA lui montre : le bouton de recentrage clignote. */
   const perdu = $derived(vise !== null && !enVoyage && !reperes.some((l) => l.id === vise && l.place[0] < libre));
+  // Coupée en route, elle reprend une seule fois par étape : ensuite, le joueur la mène où il veut.
+  let reprise: string | null = null;
+  $effect(() => {
+    const but = aMontrer;
+    if (!perdu || !coupe || but === null || reprise === but) return;
+    const reprendre = setTimeout(() => {
+      reprise = but;
+      viser();
+    }, 1200);
+    return () => clearTimeout(reprendre);
+  });
   function recentrer() {
     if (aMontrer !== null) viser();
     else if (vise === 'mission' && mission) cadrer([vue.base, mission.retrait]);

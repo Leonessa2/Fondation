@@ -192,6 +192,8 @@ pub fn mesurer(d: &Donnees, etat: &EtatBase, mesure: MesureBadge, instant: i64) 
             liste.iter().filter(|c| c.livree).count() as f64
         }
         MesureBadge::Dividendes => gestes(etat, |g| g.genre == GenreGeste::Dividende),
+        // D2006 : toute colonie commence à 99 % de dégâts ; ce n'est pas son colon qui l'a laissée descendre.
+        MesureBadge::DegatsPct if etat.tutoriel < TUTO_LIBRE => 0.0,
         MesureBadge::DegatsPct => etat.degats_pct,
         MesureBadge::Plateformes => {
             let tenues = etat.plateformes.iter().filter(|p| p.fin > instant);
@@ -2168,6 +2170,12 @@ mod tests {
         c.messages = 1;
         assert_eq!(hauts_faits_auto(d, &mut etat, c, 20), ["allo"]);
         etat.ventes_tx = 12.0;
+        // D2006 : pas pendant la prise en main, qui vide le portefeuille et commence à 99 % de dégâts.
+        etat.degats_pct = 99.0;
+        etat.tutoriel = TUTO_LIBRE - 1;
+        assert!(hauts_faits_auto(d, &mut etat, c, 25).is_empty());
+        etat.degats_pct = 0.0;
+        etat.tutoriel = TUTO_LIBRE;
         assert_eq!(hauts_faits_auto(d, &mut etat, c, 30), ["la_mite"]);
     }
 }

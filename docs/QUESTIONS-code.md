@@ -101,3 +101,5 @@ Lesquels garder ou changer ?
 **Q-K378 · 27/12 · Une escouade aussi a besoin d'une arme et de munitions (D1792).** Preda n'a parlé que des véhicules. PROVISOIRE : même règle pour les Marines.
 
 **Q-K379 · 28/12 · La prise en main raccourcie (D2005).** PROVISOIRE : Sellr n'y apparaît plus et le Canal Radio n'est plus présenté ; le joueur les découvre en jeu libre. Preda juge en jouant s'il manque quelque chose.
+
+**Q-K380 · 28/12 · L'enjeu du prologue.** Le joueur sort d'un vaisseau prison sans savoir pourquoi on le libère ni ce qu'il y gagne. L'ancienne histoire (D543) est abandonnée : à Preda de donner la raison, en une phrase, sur la fiche de sortie.

@@ -513,7 +513,7 @@
 {#if ui.etroit}
   <header class="haut mobile">
     <div class="rang">
-      {#if vue.etat.tutoriel > TUTO.OUVRIR_RADIO || viserRadio}
+      {#if vue.etat.tutoriel >= TUTO.LIBRE || vue.etat.tutoriel === TUTO.FERMER_RADIO || viserRadio}
         <button class="radio" class:clignote={viserRadio} aria-label={textes.jeu.radio.ouvrir} onclick={() => (ui.radio = true)}>
           <Icone trace={SIGNES.radio} taille={22} />
           {#if nNouveaux > 0}<span class="badge">{nNouveaux > 9 ? '9+' : nNouveaux}</span>{/if}

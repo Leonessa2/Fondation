@@ -9,9 +9,11 @@
   import { remplir } from '../../lib/format';
   import { lieuDe } from '../../lib/ecrans';
   import { route } from '../../lib/etat.svelte';
+  import { ui } from '../../lib/interface.svelte';
   import { ouvrirResume } from '../../lib/onglets.svelte';
   import { sonner } from '../../lib/son.svelte';
-  import { progression, TUTO, visio } from '../../lib/visio.svelte';
+  import { attente, progression, TUTO, visio } from '../../lib/visio.svelte';
+  import { lot } from '../../lib/ventes.svelte';
   import textes from '../../textes/fr.json';
 
   const t = textes.jeu.fin_chapitre;
@@ -62,6 +64,7 @@
         const final = n > titres.length;
         const montrer = () => {
           fete = { numero: n - 1, final };
+          if (final) ui.adieux = true;
           sonner('chapitre');
           if (!final) minuterie = setTimeout(() => (fete = null), 6000);
         };
@@ -78,14 +81,28 @@
   function jouer(): void {
     fete = null;
     ouvrirResume();
+    depart = route.chemin;
   }
+
+  // D2006 : le premier pas en jeu libre : le colon quitte le Résumé, les badges gagnés peuvent se montrer.
+  let depart = $state<string | null>(null);
+  $effect(() => {
+    if (depart === null || route.chemin === depart) return;
+    depart = null;
+    ui.adieux = false;
+  });
+
+  // D2006 : dans la colonne de droite, le bandeau s'efface devant un panneau ouvert ou un choix à faire.
+  const gene = $derived(
+    !ui.etroit && (ui.selection !== null || ui.offre !== null || ui.mission !== null || lot.ouvert || (attente()?.startsWith('choix:') ?? false)),
+  );
 </script>
 
 <!-- D1432 : la carte finale se ferme aussi au clavier. -->
 <svelte:window onkeydown={(e) => e.key === 'Escape' && fete?.final && jouer()} />
 
 <!-- D1353 : la carte finale attend la dernière réplique de l’IA (ses adieux d’abord). -->
-{#if fete && (!fete.final || visio.file.length <= 1)}
+{#if fete && (fete.final ? visio.file.length <= 1 : !gene)}
   {@const f = fete}
   <div class="fete" class:bas={surCarte} class:chapitre={!f.final} class:final={f.final} role="status" aria-live="polite">
     <span class="eclat" aria-hidden="true"></span>

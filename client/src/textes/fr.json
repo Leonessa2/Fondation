@@ -3404,6 +3404,7 @@
       "va_commandement": "Ils sont attendus au Chantier.",
       "place_attend": "Rien à y mettre pour l’instant.",
       "charge_fait": "{kg} de minerai dans la Raffinerie.",
+      "premier_lot": "{nom} : {kg}. Autres minerais : {reste}.",
       "zone_description": "Description",
       "zone_information": "Informations",
       "zone_actions": "Actions",
@@ -4469,12 +4470,6 @@
             "attend": "batiment:centrale"
           },
           {
-            "code": "E16M3",
-            "voix": "ia",
-            "texte": "C’est ici qu’on fait notre courant. Clique sur « Réglages généraux ».",
-            "attend": "puissance"
-          },
-          {
             "code": "E16M4",
             "voix": "ia",
             "texte": "À toi de doser. Doucement, le charbon dure. À fond, il part vite. Monte la charge, puis valide."
@@ -4789,7 +4784,7 @@
           {
             "code": "E35M1",
             "voix": "ia",
-            "texte": "Nos premiers minerais, prêts à vendre ! Mais la horde vient vers nous, et le Périmètre est débranché. Dès que le Fox est rentré, ouvre sa page et décharge son carburant."
+            "texte": "Premier lot raffiné, déjà à l’Entrepôt ! Mais la horde vient vers nous, et le Périmètre est débranché. Dès que le Fox est rentré, ouvre sa page et décharge son carburant."
           }
         ],
         "41": [
@@ -4849,7 +4844,7 @@
       "cargo_repair": "Repair · remise en état",
       "quai": {
         "arret": "Les Quais sont hors service.",
-        "marche": "{n} Quai en service : {n} commande à la fois.",
+        "marche": "Quais en service : {n}. Commandes à la fois : {n}.",
         "charger": "Une flotte posée à la base se charge ici."
       },
       "spatioport": {
@@ -6436,7 +6431,7 @@
       "livrer": "Décharger les caisses",
       "livrer_autre": "Livrer la marchandise",
       "decharger": "Décharger à la base",
-      "decharge": "Soute déchargée. Le carburant reste dans la Cuve.",
+      "decharge": "Soute déchargée. La Cuve garde de quoi rouler.",
       "attend_retour": "Déchargement possible à la base · arrivée {temps}",
       "mes_flottes": "Mes flottes sur cette planète",
       "accomplie": "Mission accomplie : {nom}.",

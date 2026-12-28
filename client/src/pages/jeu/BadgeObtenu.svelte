@@ -26,7 +26,8 @@
   function libre(): boolean {
     const a = document.activeElement;
     const ecrit = a instanceof HTMLTextAreaElement || (a instanceof HTMLInputElement && !/checkbox|radio|range|button/.test(a.type));
-    return !document.hidden && !ecrit && replay.adresse === null && !document.querySelector('[role="dialog"], [aria-modal="true"]');
+    // D2006 : les badges de la prise en main attendent la carte finale, puis le premier pas en jeu libre.
+    return !document.hidden && !ecrit && !ui.adieux && replay.adresse === null && !document.querySelector('[role="dialog"], [aria-modal="true"]');
   }
 
   $effect(() => {

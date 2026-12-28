@@ -302,6 +302,15 @@
     untrack(repliqueSuivante);
   });
 
+  // D2006 : à la Centrale, l'étape de la charge ouvre elle-même son réglage, une fois.
+  let reglageOuvert = false;
+  $effect(() => {
+    if (reglageOuvert || jeu.vue?.etat.tutoriel !== TUTO.REGLER_CHARGE) return;
+    if (lieu.vue !== 'composant' || lieu.batiment !== 'centrale') return;
+    reglageOuvert = true;
+    setTimeout(() => selectionner({ genre: 'puissance' }), 250);
+  });
+
   // Sur un petit écran, ce que le joueur doit cliquer peut être hors de vue : on le ramène sous ses
   // yeux, une seule fois, pour ne pas se battre avec lui s'il fait défiler la page.
   const guide = $derived((jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) < TUTO.LIBRE);
@@ -339,10 +348,10 @@
     return () => clearTimeout(attente);
   });
 
-  // Le Canal Radio n'existe pas à l'écran tant que l'IA ne l'a pas présenté (D531).
+  // Le Canal Radio arrive avec le jeu libre (D2006) ; avant, seule une partie arrêtée aux anciennes étapes 8 et 9 le voit.
   const radioOuverte = $derived.by(() => {
     const etape = jeu.vue?.etat.tutoriel ?? 0;
-    return etape > TUTO.OUVRIR_RADIO || (etape === TUTO.OUVRIR_RADIO && pret());
+    return etape >= TUTO.LIBRE || etape === TUTO.FERMER_RADIO || (etape === TUTO.OUVRIR_RADIO && pret());
   });
 
   async function quitter() {

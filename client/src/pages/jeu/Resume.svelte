@@ -28,7 +28,8 @@
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
-  // `children` : le carnet du téléphone, posé après « À faire » (D1432).
+  // `children` : le carnet du téléphone, posé après « À faire » (D1432) ; avant, tant qu'aucun but n'est atteint : l'Aide de
+  // camp vient de l'annoncer (D2006).
   let { vue, children }: { vue: VueBase; children?: Snippet } = $props();
 
   const t = textes.jeu.resume;
@@ -38,6 +39,7 @@
   const etat = $derived(b.etat_base_pct);
   const aFaire = $derived(alertes(vue));
   /** D1543 : la base est à l'arrêt ou presque : ce qui la relance passe avant la victoire et les nouvelles de la nuit. */
+  const carnetNeuf = $derived(vue.etat.tutoriel >= TUTO.LIBRE && vue.etat.carnet.length === 0);
   const presse = $derived(vue.etat.tutoriel >= TUTO.LIBRE && (b.alimentation < 0.5 || b.entrepot_bloque));
   // D1429 : « Pendant ton absence », en tête de l'avant-poste ; six lignes, le reste dans l'Historique.
   // D1524 : la victoire que la carte juste au-dessus annonce déjà ne se redit pas ; une défaite, si : sa ligne en dit plus.
@@ -144,6 +146,7 @@
 {/snippet}
 
 <div class="resume">
+  {#if carnetNeuf && !presse}{@render children?.()}{/if}
   <!-- Ce qui compte d'abord : seul, un cadre prend toute la largeur ; à plusieurs, ils se rangent côte à côte. -->
   <div class="premiers">
   {#if presse}{@render taches()}{/if}
@@ -178,7 +181,7 @@
   {#if !presse}{@render taches()}{/if}
   </div>
   <OperationResume {vue} />
-  {@render children?.()}
+  {#if !carnetNeuf || presse}{@render children?.()}{/if}
   <div class="rangee">
   <div class="etat cadre">
     <div class="anneau">

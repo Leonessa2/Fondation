@@ -238,7 +238,11 @@
     if (enStock(objet) < 1 - 1e-9) fermer();
   }
   async function chargerRaffinerie(kg: number) {
-    if (await agir({ type: 'charger_raffinerie', kg }, remplir(t.charge_fait, { kg: poids(kg) }))) fermer();
+    // D2006 : le premier lot sort aussitôt : l'avis dit ce qu'il a donné, au lieu de laisser une Raffinerie vide.
+    const premier = vue.etat.tutoriel === TUTO.RAFFINER;
+    const [exotique, ...autres] = catalogue.production.raffinerie.sortie.filter((s) => s.objet !== 'scories');
+    const lot1 = { nom: nomObjet(exotique.objet), kg: poids(kg * exotique.part), reste: poids(kg * autres.reduce((n, s) => n + s.part, 0)) };
+    if (await agir({ type: 'charger_raffinerie', kg }, premier ? remplir(t.premier_lot, lot1) : remplir(t.charge_fait, { kg: poids(kg) }))) fermer();
   }
   /** Des scories pour le Recycleur (D552) : elles vont dans son stockage. */
   async function chargerRecycleur(kg: number) {

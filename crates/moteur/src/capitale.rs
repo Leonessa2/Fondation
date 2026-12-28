@@ -374,7 +374,8 @@ pub fn hauts_faits_auto(
     }
     donner(etat, "allo", compteurs.messages > 0);
     // Une colonie commence sans rien : seulement après une première vente.
-    let ruine = etat.tx == 0 && etat.ventes_tx > 0.0;
+    // D2006 : et pas pendant la prise en main, où Repair prend tout ce qu'on a.
+    let ruine = etat.tutoriel >= crate::etat::TUTO_LIBRE && etat.tx == 0 && etat.ventes_tx > 0.0;
     donner(etat, "la_mite", ruine);
     // D1748 : les heures que ces badges portent dans leur texte, à la minute près.
     let minute = (compteurs.reel > 0).then(|| crate::heure::minute_paris(compteurs.reel));

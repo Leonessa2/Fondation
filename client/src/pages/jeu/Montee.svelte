@@ -5,6 +5,7 @@
   import { jeu } from '../../lib/base.svelte';
   import { remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
+  import { route } from '../../lib/etat.svelte';
   import { BATIMENTS } from '../../lib/icones';
   import { BANNIERES } from '../../lib/images';
   import { ui } from '../../lib/interface.svelte';
@@ -43,6 +44,12 @@
       base = ici;
       avant = new Map(vue.batiments.map((b) => [b.id, b]));
     });
+  });
+
+  // D2006 : le joueur est passé à autre chose : la carte s'efface, elle cachait la page suivante.
+  $effect(() => {
+    void route.chemin;
+    untrack(() => (montee = null));
   });
 </script>
 
