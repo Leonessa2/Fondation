@@ -81,8 +81,9 @@
         <div><h4>{textes.jeu.stockage.entree}</h4><BoiteStockage {vue} {batiment} partie="entree" col={1} /></div>
         <div><h4>{textes.jeu.stockage.sortie}</h4><BoiteStockage {vue} {batiment} partie="sortie" col={1} /></div>
       {:else}<BoiteStockage {vue} {batiment} col={1} />{/if}
-      <!-- P1e, B-EXC3 (D1432) : un vrai bouton, et seulement quand le stockage a quelque chose. -->
-      {#if poidsStocke >= 1}<button class="btn sm ghost" onclick={() => ouvrir('stockage')}>{t.voir_stockage}</button>{/if}
+      <!-- P1e (D1432) : un vrai bouton, et seulement quand le stockage a quelque chose. D2010 (Preda) : pas à l'Excavation,
+           son onglet Stockage suffit. -->
+      {#if batiment !== 'foreuse' && poidsStocke >= 1}<button class="btn sm ghost" onclick={() => ouvrir('stockage')}>{t.voir_stockage}</button>{/if}
     </div>
   </Panneau>
 {/if}

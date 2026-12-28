@@ -1,6 +1,6 @@
 # Décisions D2000 à D2099 — Code
 
-> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2010.
+> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2011.
 
 **D2000 · 27/12/2026 · Moins de conteneurs** — Preda : « je trouve les conteneurs beaucoup trop facilement, il faut équilibrer ça ». Les trouvailles n'ont plus la même chance : épave 4, cristaux 3, conteneur 1. La chance de trouver quelque chose passe de 35 à 30 % tous les 10 km.
 
@@ -43,3 +43,5 @@
 - **Reste à Preda** : les vidéos du prologue.
 
 **D2009 · 28/12/2026 · Libéré pour fin de peine** — Preda, à la question Q-K380 : « raison pour une fin de peine ? ». Le colon sort du vaisseau prison parce que sa peine est finie. La fiche de sortie le dit en une phrase : « Motif : fin de peine. Tu es libre : complète ta fiche et rejoins la capsule. » Ni la faute, ni la durée de la peine ne sont écrites : la biographie les laisse au joueur.
+
+**D2010 · 28/12/2026 · Excavation : « Voir tout le stockage » retiré** — Preda : « le bouton "Voir tout le stockage" dans excavation peut être supprimé ». L'onglet Stockage, sur la même page, ouvre la même chose. Les autres bâtiments à lignes et la Cuisine le gardent.
