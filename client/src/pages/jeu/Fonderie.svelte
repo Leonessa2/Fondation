@@ -3,11 +3,12 @@
   // métal, ce qu'on fond, la forme, combien, « Couler ». Toutes les recettes y sont (minerai, ferraille, débris). Dessous, les
   // lignes de la Façonneuse : ce qu'elles attendent, et un bouton qui remplit le panneau. Les postes de coulée (D1148), qui ne
   // faisaient que garder un moule en mémoire, n'ont plus d'onglet. L'onglet Moules reste : les moules du colon, ce qu'ils
-  // servent, d'où ils viennent. La matière est prise à l'Entrepôt, les coulées et les déchets y vont.
+  // servent, d'où ils viennent ; D2012 (Preda, 28/12) : ils y sont rangés, plus à l'Entrepôt. La matière est prise à l'Entrepôt, les coulées et les déchets y vont.
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { resteCommande } from '../../lib/batiments';
   import { ligneSauvee, nbLignesFaconneuse, nomPieces } from '../../lib/faconneuse';
   import { duree, nombre, poids, remplir } from '../../lib/format';
+  import { basculer, estSelection } from '../../lib/interface.svelte';
   import { noterFabrication } from '../../lib/refaire.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -167,13 +168,22 @@
   <Panneau titre={t.moules} droite={remplir(t.moules_compte, { n: MOULES.filter((m) => possede(m.id)).length, total: MOULES.length })}>
     <div class="moules">
       {#each MOULES as m (m.id)}
-        <article class="moule" class:a-toi={possede(m.id)}>
-          <span class="badge" class:vert={possede(m.id)}>{possede(m.id) ? t.possede : t.pas_a_toi}</span>
+        {@const objet = `moule_${m.id}`}
+        {@const n = Math.floor(stock(objet) + 1e-9)}
+        <svelte:element
+          this={n > 0 ? 'button' : 'article'}
+          class="moule"
+          class:a-toi={possede(m.id)}
+          class:choisi={n > 0 && estSelection({ genre: 'objet', objet })}
+          role={n > 0 ? 'button' : undefined}
+          onclick={n > 0 ? () => basculer({ genre: 'objet', objet }) : undefined}
+        >
+          <span class="badge" class:vert={possede(m.id)}>{possede(m.id) ? t.possede : t.pas_a_toi}{n > 1 ? ` ×${n}` : ''}</span>
           <h3>{m.nom}</h3>
           <small>{m.dims}</small>
           <p><b>{t.sans_perte}</b> {piecesDe(m.id) || t.aucune}</p>
           <p class="origine">{origines[m.id] ?? ''}</p>
-        </article>
+        </svelte:element>
       {/each}
     </div>
     <p class="note">{t.moules_note}</p>
@@ -358,6 +368,15 @@
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 10px;
+  }
+  button.moule {
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  button.moule:hover,
+  .moule.choisi {
+    border-color: #43d1ff;
   }
   .moule {
     display: flex;

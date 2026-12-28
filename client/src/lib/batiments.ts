@@ -895,6 +895,11 @@ export function placesDome(catalogue: Donnees, vue: VueBase): number {
   return p.dome_places + Math.floor((vue.etat.batiments.perimetre?.niveau ?? 0) / Math.max(1, p.dome_places_tous_les));
 }
 
+/** D2012 : les moules sont rangés à la Fonderie, dans son onglet Moules (`EtatBase::range_a_la_fonderie`). */
+export function rangeALaFonderie(vue: VueBase, objet: string): boolean {
+  return objet.startsWith('moule_') && vue.etat.installes.includes('fonderie');
+}
+
 /** D976 : ce que garde la Cuve de l'Entrepôt (les liquides), en kg. */
 export function cuveMax(catalogue: Donnees, vue: VueBase): number {
   const r = catalogue.production.entrepot;

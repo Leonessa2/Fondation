@@ -8,6 +8,7 @@
   // ligne, tout comme le radar ») : une ligne tient ses tourelles et un module de tir ; le bouclier et le radar suivent.
   // D1551 (Preda, 22/12 : « pas besoin de montrer les places libres » ; « les modules doivent être présentés dans les lignes, mais un
   // peu séparés des items ») : seul ce qui est posé se voit, le compte dit la place qui reste ; tout se pose depuis l'inventaire.
+  import type { Snippet } from 'svelte';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { tropDeCourant } from '../../lib/courant';
   import { mw, nombre, remplir } from '../../lib/format';
@@ -22,7 +23,8 @@
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
 
-  let { vue }: { vue: VueBase } = $props();
+  /** `children` : les munitions, sous les lignes de tourelles qui les tirent (D2013, Preda, 28/12). */
+  let { vue, children }: { vue: VueBase; children?: Snippet } = $props();
 
   const t = textes.jeu.defense;
   const consommation = jeu.catalogue!.production.perimetre.tourelle_mw;
@@ -92,6 +94,7 @@
     </Panneau>
   {/each}
 </div>
+{@render children?.()}
 
 {#if vue.etat.tutoriel >= TUTO.LIBRE}
   <Panneau

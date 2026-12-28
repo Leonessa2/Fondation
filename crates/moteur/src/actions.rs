@@ -1964,7 +1964,10 @@ pub(crate) fn place_commande(
     etat: &EtatBase,
     articles: &[(&str, f64)],
 ) -> Result<(), Refus> {
-    let (liquides, solides): (Vec<_>, Vec<_>) = articles.iter().partition(|(o, _)| d.liquide(o));
+    let (liquides, solides): (Vec<_>, Vec<_>) = articles
+        .iter()
+        .filter(|(o, _)| !etat.range_a_la_fonderie(o))
+        .partition(|(o, _)| d.liquide(o));
     let solide_kg: f64 = solides.iter().map(|(_, kg)| kg).sum();
     if !solides.is_empty()
         && etat.poids_entrepot_kg(d) + etat.poids_attendu_kg(d) + solide_kg

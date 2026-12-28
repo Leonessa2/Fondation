@@ -1,6 +1,6 @@
 # Décisions D2000 à D2099 — Code
 
-> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2011.
+> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2016.
 
 **D2000 · 27/12/2026 · Moins de conteneurs** — Preda : « je trouve les conteneurs beaucoup trop facilement, il faut équilibrer ça ». Les trouvailles n'ont plus la même chance : épave 4, cristaux 3, conteneur 1. La chance de trouver quelque chose passe de 35 à 30 % tous les 10 km.
 
@@ -59,3 +59,18 @@
 **D2009 · 28/12/2026 · Libéré pour fin de peine** — Preda, à la question Q-K380 : « raison pour une fin de peine ? ». Le colon sort du vaisseau prison parce que sa peine est finie. La fiche de sortie le dit en une phrase : « Motif : fin de peine. Tu es libre : complète ta fiche et rejoins la capsule. » Ni la faute, ni la durée de la peine ne sont écrites : la biographie les laisse au joueur.
 
 **D2010 · 28/12/2026 · Excavation : « Voir tout le stockage » retiré** — Preda : « le bouton "Voir tout le stockage" dans excavation peut être supprimé ». L'onglet Stockage, sur la même page, ouvre la même chose. Les autres bâtiments à lignes et la Cuisine le gardent.
+
+**D2011 · 28/12/2026 · « Contrôle mécha »** — Preda : « "Ouvrir un étage pour le mécha" devrait me mener à la prise de contrôle du mécha […] renomme ce bouton contrôle mécha ».
+- **Un seul nom** : « Contrôle mécha », sur la ligne de la Vis de forage et à l'onglet Étages ; il remplace « Ouvrir un étage pour le mécha » et « Prendre les commandes ».
+- **Il mène toujours aux commandes.** Avec un étage en chantier, rien ne change. Sans chantier, c'est un entraînement dans l'étage −100 m, avec le mécha du colon, ou le mécha offert s'il n'en a pas encore.
+- **L'entraînement ne compte pas** : le serveur n'en sait rien ; ni minerai, ni caisse, ni dégât, ni munition. La mine repart neuve à chaque fois et n'efface pas un vrai chantier gardé sur l'appareil. L'écran le dit à l'arrivée et sous la profondeur.
+- **Pourquoi pas ouvrir l'étage d'un clic** : le chantier coûte 6 000 TX et 24 h ; il reste à l'onglet Étages, « Profondeur et recherches ».
+- Un mécha hors service pendant un vrai chantier garde son délai de réparation.
+
+**D2012 · 28/12/2026 · Les moules rangés à la Fonderie** — Preda : « la Fonderie, dans la sous-page Moules, devrait y stocker ces moules pour qu'ils ne soient pas dans l'Entrepôt ». Fonderie installée, les moules ne pèsent plus à l'Entrepôt et n'y sont plus affichés ; un moule commandé n'y prend pas de place non plus. L'onglet Moules donne leur nombre et ouvre leur fiche. Sans Fonderie, ils restent à l'Entrepôt. Règle : `EtatBase::range_a_la_fonderie` ; aucune migration.
+
+**D2013 · 28/12/2026 · Périmètre : les munitions sous les tourelles** — Preda : « la ligne munition doit être sous les lignes tourelles ». Ordre : Essaim, lignes de tourelles, Munitions, Bouclier, Contre-mesure, Radar.
+
+**D2014 · 28/12/2026 · Des noms que tout le monde comprend** — Preda : « plutôt que cuprite, ferrite, mets Minerai de fer […] il faut toujours penser au joueur casual ». Ferrite devient « Minerai de fer », Cuprite « Minerai de cuivre », partout. Les minerais exotiques des planètes (Téidite, Céleanium…) gardent leur nom : ce sont des noms du jeu, un par planète. Les identifiants internes ne changent pas.
+
+**D2015 · 28/12/2026 · « Voir tout le stockage » retiré partout** — Preda : « oui, enlève ce bouton aussi aux autres bâtiments ». Complète D2010 : bâtiments à lignes et Cuisine ; l'onglet Stockage reste.

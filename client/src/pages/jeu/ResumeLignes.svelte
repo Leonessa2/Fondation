@@ -2,7 +2,8 @@
   // D917 (Preda : « l'Excavation et les autres bâtiments doivent s'organiser comme la Centrale : une sous-page
   // Fonctionnement qui résume tout et des sous-pages pour leurs lignes ; le niveau de stockage sur la page de
   // fonctionnement de l'Excavation ») : une rangée par ligne (ce qu'elle traite, son débit, son état), un clic ouvre
-  // sa sous-page ; dessous, le stockage du bâtiment et « Vider vers l'Entrepôt ».
+  // sa sous-page ; dessous, le stockage du bâtiment et « Vider vers l'Entrepôt ». D2010 (Preda) : pas de bouton vers l'onglet
+  // Stockage, il est au-dessus.
   import { jeu } from '../../lib/base.svelte';
   import { nombreLignes } from '../../lib/batiments';
   import { rangeesLignes } from '../../lib/lignes';
@@ -23,7 +24,6 @@
   const n = $derived(nombreLignes(catalogue, vue, batiment));
   const rangees = $derived(rangeesLignes(catalogue, vue, batiment));
   const total = $derived(rangees.reduce((s, r) => s + (r.a_part ? 0 : r.kg), batiment === 'foreuse' ? (vue.bilan.vis_kg_h ?? 0) : 0));
-  const poidsStocke = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage?.poids_kg ?? 0);
   /** D1475 : l'Entrée à ravitailler et la Sortie à vider, côte à côte. */
   const deux = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage?.entree !== undefined);
   const aStockage = $derived(vue.batiments.some((b) => b.id === batiment && b.stockage));
@@ -42,7 +42,7 @@
 
 <Panneau titre={t.lignes} droite={remplir(batiment === 'faconneuse' ? (n === 1 ? t.total_pieces_1 : t.total_pieces) : n === 1 ? t.total_1 : t.total, { n, kg: nombre(total, total < 10 && total % 1 >= 0.05 ? 1 : 0) })}>
   <div class="table">
-    {#if batiment === 'foreuse'}<VisForage {vue} {ouvrir} />{/if}
+    {#if batiment === 'foreuse'}<VisForage {vue} />{/if}
     {#each rangees as r (r.i)}
       <button class="rangee" onclick={() => ouvrir(`ligne_${r.i}`)}>
         <span class="nom">{remplir(t.ligne, { n: r.i + 1 })}</span>
@@ -81,9 +81,6 @@
         <div><h4>{textes.jeu.stockage.entree}</h4><BoiteStockage {vue} {batiment} partie="entree" col={1} /></div>
         <div><h4>{textes.jeu.stockage.sortie}</h4><BoiteStockage {vue} {batiment} partie="sortie" col={1} /></div>
       {:else}<BoiteStockage {vue} {batiment} col={1} />{/if}
-      <!-- P1e (D1432) : un vrai bouton, et seulement quand le stockage a quelque chose. D2010 (Preda) : pas à l'Excavation,
-           son onglet Stockage suffit. -->
-      {#if batiment !== 'foreuse' && poidsStocke >= 1}<button class="btn sm ghost" onclick={() => ouvrir('stockage')}>{t.voir_stockage}</button>{/if}
     </div>
   </Panneau>
 {/if}
@@ -246,10 +243,6 @@
     max-height: none;
     align-items: start;
     gap: 12px;
-  }
-  .stock.deux > :global(.btn) {
-    grid-column: 1 / -1;
-    justify-self: start;
   }
   h4 {
     margin-bottom: 6px;

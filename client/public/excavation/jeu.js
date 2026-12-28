@@ -40,7 +40,8 @@ function neuve() {
 function preparer() {
   ETAGES[rang].recherche = { ...ETAGES[rang].recherche, h: (lien.fin - lien.etage.debut) / 3600, robots: lien.robots };
   const plein = [...neuve().reg.cases].map((c, i) => (c ? i : -1)).filter((i) => i >= 0), B = bits(lien.etage.pris); let m = null;
-  try { const s = lire(CLE); m = s ? Mine.reprendre(s) : null; } catch { m = null; } if (!m || m.chantier?.e !== rang) m = neuve();
+  // L'entraînement (D2011) part toujours d'une mine neuve et ne garde rien sur l'appareil.
+  try { const s = lien.entrainement ? null : lire(CLE); m = s ? Mine.reprendre(s) : null; } catch { m = null; } if (!m || m.chantier?.e !== rang) m = neuve();
   m.heure = () => (lien.maintenant() - lien.etage.debut) / 3600; m.mode = 'repos'; m.cfg = monture(); m.regler(); m.degats = lien.degats; m.hs = false; m.etat = 100 - m.degats; m.munitions = Math.floor(lien.munitions / KG_COUP); m.sas = 100; m.intrus = 0;
   // Ce que le serveur a déjà reçu n'est plus dans la roche, même si on creusait sur un autre appareil.
   plein.forEach((i, k) => { if (!B[k] || !m.reg.cases[i]) return; m.reg.cases[i] = 0; m.reg.pris.cubes++; if (m.t[i] !== VIDE) { m.t[i] = VIDE; m.q[i] = RIEN; m.sorti[i] = 1; } }); m.reg.pris.cubes = lien.etage.cubes_pris; m.reg.permis = Math.max(m.reg.permis, lien.etage.permis);
@@ -48,8 +49,8 @@ function preparer() {
   // L'équipe a continué sans nous.
   const h = Math.min(m.heure(), ETAGES[rang].recherche.h - 1e-3) - m.chantier.h; if (h > 0) m.avancer(h); m.change(); m.reperer(); m.ev.length = 0; return m;
 }
-const m = preparer(), garder = () => ecrire(CLE, m.garder());
-try { for (const k of Object.keys(localStorage)) if (k.startsWith('fondation-excavation-') && k !== CLE) localStorage.removeItem(k); } catch { /* rien à ranger */ }
+const m = preparer(), garder = () => { if (!lien.entrainement) ecrire(CLE, m.garder()); };
+if (!lien.entrainement) try { for (const k of Object.keys(localStorage)) if (k.startsWith('fondation-excavation-') && k !== CLE) localStorage.removeItem(k); } catch { /* rien à ranger */ }
 
 // ——— Le serveur : une remontée après l'autre, dans l'ordre ———
 let coups0 = 0, entres = 0, file = Promise.resolve(), ferme = false; const bilan = { cubes: 0, roche: 0, minerai: 0 };
@@ -139,6 +140,7 @@ async function ouvrir() {
   requestAnimationFrame(tic); const n = depart(); if (n < 0) return impossible('La descente demande une carte graphique');
   qualite = MARCHES[(marche = n)][0]; await affichage(qualite); await arrives; if (sans || ferme) return; const { ok, texte } = await lien.descendre(); if (!ok) return impossible(texte); if (ferme) return;
   coups0 = m.munitions; if (!m.prendre()) return impossible('Le mécha demande plus d’énergie que son générateur n’en donne'); let vue = false; try { vue = !!sessionStorage.getItem('fondation-descente-vue'); sessionStorage.setItem('fondation-descente-vue', '1'); } catch { /* sans mémoire */ } if (!vue && !LENT) m.temps = -PLONGEE;
+  if (lien.entrainement) setTimeout(() => ui.mot('Entraînement', '#5fe0a0', 7, 'Pour garder ce que tu creuses, ouvre un étage : Excavation, onglet Étages.'), (m.temps < 0 ? PLONGEE : 0) * 1000 + 600);
 }
 ouvrir();
 

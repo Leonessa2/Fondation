@@ -10,7 +10,7 @@
   import type { VueBase } from '../../types/VueBase';
   import EntrerSousSol from './EntrerSousSol.svelte';
 
-  let { vue, ouvrir }: { vue: VueBase; ouvrir?: (o: string) => void } = $props();
+  let { vue }: { vue: VueBase } = $props();
   const t = textes.jeu.resume_lignes;
 
   const kg = $derived(vue.bilan.vis_kg_h ?? 0);
@@ -24,7 +24,7 @@
     <span class="quoi"><b>{nomObjet('roche_brute')}</b><small>{robots ? t.vis_detail : remplir(t.vis_detail_mw, { mw: nombre(mw, 1) })}</small></span>
     <span class="kg"><b>{nombre(kg, kg < 10 && kg % 1 >= 0.05 ? 1 : 0)}</b> kg/h</span>
     <span class="badge" class:vert={kg > 1e-6}>{kg > 1e-6 ? t.en_production : excavationPleine(vue) ? t.arret_plein : t.a_l_arret}</span>
-    <span class="descendre"><EntrerSousSol {vue} classe="btn sm" {ouvrir} /></span>
+    <span class="descendre"><EntrerSousSol {vue} classe="btn sm" /></span>
   </div>
 {/if}
 

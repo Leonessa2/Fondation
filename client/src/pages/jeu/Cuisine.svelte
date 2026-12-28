@@ -164,7 +164,6 @@
       <div class="liste">
         {#each [...lignesStock.denrees, ...lignesStock.plats].filter((o) => enStock(vue, o) >= 1).slice(0, 10) as o (o)}{@render rangeeStock(o)}{:else}<p class="note">{t.rien_stock}</p>{/each}
       </div>
-      <button class="lien" onclick={() => ouvrir('stockage')}>{tl.voir_stockage} ›</button>
     </Panneau>
   </div>
 {:else if partie === 'stockage'}
@@ -415,16 +414,6 @@
   }
   .stock em.bas {
     color: #8fa6c2;
-  }
-  .lien {
-    align-self: flex-start;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: #43d1ff;
-    font: inherit;
-    font-size: 13px;
-    cursor: pointer;
   }
   .cartes {
     display: grid;

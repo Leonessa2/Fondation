@@ -2238,7 +2238,7 @@ impl EtatBase {
             .iter()
             .filter(|c| c.achat)
             .flat_map(|c| c.articles())
-            .filter(|(objet, _)| !d.liquide(objet))
+            .filter(|(objet, _)| !d.liquide(objet) && !self.range_a_la_fonderie(objet))
             .map(|(objet, quantite)| quantite * d.poids_kg(objet))
             .sum()
     }
@@ -2520,6 +2520,12 @@ impl EtatBase {
         }
     }
 
+    /// D2012 (Preda, 28/12) : les moules sont rangés à la Fonderie, dans son onglet Moules : ni place ni case à
+    /// l'Entrepôt. Sans Fonderie, ils y restent.
+    pub fn range_a_la_fonderie(&self, objet: &str) -> bool {
+        objet.starts_with("moule_") && self.installes.contains(&IdBatiment::Fonderie)
+    }
+
     /// Poids total de l'Entrepôt, en kg.
     pub fn poids_entrepot_kg(&self, d: &Donnees) -> f64 {
         // Ce qui est déjà chargé dans une machine ne prend pas de place à l'Entrepôt (D546). D976 : les liquides sont
@@ -2529,6 +2535,7 @@ impl EtatBase {
             .filter(|(objet, _)| {
                 d.objet(objet)
                     .is_none_or(|o| o.categorie != "machine" && !o.liquide)
+                    && !self.range_a_la_fonderie(objet)
             })
             .map(|(objet, quantite)| quantite * d.poids_kg(objet))
             .sum()

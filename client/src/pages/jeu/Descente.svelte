@@ -11,7 +11,8 @@
   import type { Remontee } from '../../types/Remontee';
 
   export type Bilan = { cubes: number; roche: number; minerai: number };
-  let { etage, mecha, fin, robots, fermer }: { etage: EtageEnCours; mecha: Mecha; fin: number; robots: number; fermer: (b: Bilan) => void } = $props();
+  /** `entrainement` (D2011) : aucun étage en chantier ; rien ne passe par le serveur. */
+  let { etage, mecha, fin, robots, entrainement = false, fermer }: { etage: EtageEnCours; mecha: Mecha; fin: number; robots: number; entrainement?: boolean; fermer: (b: Bilan) => void } = $props();
 
   const t = textes.jeu.excavation;
   const c = jeu.catalogue!.excavation;
@@ -20,6 +21,7 @@
 
   /** Un geste du jeu peut être en route (la base se relit) : la remontée attend son tour, elle ne se perd pas. */
   async function envoyer(action: Action): Promise<{ ok: boolean; texte: string; code: string }> {
+    if (entrainement) return { ok: true, texte: '', code: '' };
     for (let i = 0; i < 100 && jeu.occupe; i++) await new Promise((r) => setTimeout(r, 80));
     return agirPour(action);
   }
@@ -36,9 +38,11 @@
     etage: $state.snapshot(etage),
     mecha: $state.snapshot(mecha),
     degats: degats(c, mecha, heure()),
-    munitions: mecha.equipements.some((e) => e.monte && (fiche(c, e.objet)?.coups ?? 0) > 0) ? (jeu.vue?.etat.entrepot[c.munition] ?? 0) : 0,
+    // Quatre chargeurs pleins à l'entraînement ; sinon, celles de l'Entrepôt.
+    munitions: entrainement ? 4 * c.kg_coup * Math.max(...mecha.equipements.map((e) => (e.monte ? (fiche(c, e.objet)?.coups ?? 0) : 0))) : mecha.equipements.some((e) => e.monte && (fiche(c, e.objet)?.coups ?? 0) > 0) ? (jeu.vue?.etat.entrepot[c.munition] ?? 0) : 0,
     fin,
     robots,
+    entrainement,
     maintenant: heure,
     nom: nomMecha,
     descendre: async () => {

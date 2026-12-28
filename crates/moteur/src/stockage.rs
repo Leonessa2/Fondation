@@ -213,7 +213,9 @@ pub fn contenu(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> BTreeMap<String,
     match id {
         IdBatiment::Entrepot => {
             for (objet, quantite) in &etat.entrepot {
-                if d.objet(objet).is_some_and(|o| o.categorie != "machine") {
+                if d.objet(objet).is_some_and(|o| o.categorie != "machine")
+                    && !etat.range_a_la_fonderie(objet)
+                {
                     mettre(objet.clone(), *quantite);
                 }
             }
@@ -351,6 +353,30 @@ mod tests {
         let e = stockage(d, &etat, IdBatiment::Entrepot).unwrap();
         assert!(!e.contenu.contains_key("minerai_charge"));
         assert!((e.poids_kg - etat.poids_entrepot_kg(d)).abs() < 1e-9);
+    }
+
+    /// D2012 : les moules du colon attendent à la Fonderie ; sans elle, ils pèsent à l'Entrepôt.
+    #[test]
+    fn les_moules_sont_ranges_a_la_fonderie() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.installes.retain(|b| *b != IdBatiment::Fonderie);
+        let vide = etat.poids_entrepot_kg(d);
+        etat.ajouter("moule_disque", 1.0);
+        assert!((etat.poids_entrepot_kg(d) - vide - d.poids_kg("moule_disque")).abs() < 1e-9);
+        let e = stockage(d, &etat, IdBatiment::Entrepot).unwrap();
+        assert!(e.contenu.contains_key("moule_disque"));
+
+        etat.installes.push(IdBatiment::Fonderie);
+        assert!((etat.poids_entrepot_kg(d) - vide).abs() < 1e-9);
+        let e = stockage(d, &etat, IdBatiment::Entrepot).unwrap();
+        assert!(!e.contenu.contains_key("moule_disque"));
+        assert!((e.poids_kg - etat.poids_entrepot_kg(d)).abs() < 1e-9);
+        assert!(crate::faconneuse::moule_possede(&etat, "disque"));
+        // Un Entrepôt plein n'empêche pas d'en acheter un.
+        etat.ajouter("roche_brute", 1e6);
+        assert!(crate::actions::place_commande(d, &etat, &[("moule_carre", 40.0)]).is_ok());
+        assert!(crate::actions::place_commande(d, &etat, &[("plaque", 40.0)]).is_err());
     }
 
     /// D1475 : la Raffinerie a une Entrée et une Sortie ; chacune se vide seule, et la Sortie pleine l'arrête.

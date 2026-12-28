@@ -5,7 +5,7 @@
   // Métropole, ou on charge une flotte au Quai pour aller vendre.
   import { aCharger } from '../../lib/a-charger.svelte';
   import { agir, jeu, lot, nomObjet, quantiteCourte, unites } from '../../lib/base.svelte';
-  import { accepte, cuveMax } from '../../lib/batiments';
+  import { accepte, cuveMax, rangeALaFonderie } from '../../lib/batiments';
   import { cheminBatiment, cheminCompagnie } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { estA, flottesFormees } from '../../lib/flottes';
@@ -57,7 +57,7 @@
   const simple = (mot: string) => mot.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const objets = $derived(
     catalogue.objets.objet
-      .filter((f) => f.id !== 'hexatag' && repertorie(etape, f.id))
+      .filter((f) => f.id !== 'hexatag' && repertorie(etape, f.id) && !rangeALaFonderie(vue, f.id))
       .map((f) => {
         const quantite = unites(f.id, vue.etat.entrepot[f.id] ?? 0);
         return { fiche: f, quantite };

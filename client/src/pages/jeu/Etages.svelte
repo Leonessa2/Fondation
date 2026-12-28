@@ -112,7 +112,10 @@
   </Panneau>
 {:else}
   <Panneau titre={t.sans_chantier}>
-    <div class="depart"><button class="btn" onclick={() => ouvrir('niveau')}>{t.voir_profondeurs}</button></div>
+    <div class="depart">
+      <EntrerSousSol {vue} touche />
+      <button class="btn" onclick={() => ouvrir('niveau')}>{t.voir_profondeurs}</button>
+    </div>
   </Panneau>
 {/if}
 
