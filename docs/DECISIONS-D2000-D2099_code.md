@@ -1,6 +1,6 @@
 # Décisions D2000 à D2099 — Code
 
-> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2008.
+> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2009.
 
 **D2000 · 27/12/2026 · Moins de conteneurs** — Preda : « je trouve les conteneurs beaucoup trop facilement, il faut équilibrer ça ». Les trouvailles n'ont plus la même chance : épave 4, cristaux 3, conteneur 1. La chance de trouver quelque chose passe de 35 à 30 % tous les 10 km.
 
@@ -50,3 +50,8 @@
 - **Carte Planète** : `Planete.svelte` passe de 5 712 à 4 991 lignes ; `client/src/lib/planete/` porte la caméra, les lectures du serveur, les calques, la carte graphique, les tracés et les trains ; le compteur [F3] est dans `CompteurCarte.svelte`. Restent dans la page : la liste des lieux, les gestes, la fiche et les styles.
 - **Preuves** : les mêmes 1 693 tests qu'avant ; simulateur identique sur 4 jours et sur la soirée de 40 joueurs (seul le chercheur de gestes au hasard change, avec trois gestes de moins dans sa liste) ; écrans comparés avant et après.
 - **Dossier `code/`** remis sur `main` ; ses restes jamais enregistrés sont dans `_corbeille/code-2026-12-28`.
+
+**D2008 · 28/12/2026 · Carte Planète noire en qualité « 2D »** — trouvé en comparant les écrans de D2007 ; déjà en ligne avant.
+- **Quand** : une carte graphique trop lente fait descendre la qualité jusqu'à « 2D » (D1311) ; le terrain disparaissait, seuls les repères restaient.
+- **Cause** : depuis D2004, la carte quittée s'endort en gardant ses tuiles, déjà vidées de la mémoire du navigateur (D1751) ; le dessin 2D les croyait prêtes.
+- **Correction** : endormi, le moteur graphique ne dit plus qu'il a les tuiles (`terrain-gl.ts`) : elles sont redemandées.
