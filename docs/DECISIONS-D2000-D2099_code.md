@@ -1,6 +1,6 @@
 # Décisions D2000 à D2099 — Code
 
-> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2007.
+> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2010.
 
 **D2000 · 27/12/2026 · Moins de conteneurs** — Preda : « je trouve les conteneurs beaucoup trop facilement, il faut équilibrer ça ». Les trouvailles n'ont plus la même chance : épave 4, cristaux 3, conteneur 1. La chance de trouver quelque chose passe de 35 à 30 % tous les 10 km.
 
@@ -40,4 +40,6 @@
 - **Canal Radio** : il apparaît avec le jeu libre ; sa pastille « 9+ » n'était jamais expliquée. Une partie arrêtée aux anciennes étapes 8 et 9 le garde.
 - **Rien par-dessus la consigne** : sur PC, le bandeau de chapitre s'efface devant un panneau ouvert ou un choix ; la carte « Niveau 1 » s'efface quand on change de page.
 - **Carte** : un clic pendant qu'elle allait vers la mission l'arrêtait, et la cible pouvait rester sous le visiophone (vu sur Aliare en 1024 × 768). Elle reprend une fois par étape.
-- **Reste à Preda** : le prologue ne dit pas pourquoi on libère le colon (HISTOIRE.md est abandonnée) ; ses images attendent les vidéos.
+- **Reste à Preda** : les vidéos du prologue.
+
+**D2009 · 28/12/2026 · Libéré pour fin de peine** — Preda, à la question Q-K380 : « raison pour une fin de peine ? ». Le colon sort du vaisseau prison parce que sa peine est finie. La fiche de sortie le dit en une phrase : « Motif : fin de peine. Tu es libre : complète ta fiche et rejoins la capsule. » Ni la faute, ni la durée de la peine ne sont écrites : la biographie les laisse au joueur.
