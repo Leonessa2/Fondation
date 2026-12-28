@@ -5,7 +5,6 @@
 import type { Avancement } from '../types/Avancement';
 import type { Donnees } from '../types/Donnees';
 import type { ReglesFront } from '../types/ReglesFront';
-import type { ReglesSuperviseurs } from '../types/ReglesSuperviseurs';
 import { batimentsStructure, jeu } from './base.svelte';
 import { ecart, type Point } from './carte';
 import { CAPITALE, cleRegion, regionDe } from './regions';
@@ -144,11 +143,6 @@ export function detectionRegion(region: string, projets = projetsRadar(region)):
   return effetEtat(RADAR, region, projets) ?? 0;
 }
 
-/** Les règles des Superviseurs d'une région. D1193 : sans Globe, ils réparent à la vitesse de base. */
-export function reglesSuperviseurs(_region = CAPITALE): ReglesSuperviseurs {
-  return { ...jeu.catalogue!.flottes.combat.sabotage };
-}
-
 /** D937 : la Métropole la plus proche d'un lieu (sans la Capitale), pour le Port des cargos. */
 export function metropoleProche(catalogue: Donnees, p: Point): string {
   let mieux = '';
@@ -192,11 +186,4 @@ export function niveauStructure(sorte: string, region = CAPITALE): number {
 /** D1112 : les tourelles d'une sorte de structure (celles de sa fiche, [[combat.structures]]). */
 export function tourellesStructure(sorte: string): string[] {
   return jeu.catalogue!.flottes.combat.structures.find((s) => s.id === sorte)?.tourelles ?? [];
-}
-
-/** D1112 : la santé au combat d'une sorte de structure (à son niveau le plus bas), en fois celle d'un Superviseur. */
-export function santeRelative(sorte: string): number {
-  const fiches = jeu.catalogue!.flottes.combat.structures;
-  const pv = (id: string) => fiches.find((s) => s.id === id)?.pv[0] ?? 1;
-  return pv(sorte) / pv('superviseur');
 }

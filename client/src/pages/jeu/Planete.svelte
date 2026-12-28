@@ -18,19 +18,17 @@
     TAILLES_INFRA,
     TAILLE_FLOTTE,
     TAILLE_HORDE,
-    niveauDe,
     nomPoint,
-    zoomMax,
     type Couche,
     type Point,
   } from '../../lib/carte';
-  import { lireMenaces as lireRadars, menaces as radars } from '../../lib/menaces.svelte';
+  import { menaces as radars } from '../../lib/menaces.svelte';
   import { silo, total } from '../../lib/missiles';
   import { mesVols, placeVol, rencontreHorde, rencontrePillard, volsVus, type Vol } from '../../lib/tirs';
   import { CHEMIN_CAPITALE, CHEMIN_ESPACE, CHEMIN_RESUME, cheminBastion, cheminCouvee, cheminInfrastructure, cheminSuperviseur, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
   import { extrait, niveauCamp, nomDuPoint, phraseDuPoint, primeConvoi, primeDuPoint, priveS, statutOuvrage } from '../../lib/points';
   import { bastions as bastionsCarte, COULEURS_FRONT, etatBastion, infecte, ravitaillement, statutBastion } from '../../lib/front';
-    import AUTRES from '../../lib/planetes-carte.json';
+  import AUTRES from '../../lib/planetes-carte.json';
   import {
     aPorteeDuFeu,
     aSec,
@@ -55,13 +53,11 @@
     vole,
   } from '../../lib/flottes';
   import CiblesRaid from './CiblesRaid.svelte';
-  import { dessiner as dessinerCases, garder, lireCases, poserVeille, type Champ, type Dessin } from '../../lib/veille';
-  import type { Veille } from '../../types/Veille';
-  import { trace, type RouteTracee } from '../../lib/trace.svelte';
+  import { dessiner as dessinerCases, garder, lireCases, type Champ } from '../../lib/veille';
+  import { trace } from '../../lib/trace.svelte';
   import RaiderColonie from './RaiderColonie.svelte';
   import RoutesRaider from './RoutesRaider.svelte';
   import type { Colonie } from '../../types/Colonie';
-  import type { EtatSuperviseur } from '../../types/EtatSuperviseur';
   import type { CibleTir } from '../../types/CibleTir';
   import type { Menace } from '../../types/Menace';
   import type { Plateforme } from '../../types/Plateforme';
@@ -70,33 +66,18 @@
   import type { Butin } from '../../types/Butin';
   import type { CampNoir } from '../../types/CampNoir';
   import type { Flotte } from '../../types/Flotte';
-  import { JEU_PAR_REEL, de, duree, dureeJeu, dureeJeuReel, nombre, poids, rebours, remplir, taux, tauxFixe } from '../../lib/format';
+  import { JEU_PAR_REEL, de, duree, dureeJeu, dureeJeuReel, nombre, rebours, remplir, taux, tauxFixe } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { fondDe } from '../../lib/images-carte';
   import {
-    adresseFond,
-    adresseTuile,
-    aSesCalques,
-    CALQUES,
-    chargerManifeste,
-    etatEau,
-    GRILLES,
-    imageFusionnee,
     nouveauDessin,
-    quandUneImageArrive,
-    resolutionPour,
-    type Calque,
   } from '../../lib/tuiles';
   import { ui } from '../../lib/interface.svelte';
   import { dessinerZone } from '../../lib/masque-carte';
-  import { TerrainGL, type Pose, type Source } from '../../lib/terrain-gl';
-  import { chargerMatiere, cielDe, merDe } from '../../lib/matiere-carte';
-  import { eclipses, ombre, type Lumiere } from '../../lib/eclipse';
   import { reglages } from '../../lib/reglages.svelte';
-  import { choisir as choisirQualite, choix as choixQualite, descendre, FENETRE_IMAGES, qualite as qualiteDepart, REGLAGES, SEUIL_LENT_MS, type Choix, type Qualite } from '../../lib/qualite-carte';
-  import { session } from '../../lib/etat.svelte';
-  import { activerChronos, cause as causeImage, chrono, pris as causesPrises, suivre as suivreImagesLentes } from '../../lib/diagnostic-carte';
+  import { REGLAGES } from '../../lib/qualite-carte';
+  import { chrono } from '../../lib/diagnostic-carte';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { nomCible, nomCouvert, nomStructure, nomVille, sousVille, trajet as temps } from '../../lib/villes';
@@ -116,7 +97,6 @@
   import type { Trajet } from '../../types/Trajet';
   import type { Voisin } from '../../types/Voisin';
   import type { TrainVu } from '../../types/TrainVu';
-  import type { CibleVue } from '../../types/CibleVue';
   import type { FicheInfrastructure } from '../../types/FicheInfrastructure';
   import type { PilleurVu } from '../../types/PilleurVu';
   import type { VueBase } from '../../types/VueBase';
@@ -139,7 +119,13 @@
   import LivrerBastion from './LivrerBastion.svelte';
   import NettoyerBastion from './NettoyerBastion.svelte';
   import { combattants, niveauCouvee, niveauRuche, quandRepousse, repousse, santeRuche, toutesRuches } from '../../lib/combat.svelte';
-  import { enRonde } from '../../lib/ronde';
+  import { creerCalques } from '../../lib/planete/calques.svelte';
+  import { creerCamera } from '../../lib/planete/camera.svelte';
+  import { creerLectures } from '../../lib/planete/lectures.svelte';
+  import { creerTerrain } from '../../lib/planete/terrain.svelte';
+  import { creerTraces } from '../../lib/planete/traces';
+  import { nomTrain, placeTrain, texteTrain } from '../../lib/planete/trains';
+  import CompteurCarte from './CompteurCarte.svelte';
 
   // `sujet` : la possession choisie dans la colonne ; la carte se centre sur elle (D569).
   // `planete` : une autre planète que celle du colon se visite depuis la vue Espace (D570, D684) : on la
@@ -167,40 +153,41 @@
   const couchesListees = $derived(COUCHES.filter((c) => c !== 'ligue' || vue.etat.ligue));
   const details = t.details;
   const carte = jeu.catalogue!.carte;
-  /** Les bases des autres colons (D583), demandées une fois en jeu libre. */
-  let voisins = $state<Voisin[]>([]);
   const libreCarte = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
-  $effect(() => {
-    if (visite || !libreCarte) return;
-    void api
-      .voisins()
-      .then((r) => {
-        voisins = publics.colonies = r.voisins;
-        publics.liste = r.interets;
-        publics.pris = r.butins_pris;
-        publics.raids = r.raids;
-        publics.stations = r.stations;
-        publics.abandonnees = r.voisins.filter((v) => v.abandonnee);
-      })
-      .catch(() => (voisins = []));
+  // Les getters lisent des valeurs déclarées plus bas : ils ne servent qu'une fois la page prête.
+  const lu = creerLectures({
+    get planete() {
+      return planete;
+    },
+    get visite() {
+      return visite;
+    },
+    get libreCarte() {
+      return libreCarte;
+    },
+    get aVeille() {
+      return aVeille;
+    },
+    get enRaid() {
+      return enRaid;
+    },
+    get mesTirs() {
+      return mesTirs;
+    },
   });
-  // Les points devenus publics (D631) changent vite : la carte les redemande chaque minute.
-  $effect(() => {
-    if (visite || !libreCarte) return;
-    return enRonde(() => {
-      void api
-        .voisins()
-        .then((r) => {
-          voisins = publics.colonies = r.voisins;
-          publics.liste = r.interets;
-          publics.pris = r.butins_pris;
-          publics.raids = r.raids;
-          publics.stations = r.stations;
-          publics.abandonnees = r.voisins.filter((v) => v.abandonnee);
-        })
-        .catch(() => {});
-    }, 60_000);
-  });
+  const voisins = $derived(lu.voisins);
+  const colonies = $derived(lu.colonies);
+  const trainsVus = $derived(lu.trainsVus);
+  const fichesInfra = $derived(lu.fichesInfra);
+  const cibles = $derived(lu.cibles);
+  const etatsSup = $derived(lu.etatsSup);
+  const structuresSup = $derived(lu.structuresSup);
+  const rayonSup = $derived(lu.rayonSup);
+  const prisesSup = $derived(lu.prisesSup);
+  const veille = $derived(lu.veille);
+  const menaces = $derived(lu.menaces);
+  const pilleursTrains = $derived(lu.pilleursTrains);
+  const { lireMenaces } = lu;
   // Les raids (D685) : sur une autre planète, les colonies de ses colons ; une flotte armée en escale
   // dans une de ses Métropoles peut partir en raider une.
   const tr = textes.jeu.raid;
@@ -219,125 +206,12 @@
   ];
   /** D1844 : mes salves en vol vers cette planète. */
   const mesTirs = $derived(mesVols(vue).filter((v) => v.planete === planete));
-  let colonies = $state<Colonie[]>([]);
-  $effect(() => {
-    if (!visite || !libreCarte) return;
-    const visitee = planete;
-    // D1452 : relues quand un raid part ou s'achève : le délai avant d'y revenir a changé.
-    void enRaid.length;
-    // D1804 : et après une salve de mon Lance-missiles, sa défense.
-    void mesTirs.length;
-    void api
-      .colonies(visitee)
-      .then((r) => {
-        if (visitee === planete) colonies = r.colonies;
-      })
-      .catch(() => (colonies = []));
-  });
   // D952 : les trains chargés d'une course sur la planète visitée ; une flotte en escale peut en piller un.
   const tp = textes.jeu.pillage;
-  let trainsVus = $state<TrainVu[]>([]);
-  $effect(() => {
-    if (!libreCarte) return;
-    const visitee = planete;
-    const lireTrains = () =>
-      void api
-        .trains(visitee)
-        .then((r) => {
-          if (visitee === planete) trainsVus = r.trains;
-        })
-        .catch(() => (trainsVus = []));
-    lireTrains();
-    return enRonde(lireTrains, 30_000);
-  });
-  /** Où est un train à cet instant, sur sa ligne (en gare avant son départ). */
-  function placeTrain(tv: TrainVu, quand: number): Point {
-    const part = Math.min(1, Math.max(0, (quand - tv.depart) / Math.max(1, tv.arrivee - tv.depart)));
-    return [tv.point_de[0] + (tv.point_vers[0] - tv.point_de[0]) * part, tv.point_de[1] + (tv.point_vers[1] - tv.point_de[1]) * part];
-  }
-  // D1165 : l'état des infrastructures de l'État de sa planète (abîmées : liseré rouge, ce qu'elles coûtent à la Capitale).
-  let fichesInfra = $state<Record<string, FicheInfrastructure>>({});
-  $effect(() => {
-    if (!libreCarte) return;
-    const ici = planete;
-    void api
-      .infrastructures(ici)
-      .then((r) => {
-        if (ici === planete) fichesInfra = Object.fromEntries(r.map((f) => [f.id, f]));
-      })
-      .catch(() => (fichesInfra = {}));
-  });
-  // D1821 : les structures de l'État de la planète visitée, comme cibles : leur état, leur système contre-mesure, et ses bastions.
-  let cibles = $state<Record<string, CibleVue>>({});
-  $effect(() => {
-    if (!visite || !libreCarte) return;
-    const visitee = planete;
-    // Relues après une salve, et quand une de mes flottes part ou revient.
-    void mesTirs.length;
-    void enRaid.length;
-    void api
-      .cibles(visitee)
-      .then((r) => {
-        if (visitee === planete) cibles = r;
-      })
-      .catch(() => (cibles = {}));
-  });
   /** D1458 : l'état d'un barrage, et sa crue s'il a cédé. */
   function texteBarrage(f: FicheInfrastructure): string {
     if (f.crue_fin != null) return remplir(t.barrage_crue, { etat: nombre(f.etat_pct), temps: dureeJeuReel(Math.max(0, f.crue_fin - lent)) });
     return f.etat_pct < 99.5 ? remplir(t.barrage_abime, { etat: nombre(f.etat_pct) }) : t.barrage_tient;
-  }
-  /** D1311 : le nom d'un vaisseau vu sur la carte, selon sa sorte. */
-  function nomTrain(tv: TrainVu): string {
-    if (tv.course.startsWith('capitale:')) return tp.nom_capitale;
-    if (tv.course.startsWith('convoi:')) return remplir(tp.nom_convoi, { colon: tv.logistic });
-    if (tv.course.startsWith('ville:')) return remplir(tp.nom_ville, { ville: nomStructure(tv.logistic) });
-    if (tv.course.startsWith('reparateurs:')) return tp.nom_reparateurs;
-    if (tv.course.startsWith('flotte:')) return remplir(tp.nom_flotte, { colon: tv.logistic });
-    if (tv.course.startsWith('cargo:')) return remplir(tp.nom_cargo, { colon: tv.logistic });
-    return remplir(tp.nom, { logistic: tv.logistic });
-  }
-  function texteTrain(tv: TrainVu): string {
-    const temps = dureeJeuReel(Math.max(0, tv.arrivee - lent));
-    // D1311 : les autres vaisseaux de sa planète, dans son champ de détection.
-    if (!visite && tv.course.startsWith('ville:')) {
-      const objets = tv.objets.length ? tv.objets.map((o) => nomObjet(o)).join(', ') : tp.a_vide;
-      return `${remplir(tp.texte_ville, { de: nomStructure(tv.de), vers: nomStructure(tv.vers), objets, temps })}`;
-    }
-    if (!visite && tv.course.startsWith('reparateurs:')) {
-      return `${remplir(tp.texte_reparateurs, { vers: nomStructure(tv.vers), temps })}`;
-    }
-    if (!visite && tv.course.startsWith('flotte:')) {
-      return `${remplir(tp.texte_flotte, { colon: tv.logistic, n: tv.tourelles, temps })}`;
-    }
-    if (!visite && tv.course.startsWith('cargo:')) {
-      return `${remplir(tp.texte_cargo, { colon: tv.logistic, temps })}`;
-    }
-    // D1165 : un train d'État de sa planète : sa ligne et ce qu'il porte.
-    if (!visite && tv.course.startsWith('capitale:')) {
-      return remplir(tp.texte_etat, {
-        de: nomStructure(tv.de),
-        vers: nomStructure(tv.vers),
-        objets: tv.objets.length ? tv.objets.map((o) => nomObjet(o)).join(', ') : tp.a_vide,
-        temps: dureeJeuReel(Math.max(0, tv.arrivee - lent)),
-      });
-    }
-    // D960 : un convoi de colis (une flotte) : ses véhicules armés, sa gare.
-    if (tv.course.startsWith('convoi:')) {
-      return remplir(tp.texte_convoi, {
-        vers: nomStructure(tv.vers),
-        poids: poids(tv.poids_kg),
-        n: tv.tourelles,
-        temps: dureeJeuReel(Math.max(0, tv.arrivee - lent)),
-      });
-    }
-    return remplir(tp.texte, {
-      de: nomStructure(tv.de),
-      vers: nomStructure(tv.vers),
-      poids: poids(tv.poids_kg),
-      n: tv.tourelles,
-      temps: dureeJeuReel(Math.max(0, tv.arrivee - lent)),
-    }) + (tv.escorte ? remplir(textes.jeu.escorte.vue, { n: tv.escorte }) : '');
   }
   async function pillerTrain(numero: number, tv: TrainVu): Promise<void> {
     await demander(
@@ -355,32 +229,7 @@
         })
       : [],
   );
-  // L'état des Superviseurs de la planète montrée (D817) : l'autre planète peut les saboter.
-  let etatsSup = $state<EtatSuperviseur[]>([]);
-  // D829 : les structures d'État par rang (Superviseurs, puis Métropoles et Capitale).
-  let structuresSup = $state<string[]>([]);
-  let rayonSup = $state(0);
-  // D847 : les structures d'État que l'Essaim de la planète montrée a prises.
-  let prisesSup = $state<string[]>([]);
   const prises = $derived(new Set(libreCarte ? prisesSup : visite ? [] : (vue.etat.structures_prises ?? [])));
-  $effect(() => {
-    if (!libreCarte) return;
-    const montree = planete;
-    const lireSup = () =>
-      void api
-        .superviseurs(montree)
-        .then((r) => {
-          if (montree === planete) {
-            etatsSup = r.etats;
-            structuresSup = r.structures;
-            prisesSup = r.prises;
-            rayonSup = r.rayon_u;
-          }
-        })
-        .catch(() => {});
-    lireSup();
-    return enRonde(lireSup, 60_000);
-  });
   /** Le texte de la fiche d'un Superviseur, avec son état. */
   function texteSup(i: number): string {
     if (prises.has(`superviseur:${i}`)) return tr.prise_essaim;
@@ -458,31 +307,12 @@
     const temps = raideuses.map((f) => secondesRaid(f.flotte, point)).filter((x) => x !== null);
     return temps.length > 0 ? Math.min(...temps) : null;
   };
-  // D1837, D1838 : ce que voient les radars de cette planète : autour des détecteurs de mes flottes de Raider, chez les autres ;
-  // partout chez moi, si je suis Support et que ma colonie a un bâtiment Radar.
-  let veille = $state.raw<Veille | null>(null);
   const aVeille = $derived(
     libreCarte &&
       (visite
         ? vue.etat.ligue === 'raider' && flottesFormees(vue).some((f) => f.flotte.saut && !f.flotte.saut.retour && villesIci.includes(f.flotte.saut.ville) && f.flotte.saut.arrivee <= vue.maintenant && porteDetecteur(f.flotte))
         : vue.etat.ligue === 'support' && vue.etat.installes.includes('radar')),
   );
-  $effect(() => {
-    const ou = planete;
-    if (!aVeille) {
-      veille = null;
-      return;
-    }
-    const lire = () =>
-      void api
-        .veille(ou)
-        .then((r) => {
-          if (ou === planete) veille = r.sol.length > 0 ? r : null;
-        })
-        .catch(() => {});
-    lire();
-    return enRonde(lire, 30_000);
-  });
   /** Celles de mes flottes qui portent un détecteur ici. */
   const detecteurs = $derived(visite ? (veille?.detecteurs ?? []).map((d) => d.flotte) : []);
   /** Le Raider la voit d'office ; le Support l'allume dans les filtres : sa carte sert à tout le reste. */
@@ -509,34 +339,12 @@
   // que dans leur rayon (D826), et un colon d'ici peut leur couper la route. Ils roulent vite : relus toutes les 10 s.
   const ti = textes.jeu.interception;
   const tm = textes.jeu.tirs;
-  let menaces = $state<Menace[]>([]);
-  const lireMenaces = () =>
-    void lireRadars()
-      .then((liste) => (menaces = liste))
-      .catch(() => {});
-  $effect(() => {
-    if (visite || !libreCarte) return;
-    lireMenaces();
-    return enRonde(lireMenaces, 10_000);
-  });
-  // D957 : les pilleurs d'autres planètes en route vers un train d'ici ; une flotte armée peut leur couper la route.
-  let pilleursTrains = $state<PilleurVu[]>([]);
-  $effect(() => {
-    if (visite || !libreCarte) return;
-    const lire = () =>
-      void api
-        .pilleursTrains()
-        .then((r) => (pilleursTrains = r.pilleurs))
-        .catch(() => {});
-    lire();
-    return enRonde(lire, 15_000);
-  });
   async function intercepterPilleur(numero: number, p: PilleurVu): Promise<void> {
     await demander(
       () => api.intercepterPilleur({ flotte: numero, pillage: p.pillage }),
       remplir(tp.intercepte, { nom: nomFlotte(vue, numero), pilleur: p.pilleur }),
     );
-    pilleursTrains = pilleursTrains.filter((x) => x.pillage !== p.pillage);
+    lu.pilleursTrains = pilleursTrains.filter((x) => x.pillage !== p.pillage);
   }
   /** Mes flottes armées sur la planète : elles peuvent couper la route d'un pillard. */
   const chasseurs = $derived(visite ? [] : flottesFormees(vue).filter((f) => f.flotte.saut === null && combattants(f.flotte) > 0));
@@ -561,7 +369,7 @@
     await demander(() => api.desinfecter({ flotte: numero, structure }), remplir(ts.desinfection, { nom: nomFlotte(vue, numero), cible: nom }));
     // L'état des structures, relu tout de suite (la fiche montre la désinfection).
     const r = await api.superviseurs(planete).catch(() => null);
-    if (r) etatsSup = r.etats;
+    if (r) lu.etatsSup = r.etats;
   }
   /** D1127 : la structure d'État (pas un bastion) est infestée par l'Essaim. */
   function infestee(cle: string): boolean {
@@ -766,7 +574,7 @@
             couche: 'colon' as const,
             nom: nomTrain(tv),
             point: placeTrain(tv, lent),
-            texte: texteTrain(tv),
+            texte: texteTrain(tv, visite, lent),
             trainVu: tv,
           })),
       ];
@@ -984,7 +792,7 @@
     // D1165 (D1164), D1311 : les trains, convois, flottes et cargos qui passent dans le champ de détection de ta base ou
     // de tes véhicules.
     for (const tv of trainsVus.filter((x) => x.arrivee > lent)) {
-      liste.push({ id: `train${tv.course}`, couche: 'colon', nom: nomTrain(tv), point: placeTrain(tv, lent), texte: texteTrain(tv), trainVu: tv });
+      liste.push({ id: `train${tv.course}`, couche: 'colon', nom: nomTrain(tv), point: placeTrain(tv, lent), texte: texteTrain(tv, visite, lent), trainVu: tv });
     }
     // La marchandise est en soute : la carte montre où la livrer (vert, D701). Pas pendant la prise en main.
     if (mission !== null && chargee && !guide) {
@@ -1001,158 +809,21 @@
   }));
 
   // --- Le point de vue : centre de l'écran et zoom -----------------------------------------------
-  let largeur = $state(0);
-  let hauteur = $state(0);
-  let centre = $state<Point>([2400, 1500]);
-  let z = $state(1);
-  const echelle = $derived(Math.max(largeur / carte.largeur, hauteur / carte.hauteur) * z);
-  const niveau = $derived(niveauDe(z));
-  $effect(() => {
-    ui.zoom = niveau;
-  });
-
+  const cam = creerCamera(carte, () => bloque);
+  const { boucler, moinsDeMouvement, zoomer, approcher, pousser, arreter, voyager, cadrer, degager, SENS, tenues } = cam;
+  const largeur = $derived(cam.largeur);
+  const hauteur = $derived(cam.hauteur);
+  const centre = $derived(cam.centre);
+  const z = $derived(cam.z);
+  const echelle = $derived(cam.echelle);
+  const niveau = $derived(cam.niveau);
+  const libre = $derived(cam.libre);
+  const approche = $derived(cam.approche);
+  const elan = $derived(cam.elan);
+  const enVoyage = $derived(cam.enVoyage);
+  const coupe = $derived(guide && cam.coupe);
   /** L'IA n'a pas encore parlé du zoom : la carte reste en K (demande de Preda). */
   const bloque = $derived(guide && (etape < TUTO.DECOUVRIR_CARTE || visio.etape !== etape));
-  /** Sur PC, le visiophone est posé sur la droite de la carte. */
-  const libre = $derived(ui.etroit ? largeur : largeur - 298);
-
-  function boucler([x, y]: Point): Point {
-    const dans = (v: number, taille: number) => ((v % taille) + taille) % taille;
-    return [dans(x, carte.largeur), dans(y, carte.hauteur)];
-  }
-  const borneZ = (v: number) => Math.max(1, Math.min(zoomMax(Math.max(largeur / carte.largeur, hauteur / carte.hauteur)), v));
-  const moinsDeMouvement = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  /** Change de zoom en gardant sous le curseur le même endroit de la carte. */
-  function zoomer(vers: number, sx = largeur / 2, sy = hauteur / 2) {
-    if (bloque) return;
-    arreter();
-    poserZoom(vers, sx, sy);
-  }
-  function poserZoom(vers: number, sx: number, sy: number) {
-    const avant = echelle;
-    const x = centre[0] + (sx - largeur / 2) / avant;
-    const y = centre[1] + (sy - hauteur / 2) / avant;
-    z = borneZ(vers);
-    centre = boucler([x - (sx - largeur / 2) / echelle, y - (sy - hauteur / 2) / echelle]);
-  }
-  // D1752 : le zoom glisse jusqu'à sa cible au lieu de sauter d'un cran à l'autre ; un cran de plus en route la repousse.
-  let approche = $state(false);
-  let trameZoom = 0;
-  let zVise = 1;
-  let ancreZoom: Point = [0, 0];
-  function approcher(facteur: number, sx = largeur / 2, sy = hauteur / 2) {
-    if (bloque) return;
-    const depuis = approche ? zVise : z;
-    if (moinsDeMouvement()) return zoomer(depuis * facteur, sx, sy);
-    if (enVoyage || (elan && tenues.size === 0)) arreter();
-    zVise = borneZ(depuis * facteur);
-    ancreZoom = [sx, sy];
-    if (approche) return;
-    approche = true;
-    let avant = performance.now();
-    const pas = (t: number) => {
-      const dt = Math.min(50, Math.max(0, t - avant));
-      avant = t;
-      const reste = Math.log(zVise / z);
-      const fini = Math.abs(reste) < 0.002;
-      poserZoom(fini ? zVise : z * Math.exp(reste * (1 - Math.exp(-dt / 65))), ...ancreZoom);
-      if (fini) approche = false;
-      else trameZoom = requestAnimationFrame(pas);
-    };
-    trameZoom = requestAnimationFrame(pas);
-  }
-  // D1752 : la carte lancée glisse encore un peu, et se déplace au clavier : flèches ou touches ZQSD (leur place sur le clavier).
-  const SENS: Record<string, Point> = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
-  const tenues = new Set<string>();
-  let elan = $state(false);
-  let trameElan = 0;
-  /** En pixels par milliseconde. */
-  let vitesse: Point = [0, 0];
-  function pousser() {
-    if (elan) return;
-    elan = true;
-    let avant = performance.now();
-    const pas = (t: number) => {
-      const dt = Math.min(50, Math.max(0, t - avant));
-      avant = t;
-      let [x, y] = [0, 0];
-      for (const c of tenues) [x, y] = [x + SENS[c][0], y + SENS[c][1]];
-      const n = Math.hypot(x, y) || 1;
-      const k = 1 - Math.exp(-dt / (tenues.size > 0 ? 90 : 260));
-      vitesse = [vitesse[0] + (x / n - vitesse[0]) * k, vitesse[1] + (y / n - vitesse[1]) * k];
-      centre = boucler([centre[0] + (vitesse[0] * dt) / echelle, centre[1] + (vitesse[1] * dt) / echelle]);
-      if (tenues.size === 0 && Math.hypot(...vitesse) < 0.02) elan = false;
-      else trameElan = requestAnimationFrame(pas);
-    };
-    trameElan = requestAnimationFrame(pas);
-  }
-
-  // Le voyage vers un lieu : la carte glisse jusqu'à lui.
-  let voyage = 0;
-  let enVoyage = $state(false);
-  // D2006 : un clic pendant que la carte allait vers ce que l'IA montre l'arrêtait en route, la cible sous le visiophone.
-  let coupe = $state(false);
-  function arreter() {
-    if (enVoyage && guide) coupe = true;
-    enVoyage = approche = elan = false;
-    vitesse = [0, 0];
-    cancelAnimationFrame(voyage);
-    cancelAnimationFrame(trameZoom);
-    cancelAnimationFrame(trameElan);
-  }
-  function voyager(vers: Point, zoom: number) {
-    arreter();
-    coupe = false;
-    const depart = untrack(() => centre);
-    const z0 = untrack(() => z);
-    const [dx, dy] = ecart(depart, vers);
-    const debut = performance.now();
-    // Un long voyage prend plus de temps : le joueur voit où il va.
-    const route = Math.hypot(dx, dy) / carte.largeur + Math.abs(Math.log(zoom / z0)) / 4;
-    const duree = moinsDeMouvement() ? 1 : 900 + Math.min(1, route * 2) * 1400;
-    const pas = (maintenant: number) => {
-      const brut = Math.min(1, Math.max(0, (maintenant - debut) / duree));
-      const p = brut * brut * (3 - 2 * brut);
-      z = z0 * (zoom / z0) ** p;
-      centre = boucler([depart[0] + dx * p, depart[1] + dy * p]);
-      if (brut < 1) voyage = requestAnimationFrame(pas);
-      else enVoyage = false;
-    };
-    enVoyage = true;
-    voyage = requestAnimationFrame(pas);
-  }
-  $effect(() => () => [voyage, trameZoom, trameElan].forEach(cancelAnimationFrame));
-
-  /** Cadre plusieurs points dans la partie libre de la carte (`bas` : hauteur cachée en bas). */
-  function cadrer(points: Point[], bas = 0, cote = 0) {
-    if (largeur === 0 || hauteur === 0 || points.length === 0) return;
-    const ecarts = points.map((p) => ecart(points[0], p));
-    const xs = ecarts.map((e) => e[0]);
-    const ys = ecarts.map((e) => e[1]);
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const plein = Math.max(largeur / carte.largeur, hauteur / carte.hauteur);
-    // D1518 : `cote`, ce que la fiche couvre à droite (téléphone couché) ; les marges y sont plus petites, la carte aussi.
-    const [mx, my] = ui.couche ? [100, 130] : [180, 230];
-    const tient = Math.min((libre - cote - mx) / Math.max(1, x1 - x0), (hauteur - bas - my) / Math.max(1, y1 - y0)) / plein;
-    const zoom = Math.max(1, Math.min(NIVEAUX[2].z, tient));
-    const decale = (largeur - libre + cote) / 2 / (plein * zoom);
-    voyager([points[0][0] + (x0 + x1) / 2 + decale, points[0][1] + (y0 + y1) / 2 + bas / 2 / (plein * zoom)], zoom);
-  }
-
-  /** D1565 (un joueur, 23/12 : « sur mobile, désactiver le dézoom de la carte quand on veut envoyer quelqu'un ») : montre un
-   *  point sans jamais toucher au zoom ; la carte glisse juste ce qu'il faut pour le sortir de dessous la fiche (`bas`,
-   *  `cote` : ce qu'elle couvre en bas ou à droite), et ne bouge pas s'il est déjà bien en vue. */
-  function degager(point: Point, bas = 0, cote = 0) {
-    if (largeur === 0 || hauteur === 0) return;
-    const echelle = Math.max(largeur / carte.largeur, hauteur / carte.hauteur) * z;
-    const [dx, dy] = ecart(centre, point);
-    const [x, y] = [largeur / 2 + dx * echelle, hauteur / 2 + dy * echelle];
-    const borner = (v: number, de: number, a: number) => (a < de ? (de + a) / 2 : Math.min(a, Math.max(de, v)));
-    const vx = borner(x, 60, libre - cote - 60);
-    const vy = borner(y, ui.couche ? 70 : 110, hauteur - bas - 60);
-    if (Math.hypot(vx - x, vy - y) < 2) return;
-    voyager([centre[0] + (x - vx) / echelle, centre[1] + (y - vy) / echelle], z);
-  }
 
   // --- Le sujet (D569) : la base, une flotte ou une Métropole ; en jeu libre, la carte s'ouvre sur lui,
   // au zoom de référence K4, et y retourne quand on choisit une autre possession dans la colonne.
@@ -1176,8 +847,8 @@
       untrack(() => {
         arreter();
         const point = (raideuses[0] && placeEscale(raideuses[0].flotte)) ?? mesRaids[0]?.point ?? autre!.capitale;
-        z = NIVEAUX[1].z;
-        centre = boucler([point[0] + (largeur - libre) / 2 / (Math.max(largeur / carte.largeur, hauteur / carte.hauteur) * z), point[1]]);
+        cam.z = NIVEAUX[1].z;
+        cam.centre = boucler([point[0] + (largeur - libre) / 2 / (Math.max(largeur / carte.largeur, hauteur / carte.hauteur) * z), point[1]]);
       });
       sujetVu = planete;
       return;
@@ -1189,8 +860,8 @@
       const vers: Point = [point[0] + (largeur - libre) / 2 / (Math.max(largeur / carte.largeur, hauteur / carte.hauteur) * NIVEAUX[1].z), point[1]];
       if (sujetVu === null) {
         arreter();
-        z = NIVEAUX[1].z;
-        centre = boucler(vers);
+        cam.z = NIVEAUX[1].z;
+        cam.centre = boucler(vers);
       } else voyager(vers, NIVEAUX[1].z);
       sujetVu = cle;
     });
@@ -1421,153 +1092,30 @@
 
   // --- Le dessin du terrain ----------------------------------------------------------------------
   let toile = $state<HTMLCanvasElement | null>(null);
-  /** Chaque image qui finit de charger demande un nouveau dessin. */
-  let arrivees = $state(0);
-  const images: Record<string, HTMLImageElement> = {};
-  function image(adresse: string): HTMLImageElement | null {
-    let im = images[adresse];
-    if (im === undefined) {
-      im = new Image();
-      im.decoding = 'async';
-      im.onload = () => (arrivees += 1);
-      im.src = adresse;
-      images[adresse] = im;
-    }
-    return im.complete && im.naturalWidth > 0 ? im : null;
-  }
-
-  // D1118 : les cartes rendues au K421, en calques, quand le serveur les a.
-  let manifestePret = $state(false);
-  quandUneImageArrive(() => (arrivees += 1));
-  void chargerManifeste().then(() => (manifestePret = true));
-  const enCalques = $derived(manifestePret && aSesCalques(planete));
-  /** Le changement de marée : l'eau d'avant s'efface en 2,5 s sous la nouvelle. */
-  let eauAvant = $state<string | null>(null);
-  let fonduEau = $state(1);
-  let eauActuelle: string | null = null;
-  $effect(() => {
-    const etat = etatEau(vue.saison, vue.temps_maree);
-    if (eauActuelle === null || eauActuelle === etat) {
-      eauActuelle = etat;
-      return;
-    }
-    eauAvant = eauActuelle;
-    eauActuelle = etat;
-    const debut = performance.now();
-    let image = 0;
-    const pas = (maintenant: number) => {
-      fonduEau = Math.min(1, (maintenant - debut) / 2500);
-      if (fonduEau < 1) image = requestAnimationFrame(pas);
-      else eauAvant = null;
-    };
-    fonduEau = 0;
-    image = requestAnimationFrame(pas);
-    return () => cancelAnimationFrame(image);
+  const calques = creerCalques({
+    get planete() {
+      return planete;
+    },
+    get vue() {
+      return vue;
+    },
+    get presente() {
+      return presente;
+    },
+    get maree() {
+      return maree;
+    },
+    get guide() {
+      return guide;
+    },
+    get largeur() {
+      return largeur;
+    },
+    get hauteur() {
+      return hauteur;
+    },
   });
-
-  /** Ce que montrent les calques : la saison, l'eau, et celle qui s'efface. */
-  interface EtatsCalques {
-    saison: string;
-    eau: string;
-    avant: string | null;
-    fondu: number;
-  }
-  function etatsCalques(): EtatsCalques {
-    const saison = vue.saison;
-    // La démonstration de l'IA (D545) : la mer monte de la mi-marée à la marée A et redescend.
-    if (presente === 'maree') return { saison, eau: etatEau(saison, 'a'), avant: etatEau(saison, 'mi'), fondu: maree };
-    // Pendant la prise en main, la mer reste à mi-marée (PROVISOIRE Q-K207).
-    if (guide) return { saison, eau: etatEau(saison, 'mi'), avant: null, fondu: 1 };
-    return { saison, eau: etatEau(saison, vue.temps_maree), avant: eauAvant, fondu: fonduEau };
-  }
-
-  type AdresseDe = (calque: Calque, etat: string) => string | null;
-  /** D1308 : un morceau de carte prêt à dessiner : ses quatre calques fusionnés (cache de tuiles.ts), celui de l'eau
-   *  d'avant pendant le fondu de marée, et s'il couvre tout son carré (il a un sol). */
-  type Morceau = { image: Source; avant: Source | null; plein: boolean; fondu: number };
-  // D1311 : ce que l'image en cours pose, dans l'ordre, et si une image est posable à cette image (en WebGL, sa texture
-  // doit être sur la carte graphique ; sinon la résolution d'en dessous la remplace, comme une tuile pas encore chargée).
-  let posesCourantes: Pose[] = [];
-  let pretCourant: (source: Source) => boolean = () => true;
-  // D1751 : une tuile qui arrive se fond sur sa version moins fine (WebGL seulement).
-  let fonduCourant: (source: Source) => number = () => 1;
-  function poser(source: Source, x: number, y: number, w: number, h: number, alpha = 1): void {
-    if (pretCourant(source)) posesCourantes.push({ source, x, y, w: w + 0.5, h: h + 0.5, alpha });
-  }
-  function morceau(e: EtatsCalques, adresseDe: AdresseDe): Morceau | null {
-    const fusion = (eau: string) => imageFusionnee(CALQUES.map((calque) => adresseDe(calque, calque === 'eau' ? eau : e.saison)));
-    const image = fusion(e.eau);
-    if (image === null || !pretCourant(image)) return null;
-    const avantBrut = e.avant !== null && e.fondu < 1 ? fusion(e.avant) : null;
-    const avant = avantBrut !== null && pretCourant(avantBrut) ? avantBrut : null;
-    return { image, avant, plein: adresseDe('sol', e.saison) !== null, fondu: avant === null ? fonduCourant(image) : 1 };
-  }
-  function poserMorceau(m: Morceau, e: EtatsCalques, x: number, y: number, w: number, h: number): void {
-    if (m.avant !== null) {
-      poser(m.avant, x, y, w, h);
-      poser(m.image, x, y, w, h, e.fondu);
-    } else poser(m.image, x, y, w, h, m.fondu);
-  }
-
-  /** D1118 : un exemplaire de la planète en calques : le fond entier, puis de près les tuiles K42, puis K421.
-   *  D1308 (fluidité) : seule la résolution voulue est dessinée ; celles d'en dessous ne le sont que sous ses trous (tuiles
-   *  pas encore prêtes), au lieu de trois couches de quatre calques les unes sur les autres à chaque image. */
-  function dessinerCalques(x: number, y: number, tw: number, th: number, pxParU: number, e: EtatsCalques): void {
-    // Le fond est toujours demandé, pour être prêt quand on s'éloigne.
-    const fond = morceau(e, (calque, etat) => adresseFond(planete, calque, etat));
-    type Case = { r: number; c: number; x: number; y: number; w: number; h: number; m: Morceau | null };
-    // D1751 : les tuiles du milieu de l'écran sont demandées les premières.
-    const loin = (k: Case) => Math.hypot(k.x + k.w / 2 - largeur / 2, k.y + k.h / 2 - hauteur / 2);
-    const cases = (niveau: 'k42' | 'k421', garder: (r: number, c: number) => boolean = () => true): Case[] => {
-      const { rangees, colonnes } = GRILLES[niveau];
-      const cw = tw / colonnes;
-      const ch = th / rangees;
-      const liste: Case[] = [];
-      const autour: [number, number][] = [];
-      for (let r = 0; r < rangees; r++) {
-        for (let c = 0; c < colonnes; c++) {
-          const tx = x + c * cw;
-          const ty = y + r * ch;
-          if (!garder(r, c)) continue;
-          if (tx > largeur || ty > hauteur || tx + cw < 0 || ty + ch < 0) {
-            // D1309 : l'anneau d'une tuile autour de l'écran est chargé d'avance (sans être dessiné).
-            if (tx <= largeur + cw && ty <= hauteur + ch && tx + 2 * cw >= 0 && ty + 2 * ch >= 0) autour.push([r, c]);
-            continue;
-          }
-          liste.push({ r, c, x: tx, y: ty, w: cw, h: ch, m: null });
-        }
-      }
-      liste.sort((a, b) => loin(a) - loin(b));
-      for (const k of liste) k.m = morceau(e, (calque, etat) => adresseTuile(planete, niveau, calque, etat, k.r, k.c));
-      for (const [r, c] of autour) imageFusionnee(CALQUES.map((calque) => adresseTuile(planete, niveau, calque, calque === 'eau' ? e.eau : e.saison, r, c)), true);
-      return liste;
-    };
-    const resolution = resolutionPour(pxParU);
-    const troue = (k: Case) => k.m === null || !k.m.plein || k.m.fondu < 1;
-    let fines: Case[] = [];
-    let dessous: Case[] = [];
-    let fondUtile = resolution === 'fond';
-    if (resolution !== 'fond') {
-      fines = cases(resolution);
-      const trous = fines.filter(troue);
-      if (trous.length > 0 && resolution === 'k421') {
-        // Sous une tuile K421 pas prête, la tuile K42 qui la contient (une K42 couvre 2 × 2 K421).
-        const parents = new Set(trous.map((k) => `${k.r >> 1}_${k.c >> 1}`));
-        dessous = cases('k42', (r, c) => parents.has(`${r}_${c}`));
-        fondUtile = dessous.some(troue);
-      } else fondUtile = trous.length > 0;
-    }
-    if (fondUtile) {
-      if (fond !== null) poserMorceau(fond, e, x, y, tw, th);
-      else {
-        // Le temps que le fond arrive : l'aperçu embarqué, tiré de la même carte (D1567).
-        const avant = fondDe(planete, vue.saison);
-        const im = avant ? image(avant) : null;
-        if (im) poser(im, x, y, tw, th);
-      }
-    }
-    for (const k of [...dessous, ...fines]) if (k.m !== null) poserMorceau(k.m, e, k.x, k.y, k.w, k.h);
-  }
+  const { image, poser, etatsCalques, dessinerCalques } = calques;
 
   /** Le sens de marche de la horde, en degrés (0 = vers le haut) : la horde du jeu ne bouge pas encore, elle
    *  menace ta base ; sa pointe la vise (PROVISOIRE, Q-K47). */
@@ -1686,214 +1234,80 @@
   // D1311 (plan WebGL, lots W1 et W5) : le terrain est posé par la carte graphique (`terrain-gl.ts`) dans une toile sous
   // celle-ci, qui ne garde que ce qui se dessine par-dessus (masque « Se déplacer », trajets) et les gestes. En qualité
   // « 2D » (sans WebGL2, rendu logiciel, carte trop lente, ou choix), tout se dessine ici comme avant.
-  let cadreGl = $state<HTMLElement | null>(null);
-  let qualiteCarte = $state<Qualite>(qualiteDepart());
-  let moteur: TerrainGL | null = null;
-  let glActif = $state(false);
-  $effect(() => {
-    const t = cadreGl;
-    if (t === null) return;
-    const m = untrack(() => TerrainGL.ouvrir(t, planete, qualiteCarte, (perdu) => {
-      glActif = !perdu;
-      arrivees += 1;
-    }));
-    if (m === null) {
-      // Pas de WebGL2 ici : le dessin 2D, retenu pour cette machine.
-      untrack(() => (qualiteCarte = descendre('basse') ?? '2d'));
-      return;
-    }
-    moteur = m;
-    glActif = true;
-    return () => {
-      // D2004 : quittée, la carte s'endort ; au retour, l'eau et les marais sont déjà là.
-      m.endormir(untrack(() => planete));
-      if (moteur === m) moteur = null;
-      glActif = false;
-    };
+  const terrain = creerTerrain({
+    get planete() {
+      return planete;
+    },
+    get vue() {
+      return vue;
+    },
+    get presente() {
+      return presente;
+    },
+    get maree() {
+      return maree;
+    },
+    get guide() {
+      return guide;
+    },
+    get dangersCarte() {
+      return dangersCarte;
+    },
+    get versSurgis() {
+      return versSurgis;
+    },
+    get lieux() {
+      return lieux;
+    },
+    get bouge() {
+      return bouge;
+    },
+    get enCalques() {
+      return calques.enCalques;
+    },
+    sorteDanger,
+    redessiner: calques.redessiner,
   });
-  $effect(() => {
-    if (moteur !== null && qualiteCarte !== '2d') moteur.qualite = qualiteCarte;
-  });
-  /** La marée des matières animées ; dans la prise en main, celle que la démonstration montre (D1753). */
-  const mareeMatiere = $derived(guide ? (presente === 'maree' && maree > 0.5 ? ('a' as const) : ('mi' as const)) : vue.temps_maree);
-  const saisonMatiere = $derived(vue.saison);
-  // D1750 : où sont l'eau, la forêt et le mucus, pour les animer : calculé ici, d'après les fonds que la carte charge déjà.
-  $effect(() => {
-    if (!glActif || !enCalques) return;
-    const m = moteur;
-    const [p, saison, eau, fine] = [planete, saisonMatiere, mareeMatiere, qualiteCarte === 'haute'];
-    if (m === null) return;
-    let vivant = true;
-    void chargerMatiere(p, saison, eau, fine).then((matiere) => {
-      if (vivant) m.regler(merDe(p), cielDe(p), matiere);
-    });
-    return () => (vivant = false);
-  });
-  // D1780 : les marais, un simple décor ; l'eau les recouvre avec la marée, l'hiver ils disparaissent.
-  $effect(() => {
-    if (!glActif || !enCalques) return;
-    const m = moteur;
-    const [p, saison] = [planete, saisonMatiere];
-    if (m === null) return;
-    let vivant = true;
-    void import('../../lib/marais').then(({ maraisDe }) => {
-      if (vivant) m.poserMarais(maraisDe(p, saison), p);
-    });
-    return () => (vivant = false);
-  });
-  $effect(() => {
-    if (!glActif) return;
-    const moins = matchMedia('(prefers-reduced-motion: reduce)');
-    const oui = reglages.animations;
-    const suivre = () => moteur?.animer(oui && !moins.matches);
-    suivre();
-    moins.addEventListener('change', suivre);
-    return () => moins.removeEventListener('change', suivre);
-  });
-  // D1750 : les dangers et les vers sortis, dessinés par la carte graphique avec le terrain ; les dessins SVG restent au repli 2D.
-  $effect(() => {
-    if (!glActif) return;
-    if (!coucheVisible('danger')) return moteur?.poserDangers([]);
-    moteur?.poserDangers([
-      ...dangersCarte.map((g) => ({ id: g.id, sorte: g.sorte, point: g.point, rayon: sorteDanger(g.sorte)?.rayon_u ?? 34 })),
-      ...versSurgis.map((v) => ({ id: `ver-${v.id}`, sorte: 'ver_surgi', point: v.point, rayon: jeu.catalogue!.dangers.ver?.rayon_surgi_u ?? 90 })),
-    ]);
-  });
-  // D1755 (Preda, 24/12) : la nuit ne tombe que lorsqu'une autre planète passe devant l'astre : l'éclipse, signal d'un saut
-  // court (D1563). Développement : __carte.eclipse(0) la fixe (−1 à l'ouverture, 0 au plus sombre, 1 à la fermeture), null rend l'heure du jeu.
-  let eclipseEssai = $state<number | null>(null);
-  const eclipsesIci = $derived(
-    eclipseEssai !== null ? [{ avec: 'aliare', avance: eclipseEssai, ferme: 4320, mini: 1764 }] : guide ? [] : eclipses(planete, vue.maintenant, jeu.catalogue!.flottes.saut),
-  );
-  const eclipse = $derived(eclipsesIci.length > 0);
-  const LUEURS: Partial<Record<Lieu['couche'], [number, Lumiere['sorte']]>> = { capitale: [62, 0], metropole: [40, 0], superviseur: [13, 2], front: [13, 2], colon: [9, 1], base: [11, 1] };
-  $effect(() => {
-    if (!glActif) return;
-    if (!eclipse) return moteur?.eclairer(null);
-    const [p, saut, essai] = [planete, jeu.catalogue!.flottes.saut, eclipseEssai];
-    const lumieres = lieux.flatMap((l): Lumiere[] => {
-      const lueur = 'infra' in l && l.infra ? ([10, 2] as const) : LUEURS[l.couche];
-      return lueur === undefined ? [] : [{ point: l.point, rayon: lueur[0], sorte: lueur[1] }];
-    });
-    // L'ombre traverse la planète d'est en ouest. Deux alignements à la fois : la plus sombre l'emporte, sans à-coup de l'une à l'autre.
-    const lire = (): readonly [number, number] => {
-      const parts = (essai === null ? eclipses(p, heure(), saut).map((e) => e.avance) : [essai]).map((a) => [0.5 - a * 0.45, ombre(a)] as const);
-      const poids = parts.reduce((n, [, o]) => n + o ** 4, 0);
-      return poids === 0 ? [0.5, 0] : [parts.reduce((n, [m, o]) => n + m * o ** 4, 0) / poids, Math.max(...parts.map(([, o]) => o))];
-    };
-    const e = { ombre: lire, lumieres };
-    moteur?.eclairer(e);
-    // Animations coupées : l'ombre avance quand même, une image par minute.
-    const minuteur = window.setInterval(() => moteur?.eclairer(e), 60_000);
-    return () => clearInterval(minuteur);
-  });
-  // W5 : en « auto », si la carte reste lente pendant le mouvement (médiane des images au-dessus de 34 ms sur 90 images),
-  // un cran plus bas, retenu pour la suite. Fenêtre sans focus ou cachée : rien n'est compté (le navigateur y bride la page).
-  $effect(() => {
-    if (!bouge) return;
-    let image = 0;
-    let avant = 0;
-    const ecarts: number[] = [];
-    const pas = (t: number) => {
-      if (avant > 0 && document.hasFocus() && document.visibilityState === 'visible' && t - avant < 250) ecarts.push(t - avant);
-      avant = t;
-      if (ecarts.length >= FENETRE_IMAGES) {
-        const tries = [...ecarts].sort((a, b) => a - b);
-        ecarts.length = 0;
-        if (tries[tries.length >> 1] > SEUIL_LENT_MS) {
-          const plus = descendre(qualiteCarte);
-          if (plus !== null) qualiteCarte = plus;
-        }
-      }
-      image = requestAnimationFrame(pas);
-    };
-    image = requestAnimationFrame(pas);
-    return () => cancelAnimationFrame(image);
+  const qualiteCarte = $derived(terrain.qualite);
+  const glActif = $derived(terrain.actif);
+  const eclipsesIci = $derived(terrain.eclipsesIci);
+  const eclipse = $derived(terrain.eclipse);
+  const { calqueVeille, routeEcran, tracerRoute, tracer } = creerTraces({
+    carte,
+    get centre() {
+      return centre;
+    },
+    get echelle() {
+      return echelle;
+    },
+    get largeur() {
+      return largeur;
+    },
+    get hauteur() {
+      return hauteur;
+    },
+    get bouge() {
+      return bouge;
+    },
+    get regard() {
+      return regard;
+    },
+    get champs() {
+      return champs;
+    },
+    ecran,
   });
   let dessusAvant = true;
 
-  // D1311 (plan WebGL, lot W0) : le compteur d'images, pour mesurer sur son propre écran. [F3] l'ouvre et le ferme ; réservé
-  // au développement et au compte admin (COMPTES_ADMIN, ignoré en production). Il permet aussi d'imposer une qualité.
-  const compteurPermis = $derived(import.meta.env.DEV || session.moi?.admin === true);
-  let compteur = $state(false);
-  let mesure = $state({ ips: 0, pire: 0, memoire: 0, cause: '', detail: '', envois: '', anime: '' });
-  let choixCarte = $state<Choix>(choixQualite());
-  const QUALITES: Choix[] = ['auto', 'haute', 'moyenne', 'basse', '2d'];
-  $effect(() => {
-    const touche = (e: KeyboardEvent) => {
-      if (e.key !== 'F3' || !compteurPermis) return;
-      e.preventDefault();
-      compteur = !compteur;
-    };
-    window.addEventListener('keydown', touche);
-    return () => window.removeEventListener('keydown', touche);
-  });
-  $effect(() => {
-    if (!compteur) return;
-    let image = 0;
-    let avant = 0;
-    let dernier = performance.now();
-    const ecarts: { t: number; d: number }[] = [];
-    // D1312 : la cause de la pire image (script, rendu, style, ou hors du fil du jeu).
-    const arreterSuivi = suivreImagesLentes();
-    activerChronos(true);
-    const pas = (t: number) => {
-      if (avant > 0) ecarts.push({ t, d: t - avant });
-      avant = t;
-      while (ecarts.length > 0 && ecarts[0].t < t - 5000) ecarts.shift();
-      if (t - dernier >= 250) {
-        dernier = t;
-        const seconde = ecarts.filter((x) => x.t >= t - 1000);
-        const pire = ecarts.reduce((a, x) => (x.d > a.d ? x : a), { t: 0, d: 0 });
-        const c = causeImage(pire.t, pire.d);
-        mesure = {
-          ips: seconde.length,
-          pire: Math.round(pire.d),
-          memoire: moteur?.memoireMo ?? 0,
-          cause:
-            pire.d < 50
-              ? ''
-              : !causesPrises
-                ? textes.jeu.planete.compteur_cause_inconnue
-                : c === null || c.horsFil
-                  ? textes.jeu.planete.compteur_cause_hors
-                  : remplir(textes.jeu.planete.compteur_cause, { script: c.script, rendu: c.rendu, style: c.style, ou: c.ou ? ` (${c.ou})` : '' }),
-          detail:
-            c !== null && c.detail.length > 0 && pire.d >= 50
-              ? remplir(textes.jeu.planete.compteur_detail, {
-                  parts: c.detail
-                    .slice(0, 4)
-                    .map(([n, ms, k]) => (k > 1 ? `${n} ${ms} ms (${k} fois)` : `${n} ${ms} ms`))
-                    .join(', '),
-                })
-              : '',
-          anime: moteur && moteur.coutMs > 0 ? remplir(textes.jeu.planete.compteur_anime, { ms: moteur.coutMs.toFixed(2).replace('.', ','), p: moteur.palier > 0 ? remplir(textes.jeu.planete.compteur_palier, { n: moteur.palier }) : '' }) : '',
-          envois: moteur ? remplir(textes.jeu.planete.compteur_envois, { m: moteur.envoisEnMouvement, a: moteur.envoisDAvance }) : '',
-        };
-      }
-      image = requestAnimationFrame(pas);
-    };
-    image = requestAnimationFrame(pas);
-    return () => {
-      cancelAnimationFrame(image);
-      arreterSuivi();
-      activerChronos(false);
-    };
-  });
   // Essais (développement seulement) : comparer l'image WebGL à celle du canevas 2D.
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__carte = { moteur: () => moteur, instantane: () => moteur?.instantane() ?? null, toile: () => toile, imposer: (c: Choix) => imposerQualite(c), viser: (p: Point, zoom: number) => (arreter(), (z = zoom), (centre = boucler(p))), ou: () => ({ centre, z, echelle, bouge }), eclipse: (a: number | null) => (eclipseEssai = a), dangers: (l?: Danger[] | null) => (l === undefined ? $state.snapshot(dangersCarte) : (dangersEssai = l)) };
-  function imposerQualite(c: Choix): void {
-    choisirQualite(c);
-    choixCarte = c;
-    qualiteCarte = qualiteDepart();
-  }
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__carte = { moteur: () => terrain.moteur, instantane: () => terrain.moteur?.instantane() ?? null, toile: () => toile, imposer: terrain.imposer, viser: (p: Point, zoom: number) => (arreter(), (cam.z = zoom), (cam.centre = boucler(p))), ou: () => ({ centre, z, echelle, bouge }), eclipse: (a: number | null) => (terrain.eclipseEssai = a), dangers: (l?: Danger[] | null) => (l === undefined ? $state.snapshot(dangersCarte) : (dangersEssai = l)) };
 
   $effect(() => chrono('choix des tuiles et toile 2D', () => {
-    void arrivees;
-    void enCalques;
-    void fonduEau;
+    void calques.arrivees;
+    void calques.fonduEau;
+    const { enCalques } = calques;
     if (toile === null || largeur === 0 || hauteur === 0) return;
-    const gl = glActif ? moteur : null;
+    const gl = glActif ? terrain.moteur : null;
     // D1309 : pleine finesse à l'arrêt ; en mouvement, celle de l'écran sans le zoom de Windows (au plus 1). La résolution
     // des tuiles se choisit toujours sur la pleine finesse, pour ne pas changer de tuiles en cours de geste. D1311 : en
     // WebGL, la finesse en mouvement dépend de la qualité (pleine en Haute).
@@ -1901,9 +1315,7 @@
     const finesse = bouge ? Math.min(gl ? REGLAGES[qualiteCarte].finesseMouvement : 1, finesseRepos) : finesseRepos;
     nouveauDessin();
     gl?.nouvelleImage();
-    pretCourant = gl ? (source) => gl.pret(source) : () => true;
-    fonduCourant = gl ? (source) => gl.fondu(source) : () => 1;
-    posesCourantes = [];
+    calques.ouvrir(gl);
     const tw = carte.largeur * echelle;
     const th = carte.hauteur * echelle;
     const x0 = largeur / 2 - centre[0] * echelle;
@@ -1912,22 +1324,20 @@
     const adresse = enCalques ? undefined : fondDe(planete, vue.saison);
     const fond = adresse ? image(adresse) : null;
     // D1118 : les calques rendus au K421 ; une planète visitée montre elle aussi sa saison et sa marée.
-    const calques = enCalques ? etatsCalques() : null;
+    const etats = enCalques ? etatsCalques() : null;
     // Les bords sont reliés : la planète se répète autant de fois qu'il faut pour remplir l'écran.
     for (let ix = Math.floor(-x0 / tw); ix < Math.ceil((largeur - x0) / tw); ix++) {
       for (let iy = Math.floor(-y0 / th); iy < Math.ceil((hauteur - y0) / th); iy++) {
         const x = x0 + ix * tw;
         const y = y0 + iy * th;
-        if (calques !== null) {
-          dessinerCalques(x, y, tw, th, echelle * finesseRepos, calques);
+        if (etats !== null) {
+          dessinerCalques(x, y, tw, th, echelle * finesseRepos, etats);
           continue;
         }
         if (fond) poser(fond, x, y, tw, th);
       }
     }
-    const poses = posesCourantes;
-    posesCourantes = [];
-    pretCourant = () => true;
+    const poses = calques.fermer();
     if (gl) gl.dessiner(poses, largeur, hauteur, finesse, { x: -x0 / echelle, y: -y0 / echelle, echelle });
     // Ce qui se dessine par-dessus le terrain.
     const missionVue = mission !== null && !chargee && coucheVisible('mission');
@@ -1993,86 +1403,6 @@
     if (apercu) tracer(ctx, apercu, true);
     if (survol) tracer(ctx, survol, true);
   }));
-  /** La veille coûte cher à tracer : elle est dessinée à l'arrêt, un quart d'écran plus large de chaque côté, puis le geste ne
-   *  fait que la déplacer (et l'étirer, au zoom). Elle se redessine en route si elle ne couvre plus l'écran. */
-  interface CalqueVeille {
-    toile: HTMLCanvasElement;
-    centre: Point;
-    echelle: number;
-    finesse: number;
-    largeur: number;
-    hauteur: number;
-    dessin: Dessin | null;
-    champs: string;
-  }
-  let calque: CalqueVeille | null = null;
-  function calqueVeille(dessin: Dessin, finesse: number): CalqueVeille {
-    const [l, h] = [Math.round(largeur * 1.5), Math.round(hauteur * 1.5)];
-    const cle = `${regard} ${JSON.stringify(champs)}`;
-    if (calque && calque.dessin === dessin && calque.champs === cle && calque.largeur === l && calque.hauteur === h && calque.finesse === finesse) {
-      const k = echelle / calque.echelle;
-      const [dx, dy] = ecart(centre, calque.centre);
-      if (k === 1 && dx === 0 && dy === 0) return calque;
-      const couvre = Math.abs(dx * echelle) <= (l * k - largeur) / 2 && Math.abs(dy * echelle) <= (h * k - hauteur) / 2;
-      if (bouge && couvre && k < 2.5) return calque;
-    }
-    const c = (calque ??= { toile: document.createElement('canvas'), centre, echelle, finesse, largeur: l, hauteur: h, dessin, champs: cle });
-    Object.assign(c, { centre, echelle, finesse, largeur: l, hauteur: h, dessin, champs: cle });
-    c.toile.width = Math.round(l * finesse);
-    c.toile.height = Math.round(h * finesse);
-    const ctx = c.toile.getContext('2d');
-    if (ctx === null) return c;
-    ctx.setTransform(finesse, 0, 0, finesse, 0, 0);
-    const tw = carte.largeur * echelle;
-    const th = carte.hauteur * echelle;
-    const x0 = l / 2 - centre[0] * echelle;
-    const y0 = h / 2 - centre[1] * echelle;
-    for (let ix = Math.floor(-x0 / tw); ix < Math.ceil((l - x0) / tw); ix++)
-      for (let iy = Math.floor(-y0 / th); iy < Math.ceil((h - y0) / th); iy++) poserVeille(ctx, dessin, regard, x0 + ix * tw, y0 + iy * th, tw, th, finesse, champs);
-    return c;
-  }
-  /** Une route à l'écran, d'un seul tenant, même quand elle fait le tour de la planète. */
-  function routeEcran(points: Point[]): Point[] {
-    let [x, y] = ecran(points[0]);
-    return points.map((p, i): Point => {
-      if (i > 0) {
-        const [dx, dy] = ecart(points[i - 1], p);
-        x += dx * echelle;
-        y += dy * echelle;
-      }
-      return [x, y];
-    });
-  }
-  /** D1840 : une route d'attaque : la ligne droite en pointillé, celle que trace le Raider avec ses étapes. */
-  function tracerRoute(ctx: CanvasRenderingContext2D, r: RouteTracee) {
-    const dessine = routeEcran(r.points);
-    const pleine = r.sorte !== 'directe';
-    ctx.save();
-    ctx.globalAlpha = pleine || trace.etapes.length === 0 ? 1 : 0.45;
-    ctx.lineJoin = ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (const p of dessine) ctx.lineTo(p[0], p[1]);
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = 'rgba(2, 8, 18, 0.6)';
-    ctx.stroke();
-    ctx.setLineDash(pleine ? [] : [2, 8]);
-    ctx.lineWidth = pleine ? 3 : 2.5;
-    ctx.strokeStyle = r.sorte === 'tracee' ? '#ffd25a' : '#ffffff';
-    ctx.stroke();
-    if (r.sorte === 'tracee') {
-      ctx.setLineDash([]);
-      dessine.slice(1, -1).forEach(([px, py], i) => {
-        ctx.beginPath();
-        ctx.arc(px, py, trace.tenue === i ? 10 : trace.enCours ? 8 : 5, 0, 2 * Math.PI);
-        ctx.fillStyle = trace.tenue === i ? '#ffd25a' : 'rgba(2, 8, 18, 0.85)';
-        ctx.fill();
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = '#ffd25a';
-        ctx.stroke();
-      });
-    }
-    ctx.restore();
-  }
   /** L'étape sous le doigt ; sur le trait, une nouvelle étape qu'on tient aussitôt ; nul : rien à cet endroit. */
   function prendreEtape([x, y]: Point, doigt: boolean): number | null {
     const route = trace.routes.at(-1);
@@ -2095,21 +1425,6 @@
   }
   let nouvelleEtape = false;
   const surCarte = (ici: Point): Point => boucler([centre[0] + (ici[0] - largeur / 2) / echelle, centre[1] + (ici[1] - hauteur / 2) / echelle]);
-  function tracer(ctx: CanvasRenderingContext2D, trajet: Trajet, propose: boolean) {
-    const [premier] = trajet.points;
-    const [x, y] = ecran([premier[0], premier[1]]);
-    ctx.beginPath();
-    for (const p of trajet.points) ctx.lineTo(x + (p[0] - premier[0]) * echelle, y + (p[1] - premier[1]) * echelle);
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = 'rgba(2, 8, 18, 0.65)';
-    ctx.stroke();
-    ctx.setLineDash(propose ? [10, 6] : []);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#43d1ff';
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
 
   // --- Les gestes : glisser, molette, pincer -----------------------------------------------------
   let curseur = $state<Point | null>(null);
@@ -2140,7 +1455,7 @@
   let traces: { t: number; x: number; y: number }[] = [];
   function appuyer(e: PointerEvent) {
     // Un clic qui arrête une carte lancée n'est pas un clic sur la carte.
-    const lancee = elan && Math.hypot(...vitesse) > 0.15;
+    const lancee = elan && Math.hypot(...cam.vitesse) > 0.15;
     arreter();
     traces = [];
     doigts[e.pointerId] = position(e);
@@ -2186,7 +1501,7 @@
     if (parcouru >= 6) enMouvement = true;
     traces.push({ t: e.timeStamp, x: ici[0], y: ici[1] });
     if (traces.length > 12) traces.shift();
-    centre = boucler([centre[0] - (ici[0] - avant[0]) / echelle, centre[1] - (ici[1] - avant[1]) / echelle]);
+    cam.centre = boucler([centre[0] - (ici[0] - avant[0]) / echelle, centre[1] - (ici[1] - avant[1]) / echelle]);
   }
   // D1432 : pendant « Se déplacer », la souris arrêtée montre le trajet, sa durée et son carburant. Un seul calcul, quand
   // elle s'arrête ; au doigt, la fiche du point touché dit la même chose.
@@ -2253,10 +1568,10 @@
     if (e.type !== 'pointerup' || tenait || recentes.length < 3 || moinsDeMouvement()) return;
     const [a, b] = [recentes[0], recentes[recentes.length - 1]];
     const dt = Math.max(8, e.timeStamp - a.t);
-    vitesse = [(a.x - b.x) / dt, (a.y - b.y) / dt];
-    const v = Math.hypot(...vitesse);
-    if (v < 0.18) return void (vitesse = [0, 0]);
-    if (v > 4) vitesse = [(vitesse[0] * 4) / v, (vitesse[1] * 4) / v];
+    cam.vitesse = [(a.x - b.x) / dt, (a.y - b.y) / dt];
+    const v = Math.hypot(...cam.vitesse);
+    if (v < 0.18) return void (cam.vitesse = [0, 0]);
+    if (v > 4) cam.vitesse = [(cam.vitesse[0] * 4) / v, (cam.vitesse[1] * 4) / v];
     pousser();
   }
   /** D1752 : deux clics (ou deux touchers) sur le terrain : on s'approche de cet endroit. */
@@ -2964,30 +2279,11 @@
 
 <svelte:window onkeydown={(e) => (touche(e), clavier(e))} onkeyup={relacherTouche} onblur={() => tenues.clear()} />
 
-<div class="planete" class:etroit={ui.etroit} class:vise={deplacement || trace.enCours} class:trace={trace.enCours} bind:clientWidth={largeur} bind:clientHeight={hauteur}>
+<div class="planete" class:etroit={ui.etroit} class:vise={deplacement || trace.enCours} class:trace={trace.enCours} bind:clientWidth={cam.largeur} bind:clientHeight={cam.hauteur}>
   {#if qualiteCarte !== '2d'}
-    <div class="terrain" bind:this={cadreGl} aria-hidden="true"></div>
+    <div class="terrain" bind:this={terrain.cadre} aria-hidden="true"></div>
   {/if}
-  {#if compteur}
-    <div class="compteur" role="status">
-      <b>{t.compteur_titre}</b>
-      <span>{remplir(t.compteur_ips, { n: mesure.ips })}</span>
-      <span>{remplir(t.compteur_pire, { n: mesure.pire })}</span>
-      {#if mesure.cause}<span>{mesure.cause}</span>{/if}
-      {#if mesure.detail}<span>{mesure.detail}</span>{/if}
-      {#if mesure.envois}<span>{mesure.envois}</span>{/if}
-      {#if mesure.anime}<span>{mesure.anime}</span>{/if}
-      <span>{glActif ? remplir(t.compteur_webgl, { q: t.qualites[qualiteCarte], n: mesure.memoire }) : t.compteur_2d}</span>
-      <label>
-        {t.compteur_qualite}
-        <select value={choixCarte} onchange={(e) => imposerQualite((e.currentTarget as HTMLSelectElement).value as Choix)}>
-          {#each QUALITES as q (q)}
-            <option value={q}>{q === 'auto' ? remplir(t.qualite_auto, { q: t.qualites[qualiteCarte] }) : t.qualites[q]}</option>
-          {/each}
-        </select>
-      </label>
-    </div>
-  {/if}
+  <CompteurCarte {terrain} />
   <canvas
     bind:this={toile}
     class:glisse
@@ -3369,7 +2665,7 @@
           class:clignote={attente() === `zoom:${i}`}
           aria-pressed={i === niveau}
           disabled={bloque && i > 0}
-          onclick={() => approcher(n.z / (approche ? zVise : z))}
+          onclick={() => approcher(n.z / (approche ? cam.zVise : z))}
         >
           {n.nom}
         </button>
@@ -4360,27 +3656,6 @@
   }
   canvas.glisse {
     cursor: grabbing;
-  }
-  .compteur {
-    position: absolute;
-    left: 12px;
-    bottom: 64px;
-    z-index: 6;
-    display: grid;
-    gap: 3px;
-    padding: 8px 10px;
-    font: 12px/1.35 'Share Tech Mono', monospace;
-    color: #cfe8ff;
-    background: rgba(4, 10, 22, 0.9);
-    border: 1px solid rgba(120, 190, 255, 0.25);
-    border-radius: 4px;
-  }
-  .compteur select {
-    margin-left: 6px;
-    font: inherit;
-    color: inherit;
-    background: #08142a;
-    border: 1px solid rgba(120, 190, 255, 0.3);
   }
   /* D1311 : la toile WebGL du terrain, sous celle des gestes (qui reste transparente en WebGL). */
   .terrain,

@@ -109,11 +109,6 @@ export function niveauCouvee(ruche: number, vue: VueBase | null = jeu.vue ?? nul
   return niveauCouveeStructure(niveauRuche(ruche, vue, instant));
 }
 
-/** D1151 : le plus haut niveau d'une couvée (tous ses bâtiments au dernier niveau). */
-export function niveauCouveeMax(): number {
-  return niveauMaxCouvee();
-}
-
 /** La horde d'une couvée : genre → nombre (la couvée elle-même comprise). */
 export function horde(ruche: number): [string, number][] {
   // D1152 : la horde suit le niveau de l'Essaimoir.

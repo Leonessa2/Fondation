@@ -129,11 +129,6 @@ commandes_jour?: CommandesJour,
  */
 faconneuse_paralleles?: Array<EtatRecette>, 
 /**
- * D1148 : le moule choisi à chaque poste de coulée de la Fonderie (un poste par ligne de la Façonneuse) ; vide ou
- * absent : celui de l'entrée de la ligne sauvegardée, sinon le lingot (`faconneuse::moule_poste`).
- */
-moules_postes?: Array<string>, 
-/**
  * Ce que fabrique le Chantier avec sa presse (D572).
  */
 chantier: EtatRecette, 

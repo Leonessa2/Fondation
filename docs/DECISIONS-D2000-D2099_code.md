@@ -42,6 +42,20 @@
 - **Carte** : un clic pendant qu'elle allait vers la mission l'arrêtait, et la cible pouvait rester sous le visiophone (vu sur Aliare en 1024 × 768). Elle reprend une fois par étape.
 - **Reste à Preda** : les vidéos du prologue.
 
+**D2007 · 28/12/2026 · Rangement du code** — Preda : « faire une passe d'organisation […] prends soin de tout bien organiser, structurer », puis « tu peux tout faire ». Aucune règle, aucun texte, aucun écran ne change.
+- **Images retirées** : 546 fichiers, environ 205 Mo. Les anciennes cartes (`images/carte/k42` et les `.webp` à côté) ne servaient plus depuis que le serveur donne les tuiles (D1118) ; quatre images sans usage. Restent `apercu/`, `base_station.png`, `f1_vol.png`.
+- **Code mort retiré** : trois gestes sans bouton (`ViderReservoir`, `ChoisirMoulePoste`, `ChoisirEntreeRaffinerie`), le champ `moules_postes`, deux éléments du moteur, quatre de l'interface.
+- **Moteur** : `actions.rs` garde l'aiguillage ; chaque geste a sa fonction dans `actions/` (tutoriel, colonie, energie, excavation, hangar, deplacements, bastions, ateliers, commerce), les refus et les essais à part. **Un nouveau geste s'écrit dans le fichier de son sujet**, avec une ligne dans `appliquer`.
+- **Serveur** : les étapes de `front::synchroniser` et de `hordes::avancer` sont dans `front/etapes.rs` et `hordes/etapes.rs`, dans le même ordre (requêtes et verrous compris).
+- **Carte Planète** : `Planete.svelte` passe de 5 712 à 4 991 lignes ; `client/src/lib/planete/` porte la caméra, les lectures du serveur, les calques, la carte graphique, les tracés et les trains ; le compteur [F3] est dans `CompteurCarte.svelte`. Restent dans la page : la liste des lieux, les gestes, la fiche et les styles.
+- **Preuves** : les mêmes 1 693 tests qu'avant ; simulateur identique sur 4 jours et sur la soirée de 40 joueurs (seul le chercheur de gestes au hasard change, avec trois gestes de moins dans sa liste) ; écrans comparés avant et après.
+- **Dossier `code/`** remis sur `main` ; ses restes jamais enregistrés sont dans `_corbeille/code-2026-12-28`.
+
+**D2008 · 28/12/2026 · Carte Planète noire en qualité « 2D »** — trouvé en comparant les écrans de D2007 ; déjà en ligne avant.
+- **Quand** : une carte graphique trop lente fait descendre la qualité jusqu'à « 2D » (D1311) ; le terrain disparaissait, seuls les repères restaient.
+- **Cause** : depuis D2004, la carte quittée s'endort en gardant ses tuiles, déjà vidées de la mémoire du navigateur (D1751) ; le dessin 2D les croyait prêtes.
+- **Correction** : endormi, le moteur graphique ne dit plus qu'il a les tuiles (`terrain-gl.ts`) : elles sont redemandées.
+
 **D2009 · 28/12/2026 · Libéré pour fin de peine** — Preda, à la question Q-K380 : « raison pour une fin de peine ? ». Le colon sort du vaisseau prison parce que sa peine est finie. La fiche de sortie le dit en une phrase : « Motif : fin de peine. Tu es libre : complète ta fiche et rejoins la capsule. » Ni la faute, ni la durée de la peine ne sont écrites : la biographie les laisse au joueur.
 
 **D2010 · 28/12/2026 · Excavation : « Voir tout le stockage » retiré** — Preda : « le bouton "Voir tout le stockage" dans excavation peut être supprimé ». L'onglet Stockage, sur la même page, ouvre la même chose. Les autres bâtiments à lignes et la Cuisine le gardent.

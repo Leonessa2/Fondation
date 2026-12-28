@@ -143,7 +143,8 @@ export class TerrainGL {
       if (this.aEnvoyer.length > 24) this.aEnvoyer.shift();
       this.prevoirEnvoi(0);
     });
-    quiALesTextures((image) => this.textures.has(image));
+    // D2008 : endormi, il ne prête plus ses tuiles : la carte passée en « 2D » les redemande, au lieu de rester noire.
+    quiALesTextures((image) => !this.dort && this.textures.has(image));
     repond = this;
     toile.addEventListener('webglcontextlost', this.perte);
     toile.addEventListener('webglcontextrestored', this.retour);

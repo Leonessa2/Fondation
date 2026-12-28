@@ -11,9 +11,6 @@ import { nomStructure, titreStructure } from './villes';
 
 export type Salve = Extract<Evenement, { type: 'frappe_menee' | 'frappe_subie' | 'structure_frappee' }>;
 
-/** La salve d'une ligne du journal, si c'en est une. */
-export const salveDe = (q: Evenement): Salve | null => (q.type === 'frappe_menee' || q.type === 'frappe_subie' || q.type === 'structure_frappee' ? q : null);
-
 /** Une salve d'avant D1720 n'a pas de quoi se rejouer. */
 export const seRejoue = (q: Salve): boolean => q.issue.planete !== '' && q.issue.tires > 0;
 
