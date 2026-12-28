@@ -668,11 +668,6 @@ pub fn km_ligne(d: &Donnees, de: &str, vers: &str) -> f64 {
     }
 }
 
-/// D1152 : le carburant d'une course du train : il rejoint `de` à vide, puis file jusqu'à `vers`.
-pub fn carburant_course_kg(d: &Donnees, train: &Train, de: &str, vers: &str) -> f64 {
-    ((km_ligne(d, &train.gare, de) + km_ligne(d, de, vers)) * d.ligues.train.carburant_kg_km).ceil()
-}
-
 /// D951 : le temps de ce train d'une gare à l'autre avec `poids` kg à bord.
 pub fn duree_train_s(d: &Donnees, train: &Train, de: &str, vers: &str, poids: f64) -> i64 {
     duree_vitesse_s(d, vitesse_kmh(d, train, poids), de, vers)

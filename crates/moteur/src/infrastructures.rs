@@ -668,8 +668,6 @@ pub fn placement(d: &Donnees) -> Vec<(usize, [f64; 2])> {
 /// D1182 : une infrastructure à moins de cette distance d'une ruche est « à côté des zergs » (u ; D1163).
 pub const LOIN_DES_RUCHES: f64 = 350.0;
 
-/// D1402 : la sorte de l'Arsenal de la carte.
-pub const ARSENAL: &str = "arsenal";
 /// D1182 : l'écart voulu entre deux infrastructures de la périphérie, et avec la Capitale (u ; D1163).
 pub const ECART: f64 = 440.0;
 

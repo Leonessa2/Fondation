@@ -177,10 +177,6 @@ pub struct EtatBase {
     /// (`faconneuse`), chacune avec sa commande (`faconneuse::cle_commande_ligne`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub faconneuse_paralleles: Vec<EtatRecette>,
-    /// D1148 : le moule choisi à chaque poste de coulée de la Fonderie (un poste par ligne de la Façonneuse) ; vide ou
-    /// absent : celui de l'entrée de la ligne sauvegardée, sinon le lingot (`faconneuse::moule_poste`).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub moules_postes: Vec<String>,
     /// Ce que fabrique le Chantier avec sa presse (D572).
     #[serde(default)]
     pub chantier: EtatRecette,
@@ -1144,7 +1140,6 @@ impl EtatBase {
             sorties_faites: BTreeMap::new(),
             commandes_jour: Default::default(),
             faconneuse_paralleles: Vec::new(),
-            moules_postes: Vec::new(),
             chantier: EtatRecette::default(),
             assembleuse: EtatRecette::default(),
             constructeur: EtatRecette::default(),
