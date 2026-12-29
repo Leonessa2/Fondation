@@ -203,7 +203,12 @@ async fn nouvelles(
 }
 
 /// Le tchat de la planète, vu par le joueur.
-async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanete> {
+async fn lire(
+    etat: &Etat,
+    base_id: Uuid,
+    planete: &str,
+    connecte: &Connecte,
+) -> Resultat<TchatPlanete> {
     let mut connexion = etat.base.acquire().await?;
     let lignes: Vec<(i64, Uuid, String, i64, String)> = sqlx::query_as(
         "select t.id, t.base_id, c.pseudo, extract(epoch from t.envoye_le)::bigint, t.texte \
@@ -249,9 +254,11 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
          from tchat t \
          join bases b on b.id = case when t.base_id = $1 then t.pour else t.base_id end \
          join comptes c on c.id = b.compte_id \
-         where t.pour is not null and (t.base_id = $1 or t.pour = $1) order by t.id desc limit 100",
+         where t.pour is not null and (t.base_id = $1 or t.pour = $1) and not $2 order by t.id desc limit 100",
     )
     .bind(base_id)
+    // D2056 : qui joue à sa place ne lit pas ses messages privés.
+    .bind(connecte.par.is_some())
     .fetch_all(&mut *connexion)
     .await?;
     let vers = crate::vers::signales(&mut connexion, planete, base_id, point).await?;
@@ -309,7 +316,7 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
 /// `GET /api/tchat` — les derniers messages de la planète du joueur.
 pub async fn tchat(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<TchatPlanete>> {
     let (base_id, planete) = citoyen(&etat, &connecte).await?;
-    Ok(Json(lire(&etat, base_id, &planete).await?))
+    Ok(Json(lire(&etat, base_id, &planete, &connecte).await?))
 }
 
 /// `POST /api/tchat` — parler sur la fréquence de la planète.
@@ -402,7 +409,7 @@ pub async fn parler(
         .await?;
     }
     transaction.commit().await?;
-    Ok(Json(lire(&etat, base_id, &planete).await?))
+    Ok(Json(lire(&etat, base_id, &planete, &connecte).await?))
 }
 
 /// Le ménage du tchat : les messages de plus de 7 jours partent.

@@ -1245,6 +1245,15 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
         }
     }
     let tombee = issue.tombee;
+    // D2055 : des raids arrangés enrichissent un second compte comme un don.
+    crate::surveillance::noter_objets(
+        &mut transaction,
+        ici,
+        (c.0, a.0),
+        "raid",
+        issue.pille.iter(),
+    )
+    .await?;
     moteur::raids::subir(ici, &mut base_c, &combat);
     // D1135 : chargé de son pillage, le pillard rentre à son escale ; ce retour est un raid de plus, interceptable.
     let escale = base_a

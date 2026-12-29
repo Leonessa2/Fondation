@@ -96,6 +96,10 @@ pub struct Moi {
     pub gouvernement: Vec<String>,
     /// D2049 : il modère (`COMPTES_MODERATION`) : il en voit la page.
     pub moderation: bool,
+    /// D2056 : le pseudo de qui joue à sa place, pour le débloquer.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub depanne_par: Option<String>,
 }
 
 impl Moi {
@@ -109,6 +113,18 @@ impl Moi {
             admin,
             gouvernement,
             moderation,
+            depanne_par: None,
+        }
+    }
+
+    /// D2056 : à qui dépanne, l'adresse du joueur ne se montre pas.
+    pub(crate) fn du(etat: &Etat, connecte: Connecte) -> Self {
+        match connecte.par {
+            None => Self::de(etat, connecte.pseudo, connecte.email),
+            Some((_, par)) => Self {
+                depanne_par: Some(par),
+                ..Self::de(etat, connecte.pseudo, String::new())
+            },
         }
     }
 }
@@ -228,7 +244,7 @@ fn empreinte_jeton(jeton: &str) -> Vec<u8> {
 }
 
 /// Tire un jeton au hasard : renvoie (le jeton en clair pour le joueur, son empreinte pour la base).
-fn nouveau_jeton() -> Resultat<(String, Vec<u8>)> {
+pub(crate) fn nouveau_jeton() -> Resultat<(String, Vec<u8>)> {
     let mut octets = [0u8; 32];
     getrandom::fill(&mut octets).map_err(|e| {
         tracing::error!("générateur aléatoire : {e}");
@@ -272,16 +288,35 @@ fn nom_cookie(etat: &Etat) -> &'static str {
     }
 }
 
+/// D2056 : l'accès de dépannage a son propre cookie, à côté de la session.
+fn nom_depannage(etat: &Etat) -> &'static str {
+    if etat.config.securise() {
+        "__Host-fondation-depannage"
+    } else {
+        "fondation-depannage"
+    }
+}
+
+pub(crate) fn a_un_depannage(etat: &Etat, en_tetes: &HeaderMap) -> bool {
+    lire_cookie(en_tetes, nom_depannage(etat)).is_some()
+}
+
+pub(crate) fn cookie_depannage(etat: &Etat, jeton: &str, duree_s: i64) -> HeaderValue {
+    cookie(etat, nom_depannage(etat), jeton, duree_s)
+}
+
 pub(crate) fn cookie_session(etat: &Etat, jeton: &str, duree_s: i64) -> HeaderValue {
+    cookie(etat, nom_cookie(etat), jeton, duree_s)
+}
+
+fn cookie(etat: &Etat, nom: &str, jeton: &str, duree_s: i64) -> HeaderValue {
     let securise = if etat.config.securise() {
         "; Secure"
     } else {
         ""
     };
-    let texte = format!(
-        "{}={jeton}; Path=/; HttpOnly; SameSite=Lax; Max-Age={duree_s}{securise}",
-        nom_cookie(etat)
-    );
+    let texte =
+        format!("{nom}={jeton}; Path=/; HttpOnly; SameSite=Lax; Max-Age={duree_s}{securise}");
     HeaderValue::from_str(&texte).expect("cookie valide")
 }
 
@@ -322,6 +357,8 @@ pub struct Connecte {
     pub compte_id: Uuid,
     pub pseudo: String,
     pub email: String,
+    /// D2056 : qui joue à sa place (compte et pseudo), pour le débloquer.
+    pub par: Option<(Uuid, String)>,
 }
 
 impl FromRequestParts<Etat> for Connecte {
@@ -351,10 +388,34 @@ pub async fn chercher_connecte(etat: &Etat, en_tetes: &HeaderMap) -> Resultat<Op
     .bind(empreinte_jeton(&jeton))
     .fetch_optional(&etat.base)
     .await?;
-    Ok(ligne.map(|(compte_id, pseudo, email)| Connecte {
+    let Some((compte_id, pseudo, email)) = ligne else {
+        return Ok(None);
+    };
+    if let Some(jeton) = lire_cookie(en_tetes, nom_depannage(etat)) {
+        if etat.config.depanne(&email) {
+            let joueur: Option<(Uuid, String, String)> = sqlx::query_as(
+                "select c.id, c.pseudo, c.email from acces_depannage a join comptes c on c.id = a.compte_id \
+                 where a.jeton_hash = $1 and a.par = $2 and a.expire_le > now()",
+            )
+            .bind(empreinte_jeton(&jeton))
+            .bind(compte_id)
+            .fetch_optional(&etat.base)
+            .await?;
+            if let Some((joueur, son_pseudo, son_email)) = joueur {
+                return Ok(Some(Connecte {
+                    compte_id: joueur,
+                    pseudo: son_pseudo,
+                    email: son_email,
+                    par: Some((compte_id, pseudo)),
+                }));
+            }
+        }
+    }
+    Ok(Some(Connecte {
         compte_id,
         pseudo,
         email,
+        par: None,
     }))
 }
 
@@ -579,10 +640,19 @@ pub async fn renvoi_confirmation(
     Ok(Json(FAIT))
 }
 
+/// Comment le navigateur se présente (D2055).
+pub(crate) fn navigateur(en_tetes: &HeaderMap) -> &str {
+    en_tetes
+        .get(axum::http::header::USER_AGENT)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+}
+
 /// `POST /api/connexion`
 pub async fn connexion(
     State(etat): State<Etat>,
     IpClient(ip): IpClient,
+    en_tetes: HeaderMap,
     Json(demande): Json<DemandeConnexion>,
 ) -> Resultat<Response> {
     limiter(&etat, format!("connexion:ip:{ip}"), 30, 10 * MINUTE)?;
@@ -621,6 +691,7 @@ pub async fn connexion(
         return Err(ErreurApi::Refuse("email_non_confirme"));
     }
     let cookie = ouvrir_session(&etat, compte_id).await?;
+    crate::surveillance::tracer(&etat, compte_id, &ip, navigateur(&en_tetes)).await;
     Ok(([(SET_COOKIE, cookie)], Json(Moi::de(&etat, pseudo, email))).into_response())
 }
 
@@ -638,7 +709,7 @@ pub async fn deconnexion(State(etat): State<Etat>, en_tetes: HeaderMap) -> Resul
 
 /// `GET /api/moi` — qui suis-je ? (401 si personne n'est connecté)
 pub async fn moi(State(etat): State<Etat>, connecte: Connecte) -> Json<Moi> {
-    Json(Moi::de(&etat, connecte.pseudo, connecte.email))
+    Json(Moi::du(&etat, connecte))
 }
 
 /// `POST /api/mot-de-passe/oubli` — envoie le lien pour choisir un nouveau mot de passe.

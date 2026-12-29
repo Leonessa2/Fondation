@@ -2514,6 +2514,22 @@ pub async fn acheter_station(
         &moi.2,
         instant_vendeur,
     );
+    // D2055 : le prix en TX de sa planète.
+    let prix = offre.prix * demande.quantite * moteur::change::taux(&base, &offre.monnaie)
+        / moteur::change::taux(&base, &base.planete);
+    crate::surveillance::noter(
+        &mut transaction,
+        crate::surveillance::Passage {
+            de: vendeur.0,
+            vers: moi.0,
+            canal: "station",
+            objet: &demande.objet,
+            quantite: demande.quantite,
+            valeur_tx: moteur::comptoir::prix_juste(d, &demande.objet, demande.quantite, prix),
+            contre_tx: prix,
+        },
+    )
+    .await?;
     enregistrer(&mut transaction, moi.0, &base).await?;
     enregistrer(&mut transaction, vendeur.0, &base_vendeur).await?;
     transaction.commit().await?;
@@ -2595,6 +2611,19 @@ pub async fn acheter_comptoir(
     for (planete_tresor, tx) in std::mem::take(&mut base_vendeur.taxes_tresor) {
         mouvement_tresor(&mut transaction, &planete_tresor, tx).await?;
     }
+    crate::surveillance::noter(
+        &mut transaction,
+        crate::surveillance::Passage {
+            de: vendeur.0,
+            vers: moi.0,
+            canal: "comptoir",
+            objet: &objet,
+            quantite,
+            valeur_tx: moteur::comptoir::prix_juste(d, &objet, quantite, prix_tx as f64),
+            contre_tx: prix_tx as f64,
+        },
+    )
+    .await?;
     enregistrer(&mut transaction, moi.0, &base).await?;
     enregistrer(&mut transaction, vendeur.0, &base_vendeur).await?;
     transaction.commit().await?;

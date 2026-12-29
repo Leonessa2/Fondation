@@ -16,4 +16,8 @@ gouvernement: Array<string>,
 /**
  * D2049 : il modère (`COMPTES_MODERATION`) : il en voit la page.
  */
-moderation: boolean, };
+moderation: boolean, 
+/**
+ * D2056 : le pseudo de qui joue à sa place, pour le débloquer.
+ */
+depanne_par?: string, };

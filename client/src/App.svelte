@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { SESSION_EXPIREE } from './lib/api';
+  import { api, SESSION_EXPIREE } from './lib/api';
   import { chargerJeu, connu, partirEnAvance, seSouvenir } from './lib/depart';
   import { lieuDe } from './lib/ecrans';
+  import { remplir } from './lib/format';
   import { aller, ouvrirSession, route, session } from './lib/etat.svelte';
   import Lien from './lib/Lien.svelte';
   import Panneau from './lib/Panneau.svelte';
@@ -46,6 +47,12 @@
     relecture = false;
   }
 
+  // D2056 : revenir à sa propre partie, page rechargée.
+  async function quitterDepannage() {
+    await api.quitterDepannage().catch(() => null);
+    window.location.assign('/moderation');
+  }
+
   const chemin = $derived(route.chemin.replace(/\/+$/, '') || '/');
   /** Le lieu du jeu demandé, si le joueur est connecté et que l’adresse en est un. */
   const lieu = $derived(session.moi ? lieuDe(chemin) : null);
@@ -62,6 +69,12 @@
   );
 </script>
 
+{#if session.moi?.depanne_par}
+  <div class="depannage" role="status">
+    <span>{remplir(textes.moderation.joue, { pseudo: session.moi.pseudo })}</span>
+    <button onclick={() => void quitterDepannage()}>{textes.moderation.quitter}</button>
+  </div>
+{/if}
 {#if session.prete && session.moi && lieu !== null}
   {#await chargerJeu()}
     <p class="etiquette attente ouverture" role="status">{textes.commun.chargement}</p>
@@ -138,6 +151,44 @@
 {/if}
 
 <style>
+  .depannage {
+    position: fixed;
+    left: 50%;
+    bottom: 12px;
+    z-index: 900;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: calc(100vw - 24px);
+    padding: 4px 4px 4px 14px;
+    transform: translateX(-50%);
+    border: 1px solid #ffb547;
+    background: #1b1406;
+    color: #ffe3b0;
+    font: 700 14px var(--titre);
+  }
+  .depannage button {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 0;
+    background: #ffb547;
+    color: #1b1406;
+    font: inherit;
+    cursor: pointer;
+  }
+  /* Au téléphone : sur le nom de la base, ni la barre du bas ni l'avatar. */
+  @media (max-width: 900px) {
+    .depannage {
+      top: 4px;
+      bottom: auto;
+      left: 8px;
+      max-width: calc(100vw - 80px);
+      transform: none;
+    }
+    .depannage button {
+      min-height: 44px;
+    }
+  }
   .ciel {
     position: fixed;
     inset: 0;

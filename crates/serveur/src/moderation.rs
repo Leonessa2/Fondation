@@ -12,6 +12,7 @@ use crate::colons::Signalement;
 use crate::comptes::{limiter, verifier_pseudo, Connecte, HEURE};
 use crate::erreurs::{ErreurApi, Resultat};
 use crate::etat::Etat;
+use crate::surveillance::PaireSuspecte;
 
 /// Au-delà, c'est pour toujours.
 const JOURS_MAX: i32 = 36_500;
@@ -48,6 +49,10 @@ pub struct PageModeration {
     pub signalements: Vec<Signalement>,
     pub sanctionnes: Vec<Sanctionne>,
     pub gestes: Vec<GestePasse>,
+    /// D2055 : les comptes liés et les échanges suspects.
+    pub paires: Vec<PaireSuspecte>,
+    /// D2056 : il peut jouer comme un joueur.
+    pub depanne: bool,
 }
 
 #[derive(Deserialize, TS)]
@@ -68,6 +73,8 @@ pub enum GesteModeration {
     Taire { pseudo: String, jours: i32 },
     /// Son compte est fermé pendant ces jours (0 : il rouvre).
     Suspendre { pseudo: String, jours: i32 },
+    /// D2055 : deux comptes regardés, rien à leur reprocher : la paire se tait trente jours.
+    Innocenter { a: String, b: String },
     /// Un pseudo à changer.
     Renommer { pseudo: String, nouveau: String },
 }
@@ -83,10 +90,10 @@ fn autoriser(etat: &Etat, connecte: &Connecte) -> Resultat<()> {
 /// `GET /api/moderation`
 pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<PageModeration>> {
     autoriser(&etat, &connecte)?;
-    Ok(Json(page(&etat).await?))
+    Ok(Json(page(&etat, &connecte).await?))
 }
 
-async fn page(etat: &Etat) -> Resultat<PageModeration> {
+async fn page(etat: &Etat, connecte: &Connecte) -> Resultat<PageModeration> {
     let mut c = etat.base.acquire().await?;
     let sanctionnes: Vec<(String, Option<i64>, Option<i64>)> = sqlx::query_as(
         "select pseudo, \
@@ -105,6 +112,8 @@ async fn page(etat: &Etat) -> Resultat<PageModeration> {
     .await?;
     Ok(PageModeration {
         signalements: crate::colons::ouverts(&mut c).await?,
+        paires: crate::surveillance::paires(&mut c).await?,
+        depanne: etat.config.depanne(&connecte.email),
         sanctionnes: sanctionnes
             .into_iter()
             .map(|(pseudo, muet, suspendu)| Sanctionne {
@@ -127,14 +136,14 @@ async fn page(etat: &Etat) -> Resultat<PageModeration> {
 }
 
 /// Le compte visé, verrouillé ; jamais celui d'un modérateur.
-async fn vise(c: &mut sqlx::PgConnection, etat: &Etat, pseudo: &str) -> Resultat<Uuid> {
+pub(crate) async fn vise(c: &mut sqlx::PgConnection, etat: &Etat, pseudo: &str) -> Resultat<Uuid> {
     let (id, email): (Uuid, String) =
         sqlx::query_as("select id, email from comptes where lower(pseudo) = lower($1) for update")
             .bind(pseudo.trim())
             .fetch_optional(&mut *c)
             .await?
             .ok_or(ErreurApi::Invalide("colon_inconnu"))?;
-    if etat.config.modere(&email) {
+    if etat.config.modere(&email) || etat.config.depanne(&email) {
         return Err(ErreurApi::Refuse("moderateur"));
     }
     Ok(id)
@@ -210,6 +219,21 @@ pub async fn agir(
             }
             Some((id, "suspendre", n.to_string()))
         }
+        GesteModeration::Innocenter { a, b } => {
+            let fait = sqlx::query(
+                "insert into paires_vues (a, b) select least(x.id, y.id), greatest(x.id, y.id) from comptes x, comptes y \
+                 where lower(x.pseudo) = lower($1) and lower(y.pseudo) = lower($2) and x.id <> y.id \
+                 on conflict (a, b) do update set vue_le = now()",
+            )
+            .bind(a.trim())
+            .bind(b.trim())
+            .execute(&mut *t)
+            .await?;
+            if fait.rows_affected() == 0 {
+                return Err(ErreurApi::Invalide("colon_inconnu"));
+            }
+            None
+        }
         GesteModeration::Renommer { pseudo, nouveau } => {
             let id = vise(&mut t, &etat, &pseudo).await?;
             let nouveau = verifier_pseudo(&nouveau)?;
@@ -229,7 +253,7 @@ pub async fn agir(
         .await?;
     }
     t.commit().await?;
-    Ok(Json(page(&etat).await?))
+    Ok(Json(page(&etat, &connecte).await?))
 }
 
 /// Le nouveau pseudo, et la base qui portait l'ancien dans son nom. Rend l'ancien.

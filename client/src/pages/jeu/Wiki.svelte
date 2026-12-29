@@ -654,8 +654,10 @@
           <p><b>Signalement</b> d’un message : le serveur recopie lui-même le texte, et on ne signale que ce qu’on a pu lire. Gardé 90 jours.</p>
         </article>
         <article id="wiki-moderation">
-          <h4>Modération<small>D2049</small></h4>
+          <h4>Modération<small>D2049 · D2055 · D2056</small></h4>
           <p>La page <b>/moderation</b> (menu du compte) est ouverte aux comptes de <code>COMPTES_MODERATION</code> et aux administrateurs. On y laisse ou on y retire un message signalé, on coupe la radio d’un colon, on suspend son compte, on change son pseudo. Chaque geste est inscrit. Radio coupée : le colon joue et lit, sans écrire. Compte suspendu : il ne se connecte plus jusqu’à la date.</p>
+          <p><b>Comptes à surveiller</b> (D2055), sur 30 jours : même connexion internet ou même navigateur ; plus de 100 000 TX donnés sans contrepartie (dépôt, envoi, prix loin de la valeur) ; six raids sur le même colon. Rien n’est puni tout seul. « Rien à signaler » fait taire la paire 30 jours (une famille, une école). L’adresse n’est gardée que brouillée, 30 jours.</p>
+          <p><b>Ouvrir sa partie</b> (D2056) : réservé aux comptes de <code>COMPTES_DEPANNAGE</code> et aux administrateurs. Une heure au plus, dans la partie du colon : ni son compte, ni son adresse, ni ses messages privés, ni rien qui touche un autre colon. Chaque ouverture est inscrite. On n’ouvre pas la partie d’un membre de l’équipe.</p>
         </article>
         <article id="wiki-saisons">
           <h4>Saisons de classement<small>D2053</small></h4>

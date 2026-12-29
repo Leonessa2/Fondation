@@ -18,6 +18,7 @@ pub mod config;
 pub mod contremesures;
 pub mod courrier;
 pub mod courses;
+pub mod depannage_compte;
 pub mod depannages;
 pub mod depots;
 pub mod effort;
@@ -57,6 +58,7 @@ pub mod securite;
 pub mod soutiens;
 pub mod superviseurs;
 pub mod suppression;
+pub mod surveillance;
 pub mod tchat;
 pub mod tirs;
 pub mod tournees;
@@ -132,11 +134,15 @@ pub struct Session {
 /// `GET /api/session` — infos du serveur + joueur connecté (jamais d'erreur 401 ici).
 async fn session(
     State(etat): State<Etat>,
+    securite::IpClient(ip): securite::IpClient,
     en_tetes: HeaderMap,
 ) -> Result<Json<Session>, ErreurApi> {
-    let moi = comptes::chercher_connecte(&etat, &en_tetes)
-        .await?
-        .map(|connecte| comptes::Moi::de(&etat, connecte.pseudo, connecte.email));
+    let connecte = comptes::chercher_connecte(&etat, &en_tetes).await?;
+    // D2055 : d'où il joue ; jamais quand un administrateur joue à sa place.
+    if let Some(c) = connecte.as_ref().filter(|c| c.par.is_none()) {
+        surveillance::tracer(&etat, c.compte_id, &ip, comptes::navigateur(&en_tetes)).await;
+    }
+    let moi = connecte.map(|connecte| comptes::Moi::du(&etat, connecte));
     Ok(Json(Session {
         infos: infos_du_serveur(&etat),
         moi,
@@ -289,6 +295,8 @@ pub fn application(etat: Etat) -> Router {
         .route("/exode", post(exode::partir))
         // D2049 : ouverte aussi en production, aux comptes de `COMPTES_MODERATION`.
         .route("/moderation", get(moderation::lire).post(moderation::agir))
+        .route("/depannage-compte", post(depannage_compte::entrer))
+        .route("/depannage-compte/quitter", post(depannage_compte::quitter))
         .route("/abandonnee/attaquer", post(abandon::attaquer))
         .route("/abandonnee/emplacements", get(abandon::emplacements))
         .route("/abandonnee/reinstaller", post(abandon::reinstaller))
@@ -300,6 +308,10 @@ pub fn application(etat: Etat) -> Router {
         .merge(jeu)
         .fallback(api_inconnue)
         .layer(DefaultBodyLimit::max(16 * 1024))
+        .layer(middleware::from_fn_with_state(
+            etat.clone(),
+            depannage_compte::garder,
+        ))
         .layer(middleware::from_fn_with_state(
             etat.clone(),
             securite::verifier_origine,

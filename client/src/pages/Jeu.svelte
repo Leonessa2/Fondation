@@ -111,9 +111,10 @@
   }
 
   // D1436 : ses réglages le suivent d'un appareil à l'autre.
-  onMount(() => suivreReglages(moi.email));
+  // D2056 : qui joue à sa place garde les siens.
+  onMount(() => (moi.depanne_par ? undefined : suivreReglages(moi.email)));
   // D1444 : les alertes demandées sur cet appareil.
-  onMount(() => suivreAlertes(moi.pseudo));
+  onMount(() => (moi.depanne_par ? undefined : suivreAlertes(moi.pseudo)));
   onMount(() => {
     lirePaniers(moi.pseudo);
     lireVisio(moi.pseudo);

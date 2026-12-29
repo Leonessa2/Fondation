@@ -483,6 +483,7 @@ pub async fn commander(
             compte_id: connecte.compte_id,
             pseudo: connecte.pseudo,
             email: connecte.email,
+            par: connecte.par,
         },
     )
     .await

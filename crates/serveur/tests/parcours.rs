@@ -15236,3 +15236,214 @@ fn les_reglages_du_lot_4_tiennent() {
     assert_eq!(abri(&etat, 2_000), None);
     assert!(d.metropole.regles.secours_x > 1.0);
 }
+
+/// D2055 : deux comptes à la même adresse, un don entre eux, un gros don entre deux inconnus ; une paire innocentée se tait.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn les_comptes_lies_et_les_dons_se_voient(base: PgPool) {
+    use serveur::surveillance::{menage, noter, Passage, DON_SUSPECT_TX};
+
+    let mut config = Config::pour_tests();
+    config.comptes_moderation = vec!["preda@exemple.fr".into()];
+    let banc = banc_avec(base.clone(), config);
+    let preda = banc.joueur_confirme("preda@exemple.fr", "Preda", MDP).await;
+    let mut id = Vec::new();
+    for (nom, ip, navigateur) in [
+        ("Alma", "203.0.113.7", "Firefox"),
+        ("Bram", "203.0.113.7", "Firefox"),
+        ("Cleo", "198.51.100.4", "Chrome"),
+        ("Dino", "198.51.100.9", "Chrome"),
+    ] {
+        let c = banc
+            .joueur_confirme(&format!("{nom}@exemple.fr"), nom, MDP)
+            .await;
+        banc.appel(Method::GET, "/api/base", None, Some(&c)).await;
+        id.push(numeros(&base, nom).await.1);
+        let requete = Request::builder()
+            .uri("/api/session")
+            .header(header::COOKIE, &c)
+            .header(header::USER_AGENT, navigateur)
+            .header("x-forwarded-for", ip)
+            .body(Body::empty())
+            .unwrap();
+        let vu = tokio::spawn(banc.app.clone().oneshot(requete));
+        assert_eq!(vu.await.unwrap().unwrap().status(), StatusCode::OK);
+    }
+    let passer = |de: usize, vers: usize, canal: &'static str, valeur_tx: f64, contre_tx: f64| {
+        let p = Passage {
+            de: id[de],
+            vers: id[vers],
+            canal,
+            objet: "ferrite",
+            quantite: 10.0,
+            valeur_tx,
+            contre_tx,
+        };
+        let base = base.clone();
+        async move {
+            noter(&mut base.acquire().await.unwrap(), p).await.unwrap();
+        }
+    };
+    let lire = || async {
+        let vu = banc
+            .appel(Method::GET, "/api/moderation", None, Some(&preda))
+            .await;
+        assert_eq!(vu.statut, StatusCode::OK, "{:?}", vu.corps);
+        vu.corps["paires"].as_array().unwrap().clone()
+    };
+    // Liés par l'adresse et le navigateur, sans rien s'être donné ; les deux autres n'ont rien en commun.
+    let vues = lire().await;
+    assert_eq!(vues.len(), 1, "{vues:?}");
+    assert!(vues[0]["adresse"] == true && vues[0]["appareil"] == true);
+
+    // Un petit don entre inconnus ne se montre pas ; une vente au juste prix non plus, même grosse ; un gros don, si.
+    passer(2, 3, "depot", 500.0, 0.0).await;
+    passer(3, 2, "comptoir", 9e6, 9e6).await;
+    assert_eq!(lire().await.len(), 1);
+    passer(2, 3, "depot", DON_SUSPECT_TX, 0.0).await;
+    // Un achat payé bien trop cher est un don de l'acheteur au vendeur.
+    passer(1, 0, "comptoir", 100.0, 900.0).await;
+    let vues = lire().await;
+    assert_eq!(vues.len(), 2, "{vues:?}");
+    assert_eq!(vues[0]["echanges"], 1, "les comptes liés d'abord");
+    let (donne, recu) = (&vues[0]["donne_tx"], &vues[0]["recu_tx"]);
+    let vers_bram = if vues[0]["a"] == "Alma" { donne } else { recu };
+    assert_eq!(vers_bram, 800, "{:?}", vues[0]);
+
+    // Un dépôt refusé rentre chez lui : ce n'était pas un don.
+    passer(3, 2, "retour", DON_SUSPECT_TX, 0.0).await;
+    assert_eq!(lire().await.len(), 1);
+
+    let vu = banc
+        .appel(
+            Method::POST,
+            "/api/moderation",
+            Some(json!({ "type": "innocenter", "a": "bram", "b": "Alma" })),
+            Some(&preda),
+        )
+        .await;
+    assert_eq!(vu.corps["paires"], json!([]), "{:?}", vu.corps);
+
+    // Trente jours plus tard, plus rien n'est gardé.
+    sqlx::query("update traces_connexion set vue_le = vue_le - interval '31 days'")
+        .execute(&base)
+        .await
+        .unwrap();
+    sqlx::query("update echanges set fait_le = fait_le - interval '31 days'")
+        .execute(&base)
+        .await
+        .unwrap();
+    menage(&base).await.unwrap();
+    let reste: i64 = sqlx::query_scalar(
+        "select (select count(*) from traces_connexion) + (select count(*) from echanges)",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(reste, 0);
+}
+
+/// D2056 : jouer comme un joueur : sa partie seulement, ni son compte, ni ses messages, ni celle des autres ; tout est écrit.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn jouer_comme_un_joueur_pour_le_debloquer(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.comptes_moderation = vec!["mia@exemple.fr".into()];
+    config.comptes_depannage = vec!["preda@exemple.fr".into()];
+    let banc = banc_avec(base.clone(), config);
+    let preda = banc.joueur_confirme("preda@exemple.fr", "Preda", MDP).await;
+    let mia = banc.joueur_confirme("mia@exemple.fr", "Mia", MDP).await;
+    let vera = banc.joueur_confirme("vera@exemple.fr", "Vera", MDP).await;
+    for (c, nom) in [(&preda, "Preda"), (&mia, "Mia"), (&vera, "Vera")] {
+        banc.appel(Method::GET, "/api/base", None, Some(c)).await;
+        let (_, id) = numeros(&base, nom).await;
+        regler_base(&base, id, |e| e.tutoriel = moteur::etat::TUTO_LIBRE).await;
+    }
+    let dit = json!({ "texte": "entre nous", "a": "Vera" });
+    banc.appel(Method::POST, "/api/tchat", Some(dit), Some(&mia))
+        .await;
+    let entrer = |pseudo: &str, cookie: &str| {
+        let (banc, cookie, corps) = (&banc, cookie.to_string(), json!({ "pseudo": pseudo }));
+        async move {
+            let ou = "/api/depannage-compte";
+            banc.appel(Method::POST, ou, Some(corps), Some(&cookie))
+                .await
+        }
+    };
+    // Un modérateur ne suffit pas, et on ne joue pas comme un modérateur.
+    for (pseudo, cookie, statut) in [
+        ("Vera", &mia, StatusCode::NOT_FOUND),
+        ("Vera", &vera, StatusCode::NOT_FOUND),
+        ("Mia", &preda, StatusCode::FORBIDDEN),
+        ("Personne", &preda, StatusCode::BAD_REQUEST),
+    ] {
+        assert_eq!(entrer(pseudo, cookie).await.statut, statut, "{pseudo}");
+    }
+    let acces = entrer("vera", &preda).await;
+    assert_eq!(acces.statut, StatusCode::OK, "{:?}", acces.corps);
+    let acces = acces.cookie.unwrap();
+    let deux = format!("{preda}; {acces}");
+
+    let lire = |chemin: &'static str, cookie: String| {
+        let banc = &banc;
+        async move { banc.appel(Method::GET, chemin, None, Some(&cookie)).await }
+    };
+    let moi = lire("/api/session", deux.clone()).await.corps["moi"].clone();
+    assert_eq!(moi["pseudo"], "Vera");
+    assert_eq!(moi["depanne_par"], "Preda");
+    assert_eq!(moi["email"], "", "son adresse ne se montre pas");
+    assert_eq!(
+        lire("/api/base", deux.clone()).await.corps["nom"],
+        "Avant-poste de Vera"
+    );
+    let radio = lire("/api/tchat", deux.clone()).await;
+    assert_eq!(radio.corps["messages_prives"], json!([]));
+    let radio = lire("/api/tchat", vera.clone()).await;
+    assert_eq!(radio.corps["messages_prives"][0]["texte"], "entre nous");
+
+    // Son compte et les autres colons restent hors d'atteinte ; sa partie, non.
+    for (chemin, corps) in [
+        ("/api/tchat", json!({ "texte": "bonjour" })),
+        ("/api/compte/supprimer", json!({ "mot_de_passe": MDP })),
+        ("/api/reglages", json!({})),
+        ("/api/comptoir/acheter", json!({})),
+        ("/api/raid", json!({})),
+        ("/api/moderation", json!({})),
+        ("/api/depannage-compte", json!({ "pseudo": "Mia" })),
+    ] {
+        let refus = banc
+            .appel(Method::POST, chemin, Some(corps), Some(&deux))
+            .await;
+        assert_eq!(refus.corps["erreur"], "depannage", "{chemin}");
+    }
+    let geste = json!({ "type": "visiter", "lieu": "planete" });
+    let joue = banc
+        .appel(Method::POST, "/api/base/action", Some(geste), Some(&deux))
+        .await;
+    assert_ne!(joue.corps["erreur"], "depannage", "{:?}", joue.corps);
+
+    // L'accès seul, ou avec la session d'un autre, n'ouvre rien.
+    assert_eq!(
+        lire("/api/session", acces.clone()).await.corps["moi"],
+        Value::Null
+    );
+    let vole = lire("/api/session", format!("{mia}; {acces}")).await;
+    assert_eq!(vole.corps["moi"]["pseudo"], "Mia");
+
+    let journal = lire("/api/moderation", mia.clone()).await;
+    assert_eq!(journal.corps["gestes"][0]["geste"], "depanner");
+    assert_eq!(journal.corps["gestes"][0]["par"], "Preda");
+    assert_eq!(journal.corps["depanne"], false);
+
+    let fini = banc
+        .appel(
+            Method::POST,
+            "/api/depannage-compte/quitter",
+            None,
+            Some(&deux),
+        )
+        .await;
+    assert_eq!(fini.statut, StatusCode::OK);
+    assert_eq!(
+        lire("/api/session", deux).await.corps["moi"]["pseudo"],
+        "Preda"
+    );
+}

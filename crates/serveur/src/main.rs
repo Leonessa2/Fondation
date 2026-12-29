@@ -193,6 +193,10 @@ async fn servir() -> Result<(), String> {
             if let Err(erreur) = serveur::alertes::menage(&base).await {
                 tracing::error!("ménage des alertes : {erreur}");
             }
+            // D2055 : traces, échanges et accès de plus de trente jours.
+            if let Err(erreur) = serveur::surveillance::menage(&base).await {
+                tracing::error!("ménage de la surveillance : {erreur}");
+            }
             // Les vers surgis il y a plus de deux jours (D828).
             if let Err(erreur) = serveur::vers::menage(&base).await {
                 tracing::error!("ménage des vers : {erreur}");

@@ -274,6 +274,20 @@ pub async fn emprunter(
     .bind(jours)
     .execute(&mut *transaction)
     .await?;
+    // D2055 : un prêt se rembourse : il se montre entre deux comptes liés, sans compter comme un don.
+    crate::surveillance::noter(
+        &mut transaction,
+        crate::surveillance::Passage {
+            de: preteur,
+            vers: moi.id,
+            canal: "pret",
+            objet: "",
+            quantite: 0.0,
+            valeur_tx: montant as f64,
+            contre_tx: montant as f64,
+        },
+    )
+    .await?;
     enregistrer(&mut transaction, moi.id, &moi.etat).await?;
     transaction.commit().await?;
     Ok(moi.reponse(&etat, &connecte))

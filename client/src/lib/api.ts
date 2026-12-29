@@ -270,6 +270,9 @@ export const api = {
   /** D2049 : la modération. */
   moderation: () => appel<PageModeration>('GET', '/moderation'),
   moderer: (geste: GesteModeration) => appel<PageModeration>('POST', '/moderation', geste),
+  /** D2056 : jouer comme un colon pour le débloquer, puis revenir à soi. */
+  depannerCompte: (pseudo: string) => appel<Fait>('POST', '/depannage-compte', { pseudo }),
+  quitterDepannage: () => appel<Fait>('POST', '/depannage-compte/quitter', {}),
   /** D1529 : par épreuve de l'Ordre réussie, ses records. */
   recordsEpreuves: () => appel<Record<string, RecordsEpreuve>>('GET', '/epreuves/records'),
   chantiers: () => appel<Chantiers>('GET', '/chantiers'),

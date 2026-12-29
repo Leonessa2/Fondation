@@ -2,14 +2,17 @@
   // D2049 : la modération, à son adresse (/moderation), hors du jeu : les messages signalés, et ce qu'on y répond. Elle sert
   // aussi d'onglet au panneau d'essai.
   import { api, texteErreur } from '../lib/api';
-  import { remplir } from '../lib/format';
+  import { nomObjet } from '../lib/base.svelte';
+  import { nombre, remplir } from '../lib/format';
   import textes from '../textes/fr.json';
   import type { GesteModeration } from '../types/GesteModeration';
   import type { PageModeration } from '../types/PageModeration';
+  import type { PaireSuspecte } from '../types/PaireSuspecte';
 
   const t = textes.moderation;
   const planetes: Record<string, string> = textes.jeu.planetes;
   const gestes: Record<string, string> = t.gestes;
+  const canaux: Record<string, string> = t.canaux;
   let page = $state<PageModeration | null>(null);
   let erreur = $state('');
   let occupe = $state(false);
@@ -53,6 +56,33 @@
     else sur = quoi;
   }
   const vide = $derived(pseudo.trim() === '');
+
+  /** D2055 : ce qui rend ces deux comptes suspects, en une ligne. */
+  function raisons(p: PaireSuspecte): string {
+    const solde = p.donne_tx - p.recu_tx;
+    const [de, vers] = solde > 0 ? [p.a, p.b] : [p.b, p.a];
+    return [
+      p.appareil ? t.appareil : p.adresse ? t.adresse : '',
+      solde !== 0 ? remplir(t.don, { de, vers, tx: nombre(Math.abs(solde)) }) : '',
+      p.raids > 0 ? remplir(t.raids, { n: p.raids }) : '',
+    ]
+      .filter((r) => r !== '')
+      .join(' · ');
+  }
+  /** D2056 : tout se recharge avec la partie de ce colon. */
+  async function jouerComme() {
+    if (sur !== 'jouer') return void (sur = 'jouer');
+    occupe = true;
+    erreur = '';
+    try {
+      await api.depannerCompte(pseudo);
+      window.location.assign('/');
+    } catch (e) {
+      erreur = texteErreur(e);
+      sur = '';
+      occupe = false;
+    }
+  }
 </script>
 
 {#if erreur}<p class="alerte" role="alert">{erreur}</p>{/if}
@@ -74,6 +104,28 @@
     {/each}
   </ul>
 
+  <h3>{t.paires}</h3>
+  <ul>
+    {#each page.paires as p (`${p.a}/${p.b}`)}
+      <li>
+        <p><button class="nom" onclick={() => (pseudo = p.a)}>{p.a}</button> · <button class="nom" onclick={() => (pseudo = p.b)}>{p.b}</button></p>
+        <p class="raison">{raisons(p)}</p>
+        {#if p.derniers.length > 0}
+          <ul class="journal">
+            {#each p.derniers as e, i (i)}
+              <li>{date(e.instant)} · {e.de} · {canaux[e.canal] ?? e.canal}{#if e.objet}{' · '}{nomObjet(e.objet)} × {nombre(e.quantite)}{/if} · {nombre(e.valeur_tx)} TX{#if e.contre_tx > 0 && e.canal !== 'pret'}{' '}{remplir(t.contre, { tx: nombre(e.contre_tx) })}{/if}</li>
+            {/each}
+          </ul>
+        {/if}
+        <div class="ligne">
+          <button class="geste" disabled={occupe} onclick={() => void agir({ type: 'innocenter', a: p.a, b: p.b })}>{t.innocenter}</button>
+        </div>
+      </li>
+    {:else}
+      <li class="note">{t.aucune_paire}</li>
+    {/each}
+  </ul>
+
   <h3>{t.sanction}</h3>
   <div class="ligne">
     <input type="text" bind:value={pseudo} placeholder={textes.inscription.pseudo} aria-label={textes.inscription.pseudo} maxlength={20} />
@@ -82,6 +134,7 @@
     </select>
     <button class="geste" disabled={occupe || vide} onclick={() => void agir({ type: 'taire', pseudo, jours })}>{t.taire}</button>
     <button class="geste warn" disabled={occupe || vide} onclick={() => confirmer('suspendre', { type: 'suspendre', pseudo, jours })}>{sur === 'suspendre' ? t.sur : t.suspendre}</button>
+    {#if page.depanne}<button class="geste" disabled={occupe || vide} onclick={() => void jouerComme()}>{sur === 'jouer' ? t.sur : t.jouer}</button>{/if}
   </div>
   <div class="ligne">
     <input type="text" bind:value={nouveau} placeholder={t.nouveau} aria-label={t.nouveau} minlength={3} maxlength={20} />
@@ -154,6 +207,10 @@
     quotes: '«\00a0' '\00a0»';
     font-size: 15px;
     overflow-wrap: anywhere;
+  }
+  .raison {
+    font-size: 14px;
+    color: #ffd28a;
   }
   small,
   .note {

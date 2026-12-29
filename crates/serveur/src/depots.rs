@@ -162,6 +162,14 @@ pub async fn deposer(
         &demande.objets,
         autre.instant,
     );
+    crate::surveillance::noter_objets(
+        &mut transaction,
+        d,
+        (moi.id, autre.id),
+        "depot",
+        demande.objets.iter(),
+    )
+    .await?;
     enregistrer(&mut transaction, moi.id, &moi.etat).await?;
     enregistrer(&mut transaction, autre.id, &autre.etat).await?;
     transaction.commit().await?;
@@ -200,10 +208,23 @@ pub async fn refuser(
         let mut lui = tenir(l)?;
         lui.reprendre(&mut transaction, &moi.nom, &repart, true)
             .await?;
+        rendu(&mut transaction, moi.id, donneur, &moi.etat, &repart).await?;
     }
     enregistrer(&mut transaction, moi.id, &moi.etat).await?;
     transaction.commit().await?;
     Ok(moi.reponse(&etat, &connecte))
+}
+
+/// D2055 : ce qui rentre chez le donneur n'est plus un don : l'échange inverse le compense.
+async fn rendu(
+    c: &mut PgConnection,
+    de: Uuid,
+    vers: Uuid,
+    etat: &EtatBase,
+    objets: &BTreeMap<String, f64>,
+) -> Resultat<()> {
+    let d = etat.donnees();
+    crate::surveillance::noter_objets(c, d, (de, vers), "retour", objets.iter()).await
 }
 
 /// Chaque heure : les dépôts restés sans réponse trop longtemps rentrent chez leur donneur.
@@ -267,6 +288,7 @@ pub(crate) async fn rendre(c: &mut PgConnection, id: Uuid, tous: bool) -> Result
             tenir(l)?
                 .reprendre(&mut *c, &ici.nom, &p.objets, false)
                 .await?;
+            rendu(&mut *c, id, l.0, &ici.etat, &p.objets).await?;
         }
     }
     enregistrer(&mut *c, id, &ici.etat).await

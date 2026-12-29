@@ -70,6 +70,18 @@ pub fn bornes_unite(d: &Donnees, objet: &str, cours: f64) -> Option<(f64, f64)> 
     Some((min, max.max(min)))
 }
 
+/// D2055 : ce que vaut une unité, au plus bas (TX) ; ce qui n'a de prix nulle part se compte à son poids.
+pub fn valeur(d: &Donnees, objet: &str) -> f64 {
+    valeurs(d, objet).map_or(0.0, |(bas, _)| bas)
+}
+
+/// D2055 : le prix honnête le plus proche de celui demandé, entre ce qu'on tire de l'objet et ce qu'il coûte neuf.
+pub fn prix_juste(d: &Donnees, objet: &str, quantite: f64, prix_tx: f64) -> f64 {
+    valeurs(d, objet).map_or(prix_tx, |(bas, haut)| {
+        prix_tx.clamp(bas * quantite, haut * quantite)
+    })
+}
+
 fn verifier_prix(d: &Donnees, objet: &str, quantite: f64, prix_tx: i64) -> Result<(), Refus> {
     let (min, max) = bornes(d, objet, quantite).ok_or(Refus::PasEnVente)?;
     if (min..=max).contains(&prix_tx) {

@@ -397,6 +397,11 @@ pub async fn envoyer(
     .bind(demande.bastion.and_then(|b| i32::try_from(b).ok()))
     .execute(&mut *transaction)
     .await?;
+    if let Some(vers) = destinataire {
+        let don = std::collections::BTreeMap::from([(demande.objet.clone(), demande.quantite)]);
+        crate::surveillance::noter_objets(&mut transaction, d, (moi.id, vers), "fret", don.iter())
+            .await?;
+    }
     enregistrer(&mut transaction, moi.id, &moi.etat).await?;
     transaction.commit().await?;
     Ok(moi.reponse(&etat, &connecte))
@@ -441,9 +446,19 @@ pub async fn prendre(
     let mut moi = ma_base(&mut transaction, connecte.compte_id).await?;
     let d = moteur::donnees::donnees_de(&moi.planete);
     echoir(&mut transaction, d, &moi.planete, moi.instant).await?;
-    type Ouvert = (String, f64, i64, String, String, Option<i32>, i64, Uuid);
+    type Ouvert = (
+        String,
+        f64,
+        i64,
+        String,
+        String,
+        Option<i32>,
+        i64,
+        Uuid,
+        Uuid,
+    );
     let ouvert: Option<Ouvert> = sqlx::query_as(
-        "select f.objet, f.quantite, f.prix_tx, f.gare_depart, f.gare_arrivee, f.bastion, f.cree_le, b.compte_id \
+        "select f.objet, f.quantite, f.prix_tx, f.gare_depart, f.gare_arrivee, f.bastion, f.cree_le, b.compte_id, b.id \
          from fret_envois f join bases b on b.id = f.expediteur \
          where f.id = $1 and f.planete = $2 and f.arrivee is null for update of f",
     )
@@ -451,12 +466,27 @@ pub async fn prendre(
     .bind(&moi.planete)
     .fetch_optional(&mut *transaction)
     .await?;
-    let (objet, quantite, prix_tx, de, vers, bastion, cree_le, compte) =
+    let (objet, quantite, prix_tx, de, vers, bastion, cree_le, compte, expediteur) =
         ouvert.ok_or_else(|| regle(Refus::EnvoiParti))?;
     let arrivee =
         moteur::fret::prendre_envoi(d, &mut moi.etat, &de, &vers, &objet, quantite, moi.instant)
             .map_err(regle)?;
     moteur::fret::payer(&mut moi.etat, prix_tx);
+    // D2055 : un port payé plus cher que ce qu'il porte n'en est plus un.
+    let porte = moteur::comptoir::valeur(d, &objet) * quantite;
+    crate::surveillance::noter(
+        &mut transaction,
+        crate::surveillance::Passage {
+            de: expediteur,
+            vers: moi.id,
+            canal: "port",
+            objet: &objet,
+            quantite,
+            valeur_tx: prix_tx as f64,
+            contre_tx: porte.min(prix_tx as f64),
+        },
+    )
+    .await?;
     // D947 : pour un bastion, la livraison est inscrite ; la prime est à l'expéditeur.
     if let Some(b) = bastion.and_then(|b| usize::try_from(b).ok()) {
         let l = moteur::fret::livraison_envoi(
