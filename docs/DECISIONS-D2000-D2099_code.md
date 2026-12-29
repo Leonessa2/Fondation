@@ -1,6 +1,6 @@
 # Décisions D2000 à D2099 — Code
 
-> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2016.
+> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2025.
 
 **D2000 · 27/12/2026 · Moins de conteneurs** — Preda : « je trouve les conteneurs beaucoup trop facilement, il faut équilibrer ça ». Les trouvailles n'ont plus la même chance : épave 4, cristaux 3, conteneur 1. La chance de trouver quelque chose passe de 35 à 30 % tous les 10 km.
 
@@ -74,3 +74,24 @@
 **D2014 · 28/12/2026 · Des noms que tout le monde comprend** — Preda : « plutôt que cuprite, ferrite, mets Minerai de fer […] il faut toujours penser au joueur casual ». Ferrite devient « Minerai de fer », Cuprite « Minerai de cuivre », partout. Les minerais exotiques des planètes (Téidite, Céleanium…) gardent leur nom : ce sont des noms du jeu, un par planète. Les identifiants internes ne changent pas.
 
 **D2015 · 28/12/2026 · « Voir tout le stockage » retiré partout** — Preda : « oui, enlève ce bouton aussi aux autres bâtiments ». Complète D2010 : bâtiments à lignes et Cuisine ; l'onglet Stockage reste.
+
+**D2016 · 29/12/2026 · Les véhicules se réparent à la base** — Preda : « les flottes qui sont à la base se réparent comme la colonie, et s'il y a des ROBX au Chantier, Maintenance, elles profitent de la même cadence ». Spatioport et flottes arrêtées à la base, depuis leur arrivée ; pas les Marines (rations, D1431). Moteur : `temps::reparer_a_la_base`.
+
+**D2017 · 29/12/2026 · Plein complet** — Preda : « un bouton qui me propose de refaire le plein complet (il prend dans l'Entrepôt s'il y a les ressources) ». Sur la flotte et sur chaque véhicule, à la base : carburant des Cuves, munitions des Postes de combat (selon leurs tourelles) ; pour un Marine, rations et munitions. Le bouton dit ce qu'il prend. PROVISOIRE : `plein_combats` 5, `plein_rations` 3.
+
+**D2018 · 29/12/2026 · Les munitions au Poste de combat** — Preda : « les munitions doivent être stockables et utilisées dans le Poste de combat, pas dans le Stockage ». 200 kg au niveau 1, plus avec son niveau (PROVISOIRE) ; le trop-plein voyage au Stockage ; décharger la flotte les laisse à bord. Aucune migration : le partage se calcule.
+
+**D2019 · 29/12/2026 · Un véhicule complet reste dans le vert** — Preda : « une fois tous ces bâtiments installés, la configuration globale ne permet pas d'être dans le vert » ; « les kits de bâtiment ne doivent pas peser » ; « la baie de calcul doit être utilisable dans la Navigation ».
+- Les Bâtiments-Véhicule ne pèsent plus rien ; leurs besoins en CPU et en MW baissent ; une baie de calcul (une seule) pilote dans la Navigation.
+- Chaque châssis porte une part de la charge (`porte_kg`), plus grande avec le niveau de son Stockage. PROVISOIRE.
+- Un essai du moteur équipe chaque châssis de tout, chargé à plein, avec chaque pilote : il doit rester dans le vert.
+
+**D2020 · 29/12/2026 · Métropole : les entreprises de ligue cachées** — Preda : « inutile de les afficher si on n'est pas de la ligue ». Une enseigne dont le bâtiment est réservé à une autre ligue ne se montre pas, sauf si la colonie a ce bâtiment (Uziné, Vissay, Kimonte, Fuzyon, Popotte pour les Workers). Plaques, fil et faisceaux, utiles à tous, se vendent chez Bricolr.
+
+**D2021 · 29/12/2026 · Kasstou ne vend plus d'occasion** — Preda. On y vend et on y fait enlever ses déchets, rien d'autre.
+
+**D2022 · 29/12/2026 · Plus aucune location** — Preda : « retirer la location partout, en remplaçant par de vrais achats du matériel ». Retirées : ROBX et ouvriers d'Agency, tourelles d'Open Security. Une recherche à qui il manque des ROBX les achète neufs en la lançant ; ils restent à la colonie. Les locations en cours finissent normalement.
+
+**D2023 · 29/12/2026 · Quai : les icônes de l'Entrepôt** — Preda. Mêmes images, quantités et teintes qu'à l'Entrepôt.
+
+**D2024 · 29/12/2026 · Périmètre : retirer un type de munitions** — Preda : « il faut que je puisse retirer un type de munition précis ». Un clic sur la case ouvre sa fiche, « Ranger à l'Entrepôt ». Moteur : `Action::Vider` prend un `objet`.

@@ -929,6 +929,10 @@ puissance = [10.0, 18.0]
 poids_kg = [15.0, 18.0]
 achat = [250.0, 500.0]
 munitions_kg = 3.0
+# D2017 : ce que le plein complet met dans le sac de chacune, s'il y tient : des munitions pour tant de combats, des rations.
+# PROVISOIRE.
+plein_combats = 5.0
+plein_rations = 3.0
 
 # D1417 : les sacs à dos (la soute de l'unité, multipliée par le niveau de son Sac) et ce qui la fait marcher ou voler,
 # pour une escouade de dix. Defense Steel les vend ; un Marine nu avec ses bottes et un sac coûte ce que coûtait le
@@ -1030,6 +1034,7 @@ vitesse_air_kmh = 91.7
 # (D637 et Q-K51, où il passait partout comme un drone, ne valent plus).
 survol = false
 soute_kg = 500.0
+porte_kg = 200.0
 blindage = 0.0
 transporte = 0
 trouve_avec = ["veh_poste", "veh_quai", "veh_cuve"]
@@ -1092,6 +1097,7 @@ cadence = 1
 vitesse_terre_kmh = 60.0
 vitesse_air_kmh = 75.0
 soute_kg = 800.0
+porte_kg = 800.0
 blindage = 0.0
 transporte = 0
 trouve_avec = []
@@ -1116,6 +1122,7 @@ cadence = 1
 vitesse_terre_kmh = 65.0
 vitesse_air_kmh = 85.0
 soute_kg = 200.0
+porte_kg = 200.0
 blindage = 0.0
 transporte = 0
 trouve_avec = []
@@ -1142,6 +1149,7 @@ cadence = 1.2
 vitesse_terre_kmh = 45.0
 vitesse_air_kmh = 60.0
 soute_kg = 600.0
+porte_kg = 600.0
 blindage = 0.0
 transporte = 0
 trouve_avec = []
@@ -1191,6 +1199,7 @@ vitesse_terre_kmh = 35.0
 vitesse_air_kmh = 45.0
 soute_kg = 1500.0
 blindage = 150.0
+porte_kg = 1400.0
 transporte = 4
 trouve_avec = []
 trouve_contenu = {}
@@ -1213,6 +1222,7 @@ vitesse_terre_kmh = 45.0
 vitesse_air_kmh = 60.0
 soute_kg = 5000.0
 blindage = 60.0
+porte_kg = 4700.0
 transporte = 1
 trouve_avec = []
 trouve_contenu = {}
@@ -1237,6 +1247,7 @@ vitesse_terre_kmh = 45.0
 vitesse_air_kmh = 60.0
 soute_kg = 3000.0
 blindage = 50.0
+porte_kg = 6200.0
 transporte = 0
 trouve_avec = []
 trouve_contenu = {}
@@ -1259,6 +1270,7 @@ vitesse_terre_kmh = 50.0
 vitesse_air_kmh = 65.0
 soute_kg = 2500.0
 blindage = 70.0
+porte_kg = 2200.0
 transporte = 2
 trouve_avec = []
 trouve_contenu = {}
@@ -1286,6 +1298,7 @@ cadence = 1.0
 vitesse_terre_kmh = 50.0
 vitesse_air_kmh = 65.0
 soute_kg = 600.0
+porte_kg = 600.0
 blindage = 0.0
 transporte = 0
 trouve_avec = []
@@ -1310,6 +1323,7 @@ cadence = 0.8
 vitesse_terre_kmh = 35.0
 vitesse_air_kmh = 45.0
 soute_kg = 800.0
+porte_kg = 800.0
 blindage = 0.0
 transporte = 0
 trouve_avec = []
@@ -1334,6 +1348,7 @@ cadence = 1.0
 vitesse_terre_kmh = 90.0
 vitesse_air_kmh = 110.0
 soute_kg = 150.0
+porte_kg = 200.0
 blindage = 30.0
 transporte = 0
 trouve_avec = []
@@ -1356,6 +1371,7 @@ cadence = 0.8
 vitesse_terre_kmh = 60.0
 vitesse_air_kmh = 70.0
 soute_kg = 500.0
+porte_kg = 200.0
 blindage = 60.0
 transporte = 0
 trouve_avec = []
@@ -1385,6 +1401,7 @@ vitesse_terre_kmh = 45.0
 vitesse_air_kmh = 55.0
 soute_kg = 2000.0
 blindage = 60.0
+porte_kg = 1700.0
 transporte = 0
 trouve_avec = []
 trouve_contenu = {}
@@ -1413,6 +1430,7 @@ vitesse_terre_kmh = 3.0
 vitesse_air_kmh = 4.0
 soute_kg = 2000.0
 blindage = 200.0
+porte_kg = 1500.0
 transporte = 0
 trouve_avec = []
 trouve_contenu = {}
@@ -1437,6 +1455,7 @@ vitesse_terre_kmh = 3.0
 vitesse_air_kmh = 4.0
 soute_kg = 20000.0
 blindage = 150.0
+porte_kg = 22000.0
 transporte = 0
 trouve_avec = []
 trouve_contenu = {}
@@ -1447,6 +1466,9 @@ pieces = []
 # accepte que ce qui lui est destiné ; c'est ce contenu qui fournit CPU, MW, portance et puissance
 # (voir [[apport]]). origine = son contenu d'usine (bases d'avant D546).
 # vitesse_kmh : sur terrain normal (2,5 fois moins en montagne).
+# D2019 (Preda, 28/12 : « la configuration globale ne permet pas d'être dans le vert ») : tout équipé, avec deux cellules et
+# n'importe quel pilote, un véhicule a assez de CPU (4) et de MW (11,7 sur 12). Une baie de calcul pilote aussi la Navigation
+# (une seule). L'essai `tout_equipe_un_vehicule_est_dans_le_vert` tient ces chiffres. PROVISOIRE.
 [[equipement]]
 id = "veh_poste"
 requis = true
@@ -1455,14 +1477,14 @@ cpu = 0
 mw = 1.2
 blindage = 12.0
 stockage_kg = 100.0
-accepte = ["ia_bord", "androide_1", "androide_2", "graham", "charly"]
+accepte = ["ia_bord", "androide_1", "androide_2", "baie_1", "baie_2", "baie_3", "baie_4", "baie_5", "graham", "charly"]
 origine = { ia_bord = 1.0 }
 
 [[equipement]]
 id = "veh_generateur"
 requis = true
 niveau = 1
-cpu = 2
+cpu = 1
 mw = 0.0
 blindage = 10.0
 stockage_kg = 100.0
@@ -1491,8 +1513,8 @@ id = "veh_turbine"
 requis = false
 propulsion = "air"
 niveau = 1
-cpu = 3
-mw = 9.0
+cpu = 2
+mw = 7.0
 blindage = 6.0
 stockage_kg = 200.0
 accepte = ["moteur_z8"]
@@ -1503,8 +1525,8 @@ id = "veh_moteur"
 requis = false
 propulsion = "terre"
 niveau = 1
-cpu = 3
-mw = 9.0
+cpu = 2
+mw = 7.0
 blindage = 8.0
 stockage_kg = 200.0
 accepte = ["moteur_m4"]
@@ -1518,6 +1540,8 @@ cpu = 1
 mw = 2.0
 blindage = 8.0
 stockage_kg = 300.0
+# D2018 (Preda, 28/12) : ses munitions, à part de ses tourelles et du Stockage ; elles grandissent avec son niveau.
+munitions_kg = 200.0
 accepte = ["tourelle_*"]
 origine = {}
 
@@ -1582,34 +1606,66 @@ puissance = 0.0
 # L'équipage (D609) : un humain au poste fait le travail d'un androïde de première génération.
 [[apport]]
 objet = "graham"
-cpu = 2
+cpu = 4
 mw = 0.0
 portance_kg = 0.0
 puissance = 0.0
 
 [[apport]]
 objet = "charly"
-cpu = 2
+cpu = 4
 mw = 0.0
 portance_kg = 0.0
 puissance = 0.0
 
 [[apport]]
 objet = "androide_1"
-cpu = 2
+cpu = 4
 mw = 0.0
 portance_kg = 0.0
 puissance = 0.0
 
 [[apport]]
 objet = "androide_2"
-cpu = 4
+cpu = 6
 mw = 0.0
 portance_kg = 0.0
 puissance = 0.0
 
+[[apport]]
+objet = "baie_1"
+cpu = 6
+mw = 0.0
+portance_kg = 0.0
+puissance = 0.0
 
+[[apport]]
+objet = "baie_2"
+cpu = 9
+mw = 0.0
+portance_kg = 0.0
+puissance = 0.0
 
+[[apport]]
+objet = "baie_3"
+cpu = 12
+mw = 0.0
+portance_kg = 0.0
+puissance = 0.0
+
+[[apport]]
+objet = "baie_4"
+cpu = 16
+mw = 0.0
+portance_kg = 0.0
+puissance = 0.0
+
+[[apport]]
+objet = "baie_5"
+cpu = 24
+mw = 0.0
+portance_kg = 0.0
+puissance = 0.0
 
 [[apport]]
 objet = "cellule_energie"

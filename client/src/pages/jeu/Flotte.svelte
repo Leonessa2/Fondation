@@ -21,7 +21,6 @@
     fenetreSaut,
     planetesASauter,
     frein,
-    pleinPossible,
     prixReparationFlotte,
     ficheEquipement,
     ficheVaisseau,
@@ -30,6 +29,10 @@
     PROPULSION,
     masseFlotte,
     munitionsABord,
+    munitionsAuPoste,
+    munitionsFlotte,
+    munitionsMax,
+    partager,
     melangePossible,
     domaineVaisseau,
     nomNumerote, nomVaisseau,
@@ -166,7 +169,9 @@
   /** D1424 : l'objet du stockage de ce véhicule qu'on passe à un autre, et ce qui tient chez lui. */
   let passeObjet = $state('');
   /** D1467 : les objets du Stockage de ce véhicule, et les liquides de sa Cuve : jamais les uns dans la liste des autres. */
-  const portes = $derived(Object.entries(vehicule?.soute ?? {}).map(([o, q]): [string, number] => [o, q ?? 0]));
+  // D2018 (Preda, 28/12) : ses munitions sont dans son Poste de combat ; seul le trop-plein est au Stockage.
+  const partage = $derived(partager(vehicule?.soute ?? {}, vehicule ? munitionsAuPoste(vehicule) : 0));
+  const portes = $derived(partage.stockage);
   const solides = $derived(portes.filter(([o]) => !estLiquide(o) || !vehicule?.equipements.includes(CUVE)));
   const enCuve = $derived(portes.filter(([o]) => estLiquide(o)));
   const objetPasse = $derived(solides.some(([o]) => o === passeObjet) ? passeObjet : (solides[0]?.[0] ?? ''));
@@ -174,7 +179,8 @@
     const autre = flotte?.vaisseaux[vers];
     const f = jeu.catalogue!.objets.objet.find((o) => o.id === objetPasse);
     if (!autre || !f) return 0;
-    const libre = f.liquide ? reservoirVehicule(autre) - porteVehicule(autre, true) : souteVehicule(autre) - porteVehicule(autre);
+    const poste = objetPasse.startsWith('munitions_') ? munitionsMax(autre) - munitionsAuPoste(autre) : 0;
+    const libre = f.liquide ? reservoirVehicule(autre) - porteVehicule(autre, true) : souteVehicule(autre) - porteVehicule(autre) + poste;
     const n = Math.min(vehicule?.soute?.[objetPasse] ?? 0, f.poids_kg > 0 ? Math.max(0, libre) / f.poids_kg : Infinity);
     return f.vrac ? n : Math.floor(n + 1e-6);
   }
@@ -208,7 +214,10 @@
   const enDanger = $derived((flotte?.vaisseaux ?? []).filter((v) => 100 - v.degats_pct < PRESQUE_DETRUIT_PCT).length);
   const lent = $derived(flotte && libre && !sec ? frein(flotte) : null);
   const reparation = $derived(flotte && libre && aLaBase ? prixReparationFlotte(flotte) : 0);
-  const plein = $derived(flotte && libre && aLaBase ? pleinPossible(vue, flotte) : 0);
+  /** D2017 (Preda, 28/12) : ce que l'Entrepôt mettrait dans la flotte : carburant, munitions, rations. */
+  const plein = $derived(flotte && libre && aLaBase ? Object.entries(vue.pleins[numero] ?? {}).map(([o, q]): [string, number] => [o, q ?? 0]) : []);
+  /** D2016 : ses véhicules se réparent seuls à la base ; le temps qu'il reste au plus abîmé. */
+  const reparee = $derived(flotte && libre && aLaBase && !flotte.trajet && vue.reparation_pct_h > 0 ? (Math.max(0, ...flotte.vaisseaux.filter((v) => !ficheVaisseau(v.modele)?.unite).map((v) => v.degats_pct)) / vue.reparation_pct_h) * 3600 : 0);
   // D1467 (Preda, 21/12) : l'hyperespace est un bouton, à côté de la carte ; grisé tant que la flotte ne peut pas sauter, il
   // dit pourquoi quand on le touche. Allumé, il ouvre ses destinations juste dessous.
   let sautOuvert = $state(false);
@@ -279,13 +288,6 @@
       const message = dans ? remplir(tv.range, { nom: nomObjet(objet), dans: nomObjet(dans) }) : remplir(tv.monte, { nom: nomObjet(objet) });
       if (!(await agir({ type: 'monter_equipement', flotte: numero, position: rang, objet }, message))) return;
     }
-  }
-  /** D1746 : de quoi tirer cinq combats d'un coup, pris à l'Entrepôt, dans la place qui reste à ce véhicule. */
-  const COMBATS_CHARGES = 5;
-  function munitionsACharger(m: { objet: string; kg: number }): number {
-    if (!vehicule || !aLaBase || !libre) return 0;
-    const place = souteVehicule(vehicule) - porteVehicule(vehicule);
-    return Math.max(0, Math.floor(Math.min(COMBATS_CHARGES * m.kg, vue.etat.entrepot[m.objet] ?? 0, place) + 1e-6));
   }
   /** D969 : les types d'attaque du véhicule (ce que portent ses équipements : tourelles, armes de bord) et son
    *  armure (celle de son type, D841). */
@@ -439,10 +441,10 @@
 
 <!-- D1432 : ce qui ne va pas, et de quoi le régler à la base, avant tout le reste. -->
 {#snippet verdict(flotte: Flotte)}
-  {#if enDanger > 0 || reparation > 0 || plein >= 1}
+  {#if enDanger > 0 || reparation > 0 || plein.length > 0}
     <section class="carte verdict" class:danger={enDanger > 0}>
       {#if enDanger > 0}<p><b>{remplir(enDanger > 1 ? t.presque_detruits_n : t.presque_detruit_1, { n: enDanger })}</b></p>{/if}
-      {#if reparation > 0 || plein >= 1}
+      {#if reparation > 0 || plein.length > 0}
         <div class="boutons">
           {#if reparation > 0}
             <button
@@ -454,11 +456,13 @@
             >
               {remplir(t.reparer, { tx: nombre(reparation) })}
             </button>
+            {#if reparee > 0}<span class="note">{remplir(t.reparee_seule, { temps: duree(reparee) })}</span>{/if}
           {/if}
-          {#if plein >= 1}
+          {#if plein.length > 0}
             <button class="btn sm" class:plein={sec} disabled={jeu.occupe} onclick={() => void agir({ type: 'remplir_reservoir', flotte: numero }, t.reservoir_rempli)}>
-              {remplir(t.faire_le_plein, { kg: nombre(plein) })}
+              {t.plein_complet}
             </button>
+            <span class="note">{plein.map(([o, q]) => `${nomObjet(o)} ${quantiteCourte(o, q)}`).join(', ')}</span>
           {/if}
         </div>
       {/if}
@@ -695,6 +699,10 @@
       <div class="mesures-flotte">
         {@render jauge(tv.masse, `${poids(masse.masse)} / ${poids(masse.portance)}`, ratio(masse.masse, masse.portance), masse.masse > masse.portance ? '#ff6b6b' : '#43d1ff')}
         {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))} · ${nombre(ratio(soute(flotte), souteMax(flotte)))} %`, place, surcharge > 0 ? '#ff6b6b' : '#43d1ff')}
+        {#if munitionsFlotte(flotte).max > 0}
+          {@const m = munitionsFlotte(flotte)}
+          {@render jauge(textes.jeu.stockage.munitions, `${nombre(m.kg)} / ${poids(m.max)}`, ratio(m.kg, m.max))}
+        {/if}
         {@render jauge(t.reservoir, `${nombre(liquides(flotte))} / ${poids(reservoirMax(flotte))}${libre && reservoir ? ` · ${nombre(porteeCarburant(flotte))} km` : ''}`, ratio(liquides(flotte), reservoirMax(flotte)), sec ? '#ffb347' : '#43d1ff')}
         <p class="vitesse"><span>{tv.vitesse}</span><b>{remplir(t.kmh, { n: nombre(vitesseFlotte * (1 + gain / 100)) })}</b>{#if gain > 0}<em class="gain" title={textes.jeu.equipage.effets.navigation.replace('{pct}', nombre(gain, 1))}>+{nombre((vitesseFlotte * gain) / 100)}</em>{/if}</p>
         {#if surcharge > 0}
@@ -761,6 +769,7 @@
     {#if aLaBase && libre && vue.etat.hangar.length > 0}{@render hangar()}{/if}
 
     <!-- D1424 : chaque véhicule a son stockage ; ici, tout ce que porte la flotte. -->
+    {@const tout = partager(flotte.soute, munitionsFlotte(flotte).kg)}
     <section class="carte soute-flotte">
       <!-- D1196 (Preda, 18/12) : deux catégories, l'Entrepôt (les objets physiques) et la Cuve (les liquides). -->
       <h3>{tv.soute} · {nombre(soute(flotte))} / {poids(souteMax(flotte))}</h3>
@@ -774,10 +783,18 @@
             <span><b>{annonces[flotte.mission].titre}</b></span>
           </span>
         {/if}
-        {#each Object.entries(flotte.soute).filter(([o]) => !estLiquide(o)) as [objet, quantite] (objet)}{@render porte(objet, quantite ?? 0)}{/each}
-        {#if !flotte.mission && !Object.keys(flotte.soute).some((o) => !estLiquide(o))}<span class="note">{tv.vide}</span>{/if}
+        {#each tout.stockage.filter(([o]) => !estLiquide(o)) as [objet, quantite] (objet)}{@render porte(objet, quantite)}{/each}
+        {#if !flotte.mission && !tout.stockage.some(([o]) => !estLiquide(o))}<span class="note">{tv.vide}</span>{/if}
       </div>
       </div>
+      {#if munitionsFlotte(flotte).max > 0}
+        <div>
+          <h4 class="par-vehicule-titre">{textes.jeu.stockage.munitions} · {nombre(munitionsFlotte(flotte).kg)} / {poids(munitionsFlotte(flotte).max)}</h4>
+          <div class="contenu">
+            {#each tout.poste as [objet, quantite] (objet)}{@render porte(objet, quantite)}{:else}<span class="note">{textes.jeu.stockage.vide}</span>{/each}
+          </div>
+        </div>
+      {/if}
       <div>
       <h4 class="par-vehicule-titre">{textes.jeu.chargement.cuve} · {nombre(liquides(flotte))} / {poids(reservoirMax(flotte))}</h4>
       <div class="contenu">
@@ -799,6 +816,7 @@
       {@render verdict(flotte)}
     {:else}
       {@render bande(flotte)}
+      {@render verdict(flotte)}
       {#if flotte.trajet}<nav class="retour"><span class="jeton mono roule">{remplir(t.en_route, { lieu: nomLieu(vue, but ?? flotte.position) })}</span></nav>{/if}
     {/if}
 
@@ -1011,6 +1029,20 @@
                   {#if !solo && !flotte.trajet && enCuve.length > 0}{@render passage(flotte, enCuve[0][0])}{/if}
                 </div>
               {/if}
+              {#if e.munitions_kg > 0 && libre}
+                <!-- D2018 : ses munitions sont ici, pas dans son stockage. -->
+                {@const munition = partage.poste.some(([o]) => o === passeObjet) ? passeObjet : (partage.poste[0]?.[0] ?? '')}
+                <div class="stock">
+                  <span class="note">{textes.jeu.stockage.munitions}</span>
+                  <ZoneStockage
+                    contenu={partage.poste}
+                    charge={munitionsAuPoste(vehicule)}
+                    capacite={munitionsMax(vehicule)}
+                    sortir={(objet) => ouvrirFiche({ genre: 'soute', flotte: numero, position: rang, objet })}
+                  />
+                  {#if !solo && !flotte.trajet && munition}{@render passage(flotte, munition, partage.poste.length > 1 ? partage.poste : [])}{/if}
+                </div>
+              {/if}
               <!-- Son stockage : ce qui le fait marcher (D546). D1439 : le Quai n'en a pas ; D1450 : dans la Cuve, l'eau des feux. -->
               {#if e.stockage_kg > 0 && (id !== CUVE || contenuKg(vehicule, id) > 0)}
                 <div class="stock">
@@ -1034,18 +1066,8 @@
                   {/if}
                   {#if (id === 'veh_combat' || id === 'uni_armement') && contenuKg(vehicule, id) > 0 && etape >= TUTO.LIBRE}
                     {#each munitionsABord(flotte, rang) as m (m.objet)}
-                      {@const kg = munitionsACharger(m)}
                       <span class="portee munitions" class:sec={m.a < m.kg - 1e-6}>
                         {remplir(tv.munitions_bord, { nom: nomObjet(m.objet), a: poids(m.a), kg: poids(m.kg) })}
-                        {#if kg >= 1}
-                          <button
-                            class="btn sm"
-                            disabled={jeu.occupe}
-                            onclick={() => void agir({ type: 'charger_soute', flotte: numero, position: rang, objet: m.objet, quantite: kg }, remplir(textes.jeu.chargement.charge, { nom: nomObjet(m.objet) }))}
-                          >
-                            {remplir(tv.charger_munitions, { kg: poids(kg) })}
-                          </button>
-                        {/if}
                       </span>
                     {/each}
                   {/if}
@@ -1268,6 +1290,7 @@
   .jauge p {
     display: flex;
     justify-content: space-between;
+    gap: 6px;
     font: 12px var(--mono);
     color: #9db6d8;
   }

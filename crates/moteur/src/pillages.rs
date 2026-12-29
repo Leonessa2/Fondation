@@ -326,7 +326,7 @@ pub fn butin(
     flotte: &Flotte,
     contenu: &BTreeMap<String, f64>,
 ) -> BTreeMap<String, f64> {
-    let mut libre = (flotte.soute_max_kg(d) - flotte.soute_kg(d)).max(0.0);
+    let mut libre = (flotte.soute_max_kg(d) - flotte.fret_kg(d)).max(0.0);
     let mut pris = BTreeMap::new();
     for (objet, &quantite) in contenu {
         let unite = d.poids_kg(objet);
@@ -1036,7 +1036,7 @@ mod tests {
     fn le_butin_tient_dans_la_soute() {
         let d = donnees();
         let flotte = pilleurs(1, 1, "cendrelune");
-        let place = flotte.soute_max_kg(d) - flotte.soute_kg(d);
+        let place = flotte.soute_max_kg(d) - flotte.fret_kg(d);
         let plaque = d.poids_kg("plaque");
         let contenu: BTreeMap<String, f64> = [("plaque".to_string(), 1_000_000.0)].into();
         let pris = butin(d, &flotte, &contenu);

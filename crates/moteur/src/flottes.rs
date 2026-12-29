@@ -482,6 +482,36 @@ impl Vaisseau {
         d.poids_kg(&self.modele) + equipements + contenus
     }
 
+    /// Ce qu'il soulève : ses moteurs, et ce que porte son châssis (D1114) ; D2019 : au niveau de son Stockage.
+    pub fn portance_kg(&self, d: &Donnees) -> f64 {
+        let chassis = d.flottes.vaisseau(&self.modele).map_or(0.0, |f| {
+            if f.unite {
+                f.porte_kg
+            } else {
+                f.porte_kg
+                    * d.flottes
+                        .regles
+                        .facteur_stockage(self.niveau(d, SOUTE).max(1))
+            }
+        });
+        self.apports(d).portance_kg + chassis
+    }
+
+    /// D2018 : la place des munitions dans son Poste de combat, au niveau de celui-ci (rien sans lui).
+    pub fn munitions_max_kg(&self, d: &Donnees) -> f64 {
+        self.equipements
+            .iter()
+            .filter_map(|e| d.flottes.equipement(e))
+            .filter(|e| e.munitions_kg > 0.0)
+            .map(|e| {
+                e.munitions_kg
+                    * d.flottes
+                        .regles
+                        .facteur_stockage(self.niveau(d, &e.id).max(1))
+            })
+            .sum()
+    }
+
     /// Dit pourquoi le véhicule ne peut pas partir (rien : il peut).
     pub fn fonctionne(&self, d: &Donnees) -> Result<(), Refus> {
         if !self.complet(d) {
@@ -609,6 +639,16 @@ impl Vaisseau {
                 continue;
             }
             accepte = true;
+            // D2019 : une baie de calcul ne pèse rien (D1197) : une seule par Navigation.
+            let baie = |o: &str| o.starts_with("baie_");
+            if baie(objet)
+                && self
+                    .contenus
+                    .get(&id)
+                    .is_some_and(|c| c.keys().any(|o| baie(o)))
+            {
+                continue;
+            }
             // D1417 : une unité n'a qu'un sac, et des bottes ou un réacteur dorsal, quel que soit le niveau.
             let seul = id == SAC || id == DEPLACEMENT;
             if seul && self.contenu_kg(d, &id) > 0.0 {
@@ -1100,9 +1140,61 @@ impl Flotte {
             .sum()
     }
 
-    /// D976 : ce que porte la soute, sans les liquides (ceux-là vont au Réservoir).
+    /// D976 : ce que porte la soute, sans les liquides (ceux-là vont au Réservoir) ni les munitions des Postes de combat
+    /// (D2018).
     pub fn fret_kg(&self, d: &Donnees) -> f64 {
-        self.soute_kg(d) - self.liquides_kg(d)
+        self.soute_kg(d) - self.liquides_kg(d) - self.munitions_au_poste_kg(d)
+    }
+
+    /// D2018 : la place des munitions dans les Postes de combat de la flotte.
+    pub fn munitions_max_kg(&self, d: &Donnees) -> f64 {
+        self.vaisseaux.iter().map(|v| v.munitions_max_kg(d)).sum()
+    }
+
+    /// D2018 (Preda, 28/12 : « les munitions doivent être stockables et utilisées dans le Poste de combat, pas dans le
+    /// stockage ») : les munitions rangées dans les Postes de combat ; le trop-plein voyage au Stockage.
+    pub fn munitions_au_poste_kg(&self, d: &Donnees) -> f64 {
+        if !self.repartir && self.rangee() {
+            return self
+                .vaisseaux
+                .iter()
+                .map(|v| v.munitions_au_poste_kg(d))
+                .sum();
+        }
+        let tout: f64 = self
+            .soute
+            .iter()
+            .filter(|(o, _)| crate::armes::est_munition(&d.flottes.tourelles, o))
+            .map(|(o, q)| q * d.poids_kg(o))
+            .sum();
+        tout.min(self.munitions_max_kg(d))
+    }
+
+    /// D2018 : les mêmes, objet par objet : dans chaque Poste, chaque munition à proportion de ce que porte le véhicule.
+    pub fn munitions_au_poste(&self, d: &Donnees) -> BTreeMap<String, f64> {
+        let mut au_poste = BTreeMap::new();
+        let mut compter = |soute: &BTreeMap<String, f64>, kg: f64| {
+            let siennes =
+                |(o, _): &(&String, &f64)| crate::armes::est_munition(&d.flottes.tourelles, o);
+            let tout: f64 = soute
+                .iter()
+                .filter(siennes)
+                .map(|(o, q)| q * d.poids_kg(o))
+                .sum();
+            for (o, q) in soute.iter().filter(siennes) {
+                if kg > 1e-6 && tout > 1e-6 {
+                    *au_poste.entry(o.clone()).or_insert(0.0) += q * (kg / tout).min(1.0);
+                }
+            }
+        };
+        if !self.repartir && self.rangee() {
+            for v in &self.vaisseaux {
+                compter(&v.soute, v.munitions_au_poste_kg(d));
+            }
+        } else {
+            compter(&self.soute, self.munitions_au_poste_kg(d));
+        }
+        au_poste
     }
 
     /// D976 : la contenance du Réservoir : les réservoirs de bord des véhicules et leurs équipements Réservoir.
@@ -1155,7 +1247,12 @@ impl Flotte {
         if d.liquide(objet) {
             self.liquides_kg(d) + kg <= self.reservoir_max_kg(d) + 1e-6
         } else {
-            self.fret_kg(d) + kg <= self.soute_max_kg(d) + 1e-6
+            let poste = if crate::armes::est_munition(&d.flottes.tourelles, objet) {
+                self.munitions_max_kg(d) - self.munitions_au_poste_kg(d)
+            } else {
+                0.0
+            };
+            self.fret_kg(d) + kg <= self.soute_max_kg(d) + poste + 1e-6
         }
     }
 
@@ -1190,12 +1287,7 @@ impl Flotte {
 
     /// Ce que ses turbines soulèvent (D546) ; D1114 : et ce que portent ses escouades à pied.
     pub fn portance_kg(&self, d: &Donnees) -> f64 {
-        self.vaisseaux
-            .iter()
-            .map(|v| {
-                v.apports(d).portance_kg + d.flottes.vaisseau(&v.modele).map_or(0.0, |f| f.porte_kg)
-            })
-            .sum()
+        self.vaisseaux.iter().map(|v| v.portance_kg(d)).sum()
     }
 
     /// D1775 : l'heure où tous ses Quais ont fini (0 : rien n'est jamais passé).

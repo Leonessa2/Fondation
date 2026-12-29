@@ -399,7 +399,11 @@ fn programmer(
 
 fn passer(d: &Donnees, e: &mut EtatBase, essai: &Essai, t: i64, c: &mut Compte) {
     use IdBatiment::*;
-    let vider = |batiment, partie| Action::Vider { batiment, partie };
+    let vider = |batiment, partie| Action::Vider {
+        batiment,
+        partie,
+        objet: None,
+    };
     agir(d, e, vider(Foreuse, None), t, c);
     if !essai.bras {
         for b in ATELIERS.into_iter().chain([Raffinerie]) {
@@ -893,7 +897,7 @@ fn creuser(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
             && moteur::recherches::faite(e, r.avant.as_deref())
     });
     let Some(f) = suivante else { return };
-    if e.tx < f.prix_tx + moteur::recherches::prix_location(d, f) {
+    if e.tx < f.prix_tx + moteur::recherches::prix_ouvriers(d, e, f) {
         return;
     }
     let mut pret = true;
@@ -924,8 +928,8 @@ fn creuser(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
     }
     if pret {
         let recherche = f.id.clone();
-        let louer = true;
-        agir(d, e, Action::Rechercher { recherche, louer }, t, c);
+        let acheter = true;
+        agir(d, e, Action::Rechercher { recherche, acheter }, t, c);
     }
 }
 

@@ -45,9 +45,20 @@ impl Reserve {
 }
 
 impl Vaisseau {
-    /// Ce qu'il porte lui-même, sans les liquides, en kg.
+    /// Ce qu'il porte lui-même, sans les liquides ni les munitions de son Poste de combat (D2018), en kg.
     pub fn fret_kg(&self, d: &Donnees) -> f64 {
-        self.porte_kg(d, false)
+        self.porte_kg(d, false) - self.munitions_au_poste_kg(d)
+    }
+
+    /// D2018 : les munitions rangées dans son Poste de combat, en kg ; le trop-plein voyage au Stockage.
+    pub fn munitions_au_poste_kg(&self, d: &Donnees) -> f64 {
+        let siennes: f64 = self
+            .soute
+            .iter()
+            .filter(|(o, _)| crate::armes::est_munition(&d.flottes.tourelles, o))
+            .map(|(o, q)| q * d.poids_kg(o))
+            .sum();
+        siennes.min(self.munitions_max_kg(d))
     }
 
     /// Les liquides de sa Cuve, en kg.
@@ -68,7 +79,21 @@ impl Vaisseau {
         if d.liquide(objet) {
             self.reservoir_max_kg(d) - self.liquides_kg(d)
         } else {
-            self.soute_max_kg(d) - self.fret_kg(d)
+            let libre = self.soute_max_kg(d) - self.fret_kg(d);
+            if crate::armes::est_munition(&d.flottes.tourelles, objet) {
+                libre + self.munitions_max_kg(d) - self.munitions_au_poste_kg(d)
+            } else {
+                libre
+            }
+        }
+    }
+
+    /// D2018 : ce qui reste de place à une munition dans son Poste de combat ; rien pour un autre objet.
+    fn poste_libre_kg(&self, d: &Donnees, objet: &str) -> f64 {
+        if crate::armes::est_munition(&d.flottes.tourelles, objet) {
+            (self.munitions_max_kg(d) - self.munitions_au_poste_kg(d)).max(0.0)
+        } else {
+            0.0
         }
     }
 
@@ -262,11 +287,23 @@ impl Flotte {
             return;
         };
         let mut reste = quantite;
-        for _ in 0..self.vaisseaux.len() {
-            let Some(n) = self.plus_grand(|v| v.place_kg(d, objet)) else {
+        // D2018 : une munition remplit d'abord les Postes de combat, puis les Stockages.
+        for _ in 0..2 * self.vaisseaux.len() {
+            let au_poste = self
+                .vaisseaux
+                .iter()
+                .any(|v| v.poste_libre_kg(d, objet) > RIEN);
+            let place_de = |v: &Vaisseau| {
+                if au_poste {
+                    v.poste_libre_kg(d, objet)
+                } else {
+                    v.place_kg(d, objet)
+                }
+            };
+            let Some(n) = self.plus_grand(place_de) else {
                 break;
             };
-            let place = self.vaisseaux[n].place_kg(d, objet) + RIEN;
+            let place = place_de(&self.vaisseaux[n]) + RIEN;
             let mut pris = if poids > 0.0 {
                 (place / poids).max(0.0).min(reste)
             } else {

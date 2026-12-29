@@ -98,9 +98,14 @@ pub fn duree(d: &Donnees, etat: &EtatBase, f: &FicheRecherche) -> i64 {
     (f.duree_s as f64 / vitesse.max(1e-9)).round() as i64
 }
 
-/// D994 : le prix des ouvriers loués à Agency pour une recherche.
-pub fn prix_location(d: &Donnees, f: &FicheRecherche) -> i64 {
-    i64::from(f.robots) * d.metropole.locations.ouvrier_recherche_tx
+/// Le robot ouvrier qu'on achète quand il en manque.
+const OUVRIER: &str = "robx_1";
+
+/// D2022 : le prix des robots ouvriers qui manquent à cette recherche, neufs, à la Coop Minière.
+pub fn prix_ouvriers(d: &Donnees, etat: &EtatBase, f: &FicheRecherche) -> i64 {
+    let manque = (f.robots as usize).saturating_sub(robots_libres(etat).len());
+    let neuf = crate::recyclage::prix_neuf(d, OUVRIER).unwrap_or(0.0);
+    (manque as f64 * neuf).ceil() as i64
 }
 
 /// Les générations de ROBX qu'on cherche dans l'inventaire (au-delà, aucun n'existe).
@@ -117,13 +122,14 @@ pub fn robots_libres(etat: &EtatBase) -> Vec<u8> {
 }
 
 /// Lancer une recherche (D994, Preda : « chaque recherche se lance dans le bâtiment qu'elle améliore mais sa
-/// réalisation se fait au chantier » : il y faut des robots ouvriers, les siens ou loués, et peut-être des matériaux).
-/// `louer` : Agency fournit les ouvriers ; sinon ceux de l'inventaire, les moins avancés d'abord.
+/// réalisation se fait au chantier » : il y faut des robots ouvriers, et peut-être des matériaux).
+/// Les ouvriers de l'inventaire, les moins avancés d'abord ; `acheter` (D2022) : ceux qui manquent s'achètent, et rejoignent
+/// l'inventaire à la fin.
 pub fn lancer(
     d: &Donnees,
     etat: &mut EtatBase,
     id: &str,
-    louer: bool,
+    acheter: bool,
     instant: i64,
 ) -> Result<(), Refus> {
     if etat.tutoriel < TUTO_LIBRE {
@@ -145,19 +151,20 @@ pub fn lancer(
     if etat.niveau(crate::types::IdBatiment::Chantier) == 0 {
         return Err(Refus::ChantierRequis);
     }
-    let tx = f.prix_tx + if louer { prix_location(d, f) } else { 0 };
+    let tx = f.prix_tx
+        + if acheter {
+            prix_ouvriers(d, etat, f)
+        } else {
+            0
+        };
     if etat.tx < tx {
         return Err(Refus::TxInsuffisants);
     }
-    let robots: Vec<u8> = if louer {
-        Vec::new()
-    } else {
-        robots_libres(etat)
-            .into_iter()
-            .take(f.robots as usize)
-            .collect()
-    };
-    if robots.len() < f.robots as usize && !louer {
+    let siens: Vec<u8> = robots_libres(etat)
+        .into_iter()
+        .take(f.robots as usize)
+        .collect();
+    if siens.len() < f.robots as usize && !acheter {
         return Err(Refus::OuvriersManquants);
     }
     // D1332 : ses composants sont ceux réunis au Labo ; D1624 : l'Entrepôt complète, sans geste de plus.
@@ -172,9 +179,11 @@ pub fn lancer(
         etat.ajouter(&au_labo(&m.objet), -dedans);
         etat.ajouter(&m.objet, dedans - m.quantite);
     }
-    for g in &robots {
+    for g in &siens {
         etat.ajouter(&format!("robx_{g}"), -1.0);
     }
+    let mut robots = siens;
+    robots.resize(f.robots as usize, 1);
     etat.tx -= tx;
     etat.recherche = Some(RechercheEnCours {
         id: id.to_string(),
@@ -455,7 +464,7 @@ mod tests {
         etat.recherches.insert("sous_sol_100m".into());
         let chercher = Action::Rechercher {
             recherche: "sous_sol_200m".into(),
-            louer: true,
+            acheter: true,
         };
         assert_eq!(
             jouer_avec(d, &mut etat, &chercher, T),
@@ -504,7 +513,7 @@ mod tests {
         // La seconde nappe profonde attend la première.
         let profonde = Action::Rechercher {
             recherche: "nappe_a_500m".into(),
-            louer: false,
+            acheter: false,
         };
         assert_eq!(
             jouer_avec(d, &mut etat, &profonde, T),
@@ -512,10 +521,10 @@ mod tests {
         );
         let recherche = Action::Rechercher {
             recherche: "nappe_a_50m".into(),
-            louer: false,
+            acheter: false,
         };
         let f = fiche(d, "nappe_a_50m").unwrap();
-        // D994 : elle se fait au Chantier, avec des robots ouvriers : sans robot dans l'inventaire, refusée ; louée, payée.
+        // D994 : elle se fait au Chantier, avec des robots ouvriers : sans robot dans l'inventaire, refusée ; ils s'achètent aussi (D2022).
         for g in 0..=GENERATIONS_ROBX {
             let cle = format!("robx_{g}");
             let n = etat.stock(&cle);
@@ -552,7 +561,7 @@ mod tests {
         // Une à la fois.
         let autre = Action::Rechercher {
             recherche: "gisement_50m".into(),
-            louer: true,
+            acheter: true,
         };
         assert_eq!(
             jouer_avec(d, &mut etat, &autre, T + 1),
@@ -562,13 +571,18 @@ mod tests {
         assert!(etat.recherches.contains("nappe_a_50m"));
         assert!(etat.recherche.is_none());
         assert_eq!(etat.stock("robx_1"), f.robots as f64 + 1.0);
-        // Louée : les ouvriers d'Agency, payés en plus.
+        // D2022 : les ouvriers qui manquent s'achètent, et restent à la base ensuite.
         let g = fiche(d, "gisement_50m").unwrap();
+        etat.ajouter("robx_1", 1.0 - etat.stock("robx_1"));
         let avant = etat.tx;
-        jouer_avec(d, &mut etat, &autre, T + f.duree_s + 15).unwrap();
-        assert_eq!(etat.tx, avant - g.prix_tx - prix_location(d, g));
-        assert_eq!(etat.stock("robx_1"), f.robots as f64 + 1.0);
-        etat.recherche = None;
+        let neufs = prix_ouvriers(d, &etat, g);
+        assert_eq!(neufs, 400 * (i64::from(g.robots) - 1));
+        let t = T + f.duree_s + 15;
+        jouer_avec(d, &mut etat, &autre, t).unwrap();
+        assert_eq!(etat.tx, avant - g.prix_tx - neufs);
+        assert_eq!(etat.stock("robx_1"), 0.0);
+        finir(d, &mut etat, t + g.duree_s);
+        assert_eq!(etat.stock("robx_1"), f64::from(g.robots));
         jouer_avec(d, &mut etat, &choisir, T + f.duree_s + 20).unwrap();
         assert_eq!(etat.centrale.lignes[0].nappe, 1);
     }

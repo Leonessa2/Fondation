@@ -162,6 +162,10 @@ pub struct VueBase {
     pub ruptures: Vec<crate::marees::Rupture>,
     /// Les flottes prises par la marée (D695) : leur numéro, et l'instant où la mer les libère.
     pub prises_maree: Vec<PriseMaree>,
+    /// D2017 : ce que le plein complet mettrait dans chaque flotte (rien : pleine, ou pas à la base).
+    pub pleins: Vec<BTreeMap<String, f64>>,
+    /// D2016 : ce qu'un véhicule regagne à la base, en points par heure.
+    pub reparation_pct_h: f64,
     /// D1814 : les flottes arrêtées loin de la base à qui un Logistic servirait, et ce qu'il leur faut.
     pub depannages: Vec<crate::depannages::BesoinsFlotte>,
     /// D1860 : les convois de l'État en panne qu'un Logistic peut dépanner.
@@ -424,6 +428,16 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         .filter(|r| r.debut <= maintenant && maintenant < r.fin)
         .cloned()
         .collect();
+    let reparation_pct_h = temps::reparation_vehicules(d, &etat);
+    let pleins = (0..etat.flottes.len())
+        .map(|n| {
+            let mut plein = BTreeMap::new();
+            for (_, objet, q) in crate::actions::plein_complet(d, &etat, n) {
+                *plein.entry(objet).or_insert(0.0) += q;
+            }
+            plein
+        })
+        .collect();
     let prises_maree = etat
         .flottes
         .iter()
@@ -471,6 +485,8 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         temps_maree: crate::marees::maree(maintenant),
         ruptures,
         prises_maree,
+        pleins,
+        reparation_pct_h,
         depannages,
         convois,
         reseaux,

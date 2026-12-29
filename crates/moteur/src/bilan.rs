@@ -735,7 +735,7 @@ fn flux(
         etat.niveau(cb),
     ) * atelier
         // D986 : l'équipe d'Agency au Chantier.
-        * crate::locations::facteur_chantier(d, etat, etat.calcule_le);
+        * crate::locations::facteur_chantier(etat, etat.calcule_le);
     let recette = etat
         .chantier
         .recette

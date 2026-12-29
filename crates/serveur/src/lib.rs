@@ -204,7 +204,6 @@ pub fn application(etat: Etat) -> Router {
         .route("/fret/prendre", post(fret::prendre))
         .route("/fret/retirer", post(fret::retirer))
         .route("/recyclage/ceder", post(bases::ceder_recyclage))
-        .route("/recyclage/acheter", post(bases::acheter_recyclage))
         .route("/tchat", get(tchat::tchat).post(tchat::parler))
         .route("/parlement/voter", post(bases::voter))
         .route_layer(middleware::from_fn_with_state(
@@ -258,7 +257,6 @@ pub fn application(etat: Etat) -> Router {
         .route("/fret", get(fret::fret))
         .route("/colis", get(colis::mes_colis))
         .route("/courses", get(courses::courses))
-        .route("/recyclage", get(bases::recyclage))
         .route("/parlement", get(bases::parlement))
         .route("/decrets", get(bases::decrets))
         .route("/effort", get(effort::effort))

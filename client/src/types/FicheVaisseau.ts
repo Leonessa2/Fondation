@@ -84,6 +84,7 @@ ligue: Ligue | null,
  */
 unite: boolean, 
 /**
- * D1114 : ce que porte le châssis lui-même (une escouade porte son équipement), ajouté à la portance.
+ * D1114 : ce que porte le châssis lui-même (une escouade porte son équipement), ajouté à la portance. D2019 : celui
+ * d'un gros porteur, multiplié par le niveau de son Stockage : plein, il part avec un seul moteur.
  */
 porte_kg: number, };

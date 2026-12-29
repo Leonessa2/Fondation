@@ -259,7 +259,12 @@
   /** D1746 : les munitions d'une famille de tourelles (pas celles des bastions du front). */
   const estMunition = (objet: string) => catalogue.flottes.tourelles.famille.some((f) => objet === `munitions_${f.id}`);
   /** D1746 : ce qui se monte sur un véhicule ou s'y tire : sa fiche mène au Quai, où il arrive coché (B-ENT3). */
-  const pourVehicule = (objet: string) => fiche(objet)?.categorie === 'vehicule' || lireTourelle(catalogue, objet) !== null || estMunition(objet);
+  const pourVehicule = (objet: string) =>
+    fiche(objet)?.categorie === 'vehicule' ||
+    lireTourelle(catalogue, objet) !== null ||
+    estMunition(objet) ||
+    // D2019 : une baie de calcul, un androïde, une cellule : ce qu'un équipement de véhicule prend.
+    catalogue.flottes.equipement.some((e) => !e.unite && !fiche(objet)?.liquide && e.accepte.includes(objet));
   const flotteIci = $derived(flottesFormees(vue).some((f) => estA(f.flotte, vue.base)));
   function versQuai(objet: string) {
     aCharger.objets = [objet];
@@ -634,6 +639,8 @@
                   ? t.titre_radar
                 : s.genre === 'contremesure'
                   ? textes.jeu.defense.contre
+                : s.genre === 'munition'
+                  ? textes.jeu.stockage.munitions
                 : s.genre === 'soute'
                   ? textes.jeu.vehicule.soute
                 : s.genre === 'installer'
@@ -727,6 +734,8 @@
       }
       case 'contremesure':
         return a(dessinObjet(s.objet, 'munition'), nomObjet(s.objet), textes.jeu.defense.contre, undefined, photoObjet(s.objet));
+      case 'munition':
+        return a(dessinObjet(s.objet, 'munition'), nomObjet(s.objet), noms.perimetre.nom, undefined, photoObjet(s.objet));
       case 'generateur': {
         const objet = (vue.etat.dome ?? [])[s.position] ?? 'gen_bouclier_1';
         return a(dessinObjet(objet, 'defense'), nomObjet(objet), remplir(t.emplacement_n, { n: s.position + 1 }), undefined, photoObjet(objet));
@@ -1514,6 +1523,29 @@
           <div class="zone actions" data-titre={t.zone_actions}>
             <button class="btn bloc" disabled={jeu.occupe} onclick={() => void retirerRadar(posee)}>{t.radar_ranger}</button>
             <p class="note">{t.radar_aide}</p>
+          </div>
+        {/if}
+      {:else if s.genre === 'munition'}
+        <!-- D2024 (Preda, 28/12) : retirer un seul type de munitions du Périmètre. -->
+        {@const objet = s.objet}
+        {@const garde = vue.batiments.find((b) => b.id === 'perimetre')?.stockage?.contenu[objet] ?? 0}
+        {#if garde <= 1e-6}
+          <p class="note">{blocages.emplacement_vide}</p>
+        {:else}
+          <div class="zone" data-titre={t.zone_information}>
+            <dl class="kvl">
+              <dt>{textes.jeu.stockage.garde}</dt>
+              <dd>{quantiteCourte(objet, garde)}</dd>
+            </dl>
+          </div>
+          <div class="zone actions" data-titre={t.zone_actions}>
+            <button
+              class="btn plein bloc"
+              disabled={jeu.occupe}
+              onclick={async () => {
+                if (await agir({ type: 'vider', batiment: 'perimetre', partie: null, objet }, remplir(t.range, { nom: nomObjet(objet) }))) fermer();
+              }}>{t.generateur_ranger}</button
+            >
           </div>
         {/if}
       {:else if s.genre === 'contremesure'}

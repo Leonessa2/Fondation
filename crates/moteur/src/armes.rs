@@ -410,6 +410,9 @@ pub struct ReglesUnites {
     pub achat: Vec<f64>,
     /// Ce qu'une arme tire de munitions de sa famille par combat (kg).
     pub munitions_kg: f64,
+    /// D2017 : le plein complet met dans son sac des munitions pour tant de combats, et tant de rations.
+    pub plein_combats: f64,
+    pub plein_rations: f64,
     #[serde(rename = "experience")]
     pub experiences: Vec<NiveauExperience>,
     /// D1417 : les sacs à dos (Bâtiment-Unité Sac).

@@ -961,7 +961,7 @@ mod tests {
             etat,
             Action::Rechercher {
                 recherche,
-                louer: true,
+                acheter: true,
             },
             t,
         )
@@ -1206,7 +1206,9 @@ mod tests {
         crate::temps::avancer_avec(d, &mut etat, f);
         let attend: f64 = etat.excavation.attente.values().sum();
         let total: f64 = total(100).values().sum();
-        assert!((attend - (total - 500.0)).abs() < 1.0, "{attend}");
+        // D2022 : les ROBX achetés pour la recherche rentrent d'abord : ils prennent leur place.
+        let robots = crate::recherches::robots_libres(&etat).len() as f64 * d.poids_kg("robx_1");
+        assert!((attend - (total - 500.0 + robots)).abs() < 1.0, "{attend}");
         etat.ajouter("calcaire", -plein);
         crate::temps::avancer_avec(d, &mut etat, f + 60);
         assert!(etat.excavation.attente.is_empty());

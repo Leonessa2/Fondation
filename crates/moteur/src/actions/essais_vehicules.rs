@@ -301,3 +301,217 @@ mod surcharge_au_quai {
         );
     }
 }
+
+mod equilibre_des_vehicules {
+    use super::*;
+
+    /// Un véhicule qui a tout : chaque équipement que son châssis accepte, au niveau donné, plein du plus lourd qu'il prenne.
+    fn tout_equipe(d: &Donnees, modele: &str, niveau: u32, pilote: &str) -> Vaisseau {
+        let fiche = d.flottes.vaisseau(modele).unwrap();
+        let mut v = Vaisseau::carcasse(modele);
+        for e in &d.flottes.equipements {
+            let refuse = |s: &Vec<String>| !s.iter().any(|m| m == modele);
+            let autre = e.propulsion.is_some() && e.propulsion != Some(fiche.usine);
+            if !e.unite && !autre && !e.sur.as_ref().is_some_and(refuse) {
+                v.equipements.push(e.id.clone());
+                v.niveaux.insert(e.id.clone(), niveau);
+            }
+        }
+        v.niveaux.insert(flottes::SOUTE.into(), niveau);
+        v.ranger(d, pilote).unwrap();
+        for id in v.equipements.clone() {
+            let mut objets = d.flottes.equipement(&id).unwrap().accepte.clone();
+            objets.retain(|o| id != "veh_poste" && d.objet(o).is_some());
+            objets.sort_by(|a, b| d.poids_kg(b).total_cmp(&d.poids_kg(a)));
+            for o in objets {
+                while v.ranger(d, &o).is_ok() {}
+            }
+        }
+        v
+    }
+
+    /// D2019 (Preda, 28/12 : « une fois tous ses bâtiments installés, la configuration globale ne permet pas d'être dans le
+    /// vert ») : chaque châssis, tout équipé et chargé à plein, a assez de CPU, de MW et de portance, avec n'importe quel pilote.
+    #[test]
+    fn tout_equipe_un_vehicule_est_dans_le_vert() {
+        let d = crate::donnees::donnees();
+        let mut rates = Vec::new();
+        for f in d.flottes.vaisseaux.iter().filter(|f| !f.unite) {
+            for niveau in [1, 2, 5, 10, 20, 40] {
+                for pilote in ["ia_bord", "androide_1", "graham", "baie_1"] {
+                    let v = tout_equipe(d, &f.id, niveau, pilote);
+                    let mut flotte = Flotte::vide([0.0, 0.0]);
+                    flotte.vaisseaux.push(v);
+                    let mut charger = |objet: &str, kg: f64| {
+                        *flotte.soute.entry(objet.to_string()).or_insert(0.0) += kg;
+                    };
+                    let v = &flotte.vaisseaux[0];
+                    let (fret, poste, cuve) = (
+                        v.soute_max_kg(d),
+                        v.munitions_max_kg(d),
+                        v.reservoir_max_kg(d),
+                    );
+                    charger("ferraille", fret / d.poids_kg("ferraille"));
+                    charger("munitions_normale", poste / d.poids_kg("munitions_normale"));
+                    charger("carburant", cuve / d.poids_kg("carburant"));
+                    if let Err(e) = flotte.depart_possible(d) {
+                        let v = &flotte.vaisseaux[0];
+                        rates.push(format!(
+                            "{} niveau {niveau} {pilote} : {e:?}, {:.0} kg de carcasse déduite, soulève {:.0}, porte {:.0}",
+                            f.id,
+                            v.masse_kg(d) - d.poids_kg(&f.id),
+                            v.portance_kg(d),
+                            fret + poste + cuve
+                        ));
+                    }
+                }
+            }
+        }
+        assert!(rates.is_empty(), "{}", rates.join("\n"));
+    }
+
+    /// D2019 : une baie de calcul pilote aussi un véhicule ; une seule à la fois.
+    #[test]
+    fn une_baie_de_calcul_pilote() {
+        let d = crate::donnees::donnees();
+        let mut v = Vaisseau::d_usine(d, "chasseur");
+        v.contenus.get_mut("veh_poste").unwrap().clear();
+        assert!(v.fonctionne(d).is_err());
+        v.ranger(d, "baie_1").unwrap();
+        assert_eq!(v.fonctionne(d), Ok(()));
+        assert!(v.ranger(d, "baie_2").is_err());
+    }
+}
+
+mod a_la_base {
+    use super::*;
+
+    const T: i64 = 1_797_206_400;
+
+    /// Une flotte de ces modèles à la base, en jeu libre.
+    fn colon(modeles: &[&str]) -> EtatBase {
+        let d = crate::donnees::donnees();
+        let mut etat = EtatBase::neuve(T);
+        etat.tutoriel = TUTO_LIBRE;
+        etat.commandement.maintenance.clear();
+        let mut f = Flotte::vide(etat.position(d));
+        for m in modeles {
+            f.vaisseaux.push(Vaisseau::d_usine(d, m));
+        }
+        etat.flottes = vec![f];
+        etat
+    }
+
+    /// D2016 : à la base, une flotte et le Spatioport se réparent comme la colonie, plus vite avec des ROBX en maintenance ;
+    /// ailleurs, non.
+    #[test]
+    fn les_vehicules_se_reparent_a_la_base() {
+        let d = crate::donnees::donnees();
+        let c = &d.production.commandement;
+        let mut etat = colon(&["buggy"]);
+        etat.flottes[0].vaisseaux[0].degats_pct = 90.0;
+        let mut hangar = Vaisseau::d_usine(d, "chasseur");
+        hangar.degats_pct = 90.0;
+        etat.hangar = vec![hangar];
+        let mut aidee = etat.clone();
+        aidee.commandement.maintenance = vec![1, 1];
+        let mut loin = etat.clone();
+        loin.flottes[0].position[0] += 500.0;
+        for e in [&mut etat, &mut aidee, &mut loin] {
+            crate::temps::avancer_avec(d, e, T + 3600);
+        }
+        let seule = c.reparation_seule_pct_h;
+        let degats = |e: &EtatBase| (e.flottes[0].vaisseaux[0].degats_pct, e.hangar[0].degats_pct);
+        assert!((degats(&etat).0 - (90.0 - seule)).abs() < 1e-6);
+        assert!((degats(&etat).1 - (90.0 - seule)).abs() < 1e-6);
+        let vite = 90.0 - seule - 2.0 * c.maintenance_pct_h;
+        assert!((degats(&aidee).0 - vite).abs() < 1e-6);
+        assert_eq!(degats(&loin).0, 90.0);
+    }
+
+    /// D2017, D2018 : le plein complet remplit la Cuve et le Poste de combat ; les munitions n'y prennent pas la place du
+    /// Stockage et ne se déchargent pas avec le reste ; une seconde fois, il n'y a rien à faire.
+    #[test]
+    fn le_plein_complet_remplit_la_cuve_et_le_poste_de_combat() {
+        let d = crate::donnees::donnees();
+        for repartir in [true, false] {
+            let mut etat = colon(&["buggy", "buggy"]);
+            etat.flottes[0].repartir = repartir;
+            for v in &mut etat.flottes[0].vaisseaux {
+                v.equipements.push("veh_combat".into());
+                v.ranger(d, "tourelle_normale_1").unwrap();
+            }
+            etat.ajouter("carburant", 5_000.0);
+            etat.ajouter("munitions_normale", 5_000.0);
+            etat.ajouter("ferraille", 10.0);
+            let plein = Action::RemplirReservoir { flotte: 0 };
+            jouer(&mut etat, &plein, T).unwrap();
+            let f = &etat.flottes[0];
+            assert_eq!(f.liquides_kg(d), f.reservoir_max_kg(d));
+            assert_eq!(f.munitions_max_kg(d), 400.0);
+            assert_eq!(f.munitions_au_poste_kg(d), 400.0);
+            assert!(f.fret_kg(d).abs() < 1e-6);
+            assert_eq!(jouer(&mut etat, &plein, T), Err(Refus::ReservoirPlein));
+            let charger = Action::ChargerSoute {
+                flotte: 0,
+                objet: "ferraille".into(),
+                quantite: 10.0,
+                position: None,
+            };
+            jouer(&mut etat, &charger, T).unwrap();
+            jouer(&mut etat, &Action::Decharger { flotte: 0 }, T).unwrap();
+            let f = &etat.flottes[0];
+            assert!((f.munitions_au_poste_kg(d) - 400.0).abs() < 1e-6);
+            assert!(!f.soute.contains_key("ferraille"));
+            assert_eq!(etat.stock("ferraille"), 10.0);
+        }
+    }
+
+    /// D2017 : une escouade reçoit ses munitions et ses rations, dans la place de son sac.
+    #[test]
+    fn le_plein_complet_d_une_escouade() {
+        let d = crate::donnees::donnees();
+        let mut etat = colon(&["predaciens"]);
+        let v = &mut etat.flottes[0].vaisseaux[0];
+        for o in ["sac_dos_1", "arme_normale_1", "bottes"] {
+            let _ = v.ranger(d, o);
+        }
+        etat.ajouter("munitions_normale", 500.0);
+        etat.ajouter("ration", 50.0);
+        jouer(&mut etat, &Action::RemplirReservoir { flotte: 0 }, T).unwrap();
+        let f = &etat.flottes[0];
+        let u = &d.flottes.unites;
+        assert!(f.soute["ration"] >= u.plein_rations);
+        assert!(f.soute["munitions_normale"] >= u.plein_combats * u.munitions_kg);
+        assert!(f.fret_kg(d) <= f.soute_max_kg(d) + 1e-6);
+    }
+}
+
+mod retirer_une_munition {
+    use super::*;
+
+    /// D2024 : au Périmètre, un seul type de munitions s'en va ; les autres restent.
+    #[test]
+    fn on_retire_un_seul_type_de_munitions() {
+        let t = 1_797_206_400;
+        let mut etat = EtatBase::neuve(t);
+        etat.tutoriel = TUTO_LIBRE;
+        for m in [
+            "perimetre:munitions_normale",
+            "perimetre:munitions_percante",
+        ] {
+            etat.ajouter(m, 40.0);
+        }
+        let avant = etat.stock("munitions_percante");
+        let retirer = Action::Vider {
+            batiment: IdBatiment::Perimetre,
+            partie: None,
+            objet: Some("munitions_percante".into()),
+        };
+        jouer(&mut etat, &retirer, t).unwrap();
+        assert_eq!(etat.stock("munitions_percante"), avant + 40.0);
+        assert_eq!(etat.stock("perimetre:munitions_percante"), 0.0);
+        assert_eq!(etat.stock("perimetre:munitions_normale"), 40.0);
+        assert_eq!(jouer(&mut etat, &retirer, t), Err(Refus::ObjetAbsent));
+    }
+}

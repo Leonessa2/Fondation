@@ -1,13 +1,11 @@
 # La casse, Kasstou (l'ancien Centre de recyclage : BIBLE §8.4 et §9.2, D646). D1798 (Preda, 27/12 : « aucune entreprise ne
 # doit racheter, à part une société de casse dédiée qui reprend à 1/4 du prix ») : elle reprend tout ce qui n'est ni minerai ni
-# coulée, payé tout de suite, collecte gratuite, et le revend d'occasion à toute la planète. Le prix neuf est le plus haut des
+# coulée, payé tout de suite, collecte gratuite ; elle ne revend rien (D2021). Le prix neuf est le plus haut des
 # enseignes ; ce que personne ne vend, sa « valeur » (metropole.toml). La ferraille se vend au kilo.
 # PROVISOIRE (Q-K58) : tous ces chiffres.
 # Rachat : ce pourcentage du prix neuf (la taxe de l'Imperium s'en déduit). D986 (Preda, N8 : « vieux items repris
 # 1/4 de sa valeur, hors minerai et ressources de craft ») : un quart.
 rachat_pct = 25
-# Revente d'occasion : ce pourcentage du prix neuf, livré par cargo.
-revente_pct = 60
 # Ce qu'elle ne reprend pas : des gens, des vivres.
 refuse = ["predaciens", "ration"]
 # Il enlève aussi les déchets (scories, ferraille) légalement, avec une facture que le contrôleur de la

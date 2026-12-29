@@ -45,10 +45,10 @@ export function ouSUtilise(c: Donnees, objet: string): string[] {
 
   // Le reste, par catégorie.
   if (categorie === 'defense' || objet.startsWith('tourelle_')) lieux.add(nomBatiment('perimetre'));
-  // D1746 : les munitions d'une tourelle, là où elle les prend : le Périmètre, ou le stockage de son véhicule.
+  // D1746 : les munitions d'une tourelle, là où elle les prend : le Périmètre, ou le Poste de combat (D2018).
   if (c.flottes.tourelles.famille.some((f) => objet === `munitions_${f.id}`)) {
     lieux.add(nomBatiment('perimetre'));
-    lieux.add(`${t.vehicule} ${textes.jeu.vehicule.soute}`);
+    lieux.add(`${t.vehicule} ${nomObjet('veh_combat')}`);
   }
   // D1456 : les missiles, les machines des lignes et les moules, l'Hexatag, l'équipement des Marines.
   // D1818 : les contre-mesures sont au Périmètre.

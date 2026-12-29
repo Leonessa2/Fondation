@@ -333,6 +333,47 @@ fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     let depuis = std::mem::replace(&mut etat.calcule_le, maintenant);
     // D1431 : les unités ont marché (leurs rations, leur état), ou guéri.
     crate::rations::avancer(d, etat, depuis, maintenant);
+    reparer_a_la_base(d, etat, depuis, maintenant);
+}
+
+/// D2016 (Preda, 28/12 : « les flottes qui sont à la base se réparent comme la colonie, et s'il y a des ROBX au Chantier,
+/// Maintenance, elles profitent de la même cadence ») : ce qu'un véhicule regagne à la base, en points par heure.
+pub fn reparation_vehicules(d: &Donnees, etat: &EtatBase) -> f64 {
+    let seule = reparation_seule(d, etat);
+    if seule <= 0.0 {
+        return 0.0;
+    }
+    seule + etat.commandement.maintenance.len() as f64 * d.production.commandement.maintenance_pct_h
+}
+
+/// D2016 : les véhicules du Spatioport et ceux des flottes arrêtées à la base, depuis leur arrivée. Les unités ont leurs
+/// soins à elles (D1431).
+fn reparer_a_la_base(d: &Donnees, etat: &mut EtatBase, depuis: i64, t: i64) {
+    let cadence = reparation_vehicules(d, etat);
+    if cadence <= 0.0 {
+        return;
+    }
+    let remettre = |vaisseaux: &mut Vec<crate::flottes::Vaisseau>, de: i64| {
+        let gain = cadence * (t - de).max(0) as f64 / 3600.0;
+        for v in vaisseaux.iter_mut().filter(|v| v.degats_pct > 0.0) {
+            if !v.est_unite(d) {
+                v.degats_pct = (v.degats_pct - gain).max(0.0);
+            }
+        }
+    };
+    remettre(&mut etat.hangar, depuis);
+    let base = etat.position(d);
+    for f in &mut etat.flottes {
+        let arrivee = match &f.trajet {
+            None => Some(depuis),
+            Some(trajet) => trajet.fin().filter(|&fin| fin <= t),
+        };
+        let ici = f.saut.is_none()
+            && crate::trajets::distance(f.position_a(t), base) <= d.flottes.regles.portee_u;
+        if let (true, Some(de)) = (ici, arrivee) {
+            remettre(&mut f.vaisseaux, de.max(depuis));
+        }
+    }
 }
 
 /// Seuils de poids d'un stock : à 100 %, 110 %, 120 %… de la capacité, le malus de surcharge change ;

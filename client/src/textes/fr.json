@@ -1543,13 +1543,6 @@
       }
     },
     "centre_recyclage": {
-      "occasion_titre": "D’occasion",
-      "occasion_texte": "Revendu à {pct} % du prix neuf. Livré par cargo.",
-      "charge": "On fait l’inventaire…",
-      "vide": "Rien d’occasion pour l’instant.",
-      "en_stock": "{n} en stock",
-      "acheter": "Acheter · {tx} TX",
-      "achete": "Acheté d’occasion : {nom}. Livraison dans {temps}.",
       "enlever_titre": "Enlèvement des déchets",
       "enlever_texte": "{prix} TX le kg, plus la course du camion. Une facture pour le contrôleur.",
       "aucun_dechet": "Aucun déchet dans l’Entrepôt.",
@@ -1663,7 +1656,6 @@
         "chez_acheteur": "Chez {nom} : ≈ {net} TX après taxe et course."
       },
       "recyclage": {
-        "occasion_texte": "Revendu à {pct} % du prix neuf.",
         "enlever_texte": "{prix} TX le kg, plus la course du camion. Une facture pour le contrôleur.",
         "aucun_dechet": "Aucun déchet dans ton Entrepôt.",
         "enlever": "Faire enlever · {tx} TX",
@@ -1851,7 +1843,7 @@
       },
       "agency": {
         "nom": "Agency",
-        "metier": "Bâtiments en kit ; ouvriers à la mission.",
+        "metier": "Bâtiments en kit.",
         "slogan": "Des bâtiments clés en main. Clés en option."
       },
       "moole": {
@@ -1861,7 +1853,7 @@
       },
       "bricolr": {
         "nom": "Bricolr",
-        "metier": "Presse et Packageur pour le Chantier.",
+        "metier": "Plaques, fil et outils pour le Chantier.",
         "slogan": "Il reste toujours une vis. C’est normal."
       },
       "popotte": {
@@ -1871,7 +1863,7 @@
       },
       "uzine": {
         "nom": "Uziné",
-        "metier": "Machines, matrices, plaques et fil pour la Façonneuse.",
+        "metier": "Machines et matrices pour la Façonneuse.",
         "slogan": "Ça tourne. Reculez un peu quand même."
       },
       "vissay": {
@@ -1972,7 +1964,6 @@
       "interet_perdu": "Trop tard : quelqu’un l’a déjà récupéré, ou il a disparu.",
       "annonce_partie": "Cette annonce n’est plus là : quelqu’un l’a achetée, ou son vendeur l’a retirée.",
       "trop_d_annonces": "Vingt annonces au Comptoir, c’est le maximum : retires-en une d’abord.",
-      "plus_en_stock": "Kasstou n’en a plus : quelqu’un est passé avant toi.",
       "vote_ferme": "Le vote n’est ouvert que du J4 au J6 de la session.",
       "traders_interdits": "Le Parlement de cette planète l’interdit aux étrangers.",
       "camp_denonce": "Ce camp est déjà dénoncé : les forces de l’ordre sont en route ou déjà passées.",
@@ -2095,7 +2086,6 @@
       "reservoir_plein": "La Cuve de la flotte est pleine.",
       "pret_en_cours": "Un prêt de Floresance est déjà en cours : rembourse-le d’abord.",
       "robot_loue": "Ce ROBX est loué : il reste à l’Excavation jusqu’à la fin de la location.",
-      "deja_fait": "Une équipe d’Agency est déjà au Chantier.",
       "station_deployee": "La station est déployée : replie-la d’abord.",
       "reparateur_requis": "Il faut un Réparateur dans la flotte.",
       "station_sans_saut": "Une station ne quitte pas sa planète.",
@@ -2714,7 +2704,6 @@
       "duree": "Durée",
       "une_a_la_fois": "Une seule recherche à la fois.",
       "manque_tx": "Il manque {tx} TX.",
-      "manque_robots": "Il manque {n} robots.",
       "manque_composants": "Il manque des composants.",
       "composants": "Composants",
       "repartir": "Répartir les lignes entre les profondeurs · {n}",
@@ -2739,8 +2728,8 @@
       "en_cours": "Fin dans {temps}",
       "apres": "Après « {nom} »",
       "lancer": "Lancer · {tx} TX · {temps}",
-      "lancer_siens": "Avec mes robots · {tx} TX",
-      "lancer_loues": "Louer les ouvriers (Agency) · {tx} TX",
+      "lancer": "Lancer · {tx} TX",
+      "lancer_achat": "Acheter {n} ROBX et lancer · {tx} TX",
       "au_chantier": "Au Chantier : {n} robots ouvriers (tu en as {libres}) · {temps}",
       "chantier_requis": "Il faut le Chantier au niveau 1.",
       "en_cours_chantier": "Au Chantier : {nom}, fin dans {temps}.",
@@ -2785,33 +2774,6 @@
       "vers": "Monnaie reçue",
       "changer": "Changer",
       "change": "Change effectué."
-    },
-    "locations": {
-      "titre": "Location",
-      "duree": "Durée",
-      "jour": "{n} jour",
-      "jours": "{n} jours",
-      "nombre": "Nombre",
-      "par_jour": "{tx} TX / jour",
-      "louer": "Louer · {tx} TX",
-      "plus_de_place": "Plus de place à l’Excavation",
-      "plus_de_tourelle": "Plus de tourelle à louer",
-      "reste_une": "Il ne reste qu’une place",
-      "reste_n": "Il ne reste que {n} places",
-      "deja_envoyee": "Équipe déjà au travail",
-      "loue": "Location signée.",
-      "robx_nom": "ROBX Gen {gen}",
-      "robx": "{n} ROBX Gen {gen}",
-      "aide_sellr": "Des ROBX à l’Excavation ({places} place(s) libre(s)).",
-      "aide_securite": "Des tourelles armées au Périmètre, sans y prendre de place ({n} / {max}).",
-      "aide_agency": "Une équipe d’ouvriers : −{pct} % sur l’attente d’un bâtiment.",
-      "aucune_attente": "Aucun bâtiment n’attend après une amélioration.",
-      "attente": "encore {temps}",
-      "envoyer": "Envoyer · {tx} TX",
-      "equipe_envoyee": "L’équipe d’Agency est au travail.",
-      "equipe_chantier": "Équipe au Chantier",
-      "chantier_detail": "+{pct} % pendant {h} h",
-      "fin": "fin dans {temps}"
     },
     "floresance": {
       "titre": "Floresance",
@@ -3438,7 +3400,7 @@
       "demonter_aide": "Il part dans la soute avec ce qu’il contient.",
       "donne_recycleur": "{kg} de déchets donnés au Recycleur.",
       "usages_famille": {
-        "munitions": "Au Périmètre pour ses tourelles, dans le stockage d’un véhicule pour les siennes.",
+        "munitions": "Au Périmètre pour ses tourelles, au Poste de combat d’un véhicule pour les siennes.",
         "tourelle": "Se pose au Périmètre, ou dans le Poste de combat d’un véhicule.",
         "plan": "Se lit pour apprendre une recette.",
         "arme": "L’arme d’un Marine.",
@@ -3779,7 +3741,7 @@
         "toucher_le_fond": { "nom": "Toucher le fond", "texte": "Mille mètres. On ne peut pas descendre plus bas. Dans votre cas, c’est un compliment.", "condition": "Ouvrir l’étage des −1 000 m." },
         "tiroir_caisse": { "nom": "Tiroir-caisse", "texte": "Ça tinte. Vous n’entendez plus que ça.", "condition": "50 000, 500 000 puis 5 000 000 TX vendus aux compagnies." },
         "costume": { "nom": "Costume trois pièces", "texte": "Vous avez acheté votre première action. La cravate est arrivée toute seule.", "condition": "Acheter une action à la Bourse." },
-        "rendu_propre": { "nom": "Rendu propre", "texte": "Vous avez loué, utilisé et rendu. Il manque une vis. Personne n’a rien dit.", "condition": "Arriver au bout d’une première location." },
+        "rendu_propre": { "nom": "Rendu propre", "texte": "Vous avez rangé votre véhicule à l’Entrepôt. Il manque une vis. Personne n’a rien dit.", "condition": "Remettre un véhicule à l’Entrepôt." },
         "sans_rancune": { "nom": "Sans rancune", "texte": "Vous avez remboursé Floresance. Elle avait déjà envoyé quelqu’un. Il a repris un café et il est reparti.", "condition": "Rembourser un prêt de Floresance." },
         "matelas": { "nom": "Matelas", "texte": "Un million de TX sur le compte. Vous dormez dessus. Mal, mais dessus.", "condition": "Avoir 1 000 000 TX en caisse." },
         "citoyen_modele": { "nom": "Citoyen modèle", "texte": "La Capitale vous cite en exemple. Vos voisins vous citent aussi, mais autrement.", "condition": "100, 400 puis 1 000 points de réputation." },
@@ -3918,7 +3880,7 @@
         "il_conduit_aussi": { "nom": "Il conduit aussi", "texte": "Un de vos équipiers est si fatigué qu’il dort debout. Ce serait moins grave s’il ne tenait pas le volant.", "condition": "Épuiser un équipier." },
         "rien_a_declarer": { "nom": "Rien à déclarer", "texte": "Les gardes ont demandé à votre flotte si elle avait quelque chose à déclarer. Elle a déclaré forfait.", "condition": "Se faire intercepter à l’approche d’une autre planète." },
         "un_etage_en_moins": { "nom": "Un étage en moins", "texte": "Vous avez fait descendre un bâtiment d’un niveau. Les gens du haut demandent où est passé leur salon.", "condition": "Descendre un bâtiment d’un niveau." },
-        "la_pause": { "nom": "La pause", "texte": "Vous avez payé une équipe pour aller plus vite. Elle a commencé par une pause, pour ne pas bâcler.", "condition": "Louer une équipe d’Agency pour un chantier ou un bâtiment." },
+        "la_pause": { "nom": "La pause", "texte": "Vous avez acheté des robots pour aller plus vite. Ils ont commencé par une pause, pour ne pas bâcler.", "condition": "Acheter des ROBX pour lancer une recherche." },
         "nouveau_costume": { "nom": "Nouveau costume", "texte": "Votre mécha a changé de châssis. Il fait trois pas, il se tourne, et il attend un compliment.", "condition": "Changer le châssis de son mécha." },
         "bientot": { "nom": "Bientôt", "texte": "Vous avez renoncé à un chantier avant la première pierre. Le panneau reste, il faisait joli.", "condition": "Abandonner la préparation d’une amélioration." },
         "avec_le_sourire": { "nom": "Avec le sourire", "texte": "Vous avez emprunté chez Floresance. On vous a souri avec toutes les dents, et il y en avait beaucoup.", "condition": "Emprunter à Floresance." },
@@ -6387,7 +6349,8 @@
       "freinee_degats": "Freinée par {nom} (état {pct} %) : {n} km/h en parfait état.",
       "freinee_charge": "Freinée par {nom} ({n} km/h en parfait état).",
       "reparer": "Réparer · {tx} TX",
-      "faire_le_plein": "Faire le plein · {kg} kg",
+      "plein_complet": "Plein complet",
+      "reparee_seule": "Gratuit : finie dans {temps}",
       "rendre_sur": "Confirmer : ranger {nom}",
       "carburant_trajet": "Carburant",
       "libre": "Emplacement libre",
@@ -6407,7 +6370,7 @@
       "cuve_lignes": "{lignes} / {lignes_max} lignes",
       "cuve_vide": "Vide.",
       "remplir_reservoir": "Faire le plein à l’Entrepôt",
-      "reservoir_rempli": "Cuve de la flotte remplie.",
+      "reservoir_rempli": "Plein complet fait.",
       "a_larret": "À l’arrêt · {lieu}",
       "station_radar_deployee": "Station radar déployée · {lieu}",
       "station_marchande_deployee": "Station marchande déployée · {lieu}",
@@ -6862,7 +6825,6 @@
       "il_faut": "Il lui faut : {nom}.",
       "plein": "{nom} : plus de place ({porte} / {max}).",
       "munitions_bord": "{nom} à bord : {a}, {kg} par combat.",
-      "charger_munitions": "Charger {kg}",
       "ouvrir": "Améliorer · Niv {n}"
     },
     "depots": {
@@ -6902,6 +6864,7 @@
       "quantite": "Quantité à charger",
       "a_transferer": "À transférer",
       "poids_choisi": "{kg} choisis · {place} de place",
+      "poids_poste": "Munitions : {kg} choisis · {place} de place",
       "transferer": "Charger à bord",
       "choisir": "Coche à gauche ce que tu veux charger.",
       "cuve": "Cuve",
@@ -10030,10 +9993,6 @@
         "souscrire_contrat": "Contrat LePlein",
         "plein_automatique": "Plein automatique",
         "contrat_securite": "Contrat de sécurité",
-        "louer_robots": "Location de robots",
-        "louer_tourelles": "Location de tourelles",
-        "equipe_batiment": "Location d’une équipe",
-        "equipe_chantier": "Location d’une équipe",
         "equipage": "Équipage",
         "enlever_dechets": "Déchets enlevés",
         "contribuer_chantier": "Don à un chantier",

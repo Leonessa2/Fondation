@@ -207,34 +207,6 @@ degats_passe_pct = 25.0
 # Sellr ne rachète que le minerai, la roche et les coulées (celles des autres moules suivent leur lingot :
 # `deployer_coulees`). D1798 : le reste ne se rachète plus nulle part, sauf à la casse, au quart.
 
-# D986 (Preda, 14/12, N8 ; D963 : une durée, pas une fin au changement de saison) : les locations. Sellr loue des
-# ROBX, posés tout de suite sur la Foreuse et rendus à la fin (ils quittent la Foreuse au milieu de leur travail) ;
-# Open Security loue des tourelles armées, qui tiennent le Périmètre avec les siennes sans y prendre de place
-# (tourelles_max à la fois) ; Agency loue une équipe d'ouvriers à la mission : sur un bâtiment qui attend après une
-# amélioration, elle retire equipe_pct % de l'attente (equipe_tx + equipe_par_niveau_tx × son niveau) ; au Chantier,
-# il fabrique equipe_chantier_pct % plus vite pendant equipe_chantier_h heures. Prix par jour et par unité.
-# PROVISOIRE (Q-K184) : tous ces chiffres.
-[locations]
-durees_j = [1, 3, 7]
-tourelles_max = 6
-equipe_pct = 50.0
-equipe_tx = 300
-equipe_par_niveau_tx = 150
-equipe_chantier_h = 6.0
-equipe_chantier_pct = 50.0
-equipe_chantier_tx = 600
-# D994 : un robot ouvrier loué à Agency pour une recherche au Chantier (le temps qu'elle dure). PROVISOIRE (Q-K191).
-ouvrier_recherche_tx = 400
-
-[[locations.robot]]
-generation = 1
-prix_jour_tx = 35
-
-# D1326 : une seule tourelle, contre le sol et l'air.
-[[locations.tourelle]]
-objet = "tourelle_normale_1"
-prix_jour_tx = 60
-
 [[article]]
 objet = "minerai_brut"
 compagnie = "sellr"
@@ -261,13 +233,14 @@ objet = "lingot_cuivre"
 compagnie = "sellr"
 vente = 64.0
 
-# D1143 (équilibrage, simulateur sur 90 jours) : Uziné (D1798) vend des plaques et du fil de récupération, cher (plus de deux
+# D1143 (équilibrage, simulateur sur 90 jours) : Bricolr (D2020 : tout le monde en a besoin au Chantier ; avant, Uziné, que seuls
+# les Workers voient) vend des plaques et du fil de récupération, cher (plus de deux
 # fois ce qu'on en donne). Sans eux, personne n'atteint le Commandement 25 (il faut environ 900 plaques et 550 fils),
 # donc personne ne devient Worker, seule ligue qui en fabrique : les joueurs assidus plafonnaient dès le jour 15 avec des
 # dizaines de milliers de TX sans emploi. Les Workers restent moins chers au Comptoir. PROVISOIRE (Q-K224) : les prix.
 [[article]]
 objet = "plaque"
-compagnie = "uzine"
+compagnie = "bricolr"
 achat = 120.0
 
 [[article]]
@@ -277,7 +250,7 @@ valeur = 91.5
 
 [[article]]
 objet = "fil"
-compagnie = "uzine"
+compagnie = "bricolr"
 achat = 28.0
 
 [[article]]
@@ -1162,6 +1135,12 @@ objet = "circuit"
 compagnie = "vissay"
 achat = 60.0
 valeur = 37.5
+
+# D2020 : la recherche du sous-sol à 200 m en demande : aussi chez Bricolr, ouvert à tous.
+[[article]]
+objet = "faisceau"
+compagnie = "bricolr"
+achat = 75.0
 
 [[article]]
 objet = "faisceau"

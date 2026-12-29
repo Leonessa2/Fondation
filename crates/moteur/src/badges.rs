@@ -379,7 +379,6 @@ pub fn du_journal(etat: &EtatBase, quoi: &Evenement) -> [Option<&'static str>; 2
         ],
         Evenement::Blackout { .. } => un("qui_a_eteint"),
         // Les affaires.
-        Evenement::LocationFinie { .. } => un("rendu_propre"),
         Evenement::PretRembourse { preteur, .. } => {
             [si(preteur == "Floresance", "sans_rancune"), None]
         }
@@ -579,7 +578,9 @@ pub fn de_l_action(avant: &EtatBase, apres: &EtatBase, action: &Action) -> Vec<&
         Action::IntercepterHorde { .. } => vec!["halte"],
         // L'atelier.
         Action::Retrograder { .. } => vec!["un_etage_en_moins"],
-        Action::EquipeBatiment { .. } | Action::EquipeChantier => vec!["la_pause"],
+        // D2022 : les locations n'existent plus ; leurs deux badges se gagnent avec le matériel qui les remplace.
+        Action::Rechercher { acheter: true, .. } => vec!["la_pause"],
+        Action::DesactiverVaisseau { .. } => vec!["rendu_propre"],
         Action::ChangerChassis { .. } => vec!["nouveau_costume"],
         Action::AbandonnerPreparation { .. } => vec!["bientot"],
         Action::DesinstallerBatiment { .. } => vec!["dans_le_carton"],

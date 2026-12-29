@@ -1,16 +1,14 @@
 <script lang="ts">
   // Kasstou, la casse (l'ancien Centre de recyclage : BIBLE §8.4, D646 ; à ne pas confondre avec le Recycleur de la base).
   // D1798 (Preda, 27/12) : la seule qui reprenne ce qui n'est ni minerai ni coulée, au quart du prix neuf, payé tout de
-  // suite ; elle enlève les déchets, et revend d'occasion ce que les colons de la planète lui ont cédé, livré par cargo.
+  // suite ; elle enlève les déchets. D2021 (Preda, 28/12) : elle ne revend plus rien d'occasion.
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { agir, demander, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
   import ImageObjet from './ImageObjet.svelte';
   import { aLaCasse, fraisPort, rachat as prixRachat } from '../../lib/ventes.svelte';
-  import { trajet } from '../../lib/villes';
   import textes from '../../textes/fr.json';
-  import type { Occasion } from '../../types/Occasion';
   import type { VueBase } from '../../types/VueBase';
 
   // D746 (44) : les kilos de déchets à faire enlever, pour l'encadré de la page.
@@ -21,32 +19,11 @@
   const catalogue = jeu.catalogue!;
   const regles = catalogue.recyclage;
   const taxe = catalogue.metropole.regles.taxe_pct;
-  const delai = $derived(
-    (catalogue.metropole.ville.find((v) => v.id === vue.etat.metropole) ?? catalogue.metropole.ville[0]).delai_s,
-  );
-
-  /** Le prix neuf : le plus haut des enseignes qui le vendent (comme le moteur). */
-  function prixNeuf(objet: string): number | null {
-    const prix = catalogue.metropole.article.filter((a) => a.objet === objet && a.achat != null).map((a) => a.achat!);
-    return prix.length > 0 ? Math.max(...prix) : null;
-  }
   const reprend = (objet: string): boolean => prixRachat(catalogue, objet, 'recyclage') !== undefined;
   const rachat = (objet: string, q: number) => {
     const montant = Math.floor((prixRachat(catalogue, objet, 'recyclage') ?? 0) * q + 1e-9);
     return montant - Math.floor((montant * taxe) / 100);
   };
-  const occasion = (objet: string, q: number) =>
-    Math.max(1, Math.ceil(((prixNeuf(objet) ?? 0) * q * regles.revente_pct) / 100));
-
-  let stock = $state<Occasion[] | null>(null);
-  function charger() {
-    api
-      .recyclage()
-      .then((r) => (stock = r.stock))
-      .catch(() => (stock = []));
-  }
-  onMount(charger);
-
   // Ce que l'Entrepôt peut céder.
   const cessibles = $derived(
     Object.entries(vue.etat.entrepot as Record<string, number>)
@@ -102,14 +79,6 @@
       if (!fait) break;
       delete choix[c.objet];
     }
-    charger();
-  }
-  async function acheter(objet: string) {
-    await demander(
-      () => api.acheterRecyclage({ objet, quantite: 1 }),
-      remplir(t.achete, { nom: nomObjet(objet), temps: trajet(delai) }),
-    );
-    charger();
   }
 </script>
 
@@ -180,35 +149,6 @@
         ? t.ceder_choisir
         : remplir(t.ceder_lot, { n: nombre(aCeder.reduce((s, c) => s + c.quantite, 0)), tx: nombre(gain) })}
     </button>
-  {/if}
-</section>
-
-<section class="recyclage">
-  <h2>{t.occasion_titre}</h2>
-  <p class="note">{remplir(tv.occasion_texte, { pct: regles.revente_pct })}</p>
-  {#if stock === null}
-    <p class="note" role="status">{t.charge}</p>
-  {:else if stock.length === 0}
-    <p class="note">{t.vide}</p>
-  {:else}
-    <ul class="objets">
-      {#each stock as o (o.objet)}
-        <li>
-          <ImageObjet objet={o.objet} />
-          <div class="quoi">
-            <h3>{nomObjet(o.objet)}</h3>
-            <p>{remplir(t.en_stock, { n: nombre(Math.floor(o.quantite)) })}</p>
-          </div>
-          <button
-            class="cta"
-            disabled={jeu.occupe || vue.etat.tx < occasion(o.objet, 1)}
-            onclick={() => void acheter(o.objet)}
-          >
-            {remplir(t.acheter, { tx: nombre(occasion(o.objet, 1)) })}
-          </button>
-        </li>
-      {/each}
-    </ul>
   {/if}
 </section>
 

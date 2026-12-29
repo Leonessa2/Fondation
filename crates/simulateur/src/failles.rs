@@ -417,10 +417,7 @@ pub fn chercher(
         for _ in 0..60 {
             let g = &gestes[de.n(gestes.len())];
             // Cette soirée se joue sans ligue ; un lot n'est qu'une suite de gestes.
-            if matches!(
-                g.nom.as_str(),
-                "RejoindreLigue" | "Lot" | "LouerRobots" | "LouerTourelles"
-            ) {
+            if matches!(g.nom.as_str(), "RejoindreLigue" | "Lot") {
                 continue;
             }
             let Some(a) = action(g, m, &etat, &mut de) else {

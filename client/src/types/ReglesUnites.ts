@@ -23,7 +23,11 @@ puissance: Array<number>, poids_kg: Array<number>, achat: Array<number>,
 /**
  * Ce qu'une arme tire de munitions de sa famille par combat (kg).
  */
-munitions_kg: number, experience: Array<NiveauExperience>, 
+munitions_kg: number, 
+/**
+ * D2017 : le plein complet met dans son sac des munitions pour tant de combats, et tant de rations.
+ */
+plein_combats: number, plein_rations: number, experience: Array<NiveauExperience>, 
 /**
  * D1417 : les sacs à dos (Bâtiment-Unité Sac).
  */

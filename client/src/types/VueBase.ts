@@ -96,6 +96,14 @@ ruptures: Array<Rupture>,
  */
 prises_maree: Array<PriseMaree>, 
 /**
+ * D2017 : ce que le plein complet mettrait dans chaque flotte (rien : pleine, ou pas à la base).
+ */
+pleins: Array<{ [key in string]: number }>, 
+/**
+ * D2016 : ce qu'un véhicule regagne à la base, en points par heure.
+ */
+reparation_pct_h: number, 
+/**
  * D1814 : les flottes arrêtées loin de la base à qui un Logistic servirait, et ce qu'il leur faut.
  */
 depannages: Array<BesoinsFlotte>, 

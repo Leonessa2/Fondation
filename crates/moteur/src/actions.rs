@@ -27,6 +27,7 @@ mod hangar;
 mod refus;
 mod tutoriel;
 
+pub use hangar::plein_complet;
 pub use refus::Refus;
 
 /// Ce que le joueur peut demander.
@@ -332,9 +333,9 @@ pub enum Action {
     /// D988 : lancer une recherche (profondeur de l'Excavation, nappe de la Centrale).
     Rechercher {
         recherche: String,
-        /// D994 : louer les robots ouvriers à Agency au lieu de prendre ceux de l'inventaire.
+        /// D2022 : acheter à la Coop Minière les robots ouvriers qui manquent ; ils restent à la base.
         #[serde(default)]
-        louer: bool,
+        acheter: bool,
     },
     /// D1651 : prendre les commandes du mécha : il descend dans l'étage en chantier.
     DescendreMecha,
@@ -374,24 +375,6 @@ pub enum Action {
         montant: i64,
         bourse: bool,
     },
-    /// D986 : Sellr loue `nombre` ROBX de cette génération, sur la durée de rang `duree`.
-    LouerRobots {
-        generation: u8,
-        nombre: u32,
-        duree: usize,
-    },
-    /// D986 : Open Security loue `nombre` tourelles.
-    LouerTourelles {
-        objet: String,
-        nombre: u32,
-        duree: usize,
-    },
-    /// D986 : une équipe d'Agency écourte l'attente de ce bâtiment.
-    EquipeBatiment {
-        batiment: IdBatiment,
-    },
-    /// D986 : une équipe d'Agency au Chantier, quelques heures.
-    EquipeChantier,
     /// D985 : emprunter à Floresance `montant` TX ; D1191 : au taux du jour, sans échéance.
     EmprunterFloresance {
         #[ts(type = "number")]
@@ -464,7 +447,7 @@ pub enum Action {
         prix: Option<f64>,
         monnaie: String,
     },
-    /// D976 : remplir le Réservoir de la flotte, à la base, avec le carburant de la Cuve.
+    /// D976, D2017 : le plein complet d'une flotte à la base : carburant, munitions, rations, pris à l'Entrepôt.
     RemplirReservoir {
         flotte: usize,
     },
@@ -742,11 +725,15 @@ pub enum Action {
         objet: String,
         rang: usize,
     },
-    /// Vider le stockage d'un bâtiment de production vers l'Entrepôt (D572) ; D1475 : ou seulement son Entrée ou sa Sortie.
+    /// Vider le stockage d'un bâtiment de production vers l'Entrepôt (D572) ; D1475 : ou seulement son Entrée ou sa Sortie ;
+    /// D2024 : ou un seul objet.
     Vider {
         batiment: IdBatiment,
         #[serde(default)]
         partie: Option<stockage::Partie>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        objet: Option<String>,
     },
     /// D855 : installer le bâtiment d'un kit de l'Entrepôt, s'il reste une place de bâtiment.
     InstallerBatiment {
@@ -2459,8 +2446,8 @@ fn appliquer(
             objet,
             quantite,
         } => crate::infrastructures::acheter(d, etat, *flotte, mine, objet, *quantite, maintenant),
-        Action::Rechercher { recherche, louer } => {
-            crate::recherches::lancer(d, etat, recherche, *louer, maintenant)
+        Action::Rechercher { recherche, acheter } => {
+            crate::recherches::lancer(d, etat, recherche, *acheter, maintenant)
         }
         Action::DescendreMecha => crate::excavation::descendre(d, etat, maintenant),
         Action::RemonterMecha { remontee } => {
@@ -2482,20 +2469,6 @@ fn appliquer(
             montant,
             bourse,
         } => crate::change::changer(d, etat, de, vers, *montant, *bourse, maintenant),
-        Action::LouerRobots {
-            generation,
-            nombre,
-            duree,
-        } => crate::locations::louer_robots(d, etat, *generation, *nombre, *duree, maintenant),
-        Action::LouerTourelles {
-            objet,
-            nombre,
-            duree,
-        } => crate::locations::louer_tourelles(d, etat, objet, *nombre, *duree, maintenant),
-        Action::EquipeBatiment { batiment } => {
-            crate::locations::equipe_batiment(d, etat, *batiment, maintenant)
-        }
-        Action::EquipeChantier => crate::locations::equipe_chantier(d, etat, maintenant),
         Action::EmprunterFloresance { montant } => {
             crate::prets::emprunter_floresance(d, etat, *montant, maintenant)
         }
@@ -2683,7 +2656,11 @@ fn appliquer(
             etat.raffinerie.ordre = file;
             Ok(())
         }
-        Action::Vider { batiment, partie } => ateliers::vider(d, etat, batiment, partie),
+        Action::Vider {
+            batiment,
+            partie,
+            objet,
+        } => ateliers::vider(d, etat, batiment, partie, objet.as_deref()),
         Action::PoserModule { batiment, objet } => colonie::poser_module(d, etat, batiment, objet),
         Action::RetirerModule { batiment, objet } => {
             colonie::retirer_module(d, etat, batiment, objet)

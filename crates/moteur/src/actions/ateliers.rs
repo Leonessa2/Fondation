@@ -115,11 +115,14 @@ pub(super) fn vider(
     etat: &mut EtatBase,
     batiment: &IdBatiment,
     partie: &Option<stockage::Partie>,
+    seul: Option<&str>,
 ) -> Result<(), Refus> {
     let mut rendu = false;
     // D1475 : l'Entrée ou la Sortie seule.
     let garde = |etat: &EtatBase, objet: &str| {
-        partie.is_some_and(|p| stockage::partie_de(d, etat, *batiment, objet) != Some(p))
+        // D2024 (Preda, 28/12 : « il faut que je puisse retirer un type de munition précis du Périmètre »).
+        seul.is_some_and(|s| s != objet)
+            || partie.is_some_and(|p| stockage::partie_de(d, etat, *batiment, objet) != Some(p))
     };
     let cles: Vec<String> = etat.entrepot.keys().cloned().collect();
     for cle in cles {
@@ -134,6 +137,13 @@ pub(super) fn vider(
         etat.entrepot.remove(&cle);
         etat.ajouter(&objet, quantite);
         rendu = true;
+    }
+    if seul.is_some() {
+        return if rendu {
+            Ok(())
+        } else {
+            Err(Refus::ObjetAbsent)
+        };
     }
     // Ce qu'on chargeait avant D572 (minerai brut, scories) revient aussi.
     let anciens = match batiment {

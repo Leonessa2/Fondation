@@ -2691,25 +2691,21 @@ async fn le_comptoir_passe_un_objet_d_un_colon_a_l_autre(base: PgPool) {
     assert_eq!(vendeur.corps["etat"]["tx"], 100 + 200 - 200 * taxe / 100);
 }
 
-/// D646 : Helia cède deux ROBX au Centre de recyclage ; Varek en rachète un d'occasion ; le second
-/// reste en stock, pas un troisième.
+/// D646, D2021 : Helia cède deux ROBX à la casse, payés tout de suite ; la casse ne revend rien.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
-async fn le_centre_de_recyclage_revend_ce_qu_on_lui_cede(base: PgPool) {
+async fn la_casse_reprend_et_ne_revend_rien(base: PgPool) {
     use moteur::etat::{EtatBase, TUTO_LIBRE};
 
     let banc = banc(base.clone());
     let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
-    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
-    for cookie in [&helia, &varek] {
-        let lue = banc
-            .appel(Method::GET, "/api/base", None, Some(cookie))
-            .await;
-        assert_eq!(lue.statut, StatusCode::OK);
-    }
-    for nom in ["Avant-poste de Helia", "Avant-poste de Varek"] {
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    {
         let (id, texte): (uuid::Uuid, String) =
             sqlx::query_as("select id, etat::text from bases where nom = $1")
-                .bind(nom)
+                .bind("Avant-poste de Helia")
                 .fetch_one(&base)
                 .await
                 .unwrap();
@@ -2717,7 +2713,7 @@ async fn le_centre_de_recyclage_revend_ce_qu_on_lui_cede(base: PgPool) {
         etat.tutoriel = TUTO_LIBRE;
         etat.tx = 10_000;
         etat.commandes.clear();
-        etat.ajouter("robx_1", 2.0);
+        etat.entrepot.insert("robx_1".into(), 2.0);
         sqlx::query("update bases set etat = $2::jsonb where id = $1")
             .bind(id)
             .bind(serde_json::to_string(&etat).unwrap())
@@ -2735,30 +2731,16 @@ async fn le_centre_de_recyclage_revend_ce_qu_on_lui_cede(base: PgPool) {
         .await;
     assert_eq!(cede.statut, StatusCode::OK, "{:?}", cede.corps);
     assert!(cede.corps["etat"]["tx"].as_i64().unwrap() > 10_000);
-    let stock = banc
-        .appel(Method::GET, "/api/recyclage", None, Some(&varek))
-        .await;
-    assert_eq!(stock.corps["stock"][0]["objet"], "robx_1");
-    assert_eq!(stock.corps["stock"][0]["quantite"], 2.0);
+    assert_eq!(cede.corps["etat"]["entrepot"].get("robx_1"), None);
     let achat = banc
         .appel(
             Method::POST,
             "/api/recyclage/acheter",
             Some(json!({ "objet": "robx_1", "quantite": 1.0 })),
-            Some(&varek),
+            Some(&helia),
         )
         .await;
-    assert_eq!(achat.statut, StatusCode::OK, "{:?}", achat.corps);
-    assert!(achat.corps["etat"]["tx"].as_i64().unwrap() < 10_000);
-    let trop = banc
-        .appel(
-            Method::POST,
-            "/api/recyclage/acheter",
-            Some(json!({ "objet": "robx_1", "quantite": 2.0 })),
-            Some(&varek),
-        )
-        .await;
-    assert_eq!(trop.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(achat.statut, StatusCode::NOT_FOUND);
 }
 
 /// D649 : la page du Parlement montre les lois de la session, le quorum et le Trésor.
@@ -12863,6 +12845,11 @@ async fn un_support_tire_ses_courtes_distances(base: PgPool) {
 
     // Une flotte en route vers un Superviseur.
     charger().await;
+    // D2018 : ses munitions ne pèsent plus à son Stockage ; un chargement lui garde l'allure d'avant, qu'un missile rattrape.
+    modifier(&base, "Avant-poste d’Ilsa", |e| {
+        e.flottes[0].soute.insert("ferrite".into(), 1_200.0);
+    })
+    .await;
     let attaque = json!({ "flotte": 0, "planete": "teide", "superviseur": 0 });
     let r = appel(Method::POST, "/api/saboter", Some(attaque), &ilsa).await;
     assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
@@ -14060,7 +14047,9 @@ async fn un_logistic_a_un_client_et_une_escorte(base: PgPool) {
     let siens = banc
         .appel(Method::GET, "/api/entretiens", None, Some(&toren))
         .await;
-    assert_eq!(siens.corps["clients"][0]["attend"]["points"], 90.0);
+    // D2016 : à la base, ses véhicules se réparent aussi seuls, un peu, entre deux appels.
+    let points = siens.corps["clients"][0]["attend"]["points"].as_f64();
+    assert!(points.is_some_and(|p| p > 89.0 && p <= 90.0), "{points:?}");
     assert_eq!(serveur::entretiens::avancer(&base).await.unwrap(), 1);
     let (l, c) = (lire(TOREN).await, lire(SANA).await);
     assert!(c.flottes[0].vaisseaux.iter().all(|v| v.degats_pct == 0.0));

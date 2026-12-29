@@ -56,14 +56,15 @@
     (r.materiaux ?? []).map((m) => ({ ...m, a: (vue.etat.entrepot[`labo:${m.objet}`] ?? 0) + (vue.etat.entrepot[m.objet] ?? 0) }));
   const reunis = (r: (typeof recherches)[number]) => composants(r).every((m) => m.a + 1e-6 >= m.quantite);
   const enCours = $derived(vue.etat.recherche ?? null);
-  /** D994 : une recherche se réalise au Chantier, avec des robots ouvriers (ceux de l'inventaire, ou loués à Agency). */
+  /** D994 : une recherche se réalise au Chantier, avec des robots ouvriers (ceux de l'inventaire ; ceux qui manquent s'achètent). */
   const niveauChantier = $derived(vue.etat.batiments.chantier?.niveau ?? 0);
   const niveauLabo = $derived(vue.etat.batiments.labo?.niveau ?? 0);
   const robotsLibres = $derived(
     Object.entries(vue.etat.entrepot).reduce((n, [k, q]) => (/^robx_\d+$/.test(k) ? n + Math.floor(Number(q ?? 0)) : n), 0),
   );
   const duree = (d: number) => Math.round(d / (1 + niveauChantier * c.batiments.regles.chantier_vitesse_par_niveau));
-  const location = (robots: number) => robots * c.metropole.locations.ouvrier_recherche_tx;
+  /** D2022 (Preda, 28/12 : plus de location) : les ROBX qui manquent s'achètent neufs, et restent à la colonie. */
+  const prixRobx = Math.max(0, ...c.metropole.article.filter((a) => a.objet === 'robx_1').map((a) => a.achat ?? 0));
   /** La profondeur qu'ouvre une recherche, lue dans son nom. */
   const profondeur = (id: string): number => Number(/_(\d+)m$/.exec(id)?.[1] ?? 0);
   /** Ce qu'elle creuse : la profondeur, elle, est écrite en grand à côté. */
@@ -108,7 +109,8 @@
     {#each recherches as r (r.id)}
       {@const finie = faite(r.id)}
       {@const ici = enCours?.id === r.id}
-      {@const loue = r.prix_tx + location(r.robots)}
+      {@const aAcheter = Math.max(0, r.robots - robotsLibres)}
+      {@const prix = r.prix_tx + aAcheter * prixRobx}
       {@const ferme = !faite(r.avant)
         ? remplir(t.apres, { nom: noms[r.avant ?? '']?.nom ?? '' })
         : niveauLabo === 0
@@ -160,24 +162,15 @@
             <div class="lancer">
               <button
                 class="btn sm"
-                disabled={jeu.occupe || vue.etat.tx < r.prix_tx || robotsLibres < r.robots || !reunis(r)}
-                onclick={() => void agir({ type: 'rechercher', recherche: r.id, louer: false }, t.lancee)}
+                disabled={jeu.occupe || vue.etat.tx < prix || !reunis(r)}
+                onclick={() => void agir({ type: 'rechercher', recherche: r.id, acheter: aAcheter > 0 }, t.lancee)}
               >
-                {remplir(t.lancer_siens, { tx: nombre(r.prix_tx) })}
+                {remplir(aAcheter > 0 ? t.lancer_achat : t.lancer, { n: aAcheter, tx: nombre(prix) })}
               </button>
-              <button
-                class="btn sm ghost"
-                disabled={jeu.occupe || vue.etat.tx < loue || !reunis(r)}
-                onclick={() => void agir({ type: 'rechercher', recherche: r.id, louer: true }, t.lancee)}
-              >
-                {remplir(t.lancer_loues, { tx: nombre(loue) })}
-              </button>
-              {#if vue.etat.tx < r.prix_tx}
-                <em class="wa">{remplir(t.manque_tx, { tx: nombre(Math.ceil(r.prix_tx - vue.etat.tx)) })}</em>
+              {#if vue.etat.tx < prix}
+                <em class="wa">{remplir(t.manque_tx, { tx: nombre(Math.ceil(prix - vue.etat.tx)) })}</em>
               {:else if !reunis(r)}
                 <em class="wa">{t.manque_composants}</em>
-              {:else if robotsLibres < r.robots}
-                <em class="wa">{remplir(t.manque_robots, { n: r.robots - robotsLibres })}</em>
               {/if}
             </div>
           {/if}

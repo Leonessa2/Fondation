@@ -443,31 +443,149 @@ pub(super) fn repartir_chargement(
     Ok(())
 }
 
-/// `Action::RemplirReservoir`.
+/// D2017 (Preda, 28/12 : « un bouton qui me propose de refaire le plein complet ») : ce que l'Entrepôt mettrait dans cette
+/// flotte arrêtée à la base : du carburant plein la Cuve, les munitions de ses armes plein le Poste de combat (de quoi tirer
+/// `plein_combats` combats pour une unité, dans son sac), et `plein_rations` rations par unité qui marche. Le véhicule qui
+/// les reçoit ; aucun : la flotte se les partage.
+pub fn plein_complet(
+    d: &Donnees,
+    etat: &EtatBase,
+    flotte: usize,
+) -> Vec<(Option<usize>, String, f64)> {
+    let mut pris = Vec::new();
+    let Some(f) = etat.flottes.get(flotte) else {
+        return pris;
+    };
+    if f.vaisseaux.is_empty() || !f.est_a(d, etat.position(d)) {
+        return pris;
+    }
+    let carburants = &d.flottes.vitesse.carburants;
+    if let Some(objet) = carburants
+        .iter()
+        .map(|c| &c.objet)
+        .find(|o| etat.stock(o) > EPSILON)
+    {
+        let place = (f.reservoir_max_kg(d) - f.liquides_kg(d)).max(0.0);
+        let q = etat
+            .stock(objet)
+            .min(place / d.poids_kg(objet).max(1e-9))
+            .floor();
+        if q >= 1.0 {
+            pris.push((None, objet.clone(), q));
+        }
+    }
+    let regles = &d.flottes.unites;
+    let commune = f.repartir || f.vaisseaux.len() < 2;
+    let groupes: Vec<(Option<usize>, Vec<usize>)> = if commune {
+        vec![(None, (0..f.vaisseaux.len()).collect())]
+    } else {
+        (0..f.vaisseaux.len()).map(|n| (Some(n), vec![n])).collect()
+    };
+    let a_pied = !f.vole(d);
+    let mut stocks: std::collections::BTreeMap<String, f64> = std::collections::BTreeMap::new();
+    for (qui, rangs) in groupes {
+        let mut voulu: std::collections::BTreeMap<String, f64> = std::collections::BTreeMap::new();
+        let mut poste = 0.0;
+        let mut unites = 0;
+        for v in rangs.iter().map(|&n| &f.vaisseaux[n]) {
+            let mut tire: std::collections::BTreeMap<String, f64> =
+                std::collections::BTreeMap::new();
+            for (objet, q) in v.contenus.values().flatten() {
+                if let Some((munition, kg)) = crate::combat::munition_de(d, objet) {
+                    *tire.entry(munition).or_insert(0.0) += kg * q;
+                }
+            }
+            let place = v.munitions_max_kg(d);
+            poste += place;
+            let unite = v.est_unite(d);
+            unites += usize::from(unite);
+            let total: f64 = tire.values().sum();
+            for (munition, kg) in tire {
+                let q = if unite {
+                    kg * regles.plein_combats
+                } else {
+                    place * kg / total
+                };
+                *voulu.entry(munition).or_insert(0.0) += q;
+            }
+        }
+        let (a_bord, au_poste, mut sac) = match qui {
+            None => (
+                &f.soute,
+                f.munitions_au_poste_kg(d),
+                f.soute_max_kg(d) - f.fret_kg(d),
+            ),
+            Some(n) => {
+                let v = &f.vaisseaux[n];
+                (
+                    &v.soute,
+                    v.munitions_au_poste_kg(d),
+                    v.soute_max_kg(d) - v.fret_kg(d),
+                )
+            }
+        };
+        let mut poste = (poste - au_poste).max(0.0);
+        let mut prendre = |objet: &str, manque: f64, place: f64| {
+            let reste = stocks
+                .entry(objet.to_string())
+                .or_insert_with(|| etat.stock(objet));
+            let q = (manque.min(*reste).min(place / d.poids_kg(objet).max(1e-9)) + 1e-6).floor();
+            if q < 1.0 {
+                return 0.0;
+            }
+            *reste -= q;
+            pris.push((qui, objet.to_string(), q));
+            q
+        };
+        for (munition, q) in voulu {
+            let manque = q - a_bord.get(&munition).copied().unwrap_or(0.0);
+            let place = if unites > 0 {
+                poste + sac.max(0.0)
+            } else {
+                poste
+            };
+            let kg = prendre(&munition, manque, place) * d.poids_kg(&munition);
+            sac -= (kg - poste).max(0.0);
+            poste = (poste - kg).max(0.0);
+        }
+        if a_pied && unites > 0 {
+            let mut manque = regles.plein_rations * unites as f64
+                - regles
+                    .repas
+                    .aliments()
+                    .map(|(o, _)| a_bord.get(o).copied().unwrap_or(0.0))
+                    .sum::<f64>();
+            for (objet, _) in regles.repas.aliments() {
+                let q = prendre(objet, manque, sac.max(0.0));
+                manque -= q;
+                sac -= q * d.poids_kg(objet);
+            }
+        }
+    }
+    pris
+}
+
+/// `Action::RemplirReservoir` : D2017, le plein complet.
 pub(super) fn remplir_reservoir(
     d: &Donnees,
     etat: &mut EtatBase,
     flotte: &usize,
 ) -> Result<(), Refus> {
     let base = etat.position(d);
-    let objet = d
-        .flottes
-        .vitesse
-        .carburants
-        .iter()
-        .map(|c| c.objet.clone())
-        .find(|o| etat.stock(o) > EPSILON)
-        .ok_or(Refus::ObjetAbsent)?;
-    let stock = etat.stock(&objet);
-    let choisie = flotte_sur_place(d, etat, *flotte, base)?;
-    let poids = d.poids_kg(&objet).max(1e-9);
-    let place = (choisie.reservoir_max_kg(d) - choisie.liquides_kg(d)).max(0.0) / poids;
-    let quantite = stock.min(place).floor();
-    if quantite < 1.0 {
+    flotte_sur_place(d, etat, *flotte, base)?;
+    etat.flottes[*flotte].ranger(d);
+    let pris = plein_complet(d, etat, *flotte);
+    if pris.is_empty() {
         return Err(Refus::ReservoirPlein);
     }
-    *choisie.soute.entry(objet.clone()).or_insert(0.0) += quantite;
-    etat.ajouter(&objet, -quantite);
+    for (vehicule, objet, quantite) in pris {
+        prendre(etat, &objet, quantite)?;
+        let choisie = &mut etat.flottes[*flotte];
+        match vehicule {
+            Some(n) => choisie.charger_vehicule(d, n, &objet, quantite)?,
+            None => *choisie.soute.entry(objet).or_insert(0.0) += quantite,
+        }
+    }
     Ok(())
 }
 
@@ -551,7 +669,8 @@ pub(super) fn decharger(d: &Donnees, etat: &mut EtatBase, flotte: &usize) -> Res
         return Err(Refus::EmplacementVide);
     }
     // Les survivants (D636) restent à bord : on les ramène dans une Métropole. D976 : hors prise en main, les
-    // liquides restent au Réservoir (on les vide à part).
+    // liquides restent au Réservoir (on les vide à part) ; D2018 : les munitions du Poste de combat aussi.
+    let au_poste = choisie.munitions_au_poste(d);
     let garde =
         |objet: &str| flottes::passager(objet) || (tutoriel >= TUTO_LIBRE && d.liquide(objet));
     let (gardes, soute): (
@@ -561,6 +680,16 @@ pub(super) fn decharger(d: &Donnees, etat: &mut EtatBase, flotte: &usize) -> Res
         .into_iter()
         .partition(|(objet, _)| garde(objet));
     choisie.soute = gardes;
+    let mut soute = soute;
+    if tutoriel >= TUTO_LIBRE {
+        for (objet, quantite) in au_poste {
+            let trop = soute.remove(&objet).unwrap_or(0.0) - quantite;
+            if trop > 1e-6 {
+                soute.insert(objet.clone(), trop);
+            }
+            choisie.soute.insert(objet, quantite);
+        }
+    }
     if soute.is_empty() {
         return Err(Refus::EmplacementVide);
     }

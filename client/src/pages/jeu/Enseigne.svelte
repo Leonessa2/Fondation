@@ -53,7 +53,6 @@
   import Rachat from './Rachat.svelte';
   import TikiBar from './TikiBar.svelte';
   import Office from './Office.svelte';
-  import Locations from './Locations.svelte';
   import Vitrine from './Vitrine.svelte';
 
   let {
@@ -474,8 +473,6 @@
       {/if}
     {:else if acheteur}
       <Rachat {vue} {ville} {enseigne} onglet={onglet === 'services' ? 'services' : 'rachat'} />
-      <!-- D1432 (Z7) : on vient chez Sellr pour vendre ; la location passe après. -->
-      {#if id === 'sellr'}<div class="sous-rachat"><Locations {vue} compagnie="sellr" /></div>{/if}
     {:else if id === 'repair'}
       <!-- Repair : le joueur choisit combien de points réparer (D748, 45). -->
       <section class="panneau reparer">
@@ -528,8 +525,6 @@
       {#if id === 'agency'}<div class="kits"><Office {vue} /></div>{/if}
       <Vitrine {vue} {ville} {enseigne} />
     {/if}
-    <!-- D986 : les locations d'Open Security et d'Agency ; D1771 : après le catalogue. -->
-    {#if id === 'open_security' || id === 'agency'}<Locations {vue} compagnie={id} />{/if}
   </div>
   {#if ui.etroit && libre && vend}<PanierTelephone {vue} {ville} enseigne={id} />{/if}
 </div>
@@ -1176,12 +1171,4 @@
     }
   }
   /* D1521 : la location, sous le rachat de Sellr, dans les mêmes marges que lui. */
-  .sous-rachat {
-    padding: 0 18px;
-  }
-  @media (max-width: 900px) {
-    .sous-rachat {
-      padding: 0;
-    }
-  }
 </style>

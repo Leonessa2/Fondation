@@ -402,6 +402,7 @@ mod tests {
         let vider = |partie| Action::Vider {
             batiment: r,
             partie,
+            objet: None,
         };
         jouer_avec(d, &mut etat, &vider(Some(Partie::Sortie)), 0).unwrap();
         assert_eq!(etat.stock(&cle_dans(r, "ferrite")), 0.0);

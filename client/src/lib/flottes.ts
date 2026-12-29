@@ -421,19 +421,55 @@ export function souteMax(flotte: Flotte): number {
   return flotte.vaisseaux.reduce((total, v) => total + souteVehicule(v), 0);
 }
 
-/** Ce qu'elle porte en soute, en kg (D976 : sans les liquides, qui sont au Réservoir). */
+/** Les munitions d'une famille de tourelles (pas celles des bastions du front). */
+export function estMunition(objet: string): boolean {
+  return jeu.catalogue!.flottes.tourelles.famille.some((f) => objet === `munitions_${f.id}`);
+}
+
+const kgMunitions = (contenu: Partial<Record<string, number>>) =>
+  Object.entries(contenu).reduce((s, [o, q]) => (estMunition(o) ? s + (q ?? 0) * poidsKg(o) : s), 0);
+
+/** D2018 : la place des munitions dans le Poste de combat de ce véhicule, à son niveau (0 sans lui). */
+export function munitionsMax(v: Vaisseau): number {
+  return v.equipements.reduce((s, e) => s + (ficheEquipement(e)?.munitions_kg ?? 0) * croissance(niveauDe(v, e)), 0);
+}
+
+/** D2018 : les munitions de ce véhicule rangées dans son Poste de combat, en kg ; le trop-plein est au Stockage. */
+export function munitionsAuPoste(v: Vaisseau): number {
+  return Math.min(kgMunitions(v.soute ?? {}), munitionsMax(v));
+}
+
+/** D2018 : pour toute la flotte (comme `Flotte::munitions_au_poste_kg`). */
+export function munitionsFlotte(flotte: Flotte): { kg: number; max: number } {
+  const max = flotte.vaisseaux.reduce((s, v) => s + munitionsMax(v), 0);
+  const kg = flotte.repartir ? Math.min(kgMunitions(flotte.soute), max) : flotte.vaisseaux.reduce((s, v) => s + munitionsAuPoste(v), 0);
+  return { kg, max };
+}
+
+/** D2018 : ce contenu en deux : les munitions du Poste de combat (`kg` en tout), et le reste, au Stockage. */
+export function partager(contenu: Partial<Record<string, number>>, kg: number): { poste: [string, number][]; stockage: [string, number][] } {
+  const part = kg > 1e-6 ? Math.min(1, kg / Math.max(1e-9, kgMunitions(contenu))) : 0;
+  const tout = Object.entries(contenu).map(([o, q]): [string, number, number] => [o, q ?? 0, estMunition(o) ? part : 0]);
+  return {
+    poste: tout.map(([o, q, p]): [string, number] => [o, q * p]).filter(([, q]) => q > 1e-6),
+    stockage: tout.map(([o, q, p]): [string, number] => [o, q * (1 - p)]).filter(([, q]) => q > 1e-6),
+  };
+}
+
+/** Ce qu'elle porte en soute, en kg (D976 : sans les liquides, qui sont au Réservoir ; D2018 : ni les munitions des Postes). */
 export function soute(flotte: Flotte): number {
   const objets = Object.entries(flotte.soute)
     .filter(([objet]) => !fiche(objet)?.liquide)
     .reduce((total, [objet, quantite]) => total + (quantite ?? 0) * (fiche(objet)?.poids_kg ?? 1), 0);
-  return objets + (jeu.catalogue!.missions.mission.find((m) => m.id === flotte.mission)?.poids_kg ?? 0);
+  return objets - munitionsFlotte(flotte).kg + (jeu.catalogue!.missions.mission.find((m) => m.id === flotte.mission)?.poids_kg ?? 0);
 }
 
 /** D1424 : ce que porte ce véhicule-là (la soute de la flotte en est la somme), en kg : le fret, ou les liquides. */
 export function porteVehicule(v: Vaisseau, liquide = false): number {
-  return Object.entries(v.soute ?? {})
+  const tout = Object.entries(v.soute ?? {})
     .filter(([objet]) => (fiche(objet)?.liquide ?? false) === liquide)
     .reduce((total, [objet, quantite]) => total + (quantite ?? 0) * (fiche(objet)?.poids_kg ?? 1), 0);
+  return liquide ? tout : tout - munitionsAuPoste(v);
 }
 
 /** D1450 : la Cuve d'un véhicule : son carburant s'y range et s'y brûle ; sans elle, il ne part pas. */
@@ -566,13 +602,18 @@ export function masseVehicule(v: Vaisseau): number {
   );
 }
 
+/** Ce qu'il soulève : ses moteurs et son châssis (D1114) ; D2019 : au niveau de son Stockage. */
+function portanceVehicule(v: Vaisseau): number {
+  const f = ficheVaisseau(v.modele);
+  return apports(v).portance + (f?.porte_kg ?? 0) * (f?.unite ? 1 : croissance(niveauDe(v, 'soute')));
+}
+
 /** Masse de la flotte (soute comprise) et ce que ses turbines soulèvent. */
 /** D853 : la masse que la propulsion doit soulever, sans les structures (elles portent leur propre poids). */
 export function masseFlotte(flotte: Flotte): { masse: number; portance: number } {
   return {
-    masse: flotte.vaisseaux.reduce((t, v) => t + masseVehicule(v) - poidsKg(v.modele), 0) + soute(flotte),
-    // D1114 : une escouade de Prédaciens porte son équipement.
-    portance: flotte.vaisseaux.reduce((t, v) => t + apports(v).portance + (ficheVaisseau(v.modele)?.porte_kg ?? 0), 0),
+    masse: flotte.vaisseaux.reduce((t, v) => t + masseVehicule(v) - poidsKg(v.modele), 0) + soute(flotte) + munitionsFlotte(flotte).kg + liquides(flotte),
+    portance: flotte.vaisseaux.reduce((t, v) => t + portanceVehicule(v), 0),
   };
 }
 
@@ -583,6 +624,8 @@ export function rangementDe(v: Vaisseau, objet: string): string | null {
     const f = ficheEquipement(e);
     // D1417 : une unité n'a qu'un sac, et des bottes ou un réacteur dorsal.
     if ((e === SAC || e === DEPLACEMENT) && contenuKg(v, e) > 0) continue;
+    // D2019 : une seule baie de calcul par Navigation.
+    if (objet.startsWith('baie_') && Object.entries(v.contenus[e] ?? {}).some(([o, q]) => o.startsWith('baie_') && (q ?? 0) > 0)) continue;
     if (f?.accepte.includes(objet) && contenuKg(v, e) + poidsKg(objet) <= stockageKg(v, e) + 1e-9) return e;
   }
   return null;
@@ -961,14 +1004,6 @@ export function frein(flotte: Flotte): number | null {
 export function prixReparationFlotte(flotte: Flotte): number {
   const points = flotte.vaisseaux.reduce((s, v) => s + v.degats_pct, 0);
   return Math.ceil(points * jeu.catalogue!.flottes.combat.reparation_tx_par_point - 1e-9);
-}
-
-/** D1432 : le carburant (kg) que la Cuve de l'Entrepôt mettrait dans le Réservoir de la flotte (0 : plein, ou Cuve vide). */
-export function pleinPossible(vue: VueBase, flotte: Flotte): number {
-  const objet = jeu.catalogue!.flottes.vitesse.carburant.find((c) => (vue.etat.entrepot[c.objet] ?? 0) > 1e-6)?.objet;
-  if (!objet) return 0;
-  const place = Math.max(0, reservoirMax(flotte) - liquides(flotte)) / (fiche(objet)?.poids_kg || 1);
-  return Math.floor(Math.min(vue.etat.entrepot[objet] ?? 0, place));
 }
 
 /** Ce que la flotte peut parcourir avec son carburant (D671), en km. */

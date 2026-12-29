@@ -1099,8 +1099,6 @@ pub struct FichierMetropole {
     #[serde(rename = "ville")]
     pub villes: Vec<Ville>,
     pub repair: ReglesRepair,
-    /// D986 : les locations de Sellr, Open Security et Agency.
-    pub locations: crate::locations::ReglesLocations,
     /// L'abonnement de LePlein (D644).
     pub leplein: crate::leplein::ReglesPlein,
     pub cours: ReglesCours,
@@ -1899,7 +1897,8 @@ pub struct FicheVaisseau {
     /// D1115 (« les Châssis-Units meurent lorsque leur état tombe à 0 % ») : à 0 %, elle meurt et quitte sa flotte.
     #[serde(default)]
     pub unite: bool,
-    /// D1114 : ce que porte le châssis lui-même (une escouade porte son équipement), ajouté à la portance.
+    /// D1114 : ce que porte le châssis lui-même (une escouade porte son équipement), ajouté à la portance. D2019 : celui
+    /// d'un gros porteur, multiplié par le niveau de son Stockage : plein, il part avec un seul moteur.
     #[serde(default)]
     pub porte_kg: f64,
 }
@@ -1964,6 +1963,9 @@ pub struct FicheEquipement {
     pub blindage: f64,
     /// Son stockage (D546) : ce qu'il accepte, et son contenu d'usine.
     pub stockage_kg: f64,
+    /// D2018 : la place de ses munitions, à part (le Poste de combat).
+    #[serde(default)]
+    pub munitions_kg: f64,
     pub accepte: Vec<String>,
     pub origine: BTreeMap<String, f64>,
     /// Un module (D332, D840) : les seules structures qui l'acceptent ; aucune liste : toutes.
@@ -3097,10 +3099,13 @@ mod tests {
                 &["proteine", "gel_nutritif", "cuisine_robot_coupe"][..],
             ),
             ("moole", &["moule_disque"][..]),
-            ("bricolr", &["presse", "packageur"][..]),
+            (
+                "bricolr",
+                &["presse", "packageur", "plaque", "fil", "faisceau"][..],
+            ),
             // D1798 : les ateliers ont leur entreprise ; le Bazar a fermé.
-            ("uzine", &["machine_tapis", "plaque", "fil"][..]),
-            ("vissay", &["circuit", "faisceau"][..]),
+            ("uzine", &["machine_tapis", "machine_presse"][..]),
+            ("vissay", &["circuit"][..]),
             ("kimonte", &["fixation", "calculateur"][..]),
         ] {
             for o in objets {

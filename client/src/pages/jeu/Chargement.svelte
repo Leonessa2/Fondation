@@ -16,9 +16,11 @@
   import { cuveMax } from '../../lib/batiments';
   import { cheminFlotte } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
-  import { deborde, destination, estA, flottesFormees, liquides, nomFlotte, nomLieu, nomNumerote, placeDe, porteVehicule, surchargePct, reservoirMax, reservoirVehicule, soute, souteMax, souteVehicule, tempsQuai } from '../../lib/flottes';
+  import { deborde, destination, estA, estMunition, flottesFormees, liquides, munitionsAuPoste, munitionsMax, nomFlotte, partager, nomLieu, nomNumerote, placeDe, porteVehicule, surchargePct, reservoirMax, reservoirVehicule, soute, souteMax, souteVehicule, tempsQuai } from '../../lib/flottes';
   import { duree, nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
+  import MarqueBatiment from '../../lib/MarqueBatiment.svelte';
+  import { teinteCategorie } from '../../lib/couleurs-categories';
   import { BATIMENTS, dessinObjet, SIGNES } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
   import { ui } from '../../lib/interface.svelte';
@@ -87,13 +89,17 @@
   const fluides = $derived(objets.filter((o) => o.liquide));
 
   const placeSoute = $derived(choisi ? souteVehicule(choisi.v) - porteVehicule(choisi.v) : 0);
+  /** D2018 : la place qui reste aux munitions dans son Poste de combat. */
+  const placePoste = $derived(choisi ? munitionsMax(choisi.v) - munitionsAuPoste(choisi.v) : 0);
   const placeCuve = $derived(choisi ? reservoirVehicule(choisi.v) - porteVehicule(choisi.v, true) : 0);
 
   /** La sélection à charger : objet → quantité voulue. */
   let selection = $state<Record<string, number>>({});
   const choisis = $derived(Object.entries(selection).filter(([id]) => enStock(id) >= 1 - 1e-9));
   const poidsDe = (lignes: [string, number][]) => lignes.reduce((s, [id, n]) => s + n * (fiche(id)?.poids_kg ?? 1), 0);
-  const poidsSolide = $derived(poidsDe(choisis.filter(([id]) => !liquide(id))));
+  const poidsTout = $derived(poidsDe(choisis.filter(([id]) => !liquide(id))));
+  const poidsMunitions = $derived(Math.min(Math.max(0, placePoste), poidsDe(choisis.filter(([id]) => estMunition(id)))));
+  const poidsSolide = $derived(poidsTout - poidsMunitions);
   const poidsLiquide = $derived(poidsDe(choisis.filter(([id]) => liquide(id))));
   /** D1197 : au-delà de la contenance, la soute se surcharge jusqu'à une limite ; le Réservoir, jamais. */
   const limiteSoute = $derived(choisi ? souteVehicule(choisi.v) * (1 + surcharge / 100) - porteVehicule(choisi.v) : 0);
@@ -107,7 +113,8 @@
     }
     // Par défaut : tout ce qui tient dans la place restante (la soute, ou la Cuve du véhicule pour un liquide).
     const unite = fiche(id)?.poids_kg ?? 1;
-    const reste = liquide(id) ? Math.max(0, placeCuve - poidsLiquide) : Math.max(0, placeSoute - poidsSolide);
+    const poste = estMunition(id) ? Math.max(0, placePoste - poidsMunitions) : 0;
+    const reste = liquide(id) ? Math.max(0, placeCuve - poidsLiquide) : poste >= 1 ? poste : Math.max(0, placeSoute - poidsSolide);
     const n = Math.min(enStock(id), Math.floor(reste / unite + 1e-6));
     selection[id] = Math.max(1, Math.floor(n));
   }
@@ -162,7 +169,8 @@
 
   /** Ce qui est à bord, en deux catégories. */
   const aBord = $derived(choisi ? Object.entries(choisi.v.soute ?? {}).map(([o, q]) => [o, q ?? 0] as [string, number]) : []);
-  const aBordSolides = $derived(aBord.filter(([o]) => !liquide(o)));
+  const partage = $derived(partager(choisi?.v.soute ?? {}, choisi ? munitionsAuPoste(choisi.v) : 0));
+  const aBordSolides = $derived(partage.stockage.filter(([o]) => !liquide(o)));
   const aBordLiquides = $derived(aBord.filter(([o]) => liquide(o)));
   /** La quantité à décharger, par objet (tout, par défaut). */
   let sortie = $state<Record<string, number>>({});
@@ -179,10 +187,21 @@
   }
 </script>
 
-{#snippet vignette(objet: string, categorie: string)}
+{#snippet vignette(objet: string, categorie: string, combien: number)}
   {@const dessin = dessinObjet(objet, categorie)}
   <span class="image">
     {#if photoObjet(objet)}<img src={photoObjet(objet)} alt="" />{:else}<Icone trace={dessin.trace} couleur={dessin.couleur} taille={26} />{/if}
+    <!-- D2023 (Preda, 28/12 : « dans la vue Quai je dois voir aussi les icônes comme dans l'Entrepôt »). -->
+    <span class="combien">{quantiteCourte(objet, combien)}</span>
+    {#if !debut}<MarqueBatiment {objet} coin />{/if}
+  </span>
+{/snippet}
+
+<!-- D2023 : la même image, en petit, devant chaque ligne à bord ou à transférer. -->
+{#snippet mini(objet: string)}
+  {@const dessin = dessinObjet(objet, fiche(objet)?.categorie ?? '')}
+  <span class="mini" style:--groupe={teinteCategorie(fiche(objet)?.categorie ?? '')}>
+    {#if photoObjet(objet)}<img src={photoObjet(objet)} alt="" />{:else}<Icone trace={dessin.trace} couleur={dessin.couleur} taille={20} />{/if}
   </span>
 {/snippet}
 
@@ -196,12 +215,13 @@
           class:coche
           class:clignote={etape === TUTO.CHARGER_PIECES && pret() && !coche && o.id === objets[0].id}
           aria-pressed={coche}
+          style:--groupe={teinteCategorie(o.categorie)}
           onclick={() => cocher(o.id)}
         >
           <span class="case" aria-hidden="true">{#if coche}<Icone trace={SIGNES.coche} taille={12} />{/if}</span>
-          {@render vignette(o.id, o.categorie)}
+          {@render vignette(o.id, o.categorie, enStock(o.id))}
           <span class="nom">{nomObjet(o.id)}</span>
-          <span class="mono">{quantiteCourte(o.id, enStock(o.id))}{o.vrac ? '' : ` · ${poids(o.poids_kg)}`}</span>
+          {#if !o.vrac && o.poids_kg > 0}<span class="mono">{poids(o.poids_kg)}</span>{/if}
         </button>
       </li>
     {:else}
@@ -215,6 +235,7 @@
     {#each liste as [objet, q] (objet)}
       {@const n = aSortir(objet, q)}
       <li>
+        {@render mini(objet)}
         <span class="nom">{nomObjet(objet)} <small class="mono">{quantiteCourte(objet, q)}</small></span>
         {#if !passager(objet)}
           <span class="sortir">
@@ -302,6 +323,10 @@
         <div class="soute" style:--col={3}>
           <JaugeStockage nom={t.entrepot} kg={porteVehicule(choisi.v)} max={souteVehicule(choisi.v)} couleur="#43d1ff" />
           {@render lignesABord(aBordSolides, textes.jeu.vehicule.vide)}
+          {#if !debut && munitionsMax(choisi.v) > 0}
+            <JaugeStockage nom={textes.jeu.stockage.munitions} kg={munitionsAuPoste(choisi.v)} max={munitionsMax(choisi.v)} couleur="#43d1ff" />
+            {@render lignesABord(partage.poste, textes.jeu.stockage.vide)}
+          {/if}
           {#if !debut}
             <JaugeStockage nom={t.cuve} kg={porteVehicule(choisi.v, true)} max={reservoirVehicule(choisi.v)} couleur="#43d1ff" />
             {@render lignesABord(aBordLiquides, t.rien_cuve)}
@@ -312,6 +337,7 @@
             <ul class="lignes">
               {#each choisis as [objet, n] (objet)}
                 <li>
+                  {@render mini(objet)}
                   <span class="nom">{nomObjet(objet)}</span>
                   <span class="nombre" role="group" aria-label={tl.quantite}>
                     <button aria-label={tl.moins} disabled={n <= 1} onclick={() => regler(objet, -pas(objet))}>−</button>
@@ -324,10 +350,13 @@
             {#if poidsSolide > 0}
               <p class="mono" class:ba={trop} class:jaune={surchargera}>{remplir(t.poids_choisi, { kg: poids(poidsSolide), place: poids(Math.max(0, placeSoute)) })}</p>
             {/if}
+            {#if poidsMunitions > 0}
+              <p class="mono">{remplir(t.poids_poste, { kg: poids(poidsMunitions), place: poids(Math.max(0, placePoste)) })}</p>
+            {/if}
             {#if poidsLiquide > 0}
               <p class="mono" class:ba={poidsLiquide > placeCuve + 1e-6}>{remplir(t.poids_cuve, { kg: poids(poidsLiquide), place: poids(Math.max(0, placeCuve)) })}</p>
             {/if}
-            {#if !debut && poidsSolide > 0}<p class="mono">{textes.jeu.vehicule.au_quai} · {duree(tempsQuai(choisi.v, poidsSolide))}</p>{/if}
+            {#if !debut && poidsTout > 0}<p class="mono">{textes.jeu.vehicule.au_quai} · {duree(tempsQuai(choisi.v, poidsTout))}</p>{/if}
             {#if surchargera}<p class="alerte">{t.surcharge_avertit}</p>{/if}
             <button bind:this={boutonCharger} class="btn plein" class:clignote={etape === TUTO.CHARGER_PIECES && pret()} disabled={jeu.occupe || trop} onclick={() => void charger()}>
               {t.transferer}
@@ -513,6 +542,7 @@
     height: var(--item-hauteur);
     padding: 6px;
     border: 1px solid rgba(120, 190, 255, 0.16);
+    border-top: 2px solid color-mix(in srgb, var(--groupe, #8a96a6) 70%, transparent);
     background: rgba(255, 255, 255, 0.03);
     color: #c9dbef;
     text-align: left;
@@ -538,7 +568,33 @@
     background: rgba(2, 6, 14, 0.85);
     color: #43d1ff;
   }
+  .combien {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    padding: 2px 6px;
+    border: 1px solid rgba(120, 190, 255, 0.35);
+    background: rgba(2, 6, 14, 0.85);
+    color: #7fe8ff;
+    font: 700 12px/1.2 var(--mono);
+  }
+  .mini {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    overflow: hidden;
+    border-left: 2px solid color-mix(in srgb, var(--groupe, #8a96a6) 70%, transparent);
+    background: rgba(2, 6, 14, 0.8);
+  }
+  .mini img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
   .image {
+    position: relative;
     display: grid;
     place-items: center;
     flex: none;

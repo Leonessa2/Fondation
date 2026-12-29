@@ -88,7 +88,6 @@ import type { GestionCouvee } from '../types/GestionCouvee';
 import type { GestionStructure } from '../types/GestionStructure';
 import type { Production } from '../types/Production';
 import type { RecordsEpreuve } from '../types/RecordsEpreuve';
-import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
 import type { Colonies } from '../types/Colonies';
 import type { DemandeRaid } from '../types/DemandeRaid';
@@ -243,7 +242,6 @@ export const api = {
   annulerCourse: (demande: DemandeCourse) => appel<ReponseBase>('POST', '/courses/annuler', demande),
   prendreCourse: (demande: DemandeCourse) => appel<ReponseBase>('POST', '/courses/prendre', demande),
   retirerCourse: (demande: DemandeCourse) => appel<ReponseBase>('POST', '/courses/retirer', demande),
-  recyclage: () => appel<Recyclage>('GET', '/recyclage'),
   parlement: () => appel<Parlement>('GET', '/parlement'),
   decrets: () => appel<Decrets>('GET', '/decrets'),
   effort: () => appel<EffortGuerre>('GET', '/effort'),
@@ -307,7 +305,6 @@ export const api = {
   parler: (texte: string, ligue = false) => appel<TchatPlanete>('POST', '/tchat', { texte, ligue }),
   voter: (demande: DemandeVote) => appel<Parlement>('POST', '/parlement/voter', demande),
   cederRecyclage: (demande: DemandeRecyclage) => appel<ReponseBase>('POST', '/recyclage/ceder', demande),
-  acheterRecyclage: (demande: DemandeRecyclage) => appel<ReponseBase>('POST', '/recyclage/acheter', demande),
   /** Les colonies d'une autre planète, à raider (D685). */
   colonies: (planete: string) => appel<Colonies>('GET', `/colonies/${encodeURIComponent(planete)}`),
   /** Les pillards recherchés par la planète du joueur (D673, D685). */

@@ -6,9 +6,9 @@
   // main n'utilise pas en « Accès restreint ». D1191 : plus maintenant, elles sont cachées pendant la prise en main.
   import { untrack } from 'svelte';
   import { jeu } from '../../lib/base.svelte';
-  import { ENSEIGNES, ouvreDans } from '../../lib/enseignes';
+  import { ENSEIGNES, ouvreDans, type Enseigne } from '../../lib/enseignes';
   import { ui } from '../../lib/interface.svelte';
-  import { noterAchats } from '../../lib/ventes.svelte';
+  import { noterAchats, ouvertA } from '../../lib/ventes.svelte';
   import { villeProche } from '../../lib/villes';
   import { choixVille, pret, TUTO } from '../../lib/visio.svelte';
   import Annuaire from './Annuaire.svelte';
@@ -23,13 +23,22 @@
   const articles = catalogue.metropole.article;
   const etape = $derived(vue.etat.tutoriel);
 
+  /** D2020 (Preda, 28/12 : « des entreprises dédiées à un bâtiment de ligue : inutile de les afficher si on n'est pas de la
+   * ligue ») : cachée tant que son bâtiment est réservé à une autre ligue et n'est pas dans la colonie. */
+  function pourMaLigue(e: Enseigne): boolean {
+    if (e.batiment === null || vue.batiments.some((b) => b.id === e.batiment && b.connecte)) return true;
+    const objet = catalogue.batiments.batiment.find((b) => b.id === e.batiment)?.objet;
+    const kits = articles.filter((a) => a.objet === objet && a.achat != null);
+    return kits.length === 0 || kits.some((a) => ouvertA(a, vue.etat.ligue));
+  }
   // Chaque Métropole a sa propre compagnie d'achat de minerai ; les autres enseignes sont partout (D539).
   const toutes = $derived(
     ENSEIGNES.filter(
       (enseigne) =>
-        ['repair', 'chambre', 'tiki_bar', 'comptoir', 'recyclage', 'open_security'].includes(enseigne.id) ||
+        pourMaLigue(enseigne) &&
+        (['repair', 'chambre', 'tiki_bar', 'comptoir', 'recyclage', 'open_security'].includes(enseigne.id) ||
         (articles.some((article) => article.compagnie === enseigne.id) &&
-          (enseigne.id === ville.acheteur || !catalogue.metropole.ville.some((v) => v.acheteur === enseigne.id))),
+          (enseigne.id === ville.acheteur || !catalogue.metropole.ville.some((v) => v.acheteur === enseigne.id)))),
     ),
   );
   // Pendant la prise en main, seul l'acheteur de minerai répond (D524), puis Repair ; et pour la

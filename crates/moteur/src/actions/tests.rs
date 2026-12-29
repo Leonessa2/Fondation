@@ -1973,6 +1973,7 @@ fn acheter_et_vendre() {
         &Action::Vider {
             batiment: IdBatiment::Raffinerie,
             partie: None,
+            objet: None,
         },
         T0 + 3600,
     )
@@ -2893,7 +2894,8 @@ fn la_prise_en_main_se_joue_de_bout_en_bout() {
         jouer(&mut etat, &geste, t).unwrap();
     }
     assert_eq!(etat.tutoriel, TUTO_MONTER);
-    assert_eq!(etat.flottes[0].soute_kg(d), 460.0);
+    // D2019 : les Bâtiments-Véhicule ne pèsent rien ; restent les deux cellules et le moteur.
+    assert_eq!(etat.flottes[0].soute_kg(d), 200.0);
     // D1430 : le Quai charge un véhicule précis (D1424) ; la prise en main avance pareil.
     let mut precis = avant_chargement;
     while precis.tutoriel == TUTO_CHARGER_PIECES {
@@ -2946,7 +2948,7 @@ fn la_prise_en_main_se_joue_de_bout_en_bout() {
     let buggy = &etat.flottes[0].vaisseaux[0];
     assert_eq!(buggy.apports(d).cpu, 6);
     assert!((buggy.apports(d).mw - 12.0).abs() < 1e-9);
-    assert!((buggy.masse_kg(d) - 1825.0).abs() < 1e-9);
+    assert!((buggy.masse_kg(d) - 1405.0).abs() < 1e-9);
     assert!(etat.flottes[0].soute.is_empty());
     assert_eq!(etat.tutoriel, TUTO_ALLER_MISSION);
     let aller = |[x, y]: Point| Action::Deplacer { flotte: 0, x, y };
@@ -3371,6 +3373,7 @@ fn le_recycleur_broie_ce_qu_on_lui_donne_puis_l_entrepot() {
         &Action::Vider {
             batiment: IdBatiment::Recycleur,
             partie: None,
+            objet: None,
         },
         T0 + 300 * 3600,
     )
@@ -3488,6 +3491,7 @@ fn la_raffinerie_traite_ce_qu_on_lui_charge() {
         &Action::Vider {
             batiment: IdBatiment::Raffinerie,
             partie: None,
+            objet: None,
         },
         T0 + 10 * 3600,
     )

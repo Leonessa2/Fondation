@@ -146,8 +146,6 @@ pub enum Refus {
     EtageFini,
     /// D986 : un ROBX loué ne se retire pas de la Foreuse avant la fin de sa location.
     RobotLoue,
-    /// D986 : une équipe d'Agency est déjà au Chantier.
-    DejaFait,
     /// D981 : la station est déployée : la replier d'abord.
     StationDeployee,
     /// D981 : une station ne saute pas vers une autre planète.
@@ -226,8 +224,6 @@ pub enum Refus {
     AnnoncePartie,
     /// D645 : trop d'annonces au Comptoir en même temps.
     TropDAnnonces,
-    /// D646 : le Centre de recyclage n'en a plus autant d'occasion.
-    PlusEnStock,
     /// D649 : le Parlement de cette planète interdit aux Traders étrangers d'acheter à ses compagnies.
     TradersInterdits,
     /// D660 : ce colon a déjà reçu ce cadeau de toi il y a peu.

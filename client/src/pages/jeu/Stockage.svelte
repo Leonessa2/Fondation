@@ -8,6 +8,7 @@
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
+  import { basculer, estSelection } from '../../lib/interface.svelte';
   import { montre, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
@@ -34,6 +35,7 @@
     const niveau = vue.etat.batiments.chantier?.niveau ?? 0;
     return niveau * r.chantier_vitesse_par_niveau * 100;
   });
+  const clic = $derived(batiment === 'perimetre' && vue.etat.tutoriel >= TUTO.LIBRE);
   const contenu = $derived(
     s
       ? Object.entries(s.contenu)
@@ -62,7 +64,18 @@
         <ul class="cases" style:--col={1}>
           {#each contenu as [objet, q] (objet)}
             {@const dessin = dessinObjet(objet, fiche(objet)?.categorie ?? '')}
-            <li class="case">
+            <!-- D2024 : au Périmètre, un clic ouvre la fiche de ces munitions, qui les retire. -->
+            {@const choisie = clic && estSelection({ genre: 'munition', objet })}
+            <li>
+            <svelte:element
+              this={clic ? 'button' : 'div'}
+              class="case"
+              class:clic
+              class:choisie
+              role={clic ? 'button' : undefined}
+              aria-pressed={clic ? choisie : undefined}
+              onclick={clic ? () => basculer({ genre: 'munition', objet }) : undefined}
+            >
               <span class="photo">
                 {#if photoObjet(objet)}<img src={photoObjet(objet)} alt="" />{:else}<Icone
                     trace={dessin.trace}
@@ -72,6 +85,7 @@
               </span>
               <span class="nom">{nomObjet(objet)}</span>
               <span class="q">{quantiteCourte(objet, q)}</span>
+            </svelte:element>
             </li>
           {/each}
           <!-- D1551 : seul ce qui est rangé se voit ; la jauge dit la place qui reste. -->
@@ -111,6 +125,14 @@
     padding: 6px;
     border: 1px solid rgba(120, 190, 255, 0.22);
     background: rgba(4, 10, 22, 0.9);
+    text-align: left;
+  }
+  .case.clic {
+    cursor: pointer;
+  }
+  .case.clic:hover,
+  .case.choisie {
+    border-color: #43d1ff;
   }
   .rien {
     grid-column: 1 / -1;

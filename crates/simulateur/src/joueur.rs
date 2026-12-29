@@ -1125,10 +1125,15 @@ fn decharger_si_a_la_base(j: &mut Tentatives, etat: &mut EtatBase, t: i64, base:
 fn faire_le_plein(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
     let d = j.d;
     let f = &etat.flottes[0];
-    if f.reservoir_max_kg(d) - f.liquides_kg(d) < 50.0 {
+    // D2017 : le plein complet prend aussi les munitions des tourelles et les rations.
+    let sec = f.reservoir_max_kg(d) - f.liquides_kg(d) >= 50.0;
+    let armes = moteur::actions::plein_complet(d, etat, 0)
+        .iter()
+        .any(|(vehicule, _, _)| vehicule.is_some());
+    if !sec && !armes {
         return;
     }
-    if etat.stock("carburant") >= 1.0 {
+    if armes || etat.stock("carburant") >= 1.0 {
         j.essai(etat, &Action::RemplirReservoir { flotte: 0 }, t, false);
     } else if etat.flottes[0]
         .soute
@@ -1376,6 +1381,7 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
         &Action::Vider {
             batiment: IdBatiment::Foreuse,
             partie: None,
+            objet: None,
         },
         t,
         false,
@@ -1386,6 +1392,7 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
         &Action::Vider {
             batiment: IdBatiment::Raffinerie,
             partie: None,
+            objet: None,
         },
         t,
         false,
@@ -1420,6 +1427,7 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
             &Action::Vider {
                 batiment: IdBatiment::Fonderie,
                 partie: None,
+                objet: None,
             },
             t,
             false,
@@ -1688,26 +1696,6 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
             break;
         }
     }
-    // D986 : le joueur « confort » loue chez Sellr des ROBX pour les places libres de la Foreuse (trois jours).
-    let libres = (places.saturating_sub(etat.foreuse.robots.len()) as u32)
-        .min(cpu_libre(etat).max(0) as u32);
-    let en_location = etat
-        .locations
-        .iter()
-        .any(|l| matches!(l.loue, moteur::locations::Loue::Robot { .. }));
-    if confort && libres > 0 && !en_location {
-        if let Some(r) = d.metropole.locations.robots.first() {
-            let prix = r.prix_jour_tx * 3 * i64::from(libres);
-            if etat.tx >= prix + j.reserve {
-                let action = Action::LouerRobots {
-                    generation: r.generation,
-                    nombre: libres,
-                    duree: 1,
-                };
-                j.essai(etat, &action, t, true);
-            }
-        }
-    }
     // D988 : l'Excavation bute sur le plafond de sa profondeur : on creuse (le sous-sol, puis les gisements).
     let plafond = bilan::calculer_avec(d, etat)
         .machines
@@ -1771,14 +1759,14 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
             if attend {
                 break;
             }
-            // D994 : au Chantier, avec ses robots s'il en a dans l'inventaire, sinon loués à Agency.
+            // D994 : au Chantier, avec ses robots, sinon il achète ceux qui manquent (D2022).
             let siens = Action::Rechercher {
                 recherche: id.into(),
-                louer: false,
+                acheter: false,
             };
             let loues = Action::Rechercher {
                 recherche: id.into(),
-                louer: true,
+                acheter: true,
             };
             if j.essai(etat, &siens, t, true) || j.essai(etat, &loues, t, true) {
                 break;
@@ -2094,6 +2082,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
             let vider = Action::Vider {
                 batiment: IdBatiment::Recycleur,
                 partie: Some(stockage::Partie::Sortie),
+                objet: None,
             };
             j.essai(etat, &vider, t, false);
         }
@@ -2443,19 +2432,6 @@ fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool,
         .production
         .perimetre
         .places(etat.niveau(IdBatiment::Perimetre));
-    // D986 : après une vague perdue, deux tourelles louées à Open Security pour un jour, s'il y a de quoi.
-    if vague_perdue && moteur::locations::tourelles(etat, t).is_empty() {
-        if let Some(r) = d.metropole.locations.tourelles.first() {
-            if etat.tx >= 2 * r.prix_jour_tx + 800 + j.reserve {
-                let action = Action::LouerTourelles {
-                    objet: r.objet.clone(),
-                    nombre: 2,
-                    duree: 0,
-                };
-                j.essai(etat, &action, t, true);
-            }
-        }
-    }
     // D1588 : toutes ses places tiennent déjà une tourelle neuve : il lui en faut d'autres, donc un Périmètre plus haut.
     if se_prepare && vieilles == 0 && etat.tourelles.len() >= places {
         let batiment = IdBatiment::Perimetre;
