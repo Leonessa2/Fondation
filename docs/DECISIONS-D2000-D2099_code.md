@@ -136,4 +136,4 @@
 - **Fiche du véhicule** : depuis D2027, le moteur manquant s'affichait comme une pièce à part. Il se montre dans la case du Propulseur (A8) ou du Moteur (M4), avec « Installer » en un clic, pris à bord ou à l'Entrepôt.
 - **Carte** : « Inaccessible par la terre » s'écrivait pour tout refus de trajet, même d'une flotte qui vole. Le moteur du jeu donne la vraie raison (`flottes::raison_du_refus`) : carburant insuffisant (avec les kilos qui manquent), pièce manquante nommée, marée, colis à bord, trop de véhicules au sol pour ceux qui volent.
 - **Remorquage** : aussi pour une flotte en panne loin de la base (D2027 pouvait y bloquer un véhicule sans son moteur), et proposé dès qu'elle n'a plus de quoi rentrer.
-- Essai : `une_flotte_qui_vole_dit_pourquoi_elle_ne_part_pas` rejoue cette flotte. À faire : la photo du Propulseur montre une roue.
+- Essai : `une_flotte_qui_vole_dit_pourquoi_elle_ne_part_pas` rejoue cette flotte. La photo du Propulseur (une roue) est remplacée par un réacteur d’avion au banc d’essai, accord de Preda du 29/12.
