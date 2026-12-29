@@ -26,7 +26,11 @@ stockage_kg: number,
 /**
  * D2018 : la place de ses munitions, à part (le Poste de combat).
  */
-munitions_kg: number, accepte: Array<string>, origine: { [key in string]: number }, 
+munitions_kg: number, 
+/**
+ * D2027 : ce que soulève un Propulseur ou un Moteur, grandi par son niveau.
+ */
+portance_kg: number, accepte: Array<string>, origine: { [key in string]: number }, 
 /**
  * Un module (D332, D840) : les seules structures qui l'acceptent ; aucune liste : toutes.
  */

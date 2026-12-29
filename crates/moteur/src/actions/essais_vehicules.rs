@@ -370,6 +370,26 @@ mod equilibre_des_vehicules {
         assert!(rates.is_empty(), "{}", rates.join("\n"));
     }
 
+    /// D2027 (Preda, 29/12, « le chasseur a toujours un problème de charge ») : un Propulseur vide soulève quand même, et ce qui
+    /// manque est son moteur ; le niveau du Propulseur fait monter la charge.
+    #[test]
+    fn un_propulseur_sans_moteur_manque_de_moteur_pas_de_charge() {
+        let d = crate::donnees::donnees();
+        let mut v = Vaisseau::d_usine(d, "chasseur");
+        let soulevee = v.portance_kg(d);
+        v.contenus.get_mut("veh_turbine").unwrap().clear();
+        assert!((v.portance_kg(d) - soulevee).abs() < 1e-9);
+        assert!(v.sans_moteur(d));
+        assert_eq!(v.fonctionne(d), Err(Refus::VehiculeIncomplet));
+        v.ranger(d, "moteur_z8").unwrap();
+        assert_eq!(v.fonctionne(d), Ok(()));
+        v.niveaux.insert("veh_turbine".into(), 5);
+        assert!(v.portance_kg(d) > soulevee);
+        // Sans propulsion du tout, il ne reste que le châssis.
+        v.equipements.retain(|e| e != "veh_turbine");
+        assert!((v.portance_kg(d) - 200.0).abs() < 1e-9);
+    }
+
     /// D2019 : une baie de calcul pilote aussi un véhicule ; une seule à la fois.
     #[test]
     fn une_baie_de_calcul_pilote() {

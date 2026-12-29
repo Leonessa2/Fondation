@@ -1966,6 +1966,9 @@ pub struct FicheEquipement {
     /// D2018 : la place de ses munitions, à part (le Poste de combat).
     #[serde(default)]
     pub munitions_kg: f64,
+    /// D2027 : ce que soulève un Propulseur ou un Moteur, grandi par son niveau.
+    #[serde(default)]
+    pub portance_kg: f64,
     pub accepte: Vec<String>,
     pub origine: BTreeMap<String, f64>,
     /// Un module (D332, D840) : les seules structures qui l'acceptent ; aucune liste : toutes.
@@ -1982,7 +1985,6 @@ pub struct Apport {
     pub objet: String,
     pub cpu: u32,
     pub mw: f64,
-    pub portance_kg: f64,
     pub puissance: f64,
 }
 

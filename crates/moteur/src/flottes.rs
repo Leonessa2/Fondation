@@ -228,7 +228,6 @@ pub const RACINE_RADAR: &str = "radar_perimetre_";
 pub struct Apports {
     pub cpu: u32,
     pub mw: f64,
-    pub portance_kg: f64,
     pub puissance: f64,
 }
 
@@ -391,10 +390,25 @@ impl Vaisseau {
             return self.domaine(d).is_some();
         }
         self.domaine(d).is_some()
+            && !self.sans_moteur(d)
             && d.flottes
                 .equipements
                 .iter()
                 .all(|e| !e.requis || self.equipements.contains(&e.id))
+    }
+
+    /// D2027 : son Propulseur ou son Moteur est vide : il lui faut son Moteur A8 ou M4 pour partir.
+    pub fn sans_moteur(&self, d: &Donnees) -> bool {
+        self.equipements
+            .iter()
+            .filter_map(|e| d.flottes.equipement(e))
+            .filter(|e| e.propulsion.is_some() && !e.unite)
+            .any(|e| {
+                !self.contenus.get(&e.id).is_some_and(|c| {
+                    c.iter()
+                        .any(|(o, q)| e.accepte.contains(o) && *q >= 1.0 - 1e-9)
+                })
+            })
     }
 
     /// D840 : il roule ou il vole selon sa propulsion montée (Moteur : terre, Propulseur : air) ; aucune
@@ -458,7 +472,6 @@ impl Vaisseau {
             if let Some(a) = d.flottes.apport(objet) {
                 total.cpu += a.cpu * quantite.round() as u32;
                 total.mw += a.mw * quantite;
-                total.portance_kg += a.portance_kg * quantite;
                 total.puissance += a.puissance * quantite;
             }
         }
@@ -482,7 +495,9 @@ impl Vaisseau {
         d.poids_kg(&self.modele) + equipements + contenus
     }
 
-    /// Ce qu'il soulève : ses moteurs, et ce que porte son châssis (D1114) ; D2019 : au niveau de son Stockage.
+    /// Ce qu'il soulève : son Propulseur ou son Moteur, à son niveau (D2027, Preda, 29/12 : « la charge est définie par le
+    /// Propulseur ou Moteur ainsi que les caractéristiques de base du châssis »), et ce que porte son châssis (D1114), au niveau
+    /// de son Stockage (D2019).
     pub fn portance_kg(&self, d: &Donnees) -> f64 {
         let chassis = d.flottes.vaisseau(&self.modele).map_or(0.0, |f| {
             if f.unite {
@@ -494,7 +509,19 @@ impl Vaisseau {
                         .facteur_stockage(self.niveau(d, SOUTE).max(1))
             }
         });
-        self.apports(d).portance_kg + chassis
+        let propulsion: f64 = self
+            .equipements
+            .iter()
+            .filter_map(|e| d.flottes.equipement(e))
+            .filter(|e| e.portance_kg > 0.0)
+            .map(|e| {
+                e.portance_kg
+                    * d.flottes
+                        .regles
+                        .facteur_stockage(self.niveau(d, &e.id).max(1))
+            })
+            .sum();
+        propulsion + chassis
     }
 
     /// D2018 : la place des munitions dans son Poste de combat, au niveau de celui-ci (rien sans lui).

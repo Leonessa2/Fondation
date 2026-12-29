@@ -3,4 +3,4 @@
 /**
  * Ce que donne un objet rangé dans un équipement de véhicule (D546).
  */
-export type Apport = { objet: string, cpu: number, mw: number, portance_kg: number, puissance: number, };
+export type Apport = { objet: string, cpu: number, mw: number, puissance: number, };

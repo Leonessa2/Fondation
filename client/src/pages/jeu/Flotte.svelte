@@ -28,6 +28,7 @@
     manquants,
     PROPULSION,
     masseFlotte,
+    portanceDe,
     munitionsABord,
     munitionsAuPoste,
     munitionsFlotte,
@@ -155,7 +156,7 @@
   const rv = $derived(vehicule ? resumeVehicule(vehicule) : null);
   const manque = $derived(vehicule ? manquants(vehicule) : []);
   /** D1768 (Preda, 25/12) : l'ordre des équipements, celui qui manque à sa place ; le Quai toujours en bas. Un Marine garde le sien. */
-  const ORDRE = ['veh_poste', 'veh_generateur', 'soute', 'veh_cuve', 'veh_atelier', 'veh_combat', 'veh_structure', 'veh_moteur', 'veh_turbine', PROPULSION];
+  const ORDRE = ['veh_poste', 'veh_generateur', 'soute', 'veh_cuve', 'veh_atelier', 'veh_combat', 'veh_structure', 'veh_moteur', 'moteur_m4', 'veh_turbine', 'moteur_z8', PROPULSION];
   const ordreDe = (id: string) => (id === 'veh_quai' ? ORDRE.length + 1 : ORDRE.includes(id) ? ORDRE.indexOf(id) : ORDRE.length);
   const rangees = $derived.by((): string[] => {
     if (!vehicule) return [];
@@ -256,13 +257,12 @@
   const viserFlotte = $derived(
     attente() === 'planete' || planeteVisee(etape) || (etape === TUTO.DECHARGER && pret() && aLaBase),
   );
-  /** Ce que donnent les objets qu'un équipement accepte : CPU, MW, portance, puissance. */
+  /** Ce que donnent les objets qu'un équipement accepte : CPU, MW, puissance. */
   function donne(equipement: string) {
     const liste = jeu.catalogue!.flottes.apport.filter((a) => ficheEquipement(equipement)?.accepte.includes(a.objet));
     return {
       cpu: liste.some((a) => a.cpu > 0),
       mw: liste.some((a) => a.mw > 0),
-      portance: liste.some((a) => a.portance_kg > 0),
       puissance: liste.some((a) => a.puissance > 0),
     };
   }
@@ -571,6 +571,8 @@
         <!-- D1746 : un Poste de combat de plus, et le Fox ne part plus : la jauge seule ne le disait pas. -->
         {@const bloque = refusDepart(flotte)}
         {#if bloque === 'energie_insuffisante' || bloque === 'trop_lourd'}<p class="portee sec" role="status">{textes.jeu.refus[bloque]}</p>{/if}
+        <!-- D2027 : ce qui manque se dit par son nom. -->
+        {#if bloque === 'vehicule_incomplet'}<p class="portee sec" role="status">{remplir(textes.jeu.hangar.incomplet, { liste: [...new Set(flotte.vaisseaux.flatMap(manquants))].map(nomObjet).join(', ') })}</p>{/if}
       {/if}
       {#if !flotte.saut}
       <div class="boutons">
@@ -1001,7 +1003,7 @@
                 <!-- Vide, un équipement ne donne rien : une Navigation sans personne, 0 CPU (D547). -->
                 {#if sorte.cpu}<span class:ok={a.cpu > 0} class:wa={a.cpu === 0}>{remplir(tv.fournit, { v: `${a.cpu} CPU` })}</span>{/if}
                 {#if sorte.mw}<span class:ok={a.mw > 0} class:wa={a.mw === 0}>{remplir(tv.fournit, { v: mw(a.mw) })}</span>{/if}
-                {#if sorte.portance}<span class:ok={a.portance > 0} class:wa={a.portance === 0}>{remplir(tv.souleve, { v: poids(a.portance) })}</span>{/if}
+                {#if e.portance_kg > 0}<span class="ok">{remplir(tv.souleve, { v: poids(portanceDe(vehicule, id)) })}</span>{/if}
                 {#if sorte.puissance}<span class:ok={a.puissance > 0}>{remplir(tv.puissance_de, { v: nombre(a.puissance) })}</span>{/if}
                 {#if id === QUAI}<span class="ok">{remplir(tv.quai_debit, { v: nombre(debitQuai(niveauDe(vehicule, id)), 0) })}</span>{/if}
                 {#if e.propulsion}<span class="ok">{types[e.propulsion]}</span>{/if}

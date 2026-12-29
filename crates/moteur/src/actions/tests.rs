@@ -2936,13 +2936,13 @@ fn la_prise_en_main_se_joue_de_bout_en_bout() {
     );
     etat.flottes[0].soute.remove("veh_turbine");
     assert!(!etat.flottes[0].vaisseaux[0].vole(d));
+    // D2027 : sans son Moteur M4, il est incomplet, cellules ou pas.
+    jouer(&mut etat, &monter("cellule_energie"), t).unwrap();
+    jouer(&mut etat, &monter("cellule_energie"), t).unwrap();
     assert_eq!(
         etat.flottes[0].depart_possible(d),
-        Err(Refus::EnergieInsuffisante)
+        Err(Refus::VehiculeIncomplet)
     );
-    jouer(&mut etat, &monter("cellule_energie"), t).unwrap();
-    jouer(&mut etat, &monter("cellule_energie"), t).unwrap();
-    assert_eq!(etat.flottes[0].depart_possible(d), Err(Refus::TropLourd));
     assert_eq!(etat.tutoriel, TUTO_MONTER);
     jouer(&mut etat, &monter("moteur_m4"), t).unwrap();
     let buggy = &etat.flottes[0].vaisseaux[0];

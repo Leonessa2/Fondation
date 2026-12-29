@@ -561,7 +561,10 @@ export function manquants(v: Vaisseau): string[] {
   if (ficheVaisseau(v.modele)?.unite) return deplacementUnite(v) ? [] : [PAS];
   const requis = jeu.catalogue!.flottes.equipement.filter((e) => e.requis && !v.equipements.includes(e.id)).map((e) => e.id);
   // D840 : il lui faut aussi une propulsion, Moteur ou Propulseur.
-  return domaineVaisseau(v) === null ? [...requis, PROPULSION] : requis;
+  if (domaineVaisseau(v) === null) return [...requis, PROPULSION];
+  // D2027 : un Propulseur ou un Moteur vide ne marche pas : il lui faut son Moteur A8 ou M4.
+  const vide = v.equipements.map(ficheEquipement).find((e) => e?.propulsion && !e.accepte.some((o) => (v.contenus[e.id]?.[o] ?? 0) >= 1 - 1e-9));
+  return vide ? [...requis, vide.accepte[0]] : requis;
 }
 /** Ce qui manque quand ni Moteur ni Propulseur n'est monté. */
 export const PROPULSION = 'propulsion';
@@ -579,7 +582,7 @@ export function contenuKg(v: Vaisseau, equipement: string): number {
 
 /** Ce que fournit le contenu d'un équipement (ou de tous). */
 export function apports(v: Vaisseau, equipement?: string) {
-  const total = { cpu: 0, mw: 0, portance: 0, puissance: 0 };
+  const total = { cpu: 0, mw: 0, puissance: 0 };
   for (const e of v.equipements) {
     if (equipement !== undefined && e !== equipement) continue;
     for (const [objet, q] of Object.entries(v.contenus[e] ?? {})) {
@@ -587,7 +590,6 @@ export function apports(v: Vaisseau, equipement?: string) {
       if (!a) continue;
       total.cpu += a.cpu * (q ?? 0);
       total.mw += a.mw * (q ?? 0);
-      total.portance += a.portance_kg * (q ?? 0);
       total.puissance += a.puissance * (q ?? 0);
     }
   }
@@ -602,10 +604,13 @@ export function masseVehicule(v: Vaisseau): number {
   );
 }
 
-/** Ce qu'il soulève : ses moteurs et son châssis (D1114) ; D2019 : au niveau de son Stockage. */
+/** Ce que soulève un Propulseur ou un Moteur, à son niveau (D2027). */
+export const portanceDe = (v: Vaisseau, equipement: string): number => (ficheEquipement(equipement)?.portance_kg ?? 0) * croissance(niveauDe(v, equipement));
+
+/** Ce qu'il soulève : sa propulsion et son châssis (D1114) ; D2019 : au niveau de son Stockage. */
 function portanceVehicule(v: Vaisseau): number {
   const f = ficheVaisseau(v.modele);
-  return apports(v).portance + (f?.porte_kg ?? 0) * (f?.unite ? 1 : croissance(niveauDe(v, 'soute')));
+  return v.equipements.reduce((t, e) => t + portanceDe(v, e), 0) + (f?.porte_kg ?? 0) * (f?.unite ? 1 : croissance(niveauDe(v, 'soute')));
 }
 
 /** Masse de la flotte (soute comprise) et ce que ses turbines soulèvent. */

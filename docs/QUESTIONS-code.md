@@ -103,3 +103,5 @@ Lesquels garder ou changer ?
 **Q-K379 · 28/12 · La prise en main raccourcie (D2005).** PROVISOIRE : Sellr n'y apparaît plus et le Canal Radio n'est plus présenté ; le joueur les découvre en jeu libre. Preda juge en jouant s'il manque quelque chose.
 
 **Q-K380 · 28/12 · L'enjeu du prologue.** Le joueur sort d'un vaisseau prison sans savoir pourquoi on le libère ni ce qu'il y gagne. L'ancienne histoire (D543) est abandonnée : à Preda de donner la raison, en une phrase, sur la fiche de sortie. **Répondue le 28/12 : fin de peine (D2009).**
+
+**Q-K381 · 29/12 · De petits groupes de l’Essaim qui surprennent.** Demande d’un joueur, relayée par Preda : dès le grade Major. Rien n’est codé. Proposé : une flotte en route près d’une couvée peut croiser 3 à 8 bestioles, une fois par jour au plus, jamais à la colonie ; combat vu en replay, dégâts légers, un peu de biomasse. Attend l’avis de Preda.

@@ -378,6 +378,45 @@ mod tests {
             }
             println!("{planete} : {essais} assauts pour 4 camps et une carcasse");
             assert_eq!(etape(d, &etat).unwrap().saute, "chasseur");
+            // D2027 (Preda, 29/12 : « vérifie qu'on obtient bien le moteur dans la quête ») : ce qu'elle a rendu, monté avec les
+            // gestes du jeu, fait un Chasseur qui part.
+            assert_eq!(etat.stock("moteur_z8"), 1.0);
+            let position = etat.hangar.len();
+            let objet = "chasseur".to_string();
+            jouer_avec(d, &mut etat, &Action::ActiverVaisseau { objet }, t).unwrap();
+            let former = Action::FormerFlotte {
+                flotte: 1,
+                position,
+            };
+            jouer_avec(d, &mut etat, &former, t).unwrap();
+            let quete = d.quetes.quetes.iter().find(|q| q.id == "chasseur").unwrap();
+            let rendues: Vec<(String, f64)> =
+                quete.etapes.iter().flat_map(|e| e.rend.clone()).collect();
+            // Les Bâtiments-Véhicule d'abord : le reste se range dedans.
+            let (batiments, contenus): (Vec<_>, Vec<_>) = rendues
+                .into_iter()
+                .partition(|(o, _)| d.flottes.equipement(o).is_some());
+            for (objet, n) in batiments.into_iter().chain(contenus) {
+                for _ in 0..n as usize {
+                    let charger = Action::ChargerSoute {
+                        flotte: 1,
+                        objet: objet.clone(),
+                        quantite: 1.0,
+                        position: None,
+                    };
+                    jouer_avec(d, &mut etat, &charger, t).unwrap();
+                    let monter = Action::MonterEquipement {
+                        flotte: 1,
+                        position: 0,
+                        objet: objet.clone(),
+                    };
+                    jouer_avec(d, &mut etat, &monter, t).unwrap();
+                }
+            }
+            let chasseur = &etat.flottes[1];
+            assert_eq!(chasseur.vaisseaux[0].modele, "chasseur");
+            assert!(chasseur.vole(d));
+            assert_eq!(chasseur.depart_possible(d), Ok(()), "{planete}");
         }
     }
 }

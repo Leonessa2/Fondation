@@ -1,6 +1,6 @@
 # Décisions D2000 à D2099 — Code
 
-> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2027.
+> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2028.
 
 **D2000 · 27/12/2026 · Moins de conteneurs** — Preda : « je trouve les conteneurs beaucoup trop facilement, il faut équilibrer ça ». Les trouvailles n'ont plus la même chance : épave 4, cristaux 3, conteneur 1. La chance de trouver quelque chose passe de 35 à 30 % tous les 10 km.
 
@@ -99,3 +99,8 @@
 **D2025 · 29/12/2026 · Agency : les bâtiments des autres ligues cachés** — Preda : « oui pour Agency ». Un joueur ne voit que les kits qu'il peut acheter, et le bâtiment de ligue qu'il a déjà. Refusé le même jour : un plein complet pour toutes les flottes d'un coup, « car elles peuvent partir entre-temps ».
 
 **D2026 · 29/12/2026 · Un raid se fait en petite flotte** — Preda : « les raids contre les bases des joueurs ne doivent pas se faire avec un seul vaisseau mais une petite flotte quand même, donc c'est logique qu'ils perdent ». Rien ne change au jeu. Le Raider du simulateur met de côté la moitié de ses TX jusqu'à trois véhicules, et ne raide pas avant : en 30 jours, il gagne 4 530 TX avec son métier (0 avant) et sa base atteint 121 (113 avant).
+
+**D2027 · 29/12/2026 · La charge vient de la propulsion et du châssis** — Preda : « la charge du véhicule est définie par le Propulseur ou Moteur ainsi que les caractéristiques de base du châssis » ; « le Chasseur a toujours un problème de charge ». Avant, seul le Moteur A8 ou M4 rangé dedans portait : un Propulseur vide laissait 200 kg, sans dire pourquoi.
+- Le Propulseur ou le Moteur soulève lui-même 3 000 kg au niveau 1, plus avec son niveau (comme les stockages, PROVISOIRE) ; le châssis ajoute sa part.
+- Sans son Moteur A8 ou M4, le véhicule est incomplet et ne part pas ; la flotte et la fiche disent « Il manque : Moteur A8 ».
+- La quête du Chasseur rend bien le Propulseur et le Moteur A8 ensemble ; un essai la joue en entier sur chaque planète, monte le Chasseur avec ce qu'elle rend et vérifie qu'il peut partir.

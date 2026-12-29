@@ -1517,6 +1517,7 @@ cpu = 2
 mw = 7.0
 blindage = 6.0
 stockage_kg = 200.0
+portance_kg = 3000.0
 accepte = ["moteur_z8"]
 origine = { moteur_z8 = 1.0 }
 
@@ -1529,6 +1530,7 @@ cpu = 2
 mw = 7.0
 blindage = 8.0
 stockage_kg = 200.0
+portance_kg = 3000.0
 accepte = ["moteur_m4"]
 origine = { moteur_m4 = 1.0 }
 
@@ -1600,7 +1602,6 @@ origine = {}
 objet = "ia_bord"
 cpu = 6
 mw = 0.0
-portance_kg = 0.0
 puissance = 0.0
 
 # L'équipage (D609) : un humain au poste fait le travail d'un androïde de première génération.
@@ -1608,85 +1609,74 @@ puissance = 0.0
 objet = "graham"
 cpu = 4
 mw = 0.0
-portance_kg = 0.0
 puissance = 0.0
 
 [[apport]]
 objet = "charly"
 cpu = 4
 mw = 0.0
-portance_kg = 0.0
 puissance = 0.0
 
 [[apport]]
 objet = "androide_1"
 cpu = 4
 mw = 0.0
-portance_kg = 0.0
 puissance = 0.0
 
 [[apport]]
 objet = "androide_2"
 cpu = 6
 mw = 0.0
-portance_kg = 0.0
 puissance = 0.0
 
 [[apport]]
 objet = "baie_1"
 cpu = 6
 mw = 0.0
-portance_kg = 0.0
 puissance = 0.0
 
 [[apport]]
 objet = "baie_2"
 cpu = 9
 mw = 0.0
-portance_kg = 0.0
 puissance = 0.0
 
 [[apport]]
 objet = "baie_3"
 cpu = 12
 mw = 0.0
-portance_kg = 0.0
 puissance = 0.0
 
 [[apport]]
 objet = "baie_4"
 cpu = 16
 mw = 0.0
-portance_kg = 0.0
 puissance = 0.0
 
 [[apport]]
 objet = "baie_5"
 cpu = 24
 mw = 0.0
-portance_kg = 0.0
 puissance = 0.0
 
 [[apport]]
 objet = "cellule_energie"
 cpu = 0
 mw = 6.0
-portance_kg = 0.0
 puissance = 0.0
 
-# Le Moteur A8 (aérien) soulève, le Moteur M4 (terrestre) tire : au-delà, le véhicule ne bouge plus (D840).
+# Le Moteur A8 fait marcher un Propulseur, le Moteur M4 un Moteur : sans lui, le véhicule ne part pas (D840, D2027). Ce que le
+# véhicule soulève vient du Propulseur ou du Moteur (portance_kg, à son niveau) et de son châssis (porte_kg).
 [[apport]]
 objet = "moteur_z8"
 cpu = 0
 mw = 0.0
-portance_kg = 3000.0
 puissance = 0.0
 
 [[apport]]
 objet = "moteur_m4"
 cpu = 0
 mw = 0.0
-portance_kg = 3000.0
 puissance = 0.0
 
 # D841 : les apports des tourelles sont tirés de [tourelles].

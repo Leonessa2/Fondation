@@ -1032,11 +1032,11 @@
           <p>Plaques (Kaross) : {c.flottes.plaque.map((p) => `${armures[p.armure]} ${nombre(p.points)} points, ${nombre(p.poids_kg)} kg, ${nombre(p.achat)} TX`).join(' · ')}. Chaque classe a ses PV et sa cadence (le Fox 100 PV, cadence 1,2 ; le Cuirassé 400 PV, cadence 0,8).</p>
         </article>
         <article id="wiki-composants">
-          <h4>Bâtiments-Véhicule<small>D968 · D969 · D971 · D1439 · D2019</small></h4>
+          <h4>Bâtiments-Véhicule<small>D968 · D969 · D971 · D1439 · D2019 · D2027</small></h4>
           <p>Ce qui compose un véhicule, posé sur son châssis, terran ou zerg : Navigation, Quai, Générateur, Propulseur… Chacun, sauf le Quai, accueille un objet qui le fait marcher (un androïde, par exemple, ne s’active que dans la Navigation).</p>
           <p><b>Communs</b> : Navigation (un objet CPU : Pilote automatique, Graham, Savanah, Androïde Gen I, ou une baie de calcul, une seule…), <b>Quai</b> (indispensable, le véhicule charge et décharge par lui ; ni stockage, ni MW, ni CPU ; son niveau règle la vitesse : {nombre(c.flottes.regles.quai_kg_s)} kg par seconde au niveau 1, et un départ donné pendant ce temps attend la fin, D1775), <b>Cuve</b> (indispensable, son carburant et son eau), Générateur (un objet MW : Cellule d’énergie), Poste de combat (une tourelle), Atelier (un Radar), Structure (des plaques).</p>
           <p>Un Bâtiment-Véhicule ne pèse rien. Un véhicule qui les a tous, avec deux cellules, un moteur et n’importe quel pilote, reste dans le vert, chargé à plein (un essai du moteur le vérifie pour chaque châssis) : le châssis porte une part de la charge, plus grande avec le niveau de son Stockage.</p>
-          <p><b>Aérien</b> : Propulseur (Moteur A8).</p>
+          <p><b>Aérien</b> : Propulseur (Moteur A8). La charge d’un véhicule vient de son Propulseur ou de son Moteur ({nombre(c.flottes.equipement.find((e) => e.propulsion)?.portance_kg ?? 0)} kg au niveau 1, plus avec son niveau) et de son châssis. Sans son Moteur A8 ou M4, il est incomplet et ne part pas.</p>
           <p><b>Terrestre</b> : Moteur (Moteur M4). Un véhicule a un seul Moteur ou Propulseur. Le châssis porte son propre poids : le Moteur ou le Propulseur soulève le reste (Bâtiments-Véhicule, leur contenu, la soute). Amélioration d’un Bâtiment-Véhicule ou de la soute : {nombre(c.flottes.regles.amelioration_tx)} TX × {nombre(c.flottes.regles.croissance_cout, 2)}^(niveau − 1), stockage × {nombre(c.flottes.regles.croissance_stockage, 2)} par niveau. Au-delà du niveau {c.flottes.regles.niveau_doux}, la montée est plus douce (prix × {nombre(c.flottes.regles.croissance_cout_douce, 2)}, recharge × {nombre(c.flottes.regles.croissance_recharge_douce, 2)}, stockage +{nombre(c.flottes.regles.stockage_doux * 100)} % par niveau), jusqu’au niveau {c.flottes.regles.niveau_max}. Un <b>kit de véhicule</b> donne le niveau d’un coup (Fusionneur).</p>
           <p>Après chaque amélioration, l’emplacement se recharge avant la suivante (comme les bâtiments de la colonie) : {nombre(c.flottes.regles.amelioration_recharge_s)} s × {nombre(c.flottes.regles.croissance_recharge, 2)}^(niveau atteint − 2), divisé par la vitesse du Spatioport, prise en main comprise ; le véhicule roule et agit pendant la recharge. La fiche du véhicule dit son attaque (selon ce qu’il porte), son armure (celle de son type) et le passif des équipiers allumés à bord.</p>
           <p>Les véhicules d’une même flotte arrêtée s’échangent ce que portent leurs stockages.</p>
@@ -1057,10 +1057,10 @@
             </tbody>
           </table>
           <table>
-            <thead><tr><th></th><th>Objet qu’on y range</th><th>Donne CPU</th><th>Donne MW</th><th>Porte</th><th>Puissance</th></tr></thead>
+            <thead><tr><th></th><th>Objet qu’on y range</th><th>Donne CPU</th><th>Donne MW</th><th>Puissance</th></tr></thead>
             <tbody>
               {#each c.flottes.apport.filter((a) => !estTourelle(a.objet)) as a (a.objet)}
-                <tr>{@render vignette(photoObjet(a.objet))}<td>{nomObjet(a.objet)}</td><td>{a.cpu || '—'}</td><td>{a.mw ? nombre(a.mw, 1) : '—'}</td><td>{a.portance_kg ? `${nombre(a.portance_kg)} kg` : '—'}</td><td>{a.puissance || '—'}</td></tr>
+                <tr>{@render vignette(photoObjet(a.objet))}<td>{nomObjet(a.objet)}</td><td>{a.cpu || '—'}</td><td>{a.mw ? nombre(a.mw, 1) : '—'}</td><td>{a.puissance || '—'}</td></tr>
               {/each}
             </tbody>
           </table>

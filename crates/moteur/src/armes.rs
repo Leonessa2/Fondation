@@ -315,7 +315,6 @@ pub fn deployer(d: &mut Donnees) {
             objet: id.clone(),
             cpu: 0,
             mw: 0.0,
-            portance_kg: 0.0,
             puissance: r.puissance.get(g).copied().unwrap_or_default(),
         });
         let achat = r.achat.get(g.max(1) - 1).copied().unwrap_or_default();
@@ -522,7 +521,6 @@ pub fn deployer_unites(d: &mut Donnees) {
                 objet: id.clone(),
                 cpu: 0,
                 mw: 0.0,
-                portance_kg: 0.0,
                 puissance: r.puissance.get(g - 1).copied().unwrap_or_default(),
             });
             let achat = r.achat.get(g - 1).copied().unwrap_or_default();
