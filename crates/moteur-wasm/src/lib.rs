@@ -63,6 +63,22 @@ pub fn trajet_flotte(etat_json: &str, flotte: u32, x: f64, y: f64, maintenant: f
         .unwrap_or_default()
 }
 
+/// D2035 : pourquoi cette flotte n'a pas de trajet vers ce point (`Refus`).
+#[wasm_bindgen]
+pub fn refus_trajet(etat_json: &str, flotte: u32, x: f64, y: f64, maintenant: f64) -> String {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return String::new();
+    };
+    let refus = moteur::flottes::raison_du_refus(
+        etat.donnees(),
+        &etat,
+        flotte as usize,
+        [x, y],
+        maintenant as i64,
+    );
+    serde_json::to_string(&refus).unwrap_or_default()
+}
+
 /// D1462 : le carburant de ce trajet, du retour et du plein le plus proche (`BilanCarburant`) ; chaîne vide sans moteur ou
 /// pendant la prise en main.
 #[wasm_bindgen]

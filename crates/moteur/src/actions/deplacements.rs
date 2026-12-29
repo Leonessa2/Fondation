@@ -367,14 +367,15 @@ pub(super) fn remorquer(
         .get(*flotte)
         .filter(|f| !f.vaisseaux.is_empty())
         .ok_or(Refus::EmplacementVide)?;
-    // D1129 : prise par la marée, ou à sec (pas assez de carburant pour rentrer).
+    // D1129 : prise par la marée, ou à sec (pas assez de carburant pour rentrer) ; D2035 : ou en panne.
     let prise = f
         .prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, maintenant)
         .is_some();
     if !prise
         && (f.trajet.is_some()
+            || f.saut.is_some()
             || f.est_a(d, base)
-            || !flottes::a_sec_pour(d, etat, *flotte, base, maintenant))
+            || !(f.en_panne(d) || flottes::a_sec_pour(d, etat, *flotte, base, maintenant)))
     {
         return Err(Refus::PasPrise);
     }

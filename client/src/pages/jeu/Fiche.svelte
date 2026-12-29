@@ -62,6 +62,7 @@
     QUAI,
     ficheVaisseau,
     manquants,
+    nomManque,
     melangePossible,
     niveauDe,
     nomFlotte,
@@ -1347,7 +1348,7 @@
           {@const objet = vaisseau.modele}
           {@const manque = manquants(vaisseau)}
           <div class="zone descr" data-titre={t.zone_description}>
-          {#if manque.length > 0}<p class="note">{remplir(th.incomplet, { liste: manque.map(nomObjet).join(', ').toLowerCase() })}</p>{:else}<p class="note">{th.actif}</p>{/if}
+          {#if manque.length > 0}<p class="note">{remplir(th.incomplet, { liste: manque.map(nomManque).join(', ') })}</p>{:else}<p class="note">{th.actif}</p>{/if}
           </div>
           <!-- D1151 : la flotte se forme d'ici (le véhicule cliqué au Spatioport ou sur la page d'une flotte). -->
           {#if ciblesFlotte(position).length > 0}

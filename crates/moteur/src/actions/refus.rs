@@ -179,6 +179,10 @@ pub enum Refus {
     /// D993 : un véhicule Logistique ne saute pas dans l'hyperespace (il passe l'Iris).
     SansHyperespace,
     LieuInaccessible,
+    /// D2035 : ses véhicules volants ne peuvent pas porter tous les autres : elle roule, et aucun chemin n'y mène.
+    TropAPorter,
+    /// D2035 : elle porte un colis : elle ne va qu'à sa gare (D959).
+    ColisABord,
     /// D2032 : aucune route n’évite le groupe de l’Essaim repéré.
     AucunDetour,
     /// Prise par la marée (D695) : elle attend que la mer change, ou le remorquage.

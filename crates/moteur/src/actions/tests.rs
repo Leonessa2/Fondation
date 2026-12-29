@@ -673,6 +673,76 @@ fn le_carburant_des_vehicules_seulement() {
     );
 }
 
+/// D2035 : le retour d'un joueur : un Stockeur qui vole (Moteur A8) porte un Extracteur qui roule (Moteur M4). La flotte vole ;
+/// chaque refus dit sa vraie raison, et une flotte en panne loin de la base se fait remorquer.
+#[test]
+fn une_flotte_qui_vole_dit_pourquoi_elle_ne_part_pas() {
+    let d = donnees();
+    let mut etat = base();
+    etat.tutoriel = TUTO_LIBRE;
+    let mut flotte = Flotte::vide(etat.position(d));
+    flotte.vaisseaux.push(Vaisseau::d_usine(d, "cargo"));
+    flotte.vaisseaux.push(Vaisseau::d_usine(d, "extracteur"));
+    flotte.soute.insert("carburant".into(), 500.0);
+    etat.flottes.push(flotte);
+    let n = etat.flottes.len() - 1;
+    let loin = d.carte.villes["port_selene"];
+    assert!(etat.flottes[n].vole(d));
+    let route = flottes::trajet_ou_refus(d, &etat, n, loin, T0).unwrap();
+    let kg = route.carburant.unwrap().kg;
+    // Un peu de carburant, pas assez : c'est le carburant, pas la terre.
+    etat.flottes[n].soute.insert("carburant".into(), kg / 2.0);
+    assert_eq!(
+        flottes::trajet_ou_refus(d, &etat, n, loin, T0).err(),
+        Some(Refus::ASec)
+    );
+    // Trop de véhicules au sol pour un seul Stockeur : elle roule, et la pleine mer l'arrête.
+    etat.flottes[n].soute.insert("carburant".into(), 500.0);
+    etat.flottes[n]
+        .vaisseaux
+        .push(Vaisseau::d_usine(d, "extracteur"));
+    assert!(!etat.flottes[n].vole(d));
+    let terrain = etat.terrain(d, T0);
+    let mer = (0..480)
+        .flat_map(|x| (0..300).map(move |y| [f64::from(x) * 10.0 + 5.0, f64::from(y) * 10.0 + 5.0]))
+        .find(|p| !crate::trajets::praticable(*p, terrain))
+        .unwrap();
+    assert_eq!(
+        flottes::trajet_ou_refus(d, &etat, n, mer, T0).err(),
+        Some(Refus::TropAPorter)
+    );
+    etat.flottes[n].vaisseaux.pop();
+    // Le Propulseur vide, loin de la base : son moteur manque ; le remorquage la ramène.
+    etat.flottes[n].position = loin;
+    let remorquer = Action::Remorquer { flotte: n };
+    etat.tx = 100_000;
+    assert_eq!(jouer(&mut etat, &remorquer, T0), Err(Refus::PasPrise));
+    etat.flottes[n].vaisseaux[0]
+        .contenus
+        .get_mut("veh_turbine")
+        .unwrap()
+        .clear();
+    assert_eq!(
+        flottes::trajet_ou_refus(d, &etat, n, etat.position(d), T0).err(),
+        Some(Refus::VehiculeIncomplet)
+    );
+    jouer(&mut etat, &remorquer, T0).unwrap();
+    assert!(etat.flottes[n].est_a(d, etat.position(d)));
+    // Le Moteur A8 se range dans le Propulseur, et elle repart.
+    etat.flottes[n].soute.insert("moteur_z8".into(), 1.0);
+    let monter = Action::MonterEquipement {
+        flotte: n,
+        position: 0,
+        objet: "moteur_z8".into(),
+    };
+    jouer(&mut etat, &monter, T0).unwrap();
+    assert_eq!(
+        etat.flottes[n].vaisseaux[0].contenus["veh_turbine"]["moteur_z8"],
+        1.0
+    );
+    assert!(flottes::trajet_ou_refus(d, &etat, n, loin, T0).is_ok());
+}
+
 /// D976 : la Cuve de l'Entrepôt (les liquides) et le Réservoir des flottes.
 #[test]
 fn la_cuve_et_le_reservoir() {

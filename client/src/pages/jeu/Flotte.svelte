@@ -26,6 +26,8 @@
     ficheVaisseau,
     armureVehicule,
     manquants,
+    moteurDe,
+    nomManque,
     PROPULSION,
     masseFlotte,
     portanceDe,
@@ -156,12 +158,14 @@
   const rv = $derived(vehicule ? resumeVehicule(vehicule) : null);
   const manque = $derived(vehicule ? manquants(vehicule) : []);
   /** D1768 (Preda, 25/12) : l'ordre des équipements, celui qui manque à sa place ; le Quai toujours en bas. Un Marine garde le sien. */
-  const ORDRE = ['veh_poste', 'veh_generateur', 'soute', 'veh_cuve', 'veh_atelier', 'veh_combat', 'veh_structure', 'veh_moteur', 'moteur_m4', 'veh_turbine', 'moteur_z8', PROPULSION];
+  const ORDRE = ['veh_poste', 'veh_generateur', 'soute', 'veh_cuve', 'veh_atelier', 'veh_combat', 'veh_structure', 'veh_moteur', 'veh_turbine', PROPULSION];
   const ordreDe = (id: string) => (id === 'veh_quai' ? ORDRE.length + 1 : ORDRE.includes(id) ? ORDRE.indexOf(id) : ORDRE.length);
   const rangees = $derived.by((): string[] => {
     if (!vehicule) return [];
     if (ficheVaisseau(vehicule.modele)?.unite) return [...vehicule.equipements, 'marine', 'soute', ...manque];
-    return [...vehicule.equipements, 'soute', ...manque].sort((a, b) => ordreDe(a) - ordreDe(b));
+    // D2035 : le moteur qui manque se montre dans son Propulseur ou son Moteur.
+    const absents = manque.filter((m) => m === PROPULSION || ficheEquipement(m));
+    return [...vehicule.equipements, 'soute', ...absents].sort((a, b) => ordreDe(a) - ordreDe(b));
   });
   /** D1438 : la surcharge de la soute coûte de l'état, donc de la vitesse. */
   const surcharge = $derived(flotte ? surchargePct(flotte) : 0);
@@ -288,6 +292,12 @@
       const message = dans ? remplir(tv.range, { nom: nomObjet(objet), dans: nomObjet(dans) }) : remplir(tv.monte, { nom: nomObjet(objet) });
       if (!(await agir({ type: 'monter_equipement', flotte: numero, position: rang, objet }, message))) return;
     }
+  }
+  /** D2035 : le moteur va dans son Propulseur en un clic, pris à bord ou à l'Entrepôt. */
+  async function installerMoteur(objet: string) {
+    if ((flotte?.soute[objet] ?? 0) < 1 && !(await agir({ type: 'charger_soute', flotte: numero, objet, quantite: 1, position: rang }))) return;
+    const dans = vehicule && rangementDe(vehicule, objet);
+    await agir({ type: 'monter_equipement', flotte: numero, position: rang, objet }, remplir(tv.range, { nom: nomObjet(objet), dans: nomObjet(dans ?? 'veh_turbine') }));
   }
   /** D969 : les types d'attaque du véhicule (ce que portent ses équipements : tourelles, armes de bord) et son
    *  armure (celle de son type, D841). */
@@ -572,7 +582,7 @@
         {@const bloque = refusDepart(flotte)}
         {#if bloque === 'energie_insuffisante' || bloque === 'trop_lourd'}<p class="portee sec" role="status">{textes.jeu.refus[bloque]}</p>{/if}
         <!-- D2027 : ce qui manque se dit par son nom. -->
-        {#if bloque === 'vehicule_incomplet'}<p class="portee sec" role="status">{remplir(textes.jeu.hangar.incomplet, { liste: [...new Set(flotte.vaisseaux.flatMap(manquants))].map(nomObjet).join(', ') })}</p>{/if}
+        {#if bloque === 'vehicule_incomplet'}<p class="portee sec" role="status">{remplir(textes.jeu.hangar.incomplet, { liste: [...new Set(flotte.vaisseaux.flatMap(manquants))].map(nomManque).join(', ') })}</p>{/if}
       {/if}
       {#if !flotte.saut}
       <div class="boutons">
@@ -1062,6 +1072,14 @@
                   {#if ui.selection?.genre === 'contenu' && ui.selection.flotte === numero && ui.selection.position === rang && ui.selection.equipement === id}
                     <b class="nom-choisi">{nomObjet(ui.selection.objet)}</b>
                   {/if}
+                  <!-- D2035 (Preda) : le Moteur A8 est un objet à placer dans le Propulseur : il manque ici, et s'installe d'ici. -->
+                  {#if moteurDe(vehicule, id)}
+                    {@const moteur = moteurDe(vehicule, id)!}
+                    <span class="portee sec" role="status">{remplir(textes.jeu.hangar.incomplet, { liste: nomObjet(moteur) })}</span>
+                    {#if (flotte.soute[moteur] ?? 0) >= 1 || (aLaBase && (vue.etat.entrepot[moteur] ?? 0) >= 1)}
+                      <button class="btn sm plein au-moteur" class:clignote={etape === TUTO.MONTER && pret()} disabled={jeu.occupe} onclick={() => void installerMoteur(moteur)}>{textes.jeu.fiche.installer}</button>
+                    {/if}
+                  {/if}
                   <!-- D1746 : vide, le Poste de combat dit quelles tourelles il prend ; armé, ce qu'il lui reste à tirer. -->
                   {#if id === 'veh_combat' && contenuKg(vehicule, id) === 0 && tourellesAcceptees(vehicule)}
                     <span class="note">{tv.tourelles_possibles} : {tourellesAcceptees(vehicule)}</span>
@@ -1510,6 +1528,9 @@
   }
   .etroit .contenu {
     padding-left: 10px;
+  }
+  .au-moteur {
+    align-self: flex-start;
   }
   .stock {
     flex: 1 1 220px;

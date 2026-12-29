@@ -25,6 +25,7 @@ import type { DemandeButin } from '../types/DemandeButin';
 import type { Raid } from '../types/Raid';
 import type { Voisin } from '../types/Voisin';
 import type { BilanCarburant } from '../types/BilanCarburant';
+import type { Refus } from '../types/Refus';
 import type { StationVoisine } from '../types/StationVoisine';
 import type { DemandeCadeau } from '../types/DemandeCadeau';
 import type { EssaiTournee } from '../types/EssaiTournee';
@@ -682,6 +683,11 @@ export function apercu(modifier: (etat: EtatBase) => void): Bilan | null {
 /** Le meilleur trajet d'une flotte vers ce point, si elle partait maintenant (aucun : inaccessible). */
 export function apercuTrajet(flotte: number, point: [number, number]): Trajet | null {
   return moteur === null ? null : moteur.trajet(etatJson, flotte, point[0], point[1], maintenant());
+}
+
+/** D2035 : pourquoi cette flotte n'a pas de trajet vers ce point. */
+export function refusTrajet(flotte: number, point: [number, number]): Refus | null {
+  return moteur === null ? null : moteur.refusTrajet(etatJson, flotte, point[0], point[1], maintenant());
 }
 
 /** D1462 : ce que brûle ce trajet, le retour à la base, et le plein le plus proche de l'arrivée. */

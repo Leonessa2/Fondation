@@ -12,7 +12,7 @@ import { jeu } from './base.svelte';
 import { alertes } from './batiments';
 import { combattants } from './combat.svelte';
 import { CHEMIN_PLANETE, cheminFlotte, cheminSurface } from './ecrans';
-import { allures, aSec, escale, estA, finRaid, nomFlotte, nomLieu } from './flottes';
+import { allures, aSec, enPanne, escale, estA, finRaid, nomFlotte, nomLieu } from './flottes';
 import { nombre, rebours, remplir } from './format';
 import { appelsDe, cleAppel, direAppel, nomAppel, peutAider, prixAu } from './depannages.svelte';
 import { bastions, etatBastion } from './front';
@@ -161,10 +161,10 @@ export function conseils(vue: VueBase): Conseil[] {
         grave: true,
         solutions: [remorquer(numero), voir],
       });
-    } else if (aSec(flotte) && !flotte.trajet && !flotte.saut && !estA(flotte, vue.base)) {
+    } else if ((aSec(flotte) || enPanne(flotte)) && !flotte.trajet && !flotte.saut && !estA(flotte, vue.base)) {
       liste.push({
         id: `a_sec:${numero}`,
-        texte: remplir(t.a_sec, { nom, lieu: nomLieu(vue, flotte.position) }),
+        texte: remplir(enPanne(flotte) ? t.en_panne : t.a_sec, { nom, lieu: nomLieu(vue, flotte.position) }),
         grave: true,
         solutions: [remorquer(numero), voir],
       });

@@ -1389,6 +1389,14 @@ impl Flotte {
         morts.len()
     }
 
+    /// D2035 : un de ses véhicules ne marche plus (moteur, énergie ou pilote manquant) : loin de la base, elle se remorque.
+    pub fn en_panne(&self, d: &Donnees) -> bool {
+        matches!(
+            self.depart_possible(d),
+            Err(Refus::VehiculeIncomplet | Refus::EnergieInsuffisante | Refus::CpuInsuffisant)
+        )
+    }
+
     /// Vrai si tous ses véhicules peuvent partir.
     pub fn prete(&self, d: &Donnees) -> bool {
         self.depart_possible(d).is_ok()
@@ -1675,8 +1683,7 @@ pub fn preparer_en_route(
     preparer(d, &essai, flotte, but, maintenant)
 }
 
-/// D1151 : le trajet, ou le refus qui dit pourquoi : à sec (D1129) si seul le carburant manque, sinon le lieu est
-/// inaccessible. Tous les ordres de déplacement le disent de la même façon.
+/// D1151, D2035 : le trajet, ou le refus qui dit la vraie raison. Tous les ordres de déplacement le disent de la même façon.
 pub fn trajet_ou_refus(
     d: &Donnees,
     etat: &EtatBase,
@@ -1686,9 +1693,42 @@ pub fn trajet_ou_refus(
 ) -> Result<Trajet, Refus> {
     match preparer(d, etat, flotte, but, maintenant) {
         Some(t) => Ok(t),
-        None if a_sec_pour(d, etat, flotte, but, maintenant) => Err(Refus::ASec),
-        None => Err(Refus::LieuInaccessible),
+        None => Err(raison_du_refus(d, etat, flotte, but, maintenant)),
     }
+}
+
+/// D2035 (« ça m'écrit inaccessible par la terre alors qu'une de mes troupes est volante ») : pourquoi `preparer` ne donne pas
+/// de trajet. « Aucun chemin par la terre » ne se dit que d'une flotte qui roule et que la carte arrête vraiment.
+pub fn raison_du_refus(
+    d: &Donnees,
+    etat: &EtatBase,
+    numero: usize,
+    but: Point,
+    maintenant: i64,
+) -> Refus {
+    let Some(flotte) = etat.flottes.get(numero).filter(|f| !f.vaisseaux.is_empty()) else {
+        return Refus::EmplacementVide;
+    };
+    if let Err(refus) = flotte.depart_possible(d) {
+        return refus;
+    }
+    if crate::fret::colis_retient(d, flotte, but) {
+        return Refus::ColisABord;
+    }
+    if flotte
+        .prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, maintenant)
+        .is_some()
+    {
+        return Refus::PriseParLaMaree;
+    }
+    if a_sec_pour(d, etat, numero, but, maintenant) {
+        return Refus::ASec;
+    }
+    // Un de ses véhicules vole, mais ne peut pas porter tous les autres : elle roule.
+    if !flotte.survole(d) && flotte.vaisseaux.iter().any(|v| v.vole(d)) {
+        return Refus::TropAPorter;
+    }
+    Refus::LieuInaccessible
 }
 
 /// D1129 : vrai si la flotte pourrait faire ce trajet, mais n'a pas assez de carburant pour aller jusqu'au bout.

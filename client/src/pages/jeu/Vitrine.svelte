@@ -166,7 +166,8 @@
       const propulsion = objet === 'veh_moteur' || objet === 'veh_turbine';
       return vehicules.some((v) => manquants(v).some((m) => m === objet || (propulsion && m === PROPULSION)));
     }
-    return false;
+    // D2035 : le Moteur A8 ou M4 qui manque à un Propulseur ou à un Moteur.
+    return vehicules.some((v) => manquants(v).includes(objet));
   }
   const long = $derived(libre && articles.length > LONG);
   const utiles = $derived(long ? articles.filter((a) => utile(a.objet)).length : 0);

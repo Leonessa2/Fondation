@@ -4,6 +4,7 @@
 import type { AtelierBras } from '../types/AtelierBras';
 import type { Bilan } from '../types/Bilan';
 import type { BilanCarburant } from '../types/BilanCarburant';
+import type { Refus } from '../types/Refus';
 import type { Donnees } from '../types/Donnees';
 import type { Estimation } from '../types/Estimation';
 import type { EstimationVague } from '../types/EstimationVague';
@@ -42,6 +43,8 @@ export interface Moteur {
   /** Le trajet que ferait une flotte partie maintenant (aucun : inaccessible par la terre). */
   trajet(etatJson: string, flotte: number, x: number, y: number, maintenant: number): Trajet | null;
   /** D1462 : le carburant du trajet, du retour et du plein le plus proche (aucun : pas de moteur, ou prise en main). */
+  /** D2035 : pourquoi cette flotte n'a pas de trajet vers ce point. */
+  refusTrajet(etatJson: string, flotte: number, x: number, y: number, maintenant: number): Refus | null;
   bilanCarburant(etatJson: string, flotte: number, x: number, y: number, maintenant: number): BilanCarburant | null;
   /** D1458 : les cases inondées par les barrages rompus (1 : lente, 2 : fermée) ; vide s'ils tiennent. */
   crue(etatJson: string, maintenant: number): Uint8Array;
@@ -122,6 +125,7 @@ export function chargerMoteur(): Promise<Moteur> {
       bilan: (etat) => lire<Bilan>(module.bilan_base(JSON.stringify(etat))),
       trajet: (etatJson, flotte, x, y, maintenant) =>
         lire<Trajet>(module.trajet_flotte(etatJson, flotte, x, y, maintenant)),
+      refusTrajet: (etatJson, flotte, x, y, maintenant) => lire<Refus>(module.refus_trajet(etatJson, flotte, x, y, maintenant)),
       bilanCarburant: (etatJson, flotte, x, y, maintenant) =>
         lire<BilanCarburant>(module.bilan_carburant(etatJson, flotte, x, y, maintenant)),
       crue: (etatJson, maintenant) => module.cases_crue(etatJson, maintenant),

@@ -131,3 +131,9 @@
 - **Prise en main** : la prime tombe toujours, elle fait partie de la dotation de départ. Un nouveau colon n'est jamais bloqué.
 - **Mesuré** (simulateur, 8 joueurs, 14 jours, par jour et par colon) : taxes et amendes seules, 1 194 TX de recettes, 229 000 TX encore dus à la fin ; avec les niveaux de bâtiment, 5 049 TX de recettes pour 3 509 TX de primes, plus rien de dû, niveaux de base comme avant. Au pire, 9 127 TX ont attendu pour un colon.
 - Serveur : la caisse bouge en dernier dans l'action (`solder_tresor`), jamais verrouillée avant les couvées ou une base voisine. Aucune migration.
+
+**D2035 · 29/12/2026 · Le moteur dans le Propulseur, et la vraie raison d'un refus** — Retour d'un joueur : « je n'arrive plus à bouger mes flottes, ça m'écrit "inaccessible par la terre" alors qu'une de mes troupes est volante, j'ai A8 pour Stockeur et M4 pour Extracteur ». Preda : « Moteur A8 doit être un objet à placer dans Propulseur ».
+- **Fiche du véhicule** : depuis D2027, le moteur manquant s'affichait comme une pièce à part. Il se montre dans la case du Propulseur (A8) ou du Moteur (M4), avec « Installer » en un clic, pris à bord ou à l'Entrepôt.
+- **Carte** : « Inaccessible par la terre » s'écrivait pour tout refus de trajet, même d'une flotte qui vole. Le moteur du jeu donne la vraie raison (`flottes::raison_du_refus`) : carburant insuffisant (avec les kilos qui manquent), pièce manquante nommée, marée, colis à bord, trop de véhicules au sol pour ceux qui volent.
+- **Remorquage** : aussi pour une flotte en panne loin de la base (D2027 pouvait y bloquer un véhicule sans son moteur), et proposé dès qu'elle n'a plus de quoi rentrer.
+- Essai : `une_flotte_qui_vole_dit_pourquoi_elle_ne_part_pas` rejoue cette flotte. À faire : la photo du Propulseur montre une roue.

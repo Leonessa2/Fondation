@@ -737,6 +737,22 @@ export function refusDepart(flotte: Flotte): string | null {
   return moteurs(flotte).length > 0 && aSec(flotte) ? 'a_sec' : null;
 }
 
+/** D2035 : un de ses véhicules ne marche plus (moteur, énergie ou pilote manquant) : loin de la base, elle se remorque. */
+export function enPanne(flotte: Flotte): boolean {
+  return ['vehicule_incomplet', 'energie_insuffisante', 'cpu_insuffisant'].includes(refusDepart(flotte) ?? '');
+}
+
+/** D2035 (Preda) : un Moteur A8 ou M4 n'est pas une pièce à part : il se range dans le Propulseur ou le Moteur. */
+export const moteurDe = (v: Vaisseau, equipement: string): string | null => {
+  const f = ficheEquipement(equipement);
+  return f?.propulsion && !f.unite && contenuKg(v, equipement) === 0 ? f.accepte[0] : null;
+};
+/** Ce qui manque à un véhicule, par son nom ; un moteur dit où il se range. */
+export function nomManque(id: string): string {
+  const ou = jeu.catalogue!.flottes.equipement.find((e) => e.propulsion && e.accepte.includes(id));
+  return ou ? remplir(textes.jeu.vehicule.dans_le, { nom: nomObjet(id), ou: nomObjet(ou.id) }) : nomObjet(id);
+}
+
 /** D332 : les véhicules de la flotte qui portent une cuve, et combien sont pleines (une cuve pleine = un largage). */
 export function cuves(flotte: Flotte): { cuves: number; pleines: number } {
   const eau = jeu.catalogue!.dangers.tempete_solaire?.eau;

@@ -5,7 +5,7 @@
   import { untrack } from 'svelte';
   import { arrivees as flottesArrivees, rayonPlateforme } from '../../lib/arrivees';
   import { avisToxine, doseAuNid } from '../../lib/toxine.svelte';
-  import { agir, apercuTrajet, bilanCarburant, casesAtteignables, casesCrue, demander, heure, jeu, nomObjet, objetCompte, publics } from '../../lib/base.svelte';
+  import { agir, apercuTrajet, bilanCarburant, casesAtteignables, casesCrue, demander, heure, jeu, nomObjet, objetCompte, publics, refusTrajet } from '../../lib/base.svelte';
   import {
     coordonnees,
     lireCoordonnees,
@@ -32,6 +32,9 @@
   import {
     aPorteeDuFeu,
     aSec,
+    enPanne,
+    manquants,
+    nomManque,
     cuves,
     destination,
     detectionDe,
@@ -2032,6 +2035,11 @@
     if (demande === null) return null;
     return untrack(() => apercuTrajet(menee!.numero, fiche!.point));
   });
+  /** D2035 : pourquoi elle n'a pas de trajet : la vraie raison, pas « par la terre » pour tout. */
+  const refusRoute = $derived.by(() => {
+    if (demande === null || apercu !== null) return null;
+    return untrack(() => refusTrajet(menee!.numero, fiche!.point));
+  });
   const refusMenee = $derived(menee === null || guide ? null : refusDepart(menee.flotte));
   /** D1767 (Preda : « si ma flotte ne peut pas se déplacer, ça ne sert à rien de me proposer de soutenir ») : la flotte
    *  choisie est là, ou peut y aller. */
@@ -2269,7 +2277,14 @@
     else if (premier) allerA(premier.point, premier.lieu);
   }
   // D1432 : une flotte qui ne peut pas partir le dit avant le clic ; à sec loin de la base, le remorquage est à côté.
-  const remorquable = $derived(menee !== null && !guide && !visite && aSec(menee.flotte) && !menee.flotte.trajet && !estA(menee.flotte, vue.base));
+  // D2035 : à sec, c'est aussi ne plus avoir de quoi rentrer ; et une flotte en panne (moteur manquant) se remorque.
+  const loinDeLaBase = $derived(menee !== null && !guide && !visite && !menee.flotte.trajet && !menee.flotte.saut && !estA(menee.flotte, vue.base));
+  const cleRetour = $derived(loinDeLaBase ? JSON.stringify([menee!.numero, menee!.flotte.position, Math.round(liquides(menee!.flotte))]) : null);
+  const sansRetour = $derived.by(() => {
+    if (cleRetour === null) return false;
+    return untrack(() => apercuTrajet(menee!.numero, vue.base) === null && refusTrajet(menee!.numero, vue.base) === 'a_sec');
+  });
+  const remorquable = $derived(loinDeLaBase && (aSec(menee!.flotte) || enPanne(menee!.flotte) || sansRetour));
   const prixRemorquage = jeu.catalogue!.flottes.regles.remorquage_tx;
   const refusCourts: Record<string, string> = t.refus_courts;
   /** Au téléphone, le nom d'une infrastructure s'écrit dès K4 à moins d'une case K (300 u) de la base (D1432). */
@@ -3046,7 +3061,7 @@
           {/each}
         {/if}
         <!-- D1572 : pas de route, pas de carburant à compter ; à sec, le bilan reste (D1462). -->
-        {#if bilanFiche && (apercu || refusMenee !== null)}
+        {#if bilanFiche && (apercu || refusMenee !== null || refusRoute === 'a_sec')}
           <div class="trajet">
             <dt>{tf.carburant_trajet}</dt>
             <dd><BilanCarburantTrajet bilan={bilanFiche} /></dd>
@@ -3287,9 +3302,9 @@
           {/if}
         {/if}
       {:else if menee && demande}
-        {@const refus = refusDepart(menee.flotte)}
+        {@const refus = refusDepart(menee.flotte) ?? refusRoute}
         <!-- D965 : le départ impossible se voit : fond rouge (demande de Preda). -->
-        <span class="flotte impossible" role="alert">{refus ? refusTextes[refus] : tf.inaccessible}</span>
+        <span class="flotte impossible" role="alert">{refus === 'vehicule_incomplet' ? remplir(textes.jeu.hangar.incomplet, { liste: [...new Set(menee.flotte.vaisseaux.flatMap(manquants))].map(nomManque).join(', ') }) : refus ? refusTextes[refus] : tf.inaccessible}</span>
         {#if remorquable}{@render remorquer()}{/if}
       {/if}
       {#if visite}
