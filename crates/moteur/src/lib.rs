@@ -89,6 +89,7 @@ pub mod locales;
 pub mod locations;
 pub mod logistique;
 pub mod loterie;
+pub mod maraudes;
 pub mod marche_noir;
 pub mod marees;
 pub mod metiers;

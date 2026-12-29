@@ -187,6 +187,14 @@ impl Joueur {
         {
             t += PAS_S;
             avancer_avec(j.d, etat, t);
+            // D2032 : prévenu d'un groupe de l'Essaim sur sa route, il passe au large.
+            let vus = moteur::maraudes::reperees(j.d, etat, t);
+            if vus
+                .iter()
+                .any(|v| v.flotte == 0 && v.contact.is_some() && !v.traque)
+            {
+                j.essai(etat, &Action::Contourner { flotte: 0 }, t, false);
+            }
             self.tour_en_route(j, etat, t);
         }
         t

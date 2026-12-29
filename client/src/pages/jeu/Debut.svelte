@@ -7,6 +7,7 @@
   import { SIGNES } from '../../lib/icones';
   import { basculer, estSelection, ui } from '../../lib/interface.svelte';
   import { pret, remplissageForeuse, TUTO } from '../../lib/visio.svelte';
+  import { placesCargos, quaisOuverts } from '../../lib/quais';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
@@ -29,7 +30,7 @@
   const t = textes.jeu.tutoriel;
   const etape = $derived(vue.etat.tutoriel);
   const allumee = $derived(etape > TUTO.ALLUMER_CENTRALE);
-  const quais = $derived(jeu.catalogue!.metropole.regles.quais_base + (vue.etat.batiments.quai?.niveau ?? 0));
+  const quais = $derived(quaisOuverts(vue.etat.batiments.quai?.niveau ?? 0));
 
   // Le stockage de la Foreuse se remplit sous les yeux du joueur, jusqu'à l'alerte de l'IA (D539).
   let part = $state(0);
@@ -96,7 +97,7 @@
     {@const textesBatiment = batiment === 'quai' ? t.quai : t.spatioport}
     <!-- Éteint : l'en-tête le dit déjà (D869). -->
     {#if etape > (batiment === 'quai' ? TUTO.ACTIVER_QUAI : TUTO.ACTIVER_SPATIOPORT)}
-      <p class="etat ok"><span class="point"></span>{remplir(textesBatiment.marche, { n: quais })}</p>
+      <p class="etat ok"><span class="point"></span>{remplir(textesBatiment.marche, { q: quais, n: placesCargos(vue) })}</p>
       {#if batiment === 'spatioport'}<Hangar {vue} />{/if}
       {#if batiment === 'quai' && etape >= TUTO.CHARGER_PIECES}<Chargement {vue} />{/if}
     {/if}

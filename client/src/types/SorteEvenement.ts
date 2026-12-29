@@ -50,7 +50,11 @@ eclosion_rayon_u: number, eclosion_delai_s: number,
  * D1873 : un filon : un de ces minerais, en `quantite` kg, le suivant tous les `minerais_niveaux` niveaux du
  * Commandement. `vole` : un astéroïde, pour un Extracteur qui vole.
  */
-minerais: Array<string>, minerais_niveaux: number, vole: boolean, 
+minerais: Array<string>, minerais_niveaux: number, 
+/**
+ * D2029 : il ne naît pas tout seul : c'est cette part (%) des trouvailles de l'équipier qui cartographie.
+ */
+trouvaille_pct: number, vole: boolean, 
 /**
  * D1874, D1876 : ce que la flotte doit donner (le carburant d'un convoi, les plaques d'une réparation).
  */

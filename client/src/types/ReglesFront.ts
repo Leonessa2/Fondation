@@ -5,6 +5,7 @@ import type { ReglesCouvee } from "./ReglesCouvee";
 import type { ReglesEssaims } from "./ReglesEssaims";
 import type { ReglesHordes } from "./ReglesHordes";
 import type { ReglesLogistique } from "./ReglesLogistique";
+import type { ReglesMaraudes } from "./ReglesMaraudes";
 import type { ReglesVivres } from "./ReglesVivres";
 
 /**
@@ -87,6 +88,10 @@ essaims: ReglesEssaims,
  * D896 : les hordes de l'Essaim en marche, leurs cibles.
  */
 hordes: ReglesHordes, 
+/**
+ * D2032 : les petits groupes de l'Essaim qui rôdent.
+ */
+maraudes: ReglesMaraudes, 
 /**
  * D902 : les bâtiments d'une couvée (Couveuse et ses reines, Essaimoir, Frontière).
  */

@@ -179,6 +179,8 @@ pub enum Refus {
     /// D993 : un véhicule Logistique ne saute pas dans l'hyperespace (il passe l'Iris).
     SansHyperespace,
     LieuInaccessible,
+    /// D2032 : aucune route n’évite le groupe de l’Essaim repéré.
+    AucunDetour,
     /// Prise par la marée (D695) : elle attend que la mer change, ou le remorquage.
     PriseParLaMaree,
     /// La flotte n'est pas prise par la marée : rien à remorquer.

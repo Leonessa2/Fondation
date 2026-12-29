@@ -192,6 +192,14 @@ pub struct Horde {
     /// D1120 : coupée de toute cible, elle rentre à sa couvée.
     #[serde(default)]
     pub retour: bool,
+    /// D2032 : un petit groupe qui rôde : il ne vise rien, il cherche des flottes au sol, puis rentre à sa couvée.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub maraude: bool,
+    /// D2032 : la mission d'extermination lancée contre lui.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub mission: Option<crate::maraudes::MissionGroupe>,
     #[ts(type = "number")]
     pub depart: i64,
     #[ts(type = "number")]
@@ -550,34 +558,47 @@ pub fn tracer(
     depart: i64,
 ) -> Option<(Chemin, i64)> {
     let r = regles(d);
-    let duree =
-        |chemin: &Chemin, v: f64| (trajets::longueur(chemin) / v.max(1e-6) * 3600.0).round() as i64;
     if aerienne {
         let chemin = trajets::survoler(de, vers, d.terrain(depart).planete);
-        let arrivee = depart + duree(&chemin, r.vitesse_air_u_h);
+        let duree = trajets::longueur(&chemin) / r.vitesse_air_u_h.max(1e-6) * 3600.0;
+        let arrivee = depart + duree.round() as i64;
         return Some((chemin, arrivee));
     }
-    let v = r.vitesse_sol_u_h;
-    let mut chemin = trajets::chercher(de, vers, &[], 0.0, d.terrain_rompu(depart, ruptures))?;
+    tracer_autour(d, ruptures, de, vers, &[], depart)
+}
+
+/// Le chemin au sol d'une horde, en restant hors de ces `obstacles` (D2032).
+pub(crate) fn tracer_autour(
+    d: &Donnees,
+    ruptures: &[crate::marees::Rupture],
+    de: Point,
+    vers: Point,
+    obstacles: &[(Point, f64)],
+    depart: i64,
+) -> Option<(Chemin, i64)> {
+    let v = regles(d).vitesse_sol_u_h;
+    let duree = |chemin: &Chemin| (trajets::longueur(chemin) / v.max(1e-6) * 3600.0).round() as i64;
+    let mut chemin =
+        trajets::chercher_autour(de, vers, obstacles, d.terrain_rompu(depart, ruptures))?;
     let prochain = |t: i64| {
         let maree = crate::marees::fin_maree(t);
         crate::marees::prochaine_rupture(ruptures, t).map_or(maree, |x| x.min(maree))
     };
     let mut change = prochain(depart);
     for _ in 0..12 {
-        if change >= depart + duree(&chemin, v) {
+        if change >= depart + duree(&chemin) {
             break;
         }
         let fait = (change - depart) as f64 / 3600.0 * v;
         let ici = trajets::point_a(&chemin, fait);
         if let Some(suite) =
-            trajets::chercher(ici, vers, &[], 0.0, d.terrain_rompu(change, ruptures))
+            trajets::chercher_autour(ici, vers, obstacles, d.terrain_rompu(change, ruptures))
         {
             chemin = crate::flottes::raccorder(&chemin, fait, suite);
         }
         change = prochain(change);
     }
-    let arrivee = depart + duree(&chemin, v);
+    let arrivee = depart + duree(&chemin);
     Some((chemin, arrivee))
 }
 
@@ -993,6 +1014,8 @@ mod tests {
             superviseur: None,
             infra: None,
             essaimage: None,
+            maraude: false,
+            mission: None,
             base: None,
             vers_moi: true,
             retour: false,

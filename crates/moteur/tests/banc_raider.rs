@@ -278,6 +278,8 @@ fn chasse_d_une_horde() {
                         superviseur: None,
                         infra: None,
                         essaimage: None,
+                        maraude: false,
+                        mission: None,
                         base: None,
                         vers_moi: false,
                         retour: false,
@@ -285,7 +287,11 @@ fn chasse_d_une_horde() {
                         arrivee: instant + 5_000,
                         chemin: vec![[1000.0, 1000.0, 0.0], [1100.0, 1000.0, 100.0]],
                     }];
-                    moteur::rencontres::jouer(d, &mut etat, (instant, 0, 0));
+                    moteur::rencontres::jouer(
+                        d,
+                        &mut etat,
+                        (instant, 0, 0, moteur::maraudes::Pas::Attrape),
+                    );
                     let r = etat.rencontres.last().unwrap();
                     tuees += total - r.restent.iter().map(|u| u.1).sum::<usize>();
                     let c = etat.combats.iter().find(|c| c.horde.is_some()).unwrap();

@@ -109,6 +109,13 @@ fn en_mots(cle: String, genre: &str, valeur: i64, instant: i64) -> AlerteApparei
             format!("La flotte {valeur} est au bout de son trajet."),
             format!("/flotte/{valeur}"),
         )
+    } else if genre == "groupe" {
+        // D2032 : un petit groupe de l'Essaim sur la route d'une flotte.
+        (
+            "Essaim en vue",
+            format!("Un groupe de l’Essaim est sur la route de la flotte {valeur}."),
+            "/planete".to_string(),
+        )
     } else {
         let minutes = (valeur - instant).max(0) / 60;
         let dans = match minutes {
@@ -313,6 +320,20 @@ async fn relever(etat: &Etat, compte_id: Uuid) -> Resultat<usize> {
             "vague",
             instant + arrivee - heure,
         ));
+    }
+    // D2032 : un petit groupe de l'Essaim sur la route d'une de ses flottes, maintenant ou dans la minute.
+    if base.flottes.iter().any(|f| f.trajet.is_some()) {
+        let mut base = base.clone();
+        base.hordes = crate::hordes::dehors(&etat.base, &planete, heure).await?;
+        let d = donnees_de(&planete);
+        for t in [heure, heure + 60] {
+            for r in moteur::maraudes::reperees(d, &base, t) {
+                let numero = i64::try_from(r.flotte + 1).unwrap_or(1);
+                if r.contact.is_some() {
+                    annonces.push((format!("groupe:{}:{numero}", r.horde), "groupe", numero));
+                }
+            }
+        }
     }
     // Un pillard : seulement s'il est repéré, comme sur la carte du colon.
     for m in crate::raids::menaces_de(etat, compte_id).await? {

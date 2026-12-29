@@ -43,6 +43,7 @@
   } from '../../lib/ventes.svelte';
   import { nomVille } from '../../lib/villes';
   import { pret, TUTO } from '../../lib/visio.svelte';
+  import { quaisPris as tousPris } from '../../lib/quais';
   import textes from '../../textes/fr.json';
   import type { Ville } from '../../types/Ville';
   import type { VueBase } from '../../types/VueBase';
@@ -196,9 +197,7 @@
   });
   const prixRepair = $derived(prixRepairDe(vue, catalogue, points));
   const travauxRepair = $derived(dureeRepair(vue, catalogue, points));
-  const quaisPris = $derived(
-    vue.etat.commandes.length >= catalogue.metropole.regles.quais_base + (vue.etat.batiments.quai?.niveau ?? 0),
-  );
+  const quaisPris = $derived(tousPris(vue));
   function reparer() {
     void agir({ type: 'commander_repair', points });
   }

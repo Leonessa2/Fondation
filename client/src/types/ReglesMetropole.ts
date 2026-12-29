@@ -5,6 +5,10 @@
  */
 export type ReglesMetropole = { taxe_pct: number, quais_base: number, 
 /**
+ * D2030 : un quai de plus tous les tant de niveaux du bâtiment.
+ */
+quai_niveaux: number, 
+/**
  * Prix de la livraison des combustibles à la base ; gratuit si une flotte vient les chercher.
  */
 livraison_tx: number, 

@@ -23,6 +23,7 @@
   import Lien from '../../lib/Lien.svelte';
   import { ouverts } from '../../lib/onglets.svelte';
   import { cadre, principale } from '../../lib/principal.svelte';
+  import { quaisDe } from '../../lib/quais';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { aUneFile } from '../../lib/ateliers';
@@ -165,6 +166,8 @@
         for (let i = 0; i < nombreLignes(jeu.catalogue!, vue, id); i++)
           liste.push({ id: `ligne_${i}`, nom: remplir(o.ligne, { n: i + 1 }), probleme: etats[i]?.ton === 'orange' });
       }
+      // D2030 : les quais, comme les lignes des autres bâtiments.
+      if (id === 'quai' && !debut) quaisDe(vue).forEach((q, i) => liste.push({ id: `ligne_${i}`, nom: remplir(textes.jeu.quais.quai, { n: q.n }) }));
       if (stockage) liste.push({ id: 'stockage', nom: o.stockage, probleme: pctStock >= 90 });
       // D1651 : le sous-sol de la colonie, étage par étage, et le mécha.
       if (id === 'foreuse' && !debut) liste.push({ id: 'etages', nom: o.etages, probleme: Object.values(vue.etat.excavation?.attente ?? {}).some((q) => (q ?? 0) >= 0.5) });

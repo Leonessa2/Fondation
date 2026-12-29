@@ -104,4 +104,8 @@ Lesquels garder ou changer ?
 
 **Q-K380 · 28/12 · L'enjeu du prologue.** Le joueur sort d'un vaisseau prison sans savoir pourquoi on le libère ni ce qu'il y gagne. L'ancienne histoire (D543) est abandonnée : à Preda de donner la raison, en une phrase, sur la fiche de sortie. **Répondue le 28/12 : fin de peine (D2009).**
 
-**Q-K381 · 29/12 · De petits groupes de l’Essaim qui surprennent.** Demande d’un joueur, relayée par Preda : dès le grade Major. Rien n’est codé. Proposé : une flotte en route près d’une couvée peut croiser 3 à 8 bestioles, une fois par jour au plus, jamais à la colonie ; combat vu en replay, dégâts légers, un peu de biomasse. Attend l’avis de Preda.
+**Q-K381 · 29/12 · De petits groupes de l’Essaim qui surprennent.** Demande d’un joueur, relayée par Preda : dès le grade Major. Rien n’est codé. Proposé : une flotte en route près d’une couvée peut croiser 3 à 8 bestioles, une fois par jour au plus, jamais à la colonie ; combat vu en replay, dégâts légers, un peu de biomasse. **Répondue le 29/12 : D2032.**
+
+**Q-K382 · 29/12 · Les réglages des petits groupes de l’Essaim (D2032).** PROVISOIRE : 8 groupes par planète, 3 à 8 bêtes, 40 TX par bête, 2 h pour prendre la mission. Reste à Preda : les réserver aux joueurs à partir d’un grade, ou non (aujourd’hui : tous, dès la fin de la prise en main).
+
+**Q-K383 · 29/12 · Ce qui sort encore de nulle part (D2033).** Trois choses : 1. les entreprises des Métropoles vendent sans stock ; 2. les primes des Métropoles ne sortent d’aucune caisse ; 3. les épaves, convois et camps sont créés avec leur contenu. Proposé, dans cet ordre : les primes payées par le Trésor ; les convois et les camps remplis par de vraies pertes (trains, flottes, hordes) ; puis un vrai stock pour les entreprises, le plus gros chantier car il touche tous les prix.

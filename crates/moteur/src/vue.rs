@@ -134,6 +134,8 @@ pub struct VueBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub incident: Option<crate::incidents::IncidentOuvert>,
+    /// D2032 : les groupes de l'Essaim que ses flottes repèrent.
+    pub reperees: Vec<crate::maraudes::Reperee>,
     /// D1651 : les cubes déjà remontés de l'étage en chantier, par matière.
     pub remonte: BTreeMap<String, u32>,
     /// Où est la base sur la carte (D292).
@@ -460,8 +462,10 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     let change = crate::change::vue(d, &etat);
     let infrastructures = crate::infrastructures::vue(d);
     let incident = crate::incidents::ouvert(d, &etat, maintenant);
+    let reperees = crate::maraudes::reperees(d, &etat, maintenant);
     VueBase {
         maintenant,
+        reperees,
         incident,
         remonte: crate::excavation::remonte(&etat),
         etat,

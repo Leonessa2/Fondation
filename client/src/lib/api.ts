@@ -333,6 +333,7 @@ export const api = {
   entretiens: () => appel<ReponseEntretiens>('GET', '/entretiens'),
   signerEntretien: (demande: DemandeEntretien) => appel<ReponseBase>('POST', '/entretiens/signer', demande),
   rompreEntretien: () => appel<ReponseEntretiens>('POST', '/entretiens/rompre'),
+  prendreExtermination: (horde: number) => appel<ReponseBase>('POST', '/exterminations/prendre', { horde }),
   partirTournee: (demande: DemandeDepartTournee) => appel<ReponseBase>('POST', '/tournees/partir', demande),
   /** D957 : les pilleurs d'autres planètes en route vers un train de ma planète, et les intercepter. */
   pilleursTrains: () => appel<PilleursVus>('GET', '/pilleurs-trains'),

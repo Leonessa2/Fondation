@@ -1183,6 +1183,13 @@ pub struct Ville {
     pub contrat_jours: u32,
 }
 
+impl ReglesMetropole {
+    /// D2030 : les quais ouverts à ce niveau du bâtiment.
+    pub fn quais_ouverts(&self, niveau: u32) -> u32 {
+        self.quais_base + niveau / self.quai_niveaux.max(1)
+    }
+}
+
 /// Règles des commandes par cargo (D524, D529).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -1191,6 +1198,8 @@ pub struct ReglesMetropole {
     #[ts(type = "number")]
     pub taxe_pct: i64,
     pub quais_base: u32,
+    /// D2030 : un quai de plus tous les tant de niveaux du bâtiment.
+    pub quai_niveaux: u32,
     /// Prix de la livraison des combustibles à la base ; gratuit si une flotte vient les chercher.
     #[ts(type = "number")]
     pub livraison_tx: i64,

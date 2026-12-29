@@ -365,6 +365,10 @@ pub struct EtatBase {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(type = "Array<[number, number]>", optional)]
     pub hordes_croisees: Vec<(i64, usize)>,
+    /// D2032 : les groupes de l'Essaim qui courent après une de ses flottes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<crate::maraudes::Traque>>", optional)]
+    pub traques: Vec<crate::maraudes::Traque>,
     /// D847 : les structures d'État de la planète que l'Essaim a prises (hors service), tenues par le serveur.
     #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     pub structures_prises: std::collections::BTreeSet<String>,
@@ -1220,6 +1224,7 @@ impl EtatBase {
             hordes: Vec::new(),
             rencontres: Vec::new(),
             hordes_croisees: Vec::new(),
+            traques: Vec::new(),
             structures_prises: std::collections::BTreeSet::new(),
             perdue: None,
             livraisons_bastions: Vec::new(),

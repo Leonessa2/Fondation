@@ -1099,6 +1099,8 @@ pub async fn agir(
         instant,
     )
     .await?;
+    // D2032 : la prime d'un groupe de l'Essaim exterminé.
+    crate::exterminations::payer(&mut transaction, connecte.compte_id, &mut base, instant).await?;
     // D1427 : le civisme des plaques données ou posées sur les structures d'État.
     for (plaques, points) in std::mem::take(&mut base.plaques_civisme) {
         sqlx::query(
@@ -1975,6 +1977,8 @@ pub(crate) async fn ma_base(
     crate::front::payer_dues(&mut *connexion, &planete, compte_id, &mut etat).await?;
     // D1181 : ses parts de primes de désinfection.
     crate::soutiens::payer_desinfections(&mut *connexion, compte_id, &mut etat, instant).await?;
+    // D2032 : et celles des exterminations.
+    crate::exterminations::payer(&mut *connexion, compte_id, &mut etat, instant).await?;
     crate::courses::payer(&mut *connexion, id, &mut etat, instant).await?;
     // D985 : ce que les emprunteurs de ce Trader lui ont remboursé.
     crate::prets::payer(&mut *connexion, id, &mut etat, instant).await?;

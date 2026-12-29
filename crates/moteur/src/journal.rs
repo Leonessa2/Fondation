@@ -44,6 +44,10 @@ pub enum Evenement {
         /// D1426 : la biomasse ramassée.
         #[serde(default)]
         biomasse_kg: f64,
+        /// D2032 : un petit groupe qui rôdait.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[ts(as = "Option<bool>", optional)]
+        maraude: bool,
     },
     /// D1537 : un imprévu, la réponse du joueur, et ce qui est arrivé.
     Incident {

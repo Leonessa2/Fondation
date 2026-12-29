@@ -14,6 +14,7 @@ import type { Maree } from "./Maree";
 import type { Mission } from "./Mission";
 import type { Places } from "./Places";
 import type { PriseMaree } from "./PriseMaree";
+import type { Reperee } from "./Reperee";
 import type { Rupture } from "./Rupture";
 import type { Saison } from "./Saison";
 import type { VerVu } from "./VerVu";
@@ -47,6 +48,10 @@ points: number,
  * D1537 : l'imprévu qui attend la réponse du joueur.
  */
 incident?: IncidentOuvert, 
+/**
+ * D2032 : les groupes de l'Essaim que ses flottes repèrent.
+ */
+reperees: Array<Reperee>, 
 /**
  * D1651 : les cubes déjà remontés de l'étage en chantier, par matière.
  */

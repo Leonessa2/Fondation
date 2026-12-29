@@ -14354,3 +14354,272 @@ async fn un_colis_arrive_previent_son_destinataire(base: PgPool) {
         assert_eq!(avis[0]["quoi"]["de"], de);
     }
 }
+
+/// D2032 (Preda, 29/12) : un petit groupe de l'Essaim sort du stock d'une vraie couvée et y rentre ; un Superviseur qui le voit
+/// lance une seule mission, même s'il sort du champ et y revient ; sa prime, mise de côté par le Trésor, lui revient si
+/// personne ne la prend, et va sinon au colon qui anéantit le groupe.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn les_petits_groupes_de_l_essaim(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+    let banc = banc(base.clone());
+    let mira = banc.joueur_confirme("mira@exemple.fr", "Mira", MDP).await;
+    let tour = || async { serveur::bases::avancer_planetes(&base).await.unwrap() };
+    let lue = || async {
+        let r = banc
+            .appel(Method::GET, "/api/base", None, Some(&mira))
+            .await;
+        assert_eq!(r.statut, StatusCode::OK);
+        r.corps["etat"].clone()
+    };
+    lue().await;
+    let d = moteur::donnees::donnees();
+    let r = moteur::maraudes::regles(d);
+    // Aucune couvée n'a d'unités de reste : rien ne sort de nulle part.
+    tour().await;
+    sqlx::query(
+        "update couvees set stock = jsonb_set(stock, '{unites}', '5') where stock is not null",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    sqlx::query("delete from hordes")
+        .execute(&base)
+        .await
+        .unwrap();
+    tour().await;
+    let groupes = || async {
+        sqlx::query_as::<_, (i64, i32, String, bool)>(
+            "select id, ruche, unites::text, appliquee from hordes where cible like 'maraude:%' order by id",
+        )
+        .fetch_all(&base)
+        .await
+        .unwrap()
+    };
+    assert!(groupes().await.is_empty());
+    // Avec des unités : un groupe, pris sur le stock de sa couvée, inscrit au registre ; pas deux de suite.
+    sqlx::query(
+        "update couvees set stock = jsonb_set(stock, '{unites}', '9.5') where stock is not null",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    sqlx::query(
+        "update couvees set stock = jsonb_set(stock, '{unites}', '60') where stock is not null",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    sqlx::query("insert into tresor (planete, tx) values ('teide', 10000) on conflict (planete) do update set tx = 10000")
+        .execute(&base)
+        .await
+        .unwrap();
+    tour().await;
+    tour().await;
+    let g = groupes().await;
+    assert_eq!(g.len(), 1, "{g:?}");
+    let (id, ruche) = (g[0].0, g[0].1);
+    let unites: Vec<(String, usize)> = serde_json::from_str(&g[0].2).unwrap();
+    let n = moteur::hordes::total(&unites);
+    assert!((r.unites[0]..=r.unites[1]).contains(&n), "{n}");
+    let sorties: f64 =
+        sqlx::query_scalar("select sum(quantite) from etat_registre where vers = $1 and de = $2")
+            .bind(moteur::registre::horde(id))
+            .bind(moteur::registre::couvee(ruche as usize))
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert!((sorties - n as f64).abs() < 1e-9);
+
+    // Un point que voit un Superviseur, hors de la forêt et du mauvais temps ; un autre que personne ne voit.
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let radar = &d.flottes.combat.sabotage;
+    let vu = |p: [f64; 2]| {
+        let c = moteur::dangers::couverts(d, maintenant, maintenant + 60);
+        moteur::superviseurs::detecte(d, radar, p, false, maintenant, &[], &c)
+    };
+    let points = || (0..4_800).map(|k| [f64::from(k % 80) * 60.0, f64::from(k / 80) * 50.0]);
+    let dedans = points().find(|p| vu(*p)).unwrap();
+    let ailleurs = points().filter(|p| vu(*p)).nth(500).unwrap();
+    let dehors = points()
+        .find(|p| moteur::superviseurs::couvrent(d, radar, *p).is_empty())
+        .unwrap();
+    let placer = |p: [f64; 2]| {
+        let base = base.clone();
+        async move {
+            sqlx::query(
+                "update hordes set chemin = $2::jsonb, depart = $3, arrivee = $4 where id = $1",
+            )
+            .bind(id)
+            .bind(json!([[p[0], p[1], 0.0], [p[0] + 0.1, p[1], 0.1]]).to_string())
+            .bind(maintenant - 100)
+            .bind(maintenant + 40_000)
+            .execute(&base)
+            .await
+            .unwrap();
+        }
+    };
+    let tresor = || async {
+        sqlx::query_scalar::<_, i64>("select tx from tresor where planete = 'teide'")
+            .fetch_one(&base)
+            .await
+            .unwrap()
+    };
+    let missions = || async {
+        sqlx::query_scalar::<_, i64>("select count(*) from exterminations")
+            .fetch_one(&base)
+            .await
+            .unwrap()
+    };
+    sqlx::query("delete from exterminations")
+        .execute(&base)
+        .await
+        .unwrap();
+    placer(dehors).await;
+    let avant = tresor().await;
+    tour().await;
+    assert_eq!(missions().await, 0);
+    // Il entre, sort, revient chez un autre Superviseur : une seule mission.
+    for p in [dedans, dehors, ailleurs, dedans] {
+        placer(p).await;
+        tour().await;
+    }
+    assert_eq!(missions().await, 1);
+    let prime = r.prime_unite_tx * n as i64;
+    assert_eq!(tresor().await, avant - prime);
+    let montree = |etat: &Value| {
+        etat["hordes"]
+            .as_array()
+            .and_then(|h| h.iter().find(|h| h["id"] == id).cloned())
+            .unwrap()
+    };
+    let h = montree(&lue().await);
+    assert_eq!(h["maraude"], true);
+    assert_eq!(h["mission"]["prime_tx"], prime);
+
+    // Personne ne la prend : elle disparaît, le Trésor retrouve sa prime, et elle ne revient pas.
+    sqlx::query("update exterminations set expire_le = $1")
+        .bind(maintenant - 1)
+        .execute(&base)
+        .await
+        .unwrap();
+    tour().await;
+    tour().await;
+    assert_eq!(missions().await, 1);
+    assert_eq!(tresor().await, avant);
+    assert!(montree(&lue().await)["mission"].is_null());
+
+    // Une autre, prise cette fois.
+    sqlx::query("delete from exterminations")
+        .execute(&base)
+        .await
+        .unwrap();
+    tour().await;
+    assert_eq!(tresor().await, avant - prime);
+    let sauver = |changer: Box<dyn Fn(&mut EtatBase) + Send>| {
+        let base = base.clone();
+        async move {
+            let (qui, texte): (uuid::Uuid, String) =
+                sqlx::query_as("select id, etat::text from bases limit 1")
+                    .fetch_one(&base)
+                    .await
+                    .unwrap();
+            let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+            changer(&mut etat);
+            sqlx::query("update bases set etat = $2::jsonb where id = $1")
+                .bind(qui)
+                .bind(serde_json::to_string(&etat).unwrap())
+                .execute(&base)
+                .await
+                .unwrap();
+        }
+    };
+    let prendre = || {
+        banc.appel(
+            Method::POST,
+            "/api/exterminations/prendre",
+            Some(json!({ "horde": id })),
+            Some(&mira),
+        )
+    };
+    assert_ne!(prendre().await.statut, StatusCode::OK, "prise en main");
+    sauver(Box::new(|e| e.tutoriel = TUTO_LIBRE)).await;
+    let prise = prendre().await;
+    assert_eq!(prise.statut, StatusCode::OK, "{:?}", prise.corps);
+    assert_eq!(montree(&prise.corps["etat"])["mission"]["mienne"], true);
+    assert_ne!(prendre().await.statut, StatusCode::OK, "une à la fois");
+    // Prise, elle ne s'efface plus toute seule.
+    sqlx::query("update exterminations set expire_le = $1")
+        .bind(maintenant - 1)
+        .execute(&base)
+        .await
+        .unwrap();
+    tour().await;
+    assert_eq!(montree(&lue().await)["mission"]["mienne"], true);
+    // Sa flotte l'anéantit : la prime est versée une seule fois, ses unités sont mortes au registre.
+    sauver(Box::new(move |e| {
+        e.rencontres.push(moteur::rencontres::Rencontre {
+            horde: id,
+            instant: maintenant,
+            restent: Vec::new(),
+        });
+    }))
+    .await;
+    let tx = lue().await["tx"].as_i64().unwrap();
+    let agir = || async {
+        let r = banc
+            .appel(
+                Method::POST,
+                "/api/base/action",
+                Some(json!({ "type": "armer_contremesures", "actif": false })),
+                Some(&mira),
+            )
+            .await;
+        assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+        r.corps["etat"]["tx"].as_i64().unwrap()
+    };
+    let gagne = agir().await - tx;
+    assert!((prime - 2..=prime + 2).contains(&gagne), "{gagne}");
+    assert!((agir().await - tx - gagne).abs() <= 2);
+    tour().await;
+    assert_eq!(tresor().await, avant - prime);
+    let mortes: f64 = sqlx::query_scalar(
+        "select coalesce(sum(quantite), 0) from etat_registre where de = $1 and vers = $2",
+    )
+    .bind(moteur::registre::horde(id))
+    .bind(moteur::registre::MORTS_ESSAIM)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!((mortes - n as f64).abs() < 1e-9);
+
+    // Le suivant finit sa promenade : ses unités rentrent au stock.
+    sqlx::query("update hordes set depart = depart - 100000, arrivee = arrivee - 200000 where cible like 'maraude:%'")
+        .execute(&base)
+        .await
+        .unwrap();
+    tour().await;
+    let g = groupes().await;
+    let suivant = g.last().unwrap();
+    assert!(suivant.0 != id && !suivant.3, "{g:?}");
+    sqlx::query("update hordes set depart = $2 - 5000, arrivee = $2 where id = $1")
+        .bind(suivant.0)
+        .bind(maintenant - 1)
+        .execute(&base)
+        .await
+        .unwrap();
+    tour().await;
+    let rentrees: f64 = sqlx::query_scalar(
+        "select coalesce(sum(quantite), 0) from etat_registre where de = $1 and vers = $2",
+    )
+    .bind(moteur::registre::horde(suivant.0))
+    .bind(moteur::registre::couvee(suivant.1 as usize))
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let parties =
+        moteur::hordes::total(&serde_json::from_str::<Vec<(String, usize)>>(&suivant.2).unwrap());
+    assert!((rentrees - parties as f64).abs() < 1e-9);
+}

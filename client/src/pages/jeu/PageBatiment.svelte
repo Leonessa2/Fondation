@@ -44,6 +44,7 @@
   import { nbLignesFaconneuse } from '../../lib/faconneuse';
   import LignesChantier from './LignesChantier.svelte';
   import Operateurs from './Operateurs.svelte';
+  import Quais from './Quais.svelte';
   import Raffinage from './Raffinage.svelte';
   import PageColis from './PageColis.svelte';
   import Rapports from './Rapports.svelte';
@@ -165,7 +166,7 @@
              l'Excavation sont dans son onglet Niveau. -->
         {#if (id === 'centrale' || id === 'labo') && vue.etat.tutoriel >= TUTO.LIBRE}<Recherches {vue} batiment={id} />{/if}
         {#if id === 'spatioport'}<Hangar {vue} />{/if}
-        {#if id === 'quai'}<Depots {vue} /><Chargement {vue} />{#if vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} />{/if}{/if}
+        {#if id === 'quai'}{#if vue.etat.tutoriel >= TUTO.LIBRE}<Quais {vue} {ouvrir} toutes={onglet === null} />{/if}<Depots {vue} /><Chargement {vue} />{#if vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} />{/if}{/if}
         {#if id === 'caserne' || id === 'radar' || (id === 'gare' && vue.etat.ligue !== 'logistic')}<BatimentDeLigue {vue} batiment={id} planete={jeu.planete} />{/if}
         <!-- D1403 : le train du Logisticien et ses commandes, à sa Gare. -->
         {#if id === 'gare' && vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} lieu="gare" partie={onglet} />{/if}
@@ -199,7 +200,7 @@
     {#if seule !== null}
       <!-- D917 : la sous-page d'une ligne. -->
       <div class="seule sous-parties">
-        {#if id === 'foreuse'}<Lignes {vue} {seule} />{:else if id === 'raffinerie'}<Raffinage {vue} {seule} />{:else if id === 'chantier'}<LignesChantier {vue} {seule} />{:else if id === 'faconneuse'}<LigneFaconneuse {vue} {seule} />{:else if id === 'cuisine'}<Cuisine {vue} partie={seule} {ouvrir} />{/if}
+        {#if id === 'foreuse'}<Lignes {vue} {seule} />{:else if id === 'raffinerie'}<Raffinage {vue} {seule} />{:else if id === 'chantier'}<LignesChantier {vue} {seule} />{:else if id === 'faconneuse'}<LigneFaconneuse {vue} {seule} />{:else if id === 'cuisine'}<Cuisine {vue} partie={seule} {ouvrir} />{:else if id === 'quai'}<Quais {vue} {seule} />{/if}
       </div>
     {/if}
     {#if id === 'gare' && (onglet === 'ravitailler' || onglet === 'fret')}<div class="seule"><Fret {vue} lieu="gare" partie={onglet} /></div>{/if}

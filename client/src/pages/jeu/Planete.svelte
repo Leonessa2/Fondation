@@ -388,8 +388,12 @@
     if (f.couche === 'capitale') return { cle: 'capitale', nom: nomStructure('capitale') };
     return null;
   }
+  const prendreMission = (horde: number) => demander(() => api.prendreExtermination(horde), th.mission_acceptee);
   /** D1420 : une flotte part couper la route d'une horde en marche (un essaimage, ou une autre). */
   async function couperHorde(numero: number, horde: number): Promise<void> {
+    // D2032 : contre un groupe signalé, partir, c'est prendre la mission.
+    const m = vue.etat.hordes?.find((h) => h.id === horde)?.mission;
+    if (m && !m.prise_par && !(await prendreMission(horde))) return;
     await agir({ type: 'intercepter_horde', flotte: numero, horde }, remplir(th.interception_lancee, { nom: nomFlotte(vue, numero) }));
   }
   // D1812 : les plateformes de surveillance du Support : un Radar de la soute, laissé là où la flotte s'arrête.
@@ -1026,14 +1030,14 @@
             (h): Lieu => ({
               id: `horde-${h.id}`,
               couche: 'essaim',
-              nom: h.essaimage != null ? th.nom_essaimage : h.aerienne ? th.nom_air : th.nom_sol,
+              nom: h.maraude ? th.nom_maraude : h.essaimage != null ? th.nom_essaimage : h.aerienne ? th.nom_air : th.nom_sol,
               point: ouEst(h, instant),
               texte: texteHorde(h, instant, voitTrajetHorde(vue, h)),
               horde: h,
             }),
           ),
   );
-  const trajetsHordes = $derived(hordesCarte.filter((l) => voitTrajetHorde(vue, l.horde!)));
+  const trajetsHordes = $derived(hordesCarte.filter((l) => !l.horde!.maraude && voitTrajetHorde(vue, l.horde!)));
   /** D1300 : vers où marche une horde, en degrés (0 : vers le haut), pour la pointe de son disque (D703). */
   function capDeHorde(h: Horde): number | null {
     const [dx, dy] = ecart(ouEst(h, instant), ouEst(h, instant + 60));
@@ -1699,6 +1703,8 @@
     return `${texteDanger(g.sorte).nom} : ${effets.join(', ')}`;
   }
   /** Le cristal d'un point d'intérêt « cristaux » (D635). */
+  /** D2031 : la sorte d'un point d'intérêt ou d'un butin public, pour son pictogramme. */
+  const sorteDuPoint = (l: Lieu) => l.interet?.sorte ?? l.butin?.sorte ?? '';
   const rocheDe = (l: Lieu) => l.roche ?? (l.interet?.sorte === 'cristaux' ? 'cristaux' : '');
   /**
    * D1199 : le cap de la flèche d'une flotte, en degrés (0 : vers le haut, dans le sens des aiguilles d'une montre).
@@ -2387,7 +2393,7 @@
         title={l.pile.map((p) => p.nom).join(' · ')}
         onclick={() => (pileOuverte = pileOuverte === l.id ? null : l.id)}
       >
-        <Repere couche={l.couche} {niveau} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} roche={rocheDe(l)} />
+        <Repere couche={l.couche} {niveau} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} roche={rocheDe(l)} interet={sorteDuPoint(l)} quete={!!l.interet?.quete} />
         <span class="nombre">{l.pile.length}</span>
       </button>
       {#if pileOuverte === l.id}
@@ -2400,7 +2406,7 @@
                   choisir(p);
                 }}
               >
-                <span class="mini"><Repere couche={p.couche} petit couvee={p.couvee ?? 0} livraison={p.livraison} ligue={vue.etat.ligue ?? null} {planete} roche={rocheDe(p)} /></span>
+                <span class="mini"><Repere couche={p.couche} petit couvee={p.couvee ?? 0} livraison={p.livraison} ligue={vue.etat.ligue ?? null} {planete} roche={rocheDe(p)} interet={sorteDuPoint(p)} quete={!!p.interet?.quete} /></span>
                 {p.nom}
               </button>
             </li>
@@ -2423,7 +2429,7 @@
       title={l.nom}
       onclick={() => choisir(l)}
     >
-      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} infra={l.plateforme ? 'plateforme' : (l.infra ?? '')} sorte={l.sorte ?? ''} abimee={l.abimee ?? false} />
+      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} infra={l.plateforme ? 'plateforme' : (l.infra ?? '')} sorte={l.sorte ?? ''} abimee={l.abimee ?? false} interet={sorteDuPoint(l)} quete={!!l.interet?.quete} />
       <!-- D1191 (Preda, 18/12) : le nom des infrastructures de l'État (mines, usines…), de tout près seulement (K42). -->
       {#if (l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)) && (!l.infra || nomInfra(l))}<span class="nom" class:base={l.couche === 'base'}>{l.nom}</span>{/if}
       {#if enOperation && niveau > 0 && l.id === lieuDeStructure(enOperation.cible)}<span class="nom vise">{nomOperation(operation.page!.semaine, enOperation.attaquante)}</span>{/if}
@@ -2542,7 +2548,7 @@
       style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
       onclick={() => choisir(l)}
     >
-      <Repere couche="essaim" {niveau} horde cap={capDeHorde(l.horde!)} {planete} />
+      <Repere couche="essaim" {niveau} horde quete={!!l.horde!.mission && (l.horde!.mission.mienne || !l.horde!.mission.prise_par)} cap={capDeHorde(l.horde!)} {planete} />
       <!-- D1315 (Preda, 19/12) : le nom de la horde seulement en K42 ; de plus loin, le repère seul. -->
       {#if niveau === 2}<span class="nom-horde">{l.nom} · {nombre(nombreUnites(l.horde!))}</span>{/if}
     </button>
@@ -3398,7 +3404,7 @@
       {:else if fiche.horde}
         <!-- D899 : une horde en marche : sa couvée, et le bastion qu'elle vise. -->
         <Lien vers={cheminCouvee(fiche.horde.ruche)} classe="btn">{th.voir_couvee}</Lien>
-        {#if !voitTrajetHorde(vue, fiche.horde)}
+        {#if fiche.horde.maraude || !voitTrajetHorde(vue, fiche.horde)}
           <!-- D1767 : sa cible ne se dit pas. -->
         {:else if fiche.horde.bastion != null && etatVu}
           <Lien vers={cheminBastion(fiche.horde.bastion)} classe="btn">{th.voir_bastion}</Lien>
@@ -3414,8 +3420,12 @@
               <span class="flotte alerte">{th.interception_en_cours}</span>
             {:else}
               <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void couperHorde(f.numero, h.id)}>
-                {remplir(th.intercepter, { nom: nomFlotte(vue, f.numero) })}
+                {h.mission && (h.mission.mienne || !h.mission.prise_par) ? remplir(th.exterminer, { nom: nomFlotte(vue, f.numero), tx: nombre(h.mission.prime_tx) }) : remplir(th.intercepter, { nom: nomFlotte(vue, f.numero) })}
               </button>
+            {/if}
+          {:else}
+            {#if h.mission && !h.mission.prise_par}
+              <button class="btn plein" disabled={jeu.occupe} onclick={() => void prendreMission(h.id)}>{remplir(th.prendre, { tx: nombre(h.mission.prime_tx) })}</button>
             {/if}
           {/each}
         {/if}

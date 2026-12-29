@@ -1599,23 +1599,31 @@ pub fn barrages_en_route(d: &Donnees, etat: &mut EtatBase, anciennes: &[crate::m
         let Some(but) = t.points.last().map(|p| [p[0], p[1]]) else {
             continue;
         };
-        let (attaque, front) = (t.attaque, t.front);
-        let (poursuite, couverture) = (f.poursuite.clone(), f.couverture.clone());
-        match preparer_en_route(d, etat, n, but, quand) {
-            Some(mut nouveau) => {
-                nouveau.attaque = attaque;
-                nouveau.front = front;
-                let f = &mut etat.flottes[n];
-                f.partir(nouveau, quand);
-                (f.poursuite, f.couverture) = (poursuite, couverture);
-            }
-            None => {
-                if let Some(t) = etat.flottes[n].trajet.as_mut() {
-                    suivre_la_maree(d, &ruptures, t, |_, _, _| None);
-                }
+        if refaire(d, etat, n, but, quand).is_none() {
+            if let Some(t) = etat.flottes[n].trajet.as_mut() {
+                suivre_la_maree(d, &ruptures, t, |_, _, _| None);
             }
         }
     }
+}
+
+/// La flotte en route refait son chemin vers `but` à `quand`, avec la même mission. Rien si ce chemin n'existe pas : elle garde
+/// alors le sien.
+pub(crate) fn refaire(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    n: usize,
+    but: Point,
+    quand: i64,
+) -> Option<()> {
+    let mut nouveau = preparer_en_route(d, etat, n, but, quand)?;
+    let f = &mut etat.flottes[n];
+    let t = f.trajet.as_ref()?;
+    (nouveau.attaque, nouveau.front) = (t.attaque, t.front);
+    let (poursuite, couverture) = (f.poursuite.clone(), f.couverture.clone());
+    f.partir(nouveau, quand);
+    (f.poursuite, f.couverture) = (poursuite, couverture);
+    Some(())
 }
 
 /// Le trajet que ferait cette flotte si elle partait maintenant. Aucun si l'endroit est
@@ -1848,7 +1856,20 @@ fn preparer_avec(
         } else {
             crate::marees::Terrain::mi(d.rang_planete(), crate::saisons::saison(maintenant))
         };
-        trajets::chercher_autour(depart, but, &obstacles, terrain)?
+        // D2032 : les groupes de l'Essaim repérés se contournent, aussi largement que le terrain le permet ; s'il n'y a pas
+        // d'autre route, elle passe quand même.
+        let detour = crate::maraudes::DETOURS.iter().find_map(|&part| {
+            let groupes = crate::maraudes::obstacles(d, etat, (depart, but), maintenant, part);
+            if !libre || groupes.is_empty() {
+                return None;
+            }
+            let tous: Vec<_> = obstacles.iter().copied().chain(groupes).collect();
+            trajets::chercher_autour(depart, but, &tous, terrain)
+        });
+        match detour {
+            Some(points) => points,
+            None => trajets::chercher_autour(depart, but, &obstacles, terrain)?,
+        }
     };
     // L'équipage (D609) : avec un navigateur, toute la flotte roule plus vite tant qu'il tient.
     let equipe = crate::equipage::equipe_au_depart(d, etat, numero, maintenant);

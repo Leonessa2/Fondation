@@ -50,11 +50,14 @@ export function ouEst(h: Horde, instant: number): Point {
  */
 export function hordeVue(vue: VueBase, h: Horde, instant: number): boolean {
   if (h.aerienne) return true;
+  // D2032 : un groupe signalé par un Superviseur se voit tant que sa mission court ; ses flottes le voient d'un peu plus loin.
+  if (h.mission) return true;
+  const guet = h.maraude ? jeu.catalogue!.front.maraudes.guet_u : 0;
   const ici = ouEst(h, instant);
   const dans = (centre: Point, rayon: number) => rayon > 0 && distanceCarte(centre, ici) <= rayon;
   return (
     dans(vue.base, vue.bilan.vue_u) ||
-    flottesFormees(vue).some((f) => !f.flotte.saut && dans(placeDe(f.flotte, instant), detectionDe(f.flotte, vue.bilan.portee_radar_x))) ||
+    flottesFormees(vue).some((f) => !f.flotte.saut && dans(placeDe(f.flotte, instant), Math.max(guet, detectionDe(f.flotte, vue.bilan.portee_radar_x)))) ||
     (vue.etat.plateformes ?? []).some((p) => p.fin > instant && dans(p.point as Point, rayonPlateforme(p)))
   );
 }
@@ -95,6 +98,17 @@ export function cibleEnMots(h: Horde): string {
 /** D1767 : `but` : dire aussi où elle va et quand (celui qu'elle vise, et la ligue Support). */
 export function texteHorde(h: Horde, instant: number, but = true): string {
   const t = textes.jeu.hordes;
+  if (h.maraude) {
+    const m = h.mission;
+    const mission = !m
+      ? ''
+      : m.mienne
+        ? remplir(t.mission_mienne, { temps: dureeJeuReel(Math.max(0, h.arrivee - instant)), tx: nombre(m.prime_tx) })
+        : m.prise_par
+          ? remplir(t.mission_prise, { nom: m.prise_par })
+          : remplir(t.mission, { n: m.superviseur + 1, tx: nombre(m.prime_tx), temps: dureeJeuReel(Math.max(0, m.expire_le - instant)) });
+    return `${remplir(t.maraude, { unites: remplir(t.unites, { n: nombre(nombreUnites(h), 0) }), detail: h.unites.map(([g, n]) => `${n} ${nomGenre(g, n)}`).join(', ') })} ${mission}`.trim();
+  }
   return remplir(but ? t.texte : t.texte_sans_but, {
     unites: remplir(t.unites, { n: nombre(nombreUnites(h), 0) }),
     detail: h.unites.map(([g, n]) => `${n} ${nomGenre(g, n)}`).join(', '),

@@ -109,6 +109,17 @@ pub fn manque(d: &Donnees, etat: &EtatBase) -> BTreeMap<String, f64> {
         .unwrap_or_default()
 }
 
+/// D2028 (Preda, 29/12 : « s'il loupe, qu'il puisse refaire : je ne veux pas que le joueur se retrouve bloqué ») : ce que le
+/// camp de l'étape avait donné n'est plus ni à l'Entrepôt ni dans une soute (flotte tombée, objet jeté ou servi à autre chose).
+/// Aucun de ces composants ne se vend : le camp revient.
+fn butin_perdu(etat: &EtatBase, e: &EtapeQuete) -> bool {
+    e.demande.iter().any(|(objet, q)| {
+        let donne = e.contenu.get(objet).copied().unwrap_or(0.0).min(*q);
+        let porte: f64 = etat.flottes.iter().filter_map(|f| f.soute.get(objet)).sum();
+        etat.stock(objet) + porte < donne - 1e-9
+    })
+}
+
 fn avancer(d: &Donnees, etat: &mut EtatBase, instant: i64) {
     let Some(q) = etat.quete.as_mut() else { return };
     q.etape += 1;
@@ -159,9 +170,13 @@ pub fn suivre(d: &Donnees, etat: &mut EtatBase, instant: i64) {
         avancer(d, etat, instant);
         return;
     }
-    let (Some(e), Some(q)) = (etape(d, etat), etat.quete.clone()) else {
+    let (Some(e), Some(mut q)) = (etape(d, etat), etat.quete.clone()) else {
         return;
     };
+    if q.pris && butin_perdu(etat, e) {
+        q.pris = false;
+        etat.quete = Some(q.clone());
+    }
     if q.pris || e.sorte.is_empty() || etat.points_interet.iter().any(|p| p.quete.is_some()) {
         return;
     }
@@ -280,6 +295,53 @@ mod tests {
                         < *q));
                 }
             }
+        }
+    }
+
+    /// D2028 : les composants d'un camp perdus en route (flotte tombée), le camp revient, et se reprend.
+    #[test]
+    fn un_butin_de_quete_perdu_ramene_son_camp() {
+        let d = donnees();
+        let quete = d.quetes.quetes.iter().find(|q| q.id == "chasseur").unwrap();
+        for (rang, e) in quete.etapes.iter().enumerate() {
+            if e.demande.is_empty() {
+                continue;
+            }
+            let (mut etat, t) = prise_en_main_jouee("teide", DEBUT).unwrap();
+            jouer_avec(d, &mut etat, &Action::PasserTutoriel, t).unwrap();
+            etat.points_interet.clear();
+            etat.entrepot.retain(|o, _| !e.demande.contains_key(o));
+            etat.quete = Some(EtatQuete {
+                id: quete.id.clone(),
+                etape: rang,
+                pris: true,
+            });
+            // En soute, rien n'est perdu.
+            etat.flottes[0].soute.extend(e.contenu.clone());
+            suivre(d, &mut etat, t);
+            assert!(etat.quete.as_ref().unwrap().pris, "{}", e.id);
+            assert!(etat.points_interet.is_empty());
+            // Moitié à l'Entrepôt, moitié en soute : non plus.
+            for (o, q) in &e.contenu {
+                etat.ajouter(o, q / 2.0);
+                *etat.flottes[0].soute.get_mut(o).unwrap() = q / 2.0;
+            }
+            suivre(d, &mut etat, t);
+            assert!(etat.quete.as_ref().unwrap().pris, "{}", e.id);
+            // La flotte tombe : le camp revient, avec de quoi reprendre l'étape, et il n'y en a qu'un.
+            let base = etat.position(d);
+            etat.flottes[0].tomber(d, base);
+            suivre(d, &mut etat, t);
+            suivre(d, &mut etat, t + 60);
+            assert!(!etat.quete.as_ref().unwrap().pris, "{}", e.id);
+            assert_eq!(etat.points_interet.len(), 1, "{}", e.id);
+            assert_eq!(etat.points_interet[0].contenu, e.contenu);
+            let point = etat.points_interet.remove(0);
+            etat.flottes[0].soute.extend(e.contenu.clone());
+            point_pris(d, &mut etat, &point, t + 120);
+            suivre(d, &mut etat, t + 180);
+            assert!(etat.quete.as_ref().unwrap().pris, "{}", e.id);
+            assert!(etat.points_interet.is_empty(), "{}", e.id);
         }
     }
 

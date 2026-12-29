@@ -68,6 +68,7 @@ import type { StockExotique } from "./StockExotique";
 import type { Tournee } from "./Tournee";
 import type { Train } from "./Train";
 import type { Transaction } from "./Transaction";
+import type { Traque } from "./Traque";
 import type { Vague } from "./Vague";
 import type { Vaisseau } from "./Vaisseau";
 import type { Versement } from "./Versement";
@@ -332,6 +333,10 @@ rencontres?: Array<Rencontre>,
  * D1420 : (horde, flotte) qui se sont déjà battues : une horde n'attaque pas deux fois la même flotte.
  */
 hordes_croisees?: Array<[number, number]>, 
+/**
+ * D2032 : les groupes de l'Essaim qui courent après une de ses flottes.
+ */
+traques?: Array<Traque>, 
 /**
  * D847 : les structures d'État de la planète que l'Essaim a prises (hors service), tenues par le serveur.
  */

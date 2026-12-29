@@ -307,6 +307,38 @@ pub fn reperer(
         else {
             continue;
         };
+        // D2029 : très rarement, un filon à nu.
+        if let Some(filon) =
+            d.evenements.sortes.iter().find(|s| {
+                tirage(trajet.depart, &format!("{equipier}:{}", s.id), k) < s.trouvaille_pct
+            })
+        {
+            let contenu = crate::ouvrages::contenu(d, etat, filon);
+            etat.points_interet_vus += 1;
+            trouvailles += 1;
+            etat.points_interet.push(PointInteret {
+                numero: etat.points_interet_vus,
+                sorte: filon.id.clone(),
+                point,
+                equipier: equipier.to_string(),
+                expire: repere + filon.duree_s,
+                repere,
+                contenu,
+                tempete: None,
+                prive: false,
+                quete: None,
+                course: None,
+                entame: None,
+            });
+            let note = crate::journal::Evenement::PointInteret {
+                sorte: filon.id.clone(),
+                equipier: equipier.to_string(),
+                flotte,
+                point,
+            };
+            crate::journal::noter(etat, t, note);
+            continue;
+        }
         // Le trésor d'une tempête ne se tire pas au hasard (D813).
         let sortes: Vec<&SorteInteret> = d
             .flottes
@@ -541,6 +573,70 @@ mod tests {
             .points_interet
             .iter()
             .all(|p| crate::appels::sorte(d, p).is_some()));
+    }
+
+    /// D2029 (Preda, 29/12 : « les filons à nu doivent être détectés par la cartographe et être extrêmement rares ») : aucun ne
+    /// naît tout seul, et c'est environ une trouvaille sur cent.
+    #[test]
+    fn un_filon_se_trouve_et_reste_tres_rare() {
+        let d = donnees();
+        let filon = d
+            .evenements
+            .sortes
+            .iter()
+            .find(|s| s.id == "filon")
+            .unwrap();
+        let mut seul = avec_charly();
+        for h in 0..24 * 40 {
+            let t = T0 + h * 3600;
+            expirer(&mut seul, t + 3600);
+            crate::appels::naitre(d, &mut seul, t, t + 3600);
+            assert!(seul.points_interet.iter().all(|p| p.sorte != "filon"));
+        }
+        assert!(seul.appels_vus > 100);
+        let base = seul.position(d);
+        let sorties = |d: &Donnees, n: i64| -> (u32, Vec<PointInteret>) {
+            let (mut vus, mut filons) = (0, Vec::new());
+            for i in 0..n {
+                let depart = T0 + i * 5_003;
+                let angle = i as f64 * 0.7;
+                let mut etat = avec_charly_a(depart);
+                let action = Action::Deplacer {
+                    flotte: 0,
+                    x: base[0] + 600.0 * angle.cos(),
+                    y: base[1] + 600.0 * angle.sin(),
+                };
+                if crate::actions::jouer_avec(d, &mut etat, &action, depart).is_err() {
+                    continue;
+                }
+                let arrivee = etat.flottes[0].trajet.as_ref().unwrap().arrivee;
+                crate::temps::avancer_avec(d, &mut etat, arrivee + 1);
+                vus += etat.points_interet_vus;
+                filons.extend(
+                    etat.points_interet
+                        .into_iter()
+                        .filter(|p| p.sorte == "filon"),
+                );
+            }
+            (vus, filons)
+        };
+        let (vus, filons) = sorties(d, 1_500);
+        println!("{} filon(s) sur {vus} trouvailles", filons.len());
+        assert!(vus > 1_000 && !filons.is_empty() && filons.len() as f64 <= f64::from(vus) * 0.02);
+        // Trouvé, c'est un vrai filon : son minerai, son temps, à lui d'abord.
+        let mut toujours = d.clone();
+        for s in toujours.evenements.sortes.iter_mut() {
+            if s.id == "filon" {
+                s.trouvaille_pct = 100.0;
+            }
+        }
+        let (vus, filons) = sorties(&toujours, 10);
+        assert_eq!(vus as usize, filons.len());
+        for p in &filons {
+            assert_eq!(p.expire - p.repere, filon.duree_s);
+            assert!((p.contenu.values().sum::<f64>() - filon.quantite).abs() < 1.0);
+            assert!(!p.equipier.is_empty() && !p.public(d, p.repere + filon.prive_s - 1));
+        }
     }
 
     /// D1449 : une sortie de 20 km donne souvent quelque chose (avant : jamais sous 30 km), une de 60 km presque toujours.

@@ -31,7 +31,8 @@ bandits_niveaux = 5
 # PROVISOIRE (Q-K371) : ces chiffres.
 [appels]
 # D1873, D1874 : toutes les 30 min et trois au plus (avant 45 et deux), avec les filons et les convois en plus.
-periode_s = 1800
+# D2029 : 40 min (30 avant) : sans les filons, que seule la cartographie trouve, les autres viennent au même rythme qu'avant.
+periode_s = 2400
 max = 3
 loin_u = [120.0, 420.0]
 # D1878 (Preda, 26/12 : « un camp de pillards, s'il n'est pas vaincu du premier coup, laisse un second passage ; il s'en va au
@@ -89,10 +90,13 @@ contenu = { ferraille = 60.0, carburant = 80.0, munitions_normale = 40.0 }
 # D1873 (Preda, 26/12 : « une petite veine à extraire, le joueur doit pouvoir la sécher en deux passages », « du minerai de haute
 # valeur ») : un filon à nu, pour un Extracteur, ou un véhicule avec une Foreuse de bord (flottes.toml [extraction]). Son
 # minerai suit le niveau du Commandement : le suivant de la liste tous les minerais_niveaux. Privé puis public : chacun se
-# sert dans ce qui reste. PROVISOIRE (Q-K373).
+# sert dans ce qui reste. D2029 (Preda, 29/12 : « il faut que ce soit rare », puis « les filons à nu doivent être détectés par la
+# cartographe et être extrêmement rares ») : il n'apparaît plus tout seul (poids 0, dix par jour et par colon avant) ; c'est une
+# trouvaille sur cent de l'équipier qui cartographie (trouvaille_pct). PROVISOIRE (Q-K373).
 [[sorte]]
 id = "filon"
-poids = 55.0
+poids = 0.0
+trouvaille_pct = 1.0
 duree_s = 7200
 prive_s = 1800
 minerais = ["titane", "lithium", "terres_rares", "argent", "uranium"]

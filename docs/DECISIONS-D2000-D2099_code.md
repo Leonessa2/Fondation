@@ -104,3 +104,23 @@
 - Le Propulseur ou le Moteur soulève lui-même 3 000 kg au niveau 1, plus avec son niveau (comme les stockages, PROVISOIRE) ; le châssis ajoute sa part.
 - Sans son Moteur A8 ou M4, le véhicule est incomplet et ne part pas ; la flotte et la fiche disent « Il manque : Moteur A8 ».
 - La quête du Chasseur rend bien le Propulseur et le Moteur A8 ensemble ; un essai la joue en entier sur chaque planète, monte le Chasseur avec ce qu'elle rend et vérifie qu'il peut partir.
+
+**D2028 · 29/12/2026 · Une quête ne bloque jamais** — Preda : « vérifier que ça n'expire pas et que s'il loupe il puisse refaire ». Les points d'une quête n'ont pas de limite de temps et un camp perdu se réattaque. Manquait un cas : le butin de quête perdu avant d'être livré (flotte détruite, soute jetée) ; son étape revient alors sur la carte. Essais : les étapes de quête, plus ce cas.
+
+**D2029 · 29/12/2026 · Les filons à nu : trouvés par la cartographie, extrêmement rares** — Preda : « ils doivent être détectés par la cartographe et être extrêmement rares ». Ils n'apparaissent plus tout seuls (10,3 par jour et par colon avant). C'est une trouvaille sur cent de l'équipier qui cartographie (`trouvaille_pct`, PROVISOIRE). Les autres appels gardent leur rythme (`periode_s` 40 min). Simulateur, 14 jours : trois joueurs sur huit en trouvent un, les niveaux de base bougent peu.
+
+**D2030 · 29/12/2026 · Le Quai a des quais** — Preda : « des lignes qui se débloquent au fur et à mesure, mais on les appelle des quais ». Un quai de 10 cargos au départ, un de plus tous les 10 niveaux ; un onglet par quai, le suivant montré verrouillé. Le nombre de cargos en même temps ne change pas (1 + niveau).
+
+**D2031 · 29/12/2026 · Un symbole par sorte de point sur la carte** — Preda. Pioche pour un filon, crâne pour un camp, bouée pour un appel de détresse, croix pour une course médicale… ; le but d'une quête a un anneau plein et une étoile. Fichier : `client/src/lib/symboles-points.ts`.
+
+**D2032 · 29/12/2026 · Les petits groupes de l'Essaim** — Preda : issus d'une vraie couvée, loin de tout lieu habité, ils rencontrent les véhicules par hasard, se font distancer ou éviter ; alerte, extermination par les Superviseurs, sans doublon.
+- **Rien d'inventé** : 3 à 8 bêtes (sans tank) prises sur le stock d'une couvée, inscrites au registre ; les survivantes y rentrent.
+- **Rencontre** : flair 4 km, poursuite de 45 s. Une flotte attaquée par une horde ou un groupe s'arrête là et ne reprend pas sa route.
+- **Alerte** à 25 km au moins, contact à moins de 15 min, bouton « Contourner ». Mesuré sur 732 trajets d'environ 100 km : 16 attaqués sans rien faire, 4 en contournant. Si aucune route n'évite le groupe, le jeu le dit.
+- **Mission** : une seule par groupe, même s'il sort du champ et y revient ; 40 TX par bête, mis de côté par le Trésor ; sans preneur, elle disparaît au bout de 2 h et la prime revient au Trésor. Une à la fois par colon.
+- Aucun seuil de grade : un joueur demandait Major. Migration **0102**. Chiffres PROVISOIRES (Q-K382).
+
+**D2033 · 29/12/2026 · Rien n'apparaît par magie (règle)** — Preda : « tout dans le jeu doit être issu d'une collecte de ressource puis transformation, c'est une règle très importante […] ça s'applique aussi bien au gouvernement qu'au joueur qu'à l'Essaim ». Vérifié ce jour :
+- **Essaim** : conforme. Hordes, groupes, essaimages et nids sortent d'un stock ; sur le serveur local, le registre et le stock des 42 couvées tombent juste.
+- **État** : conforme, sauf la dotation de départ, donnée une seule fois à chaque lieu et inscrite au registre.
+- **Pas conforme** : le stock des entreprises des Métropoles, les primes « de la Métropole » et le contenu des points de la carte (épaves, convois, camps). Rien n'est changé : Q-K383.

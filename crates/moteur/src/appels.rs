@@ -119,7 +119,7 @@ pub fn naitre(d: &Donnees, etat: &mut EtatBase, depuis: i64, maintenant: i64) {
             .points_interet
             .iter()
             .filter(|p| p.quete.is_none() && p.expire > debut)
-            .filter(|p| self::sorte(d, p).is_some())
+            .filter(|p| self::sorte(d, p).is_some_and(|s| s.poids > 0.0))
             .count();
         if fin <= maintenant || siens >= r.max {
             continue;

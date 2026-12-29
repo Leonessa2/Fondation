@@ -18,6 +18,7 @@ use crate::donnees::Donnees;
 use crate::etat::{EtatBase, TUTO_LIBRE};
 use crate::flottes::{Flotte, Trajet};
 use crate::hordes::Horde;
+use crate::maraudes::{self, Pas, Traque};
 use crate::trajets;
 
 /// Un combat contre une horde en marche : qui a commencé, et ce qu'il en reste.
@@ -44,7 +45,8 @@ pub struct Rencontre {
 }
 
 /// Une horde et une flotte qui vont se croiser : l'heure, la flotte (son rang) et la horde (son rang dans la base).
-type Croisement = (i64, usize, usize);
+/// D2032 : et ce qu'un groupe qui rôde y fait.
+type Croisement = (i64, usize, usize, Pas);
 
 /// Où est la flotte, et les heures où elle change de direction, entre `de` et `a`.
 fn etapes_flotte(f: &Flotte, de: i64, a: i64) -> Vec<i64> {
@@ -70,9 +72,16 @@ fn etapes_horde(h: &Horde, de: i64, a: i64) -> Vec<i64> {
         .collect()
 }
 
-/// La première heure de (`de`, `a`] où la flotte et la horde sont à moins de `contact` l'une de l'autre. Entre deux
+/// La première heure de (`de`, `a`] où la flotte et la horde sont à moins de `contact` l'une de l'autre : la plus proche de ce
+/// passage, ou celle où elle entre dans ce rayon (`entree`). Entre deux
 /// étapes, chacune va tout droit à vitesse constante : le point le plus proche se calcule.
-fn contact(f: &Flotte, h: &Horde, de: i64, a: i64, contact: f64) -> Option<i64> {
+pub(crate) fn contact(
+    f: &Flotte,
+    h: &Horde,
+    (de, a): (i64, i64),
+    contact: f64,
+    entree: bool,
+) -> Option<i64> {
     let mut heures = vec![de, a];
     heures.extend(etapes_flotte(f, de, a));
     heures.extend(etapes_horde(h, de, a));
@@ -96,7 +105,18 @@ fn contact(f: &Flotte, h: &Horde, de: i64, a: i64, contact: f64) -> Option<i64> 
             (-(p[0] * v[0] + p[1] * v[1]) / long2).clamp(0.0, 1.0)
         };
         let proche = (p[0] + v[0] * k).hypot(p[1] + v[1] * k);
-        (proche <= contact).then(|| w[0] + ((w[1] - w[0]) as f64 * k).round() as i64)
+        if proche > contact {
+            return None;
+        }
+        let duree = (w[1] - w[0]) as f64;
+        if !entree || long2 <= 1e-12 {
+            return Some(w[0] + (duree * k).round() as i64);
+        }
+        // Le point le plus proche de la droite, moins la demi-corde : là où elle entre dans le cercle.
+        let sommet = -(p[0] * v[0] + p[1] * v[1]) / long2;
+        let bas = (p[0] + v[0] * sommet).hypot(p[1] + v[1] * sommet);
+        let corde = ((contact * contact - bas * bas).max(0.0) / long2).sqrt();
+        Some(w[0] + (duree * (sommet - corde).clamp(0.0, 1.0)).ceil() as i64)
     })
 }
 
@@ -125,7 +145,9 @@ pub fn prochaine(d: &Donnees, etat: &EtatBase, maintenant: i64) -> Option<Croise
             if !voulue
                 && (h.aerienne
                     || en_vol
-                    || crate::flottes::tirage(h.depart ^ h.id, "rencontre", n) >= r.attaque_pct)
+                    // D2032 : un groupe qui rôde, lui, cherche toujours à attaquer.
+                    || (!h.maraude
+                        && crate::flottes::tirage(h.depart ^ h.id, "rencontre", n) >= r.attaque_pct))
                 || etat.hordes_croisees.contains(&(h.id, n))
                 || crate::hordes::total(&h.unites) == 0
                 || (voulue && combat::combattants(d, f).is_empty())
@@ -139,12 +161,20 @@ pub fn prochaine(d: &Donnees, etat: &EtatBase, maintenant: i64) -> Option<Croise
             if a <= de {
                 continue;
             }
+            if h.maraude && !voulue {
+                if let Some((t, pas)) = maraudes::prochain_pas(d, etat, (n, f), h, (de, a)) {
+                    if premiere.is_none_or(|p| t < p.0) {
+                        premiere = Some((t, n, k, pas));
+                    }
+                }
+                continue;
+            }
             // Elle sort de sa couvée et frappe sa cible : ces combats-là se jouent ailleurs.
             let (Some(debut), Some(fin)) = (h.chemin.first(), h.chemin.last()) else {
                 continue;
             };
             let rayon = if voulue { portee } else { r.contact_u };
-            let Some(t) = contact(f, h, de, a, rayon) else {
+            let Some(t) = contact(f, h, (de, a), rayon, false) else {
                 continue;
             };
             let ici = h.ou(t);
@@ -156,7 +186,7 @@ pub fn prochaine(d: &Donnees, etat: &EtatBase, maintenant: i64) -> Option<Croise
                 continue;
             }
             if premiere.is_none_or(|p| t < p.0) {
-                premiere = Some((t, n, k));
+                premiere = Some((t, n, k, Pas::Attrape));
             }
         }
     }
@@ -164,15 +194,36 @@ pub fn prochaine(d: &Donnees, etat: &EtatBase, maintenant: i64) -> Option<Croise
 }
 
 /// Joue la rencontre à son heure : le combat, les dégâts de la flotte, ce qui reste de la horde.
-pub fn jouer(d: &Donnees, etat: &mut EtatBase, (instant, n, k): Croisement) {
+pub fn jouer(d: &Donnees, etat: &mut EtatBase, (instant, n, k, pas): Croisement) {
     let base = etat.position(d);
     let h = etat.hordes[k].clone();
+    etat.traques.retain(|t| {
+        etat.hordes.iter().any(|h| h.id == t.horde) && (t.horde, t.flotte) != (h.id, n)
+    });
+    if pas == Pas::Flaire {
+        // D2032 : il l'a sentie et court après elle.
+        etat.traques.push(Traque {
+            horde: h.id,
+            flotte: n,
+            depuis: instant,
+            point: h.ou(instant),
+        });
+        return;
+    }
     etat.hordes_croisees
         .retain(|(id, _)| etat.hordes.iter().any(|h| h.id == *id));
     etat.hordes_croisees.push((h.id, n));
+    if pas == Pas::Renonce {
+        return;
+    }
     let flotte = &mut etat.flottes[n];
     let elle_attaque = !attendue(flotte, &h);
-    let lieu = h.ou(instant);
+    // Un groupe qui a couru jusqu'à elle la frappe là où elle est.
+    let lieu = if h.maraude {
+        flotte.position_a(instant)
+    } else {
+        h.ou(instant)
+    };
     let mut combat = combattre(d, flotte, n, &h, instant);
     combat.lieu = Some(lieu);
     let fin = combat.sante.last().cloned().unwrap_or_default();
@@ -206,6 +257,10 @@ pub fn jouer(d: &Donnees, etat: &mut EtatBase, (instant, n, k): Croisement) {
         // D1426 : la biomasse des unités tuées, dans la place libre de ses stockages.
         let tombee = crate::restes::biomasse_kg(d, &combat, Camp::Defenseur);
         biomasse_kg = crate::restes::en_soute(d, flotte, tombee);
+        // D2032 (Preda, 29/12 : « si le joueur est attaqué, sa flotte ne reprend pas la suite de la course ») : elle reste là.
+        if elle_attaque && !flotte.en_escorte() {
+            flotte.arreter(instant);
+        }
     }
     if let Some(issue) = combat.horde.as_mut() {
         issue.biomasse_kg = biomasse_kg;
@@ -243,6 +298,7 @@ pub fn jouer(d: &Donnees, etat: &mut EtatBase, (instant, n, k): Croisement) {
             reste,
             flotte_detruite: combat.flotte_detruite,
             biomasse_kg,
+            maraude: h.maraude,
         },
     );
     combat::garder(d, etat, combat, Camp::Assaillant);
@@ -351,6 +407,22 @@ pub fn rendez_vous(
     combat::prete_a_tirer(d, flotte)?;
     flotte.depart_possible(d)?;
     let debut = maintenant.max(h.depart);
+    // D2032 : au plus court d'abord, droit sur elle, là où elle sera quand la flotte arrive.
+    let mut quand = debut + 30;
+    for _ in 0..6 {
+        if quand >= h.arrivee {
+            break;
+        }
+        let Some(t) = crate::flottes::preparer(d, etat, numero, h.ou(quand), maintenant)
+            .filter(|t| t.maree.is_none())
+        else {
+            break;
+        };
+        if t.arrivee <= quand {
+            return Ok(Some((t, quand)));
+        }
+        quand = t.arrivee + 10;
+    }
     for k in 1..ESSAIS {
         let quand = debut + (h.arrivee - debut) * k / ESSAIS;
         let point = h.ou(quand);
@@ -416,6 +488,8 @@ mod tests {
             superviseur: None,
             infra: None,
             essaimage: None,
+            maraude: false,
+            mission: None,
             base: None,
             vers_moi: false,
             retour: false,
@@ -434,7 +508,7 @@ mod tests {
         d.front.hordes.attaque_pct = 100.0;
         let d = &d;
         let sur = banc(1, [1050.0, 1000.5], 6);
-        let (t, n, k) = prochaine(d, &sur, 12_000).unwrap();
+        let (t, n, k, _) = prochaine(d, &sur, 12_000).unwrap();
         assert_eq!((n, k), (0, 0));
         assert!((5_990..=6_010).contains(&t), "{t}");
         let a_cote = banc(1, [1050.0, 1000.0 + d.front.hordes.contact_u + 0.5], 6);

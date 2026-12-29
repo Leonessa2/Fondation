@@ -90,6 +90,8 @@ pub struct ReglesFront {
     pub essaims: crate::essaims::ReglesEssaims,
     /// D896 : les hordes de l'Essaim en marche, leurs cibles.
     pub hordes: crate::hordes::ReglesHordes,
+    /// D2032 : les petits groupes de l'Essaim qui rôdent.
+    pub maraudes: crate::maraudes::ReglesMaraudes,
     /// D902 : les bâtiments d'une couvée (Couveuse et ses reines, Essaimoir, Frontière).
     pub couvee: crate::couvees::ReglesCouvee,
     /// D937 : les règles de chaque bastion, par rang, ses bâtiments au niveau de sa région (`batiments_etat`) ;

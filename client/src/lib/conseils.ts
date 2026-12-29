@@ -16,6 +16,7 @@ import { allures, aSec, escale, estA, finRaid, nomFlotte, nomLieu } from './flot
 import { nombre, rebours, remplir } from './format';
 import { appelsDe, cleAppel, direAppel, nomAppel, peutAider, prixAu } from './depannages.svelte';
 import { bastions, etatBastion } from './front';
+import { hordeVue } from './hordes';
 import { menaces } from './menaces.svelte';
 import { TUTO } from './visio.svelte';
 
@@ -49,6 +50,27 @@ export function conseils(vue: VueBase): Conseil[] {
       texte: remplir(m.charge ? t.pillard_charge : t.pillard, { nom: m.pillard, temps: rebours(reste) }),
       grave: true,
       solutions: [{ libelle: t.voir_pillard, vers: CHEMIN_PLANETE, lieu: `pillard${m.id}` }],
+    });
+  }
+  // D2032 : un groupe de l'Essaim repéré par une flotte : le contact qui vient, et de quoi passer au large.
+  for (const r of vue.reperees) {
+    const nom = nomFlotte(vue, r.flotte);
+    const enRoute = vue.etat.flottes[r.flotte]?.trajet != null;
+    const texte = r.contact == null ? t.groupe_passe : r.traque ? t.groupe_traque : enRoute ? t.groupe : t.groupe_arret;
+    const solutions: Solution[] = [{ libelle: t.voir_groupe, vers: CHEMIN_PLANETE, lieu: `horde-${r.horde}` }];
+    if (enRoute && r.contact != null && !r.traque) solutions.unshift({ libelle: t.contourner, action: { type: 'contourner', flotte: r.flotte }, reussite: remplir(t.contourne, { nom }) });
+    liste.push({ id: `groupe:${r.horde}:${r.flotte}`, texte: remplir(texte, { nom, temps: rebours(Math.max(0, (r.contact ?? 0) - vue.maintenant)) }), grave: r.contact != null, solutions });
+  }
+  // Une mission d'extermination que personne n'a prise : la mieux payée, à qui a une flotte armée.
+  const libre = (vue.etat.hordes ?? [])
+    .filter((h) => h.mission && !h.mission.prise_par && h.mission.expire_le > vue.maintenant && hordeVue(vue, h, vue.maintenant))
+    .sort((a, b) => b.mission!.prime_tx - a.mission!.prime_tx)[0];
+  if (libre && !vue.etat.hordes?.some((h) => h.mission?.mienne) && vue.etat.flottes.some((f) => f && combattants(f) > 0)) {
+    liste.push({
+      id: `extermination:${libre.id}`,
+      texte: remplir(t.extermination, { n: libre.mission!.superviseur + 1, tx: nombre(libre.mission!.prime_tx) }),
+      grave: false,
+      solutions: [{ libelle: t.voir_groupe, vers: CHEMIN_PLANETE, lieu: `horde-${libre.id}` }],
     });
   }
   // D1844 : des missiles viennent sur la base.

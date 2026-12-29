@@ -117,6 +117,9 @@ pub struct SorteEvenement {
     pub minerais: Vec<String>,
     #[serde(default = "cinq")]
     pub minerais_niveaux: u32,
+    /// D2029 : il ne naît pas tout seul : c'est cette part (%) des trouvailles de l'équipier qui cartographie.
+    #[serde(default)]
+    pub trouvaille_pct: f64,
     #[serde(default)]
     pub vole: bool,
     /// D1874, D1876 : ce que la flotte doit donner (le carburant d'un convoi, les plaques d'une réparation).

@@ -14,7 +14,11 @@ export type Evenement = { "type": "cargo", commande: Commande, } | { "type": "fl
 /**
  * D1426 : la biomasse ramassée.
  */
-biomasse_kg: number, } | { "type": "incident", id: string, option: string, issue: number, 
+biomasse_kg: number, 
+/**
+ * D2032 : un petit groupe qui rôdait.
+ */
+maraude?: boolean, } | { "type": "incident", id: string, option: string, issue: number, 
 /**
  * Gagnés, moins ce que la réponse a coûté.
  */

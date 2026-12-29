@@ -575,6 +575,10 @@ pub enum Action {
     RentrerSaut {
         flotte: usize,
     },
+    /// D2032 : en route, passer au large des groupes de l'Essaim repérés, vers le même but.
+    Contourner {
+        flotte: usize,
+    },
     /// D1420 : partir couper la route d'une horde en marche ; la flotte l'attend sur son chemin et la combat.
     IntercepterHorde {
         flotte: usize,
@@ -2394,6 +2398,7 @@ fn appliquer(
             deplacements::livrer_fugitif(d, etat, flotte, maintenant)
         }
         Action::VendreEscale { flotte } => deplacements::vendre_escale(d, etat, flotte, maintenant),
+        Action::Contourner { flotte } => crate::maraudes::contourner(d, etat, *flotte, maintenant),
         Action::IntercepterHorde { flotte, horde } => {
             crate::rencontres::intercepter(d, etat, *flotte, *horde, maintenant)
         }

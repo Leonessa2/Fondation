@@ -125,7 +125,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       );
     case 'rencontre_horde': {
       // D1420 : une horde en marche, combattue en route.
-      const texte = q.flotte_detruite ? tj.horde_perdue : q.reste === 0 ? tj.horde_aneantie : q.elle_attaque ? tj.horde_attaque : tj.horde_coupee;
+      const texte = q.flotte_detruite ? tj.horde_perdue : q.reste === 0 ? (q.maraude ? tj.groupe_aneanti : tj.horde_aneantie) : q.elle_attaque ? (q.maraude ? tj.groupe_attaque : tj.horde_attaque) : tj.horde_coupee;
       return ligne(nomFlotte(vue, q.flotte), q.reste === 0 ? 'ok' : 'alerte', remplir(texte, { tuees: nombre(q.tuees), reste: nombre(q.reste) }) + restes(tj.biomasse, q.biomasse_kg), rapport);
     }
     case 'affamees':
@@ -821,7 +821,8 @@ export function lire(vue: VueBase, m: Message): Ligne {
       });
     }
     case 'point_interet': {
-      const interets: Record<string, string> = textes.jeu.planete.interets;
+      // D2029 : un filon à nu, trouvaille très rare, porte son nom d'événement.
+      const interets: Record<string, string> = { ...textes.jeu.planete.butins, ...textes.jeu.planete.interets };
       const texte = remplir(textes.jeu.equipage.radio_interet, {
         nom: (interets[q.sorte] ?? q.sorte).toLowerCase(),
         position: coordonnees(q.point, 2),

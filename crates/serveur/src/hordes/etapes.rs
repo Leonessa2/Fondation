@@ -109,7 +109,8 @@ pub(super) async fn retours(
     }
     // D1320 : les hordes qui rentrent chez elles (D1120) arrivées : toutes leurs unités retournent au stock.
     let rentrees: Vec<(i64, i32, String, i64)> = sqlx::query_as(
-        "select id, ruche, unites::text, arrivee from hordes where planete = $1 and cible like 'retour:%' \
+        "select id, ruche, unites::text, arrivee from hordes where planete = $1 \
+         and (cible like 'retour:%' or cible like 'maraude:%') \
          and not appliquee and arrivee <= $2 for update",
     )
     .bind(planete)
@@ -644,6 +645,7 @@ pub(super) async fn retracer_marches(
     let marches: Vec<Marche> = sqlx::query_as(
             "select id, cible, chemin::text, depart, arrivee, ruche, unites::text, aerienne \
              from hordes where planete = $1 and depart < $2 and arrivee > $2 and cible not like 'essaimage:%' \
+             and cible not like 'maraude:%' \
              and toxine is null \
              and ((not aerienne and coalesce(trace_le, depart) < $3) or cible = any($4)) \
              order by id for update",
@@ -948,6 +950,12 @@ pub(super) async fn montrer(
     .fetch_all(&mut *connexion)
     .await?;
     let moi = format!("base:{compte_id}");
+    // D2032 : les missions d'extermination des Superviseurs contre les petits groupes.
+    let mut missions = if lignes.iter().any(|l| l.2.starts_with(MARAUDE)) {
+        crate::exterminations::missions(&mut *connexion, planete, compte_id, instant).await?
+    } else {
+        Default::default()
+    };
     base.hordes = lignes
         .into_iter()
         .filter_map(
@@ -986,6 +994,8 @@ pub(super) async fn montrer(
                     base: nom,
                     vers_moi: cible == moi,
                     retour,
+                    maraude: cible.starts_with(MARAUDE),
+                    mission: missions.remove(&id),
                     depart,
                     arrivee,
                     chemin: serde_json::from_str(&chemin).ok()?,

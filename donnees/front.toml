@@ -317,6 +317,28 @@ attaque_pct = 60.0
 # une base, selon sa classe.
 biomasse_kg = { kamikaze = 0.5, masse = 1.0, assaut = 2.0, artilleur = 2.0, tank = 6.0, ruche = 15.0 }
 
+# D2032 (Preda, 29/12) : les petits groupes de l'Essaim qui rôdent (crates/moteur/src/maraudes.rs). max groupes dehors par
+# planète, un départ toutes les ecart_s au plus, une couvée se repose repos_s après le retour du sien. unites : pris sur le
+# stock de la couvée, à qui il en reste au moins garde_min. Leur promenade va jusqu'à rayon_u, à ecart_u (16 km) de tout ce qui
+# est habité. Ils sentent un véhicule au sol à flair_u (4 km) et courent à course_u_s (45 km/h) pendant poursuite_s ; un
+# véhicule les voit au moins à guet_u (25 km : une à deux minutes pour changer de cap) ; l'alerte dit un contact à moins de alerte_s. mission_s : le temps pour prendre la
+# mission d'un Superviseur ; prime_unite_tx : ce qu'elle paie par unité, mis de côté par le Trésor. PROVISOIRE (Q-K382).
+[maraudes]
+max = 8
+ecart_s = 2700
+repos_s = 21600
+unites = [3, 8]
+garde_min = 10.0
+rayon_u = 700.0
+ecart_u = 160.0
+flair_u = 40.0
+course_u_s = 1.6
+poursuite_s = 45
+guet_u = 250.0
+alerte_s = 900
+mission_s = 7200
+prime_unite_tx = 40
+
 # D902 (Preda, 11/12) : les bâtiments d'une couvée. « Un bâtiment comme l'Excavation = Couveuse ; à la place des
 # robots mineurs ce sont des reines fourmis, et selon le type de reine (reine de Teide, d'Aliare…) cela produit des
 # larves de zerg de Teide, d'Aliare… Il y a aussi un système de génération sur les reines : plus elles sont âgées, plus

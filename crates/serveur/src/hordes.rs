@@ -15,8 +15,10 @@ use uuid::Uuid;
 use crate::erreurs::Resultat;
 
 mod etapes;
+mod maraudes;
 
 use etapes::Passage;
+pub(crate) use maraudes::{dehors, MARAUDE};
 
 /// Une horde arrivée sur un bastion, pas encore comptée : id, bastion, arrivée, unités ; D1320 : sa couvée et son départ.
 pub(crate) type FrappeBastion = (i64, usize, i64, Vec<(String, usize)>, i32, i64);
@@ -707,6 +709,7 @@ fn position(d: &Donnees, emplacement: Option<i64>) -> Point {
 pub(crate) async fn reprendre(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
+    compte_id: Uuid,
     r: &moteur::rencontres::Rencontre,
     instant: i64,
 ) -> Resultat<()> {
@@ -744,6 +747,9 @@ pub(crate) async fn reprendre(
         .bind(r.instant)
         .execute(&mut *connexion)
         .await?;
+        if cible.starts_with(MARAUDE) {
+            crate::exterminations::aneanti(&mut *connexion, planete, r.horde, compte_id).await?;
+        }
         if let Some(site) = site {
             // Le site attend de nouveau `repousse_s` avant qu'un autre essaimage parte vers lui.
             sqlx::query(
@@ -937,7 +943,7 @@ pub(crate) async fn avancer(
     }
     // D1420 : les hordes que ses flottes ont combattues en route.
     for r in std::mem::take(&mut base.rencontres) {
-        reprendre(&mut *connexion, planete, &r, instant).await?;
+        reprendre(&mut *connexion, planete, compte_id, &r, instant).await?;
     }
     etapes::retours(&mut *connexion, planete, compte_id, base, instant).await?;
     // D1322 (lot L3) : les essaimages d'abord (départs et arrivées : refonder une couvée passe avant), puis les reines
@@ -946,7 +952,7 @@ pub(crate) async fn avancer(
     distribuer_reines(&mut *connexion, planete, instant).await?;
     let couvees = etapes::lire_couvees(&mut *connexion, planete).await?;
     let mut en_route: Vec<(i32, String)> =
-        sqlx::query_as("select ruche, cible from hordes where planete = $1 and arrivee > $2")
+        sqlx::query_as("select ruche, cible from hordes where planete = $1 and arrivee > $2 and cible not like 'maraude:%'")
             .bind(planete)
             .bind(instant)
             .fetch_all(&mut *connexion)
@@ -987,6 +993,11 @@ pub(crate) async fn avancer(
     )
     .await?;
     etapes::attaque_du_jour(&mut *connexion, &p, base, &mut pretes, &mut en_route).await?;
+    // D2032 : les petits groupes et leurs missions, à l'horloge des planètes seulement (aucun colon n'attend ce calcul).
+    if compte_id.is_nil() {
+        maraudes::envoyer(&mut *connexion, &p, &mut pretes).await?;
+        crate::exterminations::avancer(&mut *connexion, planete, instant).await?;
+    }
     etapes::retracer_marches(&mut *connexion, &p, base, &mut en_route).await?;
     etapes::suivre_vague(&mut *connexion, planete, compte_id, base).await?;
     etapes::remettre(&mut *connexion, planete, compte_id, base).await?;

@@ -1048,7 +1048,7 @@ async fn sur_horde(connexion: &mut sqlx::PgConnection, l: &Ligne, horde: i64) ->
         instant: l.arrivee,
         restent,
     };
-    crate::hordes::reprendre(&mut *connexion, &l.planete, &r, reel_s()).await?;
+    crate::hordes::reprendre(&mut *connexion, &l.planete, l.tireur, &r, reel_s()).await?;
     rentrer(&mut bases, l, quoi);
     bases.enregistrer(connexion).await
 }

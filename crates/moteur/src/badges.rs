@@ -1051,6 +1051,7 @@ mod tests {
             reste,
             flotte_detruite,
             biomasse_kg: 0.0,
+            maraude: false,
         };
         let train = |pille| E::TrainAttaque {
             pilleur: nom(),

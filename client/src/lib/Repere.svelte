@@ -5,6 +5,7 @@
   // rose = l'Essaim, rouge = le danger. La taille suit le zoom (D702).
   import { COULEURS_CRISTAUX, COULEURS_ESSAIM, COULEURS_LIGUE, CRISTAUX, TAILLES, TAILLE_HORDE, TAILLES_INFRA, type Couche } from './carte';
   import { IMAGES } from './images';
+  import { SYMBOLES_POINTS } from './symboles-points';
 
   // `horde` : une horde sauvage de l'Essaim en marche (D548), une bête et non un lieu.
   // `livraison` : là où livrer la marchandise d'une mission (vert, D701).
@@ -28,6 +29,8 @@
     infra = '',
     sorte = '',
     abimee = false,
+    interet = '',
+    quete = false,
   }: {
     couche: Couche;
     niveau?: number;
@@ -55,6 +58,10 @@
     sorte?: string;
     /** D1165 : une infrastructure de l'État abîmée (son liseré passe au rouge). */
     abimee?: boolean;
+    /** D2031 : la sorte d'un point d'intérêt, pour son pictogramme. */
+    interet?: string;
+    /** D2031 : le but de la quête en cours : anneau plein et une étoile. */
+    quete?: boolean;
   } = $props();
   /** D1556 (Preda, 23/12 : « les infrastructures d'État doivent avoir leur symbole en noir et blanc ») : fond noir, liseré et
    *  symbole blancs ; un symbole par sorte. Seul un dégât met de la couleur, au liseré. */
@@ -291,12 +298,18 @@
       </svg>
     </span>
   {:else}
-    <!-- Caisses d'une mission, épave, conteneur… : ce qui se ramasse, en pointillés orange (D701). -->
-    <span class="rond caisses">
-      <svg width={taille / 2} height={taille / 2} viewBox="0 0 24 24" fill="none" stroke="#ffb547" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10" />
+    <!-- Caisses d'une mission, épave, conteneur… : ce qui se ramasse, en pointillés orange (D701). D2031 : un pictogramme par
+         sorte ; le but d'une quête a l'anneau plein et une étoile. -->
+    <span class="rond caisses" class:quete>
+      <svg width={taille * (interet ? 0.6 : 0.5)} height={taille * (interet ? 0.6 : 0.5)} viewBox="0 0 24 24" fill="none" stroke="#ffb547" stroke-width={interet ? 2 : 1.7} stroke-linecap="round" stroke-linejoin="round">
+        <path d={SYMBOLES_POINTS[interet] ?? 'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10'} />
       </svg>
     </span>
+  {/if}
+  {#if quete}
+    <svg class="etoile" width={taille * 0.46} height={taille * 0.46} viewBox="0 0 24 24" style:transform="translate({taille * 0.42}px, {-taille * 0.42}px)">
+      <path d="M12 1.500l3.200 6.900 7.500.9-5.500 5.100 1.500 7.400L12 18.100l-6.700 3.700 1.500-7.400L1.300 9.300l7.500-.9z" fill="#ffd77a" stroke="#1e1204" stroke-width="1.800" stroke-linejoin="round" />
+    </svg>
   {/if}
 </span>
 
@@ -390,6 +403,10 @@
   .caisses {
     border: 2px dashed #ffb547;
     background: rgba(30, 18, 4, 0.85);
+  }
+  .caisses.quete {
+    border-style: solid;
+    border-color: #ffd77a;
   }
   .livraison {
     border: 1.5px solid #5fe0a0;

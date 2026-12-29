@@ -27,7 +27,7 @@ pub struct Palier {
 }
 
 /// Ce qui change par paliers : une place, une ligne, une génération.
-const PALIERS: [&str; 17] = [
+const PALIERS: [&str; 18] = [
     "robots",
     "lignes",
     "emplacements",
@@ -36,6 +36,7 @@ const PALIERS: [&str; 17] = [
     "cuve_lignes",
     "batiments",
     "personnel",
+    "quais",
     "commandes",
     "hangars",
     "flottes",
@@ -68,7 +69,10 @@ fn donne(d: &Donnees, id: IdBatiment, n: u32) -> Vec<(&'static str, f64)> {
             ("cuve_kg", p.entrepot.cuve_kg(n)),
             ("cuve_lignes", f64::from(p.entrepot.cuve_lignes(n))),
         ],
-        IdBatiment::Quai => vec![("commandes", f64::from(d.metropole.regles.quais_base + n))],
+        IdBatiment::Quai => vec![
+            ("quais", f64::from(d.metropole.regles.quais_ouverts(n))),
+            ("commandes", f64::from(d.metropole.regles.quais_base + n)),
+        ],
         IdBatiment::Spatioport => vec![
             ("hangars", p.spatioport.places(n) as f64),
             ("flottes", f64::from(p.spatioport.flottes(n))),

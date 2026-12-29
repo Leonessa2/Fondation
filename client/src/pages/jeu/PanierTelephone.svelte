@@ -13,6 +13,7 @@
   import { comptePanier, enseignesAvecPanier, noterPanier, pasPanier, reglerPanier, suiteCombustible, viderPanier } from '../../lib/ventes.svelte';
   import { trajet } from '../../lib/villes';
   import MarqueBatiment from '../../lib/MarqueBatiment.svelte';
+  import { quaisPris as tousPris } from '../../lib/quais';
   import textes from '../../textes/fr.json';
   import type { Ville } from '../../types/Ville';
   import type { VueBase } from '../../types/VueBase';
@@ -31,9 +32,7 @@
   const compte = $derived(comptePanier(vue, catalogue, enseigne, ville.id));
   const autres = $derived(enseignesAvecPanier().filter((e) => e !== enseigne));
   const manque = $derived(compte.total - vue.etat.tx);
-  const quaisPris = $derived(
-    vue.etat.commandes.length >= catalogue.metropole.regles.quais_base + (vue.etat.batiments.quai?.niveau ?? 0),
-  );
+  const quaisPris = $derived(tousPris(vue));
   // D964 : une flotte arrêtée dans la ville l'emporte dans sa soute, sans livraison.
   const flotte = $derived(flottesFormees(vue).find((f) => villeDe(f.flotte) === ville.id) ?? null);
   const poids = $derived(compte.lignes.reduce((s, l) => s + l.quantite * (fiche(l.objet)?.poids_kg ?? 1), 0));

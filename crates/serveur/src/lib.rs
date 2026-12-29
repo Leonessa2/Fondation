@@ -28,6 +28,7 @@ pub mod essaims;
 pub mod etat;
 mod etats_lus;
 pub mod etoiles;
+pub mod exterminations;
 pub mod fret;
 pub mod front;
 pub mod gestion_etat;
@@ -171,6 +172,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/entretiens", get(entretiens::lire))
         .route("/entretiens/signer", post(entretiens::signer))
         .route("/entretiens/rompre", post(entretiens::rompre))
+        .route("/exterminations/prendre", post(exterminations::prendre))
         .route("/tournees/partir", post(tournees::partir))
         .route("/saboter", post(superviseurs::saboter))
         .route("/intercepter", post(raids::intercepter))

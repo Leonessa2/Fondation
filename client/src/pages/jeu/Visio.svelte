@@ -50,6 +50,7 @@
   } from '../../lib/visio.svelte';
   import { sonner } from '../../lib/son.svelte';
   import MarqueBatiment from '../../lib/MarqueBatiment.svelte';
+  import { quaisPris as tousPris } from '../../lib/quais';
   import textes from '../../textes/fr.json';
   import type { OptionChoix } from '../../types/OptionChoix';
   import type { VueBase } from '../../types/VueBase';
@@ -330,9 +331,7 @@
     }
   }
   /** Un panier occupe un Quai le temps du trajet (D530, D574). */
-  const quaisPris = $derived(
-    vue.etat.commandes.length >= jeu.catalogue!.metropole.regles.quais_base + (vue.etat.batiments.quai?.niveau ?? 0),
-  );
+  const quaisPris = $derived(tousPris(vue));
   async function commanderPanier() {
     if (panier === null || comptePan === null || comptePan.lignes.length === 0) return;
     const enseigne = panier.enseigne;
