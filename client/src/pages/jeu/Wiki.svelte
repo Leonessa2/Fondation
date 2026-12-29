@@ -1344,7 +1344,7 @@
           <p><b>Cours du jour</b> : le prix de ces catégories bouge d’au plus {nombre(c.metropole.cours.amplitude_pct)} % autour de sa base, avec un nouveau cap toutes les {duree(c.metropole.cours.periode_s)}, le même pour tous dans une Métropole : {c.metropole.cours.categories.map((x) => (categories[x] ?? x).toLowerCase()).join(', ')}. Les autres gardent leur prix.</p>
           <p><b>LePlein</b> : son contrat ({nombre(c.metropole.leplein.contrat_tx)} TX, {c.metropole.leplein.contrat_jours} jours) livre du carburant dès que la réserve passe sous {nombre(c.metropole.leplein.seuil_pct)} % de la capacité de la Centrale.</p>
           <p><b>Kasstou</b> enlève aussi les déchets ({c.recyclage.enleve.map((o) => nomObjet(o)).join(', ')}, {nombre(c.recyclage.enlevement_kg_tx, 1)} TX le kg) ; la ferraille, il la reprend, et le contrôleur de la Capitale la compte toujours comme déchet gardé à la base. Il ne revend rien d’occasion (D2021).</p>
-          <p><b>Agency</b> ne vend que les bâtiments en kit ; <b>LePlein</b> les combustibles et l’eau. Les autres suivent leur bâtiment (tableau ci-dessous) : <b>Kaross</b> ne vend que des véhicules et ce qui se pose dessus, l’équipement des Marines est chez Open Security.</p>
+          <p><b>Agency</b> ne vend que les bâtiments en kit, et ne montre pas ceux réservés à une autre ligue (D2025) ; <b>LePlein</b> les combustibles et l’eau. Les autres suivent leur bâtiment (tableau ci-dessous) : <b>Kaross</b> ne vend que des véhicules et ce qui se pose dessus, l’équipement des Marines est chez Open Security.</p>
         </article>
         <article id="wiki-entreprises">
           <h4>Qui fournit quel bâtiment<small>D1788 · D1789 · D1790 · D1798 · D2020</small></h4>

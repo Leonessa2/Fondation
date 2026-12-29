@@ -8195,7 +8195,6 @@
       "en_route": "En livraison",
       "reserve": "Réservé à la ligue {ligue}",
       "en_sommeil": "En sommeil : revient avec sa ligue",
-      "reserve_bouton": "Pour les membres de la ligue",
       "commander": "Commander · {tx} TX",
       "commande": "Kit commandé : il arrive par cargo à ton Entrepôt."
     },

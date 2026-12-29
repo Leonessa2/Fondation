@@ -34,6 +34,10 @@ const MUNITIONS_KG: f64 = 60.0;
 const SAUT_S: i64 = 5_400;
 /// Le Raider et le Support simulés gardent ces TX pour leur base.
 const RESERVE_TX: i64 = 1_500;
+/// Un raid se fait avec une petite flotte (Preda, 29/12 : « pas avec un seul vaisseau, mais une petite flotte »).
+const PETITE_FLOTTE: usize = 3;
+/// Tant qu'il ne l'a pas, la part de ses TX qu'un Raider garde pour elle avant de s'occuper de sa base.
+const PART_FLOTTE: f64 = 0.5;
 /// La couvée qui presse un bastion en milieu de saison.
 const COUVEE: usize = 10;
 
@@ -371,6 +375,8 @@ pub struct Metier {
     hordes: f64,
     pub gagne: f64,
     pub depense: f64,
+    /// Les TX mis de côté pour sa première petite flotte.
+    caisse: i64,
 }
 
 impl Metier {
@@ -384,6 +390,7 @@ impl Metier {
             hordes: 0.0,
             gagne: 0.0,
             depense: 0.0,
+            caisse: 0,
         }
     }
 
@@ -406,11 +413,24 @@ impl Metier {
     }
 }
 
+fn est_raider(joueur: &Joueur, etat: &EtatBase) -> bool {
+    etat.ligue == Some(Ligue::Raider) && joueur.profil.pillard
+}
+
+/// Début de connexion : un Raider sans petite flotte met de côté une part de ses TX avant que sa base ne prenne tout.
+pub fn mettre_de_cote(joueur: &Joueur, etat: &mut EtatBase, m: &mut Metier) {
+    if est_raider(joueur, etat) && m.flotte.len() < PETITE_FLOTTE {
+        let part = ((etat.tx - RESERVE_TX).max(0) as f64 * PART_FLOTTE) as i64;
+        etat.tx -= part;
+        m.caisse += part;
+    }
+}
+
 /// Fin de connexion d'un Raider ou d'un Support simulé, à l'heure `t` : il achète un véhicule avec ce que sa base lui laisse,
 /// puis sa flotte travaille.
 pub fn jouer(d: &Donnees, joueur: &Joueur, etat: &mut EtatBase, m: &mut Metier, t: i64) {
     let ligue = etat.ligue;
-    let raider = ligue == Some(Ligue::Raider) && joueur.profil.pillard;
+    let raider = est_raider(joueur, etat);
     if !(raider || ligue == Some(Ligue::Support)) {
         m.vu = t;
         return;
@@ -428,6 +448,8 @@ pub fn jouer(d: &Donnees, joueur: &Joueur, etat: &mut EtatBase, m: &mut Metier, 
             .places(etat.niveau(moteur::types::IdBatiment::Spatioport)),
     )
     .saturating_sub(1);
+    let mis = std::mem::take(&mut m.caisse);
+    etat.tx += mis;
     loop {
         let plein = m.flotte.len() >= places;
         let modele = if plein { "cuirasse" } else { "bombardier" };
@@ -439,7 +461,10 @@ pub fn jouer(d: &Donnees, joueur: &Joueur, etat: &mut EtatBase, m: &mut Metier, 
         } else {
             cout
         };
-        if (plein && echange.is_none()) || places == 0 || etat.tx < net.ceil() as i64 + RESERVE_TX {
+        if (plein && (echange.is_none() || (raider && places < PETITE_FLOTTE)))
+            || places == 0
+            || etat.tx < net.ceil() as i64 + RESERVE_TX
+        {
             break;
         }
         etat.tx -= net.ceil() as i64;
@@ -449,6 +474,10 @@ pub fn jouer(d: &Donnees, joueur: &Joueur, etat: &mut EtatBase, m: &mut Metier, 
             None => m.flotte.push((modele.into(), v)),
         }
     }
+    if raider && m.flotte.len() < PETITE_FLOTTE {
+        m.caisse = mis.min((etat.tx - RESERVE_TX).max(0));
+        etat.tx -= m.caisse;
+    }
     if m.flotte.is_empty() {
         return;
     }
@@ -457,8 +486,8 @@ pub fn jouer(d: &Donnees, joueur: &Joueur, etat: &mut EtatBase, m: &mut Metier, 
     let mut gain = 0.0;
     if raider {
         m.etape = (m.etape + 1) % TOURNEE;
-        // Il part avec trois véhicules au moins : à moins, une mine coûte plus qu'elle ne rend.
-        if m.etape == 0 && f.vaisseaux.len() >= 3.min(places) {
+        // À moins d'une petite flotte, une mine coûte plus qu'elle ne rend.
+        if m.etape == 0 && f.vaisseaux.len() >= PETITE_FLOTTE {
             let ici = donnees_de(if d.planete == "aliare" {
                 "teide"
             } else {

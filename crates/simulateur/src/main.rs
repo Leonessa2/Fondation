@@ -345,6 +345,7 @@ fn main() {
                 .iter()
                 .any(|l| l.chaudieres_a_sec > 0 && l.vapeur_th <= 0.0);
             suivi.centrale_a_sec += u32::from(a_sec);
+            metiers::mettre_de_cote(joueur, etat, &mut metiers[i]);
             *libre = joueur.jouer(d, etat, t, suivi);
             // D1180 : comme le serveur à chaque action, la dernière action du colon (7 jours sans rien : abandonnée).
             etat.vu_le = *libre;

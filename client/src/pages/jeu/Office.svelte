@@ -22,14 +22,15 @@
     .filter((b) => b.objet)
     .map((b) => ({ id: b.id as IdBatiment, article: catalogue.metropole.article.find((a) => a.objet === b.objet) }))
     .filter((k) => k.article !== undefined);
-  // D1432 (Z10) : d'abord ce qui s'achète, puis les kits en chemin, les bâtiments installés, ceux d'une autre ligue.
+  // D1432 (Z10) : d'abord ce qui s'achète, puis les kits en chemin, les bâtiments installés. D2025 (Preda, 29/12) : ceux d'une
+  // autre ligue sont cachés, sauf celui que la colonie a déjà.
   const ranges = $derived(
     kits
       .map((k) => {
-        const reserve = !ouvertA(k.article!, vue.etat.ligue);
         const ou = etat(k.id, k.article!.objet);
-        return { ...k, rang: ou === null ? (reserve ? 3 : 0) : vue.etat.installes.includes(k.id) ? 2 : 1 };
+        return { ...k, rang: ou === null ? 0 : vue.etat.installes.includes(k.id) ? 2 : 1 };
       })
+      .filter((k) => k.rang > 0 || ouvertA(k.article!, vue.etat.ligue))
       .sort((a, b) => a.rang - b.rang),
   );
   /** Z9 : le niveau du Commandement qui ouvre la place suivante. */
@@ -60,19 +61,16 @@
       {@const article = k.article!}
       {@const prix = coutAchat(vue, catalogue, article, vue.etat.metropole, 1)}
       {@const ou = etat(k.id, article.objet)}
-      {@const reserve = !ouvertA(article, vue.etat.ligue)}
       <article class="carte" style:--teinte={BATIMENTS[k.id].couleur} class:installe={vue.etat.installes.includes(k.id)}>
         {#if BANNIERES[k.id]}<img src={BANNIERES[k.id]} alt="" />{/if}
         <header>
           <h3><MarqueBatiment objet={article.objet} taille={24} /> {noms[k.id].nom}</h3>
           {#if ou}<span class="etat">{ou}</span>{/if}
         </header>
-        {#if article.ligue}<p class="ligue" class:wa={reserve}>{remplir(t.reserve, { ligue: [article.ligue, ...(article.aussi ?? [])].map(majuscule).join(' · ') })}</p>{/if}
+        {#if article.ligue}<p class="ligue">{remplir(t.reserve, { ligue: [article.ligue, ...(article.aussi ?? [])].map(majuscule).join(' · ') })}</p>{/if}
         <!-- D746, D747 : un seul bouton désactivé, la raison écrite dedans ; le manque de TX en orange. -->
         {#if ou !== null}
           <!-- D984 : installé, à l'Entrepôt ou en livraison : un second kit ne servirait à rien. -->
-        {:else if reserve}
-          <button class="btn desactive" disabled>{t.reserve_bouton}</button>
         {:else if vue.etat.tx < prix}
           <button class="btn manque" disabled>{remplir(textes.jeu.capitale.manque_tx, { tx: nombre(prix - vue.etat.tx) })}</button>
         {:else}
@@ -170,9 +168,6 @@
   .ligue {
     font-size: 13px;
     color: #8fb0d3;
-  }
-  .ligue.wa {
-    color: #ffb547;
   }
   @media (max-width: 900px) {
     .office {

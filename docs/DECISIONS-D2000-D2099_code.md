@@ -1,6 +1,6 @@
 # Décisions D2000 à D2099 — Code
 
-> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2025.
+> Plage ouverte le 27/12/2026, D1700–D1799 étant pleine. Prochaine décision : D2027.
 
 **D2000 · 27/12/2026 · Moins de conteneurs** — Preda : « je trouve les conteneurs beaucoup trop facilement, il faut équilibrer ça ». Les trouvailles n'ont plus la même chance : épave 4, cristaux 3, conteneur 1. La chance de trouver quelque chose passe de 35 à 30 % tous les 10 km.
 
@@ -95,3 +95,7 @@
 **D2023 · 29/12/2026 · Quai : les icônes de l'Entrepôt** — Preda. Mêmes images, quantités et teintes qu'à l'Entrepôt.
 
 **D2024 · 29/12/2026 · Périmètre : retirer un type de munitions** — Preda : « il faut que je puisse retirer un type de munition précis ». Un clic sur la case ouvre sa fiche, « Ranger à l'Entrepôt ». Moteur : `Action::Vider` prend un `objet`.
+
+**D2025 · 29/12/2026 · Agency : les bâtiments des autres ligues cachés** — Preda : « oui pour Agency ». Un joueur ne voit que les kits qu'il peut acheter, et le bâtiment de ligue qu'il a déjà. Refusé le même jour : un plein complet pour toutes les flottes d'un coup, « car elles peuvent partir entre-temps ».
+
+**D2026 · 29/12/2026 · Un raid se fait en petite flotte** — Preda : « les raids contre les bases des joueurs ne doivent pas se faire avec un seul vaisseau mais une petite flotte quand même, donc c'est logique qu'ils perdent ». Rien ne change au jeu. Le Raider du simulateur met de côté la moitié de ses TX jusqu'à trois véhicules, et ne raide pas avant : en 30 jours, il gagne 4 530 TX avec son métier (0 avant) et sa base atteint 121 (113 avant).
