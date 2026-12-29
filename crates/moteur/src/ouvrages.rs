@@ -351,7 +351,7 @@ pub(crate) fn ravitailler(
         *f.soute.entry(objet.clone()).or_insert(0.0) += q;
     }
     let prime = prime_convoi(sorte, &point.contenu);
-    payer(etat, instant, prime);
+    crate::tresor::devoir(etat, "prime_point", prime);
     etat.trouvailles += 1;
     noter(etat, instant, flotte, &sorte.id, recu, prime);
     Ok(())
@@ -452,7 +452,7 @@ fn livrer_courses(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         };
         etat.flottes[n].course = None;
         let prime_tx = if livre { c.prime_tx } else { 0 };
-        payer(etat, instant, prime_tx);
+        crate::tresor::devoir(etat, "prime_point", prime_tx);
         let note = crate::journal::Evenement::Course {
             flotte: n,
             structure: c.structure,
@@ -508,15 +508,6 @@ pub(crate) fn reparer(
     Ok(())
 }
 
-fn payer(etat: &mut EtatBase, instant: i64, prime: i64) {
-    if prime != 0 {
-        // Ce qui a bougé avant garde son motif.
-        crate::transactions::relever(etat, instant, "divers", None);
-        etat.tx += prime;
-        crate::transactions::relever(etat, instant, "prime_point", None);
-    }
-}
-
 fn noter(
     etat: &mut EtatBase,
     instant: i64,
@@ -559,7 +550,7 @@ fn finir(etat: &mut EtatBase, flotte: usize, instant: i64) {
         }
     }
     let prime = (o.prime_tx as f64 * part).round() as i64;
-    payer(etat, instant, prime);
+    crate::tresor::devoir(etat, "prime_point", prime);
     if !fait.is_empty() || prime != 0 {
         noter(etat, instant, flotte, &o.sorte, fait, prime);
     }
@@ -804,6 +795,7 @@ mod tests {
         etat.flottes[0].vaisseaux[0].soute = Default::default();
         let avant = etat.tx;
         prendre(d, &mut etat, T).unwrap();
+        crate::tresor::tout_regler(&mut etat);
         assert_eq!(etat.tx - avant, s.prime_tx);
         assert!(etat.flottes[0].soute["carburant"] <= 200.0 - s.besoin["carburant"] + 1e-6);
         assert!(etat.points_interet.is_empty());
@@ -854,6 +846,7 @@ mod tests {
             avancer(d, &mut etat, fin - 1);
             assert_eq!(etat.tx, avant);
             avancer(d, &mut etat, fin);
+            crate::tresor::tout_regler(&mut etat);
             assert_eq!(etat.tx - avant, s.prime_tx);
             // L'État paie plus que ce que coûtent les plaques.
             let prix = d
@@ -937,6 +930,7 @@ mod tests {
         etat.flottes[0].position = d.carte.capitale;
         let avant = etat.tx;
         jouer_avec(d, &mut etat, &livrer, la).unwrap();
+        crate::tresor::tout_regler(&mut etat);
         assert_eq!(etat.tx - avant, d.evenements.regles.prime_fugitif_tx);
         assert!(!etat.flottes[0].soute.contains_key(FUGITIF));
     }
@@ -1001,6 +995,7 @@ mod tests {
             let mut perdu = etat.clone();
             crate::temps::avancer_avec(d, &mut etat, c.avant + 60);
             assert!(etat.flottes[0].course.is_none());
+            crate::tresor::tout_regler(&mut etat);
             assert_eq!(etat.tx, avant + sorte(d, "coursier").prime_tx);
             perdu.flottes[0].arreter(T + 5);
             crate::temps::avancer_avec(d, &mut perdu, c.avant + 60);

@@ -1340,7 +1340,7 @@
         </article>
         <article id="wiki-regles-prix">
           <h4>Taxes, cours et LePlein<small>D582 · D644 · D738 · D741 · D750 · D858 · D1128 · D1145 · D1176 · D1435 · D1444 · D1788 · D1790</small></h4>
-          <p>La taxe de l’Imperium prend 20 % sur les ventes et 10 % sur le combustible. Ce que le joueur paie est arrondi au TX inférieur.</p>
+          <p>La taxe de l’Imperium prend 20 % sur les ventes et 10 % sur le combustible, pour le Trésor public. Ce que le joueur paie est arrondi au TX inférieur.</p>
           <p>La zone industrielle ne vend que la <b>Gen I</b> (robots, pompes, chaudières, turbines, tourelles) : la suite est fabriquée par la ligue Worker.</p>
           <p><b>Cours du jour</b> : le prix de ces catégories bouge d’au plus {nombre(c.metropole.cours.amplitude_pct)} % autour de sa base, avec un nouveau cap toutes les {duree(c.metropole.cours.periode_s)}, le même pour tous dans une Métropole : {c.metropole.cours.categories.map((x) => (categories[x] ?? x).toLowerCase()).join(', ')}. Les autres gardent leur prix.</p>
           <p><b>LePlein</b> : son contrat ({nombre(c.metropole.leplein.contrat_tx)} TX, {c.metropole.leplein.contrat_jours} jours) livre du carburant dès que la réserve passe sous {nombre(c.metropole.leplein.seuil_pct)} % de la capacité de la Centrale.</p>
@@ -1606,8 +1606,9 @@
         <section class="chapitre" id="wiki-chapitre-politique">
         <h3>Politique et justice</h3>
         <article id="wiki-parlement">
-          <h4>Parlement<small>D751 · D858</small></h4>
-          <p>Les colons votent les lois de leur planète par sessions de 7 jours : débat, vote, promulgation. Il faut {nombre(c.parlement.quorum_pct)} % des colons actifs pour qu’une loi change ; sans quorum, la règle en vigueur reste. Les taxes votées vont au <b>Trésor public</b>, qui paie les primes ; caisse vide, la prime est perdue.</p>
+          <h4>Parlement<small>D751 · D858 · D2034</small></h4>
+          <p>Les colons votent les lois de leur planète par sessions de 7 jours : débat, vote, promulgation. Il faut {nombre(c.parlement.quorum_pct)} % des colons actifs pour qu’une loi change ; sans quorum, la règle en vigueur reste. </p>
+          <p><b>Trésor public</b> (D2034) : l’argent payé à l’État y entre (niveaux de bâtiment, taxe de l’Imperium, taxes votées, amendes, réseaux, péages, déchets) et toutes les primes en sortent : points de la carte, missions, carnet, ligues, opérations, épreuves. Caisse vide, la prime attend et se verse dès que l’argent rentre ; le montant à venir est sur la page Transactions. Pendant la prise en main, la prime tombe toujours. Mesuré sur 14 jours : 5 050 TX de recettes et 3 510 TX de primes par jour et par colon.</p>
           <table>
             <thead><tr><th>Loi</th><th>Options</th><th>Au départ</th><th>Effet</th></tr></thead>
             <tbody>

@@ -837,8 +837,7 @@ pub fn mener(
         .and_then(|s| s.raid.as_ref())
         .filter(|r| r.charge)
         .map(RaidEnRoute::fin);
-    etat.tx += issue.prime_tx;
-    crate::transactions::relever(etat, combat.instant, "prime", None);
+    crate::tresor::devoir(etat, "prime", issue.prime_tx);
     let raconte = crate::journal::Evenement::RaidMene {
         flotte: numero,
         cible: issue.cible.clone(),

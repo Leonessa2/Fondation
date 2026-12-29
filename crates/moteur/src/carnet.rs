@@ -133,8 +133,7 @@ pub fn aider(d: &Donnees, etat: &mut EtatBase, instant: i64) {
             continue;
         }
         etat.carnet.push(but.id.clone());
-        etat.tx += but.tx;
-        crate::transactions::relever(etat, instant, "aide_capitale", None);
+        crate::tresor::devoir(etat, "aide_capitale", but.tx);
         for (objet, quantite) in &but.objets {
             etat.ajouter(objet, *quantite);
         }
@@ -357,6 +356,7 @@ mod tests {
         let avant = etat.tx;
         aider(d, &mut etat, 20);
         assert!(etat.carnet.contains(&"ventes".to_string()));
+        crate::tresor::tout_regler(&mut etat);
         assert!(etat.tx > avant);
         let (tx, n) = (etat.tx, etat.carnet.len());
         etat.ventes_tx = 0.0;

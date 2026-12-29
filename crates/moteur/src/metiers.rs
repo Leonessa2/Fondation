@@ -440,8 +440,7 @@ pub fn payer_renfort(
     let soin = soin_tx(d, perdus);
     let tx = prime_defense(d, etat, points) + soin;
     if tx > 0 {
-        etat.tx += tx;
-        crate::transactions::relever(etat, combat.instant, "prime", None);
+        crate::tresor::devoir(etat, "prime", tx);
         crate::journal::noter(
             etat,
             combat.instant,
@@ -492,8 +491,7 @@ pub fn payer_soutien(
     if tx > 0 {
         jour.betes += apport.1;
         etat.journee_metier = Some(jour);
-        etat.tx += tx;
-        crate::transactions::relever(etat, instant, "prime", None);
+        crate::tresor::devoir(etat, "prime", tx);
         crate::journal::noter(
             etat,
             instant,
@@ -688,6 +686,7 @@ mod tests {
             for &(betes, t) in hordes {
                 payer_soutien(d, &mut etat, "Bastion", ((0.0, betes), 10.0), t);
             }
+            crate::tresor::tout_regler(&mut etat);
             etat.tx - tx
         };
         let soin = soin_tx(d, 10.0);

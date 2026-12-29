@@ -1670,6 +1670,7 @@ async fn le_camp_de_marche_noir_se_denonce_une_fois(base: PgPool) {
     use moteur::flottes::{Flotte, Vaisseau};
 
     let banc = banc(base.clone());
+    garnir_les_tresors(&base).await;
     let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
     let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
     for cookie in [&helia, &varek] {
@@ -3022,6 +3023,7 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
     use moteur::types::IdBatiment;
 
     let banc = banc(base.clone());
+    garnir_les_tresors(&base).await;
     let tom = banc.joueur_confirme("tom@exemple.fr", "Tom", MDP).await;
     let reponse = banc
         .poster(
@@ -3563,6 +3565,7 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
         .fetch_one(&base)
         .await
         .unwrap();
+    // D2034 : il paie aussi la prime de l'avis de recherche, à la prochaine action de Tom.
     assert_eq!(tresor, 850);
     assert!(apres.corps["etat"]["journal"]
         .as_array()
@@ -12729,6 +12732,7 @@ async fn un_raider_frappe_un_bouclier_puis_part(base: PgPool) {
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn un_support_tire_ses_courtes_distances(base: PgPool) {
     let banc = banc(base.clone());
+    garnir_les_tresors(&base).await;
     let (vera, ilsa) = raider_et_support(&banc, &base, (4, 1)).await;
     let d = moteur::donnees::donnees();
     let charger = || {
@@ -12944,6 +12948,67 @@ fn buggys(point: moteur::donnees::Point, n: usize, tourelles: f64) -> moteur::fl
     f
 }
 
+/// D2034 : le Trésor encaisse ce que le colon a payé à l'État et lui paie ses primes, dans la limite de sa caisse ; lire la
+/// base les montre sans rien débiter, et le total ne bouge jamais.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn le_tresor_encaisse_et_paie_les_primes(base: PgPool) {
+    let banc = banc(base.clone());
+    let vera = colon_de(&banc, "Vera", "teide").await;
+    sqlx::query("insert into tresor (planete, tx) values ('teide', 100) on conflict (planete) do update set tx = 100")
+        .execute(&base)
+        .await
+        .unwrap();
+    modifier(&base, "Avant-poste de Vera", |e| {
+        major(e);
+        e.tx = 1_000;
+        e.taxes_tresor = [("teide".to_string(), 150)].into();
+        e.primes_dues = [("prime".to_string(), 300)].into();
+    })
+    .await;
+    let caisse = || async {
+        sqlx::query_scalar::<_, i64>("select tx from tresor where planete = 'teide'")
+            .fetch_one(&base)
+            .await
+            .unwrap()
+    };
+    let lu = banc
+        .appel(Method::GET, "/api/base", None, Some(&vera))
+        .await;
+    assert_eq!(lu.corps["etat"]["tx"], 1_100);
+    assert_eq!(lu.corps["etat"]["primes_dues"]["prime"], 200);
+    assert_eq!(caisse().await, 100, "lire ne débite rien");
+    let ordre = lu.corps["etat"]["centrale"]["priorites"].clone();
+    for (tx, dues, reste) in [
+        (1_100, json!(200), 150),
+        (1_250, json!(50), 0),
+        (1_250, json!(50), 0),
+    ] {
+        let r = banc
+            .appel(
+                Method::POST,
+                "/api/base/action",
+                Some(json!({ "type": "ordre_combustibles", "ordre": ordre })),
+                Some(&vera),
+            )
+            .await;
+        assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+        assert_eq!(r.corps["etat"]["tx"], tx);
+        assert_eq!(r.corps["etat"]["primes_dues"]["prime"], dues);
+        assert_eq!(caisse().await, reste);
+    }
+}
+
+/// D2034 : de quoi payer les primes : le Trésor de chaque planète ouverte.
+async fn garnir_les_tresors(base: &PgPool) {
+    for planete in moteur::donnees::PLANETES_OUVERTES {
+        sqlx::query("insert into tresor (planete, tx) values ($1, 100000) on conflict (planete) do update set tx = 100000")
+            .bind(planete)
+            .execute(base)
+            .await
+            .unwrap();
+    }
+}
+
 /// Ilsa, d'Aliare, Major, avec une flotte en escale à Port-Séléné (Teide) ; Vera, de Teide, Support, une flotte chez elle.
 async fn raider_et_support(
     banc: &Banc,
@@ -12977,6 +13042,7 @@ async fn raider_et_support(
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn une_attaque_sur_l_etat_s_intercepte(base: PgPool) {
     let banc = banc(base.clone());
+    garnir_les_tresors(&base).await;
     let (vera, ilsa) = raider_et_support(&banc, &base, (1, 6)).await;
     let appel = |methode: Method, chemin: &str, corps: Option<Value>, qui: &str| {
         let (banc, chemin, qui) = (&banc, chemin.to_string(), qui.to_string());
@@ -13321,6 +13387,7 @@ async fn operation_sur_teide(base: &PgPool, objectif: f64) {
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn l_operation_de_la_semaine_se_gagne_ensemble(base: PgPool) {
     let banc = banc(base.clone());
+    garnir_les_tresors(&base).await;
     let (vera, ilsa) = raider_et_support(&banc, &base, (8, 1)).await;
     let regles = &moteur::donnees::donnees().operation;
     operation_sur_teide(&base, 1_000.0).await;

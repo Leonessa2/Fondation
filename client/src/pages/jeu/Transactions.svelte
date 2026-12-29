@@ -2,7 +2,7 @@
   // D1768 (Preda, 25/12 : « TX doit m'amener sur ma page historique transaction ») : le relevé des TX, le plus récent d'abord.
   import { nomObjet } from '../../lib/base.svelte';
   import { CHEMIN_DOSSIER, CHEMIN_RESUME } from '../../lib/ecrans';
-  import { nombre } from '../../lib/format';
+  import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import Lien from '../../lib/Lien.svelte';
@@ -13,6 +13,9 @@
   const t = textes.jeu.transactions;
   const motifs: Record<string, string> = t.motifs;
   const batiments: Record<string, { nom: string }> = textes.jeu.batiments;
+
+  // D2034 : les primes que le Trésor, à court, paiera dès qu'il le pourra.
+  const dues = $derived(Object.values(vue.etat.primes_dues ?? {}).reduce((a, b) => a + b, 0));
 
   type Filtre = 'tout' | 'gains' | 'depenses';
   const FILTRES: Filtre[] = ['tout', 'gains', 'depenses'];
@@ -31,6 +34,7 @@
   <header>
     <h1>{t.titre}</h1>
     <p class="solde">{nombre(vue.etat.tx)} TX</p>
+    {#if dues > 0}<p class="dues">{remplir(t.dues, { tx: nombre(dues) })}</p>{/if}
     <div class="filtres" role="group" aria-label={t.titre}>
       {#each FILTRES as f (f)}<button aria-pressed={filtre === f} onclick={() => (filtre = f)}>{t[f]}</button>{/each}
     </div>
@@ -88,6 +92,11 @@
     margin: 8px 0 12px;
     color: #f0b429;
     font: 700 20px var(--mono);
+  }
+  .dues {
+    margin: -6px 0 12px;
+    color: #8fb0d3;
+    font: 600 13px var(--texte);
   }
   .filtres {
     display: flex;

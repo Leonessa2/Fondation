@@ -283,10 +283,11 @@ fn faisables(
 /// Une compagnie paie : la taxe de la Métropole, celle des Superviseurs et les prêts sont retirés.
 pub(crate) fn encaisser(d: &Donnees, etat: &mut EtatBase, prix_tx: i64, maintenant: i64) {
     let superviseurs = crate::comptoir::taxe_superviseurs(etat, prix_tx);
-    let net = prix_tx - prix_tx * d.metropole.regles.taxe_pct / 100 - superviseurs;
+    let taxe = prix_tx * d.metropole.regles.taxe_pct / 100;
+    let net = prix_tx - taxe - superviseurs;
     etat.tx += crate::prets::sur_vente(d, etat, net, maintenant);
     let planete = etat.planete.clone();
-    crate::parlement::verser(etat, &planete, superviseurs);
+    crate::parlement::verser(etat, &planete, superviseurs + taxe);
 }
 
 /// Livre la commande de cet objet avec ce que l'Entrepôt a : le prix (taxe et prêts retirés), et le lot.

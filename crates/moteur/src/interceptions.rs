@@ -368,8 +368,7 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
             repris = reprendre(d, flotte, &issue.repris);
         }
     }
-    etat.tx += issue.prime_tx + issue.prime_ligue_tx;
-    crate::transactions::relever(etat, combat.instant, "prime", None);
+    crate::tresor::devoir(etat, "prime", issue.prime_tx + issue.prime_ligue_tx);
     // D1139 : arrêter un pillard (le toucher, ou le mettre à 0 %) rapporte de la réputation.
     if !combat.flotte_detruite && (issue.pillard_detruit || touche(combat)) {
         let gain = d.capitale.reputation.interception;
@@ -782,6 +781,7 @@ mod tests {
         assert!((repris - 20.0 * points / debut).abs() < 1e-9);
         let tx = ici.tx;
         mener(d, &mut ici, 0, &combat);
+        crate::tresor::tout_regler(&mut ici);
         assert_eq!(ici.tx, tx + issue.prime_ligue_tx);
         subir(teide, &mut pillard, &combat);
         assert!((pillard.flottes[0].soute["ferrite"] - (20.0 - repris)).abs() < 1e-9);
@@ -836,6 +836,7 @@ mod tests {
         let detruit = issue.pillard_detruit;
         let tx = ici.tx;
         mener(d, &mut ici, 0, &combat);
+        crate::tresor::tout_regler(&mut ici);
         assert_eq!(ici.tx, tx + 120);
         assert!(ici.flottes[0].poursuite.is_none());
         subir(teide, &mut pillard, &combat);

@@ -593,7 +593,7 @@ pub(crate) fn ramasser_avec(
         point.contenu = ce_qui_tient(d, &etat.flottes[flotte], &point.contenu);
     }
     crate::actions::recuperer_dans(d, etat, flotte, &point)?;
-    etat.tx += sorte.map_or(0, |s| s.prime_tx);
+    crate::tresor::devoir(etat, "prime_point", sorte.map_or(0, |s| s.prime_tx));
     let id = match butin.sorte.as_str() {
         // D1178 : nettoyer un camp de bandits, c'est aussi un haut fait de soldat.
         "nid" | "bandits" => "exterminateur",
@@ -871,6 +871,7 @@ mod tests {
         crate::combat::armer_essai(d, &mut etat.flottes[0]);
         let avant = etat.tx;
         ramasser(d, &mut etat, 0, &nid).unwrap();
+        crate::tresor::tout_regler(&mut etat);
         assert_eq!(etat.tx - avant, 200);
         assert_eq!(etat.flottes[0].soute["biomasse"], 60.0);
     }
@@ -920,8 +921,9 @@ mod tests {
         };
         assert_eq!(niveau_bandits(d, &crate::etat::EtatBase::neuve(0)), 1);
         // Quatre Buggys contre un camp de débutant : gagné, prime et butin.
-        let (pris, etat, avant) = attaquer(4, 0);
+        let (pris, mut etat, avant) = attaquer(4, 0);
         assert!(pris);
+        crate::tresor::tout_regler(&mut etat);
         assert_eq!(etat.tx - avant, 250);
         assert!(etat.flottes[0].soute["ferraille"] >= 60.0);
         // D1792 : les munitions tirées sont parties.

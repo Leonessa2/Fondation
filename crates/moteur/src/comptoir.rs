@@ -113,7 +113,7 @@ pub fn taxe_superviseurs(etat: &EtatBase, prix_tx: i64) -> i64 {
     prix_tx * i64::from(pm) / 1000
 }
 
-/// Le vendeur touche le prix moins la taxe de l'Imperium et celle des Superviseurs (au Trésor public) ;
+/// Le vendeur touche le prix moins la taxe de l'Imperium et celle des Superviseurs (toutes deux au Trésor public) ;
 /// le Canal Radio le prévient.
 pub fn encaisser(
     d: &Donnees,
@@ -125,12 +125,13 @@ pub fn encaisser(
     instant: i64,
 ) -> i64 {
     let superviseurs = taxe_superviseurs(etat, prix_tx);
-    let net_tx = prix_tx - prix_tx * d.metropole.regles.taxe_pct / 100 - superviseurs;
+    let taxe = prix_tx * d.metropole.regles.taxe_pct / 100;
+    let net_tx = prix_tx - taxe - superviseurs;
     // D985 : une part de la vente rembourse les prêts.
     etat.tx += crate::prets::sur_vente(d, etat, net_tx, instant);
     crate::transactions::relever(etat, instant, "vente", Some(objet));
     let planete = etat.planete.clone();
-    crate::parlement::verser(etat, &planete, superviseurs);
+    crate::parlement::verser(etat, &planete, superviseurs + taxe);
     crate::journal::noter(
         etat,
         instant,
@@ -238,7 +239,9 @@ mod tests {
         let net = encaisser(d, &mut vendeur, "plaque", 40.0, 1_000, "Varek", 10);
         assert_eq!(net, 1_000 - 10 * d.metropole.regles.taxe_pct - 5);
         assert_eq!(vendeur.tx, tx + net);
-        assert_eq!(vendeur.taxes_tresor.get(&planete), Some(&5));
+        // D2034 : avec la taxe de l'Imperium.
+        let recu = 10 * d.metropole.regles.taxe_pct + 5;
+        assert_eq!(vendeur.taxes_tresor.get(&planete), Some(&recu));
         // Une petite vente n'en paie rien.
         assert_eq!(taxe_superviseurs(&vendeur, 150), 0);
     }

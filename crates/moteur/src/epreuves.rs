@@ -201,7 +201,7 @@ pub fn presenter(
     let compte = |e: &EtatEpreuve| fiche.medailles(e).iter().filter(|x| **x).count() as i64;
     let reussite = if avant.is_none() { fiche.tx } else { 0 };
     let nouvelles = compte(&apres) - avant.map_or(0, compte);
-    etat.tx += reussite + nouvelles * d.epreuves.medaille_tx;
+    crate::tresor::devoir(etat, "prime", reussite + nouvelles * d.epreuves.medaille_tx);
     etat.epreuves.insert(piece.to_string(), apres);
     if de_la_semaine {
         let valeurs = [f64::from(m.cycles), m.perte, f64::from(m.cases)];
@@ -315,6 +315,7 @@ mod tests {
         let tx = etat.tx;
         let rapide = cale(d, "barre", "barres_g1");
         presenter(d, &mut etat, "barre", &rapide, 1_000_000).unwrap();
+        crate::tresor::tout_regler(&mut etat);
         let medailles_avant = medailles(d, &etat) as i64;
         assert_eq!(
             etat.tx,
@@ -335,6 +336,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(medailles(d, &etat) as i64, medailles_avant + 1);
+        crate::tresor::tout_regler(&mut etat);
         assert_eq!(etat.tx, tx + d.epreuves.medaille_tx);
         assert!(f.medailles(&etat.epreuves["barre"])[1]);
     }

@@ -190,7 +190,7 @@ pub fn depanner(
     }
     crate::depannages::prendre(&mut flotte.soute, PLAQUE, plaques);
     crate::depannages::prendre(&mut flotte.soute, CARBURANT, c.besoins.carburant);
-    etat.tx += c.besoins.tx;
+    crate::tresor::devoir(etat, "depannage", c.besoins.tx);
     // Seules la période en cours et celle d'avant se regardent.
     let k = instant.div_euclid(d.metiers.logistic.pannes.periode_s);
     etat.pannes_faites.retain(|&p| p >= k - 1);
@@ -276,6 +276,7 @@ mod tests {
             .insert(CARBURANT.into(), c.besoins.carburant);
         let avant = etat.tx;
         depanner(d, &mut etat, 0, c.id, t).unwrap();
+        crate::tresor::tout_regler(&mut etat);
         assert_eq!(etat.tx - avant, c.besoins.tx);
         assert!(etat.flottes[0].soute.is_empty());
         let cout = plaques * crate::front::prix(d, PLAQUE)

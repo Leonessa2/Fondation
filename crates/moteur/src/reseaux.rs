@@ -407,6 +407,7 @@ pub fn facturer(d: &Donnees, etat: &mut EtatBase, instant: i64) {
             );
         }
         crate::transactions::relever(etat, instant, "reseau", None);
+        crate::tresor::percevoir(etat, cout);
         let note = Evenement::FactureReseau {
             reseau: id,
             conso: compte.conso,

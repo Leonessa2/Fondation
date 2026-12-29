@@ -298,7 +298,7 @@ pub fn denoncer(
     etat.camps_denonces.push(camp.to_string());
     let trop = etat.camps_denonces.len().saturating_sub(20);
     etat.camps_denonces.drain(..trop);
-    etat.tx += prime_tx;
+    crate::tresor::devoir(etat, "prime_point", prime_tx);
     let note = crate::journal::Evenement::CampDenonce { prime_tx };
     crate::journal::noter(etat, maintenant, note);
     crate::capitale::accorder(d, etat, "balance", maintenant);
@@ -344,6 +344,7 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, raid: &Raid) -> bool {
         let amende_tx = (d.marche_noir.regles.amende_tx * prises).min(etat.tx.max(0));
         etat.tx -= amende_tx;
         crate::transactions::relever(etat, raid.arrivee, "amende", None);
+        crate::tresor::percevoir(etat, amende_tx);
         let note = crate::journal::Evenement::Amende {
             amende_tx,
             flottes: prises as u32,
@@ -578,6 +579,7 @@ mod tests {
         reperer(d, &mut etat, c.debut, c.debut + 10);
         let avant = etat.tx;
         denoncer(d, &mut etat, &c.id, c.debut + 20).unwrap();
+        crate::tresor::tout_regler(&mut etat);
         assert_eq!(etat.tx - avant, d.marche_noir.regles.prime_tx);
         assert_eq!(
             denoncer(d, &mut etat, &c.id, c.debut + 30),

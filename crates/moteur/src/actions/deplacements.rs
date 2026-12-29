@@ -169,7 +169,7 @@ pub(super) fn deposer_survivants(
         return Err(Refus::EmplacementVide);
     }
     let prime = n * d.evenements.regles.prime_survivant_tx;
-    etat.tx += prime;
+    crate::tresor::devoir(etat, "prime_point", prime);
     crate::capitale::accorder(d, etat, "bon_samaritain", maintenant);
     // D1139 : un sauvetage rapporte de la réputation.
     let gain = n * d.capitale.reputation.survivant;
@@ -200,7 +200,7 @@ pub(super) fn livrer_fugitif(
         return Err(Refus::EmplacementVide);
     }
     let prime = n * d.evenements.regles.prime_fugitif_tx;
-    etat.tx += prime;
+    crate::tresor::devoir(etat, "prime_point", prime);
     let note = crate::journal::Evenement::FugitifLivre { prime_tx: prime };
     crate::journal::noter(etat, maintenant, note);
     Ok(())
@@ -258,12 +258,9 @@ pub(super) fn vendre_escale(
         etat.dechets_attendus_kg += dechets;
         let brut_tx = (valeur + 1e-9).floor() as i64;
         // D985 : une part de la vente rembourse les prêts.
-        etat.tx += crate::prets::sur_vente(
-            d,
-            etat,
-            brut_tx - brut_tx * d.metropole.regles.taxe_pct / 100,
-            maintenant,
-        );
+        let taxe_tx = brut_tx * d.metropole.regles.taxe_pct / 100;
+        etat.tx += crate::prets::sur_vente(d, etat, brut_tx - taxe_tx, maintenant);
+        crate::tresor::percevoir(etat, taxe_tx);
         return Ok(());
     }
     let (choisie, ville) = flotte_en_escale(etat, *flotte, maintenant)?;
@@ -299,12 +296,9 @@ pub(super) fn vendre_escale(
     }
     let brut_tx = (valeur + 1e-9).floor() as i64;
     // D985 : une part de la vente rembourse les prêts.
-    etat.tx += crate::prets::sur_vente(
-        d,
-        etat,
-        brut_tx - brut_tx * d.metropole.regles.taxe_pct / 100,
-        maintenant,
-    );
+    let taxe_tx = brut_tx * d.metropole.regles.taxe_pct / 100;
+    etat.tx += crate::prets::sur_vente(d, etat, brut_tx - taxe_tx, maintenant);
+    crate::tresor::percevoir(etat, taxe_tx);
     Ok(())
 }
 
@@ -554,7 +548,7 @@ pub(super) fn livrer(
         return Ok(());
     }
     flotte_sur_place(d, etat, *flotte, mission.livraison)?.mission = None;
-    etat.tx += mission.prime_tx;
+    crate::tresor::devoir(etat, "prime_point", mission.prime_tx);
     // D1435 : pendant la prise en main seulement, droit à la Centrale.
     if etat.tutoriel < TUTO_LIBRE {
         etat.ranger_centrale(d, "charbon", mission.charbon_kg);
@@ -630,13 +624,12 @@ pub(super) fn acheter_sur_place(
         }
         _ => 0,
     };
-    let cout = montant
-        + taxe_parlement
-        + if fiche.categorie == "combustible" {
-            taxe_combustible(d, etat, montant)
-        } else {
-            0
-        };
+    let taxe = if fiche.categorie == "combustible" {
+        taxe_combustible(d, etat, montant)
+    } else {
+        0
+    };
+    let cout = montant + taxe_parlement + taxe;
     if etat.tx < cout {
         return Err(Refus::TxInsuffisants);
     }
@@ -654,6 +647,7 @@ pub(super) fn acheter_sur_place(
     }
     *choisie.soute.entry(objet.to_string()).or_insert(0.0) += quantite;
     etat.tx -= cout;
+    crate::tresor::percevoir(etat, taxe);
     if let Some(p) = planete_ici {
         crate::parlement::verser(etat, &p, taxe_parlement);
     }

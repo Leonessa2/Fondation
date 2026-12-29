@@ -133,6 +133,49 @@ fn arreter(message: &str) -> ! {
     std::process::exit(2);
 }
 
+/// D2034 : les Trésors des planètes, communs aux joueurs simulés : ce que l'État encaisse, et les primes qu'il paie.
+#[derive(Default)]
+struct Tresors {
+    caisses: std::collections::BTreeMap<String, i64>,
+    recettes: i64,
+    primes: std::collections::BTreeMap<String, i64>,
+    /// Le plus que l'État ait dû d'un coup à un colon, faute d'argent.
+    retard: i64,
+}
+
+impl Tresors {
+    fn compter(&mut self, etat: &mut moteur::etat::EtatBase, t: i64) {
+        for (planete, tx) in std::mem::take(&mut etat.taxes_tresor) {
+            *self.caisses.entry(planete).or_default() += tx;
+            self.recettes += tx;
+        }
+        let caisse = self.caisses.entry(etat.planete.clone()).or_default();
+        let avant = etat.primes_dues.clone();
+        etat.caisse.tresor_tx = *caisse;
+        *caisse -= moteur::tresor::regler(etat, t);
+        etat.caisse = Default::default();
+        for (motif, du) in avant {
+            let reste = etat.primes_dues.get(&motif).copied().unwrap_or(0);
+            *self.primes.entry(motif).or_default() += du - reste;
+        }
+        self.retard = self.retard.max(etat.primes_dues.values().sum());
+    }
+
+    fn dire(&self, dues: i64, colons: usize, jours: f64) {
+        let par = |tx: i64| tx as f64 / jours / colons.max(1) as f64;
+        eprintln!(
+            "Trésor, par jour et par colon : {:.0} TX de recettes, {:.0} TX de primes · en caisse {:?} · encore dû {dues} TX, au pire {} TX à un colon",
+            par(self.recettes),
+            par(self.primes.values().sum()),
+            self.caisses,
+            self.retard
+        );
+        for (motif, tx) in &self.primes {
+            eprintln!("  {motif} : {:.0} TX", par(*tx));
+        }
+    }
+}
+
 /// SIM_FORCE=1 : certains jours, ce que vaut la base contre des hordes de plus en plus fortes (D1588 : pour régler les doses).
 fn defense_du_jour(
     d: &moteur::donnees::Donnees,
@@ -307,6 +350,7 @@ fn main() {
         joueurs.iter().map(|_| metiers::Metier::nouveau()).collect();
     // D1850 : le marché des actions, commun à tous.
     let mut place = trader::Place::ouvrir(&planetes[&o.planete], DEBUT, 1, 1);
+    let mut tresors = Tresors::default();
     for (t, i) in agenda {
         {
             let d = &planetes[&joueurs[i].3];
@@ -330,6 +374,7 @@ fn main() {
                 *minuit += JOUR;
             }
             avancer_avec(d, etat, t);
+            tresors.compter(etat, t);
             // D929 : l'Excavation déjà pleine à l'arrivée du joueur (D887) : elle ne fore plus depuis un moment.
             let b = moteur::bilan::calculer_avec(d, etat);
             let pleine = b
@@ -356,12 +401,17 @@ fn main() {
             // D1859 : un Logistic part en tournée.
             logistic::jouer(d, etat, *libre);
             logistic::depanner(d, etat, *libre);
+            tresors.compter(etat, *libre);
             suivi.mesurer(d, etat, *libre, DEBUT, true);
         }
         // D1319 : en fin de connexion, le pillard part raider une autre planète ; sa flotte est prise le temps du saut.
         let retour = raids::raider(&planetes, &mut joueurs, i, libres[i], &mut securisee);
         libres[i] = libres[i].max(retour.min(libres[i] + 2 * JOUR));
     }
+    let dues = joueurs
+        .iter()
+        .map(|j| j.1.primes_dues.values().sum::<i64>());
+    tresors.dire(dues.sum(), joueurs.len(), o.jours as f64);
     for (i, (joueur, etat, suivi, planete)) in joueurs.iter_mut().enumerate() {
         let d = &planetes[planete.as_str()];
         let mut minuit = minuits[i];

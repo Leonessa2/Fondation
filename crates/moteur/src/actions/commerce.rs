@@ -64,6 +64,7 @@ pub(super) fn acheter(
         etat.ajouter(&crate::caserne::cle(), -recrues);
     }
     etat.tx -= cout;
+    crate::tresor::percevoir(etat, taxe);
     let delai = if etat.tutoriel < TUTO_LIBRE {
         ville.delai_tutoriel_s
     } else {

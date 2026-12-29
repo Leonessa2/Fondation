@@ -769,6 +769,8 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
         .await?;
         base.commandes_jour = c;
     }
+    // D2034 : lire n'enregistre rien : ses primes se montrent payées, la prochaine action les verse pour de bon.
+    payer_primes(&mut connexion, &planete, &mut base, maintenant).await?;
     Ok(Json(ReponseBase {
         nom,
         planete,
@@ -914,6 +916,9 @@ pub async fn agir(
     } else {
         crate::contremesures::magasins(&mut transaction, &planete).await?
     };
+    // D2034 : les primes gagnées pendant son absence, pour qu'il puisse les dépenser tout de suite.
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
+    payer_primes(&mut transaction, &planete, &mut base, instant).await?;
     if matches!(
         action,
         Action::LivrerBesoin { .. }
@@ -1151,15 +1156,9 @@ pub async fn agir(
         .execute(&mut *transaction)
         .await?;
     }
-    let mut mouvements: Vec<(String, i64)> =
-        std::mem::take(&mut base.taxes_tresor).into_iter().collect();
-    let verse = std::mem::take(&mut base.caisse).verse_tx;
-    if verse > 0 {
-        mouvements.push((planete.clone(), -verse));
-    }
-    for (planete_tresor, tx) in mouvements {
-        mouvement_tresor(&mut transaction, &planete_tresor, tx).await?;
-    }
+    base.primes_versees += std::mem::take(&mut base.caisse).verse_tx;
+    payer_primes(&mut transaction, &planete, &mut base, instant).await?;
+    solder_tresor(&mut transaction, &planete, &mut base).await?;
 
     if let Some(camp) = denonce(&action) {
         let ajoute = sqlx::query(
@@ -1985,6 +1984,8 @@ pub(crate) async fn ma_base(
     // D1101 : ce que ses tickets de PredaMillion ont gagné.
     crate::loterie::payer(&mut *connexion, id, &mut etat, instant).await?;
     moteur::temps::avancer_avec(etat.donnees(), &mut etat, instant);
+    // D2034 : les primes que l'État lui doit.
+    payer_primes(&mut *connexion, &planete, &mut etat, instant).await?;
     visite(
         &mut *connexion,
         id,
@@ -3027,6 +3028,59 @@ pub(crate) async fn caisse_planete(
         caisse.tresor_tx = tresor.unwrap_or(0).max(0);
     }
     Ok(caisse)
+}
+
+/// D2034 : le Trésor paie à ce colon les primes qu'il lui doit, dans la limite de sa caisse. Il n'est pas verrouillé ici : ce
+/// qui est versé attend dans la base, et sort de la caisse avec `solder_tresor`, en fin d'action. Verrouillé avant les
+/// couvées ou la base d'un voisin, il bloquerait deux colons l'un l'autre.
+async fn payer_primes(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    base: &mut EtatBase,
+    instant: i64,
+) -> Resultat<()> {
+    let reste = tresor_de(&mut *connexion, planete).await? - base.primes_versees;
+    let caisse = moteur::tresor::Caisse {
+        tresor_tx: reste,
+        verse_tx: 0,
+    };
+    let avant = std::mem::replace(&mut base.caisse, caisse);
+    let verse = moteur::tresor::regler(base, instant);
+    base.caisse = avant;
+    base.primes_versees += verse;
+    base.tresor_vu = (reste - verse).max(0);
+    Ok(())
+}
+
+/// D2034 : le Trésor encaisse ce que cette base a payé à l'État et sort les primes qu'elle a touchées. En dernier, juste
+/// avant d'enregistrer la base ; les planètes toujours dans le même ordre.
+async fn solder_tresor(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    base: &mut EtatBase,
+) -> Resultat<()> {
+    let sorties = std::mem::take(&mut base.primes_versees);
+    let mut recettes = std::mem::take(&mut base.taxes_tresor);
+    if sorties > 0 {
+        recettes.entry(planete.to_string()).or_insert(0);
+    }
+    for (p, tx) in recettes {
+        if tx != 0 {
+            mouvement_tresor(&mut *connexion, &p, tx).await?;
+        }
+        if p == planete && sorties > 0 {
+            mouvement_tresor(&mut *connexion, &p, -sorties).await?;
+        }
+    }
+    Ok(())
+}
+
+async fn tresor_de(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<i64> {
+    let tx: Option<i64> = sqlx::query_scalar("select tx from tresor where planete = $1")
+        .bind(planete)
+        .fetch_optional(&mut *connexion)
+        .await?;
+    Ok(tx.unwrap_or(0).max(0))
 }
 
 /// Le Trésor des 7 derniers jours de la planète, du plus ancien au plus récent : [recettes,

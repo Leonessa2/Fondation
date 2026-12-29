@@ -124,3 +124,10 @@
 - **Essaim** : conforme. Hordes, groupes, essaimages et nids sortent d'un stock ; sur le serveur local, le registre et le stock des 42 couvées tombent juste.
 - **État** : conforme, sauf la dotation de départ, donnée une seule fois à chaque lieu et inscrite au registre.
 - **Pas conforme** : le stock des entreprises des Métropoles, les primes « de la Métropole » et le contenu des points de la carte (épaves, convois, camps). Rien n'est changé : Q-K383.
+
+**D2034 · 29/12/2026 · Le Trésor paie les primes** — Preda : « oui tu peux payer les primes par le trésor ». Toutes les primes de l'État sortent de la caisse de la planète : points de la carte, missions, survivants, fugitif, camp dénoncé, carnet, épreuves, étoiles d'opération, primes de ligue (interception, bastion, missiles, escorte), dépannage d'un convoi, remboursement d'une rétrogradation.
+- **Recettes** : les taxes votées sont à 0 au départ, le Trésor était presque vide. Il reçoit maintenant ce que les colons payaient déjà à l'État et qui disparaissait : niveaux de bâtiment, taxe de l'Imperium, amendes, réseaux, péages, déchets. Rien de plus à payer.
+- **Caisse vide** : la prime n'est pas perdue. Elle attend (`primes_dues`) et se verse dès que l'argent rentre ; montant à venir sur la page Transactions.
+- **Prise en main** : la prime tombe toujours, elle fait partie de la dotation de départ. Un nouveau colon n'est jamais bloqué.
+- **Mesuré** (simulateur, 8 joueurs, 14 jours, par jour et par colon) : taxes et amendes seules, 1 194 TX de recettes, 229 000 TX encore dus à la fin ; avec les niveaux de bâtiment, 5 049 TX de recettes pour 3 509 TX de primes, plus rien de dû, niveaux de base comme avant. Au pire, 9 127 TX ont attendu pour un colon.
+- Serveur : la caisse bouge en dernier dans l'action (`solder_tresor`), jamais verrouillée avant les couvées ou une base voisine. Aucune migration.

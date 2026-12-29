@@ -9972,6 +9972,7 @@
       "montant": "Montant",
       "solde": "Solde",
       "vide": "Aucune transaction.",
+      "dues": "Primes à venir du Trésor public : {tx} TX",
       "motifs": {
         "vente": "Vente",
         "cargo": "Cargo",

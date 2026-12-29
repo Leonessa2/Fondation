@@ -259,7 +259,10 @@ pub fn encaisser(
         }
     }
     let du = montant(quantite, offre.prix);
-    let net = du - du * d.metropole.regles.taxe_pct / 100;
+    let taxe = du * d.metropole.regles.taxe_pct / 100;
+    let net = du - taxe;
+    // Au Trésor de la planète dont c'est la monnaie.
+    crate::parlement::verser(etat, &offre.monnaie, taxe);
     let garde = if offre.monnaie == etat.planete {
         // D985 : une part de la vente rembourse les prêts.
         crate::prets::sur_vente(d, etat, net, instant)

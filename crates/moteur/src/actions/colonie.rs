@@ -145,6 +145,8 @@ pub(super) fn ameliorer(
     }
     let cout = peut_ameliorer(d, etat, *batiment, maintenant)?;
     etat.tx -= cout.tx;
+    // D2034 : la Capitale vend les niveaux ; c'est la première recette du Trésor.
+    crate::tresor::percevoir(etat, cout.tx);
     crate::preparations::rendre(etat, *batiment);
     for m in &cout.materiaux {
         etat.ajouter(&m.objet, -m.quantite);
@@ -185,7 +187,7 @@ pub(super) fn retrograder(
     let recharge = batiments::recharge_secondes(actuel.niveau, fiche.recharge)
         .ok_or(Refus::DemandeInvalide)? as f64
         * d.batiments.regles.part_recharge_retrogradation;
-    etat.tx += rendu;
+    crate::tresor::devoir(etat, "retrograder", rendu);
     let b = etat
         .batiments
         .get_mut(batiment)

@@ -3182,6 +3182,7 @@ fn commander_panier(
     }
     place_commande(d, etat, &poids)?;
     etat.tx -= cout;
+    crate::tresor::percevoir(etat, taxe);
     let premier = &articles[0];
     etat.commandes.push(Commande {
         compagnie: compagnie.to_string(),

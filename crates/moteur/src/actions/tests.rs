@@ -1040,6 +1040,7 @@ fn les_survivants_se_deposent_en_metropole() {
     etat.flottes[n].position = d.carte.villes["port_selene"];
     let avant = etat.tx;
     jouer(&mut etat, &deposer, T0).unwrap();
+    crate::tresor::tout_regler(&mut etat);
     assert_eq!(etat.tx - avant, 4 * d.evenements.regles.prime_survivant_tx);
     assert!(etat.flottes[n].soute.is_empty());
     assert_eq!(jouer(&mut etat, &deposer, T0), Err(Refus::EmplacementVide));
@@ -1048,6 +1049,7 @@ fn les_survivants_se_deposent_en_metropole() {
     etat.flottes[n].position = d.carte.capitale;
     let avant = etat.tx;
     jouer(&mut etat, &deposer, T0).unwrap();
+    crate::tresor::tout_regler(&mut etat);
     assert_eq!(etat.tx - avant, 2 * d.evenements.regles.prime_survivant_tx);
     // D1778 : les Résidences aussi.
     let residences: Vec<_> = crate::infrastructures::residences(d).collect();
@@ -2697,6 +2699,7 @@ fn retrogradation() {
     .unwrap();
     assert_eq!(etat.niveau(centrale), 0);
     // 80 % des 60 TX du niveau 1 (D1313 : 20 % de 300) sont rendus.
+    crate::tresor::tout_regler(&mut etat);
     assert_eq!(etat.tx, 5000 - 60 + 48);
 }
 

@@ -166,8 +166,7 @@ pub fn recompenser(
         return 0;
     }
     let tx: i64 = d.operation.etoiles.tx[deja..total].iter().sum();
-    etat.tx += tx;
-    crate::transactions::relever(etat, instant, "operation", None);
+    crate::tresor::devoir(etat, "operation", tx);
     crate::journal::noter(
         etat,
         instant,
@@ -223,6 +222,7 @@ mod tests {
         assert_eq!(etat.tx, avant);
         // Deux étoiles d'un coup, puis rien tant qu'il n'atteint pas la troisième.
         assert_eq!(recompenser(d, &mut etat, (0.0, r.paliers[1]), 20), 2);
+        crate::tresor::tout_regler(&mut etat);
         assert_eq!(etat.tx, avant + r.tx[0] + r.tx[1]);
         assert_eq!(
             recompenser(d, &mut etat, (r.paliers[1], r.paliers[2] - 1.0), 30),
@@ -232,6 +232,7 @@ mod tests {
             recompenser(d, &mut etat, (r.paliers[2] - 1.0, r.paliers[2] * 9.0), 40),
             1
         );
+        crate::tresor::tout_regler(&mut etat);
         assert_eq!(etat.tx, avant + r.tx.iter().sum::<i64>());
         assert_eq!(
             recompenser(d, &mut etat, (r.paliers[2], r.paliers[2] * 99.0), 50),

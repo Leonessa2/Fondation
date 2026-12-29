@@ -87,8 +87,10 @@ pub fn ceder(d: &Donnees, etat: &mut EtatBase, objet: &str, quantite: f64) -> Re
     actions::prendre(etat, objet, quantite)?;
     let prix = d.rachat(objet, COMPAGNIE).ok_or(Refus::PasRachete)?;
     let montant = (prix * quantite + 1e-9).floor() as i64;
-    let net = montant - montant * d.metropole.regles.taxe_pct / 100;
+    let taxe = montant * d.metropole.regles.taxe_pct / 100;
+    let net = montant - taxe;
     etat.tx += net;
+    crate::tresor::percevoir(etat, taxe);
     Ok(net)
 }
 

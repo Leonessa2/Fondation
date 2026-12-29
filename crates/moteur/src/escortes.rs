@@ -414,9 +414,7 @@ fn encaisser(
         }
     }
     let prime_tx = issue.escorte.as_ref().map_or(0, |e| e.prime_tx);
-    etat.tx += prime_tx;
-    let instant = etat.calcule_le;
-    crate::transactions::relever(etat, instant, "escorte", None);
+    crate::tresor::devoir(etat, "escorte", prime_tx);
     let note = crate::journal::Evenement::EscorteAttaquee {
         flotte: m.flotte,
         logistic: m.logistic.clone(),
@@ -628,6 +626,7 @@ mod tests {
         let munitions = s.flottes[0].soute.clone();
         prevenir(&mut s, ("L", T0), combat);
         crate::temps::avancer_avec(d, &mut s, T0 + 1_801);
+        crate::tresor::tout_regler(&mut s);
         assert_eq!(s.tx, e.prime_tx);
         assert!(s.flottes[0].soute != munitions);
         assert_eq!(s.combats.len(), 1);
@@ -655,6 +654,7 @@ mod tests {
         prevenir(&mut perdue, ("L", T0), combat.clone());
         let mut sauve = perdue.clone();
         crate::temps::avancer_avec(d, &mut perdue, T0 + 90_000);
+        crate::tresor::tout_regler(&mut perdue);
         assert_eq!(perdue.tx, prime);
         assert!(perdue.flottes[0].escorte.is_none());
         assert!(oublier(&mut sauve, ("L", T0), ("P", combat.instant), true));

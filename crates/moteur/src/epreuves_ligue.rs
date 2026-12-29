@@ -1198,7 +1198,8 @@ pub(crate) fn noter(etat: &mut EtatBase, reponse: Reponse, valeurs: [f64; 3], t:
     };
     let n = etoiles(&e, &valeurs).iter().filter(|x| **x).count() as u32;
     let nouvelles = n.saturating_sub(payees);
-    etat.tx += i64::from(nouvelles) * donnees().epreuves_ligue.etoile_tx;
+    let tx = i64::from(nouvelles) * donnees().epreuves_ligue.etoile_tx;
+    crate::tresor::devoir(etat, "prime", tx);
     etat.etoiles_ligue += nouvelles;
     etat.semaine_ligue = Some(SemaineLigue {
         semaine,
@@ -1373,6 +1374,7 @@ mod tests {
             e.cibles
         );
         let depart = EtatBase::neuve_avec(donnees(), T).tx;
+        crate::tresor::tout_regler(&mut etat);
         assert_eq!(etat.tx, depart + i64::from(s.etoiles) * r.etoile_tx);
         assert_eq!(etat.etoiles_ligue, s.etoiles);
         let tx = etat.tx;

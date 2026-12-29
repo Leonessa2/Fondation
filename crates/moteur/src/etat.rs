@@ -273,6 +273,18 @@ pub struct EtatBase {
     #[serde(default)]
     #[ts(type = "Record<string, number>")]
     pub taxes_tresor: BTreeMap<String, i64>,
+    /// D2034 : les primes gagnées que le Trésor n'a pas encore payées, par motif du relevé.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(as = "Option<BTreeMap<String, i32>>", optional)]
+    pub primes_dues: BTreeMap<String, i64>,
+    /// D2034 : les primes déjà touchées, que le serveur n'a pas encore retirées du Trésor.
+    #[serde(default)]
+    #[ts(skip)]
+    pub primes_versees: i64,
+    /// D2034 : ce que le Trésor avait à la dernière lecture : l'interface montre tout de suite une prime qu'il peut payer.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub tresor_vu: i64,
     /// Ce que le Trésor de la planète peut payer (prime Support, D804) : le serveur l'écrit avant
     /// chaque action et débite le Trésor de ce qui a été versé. Jamais enregistré.
     #[serde(skip)]
@@ -1173,6 +1185,9 @@ impl EtatBase {
             pieces_fabriquees: 0.0,
             couverture_h: 0.0,
             taxes_tresor: BTreeMap::new(),
+            primes_dues: BTreeMap::new(),
+            primes_versees: 0,
+            tresor_vu: 0,
             caisse: Default::default(),
             structures_hs: Default::default(),
             ruptures: Vec::new(),
@@ -2178,6 +2193,9 @@ impl EtatBase {
         };
         let motif = if vente { "vente" } else { "cargo" };
         crate::transactions::relever(self, commande.arrivee, motif, Some(&commande.objet));
+        if vente {
+            crate::tresor::percevoir(self, commande.taxe_tx);
+        }
         if commande.achat {
             for (objet, quantite) in commande.articles() {
                 // D1435 (Preda, 21/12) : toute livraison va à l'Entrepôt ou à la Cuve, le plein de LePlein compris.

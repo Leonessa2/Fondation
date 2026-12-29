@@ -279,6 +279,9 @@ pub fn construire(etat: &EtatBase, maintenant: i64) -> VueBase {
 pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase {
     let mut etat = etat.clone();
     temps::avancer_avec(d, &mut etat, maintenant);
+    // D2034 : une prime que le Trésor peut payer se voit tout de suite ; le serveur la verse à la prochaine action.
+    etat.caisse.tresor_tx = etat.tresor_vu;
+    crate::tresor::regler(&mut etat, maintenant);
     let bilan = bilan::calculer_avec(d, &etat);
     let regles = &d.batiments.regles;
 

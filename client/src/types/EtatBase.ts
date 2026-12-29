@@ -246,6 +246,14 @@ victoire: Victoire | null,
  */
 taxes_tresor: Record<string, number>, 
 /**
+ * D2034 : les primes gagnées que le Trésor n'a pas encore payées, par motif du relevé.
+ */
+primes_dues?: { [key in string]: number }, 
+/**
+ * D2034 : ce que le Trésor avait à la dernière lecture : l'interface montre tout de suite une prime qu'il peut payer.
+ */
+tresor_vu: number, 
+/**
  * Les barrages endommagés de la planète (D1000) : le serveur les écrit avant chaque action et à chaque lecture de
  * la base ; les trajets au sol roulent alors sur leur grille de rupture (D299).
  */

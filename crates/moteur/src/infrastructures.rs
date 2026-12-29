@@ -785,6 +785,7 @@ pub fn franchir(
         iris: true,
     });
     etat.tx -= r.peage_tx;
+    crate::tresor::percevoir(etat, r.peage_tx);
     Ok(())
 }
 
