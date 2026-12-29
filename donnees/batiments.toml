@@ -161,7 +161,8 @@ role = "autre"
 c0_mw = 6.0
 base_tx = 200.0
 recharge = 1.0
-stockage_kg = 800.0
+# D2046 : 1600 (800 avant) : elle se remplissait bien avant la connexion suivante.
+stockage_kg = 1600.0
 
 [[batiment]]
 id = "raffinerie"

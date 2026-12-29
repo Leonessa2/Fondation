@@ -9,15 +9,15 @@
   import { api } from '../../lib/api';
   import { avatarDe } from '../../lib/avatar';
   import { jeu } from '../../lib/base.svelte';
-  import { nombre } from '../../lib/format';
+  import { nombre, remplir } from '../../lib/format';
   import { ui } from '../../lib/interface.svelte';
   import textes from '../../textes/fr.json';
   import type { ClassementsCapitale } from '../../types/ClassementsCapitale';
   const t = textes.jeu.classements;
   const planetes: Record<string, string> = textes.jeu.planetes;
   const ligues: Record<string, { nom: string }> = textes.jeu.ligues.liste;
-  const COULEURS_LIGUE: Record<string, string> = { raider: '#ff8a8d', trader: '#7fb2ff', worker: '#f0b429', support: '#5fe0a0' };
-  const SORTES = ['colons', 'raiders', 'traders', 'workers', 'supports', 'civisme', 'drapeaux', 'etoiles'] as const;
+  const COULEURS_LIGUE: Record<string, string> = { raider: '#ff8a8d', trader: '#7fb2ff', worker: '#f0b429', support: '#5fe0a0', logistic: '#c4a6ff' };
+  const SORTES = ['colons', 'raiders', 'traders', 'workers', 'supports', 'logistics', 'civisme', 'drapeaux', 'etoiles'] as const;
   const PORTEES = ['teide', 'aliare', 'celean', 'systeme'] as const;
   const noms: Record<string, { nom: string; unite: string }> = t.sortes;
 
@@ -26,16 +26,18 @@
   let portee = $state<string>((PORTEES as readonly string[]).includes(jeu.planete) ? jeu.planete : 'systeme');
   let page = $state<ClassementsCapitale | null>(null);
   let erreur = $state(false);
-  function lire(s: typeof sorte, p: typeof portee) {
+  /** D2053 : depuis toujours, ou depuis le début de la saison. */
+  let saison = $state(false);
+  function lire(s: typeof sorte, p: typeof portee, quand: boolean) {
     erreur = false;
     return api
-      .classements(s, p)
+      .classements(s, p, quand)
       .then((c) => {
-        if (c.sorte === sorte && c.portee === portee) page = c;
+        if (c.sorte === sorte && c.portee === portee && quand === saison) page = c;
       })
       .catch(() => (erreur = true));
   }
-  $effect(() => void lire(sorte, portee));
+  $effect(() => void lire(sorte, portee, saison));
 
   /** D1432 (A10) : au téléphone, rang, nom et points ; la ligne touchée montre le reste. */
   let ouverte = $state<number | null>(null);
@@ -57,6 +59,10 @@
     </div>
     <span class="trait"></span>
     <div class="portees">
+      <button class="portee" class:choisi={!saison} aria-pressed={!saison} onclick={() => (saison = false)}>{t.toujours}</button>
+      <button class="portee" class:choisi={saison} aria-pressed={saison} onclick={() => (saison = true)}>{t.saison}</button>
+    </div>
+    <div class="portees">
       {#each PORTEES as p (p)}
         <button class="portee" class:choisi={portee === p} aria-pressed={portee === p} onclick={() => (portee = p)}>
           {p === 'systeme' ? t.systeme : (planetes[p] ?? p)}
@@ -70,7 +76,7 @@
       <span>{t.rang}</span><span>{t.colon}</span><span>{t.ligue}</span><span>{t.planete}</span><span>{noms[sorte].unite}</span><span>{t.sept_jours}</span>
     </div>
     {#if erreur}
-      <Panne texte={t.erreur} relire={() => lire(sorte, portee)} />
+      <Panne texte={t.erreur} relire={() => lire(sorte, portee, saison)} />
     {:else if !page}
       <p class="vide">{t.charge}</p>
     {:else}
@@ -103,6 +109,9 @@
     {/if}
   </section>
   {#if notes[sorte]}<p class="note">{notes[sorte]}</p>{/if}
+  {#if saison && page}
+    <p class="note">{remplir(t.fin_saison, { date: new Date(page.fin_saison * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) })}{#if page.palmares.length > 0}{' '}{remplir(t.palmares, { noms: page.palmares.join(', ') })}{/if}</p>
+  {/if}
 </div>
 
 <style>
@@ -313,6 +322,9 @@
   }
   /* Téléphone : trois colonnes, le reste sous la ligne touchée (D1432, A10). */
   @media (max-width: 900px) {
+    .trait {
+      display: none;
+    }
     .classements {
       padding: 0 12px 18px;
     }

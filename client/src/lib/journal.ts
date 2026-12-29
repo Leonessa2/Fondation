@@ -12,7 +12,7 @@ import { contenuCargo, jeu, nomObjet, objetCompte, quantiteCourte } from './base
 import { CHEMIN_DOSSIER, cheminBastion, cheminBatiment, cheminFlotte, cheminRapport, cheminSurface, cheminVue } from './ecrans';
 import { direBesoins, nomAppel } from './depannages.svelte';
 import { nomBastion } from './front';
-import { texteEtape, texteQuete } from './points';
+import { texteEtape, texteMetier, texteQuete } from './points';
 import { coordonnees, type Point } from './carte';
 import { nomFlotte } from './flottes';
 import { nomMonnaie } from './monnaie.svelte';
@@ -829,6 +829,12 @@ export function lire(vue: VueBase, m: Message): Ligne {
       });
       return auPoint(ligne(nomObjet(q.equipier), 'info', texte), q.point);
     }
+    case 'quete_ligue':
+      // D2053 : une étape de la quête de métier est faite.
+      return ligne(textes.jeu.ligues.liste[q.ligue].nom, 'ok', remplir(textes.jeu.quetes.metier_faite, { but: texteMetier(q.ligue, q.etape), aide: aide(q) }));
+    case 'exode':
+      // D2050 : la colonie a quitté une planète perdue.
+      return ligne(tj.saison, 'info', remplir(textes.jeu.exode.radio, { planete: (textes.jeu.planetes as Record<string, string>)[q.depuis] ?? q.depuis }));
     case 'quete': {
       // D1871 : l'étape d'une quête, repérée par Savanah ; sans étape, la quête est finie.
       const etape = q.etape ? texteEtape(q.quete, q.etape) : undefined;

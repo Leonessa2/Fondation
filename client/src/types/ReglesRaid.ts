@@ -39,6 +39,14 @@ plafond_pillage_pct: number,
  */
 debris_par_kg: { [key in string]: number }, 
 /**
+ * D2044 : la prise en main finie, une colonie reste à l'abri tant de secondes, tant qu'elle n'attaque personne.
+ */
+abri_debut_s: number, 
+/**
+ * D2044 : après tant de raids réussis d'affilée sur la même colonie, le même assaillant la laisse tranquille tant de secondes.
+ */
+reussis_max: number, pause_s: number, 
+/**
  * La prime mise sur la tête du pillard (D673) : une part fixe, plus tant par tonne pillée.
  */
 prime_tx: number, prime_par_tonne_tx: number, 

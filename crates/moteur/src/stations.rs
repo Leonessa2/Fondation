@@ -113,6 +113,28 @@ pub struct OffreStation {
     pub monnaie: String,
 }
 
+/// D2054 : ce que le cours des monnaies peut bouger entre le prix fixé et l'achat, en part des bornes.
+const MARGE_COURS: f64 = 0.25;
+
+/// D2054 : un prix sans rapport avec l'objet ferait passer de l'argent d'un compte à l'autre : les bornes du Comptoir.
+fn verifier_prix(
+    d: &Donnees,
+    etat: &EtatBase,
+    objet: &str,
+    prix: f64,
+    monnaie: &str,
+    marge: f64,
+) -> Result<(), Refus> {
+    let cours = crate::change::taux(etat, &etat.planete) / crate::change::taux(etat, monnaie);
+    let (min, max) = crate::comptoir::bornes_unite(d, objet, cours).ok_or(Refus::PasEnVente)?;
+    let (min, max) = (min / (1.0 + marge), max * (1.0 + marge));
+    if (min - 1e-9..=max + 1e-9).contains(&prix) {
+        Ok(())
+    } else {
+        Err(Refus::PrixHorsBornes)
+    }
+}
+
 /// Le Trader met un prix à un objet de la soute de sa station (ou le retire). Rien de ce que le Comptoir refuse.
 pub fn fixer_prix(
     d: &Donnees,
@@ -133,16 +155,18 @@ pub fn fixer_prix(
     if crate::comptoir::interdit(d, objet) {
         return Err(Refus::InterditAuComptoir);
     }
-    if !(prix.is_finite() && (0.01..=1e9).contains(&prix)) || !crate::change::connue(monnaie) {
+    if !prix.is_finite() || !crate::change::connue(monnaie) {
         return Err(Refus::DemandeInvalide);
     }
     if f.soute.get(objet).copied().unwrap_or(0.0) <= 0.0 {
         return Err(Refus::ObjetAbsent);
     }
-    f.etal.insert(
+    let prix = (prix * 100.0).round() / 100.0;
+    verifier_prix(d, etat, objet, prix, monnaie, 0.0)?;
+    etat.flottes[flotte].etal.insert(
         objet.to_string(),
         PrixEtal {
-            prix: (prix * 100.0).round() / 100.0,
+            prix,
             monnaie: monnaie.to_string(),
         },
     );
@@ -194,6 +218,15 @@ pub fn acheter(
     if quantite > offre.quantite {
         return Err(Refus::ObjetAbsent);
     }
+    // Un prix d'avant les bornes ne s'achète plus.
+    verifier_prix(
+        d,
+        etat,
+        &offre.objet,
+        offre.prix,
+        &offre.monnaie,
+        MARGE_COURS,
+    )?;
     let kg = quantite * d.objet(&offre.objet).ok_or(Refus::PasEnVente)?.poids_kg;
     let du = montant(quantite, offre.prix);
     if let Some(n) = flotte {
@@ -317,29 +350,45 @@ mod tests_etal {
             jouer(&mut trader, &prix("vis", Some(2.0)), 0),
             Err(Refus::ObjetAbsent)
         );
-        jouer(&mut trader, &prix("plaque", Some(12.5)), 0).unwrap();
+        // D2054 : les bornes du Comptoir, et une vieille offre hors bornes ne s'achète plus.
+        for trop in [0.01, 1e6] {
+            assert_eq!(
+                jouer(&mut trader, &prix("plaque", Some(trop)), 0),
+                Err(Refus::PrixHorsBornes)
+            );
+        }
+        jouer(&mut trader, &prix("plaque", Some(62.5)), 0).unwrap();
         assert!(
             offres(d, &trader.flottes[0]).is_empty(),
             "repliée, rien à vendre"
         );
         trader.flottes[0].deployee = true;
         let o = offres(d, &trader.flottes[0])[0].clone();
-        assert_eq!((o.quantite, o.prix), (10.0, 12.5));
+        assert_eq!((o.quantite, o.prix), (10.0, 62.5));
         let mut client = base("ravitailleur");
         assert_eq!(
             acheter(d, &mut client, lieu, &o, 3.0, Some(0), 5),
             Err(Refus::TxInsuffisants)
         );
-        client.devises.insert(monnaie.into(), 100);
-        assert_eq!(acheter(d, &mut client, lieu, &o, 3.0, Some(0), 5), Ok(38));
+        let vieille = OffreStation {
+            prix: 1e6,
+            ..o.clone()
+        };
+        assert_eq!(
+            acheter(d, &mut client, lieu, &vieille, 1.0, Some(0), 5),
+            Err(Refus::PrixHorsBornes)
+        );
+        client.devises.insert(monnaie.into(), 200);
+        assert_eq!(acheter(d, &mut client, lieu, &o, 3.0, Some(0), 5), Ok(188));
         assert_eq!(client.flottes[0].soute["plaque"], 3.0);
         encaisser(d, &mut trader, 0, &o, 3.0, "Cliente", 5);
         assert_eq!(trader.flottes[0].soute["plaque"], 7.0);
-        let net = 38 - 38 * d.metropole.regles.taxe_pct / 100;
+        let net = 188 - 188 * d.metropole.regles.taxe_pct / 100;
         assert_eq!(trader.devises[monnaie], net);
+        client.devises.insert(monnaie.into(), 200);
         client.tx = 1_000;
         let course = crate::comptoir::livraison(d, &client);
-        assert_eq!(acheter(d, &mut client, lieu, &o, 2.0, None, 5), Ok(25));
+        assert_eq!(acheter(d, &mut client, lieu, &o, 2.0, None, 5), Ok(125));
         assert_eq!((client.tx, client.commandes.len()), (1_000 - course, 1));
         jouer(&mut trader, &prix("plaque", None), 0).unwrap();
         assert!(offres(d, &trader.flottes[0]).is_empty());

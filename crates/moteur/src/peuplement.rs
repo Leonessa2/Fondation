@@ -21,6 +21,7 @@ pub struct ReglesPeuplement {
     /// D1180 : une colonie dont le colon n'a rien fait depuis tant de secondes est abandonnée.
     #[ts(type = "number")]
     pub abandon_s: i64,
+    pub vacances: crate::vacances::ReglesVacances,
     /// D1188 (Q-K280) : les débris (kg) qu'on pille en plus en détruisant une colonie abandonnée, par niveau de sa base.
     #[serde(default)]
     pub debris_par_niveau: std::collections::BTreeMap<String, f64>,
@@ -71,8 +72,18 @@ impl ReglesPeuplement {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::donnees::{donnees, PLANETES};
+    use crate::donnees::{donnees, donnees_de, PLANETES};
     use std::collections::BTreeMap;
+
+    /// Autant de colons que de places sur la carte : jamais deux colonies au même endroit.
+    #[test]
+    fn chaque_colon_a_sa_place() {
+        for p in PLANETES_OUVERTES {
+            let places = donnees_de(p).carte.emplacements.len();
+            let max = donnees().metropole.peuplement.colons_max as usize;
+            assert!(max <= places, "{p} : {max} colons, {places} places");
+        }
+    }
 
     #[test]
     fn les_systemes_s_ouvrent_quand_les_trois_planetes_sont_pleines() {

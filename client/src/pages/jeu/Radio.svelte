@@ -68,7 +68,7 @@
     envoi = true;
     refus = '';
     try {
-      recevoirTchat(await api.parler(texte, onglet === 'ligue'));
+      recevoirTchat(await api.parler(texte, onglet === 'ligue', onglet === 'prive' ? (ami ?? undefined) : undefined));
       saisie = '';
     } catch (err) {
       refus = erreurTchat(err);
@@ -80,7 +80,7 @@
   // D967 (Preda, 14/12) : en jeu libre, trois fréquences : la planète (son tchat), la ligue (son tchat, toutes
   // planètes), les infos (NNN, PNN, l'Effort, le Trésor, les vibrations). Les actions de la base passent dans le
   // Dossier militaire (Historique). Pendant la prise en main, le canal reste le journal de bord (l'IA s'en sert).
-  type Groupe = 'tchat' | 'ligue' | 'base' | 'planete';
+  type Groupe = 'tchat' | 'ligue' | 'prive' | 'base' | 'planete';
   const ONGLETS = FREQUENCES;
   type Onglet = (typeof ONGLETS)[number];
   const nomsOnglets: Record<Onglet, string> = t.onglets;
@@ -90,6 +90,12 @@
   $effect(() => {
     if (ui.radio && !ouverte) untrack(() => (onglet = frequenceAOuvrir()));
     ouverte = ui.radio;
+  });
+  // D2051 : les messages privés, une conversation à la fois : la plus récente d'abord, ou celle qu'on vient d'ouvrir.
+  const contacts = $derived([...new Set([...(ui.ecrire ? [ui.ecrire] : []), ...[...(tchat?.messages_prives ?? [])].reverse().map((m) => m.pseudo)])].filter((p) => p === ui.ecrire || !radio.tus.includes(p)));
+  const ami = $derived(ui.ecrire ?? contacts[0] ?? null);
+  $effect(() => {
+    if (ui.ecrire !== null) untrack(() => choisirOnglet('prive'));
   });
   function choisirOnglet(o: Onglet) {
     onglet = o;
@@ -180,6 +186,14 @@
       groupe: 'ligue',
       message: m,
     }));
+    const prives = (tchat?.messages_prives ?? []).filter((m) => m.pseudo === ami).map((m): LigneRadio => ({
+      instant: m.instant,
+      source: m.moi ? t.moi : m.pseudo,
+      ton: 'ok',
+      texte: m.texte,
+      groupe: 'prive',
+      message: { ...m, base: '' },
+    }));
     // D817 : les nouvelles de PNN (Preda Network News) : les attaques venues d'une autre planète.
     const nouvelles = (tchat?.nouvelles ?? []).map((n): LigneRadio => ({
       instant: n.instant,
@@ -228,8 +242,8 @@
       lien: { chemin: cheminVue('planete', { genre: 'base' }), libelle: tj.carte },
       groupe: 'planete',
     }));
-    const voulu: Groupe[] = !citoyen ? ['base', 'planete'] : onglet === 'planete' ? ['tchat'] : onglet === 'ligue' ? ['ligue'] : ['planete'];
-    const triees = [...base, ...session, ...paroles, ...parolesLigue, ...nouvelles, ...vers]
+    const voulu: Groupe[] = !citoyen ? ['base', 'planete'] : onglet === 'planete' ? ['tchat'] : onglet === 'ligue' ? ['ligue'] : onglet === 'prive' ? ['prive'] : ['planete'];
+    const triees = [...base, ...session, ...paroles, ...parolesLigue, ...prives, ...nouvelles, ...vers]
       .filter((l) => voulu.includes(l.groupe))
       .sort((a, b) => b.instant - a.instant);
     if (!citoyen) return recents(triees).slice(0, 80);
@@ -249,7 +263,7 @@
       retenues.push(l);
       if (retenues.length >= 80) break;
     }
-    return recents(retenues).reverse();
+    return onglet === 'prive' ? retenues.reverse() : recents(retenues).reverse();
   });
 </script>
 
@@ -284,6 +298,11 @@
       </div>
     {/if}
 
+    {#if citoyen && onglet === 'prive' && contacts.length > 1}
+      <div class="contacts">
+        {#each contacts as p (p)}<button class:choisi={p === ami} aria-pressed={p === ami} onclick={() => (ui.ecrire = p)}>{p}</button>{/each}
+      </div>
+    {/if}
     {#if citoyen && onglet === 'infos'}
       <label class="pres"><input type="checkbox" bind:checked={pres} />{t.pres}</label>
     {/if}
@@ -330,7 +349,10 @@
             <button class="source nom" aria-expanded={vise === m.id} onclick={() => (vise = vise === m.id ? null : m.id)}>{m.pseudo}</button>
             {#if vise === m.id}
               <span class="gestes">
-                <button onclick={() => citer(m.pseudo)}>{t.citer}</button>
+                {#if onglet !== 'prive'}
+                  <button onclick={() => citer(m.pseudo)}>{t.citer}</button>
+                  <button onclick={() => { vise = null; ui.ecrire = m.pseudo; }}>{textes.jeu.dossier.ecrire}</button>
+                {/if}
                 <button onclick={() => { vise = null; ui.colon = m.pseudo; }}>{t.dossier}</button>
                 <button onclick={() => { vise = null; faireTaire(m.pseudo, true); }}>{t.taire}</button>
                 <!-- D1444 : le message part aux responsables du jeu ; un second toucher confirme. -->
@@ -367,6 +389,8 @@
         {#if onglet === 'ligue' && tchat !== null && !tchat.ligue}
           <!-- D967 : pas de ligue, pas de fréquence de ligue. -->
           <p class="muet">{t.sans_ligue}</p>
+        {:else if onglet === 'prive' && ami === null}
+          <p class="muet">{t.prive_aide}</p>
         {:else if tchat?.hors_service}
           <!-- D817 : le Superviseur de la région est à 0 %. -->
           {@const hs = tchat.hors_service}
@@ -379,7 +403,7 @@
             bind:value={saisie}
             bind:this={champ}
             maxlength={tchat?.longueur_max ?? 200}
-            placeholder={onglet === 'ligue' ? remplir(t.placeholder_ligue, { ligue: nomLigue }) : remplir(t.placeholder, { planete: nomPlanete })}
+            placeholder={onglet === 'prive' ? remplir(t.placeholder_prive, { nom: ami ?? '' }) : onglet === 'ligue' ? remplir(t.placeholder_ligue, { ligue: nomLigue }) : remplir(t.placeholder, { planete: nomPlanete })}
             aria-label={t.parler}
             disabled={envoi}
           />
@@ -680,7 +704,23 @@
   .gestes button {
     white-space: nowrap;
   }
+  .contacts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 84px;
+    overflow-y: auto;
+    padding: 8px 14px 0;
+  }
+  .contacts button.choisi {
+    border-color: #43d1ff;
+    color: #e8f3ff;
+  }
+  .tiroir .contacts button {
+    min-height: 44px;
+  }
   .gestes button,
+  .contacts button,
   .tus button {
     min-height: 32px;
     padding: 0 10px;

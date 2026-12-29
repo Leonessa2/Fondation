@@ -12,6 +12,7 @@
   import Connexion from './pages/Connexion.svelte';
   import Inscription from './pages/Inscription.svelte';
   import Introuvable from './pages/Introuvable.svelte';
+  import Moderation from './pages/Moderation.svelte';
   import MotDePasseOublie from './pages/MotDePasseOublie.svelte';
   import NouveauMotDePasse from './pages/NouveauMotDePasse.svelte';
   import textes from './textes/fr.json';
@@ -118,8 +119,13 @@
         <MotDePasseOublie />
       {:else if chemin === '/nouveau-mot-de-passe'}
         <NouveauMotDePasse />
-      {:else if session.moi === null && lieuDe(chemin) !== null}
+      {:else if session.moi === null && (lieuDe(chemin) !== null || chemin === '/moderation')}
         <Connexion reprise={textes.connexion.reprise} />
+      {:else if session.moi?.moderation && chemin === '/moderation'}
+        <Panneau titre={textes.moderation.titre} large>
+          <Moderation />
+          <Lien vers="/">{textes.moderation.retour}</Lien>
+        </Panneau>
       {:else}
         <Introuvable />
       {/if}

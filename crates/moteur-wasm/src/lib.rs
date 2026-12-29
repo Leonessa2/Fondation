@@ -63,6 +63,25 @@ pub fn trajet_flotte(etat_json: &str, flotte: u32, x: f64, y: f64, maintenant: f
         .unwrap_or_default()
 }
 
+/// Le prix total le plus bas et le plus haut d'une annonce au Comptoir (`[number, number]`) ; vide : il ne s'y vend pas.
+#[wasm_bindgen]
+pub fn bornes_comptoir(planete: &str, objet: &str, quantite: f64) -> String {
+    let d = moteur::donnees::donnees_de(planete);
+    moteur::comptoir::bornes(d, objet, quantite)
+        .and_then(|b| serde_json::to_string(&b).ok())
+        .unwrap_or_default()
+}
+
+/// D2054 : le prix le plus bas et le plus haut d'une unité à l'étal d'une station (`cours` : ce qu'un TX de la planète vaut
+/// dans sa monnaie).
+#[wasm_bindgen]
+pub fn bornes_etal(planete: &str, objet: &str, cours: f64) -> String {
+    let d = moteur::donnees::donnees_de(planete);
+    moteur::comptoir::bornes_unite(d, objet, cours)
+        .and_then(|b| serde_json::to_string(&b).ok())
+        .unwrap_or_default()
+}
+
 /// D2035 : pourquoi cette flotte n'a pas de trajet vers ce point (`Refus`).
 #[wasm_bindgen]
 pub fn refus_trajet(etat_json: &str, flotte: u32, x: f64, y: f64, maintenant: f64) -> String {

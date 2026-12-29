@@ -5,7 +5,7 @@
   // prise en main.
   import { api } from '../../lib/api';
   import { untrack } from 'svelte';
-  import { jeu, reglerVitesse } from '../../lib/base.svelte';
+  import { jeu, primesDues, reglerVitesse } from '../../lib/base.svelte';
   import {
     CHEMIN_ADMIN,
     CHEMIN_DOSSIER,
@@ -23,7 +23,7 @@
     type Lieu,
     type Sujet,
   } from '../../lib/ecrans';
-  import { aller, route, session } from '../../lib/etat.svelte';
+  import { aller, fermable, route, session } from '../../lib/etat.svelte';
   import { couleurEtat, excavationPleine } from '../../lib/batiments';
   import { nomFlotte } from '../../lib/flottes';
   import { nomBastion } from '../../lib/front';
@@ -143,7 +143,7 @@
     // D2005 : les androïdes du premier choix se lisent aussitôt : le CPU s'affiche avec eux.
     const depuis = { tx: TUTO.OUVRIR_METROPOLE, etat: TUTO.LIBRE, degats: TUTO.ACTIVER_QUAI, watt: TUTO.REBRANCHER_COMMANDEMENT, cpu: vue.etat.choix.piste === 'calcul' ? TUTO.OUVRIR_METROPOLE : TUTO.RETAPER };
     const toutes: Ressource[] = [
-      { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: etape >= TUTO.LIBRE ? CHEMIN_TRANSACTIONS : CHEMIN_METROPOLE },
+      { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: etape >= TUTO.LIBRE ? CHEMIN_TRANSACTIONS : CHEMIN_METROPOLE, bulle: primesDues() > 0 ? remplir(textes.jeu.transactions.dues, { tx: nombre(primesDues()) }) : undefined },
       // D1197 (Preda, 18/12) : l'état de la colonie à la place de l'Entrepôt (D750, D934).
       { cle: 'etat', valeur: `${nombre(b.etat_base_pct)}\u00a0%`, alerte: b.etat_base_pct < 50, vers: CHEMIN_RESUME, bulle: t.etat_bulle, barre: { pct: b.etat_base_pct, couleur: couleurEtat(b.etat_base_pct) } },
       // D1416 (Preda, 21/12) : les dégâts à côté de l'état. D1551 (Preda, 22/12 : « il manque dans le header la signalisation de la
@@ -397,6 +397,8 @@
       champ.select();
     });
   }
+  // D2041 : au téléphone, Retour referme le menu du compte.
+  $effect(() => (menu ? fermable(() => (menu = false)) : undefined));
   // Changer de page referme les menus du navigateur.
   $effect(() => {
     void route.chemin;
@@ -444,6 +446,7 @@
         <!-- Le wiki technique de l'administration (D549) : D1325, le compte de Preda seulement. -->
         <Lien vers={CHEMIN_WIKI} classe="btn bloc">{textes.jeu.wiki.ouvrir}</Lien>
       {/if}
+      {#if session.moi?.moderation}<Lien vers="/moderation" classe="btn bloc">{textes.moderation.titre}</Lien>{/if}
       <!-- D1432 : se déconnecter demande un second toucher ; les outils d'essai viennent après. -->
       <button class="btn ghost bloc" onclick={() => (sortirSur ? quitter() : (sortirSur = true))}>{sortirSur ? t.quitter_sur : t.quitter}</button>
       {#if vue.etat.tutoriel < TUTO.LIBRE}

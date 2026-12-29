@@ -812,6 +812,7 @@ pub fn avancer(etat: &mut EtatBase, maintenant: i64) {
             continue;
         }
         l.faite = true;
+        etat.livraisons_train += 1;
         etat.tx += l.paie_tx;
         crate::transactions::relever(etat, t.depart + l.le, "tournee", None);
         let demande = t.demandes.iter().find(|x| x.id == l.demande);

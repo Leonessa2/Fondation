@@ -471,6 +471,7 @@ async fn supprimer_son_compte_ne_se_devine_pas(base: PgPool) {
 /// D1714 : les prêts, le fret, les convois, les hordes et les registres des autres survivent au départ d'Helia.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn un_compte_supprime_ne_coute_rien_aux_autres(base: PgPool) {
+    vider_les_tresors(&base).await;
     let mut config = Config::pour_tests();
     config.rapports_cle = Some("une-cle-de-rapports-assez-longue".into());
     let banc = banc_avec(base.clone(), config);
@@ -2140,7 +2141,7 @@ async fn les_badges_que_seul_le_serveur_connait(base: PgPool) {
         .appel(
             Method::POST,
             "/api/comptoir/vendre",
-            Some(json!({ "objet": "robx_1", "quantite": 1.0, "prix_tx": 10 })),
+            Some(json!({ "objet": "robx_1", "quantite": 1.0, "prix_tx": 500 })),
             Some(&varek),
         )
         .await;
@@ -2351,6 +2352,7 @@ async fn un_depot_chez_un_allie_attend_sa_reponse(base: PgPool) {
 /// est fini par les Superviseurs, et son prix va au Trésor public.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn la_bourse_de_fret_et_le_train_logistic(base: PgPool) {
+    vider_les_tresors(&base).await;
     use moteur::etat::{EtatBase, TUTO_LIBRE};
     use moteur::types::Ligue;
 
@@ -2627,7 +2629,7 @@ async fn le_comptoir_passe_un_objet_d_un_colon_a_l_autre(base: PgPool) {
         etat.tutoriel = TUTO_LIBRE;
         etat.tx = tx;
         etat.commandes.clear();
-        etat.ajouter("plaque", 40.0);
+        etat.ajouter("plaque", 2.0);
         sqlx::query("update bases set etat = $2::jsonb where id = $1")
             .bind(id)
             .bind(serde_json::to_string(&etat).unwrap())
@@ -2639,7 +2641,7 @@ async fn le_comptoir_passe_un_objet_d_un_colon_a_l_autre(base: PgPool) {
         .appel(
             Method::POST,
             "/api/comptoir/vendre",
-            Some(json!({ "objet": "plaque", "quantite": 40.0, "prix_tx": 200 })),
+            Some(json!({ "objet": "plaque", "quantite": 2.0, "prix_tx": 200 })),
             Some(&helia),
         )
         .await;
@@ -2747,6 +2749,7 @@ async fn la_casse_reprend_et_ne_revend_rien(base: PgPool) {
 /// D649 : la page du Parlement montre les lois de la session, le quorum et le Trésor.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
+    vider_les_tresors(&base).await;
     let banc = banc(base.clone());
     let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
     let lue = banc
@@ -3332,6 +3335,7 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
 /// Prime Support est votée sur Teide : le Trésor paie 150 TX de plus à Tom.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
+    vider_les_tresors(&base).await;
     use moteur::etat::{EtatBase, TUTO_FINI};
     use moteur::flottes::{Flotte, Saut, Vaisseau};
     use moteur::types::IdBatiment;
@@ -4630,6 +4634,7 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
 /// Superviseur saboté coupe la chaîne de ravitaillement ; une attaque d'une autre planète entame le bastion.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn un_colon_ravitaille_un_bastion_du_front(base: PgPool) {
+    vider_les_tresors(&base).await;
     use moteur::etat::{EtatBase, TUTO_FINI};
     use moteur::flottes::{Flotte, Vaisseau};
 
@@ -5064,6 +5069,7 @@ async fn un_essaimage_se_combat_en_route(base: PgPool) {
 /// D1422 : la semaine close de la guerre des drapeaux verse une somme au Trésor de chaque planète, une seule fois.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn la_guerre_des_drapeaux_paie_les_tresors(base: PgPool) {
+    vider_les_tresors(&base).await;
     let banc = banc(base.clone());
     let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
     let lu = banc
@@ -5189,6 +5195,7 @@ async fn la_premiere_lecture_du_jour_laisse_passer_une_action(base: PgPool) {
 /// somme au Trésor de chacune, une seule fois, à part de celle des drapeaux (D1550).
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn les_etoiles_de_ligue_paient_les_tresors(base: PgPool) {
+    vider_les_tresors(&base).await;
     let banc = banc(base.clone());
     let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
     let lu = banc
@@ -8801,7 +8808,7 @@ async fn un_trader_prete_et_touche_les_remboursements(base: PgPool) {
         .appel(
             Method::POST,
             "/api/comptoir/vendre",
-            Some(json!({ "objet": "plaque", "quantite": 40.0, "prix_tx": 400 })),
+            Some(json!({ "objet": "plaque", "quantite": 4.0, "prix_tx": 400 })),
             Some(&helia),
         )
         .await;
@@ -9052,18 +9059,20 @@ async fn predamillion_se_joue_se_tire_et_paie(base: PgPool) {
         vue.corps["cagnotte_tx"].as_i64(),
         Some(moteur::loterie::part_cagnotte(r) * i64::from(r.tickets_semaine))
     );
-    // On renvoie ces tickets à la semaine passée, et on en ajoute un gagnant du premier rang : le tirage la tire.
+    // Le tirage ne se devine pas : à la place de ces tickets, toutes les grilles possibles, la semaine passée. Une seule a
+    // tous les bons numéros.
     let semaine = vue.corps["semaine"].as_i64().unwrap();
-    let tirage = moteur::loterie::tirer(r, "preda", semaine - 1);
-    sqlx::query("update loterie_tickets set semaine = semaine - 1")
+    sqlx::query("delete from loterie_tickets")
         .execute(&base)
         .await
         .unwrap();
     sqlx::query(
-        "insert into loterie_tickets (planete, semaine, base_id, numeros) select 'preda', $1, id, $2 from bases",
+        "insert into loterie_tickets (planete, semaine, base_id, numeros) \
+         select 'preda', $1, b.id, array[x, y, z, w]::smallint[] from bases b, generate_series(1, $2) x, \
+         generate_series(x + 1, $2) y, generate_series(y + 1, $2) z, generate_series(z + 1, $2) w",
     )
     .bind(semaine - 1)
-    .bind(tirage.iter().map(|&n| i16::from(n)).collect::<Vec<_>>())
+    .bind(i32::from(r.numeros_max))
     .execute(&base)
     .await
     .unwrap();
@@ -9074,8 +9083,12 @@ async fn predamillion_se_joue_se_tire_et_paie(base: PgPool) {
     assert_eq!(dernier["semaine"].as_i64(), Some(semaine - 1));
     assert_eq!(dernier["premiers"][0], "Avant-poste de Lia");
     assert_eq!(dernier["gagnants"][0], 1);
-    let gain = dernier["gain_par_rang"][0].as_i64().unwrap();
-    assert!(gain > 0);
+    assert!(dernier["gain_par_rang"][0].as_i64().unwrap() > 0);
+    let gain: i64 = (0..r.rangs_pct.len())
+        .map(|k| {
+            dernier["gagnants"][k].as_i64().unwrap() * dernier["gain_par_rang"][k].as_i64().unwrap()
+        })
+        .sum();
     // Tiré une seule fois.
     let encore = banc
         .appel(Method::GET, "/api/loterie", None, Some(&lia))
@@ -9173,6 +9186,169 @@ async fn prems_au_premier_qui_met_un_vehicule_en_service(base: PgPool) {
     assert!(!prems(&second.corps));
 }
 
+/// Une colonie dont le colon a joué il y a tant de secondes.
+fn colonie_vue_le(planete: &str, il_y_a_s: i64) -> String {
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let mut e = moteur::etat::EtatBase::arrivee_sur(planete, maintenant - il_y_a_s);
+    e.vu_le = maintenant - il_y_a_s;
+    serde_json::to_string(&e).unwrap()
+}
+
+/// Des colonies à toutes les places de la planète sauf `libres`, vues il y a tant de secondes ; la dernière place d'abord.
+async fn peupler(base: &PgPool, planete: &str, libres: usize, il_y_a_s: i64) {
+    let mut places = moteur::donnees::donnees_de(planete)
+        .carte
+        .emplacements
+        .clone();
+    places.sort_by_key(|e| std::cmp::Reverse(e.ordre));
+    places.truncate(places.len() - libres);
+    let lieux: Vec<i32> = places.iter().map(|e| e.lieu as i32).collect();
+    sqlx::query(
+        "with p as (select row_number() over () n, lieu from unnest($2::int[]) lieu), \
+         c as (insert into comptes (email, pseudo, mdp_hash) \
+         select $1 || n || '@exemple.fr', $1 || n, 'x' from p returning id, pseudo) \
+         insert into bases (compte_id, planete, nom, etat) \
+         select c.id, $1, 'Base ' || c.pseudo, jsonb_set($3::jsonb, '{emplacement}', to_jsonb(p.lieu)) \
+         from c join p on c.pseudo = $1 || p.n",
+    )
+    .bind(planete)
+    .bind(lieux)
+    .bind(colonie_vue_le(planete, il_y_a_s))
+    .execute(base)
+    .await
+    .unwrap();
+}
+
+/// Des comptes confirmés, sans base, et leurs sessions.
+async fn nouveaux(banc: &Banc, noms: &[&str]) -> Vec<String> {
+    let mut sessions = Vec::new();
+    for nom in noms {
+        sessions.push(
+            banc.joueur_confirme(&format!("{}@exemple.fr", nom.to_lowercase()), nom, MDP)
+                .await,
+        );
+    }
+    sessions
+}
+
+/// Des colons qui arrivent en même temps ont chacun leur place.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn deux_arrivees_ne_prennent_pas_la_meme_place(base: PgPool) {
+    let banc = banc(base.clone());
+    let noms = [
+        "Anna", "Boris", "Chloe", "Dario", "Elena", "Felix", "Gaspard", "Hana",
+    ];
+    let sessions = nouveaux(&banc, &noms).await;
+    let mut taches = Vec::new();
+    for session in sessions {
+        let app = banc.app.clone();
+        taches.push(tokio::spawn(async move {
+            let requete = Request::builder()
+                .uri("/api/base")
+                .header(header::COOKIE, session)
+                .body(Body::empty())
+                .unwrap();
+            app.oneshot(requete).await.unwrap().status()
+        }));
+    }
+    for t in taches {
+        assert_eq!(t.await.unwrap(), StatusCode::OK);
+    }
+    let places: i64 = sqlx::query_scalar("select count(distinct etat->>'emplacement') from bases")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(places, noms.len() as i64);
+}
+
+/// Une colonie délaissée ne compte pas : plus de place libre, la plus ancienne cède la sienne, et son colon se réinstalle sans
+/// rien perdre. Que des colons présents : la planète est pleine.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn une_colonie_delaissee_cede_sa_place_a_un_arrivant(base: PgPool) {
+    let banc = banc(base.clone());
+    let arrivants = nouveaux(&banc, &["Iris", "Jonas"]).await;
+    peupler(&base, "teide", 0, 60).await;
+    let age = moteur::donnees::donnees().metropole.peuplement.abandon_s;
+    let d = moteur::donnees::donnees();
+    let place = d.carte.emplacements[0].lieu;
+    // Une seule ne joue plus.
+    let mut partie: moteur::etat::EtatBase =
+        serde_json::from_str(&colonie_vue_le("teide", age + 60)).unwrap();
+    partie.emplacement = place;
+    sqlx::query("update bases set etat = $1::jsonb where (etat->>'emplacement')::bigint = $2")
+        .bind(serde_json::to_string(&partie).unwrap())
+        .bind(i64::from(place))
+        .execute(&base)
+        .await
+        .unwrap();
+    let vu = banc.appel(Method::GET, "/api/peuplement", None, None).await;
+    assert_eq!(vu.corps["planetes"][0]["accueille"], true, "{:?}", vu.corps);
+    let iris = banc
+        .appel(Method::GET, "/api/base", None, Some(&arrivants[0]))
+        .await;
+    assert_eq!(iris.statut, StatusCode::OK, "{:?}", iris.corps);
+    assert_eq!(iris.corps["planete"], "teide");
+    assert_eq!(iris.corps["etat"]["emplacement"], place);
+    let cedees: i64 = sqlx::query_scalar(
+        "select count(*) from bases where etat->>'place_cedee' = 'true' and etat->>'emplacement' = '0'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(cedees, 1);
+    // Pleine de colons présents : Jonas, qui l'avait choisie, arrive sur une autre planète.
+    let vu = banc.appel(Method::GET, "/api/peuplement", None, None).await;
+    assert_eq!(
+        vu.corps["planetes"][0]["accueille"], false,
+        "{:?}",
+        vu.corps
+    );
+    let jonas = banc
+        .appel(Method::GET, "/api/base", None, Some(&arrivants[1]))
+        .await;
+    assert_eq!(jonas.statut, StatusCode::OK, "{:?}", jonas.corps);
+    assert_ne!(jonas.corps["planete"], "teide");
+}
+
+/// Huit mots de passe faux ferment la porte à celui qui les tape, pas au vrai joueur.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn on_ne_bloque_pas_la_connexion_d_un_autre(base: PgPool) {
+    let banc = banc(base.clone());
+    banc.joueur_confirme("kim@exemple.fr", "Kim", MDP).await;
+    let essayer = |ip: &'static str, mdp: &'static str| {
+        let app = banc.app.clone();
+        async move {
+            let corps = json!({ "email": "kim@exemple.fr", "mot_de_passe": mdp });
+            let requete = Request::builder()
+                .method(Method::POST)
+                .uri("/api/connexion")
+                .header(header::CONTENT_TYPE, "application/json")
+                .header("x-forwarded-for", ip)
+                .body(Body::from(corps.to_string()))
+                .unwrap();
+            app.oneshot(requete).await.unwrap().status()
+        }
+    };
+    for _ in 0..8 {
+        assert_eq!(
+            essayer("198.51.100.4", "faux-mot-de-passe").await,
+            StatusCode::UNAUTHORIZED
+        );
+    }
+    assert_eq!(
+        essayer("198.51.100.4", MDP).await,
+        StatusCode::TOO_MANY_REQUESTS
+    );
+    assert_eq!(
+        essayer("1.2.3.4, 198.51.100.4", MDP).await,
+        StatusCode::TOO_MANY_REQUESTS
+    );
+    assert_eq!(essayer("203.0.113.7", MDP).await, StatusCode::OK);
+}
+
 /// D1141 (Preda, Q-K128) : une planète pleine n'accueille plus ; les trois pleines, le système suivant n'étant pas
 /// encore dans le jeu, l'inscription est fermée. La page d'inscription voit quelles planètes accueillent.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
@@ -9185,10 +9361,11 @@ async fn une_planete_pleine_n_accueille_plus(base: PgPool) {
             sqlx::query(
                 "with c as (insert into comptes (email, pseudo, mdp_hash) \
                  select $1 || g || '@exemple.fr', $1 || g, 'x' from generate_series(1, $2) g returning id, pseudo) \
-                 insert into bases (compte_id, planete, nom, etat) select id, $1, 'Base ' || pseudo, '{}'::jsonb from c",
+                 insert into bases (compte_id, planete, nom, etat) select id, $1, 'Base ' || pseudo, $3::jsonb from c",
             )
             .bind(planete)
             .bind(max)
+            .bind(colonie_vue_le(planete, 0))
             .execute(&base)
             .await
             .unwrap();
@@ -9985,6 +10162,7 @@ async fn un_colon_met_ses_reparateurs_au_chantier(base: PgPool) {
 /// (débité) ; ce qu'il livre entre dans le stock de la Capitale, inscrit au registre ; il est ensuite remporté.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn un_besoin_de_la_capitale_se_livre(base: PgPool) {
+    vider_les_tresors(&base).await;
     use moteur::etat::{EtatBase, TUTO_LIBRE};
     let banc = banc(base.clone());
     let cookie = banc
@@ -11483,7 +11661,7 @@ async fn un_compte_mene_plusieurs_planetes(base: PgPool) {
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn dossier_public_et_signalement(base: PgPool) {
     let mut config = Config::pour_tests();
-    config.comptes_temps = vec!["preda@exemple.fr".into()];
+    config.comptes_moderation = vec!["preda@exemple.fr".into()];
     let banc = banc_avec(base.clone(), config);
     let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
     let vera = banc.joueur_confirme("vera@exemple.fr", "Vera", MDP).await;
@@ -11578,8 +11756,13 @@ async fn dossier_public_et_signalement(base: PgPool) {
         .execute(&base)
         .await
         .unwrap();
+    // D2049 : la page de la modération, pour les seuls modérateurs.
+    let refus = banc
+        .appel(Method::GET, "/api/moderation", None, Some(&helia))
+        .await;
+    assert_eq!(refus.statut, StatusCode::NOT_FOUND);
     let panneau = banc
-        .appel(Method::GET, "/api/admin", None, Some(&preda))
+        .appel(Method::GET, "/api/moderation", None, Some(&preda))
         .await;
     let liste = panneau.corps["signalements"].as_array().unwrap().clone();
     assert_eq!(liste.len(), 1);
@@ -11589,16 +11772,13 @@ async fn dossier_public_et_signalement(base: PgPool) {
     let classe = banc
         .appel(
             Method::POST,
-            "/api/admin",
-            Some(json!({ "type": "classer_signalement", "message": id })),
+            "/api/moderation",
+            Some(json!({ "type": "classer", "message": id })),
             Some(&preda),
         )
         .await;
     assert_eq!(classe.statut, StatusCode::OK, "{:?}", classe.corps);
-    let panneau = banc
-        .appel(Method::GET, "/api/admin", None, Some(&preda))
-        .await;
-    assert_eq!(panneau.corps["signalements"], json!([]));
+    assert_eq!(classe.corps["signalements"], json!([]));
 }
 
 /// D1444 : les alertes d'un appareil : seulement vers un service de navigateur, une fois par événement, jamais pendant la
@@ -11776,6 +11956,7 @@ fn flotte_a(
 /// pour tous les colons, inscrites au registre de l'État, et le Trésor en paie la moitié.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn un_colon_nourrit_les_garnisons(base: PgPool) {
+    vider_les_tresors(&base).await;
     let banc = banc(base.clone());
     let cookie = banc
         .joueur_confirme("vivres@exemple.fr", "Vivres", MDP)
@@ -11888,7 +12069,7 @@ async fn une_station_marchande_vend_a_un_colon(base: PgPool) {
         .appel(
             Method::POST,
             "/api/base/action",
-            Some(json!({ "type": "fixer_prix", "flotte": 0, "objet": "plaque", "prix": 20.0, "monnaie": "teide" })),
+            Some(json!({ "type": "fixer_prix", "flotte": 0, "objet": "plaque", "prix": 60.0, "monnaie": "teide" })),
             Some(&nadia),
         )
         .await;
@@ -11920,18 +12101,18 @@ async fn une_station_marchande_vend_a_un_colon(base: PgPool) {
     };
     let perime = acheter(demande(5.0), boris.clone()).await;
     assert_eq!(perime.statut, StatusCode::UNPROCESSABLE_ENTITY);
-    let a_soi = acheter(demande(20.0), nadia.clone()).await;
+    let a_soi = acheter(demande(60.0), nadia.clone()).await;
     assert_ne!(a_soi.statut, StatusCode::OK);
-    let achat = acheter(demande(20.0), boris.clone()).await;
+    let achat = acheter(demande(60.0), boris.clone()).await;
     assert_eq!(achat.statut, StatusCode::OK, "{:?}", achat.corps);
-    assert_eq!(achat.corps["etat"]["tx"], 420);
+    assert_eq!(achat.corps["etat"]["tx"], 260);
     assert_eq!(achat.corps["etat"]["flottes"][0]["soute"]["plaque"], 4.0);
     let vendeur = banc
         .appel(Method::GET, "/api/base", None, Some(&nadia))
         .await;
     assert_eq!(
         vendeur.corps["etat"]["tx"],
-        80 - 80 * d.metropole.regles.taxe_pct / 100
+        240 - 240 * d.metropole.regles.taxe_pct / 100
     );
     assert_eq!(vendeur.corps["etat"]["flottes"][0]["soute"]["plaque"], 6.0);
 }
@@ -12995,6 +13176,13 @@ async fn le_tresor_encaisse_et_paie_les_primes(base: PgPool) {
         assert_eq!(r.corps["etat"]["tx"], tx);
         assert_eq!(r.corps["etat"]["primes_dues"]["prime"], dues);
         assert_eq!(caisse().await, reste);
+    }
+}
+
+/// Sans la dotation de départ.
+async fn vider_les_tresors(base: &PgPool) {
+    for requete in ["delete from tresor", "delete from tresor_mouvements"] {
+        sqlx::query(requete).execute(base).await.unwrap();
     }
 }
 
@@ -14689,4 +14877,362 @@ async fn les_petits_groupes_de_l_essaim(base: PgPool) {
     let parties =
         moteur::hordes::total(&serde_json::from_str::<Vec<(String, usize)>>(&suivant.2).unwrap());
     assert!((rentrees - parties as f64).abs() < 1e-9);
+}
+
+/// D2049 : un modérateur retire un message, coupe la radio, suspend et renomme ; rien contre un autre modérateur.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn la_moderation(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.comptes_moderation = vec!["preda@exemple.fr".into(), "mia@exemple.fr".into()];
+    let banc = banc_avec(base.clone(), config);
+    let preda = banc.joueur_confirme("preda@exemple.fr", "Preda", MDP).await;
+    banc.joueur_confirme("mia@exemple.fr", "Mia", MDP).await;
+    let vera = banc.joueur_confirme("vera@exemple.fr", "Vera", MDP).await;
+    for c in [&preda, &vera] {
+        banc.appel(Method::GET, "/api/base", None, Some(c)).await;
+    }
+    let (_, id_vera) = numeros(&base, "Vera").await;
+    let (_, id_preda) = numeros(&base, "Preda").await;
+    for id in [id_vera, id_preda] {
+        regler_base(&base, id, |e| e.tutoriel = moteur::etat::TUTO_LIBRE).await;
+    }
+    let agir = |geste: Value, cookie: &str| {
+        let (banc, cookie) = (&banc, cookie.to_string());
+        async move {
+            banc.appel(Method::POST, "/api/moderation", Some(geste), Some(&cookie))
+                .await
+        }
+    };
+    let parler = || {
+        banc.appel(
+            Method::POST,
+            "/api/tchat",
+            Some(json!({ "texte": "bonjour" })),
+            Some(&vera),
+        )
+    };
+    let dit = parler().await;
+    let message = dit.corps["messages"][0]["id"].as_i64().unwrap();
+    banc.appel(
+        Method::POST,
+        "/api/signaler",
+        Some(json!({ "message": message })),
+        Some(&preda),
+    )
+    .await;
+    let taire = json!({ "type": "taire", "pseudo": "vera", "jours": 3 });
+    assert_eq!(
+        agir(taire.clone(), &vera).await.statut,
+        StatusCode::NOT_FOUND
+    );
+    let vu = agir(json!({ "type": "retirer", "message": message }), &preda).await;
+    assert_eq!(vu.statut, StatusCode::OK, "{:?}", vu.corps);
+    assert_eq!(vu.corps["signalements"], json!([]));
+    let reste: i64 = sqlx::query_scalar("select count(*) from tchat")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(reste, 0);
+
+    let vu = agir(taire, &preda).await;
+    assert_eq!(vu.corps["sanctionnes"][0]["pseudo"], "Vera");
+    assert_eq!(parler().await.corps["erreur"], "prive_de_parole");
+    agir(
+        json!({ "type": "taire", "pseudo": "Vera", "jours": 0 }),
+        &preda,
+    )
+    .await;
+    assert_eq!(parler().await.statut, StatusCode::OK);
+
+    let vu = agir(
+        json!({ "type": "renommer", "pseudo": "Vera", "nouveau": "Alma" }),
+        &preda,
+    )
+    .await;
+    assert_eq!(vu.statut, StatusCode::OK, "{:?}", vu.corps);
+    let nom: String = sqlx::query_scalar("select nom from bases where id = $1")
+        .bind(id_vera)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(nom, "Avant-poste d’Alma");
+    let pris = agir(
+        json!({ "type": "renommer", "pseudo": "Alma", "nouveau": "Preda" }),
+        &preda,
+    )
+    .await;
+    assert_eq!(pris.statut, StatusCode::CONFLICT);
+
+    // Suspendue : déconnectée partout, et la connexion refusée jusqu'à la levée.
+    let suspendre =
+        |pseudo: &str, jours: i32| json!({ "type": "suspendre", "pseudo": pseudo, "jours": jours });
+    assert_eq!(
+        agir(suspendre("Mia", 7), &preda).await.statut,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        agir(suspendre("Alma", 7), &preda).await.statut,
+        StatusCode::OK
+    );
+    assert_eq!(parler().await.statut, StatusCode::UNAUTHORIZED);
+    let connexion = || {
+        banc.poster(
+            "/api/connexion",
+            json!({ "email": "vera@exemple.fr", "mot_de_passe": MDP }),
+        )
+    };
+    let refus = connexion().await;
+    assert_eq!(refus.corps["erreur"], "compte_suspendu");
+    assert!(refus.cookie.is_none());
+    let vu = agir(suspendre("Alma", 0), &preda).await;
+    assert_eq!(vu.corps["sanctionnes"], json!([]));
+    assert_eq!(vu.corps["gestes"].as_array().unwrap().len(), 6);
+    assert_eq!(connexion().await.statut, StatusCode::OK);
+}
+
+/// D2051 : un message privé ne se lit que des deux côtés, et se signale comme un autre.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_message_prive(base: PgPool) {
+    let banc = banc(base.clone());
+    let mut cookies = Vec::new();
+    for nom in ["Helia", "Vera", "Tom"] {
+        let c = banc
+            .joueur_confirme(&format!("{nom}@exemple.fr"), nom, MDP)
+            .await;
+        banc.appel(Method::GET, "/api/base", None, Some(&c)).await;
+        let (_, id) = numeros(&base, nom).await;
+        regler_base(&base, id, |e| e.tutoriel = moteur::etat::TUTO_LIBRE).await;
+        cookies.push(c);
+    }
+    let dire = |a: &str| {
+        banc.appel(
+            Method::POST,
+            "/api/tchat",
+            Some(json!({ "texte": "tu viens ?", "a": a })),
+            Some(&cookies[0]),
+        )
+    };
+    assert_eq!(dire("Personne").await.corps["erreur"], "colon_inconnu");
+    let dit = dire("vera").await;
+    assert_eq!(dit.statut, StatusCode::OK, "{:?}", dit.corps);
+    assert_eq!(dit.corps["messages"], json!([]));
+    assert_eq!(dit.corps["messages_prives"][0]["pseudo"], "Vera");
+    assert_eq!(dit.corps["messages_prives"][0]["moi"], true);
+    let lire = |i: usize| banc.appel(Method::GET, "/api/tchat", None, Some(&cookies[i]));
+    let recu = lire(1).await.corps;
+    assert_eq!(recu["messages"], json!([]));
+    assert_eq!(recu["messages_prives"][0]["pseudo"], "Helia");
+    assert_eq!(recu["messages_prives"][0]["texte"], "tu viens ?");
+    assert_eq!(lire(2).await.corps["messages_prives"], json!([]));
+    let id = recu["messages_prives"][0]["id"].clone();
+    for (i, attendu) in [(2, StatusCode::NOT_FOUND), (1, StatusCode::OK)] {
+        let r = banc
+            .appel(
+                Method::POST,
+                "/api/signaler",
+                Some(json!({ "message": id })),
+                Some(&cookies[i]),
+            )
+            .await;
+        assert_eq!(r.statut, attendu, "{i}");
+    }
+}
+
+/// D2050 : sur une planète perdue, la colonie part ailleurs avec ses biens, puis rejoue.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn quitter_une_planete_perdue(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.comptes_temps = vec!["helia@exemple.fr".into()];
+    config.comptes_admin = vec!["helia@exemple.fr".into()];
+    let banc = banc_avec(base.clone(), config);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    banc.appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    let (_, id) = numeros(&base, "Helia").await;
+    regler_base(&base, id, |e| {
+        e.tutoriel = moteur::etat::TUTO_LIBRE;
+        e.premiere_horde = true;
+        e.tx = 12_345;
+        e.ajouter("plaque", 7.0);
+    })
+    .await;
+    let partir = |planete: &str| {
+        banc.appel(
+            Method::POST,
+            "/api/exode",
+            Some(json!({ "planete": planete })),
+            Some(&helia),
+        )
+    };
+    assert_eq!(partir("aliare").await.corps["erreur"], "planete_debout");
+    let perdue = banc
+        .appel(
+            Method::POST,
+            "/api/admin",
+            Some(json!({ "type": "perdre_planete" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(perdue.statut, StatusCode::OK, "{:?}", perdue.corps);
+    let vu = banc.appel(Method::GET, "/api/peuplement", None, None).await;
+    let teide = vu.corps["planetes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["id"] == "teide")
+        .unwrap()
+        .clone();
+    assert_eq!(teide["accueille"], false);
+    assert_eq!(partir("teide").await.corps["erreur"], "planete_pleine");
+
+    let arrivee = partir("aliare").await;
+    assert_eq!(arrivee.statut, StatusCode::OK, "{:?}", arrivee.corps);
+    assert_eq!(arrivee.corps["planete"], "aliare");
+    let etat = &arrivee.corps["etat"];
+    assert_eq!(etat["planete"], "aliare");
+    assert!(etat["perdue"].is_null());
+    assert_eq!(etat["entrepot"]["plaque"], 7.0);
+    let place: (String, i32) =
+        sqlx::query_as("select planete, (etat->>'emplacement')::int from bases where id = $1")
+            .bind(id)
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert_eq!(place.0, "aliare");
+    // La partie reprend : la base se relit, et un geste passe.
+    let relue = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(relue.statut, StatusCode::OK, "{:?}", relue.corps);
+    assert!(relue.corps["etat"]["tx"].as_i64().unwrap() >= 12_345);
+    let geste = banc
+        .appel(
+            Method::POST,
+            "/api/tchat",
+            Some(json!({ "texte": "me voilà" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(geste.statut, StatusCode::OK, "{:?}", geste.corps);
+    assert_eq!(partir("celean").await.corps["erreur"], "planete_debout");
+}
+
+/// D2052 : en vacances, rien ne se commande avant le retour.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn les_vacances(base: PgPool) {
+    let banc = banc(base.clone());
+    let maintenant = heure_reelle();
+    let tom = banc.joueur_confirme("tom@exemple.fr", "Tom", MDP).await;
+    banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+    let (_, id) = numeros(&base, "Tom").await;
+    regler_base(&base, id, |e| {
+        e.tutoriel = moteur::etat::TUTO_LIBRE;
+        e.vu_le = maintenant - 6 * 86_400;
+        e.vacances = Some(moteur::vacances::Vacances {
+            debut: e.vu_le,
+            fin: maintenant + 5 * 86_400,
+        });
+    })
+    .await;
+
+    // Tom est en vacances : rien ne passe avant son retour.
+    let geste =
+        |action: Value| banc.appel(Method::POST, "/api/base/action", Some(action), Some(&tom));
+    let refus = geste(json!({ "type": "vider_foreuse" })).await;
+    assert_eq!(refus.corps["erreur"], "en_vacances", "{:?}", refus.corps);
+    let refus = banc
+        .appel(
+            Method::POST,
+            "/api/tchat",
+            Some(json!({ "texte": "coucou" })),
+            Some(&tom),
+        )
+        .await;
+    assert_eq!(refus.corps["erreur"], "en_vacances", "{:?}", refus.corps);
+    let retour = geste(json!({ "type": "rentrer_de_vacances" })).await;
+    assert_eq!(retour.statut, StatusCode::OK, "{:?}", retour.corps);
+    let encore = geste(json!({ "type": "partir_en_vacances", "jours": 5 })).await;
+    assert_eq!(encore.corps["erreur"], "vacances_trop_tot");
+}
+
+/// D2053 : le classement de la saison ne compte que ce qui s'y est fait ; à la suivante, les premiers entrent au palmarès.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn une_saison_de_classement(base: PgPool) {
+    let banc = banc(base.clone());
+    let mut cookies = Vec::new();
+    for (nom, points) in [("Helia", 900), ("Vera", 100)] {
+        let c = banc
+            .joueur_confirme(&format!("{nom}@exemple.fr"), nom, MDP)
+            .await;
+        banc.appel(Method::GET, "/api/base", None, Some(&c)).await;
+        sqlx::query("update bases set points = $2 where id = $1")
+            .bind(numeros(&base, nom).await.1)
+            .bind(points as i64)
+            .execute(&base)
+            .await
+            .unwrap();
+        cookies.push(c);
+    }
+    serveur::classements::ouvrir_la_saison(&base).await.unwrap();
+    let vera = numeros(&base, "Vera").await.1;
+    sqlx::query("update bases set points = 150 where id = $1")
+        .bind(vera)
+        .execute(&base)
+        .await
+        .unwrap();
+    let lire = |saison: bool| {
+        let banc = &banc;
+        let cookie = cookies[0].clone();
+        async move {
+            let r = banc
+                .appel(
+                    Method::GET,
+                    &format!("/api/classements?sorte=colons&portee=systeme&saison={saison}"),
+                    None,
+                    Some(&cookie),
+                )
+                .await;
+            assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+            r.corps
+        }
+    };
+    let toujours = lire(false).await;
+    assert_eq!(toujours["lignes"][0]["pseudo"], "Helia");
+    let saison = lire(true).await;
+    assert_eq!(saison["lignes"].as_array().unwrap().len(), 1);
+    assert_eq!(saison["lignes"][0]["pseudo"], "Vera");
+    assert_eq!(saison["lignes"][0]["valeur"], 50.0);
+    let reste = saison["fin_saison"].as_i64().unwrap() - heure_reelle();
+    assert!(reste > 0 && reste <= 28 * 86_400, "{reste}");
+    assert_eq!(saison["palmares"], json!([]));
+
+    // Quatre semaines plus tard.
+    sqlx::query("update classements_saison set saison = saison - 1")
+        .execute(&base)
+        .await
+        .unwrap();
+    serveur::classements::ouvrir_la_saison(&base).await.unwrap();
+    serveur::classements::ouvrir_la_saison(&base).await.unwrap();
+    let suite = lire(true).await;
+    assert_eq!(suite["palmares"], json!(["Vera"]));
+    assert_eq!(suite["lignes"], json!([]));
+}
+
+/// D2044 : une colonie qui n'a attaqué personne est à l'abri ses trois premiers jours ; dès qu'elle attaque, plus rien ne la couvre.
+/// D2045 : l'État vend une pièce Gen. 2 sans vendeur, deux fois son prix.
+#[test]
+fn les_reglages_du_lot_4_tiennent() {
+    let d = moteur::donnees::donnees();
+    let r = &d.flottes.combat.raid;
+    assert_eq!((r.abri_debut_s, r.reussis_max), (3 * 86_400, 2));
+    let mut etat = moteur::etat::EtatBase::neuve(0);
+    etat.tutoriel = moteur::etat::TUTO_LIBRE;
+    etat.premiere_horde = true;
+    etat.premiere_horde_le = Some(1_000);
+    let abri = |e: &moteur::etat::EtatBase, t: i64| moteur::raids::abri_des_debuts(d, e, t);
+    assert_eq!(abri(&etat, 2_000), Some(1_000 + r.abri_debut_s));
+    assert_eq!(abri(&etat, 1_000 + r.abri_debut_s), None);
+    etat.a_attaque = true;
+    assert_eq!(abri(&etat, 2_000), None);
+    assert!(d.metropole.regles.secours_x > 1.0);
 }

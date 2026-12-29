@@ -268,6 +268,11 @@ ecart_min_h = 8.0
 # D1454 : 2 (5 avant) : la base et ses tourelles ne font qu'un, tout coup porté se voit sur sa santé ; à 5 (le plafond d'une
 # horde), la mesure n'aurait plus rien arrêté : des hordes deux fois plus grandes, 5 % à chacune.
 degats_geres_pct = 2.0
+# D2047 : la moitié de la taille vient de la défense (ci-dessus), l'autre du niveau de la base (la somme de ses bâtiments) :
+# force_niveau est ce que repousse une base de ce niveau dont toutes les places du Périmètre ont leur tourelle
+# (banc_des_hordes_a_sa_mesure). Une base sans tourelle prend enfin plus de coups qu'une base armée. PROVISOIRE.
+part_niveau_pct = 50.0
+force_niveau = [[0.0, 0.4], [110.0, 2.3], [220.0, 4.5], [440.0, 6.0], [660.0, 6.6], [1100.0, 8.3]]
 force_min = 0.5
 # D1113 (Preda, 15/12 : « les bastions doivent progressivement perdre ou pas leur état à cause de combats incessants
 # par les couvées qui envoient des flottes sur eux régulièrement ») : contre un bastion, une horde est un vrai combat

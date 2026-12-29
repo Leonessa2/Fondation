@@ -53,6 +53,7 @@ import { lire, type Ligne } from './journal';
 import { baseEnAvance, seSouvenir } from './depart';
 import { chargerMoteur, type Moteur } from './moteur';
 import { sonner } from './son.svelte';
+import { relireSiNeuve } from './version';
 import { attente, TUTO, visio } from './visio.svelte';
 
 /** D966 : un avis venu du journal garde son lien (un clic y mène, une position comprise). */
@@ -116,6 +117,9 @@ function maintenant(): number {
   return Math.floor(heure());
 }
 
+/** D2034 : les primes de la dernière réponse que le Trésor, à court, versera plus tard. */
+let enAttente = 0;
+
 function recevoir(reponse: ReponseBase): void {
   repereJeu = reponse.maintenant;
   repereAppareil = Date.now() / 1000;
@@ -125,8 +129,11 @@ function recevoir(reponse: ReponseBase): void {
   jourServeur = jourCommandes(reponse.etat);
   jeu.nom = reponse.nom;
   jeu.planete = reponse.planete;
+  // À l'ouverture du jeu, rien ne vient d'être gagné.
+  const du = jeu.vue === null ? Infinity : primesDues();
   // Une réponse du serveur se montre tout de suite, même si la page est cachée.
   battre(true);
+  enAttente = primesDues() - du;
 }
 
 /** Recalcule la vue à l'heure courante (appelé chaque seconde ; une page cachée attend, sauf `force`). */
@@ -134,7 +141,11 @@ function battre(force = false): void {
   if (moteur === null || etatJson === '') return;
   if (document.hidden && jeu.vue !== null && !force) return;
   const vue = moteur.vue(etatJson, maintenant());
-  if (vue === null) return;
+  if (vue === null) {
+    // D2040 : le moteur de cet onglet ne sait plus lire la base : une version neuve est en ligne.
+    relireSiNeuve();
+    return;
+  }
   jeu.vue = vue;
   if (!document.hidden) suivrePresence(jeu.nom, vue);
   suivreJournal(vue);
@@ -265,7 +276,15 @@ export function fermerBase(): void {
   minuteur = undefined;
 }
 
+/** D2034 : les primes que le Trésor, à court, n'a pas encore versées. */
+export function primesDues(): number {
+  return Object.values(jeu.vue?.etat.primes_dues ?? {}).reduce((a, b) => a + (b ?? 0), 0);
+}
+
 export function annoncer(avis: Avis): void {
+  // D2034 : une prime gagnée mais pas encore versée le dit.
+  if (avis.genre === 'succes' && enAttente > 0) avis = { ...avis, texte: `${avis.texte} ${remplir(textes.jeu.transactions.attend, { tx: nombre(enAttente) })}` };
+  enAttente = 0;
   // D1432 : une action du joueur n'est pas une nouvelle : elle ne compte pas parmi les non lus en jeu libre.
   jeu.journal = [{ instant: maintenant(), genre: avis.genre, texte: avis.texte }, ...jeu.journal].slice(0, 60);
   if ((jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) < TUTO.LIBRE) jeu.non_lus += 1;
@@ -308,6 +327,21 @@ export function lot(actions: Action[]): Action {
   return actions.length === 1 ? actions[0] : { type: 'lot', actions };
 }
 
+/** D2040 : ce qu'il faut dire d'une demande qui n'est pas passée. Réponse perdue en route (coupure, serveur trop lent) : le
+ *  geste est peut-être fait. La base est relue avant de rendre la main, pour ne pas le refaire sans le savoir. */
+async function refuse(erreur: unknown): Promise<{ code: string; texte: string }> {
+  const code = erreur instanceof ErreurApi ? erreur.code : '';
+  const refus: Record<string, string> = textes.jeu.refus;
+  const perdue = erreur instanceof ErreurApi && (erreur.statut === 0 || (erreur.statut >= 500 && code === 'inconnue'));
+  if (!perdue) return { code, texte: refus[code] ?? texteErreur(erreur) };
+  try {
+    recevoir(await api.base());
+    return { code, texte: textes.jeu.cadre.reponse_perdue };
+  } catch {
+    return { code, texte: texteErreur(erreur) };
+  }
+}
+
 /** Demande une action au serveur. Renvoie vrai si elle a été acceptée. */
 export async function agir(action: Action, succes?: string): Promise<boolean> {
   if (jeu.occupe) {
@@ -331,9 +365,8 @@ export async function agir(action: Action, succes?: string): Promise<boolean> {
     else if (!jeu.avis?.danger) jeu.avis = null;
     return true;
   } catch (erreur) {
-    const refus: Record<string, string> = textes.jeu.refus;
-    const code = erreur instanceof ErreurApi ? erreur.code : '';
-    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    const { texte } = await refuse(erreur);
+    annoncer({ genre: 'erreur', texte });
     return false;
   } finally {
     jeu.occupe = false;
@@ -349,9 +382,8 @@ export async function agirPour(action: Action): Promise<{ ok: boolean; texte: st
     recevoir(await api.action(action));
     return { ok: true, texte: '', code: '' };
   } catch (erreur) {
-    const refus: Record<string, string> = textes.jeu.refus;
-    const code = erreur instanceof ErreurApi ? erreur.code : '';
-    return { ok: false, texte: refus[code] ?? texteErreur(erreur), code };
+    const { code, texte } = await refuse(erreur);
+    return { ok: false, texte, code };
   } finally {
     jeu.occupe = false;
   }
@@ -389,9 +421,8 @@ export async function demander(appel: () => Promise<ReponseBase>, succes: string
     annoncer({ genre: 'succes', texte: succes });
     return true;
   } catch (erreur) {
-    const refus: Record<string, string> = textes.jeu.refus;
-    const code = erreur instanceof ErreurApi ? erreur.code : '';
-    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    const { texte } = await refuse(erreur);
+    annoncer({ genre: 'erreur', texte });
     return false;
   } finally {
     jeu.occupe = false;
@@ -416,9 +447,8 @@ export async function offrirCadeau(demande: DemandeCadeau, succes: string): Prom
     annoncer({ genre: 'succes', texte: succes });
     return true;
   } catch (erreur) {
-    const refus: Record<string, string> = textes.jeu.refus;
-    const code = erreur instanceof ErreurApi ? erreur.code : '';
-    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    const { texte } = await refuse(erreur);
+    annoncer({ genre: 'erreur', texte });
     return false;
   } finally {
     jeu.occupe = false;
@@ -434,9 +464,8 @@ export async function jouerPredaMillion(numeros: number[], succes: string): Prom
     annoncer({ genre: 'succes', texte: succes });
     return true;
   } catch (erreur) {
-    const refus: Record<string, string> = textes.jeu.refus;
-    const code = erreur instanceof ErreurApi ? erreur.code : '';
-    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    const { texte } = await refuse(erreur);
+    annoncer({ genre: 'erreur', texte });
     return false;
   } finally {
     jeu.occupe = false;
@@ -460,10 +489,9 @@ export async function recupererButin(demande: DemandeButin, succes: string): Pro
     annoncer({ genre: 'succes', texte: succes });
     return true;
   } catch (erreur) {
-    const refus: Record<string, string> = textes.jeu.refus;
-    const code = erreur instanceof ErreurApi ? erreur.code : '';
+    const { code, texte } = await refuse(erreur);
     if (code === 'interet_perdu') publics.pris = [...publics.pris, demande.id];
-    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    annoncer({ genre: 'erreur', texte });
     return false;
   } finally {
     jeu.occupe = false;
@@ -531,12 +559,11 @@ export async function recupererPublic(demande: DemandeInteret, succes: string): 
     annoncer({ genre: 'succes', texte: courseLancee(demande.flotte) ?? (travaille ? textes.jeu.ouvrage.lance : succes) });
     return true;
   } catch (erreur) {
-    const refus: Record<string, string> = textes.jeu.refus;
-    const code = erreur instanceof ErreurApi ? erreur.code : '';
+    const { code, texte } = await refuse(erreur);
     if (code === 'interet_perdu') {
       publics.liste = publics.liste.filter((p) => p.base !== demande.base || p.point.numero !== demande.numero);
     }
-    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    annoncer({ genre: 'erreur', texte });
     return false;
   } finally {
     jeu.occupe = false;
@@ -554,10 +581,9 @@ export async function attaquerAbandonnee(demande: DemandeAbandonnee, succes: str
     annoncer({ genre: 'succes', texte: succes });
     return true;
   } catch (erreur) {
-    const refus: Record<string, string> = textes.jeu.refus;
-    const code = erreur instanceof ErreurApi ? erreur.code : '';
+    const { code, texte } = await refuse(erreur);
     if (code === 'pas_abandonnee') publics.abandonnees = publics.abandonnees.filter((v) => v.nom !== demande.base);
-    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    annoncer({ genre: 'erreur', texte });
     return false;
   } finally {
     jeu.occupe = false;
@@ -572,9 +598,8 @@ export async function reinstaller(emplacement: number): Promise<boolean> {
     recevoir(await api.reinstaller({ emplacement }));
     return true;
   } catch (erreur) {
-    const refus: Record<string, string> = textes.jeu.refus;
-    const code = erreur instanceof ErreurApi ? erreur.code : '';
-    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    const { texte } = await refuse(erreur);
+    annoncer({ genre: 'erreur', texte });
     return false;
   } finally {
     jeu.occupe = false;
@@ -591,9 +616,8 @@ export async function gererBastion(rang: number, geste: GesteBastion, message: s
     annoncer({ genre: 'succes', texte: message });
     return true;
   } catch (erreur) {
-    const refus: Record<string, string> = textes.jeu.refus;
-    const code = erreur instanceof ErreurApi ? erreur.code : '';
-    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    const { texte } = await refuse(erreur);
+    annoncer({ genre: 'erreur', texte });
     return false;
   } finally {
     jeu.occupe = false;
@@ -610,9 +634,8 @@ export async function gererCouvee(ruche: number, geste: GesteCouvee, message: st
     annoncer({ genre: 'succes', texte: message });
     return true;
   } catch (erreur) {
-    const refus: Record<string, string> = textes.jeu.refus;
-    const code = erreur instanceof ErreurApi ? erreur.code : '';
-    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    const { texte } = await refuse(erreur);
+    annoncer({ genre: 'erreur', texte });
     return false;
   } finally {
     jeu.occupe = false;
@@ -633,9 +656,8 @@ export async function gererStructure(
     annoncer({ genre: 'succes', texte: message });
     return r;
   } catch (erreur) {
-    const refus: Record<string, string> = textes.jeu.refus;
-    const code = erreur instanceof ErreurApi ? erreur.code : '';
-    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    const { texte } = await refuse(erreur);
+    annoncer({ genre: 'erreur', texte });
     return null;
   } finally {
     jeu.occupe = false;
@@ -651,7 +673,7 @@ export async function commanderAdmin(demande: DemandeAdmin, message: string): Pr
     annoncer({ genre: 'succes', texte: message });
     return true;
   } catch (erreur) {
-    annoncer({ genre: 'erreur', texte: texteErreur(erreur) });
+    annoncer({ genre: 'erreur', texte: (await refuse(erreur)).texte });
     return false;
   } finally {
     jeu.occupe = false;
@@ -666,7 +688,7 @@ export async function reglerVitesse(vitesse: number): Promise<void> {
     recevoir(await api.vitesse({ vitesse }));
     annoncer({ genre: 'succes', texte: remplir(textes.jeu.cadre.vitesse_faite, { n: vitesse }) });
   } catch (erreur) {
-    annoncer({ genre: 'erreur', texte: texteErreur(erreur) });
+    annoncer({ genre: 'erreur', texte: (await refuse(erreur)).texte });
   } finally {
     jeu.occupe = false;
   }
@@ -688,6 +710,17 @@ export function apercuTrajet(flotte: number, point: [number, number]): Trajet | 
 /** D2035 : pourquoi cette flotte n'a pas de trajet vers ce point. */
 export function refusTrajet(flotte: number, point: [number, number]): Refus | null {
   return moteur === null ? null : moteur.refusTrajet(etatJson, flotte, point[0], point[1], maintenant());
+}
+
+/** Le prix total le plus bas et le plus haut d'une annonce au Comptoir. */
+/** D2054 : les prix permis d'une unité à l'étal d'une station, dans cette monnaie. */
+export function bornesEtal(objet: string, monnaie: string): [number, number] | null {
+  const t = jeu.vue?.change.taux;
+  return moteur === null || !t ? null : moteur.bornesEtal(jeu.planete, objet, (t[jeu.planete] ?? 1) / (t[monnaie] ?? 1));
+}
+
+export function bornesComptoir(objet: string, quantite: number): [number, number] | null {
+  return moteur === null ? null : moteur.bornesComptoir(jeu.planete, objet, quantite);
 }
 
 /** D1462 : ce que brûle ce trajet, le retour à la base, et le plein le plus proche de l'arrivée. */

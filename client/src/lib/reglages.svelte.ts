@@ -32,7 +32,11 @@ function lireAnimations(): boolean {
   }
 }
 
-export const reglages = $state<{ texte: number; vibrations: boolean; animations: boolean }>({ texte: lire(), vibrations: lireVibrations(), animations: lireAnimations() });
+export const reglages = $state<{ texte: number; vibrations: boolean; animations: boolean; }>({
+  texte: lire(),
+  vibrations: lireVibrations(),
+  animations: lireAnimations(),
+});
 
 export function reglerAnimations(oui: boolean): void {
   reglages.animations = oui;

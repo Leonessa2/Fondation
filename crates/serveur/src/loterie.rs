@@ -3,7 +3,7 @@
 //! (`loterie_gains`), versés au gagnant à son prochain geste comme les remboursements d'un prêt (D985).
 //!
 //! Le tirage d'une semaine se fait la première fois qu'un colon regarde la loterie ou y joue après
-//! l'heure du tirage : une seule fois (verrou), toujours les mêmes numéros. PNN l'annonce sur toutes les planètes. Le dixième du ticket qui
+//! l'heure du tirage : une seule fois (verrou), au hasard, puis enregistré. PNN l'annonce sur toutes les planètes. Le dixième du ticket qui
 //! ne va pas à la cagnotte va au Trésor public de la planète du joueur.
 
 use std::time::Duration;
@@ -92,6 +92,16 @@ fn reel_s() -> i64 {
     maintenant_ms() / 1000
 }
 
+/// La graine d'un tirage, que personne ne peut prévoir. Le générateur du système en panne : pas de tirage.
+fn graine() -> Resultat<u64> {
+    let mut octets = [0u8; 8];
+    getrandom::fill(&mut octets).map_err(|e| {
+        tracing::error!("générateur aléatoire : {e}");
+        ErreurApi::Interne
+    })?;
+    Ok(u64::from_le_bytes(octets))
+}
+
 /// Tire les semaines passées de la planète qui ne l'ont pas encore été (dans l'ordre, pour que les reports suivent),
 /// verse les gains dans `loterie_gains` et fait annoncer chaque tirage par PNN.
 pub(crate) async fn tirer_dues(c: &mut sqlx::PgConnection) -> Resultat<()> {
@@ -128,7 +138,7 @@ pub(crate) async fn tirer_dues(c: &mut sqlx::PgConnection) -> Resultat<()> {
         .fetch_all(&mut *c)
         .await?;
         let cagnotte = report + loterie::part_cagnotte(r) * tickets.len() as i64;
-        let tirage = loterie::tirer(r, planete, s);
+        let tirage = loterie::tirer(r, graine()?);
         let grilles: Vec<Vec<u8>> = tickets
             .iter()
             .map(|t| t.2.iter().map(|&n| n as u8).collect())

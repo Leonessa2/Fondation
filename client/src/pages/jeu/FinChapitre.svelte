@@ -124,7 +124,7 @@
     <p class="numero">{tc.atteint}</p>
     {#each but.buts as b (b.id)}
       <p class="acquis fort">{b.nom}</p>
-      {#if aide(b) !== ''}<p class="verse">{remplir(tc.verse, { aide: aide(b) })}</p>{/if}
+      {#if aide(b) !== ''}<p class="verse">{remplir((jeu.vue?.etat.primes_dues?.aide_capitale ?? 0) > 0 ? tc.a_venir : tc.verse, { aide: aide(b) })}</p>{/if}
     {/each}
     <p class="suite">{but.suite ? remplir(tc.ensuite, { but: but.suite.nom }) : tc.voie_finie}</p>
   </div>

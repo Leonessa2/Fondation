@@ -166,6 +166,8 @@ pub struct VueBase {
     pub prises_maree: Vec<PriseMaree>,
     /// D2017 : ce que le plein complet mettrait dans chaque flotte (rien : pleine, ou pas à la base).
     pub pleins: Vec<BTreeMap<String, f64>>,
+    /// D2038 : par flotte et par véhicule, les pièces de la colonie qui lui manquent pour partir et pour tirer (rien : aucune).
+    pub utiles: Vec<Vec<Vec<String>>>,
     /// D2016 : ce qu'un véhicule regagne à la base, en points par heure.
     pub reparation_pct_h: f64,
     /// D1814 : les flottes arrêtées loin de la base à qui un Logistic servirait, et ce qu'il leur faut.
@@ -443,6 +445,13 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
             plein
         })
         .collect();
+    let utiles = (etat.flottes.iter().enumerate())
+        .map(|(n, f)| {
+            (0..f.vaisseaux.len())
+                .map(|p| crate::actions::pieces_utiles(d, &etat, n, p))
+                .collect()
+        })
+        .collect();
     let prises_maree = etat
         .flottes
         .iter()
@@ -493,6 +502,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         ruptures,
         prises_maree,
         pleins,
+        utiles,
         reparation_pct_h,
         depannages,
         convois,

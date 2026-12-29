@@ -81,6 +81,7 @@ pub fn deployer(d: &mut Donnees) {
                 achat: a.achat.map(|p| (p * r.prix_pct / 100.0).round()),
                 vente: None,
                 valeur: None,
+                secours: false,
             });
         }
         let ingredient = |objet: &str, quantite: f64| Ingredient {

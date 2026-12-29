@@ -5,4 +5,8 @@ export type ClassementsCapitale = { sorte: string, portee: string,
 /**
  * Les 50 premiers, et le joueur s'il est plus loin.
  */
-lignes: Array<LigneCapitale>, };
+lignes: Array<LigneCapitale>, 
+/**
+ * D2053 : la fin de la saison (heure réelle), et les trois premiers de la précédente, toutes planètes.
+ */
+fin_saison: number, palmares: Array<string>, };

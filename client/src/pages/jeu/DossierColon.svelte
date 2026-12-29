@@ -9,6 +9,9 @@
   import ImageBadge from '../../lib/ImageBadge.svelte';
   import { SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
+  import { jeu } from '../../lib/base.svelte';
+  import { session } from '../../lib/etat.svelte';
+  import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { DossierPublic } from '../../types/DossierPublic';
 
@@ -44,6 +47,13 @@
       : [],
   );
   const fermer = () => (ui.colon = null);
+  /** D2051 : écrire à ce colon : la radio s'ouvre sur sa conversation. */
+  const peutEcrire = $derived((jeu.vue?.etat.tutoriel ?? 0) >= TUTO.LIBRE && pseudo.toLowerCase() !== session.moi?.pseudo.toLowerCase());
+  function ecrire() {
+    ui.ecrire = dossier?.pseudo ?? pseudo;
+    ui.radio = true;
+    fermer();
+  }
   let croix = $state<HTMLButtonElement | null>(null);
   $effect(() => {
     const avant = document.activeElement;
@@ -83,6 +93,7 @@
     <dl>
       {#each faits as f (f.nom)}<div><dt>{f.nom}</dt><dd>{nombre(f.n)}</dd></div>{/each}
     </dl>
+    {#if peutEcrire}<button class="btn" onclick={ecrire}>{t.ecrire}</button>{/if}
     {#if dossier.badges.length > 0}
       <h3>{t.badges} · {dossier.badges_total}</h3>
       <ul>

@@ -1,7 +1,7 @@
 //! Sécurité commune à toutes les réponses : en-têtes, origine des demandes, adresse du visiteur.
 
 use std::convert::Infallible;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 
 use axum::extract::{ConnectInfo, FromRequestParts, Request, State};
 use axum::http::header::{self, HeaderName, HeaderValue};
@@ -98,6 +98,13 @@ pub async fn en_tetes(State(etat): State<Etat>, requete: Request, suite: Next) -
         HeaderName::from_static("permissions-policy"),
         "camera=(), microphone=(), geolocation=()",
     );
+    // D2040 : un onglet resté ouvert y voit qu'une version neuve est en ligne.
+    if chemin.starts_with("/api/") {
+        poser(
+            HeaderName::from_static("x-fondation-version"),
+            crate::config::VERSION,
+        );
+    }
     if etat.config.securise() {
         poser(header::STRICT_TRANSPORT_SECURITY, "max-age=31536000");
     }
@@ -125,41 +132,152 @@ pub async fn verifier_origine(State(etat): State<Etat>, requete: Request, suite:
     suite.run(requete).await
 }
 
+/// Les adresses de Cloudflare (https://www.cloudflare.com/ips/) : début et longueur du préfixe.
+const CLOUDFLARE_V4: [([u8; 4], u32); 15] = [
+    ([173, 245, 48, 0], 20),
+    ([103, 21, 244, 0], 22),
+    ([103, 22, 200, 0], 22),
+    ([103, 31, 4, 0], 22),
+    ([141, 101, 64, 0], 18),
+    ([108, 162, 192, 0], 18),
+    ([190, 93, 240, 0], 20),
+    ([188, 114, 96, 0], 20),
+    ([197, 234, 240, 0], 22),
+    ([198, 41, 128, 0], 17),
+    ([162, 158, 0, 0], 15),
+    ([104, 16, 0, 0], 13),
+    ([104, 24, 0, 0], 14),
+    ([172, 64, 0, 0], 13),
+    ([131, 0, 72, 0], 22),
+];
+const CLOUDFLARE_V6: [([u16; 2], u32); 7] = [
+    ([0x2400, 0xcb00], 32),
+    ([0x2606, 0x4700], 32),
+    ([0x2803, 0xf800], 32),
+    ([0x2405, 0xb500], 32),
+    ([0x2405, 0x8100], 32),
+    ([0x2a06, 0x98c0], 29),
+    ([0x2c0f, 0xf248], 32),
+];
+
+/// Un relais à nous : le réseau interne (le proxy de Coolify) ou Cloudflare.
+fn relais(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => {
+            let n = u32::from(v4);
+            v4.is_private()
+                || v4.is_loopback()
+                || v4.is_link_local()
+                || CLOUDFLARE_V4
+                    .iter()
+                    .any(|(d, l)| (n ^ u32::from_be_bytes(*d)) >> (32 - l) == 0)
+        }
+        IpAddr::V6(v6) => {
+            let s = v6.segments();
+            let n = (u32::from(s[0]) << 16) | u32::from(s[1]);
+            v6.is_loopback()
+                || s[0] & 0xfe00 == 0xfc00
+                || s[0] & 0xffc0 == 0xfe80
+                || CLOUDFLARE_V6.iter().any(|(d, l)| {
+                    (n ^ ((u32::from(d[0]) << 16) | u32::from(d[1]))) >> (32 - l) == 0
+                })
+        }
+    }
+}
+
+/// L'adresse du visiteur. Un en-tête s'invente : on ne croit que ce qu'un relais à nous a écrit. `pair` est celui qui nous
+/// parle ; chaque relais ajoute à la fin de `suivi` (`X-Forwarded-For`) l'adresse de celui qui lui a parlé.
+fn visiteur(pair: Option<IpAddr>, suivi: &str, cloudflare: Option<&str>) -> Option<IpAddr> {
+    let lire = |v: &str| v.trim().parse::<IpAddr>().ok().map(|ip| ip.to_canonical());
+    let pair = pair.map(|ip| ip.to_canonical());
+    if let Some(ip) = pair.filter(|ip| !relais(*ip)) {
+        return Some(ip);
+    }
+    let mut dernier = pair;
+    for maillon in suivi.rsplit(',').map(lire) {
+        let Some(ip) = maillon else { break };
+        dernier = Some(ip);
+        if !relais(ip) {
+            return dernier;
+        }
+    }
+    // Que des relais : Cloudflare dit qui est derrière.
+    cloudflare.and_then(lire).or(dernier)
+}
+
 /// L'adresse IP du visiteur, pour les limites d'abus.
 ///
-/// Le serveur est derrière Cloudflare puis le proxy de Coolify : la vraie adresse est dans
-/// `CF-Connecting-IP`, sinon dans le premier élément de `X-Forwarded-For`.
+/// Le serveur est derrière Cloudflare puis le proxy de Coolify : la vraie adresse est dans `CF-Connecting-IP`, si la
+/// demande vient bien de Cloudflare ; sinon, c'est celle qui a parlé au proxy.
 pub struct IpClient(pub String);
 
 impl<S: Send + Sync> FromRequestParts<S> for IpClient {
     type Rejection = Infallible;
 
     async fn from_request_parts(parts: &mut Parts, _etat: &S) -> Result<Self, Self::Rejection> {
-        let en_tete = |nom: &str| {
-            parts
-                .headers
-                .get(nom)
-                .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.split(',').next())
-                .map(|v| v.trim().to_string())
-                .filter(|v| !v.is_empty() && v.len() <= 45)
-        };
-        let ip = en_tete("cf-connecting-ip")
-            .or_else(|| en_tete("x-forwarded-for"))
-            .or_else(|| {
-                parts
-                    .extensions
-                    .get::<ConnectInfo<SocketAddr>>()
-                    .map(|info| info.0.ip().to_string())
-            })
-            .unwrap_or_else(|| "inconnue".to_string());
+        let suivi = parts
+            .headers
+            .get_all("x-forwarded-for")
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .collect::<Vec<_>>()
+            .join(",");
+        let cloudflare = parts
+            .headers
+            .get("cf-connecting-ip")
+            .and_then(|v| v.to_str().ok());
+        let pair = parts
+            .extensions
+            .get::<ConnectInfo<SocketAddr>>()
+            .map(|info| info.0.ip());
+        let ip = visiteur(pair, &suivi, cloudflare)
+            .map_or_else(|| "inconnue".to_string(), |ip| ip.to_string());
         Ok(IpClient(ip))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::range_par_empreinte;
+    use super::{range_par_empreinte, visiteur};
+
+    /// Un en-tête inventé ne change pas l'adresse comptée.
+    #[test]
+    fn un_visiteur_ne_choisit_pas_son_adresse() {
+        let ip = |s: &str| s.parse().ok();
+        let vu = |pair: &str, suivi: &str, cf: Option<&str>| {
+            visiteur(ip(pair), suivi, cf).map(|v: std::net::IpAddr| v.to_string())
+        };
+        let traefik = "10.0.1.5";
+        // Le chemin normal : Cloudflare, puis le proxy.
+        assert_eq!(
+            vu(traefik, "162.158.9.9", Some("203.0.113.7")).unwrap(),
+            "203.0.113.7"
+        );
+        assert_eq!(
+            vu(traefik, "203.0.113.7, 162.158.9.9", Some("203.0.113.7")).unwrap(),
+            "203.0.113.7"
+        );
+        assert_eq!(
+            vu(traefik, "2606:4700::1", Some("2001:db8::7")).unwrap(),
+            "2001:db8::7"
+        );
+        // Le serveur appelé en direct, en-têtes inventés.
+        assert_eq!(
+            vu(traefik, "198.51.100.4", Some("1.2.3.4")).unwrap(),
+            "198.51.100.4"
+        );
+        assert_eq!(
+            vu(traefik, "1.2.3.4, 198.51.100.4", None).unwrap(),
+            "198.51.100.4"
+        );
+        assert_eq!(
+            vu("198.51.100.4", "1.2.3.4", Some("1.2.3.4")).unwrap(),
+            "198.51.100.4"
+        );
+        // En local, sans proxy.
+        assert_eq!(vu("127.0.0.1", "", None).unwrap(), "127.0.0.1");
+        assert_eq!(visiteur(None, "", None), None);
+    }
 
     /// D1904 : seuls les fichiers rangés par empreinte se gardent un an ; les pages et les fichiers de travail, jamais.
     #[test]

@@ -577,7 +577,14 @@ pub(super) fn acheter_sur_place(
     maintenant: i64,
 ) -> Result<(), Refus> {
     let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
-    let prix = d.article_achat(objet).and_then(|a| a.achat);
+    let article = d.article_achat(objet).filter(|a| a.achat.is_some());
+    let prix = article.and_then(|a| a.achat);
+    if article.is_some_and(|a| !a.ouvert_a(etat.ligue)) {
+        return Err(Refus::ReserveLigue);
+    }
+    if let Some(a) = article {
+        a.encore_vendu(etat)?;
+    }
     if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
         return Err(Refus::QuantiteInvalide);
     }
@@ -634,6 +641,8 @@ pub(super) fn acheter_sur_place(
     if etat.tx < cout {
         return Err(Refus::TxInsuffisants);
     }
+    let recrues = recrues_voulues(d, objet, *quantite);
+    verifier_recrues(etat, recrues)?;
     let choisie = etat
         .flottes
         .get_mut(*flotte)
@@ -647,6 +656,9 @@ pub(super) fn acheter_sur_place(
         });
     }
     *choisie.soute.entry(objet.to_string()).or_insert(0.0) += quantite;
+    if recrues > 0.0 {
+        etat.ajouter(&crate::caserne::cle(), -recrues);
+    }
     etat.tx -= cout;
     crate::tresor::percevoir(etat, taxe);
     if let Some(p) = planete_ici {

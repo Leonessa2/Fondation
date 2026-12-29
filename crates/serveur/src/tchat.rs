@@ -96,6 +96,21 @@ pub struct TchatPlanete {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ligue: Option<String>,
     pub messages_ligue: Vec<MessageTchat>,
+    /// D2051 : ses 100 derniers messages privés, envoyés et reçus.
+    pub messages_prives: Vec<MessagePrive>,
+}
+
+/// D2051 : un message d'un colon à un autre ; `pseudo` est l'autre, qu'il l'ait écrit ou reçu.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct MessagePrive {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub pseudo: String,
+    #[ts(type = "number")]
+    pub instant: i64,
+    pub texte: String,
+    pub moi: bool,
 }
 
 #[derive(Deserialize, TS)]
@@ -106,6 +121,10 @@ pub struct DemandeMessage {
     #[serde(default)]
     #[ts(optional)]
     pub ligue: Option<bool>,
+    /// D2051 : le message ne va qu'à ce colon (son pseudo).
+    #[serde(default)]
+    #[ts(optional)]
+    pub a: Option<String>,
 }
 
 /// D967 : le nom d'une ligue tel qu'il est rangé en base (« raider »…).
@@ -189,7 +208,7 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
     let lignes: Vec<(i64, Uuid, String, i64, String)> = sqlx::query_as(
         "select t.id, t.base_id, c.pseudo, extract(epoch from t.envoye_le)::bigint, t.texte \
          from tchat t join bases b on b.id = t.base_id join comptes c on c.id = b.compte_id \
-         where t.planete = $1 and t.ligue is null order by t.id desc limit 50",
+         where t.planete = $1 and t.ligue is null and t.pour is null order by t.id desc limit 50",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)
@@ -225,6 +244,16 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
         }
         _ => Vec::new(),
     };
+    let prives: Vec<(i64, String, i64, String, bool)> = sqlx::query_as(
+        "select t.id, c.pseudo, extract(epoch from t.envoye_le)::bigint, t.texte, t.base_id = $1 \
+         from tchat t \
+         join bases b on b.id = case when t.base_id = $1 then t.pour else t.base_id end \
+         join comptes c on c.id = b.compte_id \
+         where t.pour is not null and (t.base_id = $1 or t.pour = $1) order by t.id desc limit 100",
+    )
+    .bind(base_id)
+    .fetch_all(&mut *connexion)
+    .await?;
     let vers = crate::vers::signales(&mut connexion, planete, base_id, point).await?;
     let nouvelles = if coupe {
         Vec::new()
@@ -251,6 +280,17 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
         hors_service,
         vers,
         ligue,
+        messages_prives: prives
+            .into_iter()
+            .rev()
+            .map(|(id, pseudo, instant, texte, moi)| MessagePrive {
+                id,
+                pseudo,
+                instant,
+                texte,
+                moi,
+            })
+            .collect(),
         messages_ligue: lignes_ligue
             .into_iter()
             .rev()
@@ -281,6 +321,16 @@ pub async fn parler(
     let texte = nettoyer(&demande.texte).ok_or(ErreurApi::Invalide("texte"))?;
     let (base_id, planete) = citoyen(&etat, &connecte).await?;
     let mut transaction = etat.base.begin().await?;
+    // D2049 : un modérateur l'a privé de parole.
+    let muet: bool = sqlx::query_scalar(
+        "select coalesce(muet_jusqu_a > now(), false) from comptes where id = $1",
+    )
+    .bind(connecte.compte_id)
+    .fetch_one(&mut *transaction)
+    .await?;
+    if muet {
+        return Err(ErreurApi::Regle("prive_de_parole".into()));
+    }
     // D817 : un Superviseur à 0 % couvre la base : la fréquence est coupée.
     if crate::superviseurs::coupure(&mut transaction, base_id)
         .await?
@@ -307,13 +357,33 @@ pub async fn parler(
     } else {
         None
     };
-    sqlx::query("insert into tchat (planete, base_id, texte, ligue) values ($1, $2, $3, $4)")
-        .bind(&planete)
-        .bind(base_id)
-        .bind(&texte)
-        .bind(ligue)
-        .execute(&mut *transaction)
-        .await?;
+    // D2051 : à un seul colon, de n'importe quelle planète, sa prise en main finie.
+    let pour: Option<Uuid> = match demande.a.as_deref() {
+        None => None,
+        Some(pseudo) => Some(
+            sqlx::query_scalar(
+                "select b.id from bases b join comptes c on c.id = b.compte_id \
+                 where lower(c.pseudo) = lower($1) and b.id <> $2 and (b.etat->>'tutoriel')::int >= $3",
+            )
+            .bind(pseudo.trim())
+            .bind(base_id)
+            .bind(i32::from(moteur::etat::TUTO_LIBRE))
+            .fetch_optional(&mut *transaction)
+            .await?
+            .ok_or_else(|| ErreurApi::Regle("colon_inconnu".into()))?,
+        ),
+    };
+    let ligue = ligue.filter(|_| pour.is_none());
+    sqlx::query(
+        "insert into tchat (planete, base_id, texte, ligue, pour) values ($1, $2, $3, $4, $5)",
+    )
+    .bind(&planete)
+    .bind(base_id)
+    .bind(&texte)
+    .bind(ligue)
+    .bind(pour)
+    .execute(&mut *transaction)
+    .await?;
     // D990 : le compteur du haut fait Blabla.
     sqlx::query("update bases set messages_tchat = messages_tchat + 1 where id = $1")
         .bind(base_id)

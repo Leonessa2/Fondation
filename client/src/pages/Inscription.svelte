@@ -30,6 +30,13 @@
   onMount(() => void lirePeuplement());
   const complet = $derived(peuplement?.complet ?? false);
 
+  // D2051 : le lien d'un ami : sa planète, si elle a encore de la place.
+  const lien = new URLSearchParams(window.location.search);
+  const planetes: Record<string, string> = textes.jeu.planetes;
+  const ami = (lien.get('ami') ?? '').slice(0, 20);
+  const voulue = lien.get('planete') ?? '';
+  const planete = $derived(peuplement?.planetes.some((p) => p.id === voulue && p.accueille) ? voulue : undefined);
+
   let email = $state('');
   let pseudo = $state('');
   let motDePasse = $state('');
@@ -50,6 +57,7 @@
         email,
         pseudo,
         mot_de_passe: motDePasse,
+        ...(planete ? { planete } : {}),
         ...(invitation ? { code_invitation: codeInvitation } : {}),
       });
       // D1459 : le mot de passe reste dans la page (jamais ailleurs) : corriger l'adresse ne le redemande pas.
@@ -119,7 +127,7 @@
       {#if invitation}
         <Champ libelle={t.code_invitation} bind:valeur={codeInvitation} aide={t.code_invitation_aide} autocomplete="off" />
       {/if}
-      <p class="aide">{t.planete_prologue}</p>
+      <p class="aide">{ami && planetes[voulue] && peuplement ? (planete ? t.ami : t.ami_pleine).replace('{ami}', ami).replace('{planete}', planetes[voulue]) : t.planete_prologue}</p>
       {#if erreur}<p class="message erreur" role="alert">{erreur}</p>{/if}
       <button class="bouton large" type="submit" disabled={envoi || complet}>{t.valider}</button>
     </form>

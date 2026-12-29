@@ -3,4 +3,8 @@
 /**
  * Quel classement, et sur quelle portée : une planète, ou « systeme ».
  */
-export type DemandeClassements = { sorte: string, portee: string, };
+export type DemandeClassements = { sorte: string, portee: string, 
+/**
+ * D2053 : seulement ce qui s'est fait depuis le début de la saison.
+ */
+saison?: boolean, };

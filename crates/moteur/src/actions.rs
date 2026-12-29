@@ -27,7 +27,7 @@ mod hangar;
 mod refus;
 mod tutoriel;
 
-pub use hangar::plein_complet;
+pub use hangar::{pieces_utiles, plein_complet};
 pub use refus::Refus;
 
 /// Ce que le joueur peut demander.
@@ -451,6 +451,12 @@ pub enum Action {
     RemplirReservoir {
         flotte: usize,
     },
+    /// D2038 : à la base, monter en un geste ce qui manque à un véhicule pour partir et pour tirer (`VueBase::utiles`), puis
+    /// son plein complet.
+    EquiperVehicule {
+        flotte: usize,
+        position: usize,
+    },
     /// D1812 : la flotte arrêtée laisse là un Radar de sa soute : une plateforme de surveillance (les Supports).
     PoserPlateforme {
         flotte: usize,
@@ -660,6 +666,12 @@ pub enum Action {
     RetirerTourelle {
         position: usize,
     },
+    /// D2052 : s'absenter tant de jours, à l'abri des autres joueurs ; rentrer plus tôt.
+    PartirEnVacances {
+        #[ts(type = "number")]
+        jours: i64,
+    },
+    RentrerDeVacances,
     /// Allumer ou éteindre le bouclier dôme du Périmètre (D627).
     Bouclier {
         actif: bool,
@@ -1220,6 +1232,11 @@ pub fn jouer_avec(
     // D1188 : détruite, la colonie ne fait rien avant d'être réinstallée.
     if etat.detruite_le.is_some() {
         return Err(Refus::ColonieDetruite);
+    }
+    if !matches!(action, Action::RentrerDeVacances)
+        && crate::vacances::en_cours(etat, maintenant).is_some()
+    {
+        return Err(Refus::EnVacances);
     }
     // On travaille sur une copie : une action refusée à mi-chemin ne laisse aucune trace.
     let mut essai = etat.clone();
@@ -2153,6 +2170,11 @@ fn appliquer(
             colonie::commander_repair(d, etat, points, maintenant)
         }
         Action::ViderForeuse => excavation::vider_foreuse(etat),
+        Action::PartirEnVacances { jours } => crate::vacances::partir(d, etat, *jours, maintenant),
+        Action::RentrerDeVacances => {
+            crate::vacances::rentrer(etat, maintenant);
+            Ok(())
+        }
         Action::AffecterMaintenance { generation } => {
             colonie::affecter_maintenance(d, etat, generation)
         }
@@ -2540,6 +2562,9 @@ fn appliquer(
             Ok(())
         }
         Action::RemplirReservoir { flotte } => hangar::remplir_reservoir(d, etat, flotte),
+        Action::EquiperVehicule { flotte, position } => {
+            hangar::equiper_vehicule(d, etat, *flotte, *position)
+        }
         Action::RenommerVaisseau {
             flotte,
             position,
@@ -3123,6 +3148,23 @@ fn livrer_besoin(
 
 /// Commande le panier d'une enseigne (D574) : payé à la commande, un seul cargo, un seul Quai. Un
 /// combustible se fait livrer : la livraison est comptée une fois pour tout le panier (D544).
+/// Les recrues que demande cet achat (D1338 : une unité terrane se forme avec celles de la Caserne).
+fn recrues_voulues(d: &Donnees, objet: &str, quantite: f64) -> f64 {
+    if crate::caserne::demande_recrues(d, objet) {
+        quantite * crate::caserne::par_unite(d)
+    } else {
+        0.0
+    }
+}
+
+/// Refuse l'achat si la Caserne n'a pas ces recrues.
+fn verifier_recrues(etat: &EtatBase, recrues: f64) -> Result<(), Refus> {
+    if crate::caserne::recrues(etat) < recrues - EPSILON {
+        return Err(Refus::RecruesManquantes);
+    }
+    Ok(())
+}
+
 fn commander_panier(
     d: &Donnees,
     etat: &mut EtatBase,
@@ -3142,15 +3184,22 @@ fn commander_panier(
     let mut prix_tx = 0;
     let mut combustibles_tx = 0;
     let mut poids = Vec::new();
+    let mut recrues = 0.0;
     for a in articles {
         let fiche = d.objet(&a.objet).ok_or(Refus::PasEnVente)?;
-        let prix = d
+        let article = d
             .metropole
             .articles
             .iter()
-            .find(|x| x.objet == a.objet && x.compagnie == compagnie)
-            .and_then(|x| x.achat)
+            .filter(|x| x.objet == a.objet && x.compagnie == compagnie)
+            .max_by_key(|x| x.achat.is_some())
             .ok_or(Refus::PasEnVente)?;
+        let prix = article.achat.ok_or(Refus::PasEnVente)?;
+        if !article.ouvert_a(etat.ligue) {
+            return Err(Refus::ReserveLigue);
+        }
+        article.encore_vendu(etat)?;
+        recrues += recrues_voulues(d, &a.objet, a.quantite);
         if !quantite_valide(a.quantite) || (!fiche.vrac && a.quantite.fract() != 0.0) {
             return Err(Refus::QuantiteInvalide);
         }
@@ -3180,7 +3229,11 @@ fn commander_panier(
     if etat.commandes.len() >= etat.quais(d) {
         return Err(Refus::QuaisOccupes);
     }
+    verifier_recrues(etat, recrues)?;
     place_commande(d, etat, &poids)?;
+    if recrues > 0.0 {
+        etat.ajouter(&crate::caserne::cle(), -recrues);
+    }
     etat.tx -= cout;
     crate::tresor::percevoir(etat, taxe);
     let premier = &articles[0];

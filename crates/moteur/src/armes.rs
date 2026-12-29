@@ -327,6 +327,7 @@ pub fn deployer(d: &mut Donnees) {
             achat: (g == 1).then_some(achat),
             vente: None,
             valeur: Some((achat * r.rachat_pct / 100.0).round()),
+            secours: false,
         });
     }
     // D862 : les munitions de chaque famille, en vrac ; la compagnie les vend, les Workers les fabriquent.
@@ -347,6 +348,7 @@ pub fn deployer(d: &mut Donnees) {
             achat: Some(f.munitions_achat.unwrap_or(r.munitions_achat)),
             vente: None,
             valeur: None,
+            secours: false,
         });
     }
     for e in &mut d.flottes.equipements {
@@ -388,6 +390,7 @@ pub fn deployer_plaques(d: &mut Donnees) {
             achat: Some(p.achat),
             vente: None,
             valeur: Some((p.achat * rachat / 100.0).round()),
+            secours: false,
         });
     }
 }
@@ -532,6 +535,7 @@ pub fn deployer_unites(d: &mut Donnees) {
                 achat: (g == 1).then_some(achat),
                 vente: None,
                 valeur: Some((achat * rachat / 100.0).round()),
+                secours: false,
             });
             ids.push(id);
         }
@@ -564,6 +568,7 @@ pub fn deployer_unites(d: &mut Donnees) {
             achat: Some(achat),
             vente: None,
             valeur: Some((achat * rachat / 100.0).round()),
+            secours: false,
         });
     }
     // D1428 : les rations, qui se mangent et ne se reprennent pas.
@@ -582,6 +587,7 @@ pub fn deployer_unites(d: &mut Donnees) {
         achat: Some(r.repas.achat),
         vente: None,
         valeur: None,
+        secours: false,
     });
     let listes = [
         (TOUTES_ARMES, ids),

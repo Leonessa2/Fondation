@@ -3,7 +3,15 @@
 /**
  * Règles des commandes par cargo (D524, D529).
  */
-export type ReglesMetropole = { taxe_pct: number, quais_base: number, 
+export type ReglesMetropole = { taxe_pct: number, 
+/**
+ * Au Comptoir, le prix demandé va de tant à tant de fois ce que vaut l'objet.
+ */
+comptoir_prix: [number, number], 
+/**
+ * D2045 : le prix d'un article de secours de l'État, en nombre de fois sa valeur.
+ */
+secours_x: number, quais_base: number, 
 /**
  * D2030 : un quai de plus tous les tant de niveaux du bâtiment.
  */

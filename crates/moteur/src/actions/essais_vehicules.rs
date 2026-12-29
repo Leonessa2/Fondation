@@ -449,6 +449,51 @@ mod a_la_base {
         assert_eq!(degats(&loin).0, 90.0);
     }
 
+    /// D2038 : un châssis nu, ses pièces à l'Entrepôt : un seul geste le monte, l'arme, et fait son plein ; il peut partir.
+    /// Sans rien pour lui, le geste ne se propose pas ; un Poste de combat sans tourelle ne se monte pas.
+    #[test]
+    fn un_seul_geste_monte_et_arme_un_vehicule() {
+        let d = crate::donnees::donnees();
+        for modele in ["buggy", "chasseur"] {
+            let mut etat = colon(&[]);
+            etat.flottes[0].vaisseaux = vec![Vaisseau::carcasse(modele)];
+            etat.entrepot.clear();
+            let geste = Action::EquiperVehicule {
+                flotte: 0,
+                position: 0,
+            };
+            assert_eq!(jouer(&mut etat, &geste, T), Err(Refus::ObjetAbsent));
+            etat.entrepot.insert("veh_combat".into(), 1.0);
+            assert!(pieces_utiles(d, &etat, 0, 0).is_empty());
+            for (objet, q) in [
+                ("veh_poste", 1.0),
+                ("veh_generateur", 1.0),
+                ("veh_quai", 1.0),
+                ("veh_cuve", 1.0),
+                ("veh_turbine", 1.0),
+                ("veh_moteur", 1.0),
+                ("moteur_z8", 1.0),
+                ("moteur_m4", 1.0),
+                ("cellule_energie", 3.0),
+                ("baie_1", 2.0),
+                ("graham", 1.0),
+                ("tourelle_normale_1", 2.0),
+                ("munitions_normale", 100.0),
+            ] {
+                etat.entrepot.insert(objet.into(), q);
+            }
+            jouer(&mut etat, &geste, T).unwrap();
+            let v = &etat.flottes[0].vaisseaux[0];
+            assert!(v.fonctionne(d).is_ok() && v.arme(d), "{modele} : {v:?}");
+            assert_eq!(
+                etat.entrepot["graham"], 1.0,
+                "un équipier passe après les machines"
+            );
+            assert!(etat.flottes[0].soute["munitions_normale"] > 0.0);
+            assert!(pieces_utiles(d, &etat, 0, 0).is_empty());
+        }
+    }
+
     /// D2017, D2018 : le plein complet remplit la Cuve et le Poste de combat ; les munitions n'y prennent pas la place du
     /// Stockage et ne se déchargent pas avec le reste ; une seconde fois, il n'y a rien à faire.
     #[test]

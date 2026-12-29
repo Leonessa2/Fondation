@@ -10,7 +10,7 @@
   import { api } from '../../lib/api';
   import { jeu } from '../../lib/base.svelte';
   import { chiffresTete } from '../../lib/chiffres';
-  import { couleurEtat, nomFamille, type Portrait, TEINTES, texteFrein, A_LIGNES, nombreLignes } from '../../lib/batiments';
+  import { couleurEtat, nomFamille, type Portrait, ARRET, TEINTES, texteFrein, A_LIGNES, nombreLignes } from '../../lib/batiments';
   import { rangeesLignes } from '../../lib/lignes';
   import { CHEMIN_RESUME, cheminBatiment } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
@@ -65,9 +65,6 @@
   const frein = $derived(machine?.frein && machine.frein !== 'sans_recette' ? machine.frein : null);
   // V5 (16) : un frein « discret » n'est pas un problème (pas de robot, pas de recette, commande terminée).
   const discret = $derived(frein === 'sans_robot' || frein === 'commande_finie');
-  const sante = $derived(
-    portrait.statut === 'danger' ? TEINTES.danger.point : portrait.statut === 'attention' ? TEINTES.attention.point : '#5fe0a0',
-  );
   /** D1535, D1558 : une équipe qui répare la base (toute seule, en jeu libre) : le Chantier n'est pas « à l'arrêt ». */
   const repare = $derived(
     id === 'chantier' && (vue.etat.commandement.reparation || vue.etat.tutoriel >= TUTO.LIBRE) && vue.etat.commandement.maintenance.length > 0 && vue.etat.degats_pct > 0,
@@ -79,6 +76,9 @@
       : id === 'centrale'
         ? vue.bilan.centrale.brut_mw > 0
         : !machine || machine.debit_h > 1e-9 || (id === 'faconneuse' && vue.bilan.lignes_paralleles.some((p) => p.machine.debit_h > 1e-9)) || (id === 'chantier' && repare),
+  );
+  const sante = $derived(
+    portrait.statut === 'danger' ? TEINTES.danger.point : portrait.statut === 'attention' ? TEINTES.attention.point : enMarche ? '#5fe0a0' : ARRET,
   );
   const statut = $derived(
     repare ? t.repare : machine && machine.debit_h <= 0 && portrait.statut === 'ok' ? t.arret : statuts[portrait.statut],
@@ -321,8 +321,6 @@
     return { ...verdict, ton };
   });
   const intact = $derived(portrait.etat >= 99.5);
-  /** Le bandeau dit déjà le problème : le mot d'état sous le titre ne le répète pas. */
-  const dit = $derived(onglet !== 'niveau' && (bandeau.ton === 'orange' || bandeau.ton === 'rouge'));
 
   // Les onglets restent en haut quand la page défile, sous la barre des bâtiments ; ils portent alors le bouton du moment :
   // ce qui règle le souci, sinon l'action de la page (« Fabriquer »…). Pas au téléphone, où l'accordéon défile autrement.
@@ -396,7 +394,7 @@
             <span class="point" style:background={eteint.ok ? '#5fe0a0' : TEINTES.attention.point}></span>{eteint.texte}
           </span>
         {:else}
-          <span class="sante"><span class="point" style:background={sante}></span>{debut || (intact && !dit) ? statut : dit ? remplir(t.etat_seul, { n: nombre(portrait.etat) }) : remplir(t.etat_court, { statut, n: nombre(portrait.etat) })}</span>
+          <span class="sante"><span class="point" style:background={sante}></span>{debut || intact ? statut : remplir(t.etat_court, { statut, n: nombre(portrait.etat) })}</span>
           {#if !debut && !intact}
             <!-- D1414 : la barre d'état du bâtiment. -->
             <span class="barre-etat" aria-hidden="true"><span style:width="{Math.min(100, portrait.etat)}%" style:background={couleurEtat(portrait.etat)}></span></span>

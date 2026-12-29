@@ -992,9 +992,10 @@ pub(crate) async fn avancer(
         &mut en_route,
     )
     .await?;
-    etapes::attaque_du_jour(&mut *connexion, &p, base, &mut pretes, &mut en_route).await?;
-    // D2032 : les petits groupes et leurs missions, à l'horloge des planètes seulement (aucun colon n'attend ce calcul).
+    // D2032, D2048 : l'attaque du jour, les petits groupes et leurs missions, à l'horloge des planètes seulement : aucun colon
+    // n'attend ces calculs.
     if compte_id.is_nil() {
+        etapes::attaque_du_jour(&mut *connexion, &p, base, &mut pretes, &mut en_route).await?;
         maraudes::envoyer(&mut *connexion, &p, &mut pretes).await?;
         crate::exterminations::avancer(&mut *connexion, planete, instant).await?;
     }

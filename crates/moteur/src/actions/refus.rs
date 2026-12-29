@@ -90,6 +90,12 @@ pub enum Refus {
     ChargeRequise,
     /// D1188 : la colonie détruite attend que son colon choisisse où la réinstaller.
     ColonieDetruite,
+    /// D2052 : le colon est en vacances : il rentre d'abord.
+    EnVacances,
+    /// D2052 : rentré depuis trop peu de temps pour repartir.
+    VacancesTropTot,
+    /// D2052 : toutes les flottes rentrent avant.
+    FlottesDehors,
     /// D1191 : ce qui court (abonnement, contrat, location) ne se renouvelle qu'à l'approche de sa fin.
     RenouvellementTropTot,
     /// D1435 : les abonnements s'ouvrent au grade Major.
@@ -228,6 +234,10 @@ pub enum Refus {
     CampDenonce,
     /// D645 : cette annonce du Comptoir n'est plus là (achetée ou retirée).
     AnnoncePartie,
+    /// D2045 : un colon en propose au Comptoir : l'État n'en vend plus.
+    AuComptoir,
+    /// Au Comptoir, un prix sans rapport avec ce que vaut l'objet.
+    PrixHorsBornes,
     /// D645 : trop d'annonces au Comptoir en même temps.
     TropDAnnonces,
     /// D649 : le Parlement de cette planète interdit aux Traders étrangers d'acheter à ses compagnies.

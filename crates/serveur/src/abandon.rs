@@ -29,27 +29,6 @@ pub struct DemandeAbandonnee {
     pub flotte: usize,
 }
 
-/// Les emplacements libres de la planète (D292), lus dans la transaction.
-async fn libres(c: &mut sqlx::PgConnection, planete: &str) -> Resultat<Vec<u32>> {
-    let pris: Vec<i64> = sqlx::query_scalar(
-        "select coalesce((etat->>'emplacement')::bigint, 0) from bases where planete = $1",
-    )
-    .bind(planete)
-    .fetch_all(&mut *c)
-    .await?;
-    let pris: Vec<u32> = pris
-        .into_iter()
-        .filter_map(|l| u32::try_from(l).ok())
-        .collect();
-    Ok(donnees_de(planete)
-        .carte
-        .emplacements
-        .iter()
-        .map(|e| e.lieu)
-        .filter(|l| !pris.contains(l))
-        .collect())
-}
-
 /// D1188 : un emplacement libre où réinstaller sa colonie.
 #[derive(Serialize, TS)]
 #[ts(export)]
@@ -78,7 +57,11 @@ pub async fn emplacements(
         .await?
         .ok_or(ErreurApi::Introuvable)?;
     let mut connexion = etat.base.acquire().await?;
-    let libres = libres(&mut connexion, &planete).await?;
+    let libres: Vec<u32> = crate::peuplement::places(&mut connexion, &planete)
+        .await?
+        .into_iter()
+        .map(|(lieu, _)| lieu)
+        .collect();
     let d = donnees_de(&planete);
     let mut liste: Vec<EmplacementLibre> = d
         .carte
@@ -122,17 +105,9 @@ pub async fn reinstaller(
     if moi.etat.detruite_le.is_none() {
         return Err(ErreurApi::Regle("pas_detruite".into()));
     }
-    // Les bases de la planète, verrouillées : deux colons ne prennent pas la même place.
-    sqlx::query("select 1 from bases where planete = $1 for update")
-        .bind(&moi.planete)
-        .execute(&mut *transaction)
-        .await?;
-    if !libres(&mut transaction, &moi.planete)
+    crate::peuplement::prendre_place(&mut transaction, &moi.planete, Some(demande.emplacement))
         .await?
-        .contains(&demande.emplacement)
-    {
-        return Err(ErreurApi::Regle("emplacement_pris".into()));
-    }
+        .ok_or(ErreurApi::Regle("emplacement_pris".into()))?;
     moteur::abandon::reinstaller(&mut moi.etat, demande.emplacement, moi.instant);
     enregistrer(&mut transaction, moi.id, &moi.etat).await?;
     transaction.commit().await?;

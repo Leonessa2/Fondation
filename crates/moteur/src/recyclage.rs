@@ -31,6 +31,8 @@ pub struct FichierRecyclage {
 pub fn prix_neuf(d: &Donnees, objet: &str) -> Option<f64> {
     let siens = || d.metropole.articles.iter().filter(|a| a.objet == objet);
     siens()
+        // D2045 : le prix de secours de l'État n'est pas un prix neuf.
+        .filter(|a| !a.secours)
         .filter_map(|a| a.achat)
         .reduce(f64::max)
         .or_else(|| siens().filter_map(|a| a.valeur).reduce(f64::max))
@@ -62,6 +64,7 @@ pub(crate) fn deployer(d: &mut Donnees) {
                 achat: None,
                 vente: Some(prix),
                 valeur: None,
+                secours: false,
             });
         }
     }

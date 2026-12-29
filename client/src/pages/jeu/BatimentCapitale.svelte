@@ -47,7 +47,7 @@
 
   <!-- Les institutions de la Capitale, comme la barre des bâtiments : un clic pour changer (D742). -->
   <nav class="barre" aria-label={t.batiments} bind:this={barre}>
-    <Lien vers="/capitale" classe="retour">
+    <Lien vers="/capitale" classe="retour" titre={t.retour}>
       <Icone trace={SIGNES.gauche} taille={14} />
       <span>{t.retour}</span>
     </Lien>
@@ -193,6 +193,32 @@
   .barre :global(.onglet.choisi) {
     color: #fff;
     border-bottom-color: var(--signe, #43d1ff);
+  }
+
+  /* D2041 : sur un petit écran, le nom passe sous son symbole, comme dans la barre des bâtiments : tout tient. */
+  @media (min-width: 901px) and (max-width: 1240px) {
+    .barre {
+      padding: 0 4px;
+    }
+    .barre :global(.retour) {
+      padding: 0 8px;
+    }
+    .barre :global(.retour span) {
+      display: none;
+    }
+    .famille {
+      flex: 1 1 auto;
+      justify-content: space-around;
+      padding: 0;
+    }
+    .barre :global(.onglet) {
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      padding: 0 4px;
+      font-size: 10.5px;
+      letter-spacing: 0.02em;
+    }
   }
 
   /* --- En-tête : le titre comme les bâtiments, le solde à droite (D743, D748) --------------- */

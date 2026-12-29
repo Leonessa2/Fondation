@@ -521,8 +521,16 @@ pub(crate) fn ramasser_avec(
         if ce_qui_tient(d, f, &butin.contenu) != butin.contenu {
             return Err(crate::actions::Refus::SoutePleine);
         }
-        let (gagne, santes) =
+        let (gagne, santes, trace) =
             crate::combat::fugitif(d, f, niveau, s.sante, (instant, 21_000, flotte));
+        let issue = crate::combat::IssueCamp {
+            niveau,
+            pris: gagne,
+            fugitif: true,
+            butin: BTreeMap::new(),
+            prime_tx: 0,
+        };
+        crate::combat::garder_camp(etat, flotte, butin.point, trace, issue);
         blesser(d, etat, flotte, santes);
         let note = crate::journal::Evenement::Fugitif { flotte, gagne };
         crate::journal::noter(etat, instant, note);
@@ -569,8 +577,20 @@ pub(crate) fn ramasser_avec(
         // D1871 : le camp d'une quête attend le colon : chaque assaut se rejoue, sinon une défaite l'arrêterait pour toujours.
         let depart = etape.map_or(butin.debut, |_| instant);
         let graine = (depart, 20_000 + (butin.fin % 1000) as usize, flotte);
-        let (gagne, reste, santes) = crate::combat::bandits(d, f, niveau, *force, graine);
+        let (gagne, reste, santes, trace) = crate::combat::bandits(d, f, niveau, *force, graine);
         *force = reste;
+        let issue = crate::combat::IssueCamp {
+            niveau,
+            pris: gagne,
+            fugitif: false,
+            butin: BTreeMap::new(),
+            prime_tx: if gagne {
+                sorte.map_or(0, |s| s.prime_tx)
+            } else {
+                0
+            },
+        };
+        crate::combat::garder_camp(etat, flotte, butin.point, trace, issue);
         blesser(d, etat, flotte, santes);
         let t = etat.calcule_le;
         crate::journal::noter(
@@ -591,6 +611,9 @@ pub(crate) fn ramasser_avec(
         }
         // D1415 : la flotte emporte ce qui tient, le reste est perdu.
         point.contenu = ce_qui_tient(d, &etat.flottes[flotte], &point.contenu);
+        if let Some(c) = etat.combats.last_mut().and_then(|c| c.camp.as_mut()) {
+            c.butin = point.contenu.clone();
+        }
     }
     crate::actions::recuperer_dans(d, etat, flotte, &point)?;
     crate::tresor::devoir(etat, "prime_point", sorte.map_or(0, |s| s.prime_tx));
@@ -926,6 +949,13 @@ mod tests {
         crate::tresor::tout_regler(&mut etat);
         assert_eq!(etat.tx - avant, 250);
         assert!(etat.flottes[0].soute["ferraille"] >= 60.0);
+        // D2037 : le combat se garde, pour son rapport et son replay.
+        let garde = etat.combats.last().unwrap();
+        let issue = garde.camp.as_ref().unwrap();
+        assert!(issue.pris && issue.niveau == 1 && issue.prime_tx == 250);
+        assert!(issue.butin["ferraille"] >= 60.0);
+        assert!(!garde.salves.is_empty() && !garde.flotte_detruite);
+        assert_eq!(garde.modeles[0], vec!["buggy"; 4]);
         // D1792 : les munitions tirées sont parties.
         assert!(etat.flottes[0].soute.get("munitions_percante") < Some(&100.0));
         // Quatre Buggys contre le camp d'un colon au Commandement 60 (niveau 13) : perdu (D1318 : un seul n'aurait pas la

@@ -17,13 +17,36 @@ use crate::etat::{EtatBase, TUTO_LIBRE};
 
 /// L'heure où la base devient abandonnée (aucune : son colon n'a jamais été vu, ou la prise en main n'est pas finie).
 pub fn debut(d: &Donnees, etat: &EtatBase) -> Option<i64> {
-    (etat.tutoriel >= TUTO_LIBRE && etat.vu_le > 0)
-        .then(|| etat.vu_le + d.metropole.peuplement.abandon_s.max(1))
+    (etat.tutoriel >= TUTO_LIBRE && etat.vu_le > 0).then(|| absence_max(d, etat, etat.vu_le))
+}
+
+/// Jusqu'à quand le colon vu à `vu` peut s'absenter ; D2052 : jusqu'au retour prévu, s'il est en vacances.
+fn absence_max(d: &Donnees, etat: &EtatBase, vu: i64) -> i64 {
+    let sans = vu + d.metropole.peuplement.abandon_s.max(1);
+    etat.vacances.map_or(sans, |v| sans.max(v.fin))
 }
 
 /// La base est-elle abandonnée à l'instant `t` ?
 pub fn abandonnee(d: &Donnees, etat: &EtatBase, t: i64) -> bool {
     etat.detruite_le.is_none() && debut(d, etat).is_some_and(|a| t >= a)
+}
+
+/// Sa place peut aller à un nouveau colon quand la planète n'en a plus de libre : son colon n'a rien fait depuis
+/// `abandon_s`, prise en main finie ou non (jamais vu : depuis son arrivée).
+pub fn delaissee(d: &Donnees, etat: &EtatBase, t: i64) -> bool {
+    let vu = if etat.vu_le > 0 {
+        etat.vu_le
+    } else {
+        etat.calcule_le
+    };
+    etat.detruite_le.is_none() && t >= absence_max(d, etat, vu)
+}
+
+/// La colonie délaissée cède sa place : retirée de la planète, rien n'est perdu ni pillé ; son colon la réinstalle à son
+/// retour.
+pub fn ceder(etat: &mut EtatBase, t: i64) {
+    detruire(etat, t);
+    etat.place_cedee = true;
 }
 
 /// D1447 : son colon ne joue plus (abandonnée, ou détruite pendant son absence) : l'assurance rembourse ses prêteurs.
@@ -118,6 +141,7 @@ pub fn reinstaller(etat: &mut EtatBase, emplacement: u32, t: i64) {
     let Some(perdue_le) = etat.detruite_le.take() else {
         return;
     };
+    etat.place_cedee = false;
     etat.emplacement = emplacement;
     etat.degats_pct = 0.0;
     etat.vu_le = t;
@@ -168,6 +192,30 @@ mod tests {
     }
 
     /// Abandonnée, la base ne se répare plus seule.
+    /// Une colonie délaissée cède sa place sans rien perdre, même pendant la prise en main.
+    #[test]
+    fn une_colonie_delaissee_cede_sa_place() {
+        let d = donnees();
+        let a = d.metropole.peuplement.abandon_s;
+        let mut etat = EtatBase::neuve(1_000);
+        etat.emplacement = 7;
+        etat.ajouter("plaque", 12.0);
+        let stock = etat.stock("plaque");
+        for tutoriel in [0, TUTO_LIBRE] {
+            etat.tutoriel = tutoriel;
+            assert!(!delaissee(d, &etat, 1_000 + a - 1));
+            assert!(delaissee(d, &etat, 1_000 + a), "jamais vue");
+        }
+        etat.vu_le = 5_000;
+        assert!(!delaissee(d, &etat, 1_000 + a));
+        ceder(&mut etat, 5_000 + a);
+        assert_eq!((etat.emplacement, etat.place_cedee), (0, true));
+        assert!(!delaissee(d, &etat, 10_000_000), "une seule fois");
+        reinstaller(&mut etat, 9, 10_000_000);
+        assert_eq!((etat.emplacement, etat.place_cedee), (9, false));
+        assert_eq!(etat.stock("plaque"), stock);
+    }
+
     #[test]
     fn une_base_abandonnee_ne_se_repare_plus() {
         let d = donnees();

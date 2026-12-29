@@ -57,7 +57,7 @@
     // D1572 : le geste et sa suite en un clic (« Récupérer et rentrer », « Livrer et rentrer »), comme sur la base ; prendre
     // ou livrer sans repartir reste possible, dessous.
     const suite = arrivees(vue).find((a) => a.numero === numero);
-    const enchaine = suite && ([textes.jeu.arrivees.recuperer, textes.jeu.arrivees.livrer, textes.jeu.toxine.verser_rentrer] as string[]).includes(suite.libelle);
+    const enchaine = suite && ([textes.jeu.arrivees.recuperer, textes.jeu.arrivees.attaquer, textes.jeu.arrivees.livrer, textes.jeu.toxine.verser_rentrer] as string[]).includes(suite.libelle);
     if (suite && enchaine) liste.push({ faire: suite.faire, libelle: suite.libelle, note: auNid ? avisToxine() : undefined, etape: TUTO.LIBRE, court: true });
     // D1812, D1814 : le geste d'un métier : poser une plateforme de surveillance, dépanner une flotte voisine.
     if (suite && (suite.libelle === textes.jeu.arrivees.poser_plateforme || suite.libelle === td.depanner))
@@ -141,7 +141,7 @@
     }
     /** D1873, D1874 : ce qu'on fait d'un point : l'extraire, le ravitailler, ou en prendre le contenu. */
     const geste = (p: PointInteret, sinon: string) =>
-      extrait(jeu.catalogue!, p.sorte) ? to.extraire : p.sorte === 'convoi' ? remplir(to.ravitailler, { prime: nombre(primeConvoi(jeu.catalogue!, p)) }) : p.course ? remplir(to.partir_course, { prime: nombre(primeDuPoint(jeu.catalogue!, p)) }) : sinon;
+      extrait(jeu.catalogue!, p.sorte) ? to.extraire : p.sorte === 'convoi' ? remplir(to.ravitailler, { prime: nombre(primeConvoi(jeu.catalogue!, p)) }) : p.course ? remplir(to.partir_course, { prime: nombre(primeDuPoint(jeu.catalogue!, p)) }) : p.sorte === 'bandits' ? t.attaquer_camp : sinon;
     // Un point d'intérêt repéré par la cartographie (D611) : n'importe quelle flotte le récupère.
     for (const p of vue.etat.points_interet.filter((p) => estA(flotte, p.point))) {
       liste.push({
@@ -195,7 +195,7 @@
       liste.push({
         faire: () =>
           recupererButin({ id: b.id, flotte: numero }, nid ? remplir(t.nid_detruit, { prime }) : repare ? to.lance : fuite ? to.radio_fugitif : remplir(t.recupere_interet, { nom })),
-        libelle: nid ? remplir(t.detruire_nid, { prime }) : repare ? remplir(to.reparer, { prime: nombre(prime) }) : fuite ? to.arreter_fugitif : t.ramasser_butin,
+        libelle: nid ? remplir(t.detruire_nid, { prime }) : repare ? remplir(to.reparer, { prime: nombre(prime) }) : fuite ? to.arreter_fugitif : b.sorte === 'bandits' ? t.attaquer_camp : t.ramasser_butin,
         etape: TUTO.LIBRE,
         court: true,
       });

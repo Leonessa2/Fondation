@@ -473,6 +473,12 @@ corruptibles = ["foreuse", "raffinerie", "fonderie", "faconneuse", "chantier", "
 fenetre_s = 60
 securisee_s = 28800
 delai_s = 7200
+# D2044 : une colonie qui sort de la prise en main est à l'abri des raids et des missiles 72 h, ou jusqu'à sa première attaque contre
+# une autre planète. Après reussis_max raids réussis d'affilée (moins de pause_s entre eux), le même assaillant attend pause_s
+# (avant : il pouvait revenir toutes les deux heures, 1 h 36 pour un Raider). PROVISOIRE : les durées.
+abri_debut_s = 259200
+reussis_max = 2
+pause_s = 86400
 points_major = 1500
 seuil_pillage_pct = 25.0
 part_au_seuil_pct = [5.0, 10.0]

@@ -94,17 +94,21 @@ pub struct Moi {
     pub admin: bool,
     /// D1405 : les planètes dont il mène le Gouvernement (`COMPTES_GOUVERNEMENT`) : il en voit la page.
     pub gouvernement: Vec<String>,
+    /// D2049 : il modère (`COMPTES_MODERATION`) : il en voit la page.
+    pub moderation: bool,
 }
 
 impl Moi {
     pub(crate) fn de(etat: &Etat, pseudo: String, email: String) -> Self {
         let admin = etat.config.comptes_admin.contains(&email.to_lowercase());
         let gouvernement = etat.config.planetes_gouvernees(&email);
+        let moderation = etat.config.modere(&email);
         Self {
             pseudo,
             email,
             admin,
             gouvernement,
+            moderation,
         }
     }
 }
@@ -295,15 +299,20 @@ fn lire_cookie(en_tetes: &HeaderMap, nom: &str) -> Option<String> {
 
 async fn ouvrir_session(etat: &Etat, compte_id: Uuid) -> Resultat<HeaderValue> {
     let (jeton, empreinte) = nouveau_jeton()?;
-    sqlx::query(
+    // D2049 : un compte suspendu n'ouvre pas de session.
+    let ouverte = sqlx::query(
         "insert into sessions (jeton_hash, compte_id, expire_le) \
-         values ($1, $2, now() + make_interval(secs => $3))",
+         select $1, id, now() + make_interval(secs => $3) from comptes \
+         where id = $2 and coalesce(suspendu_jusqu_a, now()) <= now()",
     )
     .bind(empreinte)
     .bind(compte_id)
     .bind(DUREE_SESSION_S as f64)
     .execute(&etat.base)
     .await?;
+    if ouverte.rows_affected() == 0 {
+        return Err(ErreurApi::Refuse("compte_suspendu"));
+    }
     Ok(cookie_session(etat, &jeton, DUREE_SESSION_S))
 }
 
@@ -584,7 +593,15 @@ pub async fn connexion(
     if demande.mot_de_passe.len() > MDP_MAX {
         return Err(refus);
     }
-    limiter(&etat, format!("connexion:email:{email}"), 8, 15 * MINUTE)?;
+    // Par visiteur : huit erreurs de quelqu'un d'autre ne ferment pas la porte au vrai joueur. La limite large, tous
+    // visiteurs réunis, arrête une recherche du mot de passe menée depuis beaucoup d'adresses.
+    limiter(
+        &etat,
+        format!("connexion:email:{email}:{ip}"),
+        8,
+        15 * MINUTE,
+    )?;
+    limiter(&etat, format!("connexion:email:{email}"), 300, HEURE)?;
 
     let compte: Option<(Uuid, String, String, bool)> = sqlx::query_as(
         "select id, pseudo, mdp_hash, email_confirme_le is not null from comptes where email = $1",

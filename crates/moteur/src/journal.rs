@@ -167,6 +167,15 @@ pub enum Evenement {
         sorte: String,
         point: crate::donnees::Point,
     },
+    /// D2053 : une étape de la quête de métier est faite, sa prime est due par le Trésor.
+    QueteLigue {
+        ligue: crate::types::Ligue,
+        etape: String,
+        #[ts(type = "number")]
+        tx: i64,
+        #[serde(default)]
+        objets: std::collections::BTreeMap<String, f64>,
+    },
     /// D1871 : une étape de quête commence, son point est sur la carte ; sans étape, la quête est finie.
     Quete {
         quete: String,
@@ -462,6 +471,8 @@ pub enum Evenement {
         #[ts(type = "number")]
         perdue_le: i64,
     },
+    /// D2050 : la colonie a quitté une planète perdue (`depuis`) pour celle-ci.
+    Exode { depuis: String },
     /// Une flotte revient de son raid (D685) : pillage, flotte à 0 %, prime touchée (D673).
     RaidMene {
         flotte: usize,

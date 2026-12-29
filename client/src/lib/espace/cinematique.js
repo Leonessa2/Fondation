@@ -13,6 +13,21 @@ class DCLogic {
   }
 }
 
+// D2042 : ces vues travaillaient sans arrêt, même sans personne devant. Quatre secondes sans un geste : 30 images par seconde ;
+// une minute et demie : la dernière image reste, jusqu'au prochain geste. Rien ne change à l'image.
+const CALME_MS = 4000, SOMMEIL_MS = 90_000, IMAGE_MS = 30;
+const GESTES = ['pointermove', 'pointerdown', 'wheel', 'keydown', 'touchstart', 'focus'];
+function veilleur() {
+  let geste = performance.now();
+  const vu = () => { geste = performance.now(); };
+  GESTES.forEach((g) => window.addEventListener(g, vu, { passive: true, capture: true }));
+  document.addEventListener('visibilitychange', vu);
+  return {
+    saute: (now, derniere) => { const c = now - geste; return c > SOMMEIL_MS || (c > CALME_MS && now - derniere < IMAGE_MS); },
+    fin: () => { GESTES.forEach((g) => window.removeEventListener(g, vu, { capture: true })); document.removeEventListener('visibilitychange', vu); },
+  };
+}
+
 /** La vue Espace cinématique (D726–D729). */
 export const MoteurEspace = (function () {
 class Component extends DCLogic {
@@ -1162,6 +1177,7 @@ void main(){vec2 uv=vN*.5+.5;vec3 c;
       cGo.setAttribute('aria-disabled', gate ? 'true' : 'false'); cardH = card.offsetHeight || 170;
     };
     let dirty = true; const touch = () => { dirty = true; };
+    const calme = veilleur();
 
     // mise en scène : arrivée (on plonge sur le système et on se pose sur Teide), voyage d'un système à l'autre par les onglets
     const FIN = /fin/.test(HASH) || /sys=|sel=/.test(HASH) || root.dataset.fin === '1', INTRO_D = RM || FIN || LOW ? 0 : (window.__fondationVue || '').includes('versEspace') ? 4400 : 5600, FLY_D = 3200, FLY_FAR = 4600, DIVE_D = 3600;
@@ -1247,7 +1263,7 @@ void main(){vec2 uv=vN*.5+.5;vec3 c;
     SYS.forEach((S, i) => { on(tabs[i], () => goSys(S.id)); on(SL[S.id], () => goSys(S.id)); });
     if (galA) { const h = (e) => { if (passGal) { passGal = false; return; } if (RM || LOW) { sendGal(); return; } e.preventDefault(); if (phase === 'rest' || phase === 'intro' || phase === 'vol') { if (relais) lacher(); startSortie(); } }; galA.addEventListener('click', h); clicks.push([galA, h]); }
     this.off = () => { root.removeEventListener('pointerdown', onDown); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerup', onUp); root.removeEventListener('pointerleave', onLeave);
-      root.removeEventListener('wheel', onWheel); window.removeEventListener('keydown', onKey); clicks.forEach(([el, h]) => el.removeEventListener('click', h)); };
+      root.removeEventListener('wheel', onWheel); window.removeEventListener('keydown', onKey); calme.fin(); clicks.forEach(([el, h]) => el.removeEventListener('click', h)); };
     fillCard();
     if (PG && !RM && !LOW) startDive();
     if (PV && !RM && !LOW) goSys('kessir');
@@ -1271,6 +1287,7 @@ void main(){vec2 uv=vN*.5+.5;vec3 c;
     let ready = false, waited = false, t0 = performance.now(), lastT = t0, lastKey = '', nF = 0, acc = 0, checked = false, lastClock = 0; const dts = [];
     const frame = (now) => {
       if (self.dead) return; self.raf = requestAnimationFrame(frame);
+      if (checked && phase === 'rest' && !relais && !down && calme.saute(now, lastT)) return;
       if (!ready) {
         if (!progsReady() && now - T00 < 8000) { if (waited) return; waited = true; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
         try { progsFinish(); } catch (e) { cancelAnimationFrame(self.raf); self.fail(e); return; }
@@ -2225,6 +2242,7 @@ precision mediump float;uniform vec3 uCo;out vec4 o;void main(){o=vec4(uCo,0.);}
     const grain = document.getElementById('gx-grain');
     { const g = document.createElement('canvas'); g.width = g.height = 160; const c = g.getContext('2d'); const im = c.createImageData(160, 160); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } c.putImageData(im, 0, 0); grain.style.display = 'none'; } // le grain est tiré dans l'image finale, sans motif
     let hov = null, mouse = null, down = null, last = null;
+    const calme = veilleur();
     const loc = (e) => { const rc = root.getBoundingClientRect(); return [(e.clientX - rc.left) * W / rc.width, (e.clientY - rc.top) * HH / rc.height]; };
     const free = (e) => !(e.target.closest && e.target.closest('header,nav,a,button,aside,#gx-bar'));
     const onDown = (e) => { if (!free(e)) return; down = loc(e); last = down; user.vaz = 0; root.setPointerCapture && root.setPointerCapture(e.pointerId); };
@@ -2238,7 +2256,7 @@ precision mediump float;uniform vec3 uCo;out vec4 o;void main(){o=vec4(uCo,0.);}
     root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerup', onUp); root.addEventListener('pointerleave', onLeave);
     root.addEventListener('wheel', onWheel, { passive: false }); window.addEventListener('keydown', onKey);
     const btn = document.getElementById('gx-back'); const onBtn = (e) => { e.preventDefault(); if (phase === 'rest' || phase === 'intro') { if (relais) lacher(); retour(); } }; btn.addEventListener('click', onBtn);
-    this.off = () => { root.removeEventListener('pointerdown', onDown); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerup', onUp); root.removeEventListener('pointerleave', onLeave); root.removeEventListener('wheel', onWheel); window.removeEventListener('keydown', onKey); btn.removeEventListener('click', onBtn); };
+    this.off = () => { root.removeEventListener('pointerdown', onDown); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerup', onUp); root.removeEventListener('pointerleave', onLeave); root.removeEventListener('wheel', onWheel); window.removeEventListener('keydown', onKey); calme.fin(); btn.removeEventListener('click', onBtn); };
 
     // ---------- mise en scène : on recule depuis Hélia jusqu'à la galaxie entière, et on y replonge au retour ----------
     let ready = false, waited = false, phase = 'intro', t0 = performance.now(), tPhase = t0, fromSt = null;
@@ -2256,6 +2274,7 @@ precision mediump float;uniform vec3 uCo;out vec4 o;void main(){o=vec4(uCo,0.);}
 
     const frame = (now) => {
       if (self.dead) return; self.raf = requestAnimationFrame(frame);
+      if (checked && phase === 'rest' && !relais && !down && calme.saute(now, lastT)) return;
       if (!ready) {
         // le pilote compile pendant la fabrication des étoiles et de la brume ; le signal « fini » de Chrome arrive tard (≈ 1 s), on n'attend donc pas plus d'une image
         if (!progsReady() && now - T00 < 8000) { if (waited) return; waited = true; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }

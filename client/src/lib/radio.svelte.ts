@@ -13,7 +13,7 @@ export function recents<T extends { instant: number }>(messages: T[]): T[] {
   return [...messages].sort((a, b) => b.instant - a.instant).filter((m, i) => i < TOUJOURS || m.instant >= limite);
 }
 
-export const FREQUENCES = ['planete', 'ligue', 'infos'] as const;
+export const FREQUENCES = ['planete', 'ligue', 'prive', 'infos'] as const;
 export type Frequence = (typeof FREQUENCES)[number];
 
 const CLE_LUS = 'fondation.radio.lus';
@@ -57,6 +57,8 @@ function instants(f: Frequence): number[] {
   const c = radio.tchat;
   if (!c) return [];
   if (f === 'infos') return recents([...c.nouvelles, ...c.vers]).map((n) => n.instant);
+  // D2051 : un message privé reste sa semaine : on ne le perd pas dans le bruit.
+  if (f === 'prive') return c.messages_prives.filter((m) => !m.moi && !radio.tus.includes(m.pseudo)).map((m) => m.instant);
   return recents((f === 'ligue' ? c.messages_ligue : c.messages).filter((m) => !radio.tus.includes(m.pseudo))).filter((m) => !m.moi).map((m) => m.instant);
 }
 
@@ -81,6 +83,7 @@ export function messagesNonLus(): number[] {
     for (const m of recents((f === 'ligue' ? c.messages_ligue : c.messages).filter((x) => !radio.tus.includes(x.pseudo))))
       if (!m.moi) etat[m.id] = (etat[m.id] ?? true) && m.instant > lu;
   }
+  for (const m of c.messages_prives) if (!m.moi && !radio.tus.includes(m.pseudo)) etat[m.id] = m.instant > (radio.lus.prive ?? Infinity);
   return Object.keys(etat).map(Number).filter((id) => etat[id]);
 }
 

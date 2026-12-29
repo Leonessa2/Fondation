@@ -21,6 +21,9 @@ use crate::journal::{noter, Evenement};
 pub struct FichierQuetes {
     #[serde(rename = "quete")]
     pub quetes: Vec<FicheQuete>,
+    /// D2053 : la quête de métier de chaque ligue.
+    #[serde(rename = "metier")]
+    pub metiers: Vec<crate::quetes_ligue::QueteLigue>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -145,6 +148,7 @@ pub fn suivre(d: &Donnees, etat: &mut EtatBase, instant: i64) {
     if etat.tutoriel < TUTO_LIBRE {
         return;
     }
+    crate::quetes_ligue::suivre(d, etat, instant);
     if etat.quete.is_none() {
         let Some(q) = d
             .quetes

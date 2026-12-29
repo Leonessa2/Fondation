@@ -21,7 +21,8 @@
     // D881 : seulement s'il vient d'avoir lieu. Une vague qui a frappé la base en l'absence du joueur n'est comptée
     // qu'à sa prochaine action (poser des robots…) : elle ne s'ouvre pas alors, elle est au journal et aux rapports.
     const recent = c !== undefined && jeu.vue !== null && jeu.vue !== undefined && jeu.vue.maintenant - c.instant <= RECENT_S;
-    if (vu !== undefined && cle !== null && cle !== vu && recent) untrack(() => ouvrirReplay(jeu.vue!, c!));
+    // D2037 : l'assaut d'un camp se regarde si on veut : son rapport attend, avec les autres.
+    if (vu !== undefined && cle !== null && cle !== vu && recent && !c!.camp) untrack(() => ouvrirReplay(jeu.vue!, c!));
     vu = cle;
   });
 

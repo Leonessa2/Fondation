@@ -2520,6 +2520,39 @@ fn un_panier_en_un_cargo() {
     assert_eq!(etat.tx, avant);
 }
 
+/// Le panier contrôle la ligue et les recrues, comme l'achat à l'unité.
+#[test]
+fn le_panier_ne_contourne_ni_la_ligue_ni_la_caserne() {
+    let d = donnees();
+    let mut etat = base();
+    etat.tutoriel = TUTO_LIBRE;
+    etat.ligue = None;
+    etat.tx = 100_000_000;
+    let panier = |a: &crate::donnees::Article| Action::CommanderPanier {
+        compagnie: a.compagnie.clone(),
+        articles: vec![Materiau {
+            objet: a.objet.clone(),
+            quantite: 1.0,
+        }],
+        ville: None,
+    };
+    let vendus = || d.metropole.articles.iter().filter(|a| a.achat.is_some());
+    let reserve = vendus().find(|a| a.ligue.is_some()).unwrap();
+    assert_eq!(
+        jouer(&mut etat, &panier(reserve), T0),
+        Err(Refus::ReserveLigue)
+    );
+    let unite = vendus()
+        .find(|a| a.ligue.is_none() && crate::caserne::demande_recrues(d, &a.objet))
+        .unwrap();
+    etat.entrepot.remove(&crate::caserne::cle());
+    assert_eq!(
+        jouer(&mut etat, &panier(unite), T0),
+        Err(Refus::RecruesManquantes)
+    );
+    assert_eq!(etat.tx, 100_000_000);
+}
+
 #[test]
 fn robots_et_places() {
     let mut etat = base();

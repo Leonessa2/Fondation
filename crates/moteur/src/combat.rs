@@ -239,6 +239,21 @@ pub struct AttaqueStructure {
     pub pille: BTreeMap<String, f64>,
 }
 
+/// D2037 : l'assaut d'un camp de bandits, ou la prise d'un fugitif : de quoi en faire le rapport et le replay.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct IssueCamp {
+    pub niveau: usize,
+    /// Le camp est tombé (ou le fugitif est pris).
+    pub pris: bool,
+    /// Un véhicule en fuite, sans camp autour.
+    pub fugitif: bool,
+    /// Ce que la flotte emporte, et la prime de l'État.
+    pub butin: BTreeMap<String, f64>,
+    #[ts(type = "number")]
+    pub prime_tx: i64,
+}
+
 /// D1828 : ce que la copie d'une flotte en soutien sait en plus : qui attaquait, ses véhicules parmi les unités, et ce que
 /// son combat lui a valu.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -331,6 +346,10 @@ pub struct Combat {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub train: Option<crate::pillages::IssueTrain>,
+    /// D2037 : l'assaut d'un camp de bandits : son issue.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub camp: Option<IssueCamp>,
     /// Le temps qu'il faisait (D810) : un orage gêne les tirs des deux camps.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -423,6 +442,41 @@ pub(crate) fn garder_structure(
     ranger(etat, combat);
 }
 
+/// D2037 : garde l'assaut d'un camp de bandits, pour son rapport et son replay ; ses règles ne changent pas.
+pub(crate) fn garder_camp(
+    etat: &mut EtatBase,
+    flotte: usize,
+    lieu: Point,
+    (unites, sante, salves): Trace,
+    camp: IssueCamp,
+) {
+    let fin = sante.last().cloned().unwrap_or_default();
+    let flotte_detruite = !debout(&unites, &fin, Camp::Assaillant);
+    let modeles = modeles_des_flottes(etat);
+    let combat = Combat {
+        instant: etat.calcule_le,
+        ruche: 0,
+        niveau: 0,
+        flotte,
+        unites,
+        sante,
+        salves,
+        ruche_detruite: false,
+        lieu: Some(lieu),
+        flotte_detruite,
+        defense: None,
+        raid: None,
+        interception: None,
+        train: None,
+        camp: Some(camp),
+        horde: None,
+        structure: None,
+        meteo: None,
+        modeles,
+    };
+    ranger(etat, combat);
+}
+
 /// Le combat contre une structure, sans la flotte de personne.
 pub(crate) fn contre_structure(
     instant: i64,
@@ -446,6 +500,7 @@ pub(crate) fn contre_structure(
         raid: None,
         interception: None,
         train: None,
+        camp: None,
         horde: None,
         structure: Some(structure),
         meteo: None,
@@ -824,6 +879,7 @@ impl Combat {
             raid: None,
             interception: None,
             train: None,
+            camp: None,
             horde: None,
             structure: None,
             meteo: None,
@@ -1366,6 +1422,7 @@ pub fn jouer_defendue(
         raid: None,
         interception: None,
         train: None,
+        camp: None,
         horde: None,
         structure: None,
         meteo,
@@ -1957,7 +2014,7 @@ pub(crate) fn infection_garnison(
     garnison: &[(String, usize)],
     graine: (i64, usize, usize),
 ) -> (bool, Vec<(usize, f64)>) {
-    let (abattu, _, vehicules) = assaut_camp(
+    let (abattu, _, vehicules, _) = assaut_camp(
         d,
         flotte,
         garnison,
@@ -1976,14 +2033,15 @@ pub(crate) fn infection_depuis(
     depart: f64,
 ) -> (bool, f64, Vec<(usize, f64)>) {
     let horde = horde_vague(d, niveau);
-    assaut_camp(
+    let (abattu, reste, vehicules, _) = assaut_camp(
         d,
         flotte,
         &horde,
         |g| profil_essaim(d, g),
         graine,
         (depart, depart),
-    )
+    );
+    (abattu, reste, vehicules)
 }
 
 /// D1186 (Preda, 18/12, Q-K279 : « oui un vrai combat … juste des camps de bandits à nettoyer proportionnellement au
@@ -1996,7 +2054,7 @@ pub(crate) fn bandits(
     niveau: usize,
     force: f64,
     graine: (i64, usize, usize),
-) -> (bool, f64, Vec<(usize, f64)>) {
+) -> (bool, f64, Vec<(usize, f64)>, Trace) {
     let r = &d.flottes.combat;
     let horde: Vec<(String, usize)> = r
         .bandits
@@ -2007,11 +2065,11 @@ pub(crate) fn bandits(
     let profil = |g: &str| profil_fiche(r.bandits.iter().find(|f| f.genre == g));
     let palissade = r.palissade_bandits;
     let depart = (force, palissade * force);
-    let (abattu, reste, vehicules) = assaut_camp(d, flotte, &horde, profil, graine, depart);
+    let (abattu, reste, vehicules, trace) = assaut_camp(d, flotte, &horde, profil, graine, depart);
     // La part de ce qu'il a entier : ses pillards et sa palissade ensemble.
     let n = horde.iter().map(|(_, n)| *n).sum::<usize>() as f64;
     let entier = (n + palissade) / (n + 1.0);
-    (abattu, (reste / entier).clamp(0.0, force), vehicules)
+    (abattu, (reste / entier).clamp(0.0, force), vehicules, trace)
 }
 
 /// D1875 : une flotte coupe la route d'un fugitif : un seul véhicule de pillard, déjà abîmé (`sante`), sans camp autour.
@@ -2021,16 +2079,17 @@ pub(crate) fn fugitif(
     niveau: usize,
     sante: f64,
     graine: (i64, usize, usize),
-) -> (bool, Vec<(usize, f64)>) {
+) -> (bool, Vec<(usize, f64)>, Trace) {
     let r = &d.flottes.combat;
     // Le plus lourd que les pillards alignent à ce niveau.
     let Some(genre) = r.bandits.iter().rev().find(|g| g.nombre_au(niveau) > 0) else {
-        return (true, Vec::new());
+        return (true, Vec::new(), Trace::default());
     };
     let horde = [(genre.genre.clone(), 1)];
     let profil = |_: &str| profil_fiche(Some(genre));
-    let (abattu, _, vehicules) = assaut_camp(d, flotte, &horde, profil, graine, (sante, 0.0));
-    (abattu, vehicules)
+    let (abattu, _, vehicules, trace) =
+        assaut_camp(d, flotte, &horde, profil, graine, (sante, 0.0));
+    (abattu, vehicules, trace)
 }
 
 /// Une flotte contre des défenseurs (`horde` : genre, nombre) et leur structure (la structure d'une couvée de niveau 1 :
@@ -2042,7 +2101,7 @@ fn assaut_camp(
     profil: impl Fn(&str) -> Profil,
     (instant, bastion, numero): (i64, usize, usize),
     (depart, structure): (f64, f64),
-) -> (bool, f64, Vec<(usize, f64)>) {
+) -> (bool, f64, Vec<(usize, f64)>, Trace) {
     let depart = depart.clamp(0.01, 1.0);
     let structure = structure.clamp(0.01, 1.0);
     let mut unites = Vec::new();
@@ -2062,7 +2121,7 @@ fn assaut_camp(
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     if siens.is_empty() {
-        return (false, depart, Vec::new());
+        return (false, depart, Vec::new(), Trace::default());
     }
     for (genre, n) in horde {
         for _ in 0..*n {
@@ -2095,7 +2154,7 @@ fn assaut_camp(
         gardes: &gardes,
         gardes_max: 0,
     };
-    let (santes, _) = echanger(
+    let (santes, salves) = echanger(
         d,
         &unites,
         &profils,
@@ -2117,7 +2176,7 @@ fn assaut_camp(
     } else {
         (defenseurs.iter().sum::<f64>() / defenseurs.len() as f64).clamp(0.0, depart)
     };
-    (abattu, reste, vehicules)
+    (abattu, reste, vehicules, (unites, santes, salves))
 }
 
 /// Le profil d'un genre de l'Essaim.
@@ -2549,6 +2608,7 @@ pub fn jouer_horde(
         raid: None,
         interception: None,
         train: None,
+        camp: None,
         horde: None,
         structure: None,
         meteo,
@@ -2933,15 +2993,21 @@ mod tests {
     fn banc_des_hordes_a_sa_mesure() {
         let d = donnees();
         let (depart, t) = crate::actions::prise_en_main_jouee("teide", 1_797_206_400).unwrap();
-        for (niveau, objet, nombre) in [
-            (0, "tourelle_normale_1", 0),
-            (0, "tourelle_magique_0", 3),
-            (0, "tourelle_normale_1", 3),
-            (0, "tourelle_normale_1", 6),
-            (8, "tourelle_normale_1", 6),
-            (14, "tourelle_normale_2", 8),
-            (14, "tourelle_normale_2", 12),
-        ] {
+        let places = |n: u32| d.production.perimetre.places(n);
+        let mut cas = vec![(0, "tourelle_magique_0", 3)];
+        for n in [0, 5, 10, 20, 30, 50] {
+            let objet = if n < 8 {
+                "tourelle_normale_1"
+            } else {
+                "tourelle_normale_2"
+            };
+            cas.extend([
+                (n, objet, 0),
+                (n, objet, places(n) / 2),
+                (n, objet, places(n)),
+            ]);
+        }
+        for (niveau, objet, nombre) in cas {
             let mut etat = depart.clone();
             etat.vague = None;
             if niveau > 0 {

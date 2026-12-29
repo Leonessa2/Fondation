@@ -1,7 +1,7 @@
 <script lang="ts">
   // D1461 (Preda, 16/12 : « un véhicule dans une flotte qui permet de vendre du stock au prix et dans la devise que son
   // propriétaire souhaite ») : l'étal de ma station marchande : ce qu'elle a en soute, et le prix de chaque objet.
-  import { agir, fiche, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { agir, bornesEtal, fiche, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { nombre, remplir, taux } from '../../lib/format';
   import { nomMonnaie } from '../../lib/monnaie.svelte';
   import ImageObjet from './ImageObjet.svelte';
@@ -50,13 +50,15 @@
       {#each objets as [o, q] (o)}
         {@const e = flotte?.etal?.[o]}
         {@const p = prixDe(o)}
+        {@const b = change(o) ? bornesEtal(o, monnaieDe(o)) : null}
         <li class:vend={e !== undefined}>
           <span class="image"><ImageObjet objet={o} taille={36} /></span>
           <span class="nom"><b>{nomObjet(o)}</b><small>{quantiteCourte(o, q)}{e ? ` · ${remplir(t.a_ce_prix, { p: taux(e.prix), monnaie: nomMonnaie(e.monnaie) })}` : ''}</small></span>
           <span class="prix">
             <input
               type="number"
-              min="0.01"
+              min={b?.[0] ?? 0.01}
+              max={b?.[1]}
               step="any"
               value={p}
               aria-label={remplir(fiche(o)?.vrac ? t.prix_kg : t.prix_unite, { nom: nomObjet(o) })}
@@ -67,10 +69,11 @@
               {#each monnaies as m (m)}<option value={m}>{nomMonnaie(m)}</option>{/each}
             </select>
           </span>
+          {#if b}<small class="note">{remplir(textes.jeu.ville_v5.comptoir.de_a, { min: taux(b[0]), max: taux(b[1]) })}</small>{/if}
           {#if e && !change(o)}
             <button class="btn sm ghost" disabled={jeu.occupe} onclick={() => void fixer(o, null)}>{t.retirer}</button>
           {:else}
-            <button class="btn sm plein" disabled={jeu.occupe || p === null || p < 0.01} onclick={() => void fixer(o, p)}>{e ? t.changer : t.mettre}</button>
+            <button class="btn sm plein" disabled={jeu.occupe || p === null || b === null || p < b[0] || p > b[1]} onclick={() => void fixer(o, p)}>{e ? t.changer : t.mettre}</button>
           {/if}
         </li>
       {/each}

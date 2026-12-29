@@ -86,7 +86,7 @@ async fn effacer(base: &PgPool, compte_id: Uuid) -> Resultat<bool> {
     Ok(fait)
 }
 
-enum Echec {
+pub(crate) enum Echec {
     Sql(sqlx::Error),
     Api(ErreurApi),
 }
@@ -137,7 +137,10 @@ async fn tout_effacer(c: &mut PgConnection, compte_id: Uuid) -> Result<bool, Ech
 /// Rend aux autres joueurs leurs flottes occupées par cette base : celles qui la raident, celles qui poursuivent l'un des
 /// raids où elle est ou l'une de ses attaques sur l'État (D1827), celles qui la couvrent. Rend son heure du jeu ; aucune :
 /// un raid ou une attaque vient de partir, à recommencer.
-async fn rendre_les_flottes(c: &mut PgConnection, id: Uuid) -> Result<Option<i64>, Echec> {
+pub(crate) async fn rendre_les_flottes(
+    c: &mut PgConnection,
+    id: Uuid,
+) -> Result<Option<i64>, Echec> {
     // Les raids d'abord, puis les bases dans l'ordre, comme partout (`raids::resoudre_un`).
     let raids: Vec<(i64, Uuid, i32)> = sqlx::query_as(
         "select id, attaquant, flotte from raids where (attaquant = $1 or cible = $1) and not resolu \
@@ -262,7 +265,7 @@ async fn rendre_les_flottes(c: &mut PgConnection, id: Uuid) -> Result<Option<i64
 }
 
 /// Les hordes en marche vers cette base rentrent à leur couvée : l'Essaim ne perd pas ses unités.
-async fn rendre_les_hordes(
+pub(crate) async fn rendre_les_hordes(
     c: &mut PgConnection,
     compte_id: Uuid,
     instant: i64,
@@ -299,6 +302,14 @@ async fn rendre_les_biens(c: &mut PgConnection, id: Uuid, instant: i64) -> Resul
     ] {
         sqlx::query(requete).bind(id).execute(&mut *c).await?;
     }
+    perdre_les_colis_portes(c, id, instant).await
+}
+
+pub(crate) async fn perdre_les_colis_portes(
+    c: &mut PgConnection,
+    id: Uuid,
+    instant: i64,
+) -> Result<(), Echec> {
     // Les colis que ses flottes portaient à la gare (D959) sont perdus avec elles.
     let portes: Vec<Uuid> = sqlx::query_scalar(
         "update courses k set etat = 'perdue', paye = true from colis c \

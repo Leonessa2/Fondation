@@ -45,6 +45,10 @@ export interface Moteur {
   /** D1462 : le carburant du trajet, du retour et du plein le plus proche (aucun : pas de moteur, ou prise en main). */
   /** D2035 : pourquoi cette flotte n'a pas de trajet vers ce point. */
   refusTrajet(etatJson: string, flotte: number, x: number, y: number, maintenant: number): Refus | null;
+  /** Le prix total le plus bas et le plus haut d'une annonce au Comptoir (aucun : l'objet ne s'y vend pas). */
+  bornesComptoir(planete: string, objet: string, quantite: number): [number, number] | null;
+  /** D2054 : les prix permis d'une unité à l'étal d'une station, dans cette monnaie. */
+  bornesEtal(planete: string, objet: string, cours: number): [number, number] | null;
   bilanCarburant(etatJson: string, flotte: number, x: number, y: number, maintenant: number): BilanCarburant | null;
   /** D1458 : les cases inondées par les barrages rompus (1 : lente, 2 : fermée) ; vide s'ils tiennent. */
   crue(etatJson: string, maintenant: number): Uint8Array;
@@ -126,6 +130,8 @@ export function chargerMoteur(): Promise<Moteur> {
       trajet: (etatJson, flotte, x, y, maintenant) =>
         lire<Trajet>(module.trajet_flotte(etatJson, flotte, x, y, maintenant)),
       refusTrajet: (etatJson, flotte, x, y, maintenant) => lire<Refus>(module.refus_trajet(etatJson, flotte, x, y, maintenant)),
+      bornesEtal: (planete, objet, cours) => lire<[number, number]>(module.bornes_etal(planete, objet, cours)),
+      bornesComptoir: (planete, objet, quantite) => lire<[number, number]>(module.bornes_comptoir(planete, objet, quantite)),
       bilanCarburant: (etatJson, flotte, x, y, maintenant) =>
         lire<BilanCarburant>(module.bilan_carburant(etatJson, flotte, x, y, maintenant)),
       crue: (etatJson, maintenant) => module.cases_crue(etatJson, maintenant),

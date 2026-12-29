@@ -299,6 +299,7 @@ pub fn jouer(
             escorte: escorte.filter(|e| e.nombre > 0),
             ..IssueTrain::default()
         }),
+        camp: None,
         horde: None,
         structure: None,
         instant,

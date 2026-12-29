@@ -3,7 +3,7 @@
   // D748 (48) : au Comptoir, l'annonce se prépare dans le visiophone. La page choisit l'objet (en cartes) ;
   // ici, la quantité, le prix total, et ce que l'acheteur de la Métropole en donnerait, pour comparer.
   import { api } from '../../lib/api';
-  import { demander, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { bornesComptoir, demander, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { nombre, remplir, taux } from '../../lib/format';
   import { annonce, fraisPort, rachatDuJour } from '../../lib/ventes.svelte';
   import ImageObjet from './ImageObjet.svelte';
@@ -22,15 +22,18 @@
   // D964 : des unités entières (le vrac en kg entiers) ; les miettes laissées par une vente ne se revendent pas.
   const max = $derived(Math.floor(((vue.etat.entrepot as Record<string, number>)[objet] ?? 0) + 1e-9));
   const vrac = $derived(fiche(objet)?.vrac ?? false);
-  // Un nouvel objet : tout son stock par défaut (un vrac en kg entiers).
+  // Un nouvel objet : tout son stock par défaut (un vrac en kg entiers), à ce qu'il vaut (le milieu des bornes, de 0,2 à 5 fois).
   $effect(() => {
     void objet;
     annonce.quantite = Math.max(1, Math.floor(max + 1e-9));
+    const b = objet ? bornesComptoir(objet, annonce.quantite) : null;
+    if (b) annonce.prix = Math.round(Math.sqrt(b[0] * b[1]));
   });
   const quantiteOk = $derived(
     annonce.quantite >= 1 && annonce.quantite <= max && Number.isInteger(annonce.quantite),
   );
-  const prixOk = $derived(Number.isInteger(annonce.prix) && annonce.prix >= 1);
+  const bornes = $derived(objet && quantiteOk ? bornesComptoir(objet, annonce.quantite) : null);
+  const prixOk = $derived(Number.isInteger(annonce.prix) && bornes !== null && annonce.prix >= bornes[0] && annonce.prix <= bornes[1]);
 
   /** Chez l'acheteur de ta Métropole, au cours du jour, après la taxe et la course. */
   const ville = $derived(catalogue.metropole.ville.find((v) => v.id === vue.etat.metropole) ?? catalogue.metropole.ville[0]);
@@ -66,8 +69,8 @@
       <input type="number" min="1" max={max} step="1" bind:value={annonce.quantite} />
     </label>
     <label>
-      <span>{t.prix}</span>
-      <input type="number" min="1" step="1" bind:value={annonce.prix} />
+      <span>{t.prix} {#if bornes}<small>{remplir(tv.de_a, { min: nombre(bornes[0]), max: nombre(bornes[1]) })}</small>{/if}</span>
+      <input type="number" min={bornes?.[0] ?? 1} max={bornes?.[1]} step="1" bind:value={annonce.prix} />
     </label>
     <button class="vendre" disabled={jeu.occupe || !quantiteOk || !prixOk} onclick={() => void vendre()}>
       {remplir(tv.mettre_en_vente, { tx: nombre(prixOk ? annonce.prix : 0) })}

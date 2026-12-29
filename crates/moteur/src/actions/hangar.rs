@@ -589,6 +589,181 @@ pub(super) fn remplir_reservoir(
     Ok(())
 }
 
+/// D2038 (audit du 29/12, points 9 et 11 : armer le Fox se devinait, une douzaine de clics) : les pièces de sa soute et de
+/// l'Entrepôt qui manquent à ce véhicule, dans l'ordre où elles se montent : les équipements indispensables, sa propulsion et
+/// son moteur, une arme s'il n'en a pas, puis le pilote et les cellules qu'il faut. L'arme attend si elle le clouait au sol.
+/// Rien : il ne manque rien, il n'y a rien pour lui, ou il n'est pas à la base.
+pub fn pieces_utiles(d: &Donnees, etat: &EtatBase, flotte: usize, position: usize) -> Vec<String> {
+    let Some(f) = etat.flottes.get(flotte) else {
+        return Vec::new();
+    };
+    let Some(v) = f.vaisseaux.get(position) else {
+        return Vec::new();
+    };
+    if v.est_unite(d) || f.trajet.is_some() || !f.est_a(d, etat.position(d)) {
+        return Vec::new();
+    }
+    let mut stock = etat.entrepot.clone();
+    for (objet, q) in &f.soute {
+        *stock.entry(objet.clone()).or_insert(0.0) += q;
+    }
+    let arme = Choix::faire(d, v, stock.clone(), true);
+    if arme.v.fonctionne(d).is_ok() {
+        return arme.pieces;
+    }
+    Choix::faire(d, v, stock, false).pieces
+}
+
+/// Les pièces prises dans un stock, et le véhicule une fois monté.
+struct Choix {
+    stock: std::collections::BTreeMap<String, f64>,
+    v: Vaisseau,
+    pieces: Vec<String>,
+}
+
+impl Choix {
+    fn faire(
+        d: &Donnees,
+        v: &Vaisseau,
+        stock: std::collections::BTreeMap<String, f64>,
+        armer: bool,
+    ) -> Choix {
+        let mut c = Choix {
+            stock,
+            v: v.clone(),
+            pieces: Vec::new(),
+        };
+        for e in d.flottes.equipements.iter().filter(|e| e.requis) {
+            if !c.v.equipements.contains(&e.id) {
+                c.prendre(d, &e.id);
+            }
+        }
+        c.propulser(d);
+        if armer && !c.v.arme(d) {
+            c.armer(d);
+        }
+        c.alimenter(d);
+        c
+    }
+
+    fn prendre(&mut self, d: &Donnees, objet: &str) -> bool {
+        if !self.stock.get(objet).is_some_and(|q| *q >= 1.0 - EPSILON) {
+            return false;
+        }
+        if d.flottes.equipement(objet).is_some() {
+            self.v.equipements.push(objet.to_string());
+        } else if self.v.ranger(d, objet).is_err() {
+            return false;
+        }
+        *self.stock.get_mut(objet).unwrap() -= 1.0;
+        self.pieces.push(objet.to_string());
+        true
+    }
+
+    /// Sa propulsion, celle d'usine de son type d'abord, et le moteur qui va dedans.
+    fn propulser(&mut self, d: &Donnees) {
+        if self.v.domaine(d).is_none() {
+            let usine = d.flottes.vaisseau(&self.v.modele).map(|f| f.usine);
+            let mut choix: Vec<_> = d
+                .flottes
+                .equipements
+                .iter()
+                .filter(|e| e.propulsion.is_some() && !e.unite)
+                .collect();
+            choix.sort_by_key(|e| e.propulsion != usine);
+            let _ = choix.iter().any(|e| self.prendre(d, &e.id));
+        }
+        if self.v.sans_moteur(d) {
+            let moteurs: Vec<String> = self
+                .v
+                .equipements
+                .iter()
+                .filter_map(|e| d.flottes.equipement(e))
+                .filter(|e| e.propulsion.is_some())
+                .flat_map(|e| e.accepte.clone())
+                .collect();
+            let _ = moteurs.iter().any(|m| self.prendre(d, m));
+        }
+    }
+
+    /// Sa meilleure tourelle, et le Poste de combat qui la porte ; pas de Poste sans tourelle.
+    fn armer(&mut self, d: &Donnees) {
+        let Some(poste) = d
+            .flottes
+            .equipements
+            .iter()
+            .find(|e| e.munitions_kg > 0.0 && !e.unite)
+        else {
+            return;
+        };
+        let mut armes: Vec<_> = d
+            .flottes
+            .apports
+            .iter()
+            .filter(|a| a.puissance > 0.0 && self.v.porte(d, &a.objet))
+            .collect();
+        armes.sort_by(|a, b| b.puissance.total_cmp(&a.puissance));
+        let avant = (self.stock.clone(), self.v.clone(), self.pieces.len());
+        let monte = self.v.equipements.contains(&poste.id) || self.prendre(d, &poste.id);
+        if !monte || !armes.iter().any(|a| self.prendre(d, &a.objet)) {
+            (self.stock, self.v) = (avant.0, avant.1);
+            self.pieces.truncate(avant.2);
+        }
+    }
+
+    /// Les cellules d'énergie et le pilote qu'il lui faut : le plus modeste qui suffit, un équipier en dernier.
+    fn alimenter(&mut self, d: &Donnees) {
+        let mut cellules: Vec<_> = d.flottes.apports.iter().filter(|a| a.mw > 0.0).collect();
+        cellules.sort_by(|a, b| b.mw.total_cmp(&a.mw));
+        while self.v.apports(d).mw + 1e-9 < self.v.besoins(d).1
+            && cellules.iter().any(|a| self.prendre(d, &a.objet))
+        {}
+        let mut pilotes: Vec<_> = d.flottes.apports.iter().filter(|a| a.cpu > 0).collect();
+        while self.v.apports(d).cpu < self.v.besoins(d).0 {
+            let manque = self.v.besoins(d).0 - self.v.apports(d).cpu;
+            let equipier = |o: &str| d.flottes.equipiers.iter().any(|e| e.id == o);
+            pilotes.sort_by_key(|a| {
+                let juste = if a.cpu >= manque { a.cpu } else { 1000 - a.cpu };
+                (equipier(&a.objet), a.cpu < manque, juste)
+            });
+            if !pilotes.iter().any(|a| self.prendre(d, &a.objet)) {
+                break;
+            }
+        }
+    }
+}
+
+/// `Action::EquiperVehicule`.
+pub(super) fn equiper_vehicule(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    flotte: usize,
+    position: usize,
+) -> Result<(), Refus> {
+    let base = etat.position(d);
+    flotte_sur_place(d, etat, flotte, base)?;
+    let pieces = pieces_utiles(d, etat, flotte, position);
+    // La prise en main monte le Fox pas à pas.
+    if etat.tutoriel < TUTO_LIBRE || pieces.is_empty() {
+        return Err(Refus::ObjetAbsent);
+    }
+    for objet in pieces {
+        if prendre_en_soute(&mut etat.flottes[flotte], &objet).is_err() {
+            prendre(etat, &objet, 1.0)?;
+        }
+        let v = &mut etat.flottes[flotte].vaisseaux[position];
+        if d.flottes.equipement(&objet).is_some() {
+            v.equipements.push(objet);
+        } else {
+            v.ranger(d, &objet)?;
+        }
+    }
+    match remplir_reservoir(d, etat, &flotte) {
+        Err(Refus::ReservoirPlein) => Ok(()),
+        fait => fait,
+    }
+}
+
 /// `Action::RenommerVaisseau`.
 pub(super) fn renommer_vaisseau(
     etat: &mut EtatBase,

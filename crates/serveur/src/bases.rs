@@ -313,7 +313,7 @@ pub(crate) fn ecrire_etat(etat: &EtatBase) -> Resultat<String> {
 }
 
 /// Le nom de la base : « Avant-poste de Varek », mais « Avant-poste d’Essai » devant une voyelle.
-fn nom_de_base(pseudo: &str) -> String {
+pub(crate) fn nom_de_base(pseudo: &str) -> String {
     let voyelle = pseudo
         .chars()
         .next()
@@ -553,6 +553,23 @@ async fn couvees(
     }
     // D847 : les structures d'État prises par l'Essaim, et la planète perdue.
     base.structures_prises = crate::essaims::prises(&mut *connexion, planete).await?;
+    // D2045 : ce que l'État ne vend pas tant qu'un colon en propose au Comptoir.
+    let secours: Vec<&str> = moteur::donnees::donnees_de(planete)
+        .metropole
+        .articles
+        .iter()
+        .filter(|a| a.secours)
+        .map(|a| a.objet.as_str())
+        .collect();
+    base.au_comptoir = sqlx::query_scalar(
+        "select distinct objet from comptoir_annonces where planete = $1 and objet = any($2)",
+    )
+    .bind(planete)
+    .bind(&secours)
+    .fetch_all(&mut *connexion)
+    .await?
+    .into_iter()
+    .collect();
     base.perdue = crate::essaims::perdue(&mut *connexion, planete).await?;
     // D896 : les hordes de l'Essaim, lancées, données à la base qu'elles visent, montrées sur la carte.
     crate::hordes::avancer(&mut *connexion, planete, compte_id, base, instant).await?;
@@ -606,67 +623,61 @@ async fn jouer_ma_garde(pool: &sqlx::PgPool, compte_id: Uuid) -> Resultat<()> {
     }
 }
 
-pub(crate) async fn emplacement_libre(etat: &Etat, planete: &str) -> Resultat<u32> {
-    let pris: Vec<i64> = sqlx::query_scalar(
-        "select coalesce((etat->>'emplacement')::bigint, 0) from bases where planete = $1",
-    )
-    .bind(planete)
-    .fetch_all(&etat.base)
-    .await?;
-    let pris: Vec<u32> = pris
-        .into_iter()
-        .filter_map(|l| u32::try_from(l).ok())
-        .collect();
-    Ok(moteur::donnees::donnees_de(planete)
-        .premier_emplacement_libre(&pris)
-        .unwrap_or(0))
-}
-
-/// La planète où s'installe un nouveau colon (D684, PROVISOIRE Q-K70) : celle qu'il a choisie à
-/// l'inscription ; sinon celle des planètes ouvertes qui compte le moins de colons (à égalité, Teide,
-/// puis Aliare, puis Celean).
-async fn planete_d_arrivee(etat: &Etat, compte_id: Uuid) -> Resultat<&'static str> {
+/// Les planètes où peut s'installer ce nouveau colon, de la préférée à la dernière (D684, D1141) : celle qu'il a choisie,
+/// puis les moins peuplées. Jamais une planète pleine.
+async fn planetes_d_arrivee(
+    connexion: &mut sqlx::PgConnection,
+    compte_id: Uuid,
+) -> Resultat<Vec<String>> {
     let choisie: Option<String> = sqlx::query_scalar("select planete from comptes where id = $1")
         .bind(compte_id)
-        .fetch_optional(&etat.base)
+        .fetch_optional(&mut *connexion)
         .await?
         .flatten();
-    if let Some(p) = choisie.and_then(|c| {
-        moteur::donnees::PLANETES_OUVERTES
-            .into_iter()
-            .find(|p| *p == c)
-    }) {
-        return Ok(p);
-    }
-    // D1141 : la moins peuplée des planètes du système ouvert qui ne sont pas pleines.
-    let colons = crate::peuplement::colons(&etat.base).await?;
-    let r = &moteur::donnees::donnees().metropole.peuplement;
-    let arrivee = r.arrivee(|p| colons.get(p).copied().unwrap_or(0));
-    Ok(moteur::donnees::PLANETES_OUVERTES
-        .into_iter()
-        .find(|p| arrivee.as_deref() == Some(*p))
-        .unwrap_or("teide"))
+    let colons = crate::peuplement::colons(&mut *connexion).await?;
+    let n = |p: &str| colons.get(p).copied().unwrap_or(0);
+    let mut planetes = crate::peuplement::ouvertes(&mut *connexion).await?;
+    planetes.sort_by_key(|p| (choisie.as_deref() != Some(p), n(p)));
+    Ok(planetes)
 }
 
-/// Crée la base du joueur s'il n'en a pas encore (D317 : tout au niveau 0, prêt à tourner), à son
-/// emplacement (D292), sur la planète ouverte qui a le moins de colons (D684).
+/// Crée la base du joueur s'il n'en a pas encore (D317 : tout au niveau 0, prêt à tourner), à sa place (D292), jamais celle
+/// d'un autre : les arrivées passent une par une.
 async fn creer_si_absente(etat: &Etat, connecte: &Connecte, instant: i64) -> Resultat<()> {
-    let planete = planete_d_arrivee(etat, connecte.compte_id).await?;
-    let mut neuve = EtatBase::arrivee_sur(planete, instant);
-    neuve.emplacement = emplacement_libre(etat, planete).await?;
+    let mut transaction = etat.base.begin().await?;
+    crate::peuplement::verrouiller_places(&mut transaction).await?;
+    let deja: bool = sqlx::query_scalar("select exists (select 1 from bases where compte_id = $1)")
+        .bind(connecte.compte_id)
+        .fetch_one(&mut *transaction)
+        .await?;
+    if deja {
+        return Ok(());
+    }
+    let mut trouvee = None;
+    for planete in planetes_d_arrivee(&mut transaction, connecte.compte_id).await? {
+        let place = crate::peuplement::prendre_place(&mut transaction, &planete, None).await?;
+        if let Some(lieu) = place {
+            trouvee = Some((planete, lieu));
+            break;
+        }
+    }
+    let (planete, lieu) = trouvee.ok_or(ErreurApi::Refuse("serveur_complet"))?;
+    let mut neuve = EtatBase::arrivee_sur(&planete, instant);
+    neuve.emplacement = lieu;
     sqlx::query(
         "insert into bases (compte_id, nom, planete, etat, points) \
          values ($1, $2, $3, $4::jsonb, $5) on conflict (compte_id) do nothing",
     )
     .bind(connecte.compte_id)
     .bind(nom_de_base(&connecte.pseudo))
-    .bind(planete)
+    .bind(&planete)
     .bind(ecrire_etat(&neuve)?)
     .bind(moteur::vue::points(&neuve))
-    .execute(&etat.base)
+    .execute(&mut *transaction)
     .await?;
     // D1346 : l'arrivée compte comme l'étape 0 de la prise en main (sans effet si elle est déjà notée).
-    noter_etape_tuto(&etat.base, connecte.compte_id, neuve.tutoriel, false).await?;
+    noter_etape_tuto(&mut *transaction, connecte.compte_id, neuve.tutoriel, false).await?;
+    transaction.commit().await?;
     Ok(())
 }
 
@@ -1239,9 +1250,12 @@ pub async fn recommencer(
     // D1747 : les dépôts des alliés attendent toujours : ils ne sont pas à elle.
     neuve.depots = serde_json::from_str(&depots).unwrap_or_default();
     // La base reste à sa place ; une base de l'emplacement d'essai commun en reçoit une (D292).
+    let mut transaction = etat.base.begin().await?;
     neuve.emplacement = match u32::try_from(emplacement) {
         Ok(lieu) if lieu > 0 => lieu,
-        _ => emplacement_libre(&etat, &planete).await?,
+        _ => crate::peuplement::prendre_place(&mut transaction, &planete, None)
+            .await?
+            .ok_or(ErreurApi::Refuse("planete_pleine"))?,
     };
     let ligne: Option<(String, String)> = sqlx::query_as(
         "update bases set etat = $2::jsonb, points = $3, modifie_le = now() \n         where compte_id = $1 returning nom, planete",
@@ -1249,8 +1263,9 @@ pub async fn recommencer(
     .bind(connecte.compte_id)
     .bind(ecrire_etat(&neuve)?)
     .bind(moteur::vue::points(&neuve))
-    .fetch_optional(&etat.base)
+    .fetch_optional(&mut *transaction)
     .await?;
+    transaction.commit().await?;
     let (nom, planete) = ligne.ok_or(ErreurApi::Introuvable)?;
     // Ses annonces du Comptoir partent avec l'ancienne base (D645).
     sqlx::query(

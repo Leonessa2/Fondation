@@ -5,7 +5,11 @@ import type { RangCommande } from "./RangCommande";
 /**
  * Les règles des commandes du jour (`donnees/production.toml`).
  */
-export type ReglesCommandesJour = { rang: Array<RangCommande>, 
+export type ReglesCommandesJour = { 
+/**
+ * D2043 : au-delà de cette roche par heure, le reste ne compte que pour cette part (en %) dans ce que valent les commandes.
+ */
+roche_pleine_kg_h: number, part_au_dela_pct: number, rang: Array<RangCommande>, 
 /**
  * Les lots que la plus grosse commande ajoute, un au hasard.
  */

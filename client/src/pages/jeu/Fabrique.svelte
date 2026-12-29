@@ -22,7 +22,7 @@
     type Source,
   } from '../../lib/ateliers';
   import { effetObjet, generationDe, resteCommande } from '../../lib/batiments';
-  import { aller } from '../../lib/etat.svelte';
+  import { aller, fermable } from '../../lib/etat.svelte';
   import { cpuLigne, machinesDuColon, moulesDuColon, piecesParCoulee } from '../../lib/faconneuse';
   import { duree, nombre, remplir } from '../../lib/format';
   import { noterFabrication } from '../../lib/refaire.svelte';
@@ -119,6 +119,15 @@
     recettes.find((r) => cle(r) === choisie) ?? (cherche ? montrees[0] : undefined) ?? (rayonVu === null ? enCours : null) ?? montrees[0] ?? recettes[0],
   );
 
+  /** D2041 : au téléphone, la fiche du produit choisi est ouverte ; Retour la ferme. */
+  let tiroir = $state(false);
+  $effect(() => (ui.etroit && tiroir ? fermable(() => (tiroir = false)) : undefined));
+  /** Posé dans le cadre du jeu, hors de la page qui défile. */
+  function portail(n: HTMLElement) {
+    document.querySelector('.fd')?.appendChild(n);
+    return { destroy: () => n.remove() };
+  }
+
   let voulu = $state<number | null>(null);
   /** Une pièce peut prendre plusieurs coulées, ou une coulée en donner un nombre à virgule : on commande alors à la pièce. */
   const pas = $derived(Number.isInteger(vise.quantite) ? vise.quantite : 1);
@@ -142,6 +151,7 @@
     if (!cherche && !montrees.some((r) => cle(r) === id)) rayonVu = recettes.find((r) => cle(r) === id)?.rayon ?? rayonVu;
     choisie = id;
     voulu = combien;
+    tiroir = true;
   }
   function revenir() {
     const avant = pile.at(-1);
@@ -180,7 +190,11 @@
       : lancement;
     const faite = { recette: vise.id, quantite };
     void agir(action, remplir(ensuite && occupe ? t.en_file : t.lance, { n: nombre(quantite), nom: nomObjet(vise.sortie) })).then(
-      (ok) => ok && noterFabrication(batiment, faite.recette, faite.quantite),
+      (ok) => {
+        if (!ok) return;
+        noterFabrication(batiment, faite.recette, faite.quantite);
+        tiroir = false;
+      },
     );
   }
 
@@ -250,7 +264,8 @@
       </ul>
     </div>
 
-    <div class="fiche">
+    <!-- D2041 : au téléphone, la fiche était plus bas que l'écran : choisir un produit l'ouvre en bas, par-dessus la liste. -->
+    {#snippet fiche()}
       {#if pile.length > 0}
         <button class="retour" onclick={revenir}>← {nomObjet(recettes.find((r) => cle(r) === pile.at(-1))?.sortie ?? '')}</button>
       {/if}
@@ -376,7 +391,18 @@
       {/if}
       {#if ouverte(vise)}<Garder {vue} {batiment} recette={vise.id} sortie={vise.sortie} depart={Math.max(quantite, pas * 10)} />{/if}
       {/if}
-    </div>
+    {/snippet}
+    {#if !ui.etroit}
+      <div class="fiche">{@render fiche()}</div>
+    {:else if tiroir}
+      <div class="tiroir" use:portail>
+        <button class="dehors" aria-label={textes.jeu.fiche.fermer} tabindex="-1" onclick={() => (tiroir = false)}></button>
+        <div class="fiche panneau" role="dialog" aria-label={nomObjet(vise.sortie)}>
+          <button class="fermer" aria-label={textes.jeu.fiche.fermer} onclick={() => (tiroir = false)}>✕</button>
+          {@render fiche()}
+        </div>
+      </div>
+    {/if}
 
     <div class="stock">
       <ColonneTete titre={textes.jeu.stockage.entree} />
@@ -543,6 +569,45 @@
     color: #43d1ff;
     font: 14px var(--corps);
     cursor: pointer;
+  }
+  .tiroir {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: flex-end;
+  }
+  .dehors {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    background: rgba(2, 6, 14, 0.6);
+  }
+  .panneau {
+    position: relative;
+    width: 100%;
+    max-height: 82dvh;
+    padding: 18px 14px calc(18px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #050c19;
+    border-top: 1px solid rgba(67, 209, 255, 0.45);
+  }
+  .panneau .fermer {
+    position: absolute;
+    z-index: 1;
+    top: 6px;
+    right: 6px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: none;
+    color: #b9c6d8;
+    font: 16px var(--corps);
+    cursor: pointer;
+  }
+  .panneau header {
+    padding-right: 40px;
   }
   .fiche header {
     display: grid;

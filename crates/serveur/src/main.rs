@@ -205,6 +205,10 @@ async fn servir() -> Result<(), String> {
             if let Err(erreur) = serveur::classements::photographier(&base).await {
                 tracing::error!("photo des classements : {erreur:?}");
             }
+            // D2053 : une nouvelle saison, toutes les quatre semaines.
+            if let Err(erreur) = serveur::classements::ouvrir_la_saison(&base).await {
+                tracing::error!("saison des classements : {erreur:?}");
+            }
         }
     });
 

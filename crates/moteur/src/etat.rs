@@ -338,6 +338,16 @@ pub struct EtatBase {
     pub quete: Option<crate::quetes::EtatQuete>,
     #[serde(default)]
     pub quetes_faites: Vec<String>,
+    /// D2053 : la quête de métier de sa ligue, et les ligues dont elle est finie.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub quete_ligue: Option<crate::quetes_ligue::EtatQueteLigue>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<Ligue>>", optional)]
+    pub quetes_ligue_faites: Vec<Ligue>,
+    /// D2053 : les livraisons de ses trains en tournée.
+    #[serde(default)]
+    pub livraisons_train: u32,
     /// Les tempêtes dont l'équipage a déjà déterré le trésor (D813), les plus récentes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tresors_vus: Vec<String>,
@@ -384,6 +394,11 @@ pub struct EtatBase {
     /// D847 : les structures d'État de la planète que l'Essaim a prises (hors service), tenues par le serveur.
     #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     pub structures_prises: std::collections::BTreeSet<String>,
+    /// D2045 : ce que l'État ne vend pas en ce moment (`Article::secours`), parce qu'un colon en propose au Comptoir ; tenu par le
+    /// serveur.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    #[ts(optional, as = "Option<std::collections::BTreeSet<String>>")]
+    pub au_comptoir: std::collections::BTreeSet<String>,
     /// D847 : la planète est perdue (colonisation totale) : plus aucune action.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -593,6 +608,14 @@ pub struct EtatBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional, type = "number")]
     pub detruite_le: Option<i64>,
+    /// Partie sans combat : sa place est allée à un nouveau colon, rien n'a été pillé.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub place_cedee: bool,
+    /// D2052 : ses dernières vacances, en cours ou finies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub vacances: Option<crate::vacances::Vacances>,
     /// La ligue du joueur (D584) ; aucune au départ (D171).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -712,6 +735,10 @@ pub struct EtatBase {
     #[serde(default)]
     #[ts(type = "number | null")]
     pub premiere_horde_le: Option<i64>,
+    /// D2044 : ce colon a attaqué une autre planète : l'abri des débuts est fini pour lui.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub a_attaque: bool,
     /// D1364 : les trouvailles ramassées sur la carte, et celles des débuts déjà posées autour de la base.
     #[serde(default)]
     pub trouvailles: u32,
@@ -1204,6 +1231,9 @@ impl EtatBase {
             camps_vides: 0,
             quete: None,
             quetes_faites: Vec::new(),
+            quete_ligue: None,
+            quetes_ligue_faites: Vec::new(),
+            livraisons_train: 0,
             tresors_vus: Vec::new(),
             tresors_pris: Vec::new(),
             camps_connus: Vec::new(),
@@ -1241,6 +1271,8 @@ impl EtatBase {
             hordes_croisees: Vec::new(),
             traques: Vec::new(),
             structures_prises: std::collections::BTreeSet::new(),
+            au_comptoir: std::collections::BTreeSet::new(),
+            a_attaque: false,
             perdue: None,
             livraisons_bastions: Vec::new(),
             couvees_depuis: maintenant,
@@ -1277,6 +1309,8 @@ impl EtatBase {
             emplacement: 0,
             vu_le: 0,
             detruite_le: None,
+            place_cedee: false,
+            vacances: None,
             ligue: None,
             portefeuille: BTreeMap::new(),
             historique_bourse: Vec::new(),

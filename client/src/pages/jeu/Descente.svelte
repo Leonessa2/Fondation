@@ -3,6 +3,7 @@
   // (client/public/excavation). La page y lit `window.__excavation` à son ouverture ; chaque remontée passe par le serveur.
   import { onDestroy } from 'svelte';
   import { agirPour, heure, jeu } from '../../lib/base.svelte';
+  import { fermable } from '../../lib/etat.svelte';
   import { degats, fiche, nomMecha } from '../../lib/excavation';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
@@ -59,6 +60,9 @@
     if (enBas) void remonter({ cubes: [], caisses: [], coups: 0, degats: 0, entres: 0, fini: true });
     window.focus();
   });
+
+  // D2041 : au téléphone, Retour remonte du sous-sol au lieu de quitter la page.
+  $effect(() => fermable(() => fermer({ cubes: 0, roche: 0, minerai: 0 })));
 
   /** Posé sous <body>, hors des cadres flous de la page (qui retiennent un élément « fixed »). */
   function portail(n: HTMLElement) {

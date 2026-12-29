@@ -355,6 +355,7 @@ pub fn partir_par(
     let arrivee = maintenant + (trajets::longueur(&route.chemin(depuis)) / vitesse).ceil() as i64;
     let detour = route.detour;
     let saut = flotte.saut.as_mut().ok_or(Refus::PasSurPlace)?;
+    etat.a_attaque |= !eclaireur;
     saut.raid = Some(RaidEnRoute {
         base: base.to_string(),
         nom: nom.to_string(),
@@ -368,6 +369,13 @@ pub fn partir_par(
         eclaireur,
     });
     Ok(arrivee)
+}
+
+/// D2044 : jusqu'à quand cette colonie, sortie de la prise en main, est à l'abri des raids et des missiles. Rien si l'abri est
+/// passé, ou si elle a attaqué une autre planète.
+pub fn abri_des_debuts(d: &Donnees, etat: &EtatBase, instant: i64) -> Option<i64> {
+    let fin = etat.premiere_horde_le? + d.flottes.combat.raid.abri_debut_s;
+    (!etat.a_attaque && instant < fin).then_some(fin)
 }
 
 /// D1840 : une flotte qui vient de partir attaquer une structure de l'État prend la route qu'a tracée un Raider. Rend sa nouvelle
@@ -669,6 +677,7 @@ pub fn jouer_avec(
     }
     Combat {
         train: None,
+        camp: None,
         horde: None,
         structure: None,
         instant,

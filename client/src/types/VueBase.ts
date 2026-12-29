@@ -105,6 +105,10 @@ prises_maree: Array<PriseMaree>,
  */
 pleins: Array<{ [key in string]: number }>, 
 /**
+ * D2038 : par flotte et par véhicule, les pièces de la colonie qui lui manquent pour partir et pour tirer (rien : aucune).
+ */
+utiles: Array<Array<Array<string>>>, 
+/**
  * D2016 : ce qu'un véhicule regagne à la base, en points par heure.
  */
 reparation_pct_h: number, 

@@ -7,6 +7,7 @@ import type { AttaqueStructure } from '../types/AttaqueStructure';
 import type { Combat } from '../types/Combat';
 import type { Defense } from '../types/Defense';
 import type { IssueRaid } from '../types/IssueRaid';
+import type { IssueCamp } from '../types/IssueCamp';
 import type { IssueInterception } from '../types/IssueInterception';
 import type { IssueTrain } from '../types/IssueTrain';
 import type { Vague } from '../types/Vague';
@@ -211,12 +212,21 @@ const DESSIN_MODELE: Record<string, string> = {
   porte_vaisseaux: 'valkyrie',
 };
 
+/** D2037 : les pillards d'un camp de bandits, sous le dessin le plus proche. */
+const DESSIN_BANDITS: Record<string, { type: string; modele?: string }> = {
+  pillard: { type: 'inf' },
+  technique: { type: 'tank', modele: 'fox' },
+  blinde: { type: 'tank', modele: 'ravageur' },
+};
+
 /** Les unités pour le replay : les gardes Open Security y sont de l'infanterie. */
 function unitesReplay(vue: VueBase, combat: Combat) {
   // D1847 : les flottes d'autres colons en couverture sont hors du bouclier ; elles sont rangées juste avant la base.
   const bat = combat.unites.findIndex((u) => u.camp === 'defenseur' && u.genre === 'bat');
   const premier = bat - (combat.raid?.renforts ?? []).reduce((n, r) => n + r.vaisseaux.length, 0);
   return combat.unites.map((u, i) => {
+    const bandit = combat.camp && DESSIN_BANDITS[u.genre];
+    if (bandit) return { camp: 'D', ...bandit };
     const type = DESSIN_REPLAY[u.genre] ?? u.genre;
     // D1836 : le modèle gardé par le combat, pour les deux camps ; un combat d'avant ne connaît que ceux du joueur.
     const vehicule = type === 'tank' ? (u.modele ?? modeleUnite(vue, combat, i) ?? '') : '';
@@ -286,6 +296,8 @@ function avecTourelles<T extends { unites: { camp: string; type: string }[]; san
 export function adresseReplay(vue: VueBase, combat: Combat, integre = false): string {
   const donnees = combat.structure
     ? donneesStructure(vue, combat, combat.structure)
+    : combat.camp
+    ? donneesCamp(vue, combat, combat.camp)
     : combat.train
     ? donneesTrain(vue, combat, combat.train)
     : combat.raid
@@ -310,7 +322,7 @@ export function adresseEpreuve(vue: VueBase, combat: Combat, flotte: string): st
 }
 
 /** L'assaut d'une couvée par une flotte, et rien d'autre. */
-const assautCouvee = (c: Combat) => !c.defense && !c.raid && !c.structure && !c.interception && !c.train && !c.horde;
+const assautCouvee = (c: Combat) => !c.defense && !c.raid && !c.structure && !c.interception && !c.train && !c.horde && !c.camp;
 
 /** Ouvre le replay d'un combat, par-dessus tout le jeu. */
 export function ouvrirReplay(vue: VueBase, combat: Combat): void {
@@ -406,6 +418,44 @@ function donneesStructure(vue: VueBase, combat: Combat, s: AttaqueStructure) {
     issue,
   };
 }
+
+/** D2037 : le replay de l'assaut d'un camp de bandits (sa palissade est le repaire fortifié), ou de la prise d'un fugitif : un
+ *  duel sur la route, sans palissade. */
+function donneesCamp(vue: VueBase, combat: Combat, camp: IssueCamp) {
+  const t = textes.jeu.rapport.repaire;
+  const r = textes.jeu.rapport;
+  const bat = combat.unites.findIndex((u) => u.genre === 'bat');
+  const fin = combat.sante.at(-1) ?? [];
+  const issue = camp.pris
+    ? { k: camp.fugitif ? t.fugitif_pris : t.pris, h: r.victoire, txt: '' }
+    : { k: camp.fugitif ? t.fugitif_file : t.tient, h: r.defaite, txt: '' };
+  const donnees = {
+    titre: titreCamp(camp),
+    lieu: decor(jeu.planete),
+    who: [r.structure.ta_flotte, t.bandits],
+    noms: [nomFlotte(vue, combat.flotte), titreCamp(camp)],
+    position: null,
+    unites: unitesReplay(vue, combat),
+    sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
+    salves: salvesReplay(combat),
+    issue,
+  };
+  if (!camp.fugitif) {
+    // La palissade part d'une fraction de la santé d'une structure : elle se montre entière.
+    const debut = Math.max(1e-6, combat.sante[0]?.[bat] ?? 1);
+    return { ...donnees, base: true, structure: 'bastion', sante_base: combat.sante.map((s) => Math.round(((s[bat] ?? 0) / debut) * 1000) / 1000) };
+  }
+  // Le fugitif n'a pas de camp autour de lui : sa palissade d'un pour cent ne se montre pas (elle est la dernière unité).
+  const sans = <T,>(s: T[]) => s.filter((_, i) => i !== bat);
+  const salves = donnees.salves.map((s) => s.filter((x) => x.vers !== bat && x.de !== bat));
+  while (salves.length > 1 && salves.at(-1)!.length === 0) salves.pop();
+  const sante = donnees.sante.slice(0, salves.length + 1).map(sans);
+  sante[sante.length - 1] = sans(fin);
+  return { ...donnees, duel: true, unites: sans(donnees.unites), sante, salves };
+}
+
+/** Le nom d'un camp de bandits, ou d'un fugitif. */
+export const titreCamp = (c: IssueCamp): string => remplir(c.fugitif ? textes.jeu.rapport.repaire.titre_fugitif : textes.jeu.rapport.repaire.titre, { n: c.niveau });
 
 /** D1420 : le replay d'un combat contre une horde en marche : une flotte et la horde, en rase campagne. */
 function donneesHorde(vue: VueBase, combat: Combat, aneantie: boolean) {

@@ -8,7 +8,7 @@
   //   Stockage (violet)     : ce qu'il garde, le poids dans le titre ;
   //   Fiche technique (gris): les chiffres de détail, repliés comme un menu.
   import { jeu } from '../../lib/base.svelte';
-  import { A_LIGNES, type Portrait, PRODUCTION, TEINTES } from '../../lib/batiments';
+  import { A_LIGNES, type Portrait, PRODUCTION, ARRET, TEINTES } from '../../lib/batiments';
   import { nombre, poids } from '../../lib/format';
   import { coulee, SCENES } from '../../lib/scenes/choix';
   import { TUTO } from '../../lib/visio.svelte';
@@ -87,11 +87,11 @@
   const FONCTION = '#43d1ff';
   const STOCKAGE = '#b48cff';
   const TECHNIQUE = '#6f88ad';
+  const machine = $derived(vue.bilan.machines[id]);
   /** Couleur de la partie État : celle de la santé du bâtiment. */
   const sante = $derived(
-    portrait.statut === 'danger' ? TEINTES.danger.point : portrait.statut === 'attention' ? TEINTES.attention.point : '#5fe0a0',
+    portrait.statut === 'danger' ? TEINTES.danger.point : portrait.statut === 'attention' ? TEINTES.attention.point : machine && machine.debit_h <= 0 ? ARRET : '#5fe0a0',
   );
-  const machine = $derived(vue.bilan.machines[id]);
   /** D1142 (Lot 21, D1220) : la scène animée en tête du Fonctionnement, pour les bâtiments de la chaîne qui en ont une. */
   // Sur PC, elle est derrière le titre (Batiment.svelte) ; ici, seulement au téléphone, qui n'a pas de bannière.
   const scene = $derived(compact && seule === null && onglet !== 'moules' ? SCENES[id] : undefined);

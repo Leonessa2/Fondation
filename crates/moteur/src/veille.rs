@@ -64,6 +64,7 @@ pub(crate) fn deployer(d: &mut Donnees) {
             achat: Some(r.achat),
             vente: None,
             valeur: Some((r.achat * rachat / 100.0).round()),
+            secours: false,
         });
     }
 }

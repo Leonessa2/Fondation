@@ -417,6 +417,7 @@ pub async fn saboter(
         )
     };
     let (mut arrivee, _) = depart.map_err(regle)?;
+    base.a_attaque = true;
     if !etapes.is_empty() {
         arrivee = moteur::raids::passer_par(d, ici, &mut base, flotte, etapes).map_err(regle)?;
     }

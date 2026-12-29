@@ -14,6 +14,7 @@
   let { quitter, sortie }: { quitter: () => void; sortie: boolean } = $props();
 
   const t = textes.jeu;
+  const cedee = $derived(jeu.vue?.etat.place_cedee ?? false);
   let libres = $state<EmplacementLibre[] | null>(null);
   let erreur = $state('');
 
@@ -81,9 +82,9 @@
 </script>
 
 <div class="panne detruite" role="alert">
-  <p class="lab">{t.detruite_k}</p>
+  <p class="lab">{cedee ? t.cedee_k : t.detruite_k}</p>
   <h1>{t.detruite_titre}</h1>
-  <p class="note">{t.detruite_texte}</p>
+  <p class="note">{cedee ? t.cedee_texte : t.detruite_texte}</p>
   {#if erreur}
     <p class="note" role="alert">{erreur}</p>
     <button class="btn plein" onclick={() => void charger()}>{t.reessayer}</button>

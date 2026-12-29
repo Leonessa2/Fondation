@@ -363,11 +363,13 @@ export function compteARebours(secondes: number): string {
 
 // --- Catalogues (D741) ------------------------------------------------------------------------------------
 
-/** Les Métropoles ne vendent que la Gen I ; les Gen II et suivantes sont fabriquées par les Workers (règle de
+/** Les Métropoles vendent la Gen I ; les Gen II et suivantes sont fabriquées par les Workers (règle de
  * Preda). Filtre PROVISOIRE côté client tant que les données du serveur les gardent. */
 export function venduEnMetropole(objet: string, compagnie: string): boolean {
-  if (/\bGen\s(II|III|IV|V|VI)\b/.test(nomObjet(objet))) return false;
-  return true;
+  if (!/\bGen\s(II|III|IV|V|VI)\b/.test(nomObjet(objet))) return true;
+  // D2045 : une Gen II que personne ne propose au Comptoir de la planète.
+  const secours = jeu.catalogue?.metropole.article.some((a) => a.secours && a.objet === objet && a.compagnie === compagnie) ?? false;
+  return secours && !(jeu.vue?.etat.au_comptoir ?? []).includes(objet);
 }
 
 /** L'image d'un objet sur une page d'enseigne : les illustrations sci-fi d'abord (D746). */

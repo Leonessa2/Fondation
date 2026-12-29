@@ -47,8 +47,8 @@ pub struct Colonie {
     pub nom: String,
     #[ts(type = "[number, number]")]
     pub point: [f64; 2],
-    /// Pourquoi on ne peut pas la raider maintenant : « tutoriel » (elle s'installe), « securisee »
-    /// (tombée à 0 %, D35), « recente » (ce joueur vient de la raider, D1452).
+    /// Pourquoi on ne peut pas la raider maintenant : « tutoriel » (elle s'installe), « nouvelle » (D2044 : ses premiers jours),
+    /// « securisee » (tombée à 0 %, D35), « recente » (ce joueur vient de la raider, D1452).
     /// Aucune : on peut.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -122,6 +122,13 @@ pub(crate) async fn abri(
     if etat.tutoriel < TUTO_LIBRE {
         return Ok(Some(("tutoriel".into(), None)));
     }
+    if let Some(fin) = moteur::raids::abri_des_debuts(etat.donnees(), etat, instant) {
+        return Ok(Some(("nouvelle".into(), Some(fin))));
+    }
+    // D2052 : parti en vacances.
+    if let Some(fin) = moteur::vacances::en_cours(etat, instant) {
+        return Ok(Some(("vacances".into(), Some(fin))));
+    }
     let securisee: Option<i64> = sqlx::query_scalar(
         "select max(securisee_jusqu) from trains where cible = $1 and securisee_jusqu > $2",
     )
@@ -142,6 +149,23 @@ async fn delai_raid(
     instant: i64,
 ) -> Resultat<Option<i64>> {
     let r = regles();
+    // D2044 : ses derniers raids réussis contre elle, d'affilée : il la laisse tranquille un jour.
+    let reussis: Vec<i64> = sqlx::query_scalar(
+        "select arrivee from raids where attaquant = $1 and cible = $2 and resolu and not retour \
+         and (pille_kg > 0 or tombee) and arrivee > $3 order by arrivee desc limit $4",
+    )
+    .bind(moi)
+    .bind(cible)
+    .bind(instant - r.pause_s * i64::from(r.reussis_max))
+    .bind(i64::from(r.reussis_max))
+    .fetch_all(&mut *connexion)
+    .await?;
+    if reussis.len() == r.reussis_max as usize
+        && reussis.windows(2).all(|p| p[0] - p[1] < r.pause_s)
+        && instant < reussis[0] + r.pause_s
+    {
+        return Ok(Some(reussis[0] + r.pause_s));
+    }
     let dernier: Option<i64> = sqlx::query_scalar(
         "select max(arrivee) from raids where attaquant = $1 and cible = $2 and resolu and not retour",
     )

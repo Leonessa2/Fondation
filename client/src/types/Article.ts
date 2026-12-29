@@ -16,4 +16,8 @@ aussi?: Array<Ligue>, achat?: number, vente?: number,
 /**
  * D1798 : ce que l'objet vaut à la sortie d'un atelier ; aucune compagnie n'en donne ce prix.
  */
-valeur?: number, };
+valeur?: number, 
+/**
+ * D2045 : l'État ne la vend, cher, que tant que personne n'en propose au Comptoir de la planète.
+ */
+secours?: boolean, };

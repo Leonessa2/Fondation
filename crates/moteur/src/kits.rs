@@ -93,6 +93,7 @@ pub fn deployer(d: &mut Donnees) {
                 achat: None,
                 vente: None,
                 valeur: Some((k.vente * f64::from(unites(n))).round()),
+                secours: false,
             });
         }
         d.production.constructeur.recettes.push(RecetteFaconneuse {

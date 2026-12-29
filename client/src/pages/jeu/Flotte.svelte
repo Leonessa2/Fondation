@@ -221,6 +221,16 @@
   const reparation = $derived(flotte && libre && aLaBase ? prixReparationFlotte(flotte) : 0);
   /** D2017 (Preda, 28/12) : ce que l'Entrepôt mettrait dans la flotte : carburant, munitions, rations. */
   const plein = $derived(flotte && libre && aLaBase ? Object.entries(vue.pleins[numero] ?? {}).map(([o, q]): [string, number] => [o, q ?? 0]) : []);
+  /** D2038 : les véhicules à qui il manque des pièces que la colonie possède : un geste monte tout, puis fait le plein. */
+  const aEquiper = $derived(
+    flotte && libre && aLaBase
+      ? flotte.vaisseaux.flatMap((v, position) => {
+          const pieces = vue.utiles[numero]?.[position] ?? [];
+          const arme = pieces.some((o) => (jeu.catalogue!.flottes.apport.find((a) => a.objet === o)?.puissance ?? 0) > 0);
+          return pieces.length === 0 ? [] : [{ v, position, pieces, armer: arme && manquants(v).length === 0 }];
+        })
+      : [],
+  );
   /** D2016 : ses véhicules se réparent seuls à la base ; le temps qu'il reste au plus abîmé. */
   const reparee = $derived(flotte && libre && aLaBase && !flotte.trajet && vue.reparation_pct_h > 0 ? (Math.max(0, ...flotte.vaisseaux.filter((v) => !ficheVaisseau(v.modele)?.unite).map((v) => v.degats_pct)) / vue.reparation_pct_h) * 3600 : 0);
   // D1467 (Preda, 21/12) : l'hyperespace est un bouton, à côté de la carte ; grisé tant que la flotte ne peut pas sauter, il
@@ -451,9 +461,17 @@
 
 <!-- D1432 : ce qui ne va pas, et de quoi le régler à la base, avant tout le reste. -->
 {#snippet verdict(flotte: Flotte)}
-  {#if enDanger > 0 || reparation > 0 || plein.length > 0}
+  {#if enDanger > 0 || reparation > 0 || plein.length > 0 || aEquiper.length > 0}
     <section class="carte verdict" class:danger={enDanger > 0}>
       {#if enDanger > 0}<p><b>{remplir(enDanger > 1 ? t.presque_detruits_n : t.presque_detruit_1, { n: enDanger })}</b></p>{/if}
+      {#each aEquiper as e (e.position)}
+        <div class="boutons">
+          <button class="btn sm plein" disabled={jeu.occupe} onclick={() => void agir({ type: 'equiper_vehicule', flotte: numero, position: e.position }, remplir(e.armer ? t.arme : t.monte, { nom: nomNumerote(e.v, e.position) }))}>
+            {remplir(e.armer ? t.armer : t.monter, { nom: nomNumerote(e.v, e.position) })}
+          </button>
+          <span class="note">{[...new Set(e.pieces)].map(nomObjet).join(', ')}</span>
+        </div>
+      {/each}
       {#if reparation > 0 || plein.length > 0}
         <div class="boutons">
           {#if reparation > 0}

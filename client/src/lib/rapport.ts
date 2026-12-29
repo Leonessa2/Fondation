@@ -55,6 +55,7 @@ export const cibleInterceptee = (combat: Combat): string => nomCible(combat.inte
 export function nomAdverse(combat: Combat): string {
   if (combat.interception) return campDuJoueur(combat) === 'assaillant' ? combat.interception.pillard : combat.interception.intercepteur;
   if (hordeGardee(combat)) return t.essaim;
+  if (combat.camp) return t.repaire.bandits;
   if (combat.structure) return combat.structure.soutien?.attaquant ?? titreStructure(combat.structure.cible, combat.structure.planete);
   if (combat.train) return campDuJoueur(combat) === 'assaillant' ? nomTrain(combat.train.logistic) : combat.train.pilleur;
   if (!combat.raid) return t.essaim;
@@ -127,7 +128,7 @@ function nomUnite(vue: VueBase, combat: Combat, i: number): string {
   if (u.genre === 'garde') return t.gardes;
   // D1463 : une structure attaquée porte son nom ; les flottes venues la soutenir ont leur ligne.
   if (combat.structure && u.genre === 'bat') return titreStructure(combat.structure.cible, combat.structure.planete);
-  if (u.genre === 'bat') return t.base;
+  if (u.genre === 'bat') return combat.camp ? t.repaire.palissade : t.base;
   if (u.genre === 'ruche') return t.ruche;
   return nomGenre(u.genre, 2).replace(/^./, (c) => c.toUpperCase());
 }
@@ -137,6 +138,8 @@ export function modeles(vue: VueBase, combat: Combat): Modele[] {
   const moi = campDuJoueur(combat);
   const liste: Modele[] = [];
   combat.unites.forEach((u, i) => {
+    // D2037 : un fugitif n'a pas de palissade.
+    if (combat.camp?.fugitif && u.genre === 'bat') return;
     const nom = nomUnite(vue, combat, i);
     const cle = `${u.camp}:${nom}`;
     const deja = liste.find((m) => m.cle === cle);
@@ -247,6 +250,8 @@ export function issue(combat: Combat): { texte: string; ton: 'victoire' | 'defai
     return combat.train.pille === pilleur ? { texte: t.victoire, ton: 'victoire' } : { texte: t.defaite, ton: 'defaite' };
   }
   if (combat.defense) return combat.defense.repoussee ? { texte: t.victoire, ton: 'victoire' } : { texte: t.defaite, ton: 'defaite' };
+  // D2037 : un camp de bandits tombe, ou il tient.
+  if (combat.camp) return combat.camp.pris ? { texte: t.victoire, ton: 'victoire' } : { texte: t.defaite, ton: 'defaite' };
   // D1420 : une horde en marche, anéantie ou non.
   if (combat.ruche_detruite || combat.horde?.aneantie) return { texte: t.victoire, ton: 'victoire' };
   if (combat.flotte_detruite) return { texte: t.defaite, ton: 'defaite' };

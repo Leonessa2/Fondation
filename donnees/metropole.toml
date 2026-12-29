@@ -15,6 +15,11 @@
 [regles]
 # Taxe de l'Imperium sur toute vente (%).
 taxe_pct = 20
+# Au Comptoir, un prix sans rapport avec l'objet ferait passer des TX d'un compte à l'autre : de 0,2 à 5 fois sa valeur.
+comptoir_prix = [0.2, 5.0]
+# D2045 : une Gen II que personne ne propose au Comptoir de la planète se vend chez la compagnie de sa Gen I, à ce nombre de fois
+# sa valeur : un Worker reste toujours moins cher. PROVISOIRE.
+secours_x = 2.0
 # Commandes en cours en même temps : une au niveau 0, une de plus par niveau du bâtiment Quai (D530). D2030 (Preda, 29/12 : « des
 # lignes qui se débloquent au fur et à mesure, mais on les appelle des quais ») : elles se rangent sur des quais, un de plus tous
 # les quai_niveaux niveaux, comme les lignes des autres bâtiments.
@@ -120,13 +125,16 @@ facteur_rare = 3.0
 # chaque Métropole rachète le minerai (D283).
 # D1141 (Preda, 16/12, Q-K128 : « il faut que les 3 planètes soient pleines (en joueurs) pour qu'on bascule sur un
 # nouveau système ») : une planète accueille au plus colons_max colons ; les systèmes s'ouvrent dans cet ordre, le suivant
-# quand les trois planètes du précédent sont pleines. PROVISOIRE (Q-K222) : 150 colons ; les trois systèmes suivants
+# quand les trois planètes du précédent sont pleines. 80 colons : une place chacun
+# (les 80 [[emplacement]] de chaque carte) ; une colonie délaissée ne compte pas, sa place va à un arrivant. Les trois systèmes suivants
 # groupent les neuf planètes dans l'ordre des cartes officielles (D1013).
 [peuplement]
-colons_max = 150
+colons_max = 80
 # D1180 (Preda, 18/12, Q-K274) : 7 jours sans rien faire, la colonie est abandonnée : elle ne se répare plus seule et
 # les colons de sa planète peuvent l'attaquer ; à 0 %, détruite, pillée et retirée de la planète, jusqu'au retour du colon.
 abandon_s = 604800
+# D2052 : des vacances annoncées, de 3 à 14 jours, une fois par mois : ni abandon, ni raid, ni missile d'un autre joueur, mais plus rien ne se commande avant de rentrer. PROVISOIRE.
+vacances = { jours_min = 3, jours_max = 14, entre_deux_s = 2592000 }
 # D1188 (Preda, 18/12, Q-K280 : « ceux qui la détruisent peuvent piller des débris de métal, cuivre, etc. ») : en la
 # détruisant, la flotte pille en plus ces débris (kg), par niveau de la base, dans la place qui reste en soute.
 # PROVISOIRE (Q-K285) : les quantités.

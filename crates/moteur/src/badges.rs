@@ -105,6 +105,8 @@ pub enum MesureBadge {
     Badges,
     /// D1749 : le niveau de la Centrale.
     NiveauCentrale,
+    /// D2053 : les livraisons de ses trains en tournée.
+    LivraisonsTrain,
 }
 
 fn part(faits: usize, total: usize) -> f64 {
@@ -237,6 +239,7 @@ pub fn mesurer(d: &Donnees, etat: &EtatBase, mesure: MesureBadge, instant: i64) 
         MesureBadge::PretsEnRetard => etat.prets.iter().filter(|p| p.penalite).count() as f64,
         MesureBadge::MauvaiseReputation => -(etat.reputation as f64),
         MesureBadge::Badges => etat.hauts_faits.len() as f64,
+        MesureBadge::LivraisonsTrain => f64::from(etat.livraisons_train),
         MesureBadge::NiveauCentrale => f64::from(etat.niveau(IdBatiment::Centrale)),
         // La base ne les connaît pas : le serveur les apporte (`au_total`).
         MesureBadge::CoursesLivrees | MesureBadge::Civisme | MesureBadge::SecondeMain => 0.0,
@@ -1433,6 +1436,7 @@ mod tests {
                 horde: None,
                 structure: None,
                 train: None,
+                camp: None,
                 meteo: None,
                 modeles: Vec::new(),
             }

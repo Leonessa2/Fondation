@@ -19,6 +19,7 @@
   import type { CibleTir } from '../../types/CibleTir';
   import type { VueBase } from '../../types/VueBase';
   import ChoixMissile from './ChoixMissile.svelte';
+  import FinAbri from './FinAbri.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
@@ -78,6 +79,7 @@
       <button class="btn charger" class:plein={total(pret.charges) === 0} disabled={jeu.occupe} onclick={() => void agir(chargerSilo(recharge), t.charges)}>{total(recharge) === 1 ? t.charger_un : remplir(t.charger, { n: total(recharge) })}</button>
     {/if}
     {#if pret.tir && !pret.libre}<p class="note wa">{t.plein}</p>{/if}
+    {#if !support && pret.tir}<FinAbri {vue} />{/if}
 
     {#each vols as v (v.id)}
       <div class="vol">

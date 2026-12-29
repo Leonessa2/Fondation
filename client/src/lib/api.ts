@@ -2,6 +2,7 @@
 // Le serveur répond par un code d'erreur court ; la phrase affichée vient de textes/fr.json.
 
 import textes from '../textes/fr.json';
+import { versionLue } from './version';
 import type { Action } from '../types/Action';
 import type { OrdresPoses } from '../types/OrdresPoses';
 import type { RapportGouvernement } from '../types/RapportGouvernement';
@@ -106,6 +107,9 @@ import type { ReponseDepannage } from '../types/ReponseDepannage';
 import type { DemandeSoutien } from '../types/DemandeSoutien';
 import type { DemandeSuppression } from '../types/DemandeSuppression';
 import type { DemandeDemiTour } from '../types/DemandeDemiTour';
+import type { DemandeExode } from '../types/DemandeExode';
+import type { GesteModeration } from '../types/GesteModeration';
+import type { PageModeration } from '../types/PageModeration';
 import type { DemandeTicket } from '../types/DemandeTicket';
 import type { Loterie } from '../types/Loterie';
 
@@ -128,23 +132,34 @@ export function texteErreur(erreur: unknown): string {
 /** Le signal qu'une demande a été refusée faute de session (écouté par App.svelte). */
 export const SESSION_EXPIREE = 'fondation:session-expiree';
 
-async function appel<T>(methode: 'GET' | 'POST', chemin: string, corps?: unknown): Promise<T> {
+/** D2040 : passé ce délai, la demande est abandonnée : une connexion figée ne laisse plus les boutons gris. */
+const DELAI_MS = 15_000;
+
+async function appel<T>(methode: 'GET' | 'POST', chemin: string, corps?: unknown, delai = DELAI_MS): Promise<T> {
   let reponse: Response;
+  const arret = new AbortController();
+  const minuteur = setTimeout(() => arret.abort(), delai);
   try {
     reponse = await fetch(`/api${chemin}`, {
       method: methode,
       credentials: 'same-origin',
       headers: corps === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: corps === undefined ? undefined : JSON.stringify(corps),
+      signal: arret.signal,
     });
   } catch {
+    clearTimeout(minuteur);
     throw new ErreurApi('reseau', 0);
   }
+  versionLue(reponse.headers.get('x-fondation-version'));
   let contenu: unknown = null;
   try {
     contenu = await reponse.json();
   } catch {
-    // Réponse sans JSON (panne du proxy, par exemple) : traitée plus bas.
+    // Réponse sans JSON : une panne du proxy est traitée plus bas, une réponse coupée en route est perdue.
+    if (reponse.ok) throw new ErreurApi('reseau', 0);
+  } finally {
+    clearTimeout(minuteur);
   }
   if (!reponse.ok) {
     const code =
@@ -248,8 +263,13 @@ export const api = {
   /** D1549 : les épreuves de ligue de la semaine, les étoiles des planètes et des colons. */
   etoilesLigue: () => appel<PageEtoiles>('GET', '/epreuves/ligue'),
   operation: () => appel<PageOperation>('GET', '/operation'),
-  classements: (sorte: string, portee: string) =>
-    appel<ClassementsCapitale>('GET', `/classements?sorte=${encodeURIComponent(sorte)}&portee=${encodeURIComponent(portee)}`),
+  classements: (sorte: string, portee: string, saison: boolean) =>
+    appel<ClassementsCapitale>('GET', `/classements?sorte=${encodeURIComponent(sorte)}&portee=${encodeURIComponent(portee)}&saison=${saison}`),
+  /** D2050 : quitter une planète perdue. */
+  exode: (demande: DemandeExode) => appel<ReponseBase>('POST', '/exode', demande),
+  /** D2049 : la modération. */
+  moderation: () => appel<PageModeration>('GET', '/moderation'),
+  moderer: (geste: GesteModeration) => appel<PageModeration>('POST', '/moderation', geste),
   /** D1529 : par épreuve de l'Ordre réussie, ses records. */
   recordsEpreuves: () => appel<Record<string, RecordsEpreuve>>('GET', '/epreuves/records'),
   chantiers: () => appel<Chantiers>('GET', '/chantiers'),
@@ -299,10 +319,10 @@ export const api = {
     }),
   /** Le panneau admin des serveurs d'essai (D830). */
   admin: () => appel<PanneauAdmin>('GET', '/admin'),
-  commanderAdmin: (demande: DemandeAdmin) => appel<ReponseBase>('POST', '/admin', demande),
+  commanderAdmin: (demande: DemandeAdmin) => appel<ReponseBase>('POST', '/admin', demande, 30_000),
   /** Le tchat de la planète (D806). */
   tchat: () => appel<TchatPlanete>('GET', '/tchat'),
-  parler: (texte: string, ligue = false) => appel<TchatPlanete>('POST', '/tchat', { texte, ligue }),
+  parler: (texte: string, ligue = false, a?: string) => appel<TchatPlanete>('POST', '/tchat', { texte, ligue, a }),
   voter: (demande: DemandeVote) => appel<Parlement>('POST', '/parlement/voter', demande),
   cederRecyclage: (demande: DemandeRecyclage) => appel<ReponseBase>('POST', '/recyclage/ceder', demande),
   /** Les colonies d'une autre planète, à raider (D685). */

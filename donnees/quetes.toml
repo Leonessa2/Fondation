@@ -62,3 +62,46 @@ rend = { veh_combat = 1.0, tourelle_percante_1 = 1.0 }
 [[quete.etape]]
 id = "saut"
 saute = "chasseur"
+
+# D2053 : la quête de métier de chaque ligue, à côté des autres quêtes. mesure : ce qu'on compte (moteur/src/badges.rs), depuis
+# le début de l'étape, ou d'un coup avec tenu ; tx : la prime, payée par le Trésor. La première étape se fait seul ; les
+# suivantes demandent des voisins, comme le métier. PROVISOIRE : toutes les cibles et toutes les primes.
+[[metier]]
+ligue = "raider"
+etape = [
+  { id = "combats", mesure = "victoires", cible = 3.0, tx = 1500, objets = { munitions_percante = 100.0 } },
+  { id = "raid", mesure = "raids", cible = 1.0, tx = 2500 },
+  { id = "raids", mesure = "raids", cible = 3.0, tx = 4000, objets = { veh_combat = 1.0 } },
+]
+
+[[metier]]
+ligue = "trader"
+etape = [
+  { id = "ventes", mesure = "ventes_tx", cible = 5000.0, tx = 1500 },
+  { id = "actions", mesure = "actions", cible = 10.0, tenu = true, tx = 2500 },
+  { id = "volume", mesure = "ventes_tx", cible = 40000.0, tx = 4000 },
+]
+
+[[metier]]
+ligue = "worker"
+etape = [
+  { id = "pieces", mesure = "pieces", cible = 10.0, tx = 1500 },
+  { id = "commandes", mesure = "commandes_jour", cible = 3.0, tenu = true, tx = 2500 },
+  { id = "serie", mesure = "pieces", cible = 60.0, tx = 4000, objets = { robx_2 = 1.0 } },
+]
+
+[[metier]]
+ligue = "support"
+etape = [
+  { id = "hordes", mesure = "vagues", cible = 2.0, tx = 1500, objets = { munitions_magique = 200.0 } },
+  { id = "couverture", mesure = "couverture_h", cible = 6.0, tx = 2500 },
+  { id = "garde", mesure = "couverture_h", cible = 48.0, tx = 4000, objets = { veh_atelier = 1.0 } },
+]
+
+[[metier]]
+ligue = "logistic"
+etape = [
+  { id = "livraison", mesure = "livraisons_train", cible = 2.0, tx = 1500, objets = { carburant = 300.0 } },
+  { id = "tournees", mesure = "livraisons_train", cible = 8.0, tx = 2500 },
+  { id = "reseau", mesure = "livraisons_train", cible = 25.0, tx = 4000 },
+]

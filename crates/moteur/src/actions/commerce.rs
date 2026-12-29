@@ -17,6 +17,7 @@ pub(super) fn acheter(
     if !article.ouvert_a(etat.ligue) {
         return Err(Refus::ReserveLigue);
     }
+    article.encore_vendu(etat)?;
     if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
         return Err(Refus::QuantiteInvalide);
     }
@@ -51,14 +52,8 @@ pub(super) fn acheter(
         return Err(Refus::QuaisOccupes);
     }
     // D1338 : une unité terrane se forme avec les recrues de la Caserne.
-    let recrues = if crate::caserne::demande_recrues(d, objet) {
-        quantite * crate::caserne::par_unite(d)
-    } else {
-        0.0
-    };
-    if crate::caserne::recrues(etat) < recrues - EPSILON {
-        return Err(Refus::RecruesManquantes);
-    }
+    let recrues = recrues_voulues(d, objet, *quantite);
+    verifier_recrues(etat, recrues)?;
     place_commande(d, etat, &[(objet, quantite * fiche.poids_kg)])?;
     if recrues > 0.0 {
         etat.ajouter(&crate::caserne::cle(), -recrues);

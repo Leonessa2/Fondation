@@ -171,7 +171,7 @@ pub fn publier(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         if !etat.connecte(b) || etat.speciales.liste.iter().any(|c| c.id == f.id) {
             continue;
         }
-        let roche_h = commandes_jour::roche_h(d, etat);
+        let roche_h = commandes_jour::roche_comptee(d, etat);
         etat.speciales.liste.push(SpecialeOuverte {
             id: f.id.clone(),
             fin: commandes_metropoles::debut(d, (semaine + 1) * jours),

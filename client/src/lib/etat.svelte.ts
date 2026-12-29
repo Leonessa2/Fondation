@@ -1,9 +1,11 @@
 // État partagé de l'interface : la page affichée et le joueur connecté.
 
+import { untrack } from 'svelte';
 import type { Infos } from '../types/Infos';
 import type { Moi } from '../types/Moi';
 import { api } from './api';
 import { seSouvenir } from './depart';
+import { relireSiNeuve } from './version';
 
 // --- Navigation (adresses simples, sans recharger la page) ---------------------------------
 
@@ -40,6 +42,8 @@ if (window.location.search.startsWith('?onglet=')) {
 export function aller(vers: string): void {
   const chemin = lireOnglet(vers);
   if (chemin !== window.location.pathname) {
+    // D2040 : une version neuve est en ligne : la page demandée s'ouvre avec elle.
+    if (relireSiNeuve(vers)) return;
     positions.set(page, hauteur());
     derniere += 1;
     page = derniere;
@@ -56,6 +60,13 @@ export function aller(vers: string): void {
 
 /** D1432 : au téléphone, le bouton Retour ferme d'abord ce qui est ouvert. Rend vrai s'il a fermé quelque chose. */
 export const retour: { fermer: () => boolean } = { fermer: () => false };
+/** D2041 : ce que Retour ferme aussi, du plus ancien au plus récent : la fiche d'un lieu, le menu du compte, le mécha. */
+export const ouvertures = $state<{ liste: (() => void)[] }>({ liste: [] });
+/** À appeler dans un `$effect`, tant que c'est ouvert ; rend de quoi l'oublier. */
+export function fermable(fermer: () => void): () => void {
+  untrack(() => (ouvertures.liste = [...ouvertures.liste, fermer]));
+  return () => untrack(() => (ouvertures.liste = ouvertures.liste.filter((f) => f !== fermer)));
+}
 /** Le panneau ouvert a son étape dans l'historique, pour que Retour le ferme même sur la première page du jeu. */
 let surPanneau = false;
 let ignorer = false;

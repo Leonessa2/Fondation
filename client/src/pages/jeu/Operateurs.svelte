@@ -2,7 +2,7 @@
   // Les opérateurs du Commandement (D572), au dessin de la maquette v4 (D591) : le module Aide de camp (l'IA,
   // D875) et les places d'opérateurs → « calcul » → le CPU de toute la base. Un clic sur un opérateur ouvre sa fiche.
   // D1560 (Preda, 23/12 : « je ne veux pas de bouton qui incite à aller aux boutiques de la Métropole ou de la Capitale »).
-  import { nombre } from '../../lib/format';
+  import { nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Cases from './Cases.svelte';
@@ -46,7 +46,7 @@
         <li><span>{t.utilise}</span><span class="m">{nombre(part)} %</span></li>
         <li><span>{t.robots_actifs}</span><span class="m">{b.robots_actifs}</span></li>
       </ul>
-      {#if b.cpu_utilise > b.cpu_total}<p class="depasse">{t.depasse}</p>{/if}
+      {#if b.cpu_utilise > b.cpu_total}<p class="depasse">{remplir(t.depasse, { n: b.cpu_utilise - b.cpu_total })}</p>{/if}
     </div>
   </Circuit>
 </Panneau>

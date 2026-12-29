@@ -6,8 +6,8 @@
 //! PredaMillion, commun à toutes les planètes ») : une seule cagnotte et un seul tirage pour tout Preda.
 //!
 //! Le temps de la loterie est le temps **réel** (comme les heures du Tiki Bar, D741) : la même semaine pour tous les
-//! colons, quelle que soit l'horloge de leur base. Le tirage est déterministe (semaine) : le
-//! serveur le fait une fois et l'enregistre.
+//! colons, quelle que soit l'horloge de leur base. Le serveur tire une fois, au hasard, et l'enregistre : la graine vient
+//! du générateur du système, jamais de la semaine (les numéros se calculaient d'avance).
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -82,12 +82,8 @@ fn hasard(graine: u64) -> u64 {
     x ^ (x >> 31)
 }
 
-/// Les numéros tirés pour la planète et la semaine, rangés dans l'ordre (toujours les mêmes).
-pub fn tirer(r: &ReglesLoterie, planete: &str, s: i64) -> Vec<u8> {
-    let mut graine = (s as u64).wrapping_mul(0x0100_0000_01b3) ^ 0x7e1d_e111_1110_0000;
-    for octet in planete.bytes() {
-        graine = hasard(graine ^ u64::from(octet));
-    }
+/// Les numéros tirés, rangés dans l'ordre. `graine` : un nombre que personne ne peut prévoir, tiré par le serveur.
+pub fn tirer(r: &ReglesLoterie, mut graine: u64) -> Vec<u8> {
     let mut urne: Vec<u8> = (1..=r.numeros_max).collect();
     let mut tires = Vec::with_capacity(r.choix);
     for k in 0..r.choix.min(urne.len()) {
@@ -185,14 +181,12 @@ mod tests {
     }
 
     #[test]
-    fn le_tirage_est_toujours_le_meme_et_differe_d_une_planete_a_l_autre() {
+    fn le_tirage_suit_sa_graine_et_la_semaine_change_le_lundi() {
         let r = regles();
-        let t = tirer(&r, "teide", 3);
-        assert_eq!(t, tirer(&r, "teide", 3));
+        let t = tirer(&r, 3);
         assert_eq!(t.len(), r.choix);
         assert!(valider(&r, &t).is_ok());
-        assert_ne!(t, tirer(&r, "aliare", 3));
-        assert_ne!(t, tirer(&r, "teide", 4));
+        assert_ne!(t, tirer(&r, 4));
         // La semaine change le lundi à l'heure du tirage.
         assert_eq!(semaine(&r, r.origine - 1), 0);
         assert_eq!(semaine(&r, r.origine), 1);

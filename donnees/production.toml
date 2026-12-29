@@ -1986,7 +1986,13 @@ attente_h = 0.5
 # l'heure de celles de la Capitale. Chacune demande, par jour, pour valeur_tx de marchandise (prix de rachat) par kilo de roche
 # que son Excavation sort en une heure, sans dépasser roche_part_max de cette roche, et paie prime_pct de plus que ce prix ; la
 # dernière ajoute un lot. PROVISOIRE : durées, valeurs, primes, clients, lots.
+# D2043 : un Worker gagnait 17 500 TX par jour de plus qu'un mineur au niveau 20, contre 1 300 à 7 700 pour les autres métiers :
+# au-delà de roche_pleine_kg_h, la roche ne compte plus que pour part_au_dela_pct (les prototypes de `speciales.toml` aussi).
 [commandes_jour]
+# D2043 : les commandes et les prototypes suivent la roche de l'Excavation jusqu'à ce seuil, puis un dixième seulement. Mesuré
+# (simuler --worker, 14 jours) : au niveau 20, 40 100 TX/j avant, environ 33 500 après, pour 24 600 sans commandes. PROVISOIRE.
+roche_pleine_kg_h = 200.0
+part_au_dela_pct = 10.0
 
 [[commandes_jour.rang]]
 jours = 1

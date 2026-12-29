@@ -427,7 +427,7 @@ export type ComptePanier = {
  * a des combustibles, la taxe sur leur montant et une livraison pour tout le panier (D544, D582). */
 export function comptePanier(vue: VueBase, catalogue: Donnees, enseigne: string, ville: string): ComptePanier {
   const lignes = articlesPanier(catalogue, enseigne).map((a) => {
-    const article = catalogue.metropole.article.find((x) => x.objet === a.objet && x.compagnie === enseigne);
+    const article = catalogue.metropole.article.find((x) => x.objet === a.objet && x.compagnie === enseigne && x.achat != null);
     return { ...a, prix: article === undefined ? 0 : prixAchat(a.quantite, achatDuJour(vue, article, ville)) };
   });
   const combustibles = lignes.filter((l) => fiche(l.objet)?.categorie === 'combustible').reduce((s, l) => s + l.prix, 0);

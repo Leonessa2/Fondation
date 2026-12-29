@@ -445,6 +445,35 @@ pub async fn refuser_si_perdue(
             Ok(None) => {}
             Err(erreur) => return crate::erreurs::ErreurApi::from(erreur).into_response(),
         }
+        // D2052 : en vacances, il rentre d'abord.
+        match en_vacances(&etat, connecte.compte_id).await {
+            Ok(true) => {
+                return crate::erreurs::ErreurApi::Regle(moteur::actions::Refus::EnVacances.code())
+                    .into_response()
+            }
+            Ok(false) => {}
+            Err(erreur) => return erreur.into_response(),
+        }
     }
     suite.run(requete).await
+}
+
+async fn en_vacances(etat: &crate::etat::Etat, compte_id: uuid::Uuid) -> Resultat<bool> {
+    let ligne: Option<(Option<i64>, i64, i16, i64)> = sqlx::query_as(
+        "select (etat->'vacances'->>'fin')::bigint, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1",
+    )
+    .bind(compte_id)
+    .fetch_optional(&etat.base)
+    .await?;
+    Ok(
+        ligne.is_some_and(|(fin, decalage_s, vitesse, vitesse_depuis)| {
+            let horloge = crate::bases::Horloge {
+                decalage_s,
+                vitesse,
+                vitesse_depuis,
+            };
+            fin.is_some_and(|fin| horloge.heure(crate::bases::maintenant_ms()) < fin)
+        }),
+    )
 }

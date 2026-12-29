@@ -10,7 +10,7 @@
   import { tick } from 'svelte';
   import ArbreValeurs from './ArbreValeurs.svelte';
   import { contenuCargo, descriptionObjet, jeu, nomEmplacement, nomObjet } from '../../lib/base.svelte';
-  import { texteEtape, texteQuete } from '../../lib/points';
+  import { texteEtape, texteMetier, texteQuete } from '../../lib/points';
   import { AUTONOMIE_COURTE_H } from '../../lib/batiments';
   import { effetModuleTir } from '../../lib/tourelles';
   import { arret } from '../../lib/missiles';
@@ -213,6 +213,8 @@
         ['transactions', 'Relevé des TX'],
         ['tchat', 'Signal du tchat'],
         ['alertes', 'Alertes, dossier public et signalements'],
+        ['moderation', 'Modération'],
+        ['saisons', 'Saisons de classement'],
         ['suppression', 'Suppression d’un compte'],
         ['ordre', 'Voix de l’Ordre'],
       ],
@@ -235,6 +237,7 @@
         ['modules', 'Modules'],
         ['cuve', 'Cuve de l’Entrepôt'],
         ['abandon', 'Colonies abandonnées'],
+        ['vacances', 'Vacances'],
       ],
     },
     {
@@ -457,7 +460,7 @@
   });
 
   // --- Les fiches lues dans les textes du jeu -----------------------------------------------------
-  const fichesLigues: Record<string, { nom: string; compagnie: string }> = textes.jeu.ligues.liste;
+  const fichesLigues: Record<string, { nom: string }> = textes.jeu.ligues.liste;
   const fichesLois: Record<string, { titre: string; texte: string }> = textes.jeu.parlement.lois;
   const fichesChantiers: Record<string, { nom: string; texte: string }> = textes.jeu.chantiers_planetaires.fiches;
   const dangers: Record<string, { nom: string; famille: string; effet: string }> = textes.jeu.planete.dangers;
@@ -597,7 +600,7 @@
               <tr><td>Gen {gen}</td><td>{c.production.commandement.baie_cpu[i]} CPU</td><td>{nombre(c.production.foreuse.robx[i].kg_h)} kg/h · {nombre(c.production.foreuse.robx[i].gpu)} CPU · {nombre(c.production.foreuse.robx[i].mw)} MW</td><td>{nombre(Math.min(g.turbine_th, g.chaudiere_m3h * g.vapeur_par_m3) * g.mw_par_th, 1)} MW</td><td>niveau {g.niveau_requis}</td><td>{i === 0 ? '—' : i === 1 ? 'plan, à l’Assembleuse' : `niveau ${c.production.constructeur.recette.find((r) => r.id === `baie_${i + 1}`)?.niveau ?? 0}`}</td></tr>
             {/each}
           </tbody></table>
-          <p><b>Gen III à V</b> : le Constructeur (ligue Worker) en monte une avec deux de la génération d’avant, des composants et des minerais rares (lithium, terres rares et uranium, puis or et platine, puis diamants). Les flottes en ramènent des cristaux, des météorites, des trésors et des camps ; Coop Minière en vend. Le Fusionneur s’en passe, mais demande {c.production.fusionneur.nombre} Gen I pour une Gen II, puis {c.production.fusionneur.nombre_ensuite} de la même génération pour la suivante. La Métropole ne vend que la Gen I : les autres ligues achètent les suivantes aux Workers, au Comptoir.</p>
+          <p><b>Gen III à V</b> : le Constructeur (ligue Worker) en monte une avec deux de la génération d’avant, des composants et des minerais rares (lithium, terres rares et uranium, puis or et platine, puis diamants). Les flottes en ramènent des cristaux, des météorites, des trésors et des camps ; Coop Minière en vend. Le Fusionneur s’en passe, mais demande {c.production.fusionneur.nombre} Gen I pour une Gen II, puis {c.production.fusionneur.nombre_ensuite} de la même génération pour la suivante. Les autres ligues achètent les Gen II et suivantes aux Workers, au Comptoir ; la Métropole vend la Gen I. <b>Gen II de secours</b> (D2045) : tant qu’aucun colon de la planète n’en propose une au Comptoir, la compagnie de sa Gen I la vend, à {nombre(c.metropole.regles.secours_x, 1)} fois sa valeur.</p>
           <p><b>Remplacer</b> : quand toutes les places sont prises, un ROBX ou une baie d’une meilleure génération prend celle du plus ancien, qui retourne à l’Entrepôt.</p>
           <p><b>Gen II</b> : chaque équipement qui a une Gen I et une Gen II a son plan, vendu en Métropole aux seuls Workers par la compagnie de sa Gen I ({c.production.assembleuse.plans.prix_pct} % du prix de la Gen I). Un plan est un consommable : à l’Assembleuse (ligue Worker), un plan, {c.production.assembleuse.plans.gen1} Gen I du même équipement, {c.production.assembleuse.plans.plaques} plaques et {c.production.assembleuse.plans.faisceaux} faisceau électrique donnent <b>une</b> Gen II.</p>
         </article>
@@ -629,6 +632,7 @@
         <article id="wiki-carnet">
           <h4>Carnet de colonie<small>D1361 · D1362 · D1364 · D1520 · D1525 · D1588</small></h4>
           <p>Après la prise en main, trois voies au choix. Chaque but atteint vaut une aide au développement de la Capitale, versée une seule fois (sauf la toxine : rien n’est payé) ; le rang de la colonie monte tous les quatre buts ({textes.jeu.carnet.rangs.join(' › ')}). {#each voies(jeu.vue) as v (v.id)} <b>{textes.jeu.carnet.voies[v.id]}</b> : {v.buts.map((b) => `${b.nom.replace(/\.$/, '')}${aide(b) ? ` (${aide(b)})` : ''}`).join(' ; ')}.{' '} {/each} Trois trouvailles t’attendent autour de ta base, que toi seul vois pendant trois jours ; les courses de Preum’s partent de la Métropole et des Superviseurs les plus proches de chez toi.</p>
+          <p><b>Quête de métier</b> (D2053) : dès l’entrée dans une ligue, trois étapes de plus dans le carnet, payées par le Trésor. {c.quetes.metier.map((m) => `${fichesLigues[m.ligue]?.nom ?? m.ligue} : ${m.etape.map((e) => `${texteMetier(m.ligue, e.id).replace(/\.$/, '')} (${nombre(e.tx)} TX)`).join(', ')}`).join(' ; ')}. Seul compte ce qui se fait pendant l’étape (les actions possédées et les commandes du jour comptent en l’état). Chaque métier ne se paie qu’une fois, même en changeant de ligue.</p>
           <p>Aucune horde ne vient à la sortie de la prise en main : le colon va réveiller la première lui-même (voir « Quête de la toxine »), ou il attend celle du jour.</p>
           <p>Au moins une horde par jour réel (voir « Hordes de l’Essaim ») : les premières sont plus petites, {pourcent(jeu.catalogue!.carnet.montee.part_debut * 100)} de leur taille normale, et elles y montent en {dureeJeuReel(jeu.catalogue!.carnet.montee.duree_s)}.</p>
         </article>
@@ -641,12 +645,21 @@
           <h4>Signal du tchat<small>D1768</small></h4>
           <p>Chaque fréquence du Canal Radio garde ses dix derniers messages ; les plus anciens disparaissent au bout de 24 h.</p>
           <p>Un nouveau message du tchat (planète ou ligue) met un point rouge sur l’icône de l’onglet du navigateur, leur nombre devant son titre, et joue le son « message » au volume des effets, même si le jeu est dans un onglet caché. Ouvrir le Canal Radio vaut lecture. Le jeu relit le tchat toutes les 45 s (10 s canal ouvert).</p>
+          <p><b>Messages privés</b> (D2051) : le bouton Écrire du dossier d’un colon, sur toutes les planètes ; ils se lisent dans l’onglet Privé et se signalent comme les autres. <b>Inviter un ami</b> (Réglages) donne un lien vers sa planète ; il ne rapporte rien.</p>
         </article>
         <article id="wiki-alertes">
           <h4>Alertes, dossier public et signalements<small>D1444 · D1740</small></h4>
           <p><b>Alertes jeu fermé</b> : réglées appareil par appareil, coupées au départ, à la déconnexion et pendant la prise en main. Seulement une attaque annoncée (une horde, ou un pillard repéré) et une flotte arrivée. L’envoi passe par le service du navigateur et ne porte aucun texte : l’appareil demande ensuite au serveur quoi dire. Sur iPhone, le jeu doit être ajouté à l’écran d’accueil.</p>
           <p><b>Dossier public</b> d’un colon : nom, grade, ligue, faits d’armes et six derniers badges ; rien d’autre ne sort du serveur.</p>
-          <p><b>Signalement</b> d’un message : le serveur recopie lui-même le texte, et on ne signale que ce qu’on a pu lire. La liste est dans le panneau d’essai (jamais en production) ; classer ne sanctionne pas. Gardé 90 jours.</p>
+          <p><b>Signalement</b> d’un message : le serveur recopie lui-même le texte, et on ne signale que ce qu’on a pu lire. Gardé 90 jours.</p>
+        </article>
+        <article id="wiki-moderation">
+          <h4>Modération<small>D2049</small></h4>
+          <p>La page <b>/moderation</b> (menu du compte) est ouverte aux comptes de <code>COMPTES_MODERATION</code> et aux administrateurs. On y laisse ou on y retire un message signalé, on coupe la radio d’un colon, on suspend son compte, on change son pseudo. Chaque geste est inscrit. Radio coupée : le colon joue et lit, sans écrire. Compte suspendu : il ne se connecte plus jusqu’à la date.</p>
+        </article>
+        <article id="wiki-saisons">
+          <h4>Saisons de classement<small>D2053</small></h4>
+          <p>Les classements des colons et des ligues se lisent <b>depuis toujours</b> ou sur la <b>saison</b> : quatre semaines, puis tout le monde repart de zéro. Les trois premiers de la saison passée restent affichés. Une saison ne donne aucun avantage en jeu.</p>
         </article>
         <article id="wiki-suppression">
           <h4>Suppression d’un compte<small>D1714</small></h4>
@@ -793,6 +806,11 @@
           <h4>Colonies abandonnées<small>D1180 · D1188 · D1423</small></h4>
           <p>Une colonie n’est sur la planète qu’une fois la prise en main finie. Son colon n’a rien fait depuis {nombre(c.metropole.peuplement.abandon_s / 86400)} jours : elle est <b>abandonnée</b>. Elle ne se répare plus seule et son équipe de maintenance s’arrête ; la carte la signale. Un colon de la planète peut l’attaquer avec une flotte armée arrêtée dessus (le combat d’un raid, sans forces de sécurité) et piller son minerai ; à 0 %, elle est <b>détruite</b> : pillée, retirée de la planète, son emplacement libéré.</p>
           <p>Celui qui la détruit pille en plus ses <b>débris</b> ({Object.entries(c.metropole.peuplement.debris_par_niveau).map(([o, kg]) => `${nombre(kg)} kg de ${nomObjet(o).toLowerCase()}`).join(' et ')} par niveau de la base, dans la place qui reste en soute). Quand son colon revient, il <b>choisit</b> l’emplacement libre où la réinstaller, sur la carte de la planète ; elle y repart réparée, avec tout ce qu’elle avait, sauf ce qui a été pillé. D’ici là, elle ne fait rien.</p>
+          <p><b>Place cédée</b> (D2036) : plus un emplacement libre sur la planète, et un colon arrive ou revient : la colonie sans action depuis le plus longtemps lui laisse le sien, prise en main finie ou non. Elle ne perd rien et se réinstalle au retour de son colon.</p>
+        </article>
+        <article id="wiki-vacances">
+          <h4>Vacances<small>D2052</small></h4>
+          <p><b>Vacances</b> (Réglages) : de {c.metropole.peuplement.vacances.jours_min} à {c.metropole.peuplement.vacances.jours_max} jours, une fois tous les {nombre(c.metropole.peuplement.vacances.entre_deux_s / 86400)} jours, toutes les flottes à la base. Ni raid, ni missile d’un autre joueur, ni abandon ; l’Essaim attaque toujours. Rien ne se commande avant de rentrer. Le délai d’abandon repart au retour.</p>
         </article>
         </section>
       {/if}
@@ -950,7 +968,7 @@
           <p><b>Qui rachète quoi</b> (D1785, D1798) : Sellr prend le minerai, la roche et ce que coule la Fonderie (lingots et coulées de forme, au même prix) ; OreBay et CashCaillou prennent le minerai et les coulées, un peu plus cher. Tout le reste ne se reprend qu’à la casse, <b>Kasstou</b>, à {c.recyclage.rachat_pct} % du prix neuf (sans prix neuf, de ce que l’objet vaut à la sortie de l’atelier), sauf les gens et les vivres.</p>
           <p><b>La vente et les ateliers</b> : chez Sellr, « Tout cocher » laisse à l’Entrepôt ce que les ateliers vont prendre, ce que les compagnies ont commandé et les réserves tenues par un Bras chargeur. Le colon peut toujours vendre ces objets en les cochant lui-même.</p>
           <p><b>{nomObjet(c.production.file_ateliers.bras)}</b> : posé à l’atelier, il range à l’Entrepôt ce qui est fini, au fur et à mesure. Les pièces de la Façonneuse servent alors à l’Assembleuse, et ses composants au Constructeur, sans personne. Sans lui, la Sortie se vide à la main.</p>
-          <p><b>Commandes des compagnies</b> (ligue Worker) : {c.production.commandes_jour.rang.length} à la fois, sur la page de la Façonneuse, de l’Assembleuse et du Constructeur ({c.production.commandes_jour.rang.map((x) => `${x.jours} jour${x.jours > 1 ? 's' : ''}, ${nombre(x.prime_pct)} % de plus que Sellr`).join(' ; ')}). Elles ne demandent que ce que la base sait faire, et leur taille suit la roche que l’Excavation sort. La plus longue ajoute un lot : {c.production.commandes_jour.lot.map((l) => `${nombre(l.quantite)} ${nomObjet(l.objet).toLowerCase()}`).join(', ')}. Livrée, une commande est remplacée à la publication suivante ({c.metropole.commandes.publication_h} h UTC) ; pas livrée, elle disparaît à son terme, sans pénalité.</p>
+          <p><b>Commandes des compagnies</b> (ligue Worker) : {c.production.commandes_jour.rang.length} à la fois, sur la page de la Façonneuse, de l’Assembleuse et du Constructeur ({c.production.commandes_jour.rang.map((x) => `${x.jours} jour${x.jours > 1 ? 's' : ''}, ${nombre(x.prime_pct)} % de plus que Sellr`).join(' ; ')}). Elles ne demandent que ce que la base sait faire, et leur taille suit la roche que l’Excavation sort : pleine jusqu’à {nombre(c.production.commandes_jour.roche_pleine_kg_h)} kg/h, à {nombre(c.production.commandes_jour.part_au_dela_pct)} % au-delà (D2043). La plus longue ajoute un lot : {c.production.commandes_jour.lot.map((l) => `${nombre(l.quantite)} ${nomObjet(l.objet).toLowerCase()}`).join(', ')}. Livrée, une commande est remplacée à la publication suivante ({c.metropole.commandes.publication_h} h UTC) ; pas livrée, elle disparaît à son terme, sans pénalité.</p>
           <p><b>Commandes spéciales</b> (ligue Worker) : tous les {c.speciales.regles.jours} jours, une par atelier ({c.speciales.regles.ateliers.map((b) => noms[b]?.nom ?? b).join(', ')} : la Façonneuse a l’épreuve de ligue, D1585), les mêmes pour tous les Workers de la planète. Une compagnie prête son matériel et demande un prototype, avec une contrainte : machine en panne, métal imposé, aucune perte, un seul bras, plateau à moitié pris par une cuve. Rien n’est pris au colon et son montage sauvegardé ne bouge pas. Une, deux ou trois étoiles selon le résultat, chacune payée une seule fois : {c.speciales.regles.valeur_tx.map((v) => `${nombre(v)} TX`).join(', ')} par kilo de roche que l’Excavation sort en une heure. Le colon peut faire mieux jusqu’au terme ; pas rendue, elle disparaît sans pénalité. {c.speciales.speciale.filter((x) => c.speciales.regles.ateliers.includes(x.batiment)).length} commandes tournent ({c.speciales.regles.ateliers.map((b) => c.speciales.speciale.filter((x) => x.batiment === b).length).join(', ')}) ; un prototype à trois étoiles existe pour chacune. Au téléphone, seule celle du Constructeur se monte.</p>
           <p><b>Garder en stock</b> : avec un Bras chargeur, un atelier tient une réserve d’un produit. Quand le stock tombe sous {c.production.file_ateliers.consigne_pct} % de la réserve et que l’atelier est libre, il en refait. {c.production.file_ateliers.consignes} réserves par atelier, une de plus tous les {c.production.file_ateliers.consignes_tous_les} niveaux.</p>
           {@render recettesAtelier(c.production.assembleuse.recette.filter((r) => !r.id.startsWith('plan_')))}
@@ -1094,7 +1112,7 @@
         </article>
         <article id="wiki-marines">
           <h4>Marines (Châssis-Units-Terran)<small>D1114 · D1115 · D1159 · D1417 · D1431 · D1435</small></h4>
-          <p>L’infanterie terrane, de classe <b>marine</b>, est un <b>Châssis-Unit</b>, pas un véhicule : une <b>escouade de dix Prédaciens</b> (Attaque Normale, armure Moyenne), qu’Open Security recrute à la Métropole avec dix recrues de la Caserne. Elle sort nue : ses Bâtiments-Unités (Armement, Structure, Sac, Sol ou Air, Expérience ; article suivant) reçoivent des items, et ce sont eux qui font ses chiffres.</p>
+          <p>L’infanterie terrane, de classe <b>marine</b>, est un <b>Châssis-Unit</b>, pas un véhicule : une <b>escouade de dix Prédaciens</b> (Attaque Normale, armure Moyenne), qu’Open Security recrute à la Métropole avec dix recrues de la Caserne (à l’unité, au panier ou en escale). Elle sort nue : ses Bâtiments-Unités (Armement, Structure, Sac, Sol ou Air, Expérience ; article suivant) reçoivent des items, et ce sont eux qui font ses chiffres.</p>
           <p>Avec des <b>bottes</b>, c’est un <b>Preda-Sol</b>, au sol ; avec un <b>réacteur dorsal</b>, un <b>Preda-Air</b>, en l’air ; sans l’un ni l’autre, elle ne part pas. Elle porte elle-même son équipement ({nombre(c.flottes.vaisseau.find((v) => v.unite)?.porte_kg ?? 0)} kg). On compose une flotte avec elles, seules ou avec des véhicules terrestres. Les bastions en alignent aussi : les Prédaciens de leur Caserne.</p>
           <table>
             <thead><tr><th></th><th>Type</th><th>Classe</th><th>Vitesse</th><th>Porte</th><th>Sac à dos</th><th>Code</th><th>Attaque</th><th>Points att. / déf.</th><th>Armure</th><th>Détection</th><th>PV</th><th>Cadence</th><th>Armes</th><th>Armures</th></tr></thead>
@@ -1153,7 +1171,7 @@
         <article id="wiki-stations">
           <h4>Stations des ligues<small>D981 · D1461</small></h4>
           <p>La <b>station radar</b> (Support) et la <b>station marchande</b> (Trader) s’achètent chez Kaross, aux seuls membres de la ligue. Une station prend une flotte à elle seule, avance très lentement ({nombre(c.flottes.vaisseau.find((v) => v.id === 'station_radar')?.vitesse_air_kmh ?? 0)} km/h) et ne saute jamais vers une autre planète. Elle ne sert que <b>déployée</b> (bouton de la page de la flotte) et se <b>replie</b> pour bouger. Déployée, la station radar voit loin ({nombre((c.flottes.vaisseau.find((v) => v.id === 'station_radar')?.detection_u ?? 0) / 10)} km) et répare les flottes du colon arrêtées à moins de {nombre(c.flottes.station.arrimage_u / 10, 1)} km (arrimées) : {nombre(c.flottes.station.reparation_pct_h)} points de dégâts par heure ; elle porte des tourelles.</p>
-          <p>La station marchande déployée compte {c.flottes.station.quais_marchande} Quais de plus : ses cargos vont et viennent avec ceux de la base.</p>
+          <p>La station marchande déployée compte {c.flottes.station.quais_marchande} Quais de plus : ses cargos vont et viennent avec ceux de la base. Ses prix suivent les bornes du Comptoir, dans la monnaie choisie (D2054).</p>
           <p>Elle <b>vend aussi son stock</b> : depuis la page de la flotte, le Trader met un prix par unité à ce qu’elle a en soute, dans la monnaie d’une planète ou en Px. Déployée, elle se voit sur la carte de tous les colons de la planète. Ils y achètent avec une flotte arrêtée devant (rien de plus à payer), ou par cargo (la course en plus, comme au Comptoir). L’Imperium prend {nombre(c.metropole.regles.taxe_pct)} % au vendeur. Comme au Comptoir, ni humains ni contrebande. Ce qui a un prix reste dans la soute : le retirer ou replier la station arrête la vente.</p>
         </article>
         </section>
@@ -1278,7 +1296,7 @@
         </article>
         <article id="wiki-raids">
           <h4>Raids<small>D35 · D673 · D980 · D1135 · D1173 · D1426 · D1452 · D1869</small></h4>
-          <p>Une flotte armée en escale sur une autre planète raide une colonie, sans condition de grade. Seule la prise en main met à l’abri. La <b>minute du train</b> ({nombre(c.flottes.combat.raid.fenetre_s)} s) démarre au <b>premier passage</b> : d’autres colons (ou les mêmes, si leur flotte n’est pas à 0 %) enchaînent ; chaque passage trouve les tourelles et les gardes à l’état de la base, donc affaiblis par les précédents. Sous {nombre(c.flottes.combat.raid.seuil_pillage_pct)} % on pille le minerai (plus la base est bas et plus la flotte est en forme, plus on emporte), au plus {nombre(c.flottes.combat.raid.plafond_pillage_pct)} % du stock pour tout le train.</p>
+          <p>Une flotte armée en escale sur une autre planète raide une colonie, sans condition de grade. À l’abri (D2044) : la prise en main, puis {nombre(c.flottes.combat.raid.abri_debut_s / 3600)} h, ou jusqu’à la première attaque du colon contre une autre planète ; et les vacances. Les missiles suivent la même règle. Après {c.flottes.combat.raid.reussis_max} raids réussis d’affilée contre la même colonie, l’assaillant attend {duree(c.flottes.combat.raid.pause_s)}. La <b>minute du train</b> ({nombre(c.flottes.combat.raid.fenetre_s)} s) démarre au <b>premier passage</b> : d’autres colons (ou les mêmes, si leur flotte n’est pas à 0 %) enchaînent ; chaque passage trouve les tourelles et les gardes à l’état de la base, donc affaiblis par les précédents. Sous {nombre(c.flottes.combat.raid.seuil_pillage_pct)} % on pille le minerai (plus la base est bas et plus la flotte est en forme, plus on emporte), au plus {nombre(c.flottes.combat.raid.plafond_pillage_pct)} % du stock pour tout le train.</p>
           <p>Base à 0 % à la fin de la minute : les <b>forces de sécurité</b> de la planète la tiennent {nombre(c.flottes.combat.raid.securisee_s / 3600)} h et mettent à 0 % toute flotte qui arrive.</p>
           <p><b>Débris</b> : les véhicules de l’assaillant laissent à la base attaquée des débris de fer et de cuivre, {pourcent(100 * Object.values(c.flottes.combat.raid.debris_par_kg).reduce((n: number, q) => n + (q ?? 0), 0))} de leur masse pour 100 % d’état perdu, dans la place libre de l’Entrepôt.</p>
           <p><b>Retour chargé</b> : le pillard qui a pillé rentre à son escale, ralenti par le minerai volé ; en route, on peut encore lui couper la route. Mis à 0 %, il perd tout ; le minerai volé qu’il portait va à l’intercepteur, dans la place libre de sa soute (le reste est perdu). Arrivé à l’escale, il peut sauter chez lui.</p>
@@ -1324,7 +1342,7 @@
               {/each}
             </tbody>
           </table>
-          <p><b>Systèmes</b> : une planète accueille au plus {nombre(c.metropole.peuplement.colons_max)} colons. Les planètes vont par systèmes de trois ({c.metropole.peuplement.systemes.map((s) => s.map((p) => (textes.jeu.planetes as Record<string, string>)[p] ?? p).join(', ')).join(' ; ')}) ; un nouveau colon s’installe dans le système ouvert, sur la planète de son choix si elle n’est pas pleine, sinon sur la moins peuplée. Quand les trois planètes d’un système sont pleines, on bascule sur le suivant.</p>
+          <p><b>Systèmes</b> : une planète accueille au plus {nombre(c.metropole.peuplement.colons_max)} colons, un par emplacement. Une colonie sans action depuis {nombre(c.metropole.peuplement.abandon_s / 86400)} jours ne compte pas. Les planètes vont par systèmes de trois ({c.metropole.peuplement.systemes.map((s) => s.map((p) => (textes.jeu.planetes as Record<string, string>)[p] ?? p).join(', ')).join(' ; ')}) ; un nouveau colon s’installe dans le système ouvert, sur la planète de son choix si elle n’est pas pleine, sinon sur la moins peuplée. Quand les trois planètes d’un système sont pleines, on bascule sur le suivant.</p>
         </article>
         <article id="wiki-compagnies">
           <h4>Compagnies</h4>
@@ -1341,7 +1359,7 @@
         <article id="wiki-regles-prix">
           <h4>Taxes, cours et LePlein<small>D582 · D644 · D738 · D741 · D750 · D858 · D1128 · D1145 · D1176 · D1435 · D1444 · D1788 · D1790</small></h4>
           <p>La taxe de l’Imperium prend 20 % sur les ventes et 10 % sur le combustible, pour le Trésor public. Ce que le joueur paie est arrondi au TX inférieur.</p>
-          <p>La zone industrielle ne vend que la <b>Gen I</b> (robots, pompes, chaudières, turbines, tourelles) : la suite est fabriquée par la ligue Worker.</p>
+          <p>La zone industrielle ne vend que la <b>Gen I</b> (robots, pompes, chaudières, turbines, tourelles) : la suite est fabriquée par la ligue Worker (sauf la Gen II de secours, voir « Générations et plans »).</p>
           <p><b>Cours du jour</b> : le prix de ces catégories bouge d’au plus {nombre(c.metropole.cours.amplitude_pct)} % autour de sa base, avec un nouveau cap toutes les {duree(c.metropole.cours.periode_s)}, le même pour tous dans une Métropole : {c.metropole.cours.categories.map((x) => (categories[x] ?? x).toLowerCase()).join(', ')}. Les autres gardent leur prix.</p>
           <p><b>LePlein</b> : son contrat ({nombre(c.metropole.leplein.contrat_tx)} TX, {c.metropole.leplein.contrat_jours} jours) livre du carburant dès que la réserve passe sous {nombre(c.metropole.leplein.seuil_pct)} % de la capacité de la Centrale.</p>
           <p><b>Kasstou</b> enlève aussi les déchets ({c.recyclage.enleve.map((o) => nomObjet(o)).join(', ')}, {nombre(c.recyclage.enlevement_kg_tx, 1)} TX le kg) ; la ferraille, il la reprend, et le contrôleur de la Capitale la compte toujours comme déchet gardé à la base. Il ne revend rien d’occasion (D2021).</p>
@@ -1479,7 +1497,8 @@
         </article>
         <article id="wiki-loterie">
           <h4>PredaMillion<small>D1101 · D1102 · D1120</small></h4>
-          <p><b>PredaMillion</b>, la loterie commune à toutes les planètes, au Tiki Bar : un ticket de {tiki.predamillion.choix} numéros de 1 à {tiki.predamillion.numeros_max} coûte {nombre(tiki.predamillion.prix_tx)} TX, {tiki.predamillion.tickets_semaine} tickets par semaine au plus. {nombre(tiki.predamillion.cagnotte_pct)} % du prix vont à une cagnotte unique pour tout Preda, le reste au Trésor public de la planète du joueur. Tirage chaque lundi à 20 h (heure réelle), annoncé par NNN sur toutes les planètes.</p>
+          <p><b>PredaMillion</b>, la loterie commune à toutes les planètes, au Tiki Bar : un ticket de {tiki.predamillion.choix} numéros de 1 à {tiki.predamillion.numeros_max} coûte {nombre(tiki.predamillion.prix_tx)} TX, {tiki.predamillion.tickets_semaine} tickets par semaine au plus. {nombre(tiki.predamillion.cagnotte_pct)} % du prix vont à une cagnotte unique pour tout Preda, le reste au Trésor public de la planète du joueur. Tirage chaque lundi à 20 h (heure réelle), annoncé par NNN sur toutes les planètes. Les numéros sont tirés au hasard à ce moment-là.</p>
+          <p><b>Prix au Comptoir</b> (D2036) : de {nombre(c.metropole.regles.comptoir_prix[0], 1)} à {nombre(c.metropole.regles.comptoir_prix[1])} fois ce que vaut l’objet (à la vente ou neuf ; sinon ses matières, sinon son poids).</p>
           <p>Les rangs ({tiki.predamillion.choix}, puis un bon numéro de moins à chaque rang) se partagent {tiki.predamillion.rangs_pct.map((p) => nombre(p) + ' %').join(', ')} de la cagnotte, à parts égales entre leurs gagnants ; la part d’un rang sans gagnant est reportée à la semaine suivante. Un ticket gagne au plus {nombre(tiki.predamillion.gain_max_tx)} TX : la cagnotte n’est jamais gagnée, le reste est reporté. Le rang 1 vaut aussi le haut fait Légende.</p>
           <p>Les gains arrivent au prochain geste du gagnant. Chiffres provisoires (Q-K193).</p>
         </article>
@@ -1492,10 +1511,10 @@
           <h4>Les cinq ligues<small>D944 · D1552</small></h4>
           <p>Le colon choisit la sienne à la Chambre de Commerce de la Capitale dès le Commandement <b>niveau {c.ligues.niveau_commandement}</b>, et peut en changer tous les {c.ligues.changement_jours} jours.</p>
           <table>
-            <thead><tr><th>Ligue</th><th>Compagnie réservée</th><th>Frais de port</th><th>Débit</th><th>Butin</th><th>Délai entre raids</th><th>Offert à l’adhésion</th></tr></thead>
+            <thead><tr><th>Ligue</th><th>Frais de port</th><th>Débit</th><th>Butin</th><th>Délai entre raids</th><th>Offert à l’adhésion</th></tr></thead>
             <tbody>
               {#each c.ligues.ligue.filter((l) => garde(l.id)) as l (l.id)}
-                <tr><td>{fichesLigues[l.id]?.nom ?? l.id}</td><td>{fichesLigues[l.id]?.compagnie ?? '—'}</td><td>{l.frais_port_pct ? `−${nombre(l.frais_port_pct)} %` : '—'}</td><td>{l.debit_pct ? `+${nombre(l.debit_pct)} %` : '—'}</td><td>{l.butin_pct ? `+${nombre(l.butin_pct)} %` : '—'}</td><td>{l.delai_raid_pct ? `−${nombre(l.delai_raid_pct)} %` : '—'}</td><td class="petit">{l.cadeaux.map((k) => `${nombre(k.quantite)} ${nomObjet(k.objet)}`).join(', ') || '—'}</td></tr>
+                <tr><td>{fichesLigues[l.id]?.nom ?? l.id}</td><td>{l.frais_port_pct ? `−${nombre(l.frais_port_pct)} %` : '—'}</td><td>{l.debit_pct ? `+${nombre(l.debit_pct)} %` : '—'}</td><td>{l.butin_pct ? `+${nombre(l.butin_pct)} %` : '—'}</td><td>{l.delai_raid_pct ? `−${nombre(l.delai_raid_pct)} %` : '—'}</td><td class="petit">{l.cadeaux.map((k) => `${nombre(k.quantite)} ${nomObjet(k.objet)}`).join(', ') || '—'}</td></tr>
               {/each}
             </tbody>
           </table>
@@ -1608,7 +1627,7 @@
         <article id="wiki-parlement">
           <h4>Parlement<small>D751 · D858 · D2034</small></h4>
           <p>Les colons votent les lois de leur planète par sessions de 7 jours : débat, vote, promulgation. Il faut {nombre(c.parlement.quorum_pct)} % des colons actifs pour qu’une loi change ; sans quorum, la règle en vigueur reste. </p>
-          <p><b>Trésor public</b> (D2034) : l’argent payé à l’État y entre (niveaux de bâtiment, taxe de l’Imperium, taxes votées, amendes, réseaux, péages, déchets) et toutes les primes en sortent : points de la carte, missions, carnet, ligues, opérations, épreuves. Caisse vide, la prime attend et se verse dès que l’argent rentre ; le montant à venir est sur la page Transactions. Pendant la prise en main, la prime tombe toujours. Mesuré sur 14 jours : 5 050 TX de recettes et 3 510 TX de primes par jour et par colon.</p>
+          <p><b>Trésor public</b> (D2034) : l’argent payé à l’État y entre (niveaux de bâtiment, taxe de l’Imperium, taxes votées, amendes, réseaux, péages, déchets) et toutes les primes en sortent : points de la carte, missions, carnet, ligues, opérations, épreuves. Caisse vide, la prime attend et se verse dès que l’argent rentre ; le montant à venir est sur la page Transactions. Pendant la prise en main, la prime tombe toujours. L’Imperium dote chaque Trésor de 50 000 TX, une fois (D2036). Mesuré sur 14 jours : 5 050 TX de recettes et 3 510 TX de primes par jour et par colon.</p>
           <table>
             <thead><tr><th>Loi</th><th>Options</th><th>Au départ</th><th>Effet</th></tr></thead>
             <tbody>
@@ -1874,7 +1893,7 @@
         <article id="wiki-cibles">
           <h4>Cibles des hordes<small>D938 · D1437</small></h4>
           <p>Seuls les bastions à moins de {nombre(c.front.hordes.rayon_nid_u / 10)} km du grand nid sont <b>actifs</b> ; les autres attendent en réserve. Un bastion actif en service <b>attire</b> les attaques des couvées à moins de {nombre(c.front.hordes.rayon_attraction_u / 10)} km : leurs hordes marchent sur lui et lui ôtent jusqu’à {nombre(c.front.hordes.degats_bastion_pct)} points d’état (pour une horde de la force d’une horde du plus haut niveau ; la moitié s’il tient, le quart avec le renfort des colons).</p>
-          <p>Attirée par un bastion, une couvée pond ses hordes {nombre(c.front.hordes.cadence_bastion)} fois plus vite. Une couvée <b>isolée</b> attaque la base d’un colon à moins de {nombre(c.front.hordes.portee_u / 10)} km (une à la fois, pas pendant la prise en main) ; une base dans le rayon d’un bastion actif ne reçoit que la horde du jour. Contre une base, la horde est <b>à sa mesure</b> : le combat est rejoué contre la base telle qu’elle est (tourelles, gardes, bouclier), et la horde fait {pourcent(c.front.hordes.ratio_defense * 100)} de la plus grande que sa défense repousse (sans lui ôter plus de {nombre(c.front.hordes.degats_geres_pct)} points de dégâts ; au moins {nombre(c.front.hordes.force_min, 1)} de puissance). Elle a toujours de quoi frapper au sol, et ôte au plus {nombre(c.flottes.combat.defense.degats_max_pct)} points d’état. <b>Au moins une par jour réel</b> : chaque horde arrive {nombre(c.front.hordes.attaque_h[0])} à {nombre(c.front.hordes.attaque_h[1])} h réelles après la précédente, à une heure tirée au sort, jamais à moins de {nombre(c.front.hordes.ecart_min_h)} h d’elle ; si aucune couvée voisine ne la lance, la plus proche qui a des unités l’envoie.</p>
+          <p>Attirée par un bastion, une couvée pond ses hordes {nombre(c.front.hordes.cadence_bastion)} fois plus vite. Une couvée <b>isolée</b> attaque la base d’un colon à moins de {nombre(c.front.hordes.portee_u / 10)} km (une à la fois, pas pendant la prise en main) ; une base dans le rayon d’un bastion actif ne reçoit que la horde du jour. Contre une base, la horde est <b>à sa mesure</b> : le combat est rejoué contre la base telle qu’elle est (tourelles, gardes, bouclier), et la horde fait {pourcent(c.front.hordes.ratio_defense * 100)} de la plus grande que sa défense repousse, à {nombre(100 - c.front.hordes.part_niveau_pct)} % ; le reste suit le niveau de la base (D2047), pour qu’une base sans tourelle prenne plus de coups qu’une base armée (sans lui ôter plus de {nombre(c.front.hordes.degats_geres_pct)} points de dégâts ; au moins {nombre(c.front.hordes.force_min, 1)} de puissance). Elle a toujours de quoi frapper au sol, et ôte au plus {nombre(c.flottes.combat.defense.degats_max_pct)} points d’état. <b>Au moins une par jour réel</b> : chaque horde arrive {nombre(c.front.hordes.attaque_h[0])} à {nombre(c.front.hordes.attaque_h[1])} h réelles après la précédente, à une heure tirée au sort sur l’horloge des planètes (la vitesse du panneau d’essai n’y change rien, D2048), jamais à moins de {nombre(c.front.hordes.ecart_min_h)} h d’elle ; si aucune couvée voisine ne la lance, la plus proche qui a des unités l’envoie.</p>
           <p>Elle devient la horde de la base : le Périmètre dit la chance de la repousser, et Open Security ce qu’un contrat y change ; détruire sa couvée avant l’arrivée l’arrête.</p>
           <p><b>Priorités</b> : les bastions d’abord, puis les bases des colons, et très rarement les Superviseurs : une horde sur {nombre(100 / c.front.hordes.superviseur_pct)} environ qui viserait une base frappe plutôt le Superviseur le plus proche à portée de sa couvée ; elle lui ôte jusqu’à {nombre(c.front.hordes.degats_superviseur_pct)} points d’état (horde du plus haut niveau), qu’il répare ensuite comme après un sabotage.</p>
         </article>
@@ -1905,7 +1924,7 @@
         </article>
         <article id="wiki-fin">
           <h4>Colonisation totale<small>D1322</small></h4>
-          <p>Tous les bastions infectés et toutes les structures prises, la planète est <b>perdue</b>. Ses colons ne peuvent plus jouer : la partie est perdue pour eux, les purificateurs de l’Impératrice viennent la détruire. Son Essaim débarque alors sur chacune des autres planètes ({c.front.essaims.invasion_couvees} couvées, à {nombre(c.front.essaims.invasion_ecart_u)} u d’une couvée locale) : elles sont prises sur ses stocks ({pourcent(c.front.essaims.invasion_part * 100)} de ses unités, partagées entre elles, et une reine chacune) ; sans reine, pas d’invasion.</p>
+          <p>Tous les bastions infectés et toutes les structures prises, la planète est <b>perdue</b>. Ses colons n’y jouent plus : les purificateurs de l’Impératrice viennent la détruire. Ils ne perdent pas leur partie (D2050) : l’Empire évacue leur colonie, avec tout ce qu’elle possède, vers la planète encore debout de leur choix. Son Essaim débarque alors sur chacune des autres planètes ({c.front.essaims.invasion_couvees} couvées, à {nombre(c.front.essaims.invasion_ecart_u)} u d’une couvée locale) : elles sont prises sur ses stocks ({pourcent(c.front.essaims.invasion_part * 100)} de ses unités, partagées entre elles, et une reine chacune) ; sans reine, pas d’invasion.</p>
         </article>
         <article id="wiki-horloge">
           <h4>Le monde vit sans toi<small>D1194</small></h4>
@@ -1983,7 +2002,7 @@
           <h4>Événements à ramasser<small>D636 · D652 · D1178 · D1186 · D1318 · D1415 · D1438 · D1777 · D1778 · D1870 · D1878</small></h4>
           <p>Chaque heure, la planète reçoit des événements à ramasser, {nombre(c.evenements.regles.par_colon, 1)} par colon actif dans l’heure (au plus {nombre(c.evenements.regles.max_par_periode)}). Ils tombent <b>d’abord là où des colons jouent</b> (la carte est coupée en {c.evenements.regles.secteurs[0] * c.evenements.regles.secteurs[1]} secteurs) : être actif sur la carte rapporte. Sortes : {c.evenements.sorte.filter((s) => !s.planetaire && !s.prive_s).map((s) => (textes.jeu.planete.butins as Record<string, string>)[s.id] ?? s.id).join(', ')}. Une fois par jour, un événement de toute la planète : {c.evenements.sorte.filter((s) => s.planetaire).map((s) => (textes.jeu.planete.butins as Record<string, string>)[s.id] ?? s.id).join(', ').toLowerCase()}. Le premier qui arrête une flotte dessus l’emporte.</p>
           <p><b>Privés, puis publics</b> : {c.evenements.sorte.filter((s) => s.prive_s > 0 && s.poids > 0).map((s) => (textes.jeu.planete.butins as Record<string, string>)[s.id] ?? s.id).join(', ').toLowerCase()}. Ils naissent pour un colon, un toutes les {duree(c.evenements.appels.periode_s)}, de {nombre(c.evenements.appels.loin_u[0] * c.flottes.regles.km_par_u)} à {nombre(c.evenements.appels.loin_u[1] * c.flottes.regles.km_par_u)} km de sa base, {c.evenements.appels.max} au plus en même temps. Lui seul les voit pendant {duree(c.evenements.sorte.find((s) => s.id === 'bandits')?.prive_s ?? 0)} ; ensuite ils sont à tous, jusqu’à {duree(c.evenements.sorte.find((s) => s.id === 'bandits')?.duree_s ?? 0)} après leur apparition ({duree(c.evenements.sorte.find((s) => s.id === 'filon')?.duree_s ?? 0)} pour un astéroïde). Les points d’une quête restent au colon, sans limite de temps ; un butin perdu avant d’être livré remet son étape sur la carte (D2028).</p>
-          <p>Les survivants d’un appel de détresse se déposent dans une Métropole, une Résidence ou à la Capitale ({nombre(c.evenements.regles.prime_survivant_tx)} TX chacun) ; un camp de bandits ou un nid ne se nettoie qu’avec une flotte armée. Un camp de bandits se prend par un <b>vrai combat</b> : ses pillards sont du niveau 1 + Commandement / {c.evenements.regles.bandits_niveaux} du colon qui attaque, à la mesure de ce que sa colonie peut remporter ; perdu, la flotte garde ses dégâts, le camp garde ses pertes et <b>s’en va au bout de {duree(c.evenements.appels.repasse_s)}</b> : le temps d’une seconde attaque, par une autre flotte. Le camp d’une quête attend.</p>
+          <p>Les survivants d’un appel de détresse se déposent dans une Métropole, une Résidence ou à la Capitale ({nombre(c.evenements.regles.prime_survivant_tx)} TX chacun) ; un camp de bandits ou un nid ne se nettoie qu’avec une flotte armée. Un camp de bandits se prend par un <b>vrai combat</b>, qui se revoit et a son rapport (D2037) : ses pillards sont du niveau 1 + Commandement / {c.evenements.regles.bandits_niveaux} du colon qui attaque, à la mesure de ce que sa colonie peut remporter ; perdu, la flotte garde ses dégâts, le camp garde ses pertes et <b>s’en va au bout de {duree(c.evenements.appels.repasse_s)}</b> : le temps d’une seconde attaque, par une autre flotte. Le camp d’une quête attend.</p>
           <p>La flotte emporte <b>ce qui tient</b> dans sa soute, surcharge comprise, et sa Cuve (les objets entiers d’abord, puis le vrac), le reste est perdu ; une soute déjà pleine n’attaque pas. C’est vrai de tout ce qui se ramasse sur la carte, appels de détresse compris.</p>
         </article>
         <article id="wiki-ouvrages">

@@ -8,7 +8,7 @@
   import Lien from '../lib/Lien.svelte';
   import { conseils } from '../lib/conseils';
   import { preparerVues } from '../lib/espace/chauffe';
-  import { fermerSession, panneau, route } from '../lib/etat.svelte';
+  import { fermerSession, ouvertures, panneau, route } from '../lib/etat.svelte';
   import { dejaConnu } from '../lib/depart';
   import { IMAGES } from '../lib/images';
   import { replierColonne, selectionner, suivreLien, ui } from '../lib/interface.svelte';
@@ -54,6 +54,7 @@
   import Livraisons from './jeu/Livraisons.svelte';
   import Arrivee from './jeu/Arrivee.svelte';
   import Prologue from './jeu/Prologue.svelte';
+  import Exode from './jeu/Exode.svelte';
   import { api } from '../lib/api';
   import { afficherSignal, signalerTchat } from '../lib/tchat.svelte';
   import { session } from '../lib/etat.svelte';
@@ -447,9 +448,13 @@
   });
   // D1432 : au téléphone, Retour ferme d'abord le panneau ouvert.
   const panneauOuvert = $derived(
-    ui.etroit && !guide && (ui.radio || ui.offre !== null || ui.mission !== null || (ui.selection !== null && !(ui.selection.genre === 'objet' && enMainPlie))),
+    ui.etroit && !guide && (ui.radio || ui.offre !== null || ui.mission !== null || ouvertures.liste.length > 0 || (ui.selection !== null && !(ui.selection.genre === 'objet' && enMainPlie))),
   );
-  $effect(() => panneau(panneauOuvert));
+  $effect(() => {
+    // D2041 : deux choses ouvertes : chacune se ferme à son tour.
+    void ouvertures.liste.length;
+    panneau(panneauOuvert);
+  });
   const nRapports = $derived(jeu.vue ? nouveaux(jeu.vue).length : 0);
   const nConseils = $derived(ui.conseils && jeu.vue ? conseils(jeu.vue).filter((c) => !ui.conseilsTus.includes(c.id)).length : 0);
   // D1432 : la radio est écoutée même fermée, pour que sa pastille dise vrai.
@@ -534,10 +539,19 @@
       <h1>{t.perdue_titre}</h1>
       <p class="note">{remplir(t.perdue_texte, { planete: textes.jeu.planetes[perdue.planete as keyof typeof textes.jeu.planetes] ?? perdue.planete })}</p>
       <p class="note">{t.perdue_purificateurs}</p>
+      <Exode />
       {#if jeu.tempsReglable}
         <Lien vers={CHEMIN_ADMIN} classe="btn ghost">{textes.jeu.admin.ouvrir}</Lien>
       {/if}
-      <button class="btn plein" onclick={quitter} disabled={sortie}>{t.quitter}</button>
+      <button class="btn ghost" onclick={quitter} disabled={sortie}>{t.quitter}</button>
+    </div>
+  {:else if (jeu.vue.etat.vacances?.fin ?? 0) > jeu.vue.maintenant && lieu.vue !== 'admin'}
+    <!-- D2052 : en vacances, la colonie attend ; un toucher pour rentrer. -->
+    <div class="panne">
+      <h1>{t.vacances.titre}</h1>
+      <p class="note">{remplir(t.vacances.jusqu_au, { date: new Date((Date.now() / 1000 + jeu.vue.etat.vacances!.fin - jeu.vue.maintenant) * 1000).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) })}</p>
+      <button class="btn plein" disabled={jeu.occupe} onclick={() => void agir({ type: 'rentrer_de_vacances' })}>{t.vacances.revenir}</button>
+      <button class="btn ghost" onclick={quitter} disabled={sortie}>{t.quitter}</button>
     </div>
   {:else if jeu.vue.etat.detruite_le != null && lieu.vue !== 'admin'}
     <!-- D1188 : la colonie détruite attend que son colon choisisse où la réinstaller. -->
@@ -696,14 +710,19 @@
     {#if jeu.avis?.lien}
       <!-- D966 : un avis du journal mène où il parle (une position NNN : la carte s'y centre). -->
       {@const lien = jeu.avis.lien}
-      <div class="avis lien" style:--haut-bas="{hautBas}px" class:haut={!ui.etroit && !guide && jeu.vue.etat.commandes.length > 0} class:erreur={jeu.avis.genre === 'erreur'} aria-live="polite">
-        <button class="vers" onclick={() => { suivreLien(lien); jeu.avis = null; }}>{jeu.avis.texte} <span class="aller">{lien.libelle} ›</span></button>
+      <div class="avis lien" class:haut={!ui.etroit && !guide && jeu.vue.etat.commandes.length > 0} class:erreur={jeu.avis.genre === 'erreur'} aria-live="polite">
+        {#if ui.etroit}
+          <!-- D2041 : il surgit sous le doigt : seul son lien emmène, le reste laisse passer le geste. -->
+          <span class="vers">{jeu.avis.texte} <button class="aller" onclick={() => { suivreLien(lien); jeu.avis = null; }}>{lien.libelle} ›</button></span>
+        {:else}
+          <button class="vers" onclick={() => { suivreLien(lien); jeu.avis = null; }}>{jeu.avis.texte} <span class="aller">{lien.libelle} ›</span></button>
+        {/if}
         <button class="fermer" aria-label={t.annonces.fermer} onclick={() => (jeu.avis = null)}>✕</button>
       </div>
     {:else if jeu.avis?.danger}
-      <button class="avis lien seul erreur" style:--haut-bas="{hautBas}px" class:haut={!ui.etroit && !guide && jeu.vue.etat.commandes.length > 0} aria-live="polite" onclick={() => (jeu.avis = null)}>{jeu.avis.texte}</button>
+      <button class="avis lien seul erreur" class:haut={!ui.etroit && !guide && jeu.vue.etat.commandes.length > 0} aria-live="polite" onclick={() => (jeu.avis = null)}>{jeu.avis.texte}</button>
     {:else if jeu.avis}
-      <p class="avis" style:--haut-bas="{hautBas}px" class:haut={!ui.etroit && !guide && jeu.vue.etat.commandes.length > 0} class:erreur={jeu.avis.genre === 'erreur'} role="status">{jeu.avis.texte}</p>
+      <p class="avis" class:haut={!ui.etroit && !guide && jeu.vue.etat.commandes.length > 0} class:erreur={jeu.avis.genre === 'erreur'} role="status">{jeu.avis.texte}</p>
     {/if}
   {/if}
 </div>
@@ -1150,14 +1169,31 @@
     color: #ffcf7a;
   }
   .etroit .avis {
-    /* D1432 : au-dessus de la barre du bas, jamais sur la navigation. */
-    top: auto;
-    bottom: calc(72px + min(var(--haut-bas, 0px), 55dvh) + env(safe-area-inset-bottom));
+    /* D2041 : sous les barres du haut, jamais sur la navigation, ni sur ce qu'on fait en bas (le panier, la fiche). */
+    top: calc(124px + env(safe-area-inset-top));
+    bottom: auto;
     right: auto;
     left: 50%;
     transform: translateX(-50%);
     width: max-content;
     max-width: min(92vw, 520px);
+  }
+  .couche .avis {
+    top: 60px;
+  }
+  .etroit .avis.lien {
+    pointer-events: none;
+  }
+  .etroit .avis.lien button,
+  .etroit .avis.seul {
+    pointer-events: auto;
+  }
+  .etroit .avis button.aller {
+    min-height: 32px;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    cursor: pointer;
   }
   /* Au téléphone, un bouton se touche du doigt, sur toutes les pages (D1432) ; la classe en double passe avant leurs styles. */
   :global(.fd.etroit.etroit) :global(.btn) {

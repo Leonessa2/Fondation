@@ -15,6 +15,9 @@ const butins: Record<string, string> = textes.jeu.planete.butins;
 const details: Record<string, string> = textes.jeu.planete.butins_details;
 
 export const texteQuete = (id: string): TexteQuete | undefined => quetes[id];
+const metiers: Record<string, Record<string, string>> = textes.jeu.quetes.metiers;
+/** D2053 : le but d'une étape de la quête de métier. */
+export const texteMetier = (ligue: string, etape: string): string => metiers[ligue]?.[etape] ?? etape;
 export const texteEtape = (quete: string, etape: string) => quetes[quete]?.etapes[etape];
 
 /** « chasseur:pilotage » : les textes de cette étape. */

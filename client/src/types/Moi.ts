@@ -12,4 +12,8 @@ admin: boolean,
 /**
  * D1405 : les planètes dont il mène le Gouvernement (`COMPTES_GOUVERNEMENT`) : il en voit la page.
  */
-gouvernement: Array<string>, };
+gouvernement: Array<string>, 
+/**
+ * D2049 : il modère (`COMPTES_MODERATION`) : il en voit la page.
+ */
+moderation: boolean, };

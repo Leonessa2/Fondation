@@ -266,6 +266,7 @@ pub fn deployer(d: &mut Donnees) {
             achat: Some(prix),
             vente: None,
             valeur: None,
+            secours: false,
         });
         d.production.constructeur.recettes.push(RecetteFaconneuse {
             id: m.id.clone(),

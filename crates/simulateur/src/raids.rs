@@ -62,6 +62,9 @@ pub fn raider(
                 && colons[k].3 != colons[i].3
                 && securisee[k] <= t
                 && colons[k].1.tutoriel >= TUTO_LIBRE
+                // D2044 : l'abri des débuts.
+                && moteur::raids::abri_des_debuts(&planetes[&colons[k].3], &colons[k].1, t)
+                    .is_none()
         })
         .max_by(|&a, &b| {
             let kg =
@@ -153,6 +156,7 @@ pub fn raider(
         securisee[c] = instant + r.securisee_s;
     }
     attaquant.0.dernier_raid = t;
+    attaquant.1.a_attaque = true;
     attaquant.0.raids += 1;
     attaquant.0.pille_kg += kg;
     attaquant.0.flottes_perdues += u32::from(combat.flotte_detruite);

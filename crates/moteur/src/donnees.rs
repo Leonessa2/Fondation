@@ -707,8 +707,38 @@ fn deployer_generateurs(d: &mut Donnees) {
             achat: Some(achat),
             vente: None,
             valeur: Some((achat * rachat / 100.0).round()),
+            secours: false,
         });
     }
+}
+
+/// D2045 : sans Worker sur la planète, l'équipement s'arrêtait à la Gen I. Chaque Gen II qu'aucune compagnie ne vend a un article
+/// de secours, chez la compagnie de sa Gen I, à `secours_x` fois ce qu'elle vaut.
+fn deployer_secours(d: &mut Donnees) {
+    let x = d.metropole.regles.secours_x;
+    let mut offres = Vec::new();
+    for a in d.metropole.articles.iter().filter(|a| a.achat.is_some()) {
+        let Some(gen2) = a.objet.strip_suffix("_1").map(|r| format!("{r}_2")) else {
+            continue;
+        };
+        let siens = || d.metropole.articles.iter().filter(|s| s.objet == gen2);
+        if siens().any(|s| s.achat.is_some()) {
+            continue;
+        }
+        if let Some(valeur) = siens().filter_map(|s| s.valeur).reduce(f64::max) {
+            offres.push(Article {
+                objet: gen2,
+                compagnie: a.compagnie.clone(),
+                ligue: a.ligue,
+                aussi: a.aussi.clone(),
+                achat: Some((valeur * x).round()),
+                vente: None,
+                valeur: None,
+                secours: true,
+            });
+        }
+    }
+    d.metropole.articles.extend(offres);
 }
 
 /// D974 : un générateur de bouclier, posé dans le Dôme du Périmètre : PV du bouclier, recharge, consommation.
@@ -1197,6 +1227,10 @@ impl ReglesMetropole {
 pub struct ReglesMetropole {
     #[ts(type = "number")]
     pub taxe_pct: i64,
+    /// Au Comptoir, le prix demandé va de tant à tant de fois ce que vaut l'objet.
+    pub comptoir_prix: [f64; 2],
+    /// D2045 : le prix d'un article de secours de l'État, en nombre de fois sa valeur.
+    pub secours_x: f64,
     pub quais_base: u32,
     /// D2030 : un quai de plus tous les tant de niveaux du bâtiment.
     pub quai_niveaux: u32,
@@ -1251,6 +1285,10 @@ pub struct Article {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub valeur: Option<f64>,
+    /// D2045 : l'État ne la vend, cher, que tant que personne n'en propose au Comptoir de la planète.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub secours: bool,
 }
 
 impl Article {
@@ -1259,6 +1297,17 @@ impl Article {
         self.ligue.is_none()
             || self.ligue == ligue
             || ligue.is_some_and(|l| self.aussi.contains(&l))
+    }
+
+    /// D2045 : refusé tant qu'un colon de la planète en propose au Comptoir.
+    pub(crate) fn encore_vendu(
+        &self,
+        etat: &crate::etat::EtatBase,
+    ) -> Result<(), crate::actions::Refus> {
+        if self.secours && etat.au_comptoir.contains(&self.objet) {
+            return Err(crate::actions::Refus::AuComptoir);
+        }
+        Ok(())
     }
 }
 
@@ -1591,6 +1640,13 @@ pub struct ReglesRaid {
     pub plafond_pillage_pct: f64,
     /// D1426 : les débris (kg) que laisse l'assaillant à la base, par kg de véhicule détruit.
     pub debris_par_kg: std::collections::BTreeMap<String, f64>,
+    /// D2044 : la prise en main finie, une colonie reste à l'abri tant de secondes, tant qu'elle n'attaque personne.
+    #[ts(type = "number")]
+    pub abri_debut_s: i64,
+    /// D2044 : après tant de raids réussis d'affilée sur la même colonie, le même assaillant la laisse tranquille tant de secondes.
+    pub reussis_max: u32,
+    #[ts(type = "number")]
+    pub pause_s: i64,
     /// La prime mise sur la tête du pillard (D673) : une part fixe, plus tant par tonne pillée.
     pub prime_tx: f64,
     pub prime_par_tonne_tx: f64,
@@ -2588,6 +2644,7 @@ fn assembler(mut d: Donnees) -> Donnees {
     crate::cuisine::deployer(&mut d);
     crate::kits::deployer(&mut d);
     crate::recyclage::deployer(&mut d);
+    deployer_secours(&mut d);
     placer_missions(&mut d);
     // D1154 : ce qui revient au stock d'une mine, c'est ce qu'extraient ses robots d'État.
     if let Some(r) = &d.capitale.mine_stock.robots {

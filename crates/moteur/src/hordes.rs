@@ -53,6 +53,10 @@ pub struct ReglesHordes {
     pub ecart_min_h: f64,
     /// Une défense « tient » une horde quand elle la repousse et que celle-ci n'ôte pas plus de ces points de dégâts à la base.
     pub degats_geres_pct: f64,
+    /// D2047 : la part (en %) de la taille d'une horde qui suit le niveau de la base, pas sa défense ; et la force de la horde
+    /// qu'attend une base bien défendue, selon son niveau : des couples (niveau, force), en ligne droite entre deux.
+    pub part_niveau_pct: f64,
+    pub force_niveau: Vec<[f64; 2]>,
     /// La puissance la plus petite d'une horde contre une base (une base sans tourelle reçoit quand même quelque chose).
     pub force_min: f64,
     /// D1113 : contre un bastion, une horde est un vrai combat ; elle lui ôte au plus ces points d'état.
@@ -462,6 +466,8 @@ pub(crate) fn echelle(unites: &[(String, usize)], k: f64) -> Vec<(String, usize)
 /// la base telle qu'elle est (ses tourelles, ses gardes, son bouclier) : la plus grande horde (les nombres de la
 /// couvée mis à l'échelle) que sa défense tient (elle n'ôte pas plus de `degats_geres_pct` à la base), × `ratio_defense` ;
 /// au moins `force_min` de puissance, et au moins une unité.
+/// D2047 : pour moitié seulement ; l'autre moitié suit le niveau de la base. Avant, une grande base sans tourelle ne recevait
+/// presque rien (0,3 % par horde) et une base armée bien plus : se défendre faisait venir les coups.
 pub fn a_sa_mesure(
     d: &Donnees,
     etat: &crate::etat::EtatBase,
@@ -478,10 +484,26 @@ pub fn a_sa_mesure(
         });
     let f = force(d, unites);
     if f > 0.0 {
+        let part = r.part_niveau_pct / 100.0;
+        k = k * (1.0 - part) + part * force_du_niveau(r, etat.niveau_base()) / f;
         k = k.max(r.force_min / f);
     }
     // D1368 : plus petite contre un nouveau joueur, dans les deux semaines qui suivent sa première horde (plancher compris).
     a_l_echelle(d, unites, k * crate::carnet::part_horde(d, etat, instant))
+}
+
+/// D2047 : la force de la horde qu'attend une base bien défendue de ce niveau.
+fn force_du_niveau(r: &ReglesHordes, niveau: u32) -> f64 {
+    let n = f64::from(niveau);
+    let table = &r.force_niveau;
+    let Some(i) = table.iter().position(|p| p[0] >= n) else {
+        return table.last().map_or(0.0, |p| p[1]);
+    };
+    let [haut, force] = table[i];
+    match i.checked_sub(1).map(|j| table[j]) {
+        Some([bas, avant]) => avant + (force - avant) * (n - bas) / (haut - bas).max(1e-9),
+        None => force,
+    }
 }
 
 /// La plus grande échelle de ces unités (de 1/64 à 64) que `tenue` accepte encore, cherchée en doublant puis par moitiés.
@@ -981,11 +1003,45 @@ mod tests {
         etat.tourelles = vec![crate::armes::VIEUX_STOCK.to_string(); 6];
         etat.ajouter("perimetre:munitions_magique", 3_000.0);
         let defendue = a_sa_mesure(d, &etat, 0, &sol, 5_000);
-        assert!(force(d, &nue) < force(d, &defendue));
+        assert!(force(d, &nue) <= force(d, &defendue));
         let combat = crate::combat::jouer_horde(d, &etat, 0, &defendue, 5_000);
         assert!(combat
             .defense
             .is_some_and(|x| x.degats_pct <= regles(d).degats_geres_pct + 1e-9));
+    }
+
+    /// D2047 : une grande base sans tourelle reçoit une horde à la taille de son niveau, et y perd plus que la même base armée.
+    #[test]
+    fn se_defendre_vaut_mieux_que_ne_rien_poser() {
+        let d = donnees();
+        let r = regles(d);
+        assert_eq!(force_du_niveau(r, 0), r.force_niveau[0][1]);
+        assert_eq!(force_du_niveau(r, 9_999), r.force_niveau.last().unwrap()[1]);
+        let [[bas, a], [haut, b]] = [r.force_niveau[1], r.force_niveau[2]];
+        let milieu = force_du_niveau(r, ((bas + haut) / 2.0) as u32);
+        assert!((milieu - (a + b) / 2.0).abs() < 0.05, "{milieu}");
+
+        let sol = unites(d, crate::couvees::niveau_max(d), false);
+        let mut etat = crate::etat::EtatBase::neuve(0);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        for b in etat.batiments.values_mut() {
+            b.niveau = 20;
+        }
+        let perte = |etat: &crate::etat::EtatBase| {
+            let horde = a_sa_mesure(d, etat, 0, &sol, 5_000);
+            let combat = crate::combat::jouer_horde(d, etat, 0, &horde, 5_000);
+            (
+                force(d, &horde),
+                combat.defense.map_or(0.0, |x| x.degats_pct),
+            )
+        };
+        let (taille, nue) = perte(&etat);
+        let attendue = r.part_niveau_pct / 100.0 * force_du_niveau(r, etat.niveau_base());
+        assert!(taille >= attendue * 0.8, "{taille} pour {attendue}");
+        etat.tourelles = vec!["tourelle_normale_2".to_string(); 8];
+        etat.ajouter("perimetre:munitions_normale", 9_000.0);
+        let (_, armee) = perte(&etat);
+        assert!(armee < nue, "{armee} contre {nue}");
     }
 
     /// Une horde terrestre suit le sol, une horde aérienne va tout droit et plus vite.

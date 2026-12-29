@@ -240,6 +240,8 @@ pub async fn tirer(
             point: vu.0,
         })
     };
+    // D2044 : tirer sur une autre planète met fin à l'abri des débuts.
+    let mut attaque = false;
     let but = match demande.cible {
         CibleTir::Colonie { base: nom, sur } => {
             let (id, planete, texte): (Uuid, String, String) =
@@ -259,6 +261,7 @@ pub async fn tirer(
             let la = donnees_de(&planete);
             let point = visee.position(la);
             let vol = tirs::trajet(d, la, ici, point, (reel, &id.to_string())).map_err(regle)?;
+            attaque = true;
             longue(planete, format!("base:{id}"), (nom, Some(sur)), point, vol)
         }
         CibleTir::Structure { planete, structure } => {
@@ -275,6 +278,7 @@ pub async fn tirer(
             let point = moteur::contremesures_etat::point(la, &structure)
                 .ok_or(ErreurApi::Invalide("structure"))?;
             let vol = tirs::trajet(d, la, ici, point, (reel, &structure)).map_err(regle)?;
+            attaque = true;
             longue(planete, structure.clone(), (structure, None), point, vol)
         }
         CibleTir::Couvee { ruche } => {
@@ -388,6 +392,8 @@ pub async fn tirer(
     tirs::lancer(d, &mut base, salve, tir);
     // D1748 : un 14 juillet, c'est un feu d'artifice.
     moteur::badges::a_la_salve(d, &mut base, reel, instant);
+    // D2044 : tirer sur un colon ou sur l'État met fin à l'abri des débuts.
+    base.a_attaque |= attaque;
     enregistrer(&mut transaction, moi.0, &base).await?;
     transaction.commit().await?;
     Ok(Json(ReponseBase {

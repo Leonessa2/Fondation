@@ -480,6 +480,7 @@ fn combattre(
         raid: None,
         interception: None,
         train: None,
+        camp: None,
         horde: Some(crate::rencontres::IssueHorde {
             elle_attaque: false,
             aneantie,

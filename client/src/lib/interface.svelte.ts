@@ -3,7 +3,7 @@
 
 import type { Point } from './carte';
 import { SUJET_BASE, type Sujet } from './ecrans';
-import { aller, retour } from './etat.svelte';
+import { aller, ouvertures, retour } from './etat.svelte';
 import type { Combustible } from '../types/Combustible';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { Piece } from '../types/Piece';
@@ -111,6 +111,8 @@ export const ui = $state<{
   acheteur: string | null;
   /** D1444 : le colon dont on lit le dossier public. */
   colon: string | null;
+  /** D2051 : le colon à qui la radio écrit en privé. */
+  ecrire: string | null;
   /** L'annonce de mission ouverte dans le visiophone (D541). */
   mission: string | null;
   /** L'enseigne dont le panier s'affiche dans le visiophone, et la Métropole d'où part le cargo (D574). */
@@ -166,6 +168,7 @@ export const ui = $state<{
   offre: null,
   acheteur: null,
   colon: null,
+  ecrire: null,
   mission: null,
   panier: null,
   paniersVille: null,
@@ -263,7 +266,10 @@ export function replierColonne(repliee: boolean): void {
 // D1432 : au téléphone, Retour ferme la radio, la fiche ou l'offre avant de changer de page.
 retour.fermer = () => {
   if (!ui.etroit) return false;
-  if (ui.radio) ui.radio = false;
+  // D2041 : ce qui s'est ouvert en dernier, par-dessus le reste.
+  const derniere = ouvertures.liste.at(-1);
+  if (derniere) derniere();
+  else if (ui.radio) ui.radio = false;
   else if (ui.selection !== null) ui.selection = null;
   else if (ui.offre !== null) ui.offre = null;
   else if (ui.mission !== null) ui.mission = null;

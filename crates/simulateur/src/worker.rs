@@ -770,6 +770,7 @@ pub fn tableau(d: &Donnees, jours: i64) {
     std::thread::scope(|s| {
         let debutants: Vec<_> = [1, 5]
             .into_iter()
+            .filter(|_| std::env::var("SIM_SEUL").is_err())
             .map(|n| s.spawn(move || debuter(d, n, jours)))
             .collect();
         let liste: Vec<_> = bases

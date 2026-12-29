@@ -58,6 +58,9 @@ pub struct Config {
     /// `adresse:planete` pour une seule planète, sinon toutes). Valable aussi en production : ils lisent le rapport du
     /// Gouvernement et posent ses ordres depuis sa page. Hors production, les comptes d'administration en sont aussi.
     pub comptes_gouvernement: Vec<(String, Option<String>)>,
+    /// D2049 : les comptes qui modèrent (`COMPTES_MODERATION`, adresses séparées par des virgules), aussi en production. Hors
+    /// production, les comptes d'administration en sont.
+    pub comptes_moderation: Vec<String>,
     /// La clé de l'équipe d'animation (`ANIMATION_CLE`, D641) : elle décerne des hauts faits.
     /// Absente : personne ne le peut.
     pub animation_cle: Option<String>,
@@ -131,7 +134,22 @@ pub(crate) fn lire_comptes_gouvernement(liste: &str) -> Vec<(String, Option<Stri
         .collect()
 }
 
+/// Des adresses séparées par des virgules, en minuscules.
+fn adresses(liste: &str) -> Vec<String> {
+    liste
+        .split(',')
+        .map(|adresse| adresse.trim().to_lowercase())
+        .filter(|adresse| !adresse.is_empty())
+        .collect()
+}
+
 impl Config {
+    /// D2049 : ce compte peut-il modérer ?
+    pub fn modere(&self, email: &str) -> bool {
+        let email = email.to_lowercase();
+        self.comptes_moderation.contains(&email) || self.comptes_admin.contains(&email)
+    }
+
     /// D1405 : les planètes dont ce compte mène le Gouvernement (les comptes d'administration : toutes).
     pub fn planetes_gouvernees(&self, email: &str) -> Vec<String> {
         let email = email.to_lowercase();
@@ -201,21 +219,14 @@ impl Config {
         }
         // D556 : la vitesse du temps est un outil d'essai ; en prod, personne n'y a droit.
         let comptes_temps = match variable("COMPTES_TEMPS") {
-            Some(liste) if environnement != Environnement::Prod => liste
-                .split(',')
-                .map(|adresse| adresse.trim().to_lowercase())
-                .filter(|adresse| !adresse.is_empty())
-                .collect(),
+            Some(liste) if environnement != Environnement::Prod => adresses(&liste),
             _ => Vec::new(),
         };
         let comptes_admin = match variable("COMPTES_ADMIN") {
-            Some(liste) if environnement != Environnement::Prod => liste
-                .split(',')
-                .map(|adresse| adresse.trim().to_lowercase())
-                .filter(|adresse| !adresse.is_empty())
-                .collect(),
+            Some(liste) if environnement != Environnement::Prod => adresses(&liste),
             _ => Vec::new(),
         };
+        let comptes_moderation = adresses(&variable("COMPTES_MODERATION").unwrap_or_default());
         let comptes_gouvernement = variable("COMPTES_GOUVERNEMENT")
             .map(|liste| lire_comptes_gouvernement(&liste))
             .unwrap_or_default();
@@ -237,6 +248,7 @@ impl Config {
             comptes_temps,
             comptes_admin,
             comptes_gouvernement,
+            comptes_moderation,
             animation_cle: variable("ANIMATION_CLE").filter(|cle| cle.len() >= 16),
             rapports_cle: variable("RAPPORTS_CLE").filter(|cle| cle.len() >= 16),
             horloge_planetes_s: variable("HORLOGE_PLANETES_S")
@@ -273,6 +285,7 @@ impl Config {
             comptes_temps: Vec::new(),
             comptes_admin: Vec::new(),
             comptes_gouvernement: Vec::new(),
+            comptes_moderation: Vec::new(),
             animation_cle: None,
             rapports_cle: None,
             // Les parcours font avancer les planètes eux-mêmes (`bases::avancer_planetes`).

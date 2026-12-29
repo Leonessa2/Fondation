@@ -52,6 +52,8 @@
     "etat": "Version en construction : crée ton compte, ta base sur Teide t’attend."
   },
   "inscription": {
+    "ami": "{ami} t’attend sur {planete}.",
+    "ami_pleine": "{planete}, la planète de {ami}, est pleine. Tu en choisiras une autre.",
     "planete_prologue": "Ta planète, tu la choisiras depuis le vaisseau, juste avant d’être largué.",
     "titre": "Créer un compte",
     "intro": "Un mail de confirmation te sera envoyé.",
@@ -191,7 +193,7 @@
       "aide_infestee": "Infestée par l’Essaim. Une flotte armée peut la désinfecter.",
       "radio_desinfection": "{flotte} a détruit la horde sur {cible} : désinfectée, elle se répare.",
       "radio_desinfection_manque": "{flotte} n’a pas pu détruire la horde sur {cible}.",
-      "radio_bandits_gagne": "{flotte} a nettoyé le camp de bandits (niveau {niveau}) : prime payée, butin en soute.",
+      "radio_bandits_gagne": "{flotte} a nettoyé le camp de bandits (niveau {niveau}) : prime du Trésor, butin en soute.",
       "radio_bandits_perdu": "{flotte} a été repoussée par le camp de bandits (niveau {niveau}).",
       "radio_desinfection_part": "{flotte} a entamé la horde sur {cible} : {enleve} points d’infection en moins, il en reste {reste}.",
       "radio_prime_desinfection": "{cible} désinfectée : {part} % du travail, {tx} TX du Trésor.",
@@ -397,8 +399,11 @@
     "raid": {
       "titre": "Raid",
       "abri": "Abri",
+      "fin_abri": "Attaquer met fin à ton abri (encore {temps}).",
       "abris": {
         "tutoriel": "S’installe : intouchable pendant sa prise en main",
+        "vacances": "En vacances · encore {temps}",
+        "nouvelle": "Vient de s’installer · encore {temps}",
         "securisee": "Sécurisée par les forces de sécurité · encore {temps}",
         "recente": "Tu l’as raidée il y a peu : de nouveau possible dans {temps}"
       },
@@ -538,7 +543,32 @@
     "reserve_logistic": "Cette page est réservée à la ligue Logistic.",
     "perdue_k": "Colonisation totale",
     "perdue_titre": "La planète est perdue",
-    "perdue_texte": "L’Essaim a tout pris sur {planete}. La partie est perdue pour ses colons.",
+    "perdue_texte": "L’Essaim a tout pris sur {planete}.",
+    "exode": {
+      "texte": "L’Empire évacue ta colonie, avec tout ce qu’elle possède. Où ?",
+      "partir": "Partir pour {planete}",
+      "sur": "Confirmer {planete}",
+      "aucune": "Aucune planète n’a de place pour l’instant. Réessaie plus tard.",
+      "radio": "Évacués de {planete}. On recommence ici."
+    },
+    "vacances": {
+      "ouvrir": "Partir en vacances",
+      "duree": "Durée",
+      "jours": "{n} jours",
+      "effet": "Personne n’attaquera ta colonie, sauf l’Essaim. Tu ne pourras rien commander avant de rentrer.",
+      "partir": "Partir",
+      "rester": "Rester",
+      "parti": "Bonnes vacances.",
+      "titre": "En vacances",
+      "jusqu_au": "Jusqu’au {date}.",
+      "revenir": "Rentrer"
+    },
+    "inviter": {
+      "ouvrir": "Inviter un ami",
+      "copie": "Lien copié"
+    },
+    "cedee_k": "Place cédée",
+    "cedee_texte": "Pendant ton absence, ta place est allée à un nouveau colon. Ta colonie est intacte : choisis où la réinstaller.",
     "detruite_k": "Colonie détruite",
     "detruite_titre": "Choisis ta nouvelle place",
     "detruite_texte": "Ta colonie abandonnée a été détruite et pillée. Choisis où la réinstaller : elle repart réparée, avec tout ce qui n’a pas été pillé.",
@@ -627,6 +657,7 @@
       },
       "bientot": "bientôt",
       "occupe": "Une action est déjà en cours.",
+      "reponse_perdue": "Connexion coupée un instant. Regarde si c’est fait avant de recommencer.",
       "etat_vues": "État",
       "quitter_sur": "Confirmer : se déconnecter",
       "vague": "Attaque dans {temps}",
@@ -679,8 +710,11 @@
       "commande_lot": "Lot vendu à {compagnie} : {contenu}, {tx} TX au cours du jour.",
       "commande_panier": "Panier commandé à {compagnie} : {contenu} pour {tx} TX.",
       "frequence_planete": "Fréquence de {planete} · tchats et infos",
-      "onglets": { "planete": "Planète", "ligue": "Ligue", "infos": "Infos NNN" },
-      "vides": { "planete": "Personne n’a encore parlé sur la fréquence de la planète.", "ligue": "Rien sur la fréquence de ta ligue.", "infos": "Pas de nouvelles de la planète." },
+      "onglets": { "planete": "Planète", "ligue": "Ligue", "prive": "Privé", "infos": "NNN" },
+      "moi": "Toi",
+      "prive_aide": "Touche le nom d’un colon pour lui écrire.",
+      "placeholder_prive": "Message à {nom}…",
+      "vides": { "planete": "Personne n’a encore parlé sur la fréquence de la planète.", "ligue": "Rien sur la fréquence de ta ligue.", "prive": "Aucun message.", "infos": "Pas de nouvelles de la planète." },
       "historique": "Historique de tes actions",
       "pres": "Près de ma base",
       "citer": "Citer",
@@ -725,7 +759,9 @@
       "erreurs": {
         "hors_service": "Le Superviseur de ta région est hors service : la fréquence est coupée.",
         "trop_vite": "Une seconde : laisse respirer la fréquence.",
-        "texte": "Message vide ou trop long."
+        "texte": "Message vide ou trop long.",
+        "prive_de_parole": "Un modérateur t’a coupé la radio pour un temps.",
+        "colon_inconnu": "Ce colon ne reçoit pas de messages."
       }
     },
     "composant": {
@@ -789,10 +825,18 @@
       "energie": "Énergie insuffisante : les machines tournent à {part} %.",
       "entrepot_bloque": "Entrepôt saturé : plus rien n’entre. Vends du stock ou agrandis l’Entrepôt.",
       "entrepot_surcharge": "Entrepôt en surcharge : son état baisse tant qu’il déborde.",
-      "etat_bas": "État de la base à {pct} % : sous 50 %, les remises en état sont bloquées.",
+      "etat_bas": "État de la base à {pct} % : {cause}.",
+      "etat_bloque": "Sous 50 %, les remises en état sont bloquées.",
+      "etat_causes": {
+        "courant": "le courant manque",
+        "cpu": "le CPU manque ({n} / {max})",
+        "stock": "{nom} déborde",
+        "degats": "des dégâts à réparer",
+        "usure": "{nom} est usé ({pct} %)"
+      },
       "degats": "La colonie a reçu {pct} % de dégâts.",
       "ranger": "Entrepôt",
-      "cpu_depasse": "CPU dépassé ({n} / {max}) : toute la colonie ralentit.",
+      "cpu_depasse": "Il manque {n} CPU, toute la colonie ralentit : ajoute une baie de calcul ou un androïde.",
       "vague": "Une horde de l’Essaim arrive sur la base dans {temps}.",
       "corrompu": "Infesté par l’Essaim : {nom} ne fonctionne plus.",
       "vague_toxine": "La horde du nid que tu as réveillé arrive dans {temps}.",
@@ -811,6 +855,8 @@
       "recuperer": "Récupérer et rentrer",
       "charger": "Charger et partir livrer",
       "livrer": "Livrer et rentrer",
+      "attaquer": "Attaquer et rentrer",
+      "camp_pris": "Camp pris ! {nom} rentre à la base.",
       "recupere": "En soute : {lieu}. {nom} rentre à la base.",
       "charge": "Marchandise à bord. {nom} part livrer.",
       "livre": "Marchandise livrée. {nom} rentre à la base.",
@@ -820,6 +866,36 @@
     },
     "quetes": {
       "quete": "Quête",
+      "metier": "Métier",
+      "metier_prime": "Prime : {prime}",
+      "metier_faite": "{but} Prime du Trésor : {aide}.",
+      "metiers": {
+        "raider": {
+          "combats": "Gagne trois combats.",
+          "raid": "Attaque la colonie d’un autre joueur.",
+          "raids": "Mène trois autres raids."
+        },
+        "trader": {
+          "ventes": "Vends pour 5 000 TX à la Métropole.",
+          "actions": "Tiens dix actions à la Bourse.",
+          "volume": "Vends pour 40 000 TX de plus."
+        },
+        "worker": {
+          "pieces": "Fabrique dix pièces.",
+          "commandes": "Livre trois commandes le même jour.",
+          "serie": "Fabrique soixante pièces de plus."
+        },
+        "support": {
+          "hordes": "Repousse deux hordes de l’Essaim.",
+          "couverture": "Couvre un voisin pendant six heures.",
+          "garde": "Couvre des voisins pendant deux jours."
+        },
+        "logistic": {
+          "livraison": "Fais deux livraisons en tournée de train.",
+          "tournees": "Fais huit livraisons de plus.",
+          "reseau": "Fais vingt-cinq livraisons de plus."
+        }
+      },
       "remonter": "Remonter",
       "remontee": "Pièce remontée, à l’Entrepôt.",
       "manque": "Il manque : {quoi}",
@@ -857,7 +933,8 @@
       "aide": "Aide : {aide}",
       "aide_titre": "Aide au développement, versée une fois",
       "verse": "Aide de la Capitale : {aide}",
-      "radio": "{but} La Capitale verse son aide au développement : {aide}.",
+      "a_venir": "Aide de la Capitale à venir : {aide}",
+      "radio": "{but} Aide au développement de la Capitale : {aide}.",
       "ensuite": "Ensuite : {but}",
       "voies": {
         "produire": "Produire",
@@ -1662,6 +1739,7 @@
         "quantite_kg": "Quantité (kg)",
         "sur": "sur {n}",
         "mettre_en_vente": "Mettre en vente · {tx} TX",
+        "de_a": "de {min} à {max}",
         "chez_acheteur": "Chez {nom} : ≈ {net} TX après taxe et course."
       },
       "recyclage": {
@@ -1963,6 +2041,8 @@
       "interception_trop_tard": "Trop tard : ta flotte n’arrive nulle part sur sa route avant lui.",
       "pillard_cache": "Les radars ont perdu ce pillard.",
       "demi_tour_impossible": "Trop tard pour faire demi-tour : le raid est déjà joué.",
+      "raid_nouvelle": "Cette colonie vient de s’installer : elle est encore à l’abri.",
+      "au_comptoir": "Un colon en propose au Comptoir : la Métropole n’en vend plus.",
       "raid_securisee": "Cette colonie est tombée : les forces de sécurité la protègent quelques heures.",
       "raid_trop_tot": "Tu as raidé cette colonie il y a peu.",
       "foreuse_requise": "Il faut un Extracteur au sol, ou une Foreuse de bord dans l’Atelier d’un véhicule.",
@@ -1972,6 +2052,7 @@
       "fugitif_hors_de_portee": "Aucune halte à ta portée avant qu’il ne reparte.",
       "interet_perdu": "Trop tard : quelqu’un l’a déjà récupéré, ou il a disparu.",
       "annonce_partie": "Cette annonce n’est plus là : quelqu’un l’a achetée, ou son vendeur l’a retirée.",
+      "prix_hors_bornes": "Ce prix est trop loin de ce que vaut l’objet.",
       "trop_d_annonces": "Vingt annonces au Comptoir, c’est le maximum : retires-en une d’abord.",
       "vote_ferme": "Le vote n’est ouvert que du J4 au J6 de la session.",
       "traders_interdits": "Le Parlement de cette planète l’interdit aux étrangers.",
@@ -2012,7 +2093,7 @@
       "ligue_pas_encore": "Les ligues s’ouvrent plus tard : il faut un Commandement plus haut.",
       "tx_insuffisants": "Pas assez de TX.",
       "materiaux_insuffisants": "Il manque des matériaux dans l’Entrepôt.",
-      "cpu_insuffisant": "Pas assez de CPU : ajoute un opérateur ou une baie de calcul au Commandement.",
+      "cpu_insuffisant": "Pas assez de CPU : ajoute une baie de calcul ou un androïde au Commandement.",
       "plan_requis": "Aucun plan lancé ne s’en sert : choisis d’abord ce que tu veux fabriquer.",
       "atelier_trop_bas": "Cet atelier n’a pas encore le niveau pour fabriquer ça.",
       "kit_trop_bas": "L’emplacement est déjà à ce niveau, ou plus haut.",
@@ -2079,6 +2160,9 @@
       "depot_absent": "Ce dépôt n’attend plus au Quai.",
       "depot_ferme": "Cette colonie ne reçoit pas de dépôt.",
       "pas_abandonnee": "Cette colonie n’est pas abandonnée : son colon joue encore.",
+      "en_vacances": "Tu es en vacances : rentre d’abord.",
+      "vacances_trop_tot": "Tu rentres à peine. Une fois par mois.",
+      "flottes_dehors": "Fais d’abord rentrer toutes tes flottes.",
       "colonie_detruite": "Ta colonie a été détruite : choisis d’abord où la réinstaller.",
       "grade_requis": "Les abonnements s’ouvrent au grade Major.",
       "renouvellement_trop_tot": "Trop tôt : on ne renouvelle qu’à l’approche de la fin.",
@@ -2222,7 +2306,7 @@
       "ajouter_a": "Ajouter à {nom}"
     },
     "cases": {
-      "libre_par_inventaire": "Clique un objet de l’inventaire pour le poser ici."
+      "libre_par_inventaire": "Se pose depuis l’Entrepôt."
     },
     "materiaux": {
       "sur": "{a} / {n}",
@@ -3579,6 +3663,7 @@
       "matricule": "Matricule {n}",
       "actif": "Actif",
       "sans_ligue": "Sans ligue",
+      "ecrire": "Écrire",
       "colon_absent": "Aucun colon de ce nom.",
       "colon_panne": "Son dossier ne répond pas. Réessaie dans un moment.",
       "ligue": "Ligue {nom}",
@@ -3679,7 +3764,7 @@
         "fouineur": { "nom": "Fouineur", "texte": "A trouvé un camp de marché noir caché.", "condition": "Découvrir un camp de marché noir." },
         "main_dans_le_sac": { "nom": "Pris la main dans le sac", "texte": "Encore au camp quand les forces de l’ordre sont arrivées.", "condition": "Être encore au camp quand la police arrive." },
         "ferrailleur": { "nom": "Ferrailleur", "texte": "Premier arrivé sur une épave publique.", "condition": "Arriver le premier sur une épave publique." },
-        "exterminateur": { "nom": "Exterminateur", "texte": "A détruit un nid de l’Essaim avant l’éclosion.", "condition": "Nettoyer un nid ou un camp de bandits." },
+        "exterminateur": { "nom": "Exterminateur", "texte": "A nettoyé un nid de l’Essaim ou un camp de bandits.", "condition": "Nettoyer un nid ou un camp de bandits." },
         "bon_samaritain": { "nom": "Bon Samaritain", "texte": "A ramené des survivants à l’abri.", "condition": "Déposer des survivants dans une Métropole, une Résidence ou à la Capitale." },
         "coup_de_coeur": { "nom": "Coup de cœur", "texte": "Décerné par l’équipe d’animation." },
         "legende_locale": { "nom": "Légende locale", "texte": "Décerné par l’équipe d’animation à un colon dont on parle." },
@@ -4376,8 +4461,8 @@
           {
             "code": "E13M4",
             "voix": "ia",
-            "texte": "Repair est passé : il reste {degats} % de dégâts. Nos robots savent réparer, eux aussi. Clique sur ceux qui restent dans la barre rapide, puis sur « Affecter à la maintenance ».",
-            "tel": "Repair est passé : il reste {degats} % de dégâts. Nos robots savent réparer, eux aussi. Touche ceux qui restent dans la barre rapide, puis « Affecter à la maintenance ».",
+            "texte": "Repair est passé : il reste {degats} % de dégâts. Nos robots savent réparer, eux aussi. Ouvre le Chantier, clique sur ceux qui restent dans la barre rapide, puis sur « Affecter à la maintenance ».",
+            "tel": "Repair est passé : il reste {degats} % de dégâts. Nos robots savent réparer, eux aussi. Ouvre le Chantier, touche ceux qui restent dans la barre rapide, puis « Affecter à la maintenance ».",
             "montre": "degats"
           }
         ],
@@ -5504,13 +5589,9 @@
       "ma_ligue": "Ta ligue",
       "membre_depuis": "Membre depuis {temps}",
       "avantages": "Avantages des membres",
-      "actif": "pour les membres",
-      "bientot": "à venir",
       "offert": "Offert à l’adhésion",
       "offert_note": "À toi, même si tu quittes la ligue. Une seule fois.",
       "deja_recu": "déjà reçu",
-      "rien_offert": "Rien encore : les cadeaux de cette ligue arrivent avec ses règles.",
-      "compagnie": "Compagnie réservée",
       "adherer": "Adhérer à la ligue {nom}",
       "adherer_texte": "Tu pourras changer de ligue dans 7 jours.",
       "quitter_texte": "Tu quitteras la ligue {ancienne}. Un changement tous les 7 jours.",
@@ -5532,8 +5613,6 @@
         "raider": {
           "nom": "Raider",
           "devise": "« Le colon sympa, mais un peu bourrin. »",
-          "compagnie": "Defense Steel",
-          "compagnie_note": "tourelles : mitrailleuses, lasers, obus, UV",
           "avantages": [
             [
               "Soute de pillage",
@@ -5575,8 +5654,6 @@
         "trader": {
           "nom": "Trader",
           "devise": "« Le businessman : il achète, transporte et revend. »",
-          "compagnie": "Leviathan Logistics",
-          "compagnie_note": "contrats de livraison en gros",
           "avantages": [
             [
               "Frais de port",
@@ -5584,27 +5661,20 @@
               "−15 %"
             ],
             [
-              "Boutique Trader",
-              "Revends aux colons ce que tu as acheté",
+              "Bourse",
+              "Son bâtiment : change moins cher, prêts et argent confié par les colons",
               "ACCÈS"
             ],
             [
-              "Cargo affecté",
-              "Livraisons automatiques, client par client",
-              "1 CARGO"
-            ],
-            [
-              "Bourse des compagnies",
-              "Frais sur l’achat d’actions",
-              "−50 %"
+              "Station marchande",
+              "Ta boutique sur la carte, au prix que tu fixes",
+              "ACCÈS"
             ]
           ]
         },
         "worker": {
           "nom": "Worker",
           "devise": "« L’industriel : il fabrique, et il vend ce qu’il fabrique. »",
-          "compagnie": "Latter Electronics",
-          "compagnie_note": "pièces électroniques de fabrication",
           "avantages": [
             [
               "Débit des machines",
@@ -5612,27 +5682,25 @@
               "+10 %"
             ],
             [
-              "File de production",
-              "Une commande de plus en attente par machine",
-              "+1"
-            ],
-            [
-              "Boutique Worker",
-              "Mets tes lots en vente aux Traders et colons",
+              "Bâtiments d’atelier",
+              "Façonneuse, Assembleuse, Constructeur, Fusionneur, Cuisine",
               "ACCÈS"
             ],
             [
-              "Pièces électroniques",
-              "Catalogue Latter Electronics",
+              "Commandes des compagnies",
+              "Trois produits demandés, mieux payés que chez Sellr",
               "ACCÈS"
+            ],
+            [
+              "Commande spéciale",
+              "Un prototype à monter chaque semaine",
+              "PRIME"
             ]
           ]
         },
         "support": {
           "nom": "Support",
           "devise": "« Personne ne touche à mes voisins. »",
-          "compagnie": "Kaross",
-          "compagnie_note": "atelier de véhicule",
           "avantages": [
             [
               "Prime de défense",
@@ -5679,8 +5747,6 @@
         "logistic": {
           "nom": "Logistic",
           "devise": "« Logistique amène : il relie les ligues et ravitaille le front. »",
-          "compagnie": "Gares des Superviseurs",
-          "compagnie_note": "locomotive et wagons, fabriqués par les Workers",
           "avantages": [
             [
               "Réseau des Superviseurs",
@@ -6273,7 +6339,7 @@
       "raid_arrive": "Forces de l’ordre dans",
       "raid_texte": "Le camp est dénoncé : déguerpis avant l’arrivée des forces de l’ordre.",
       "denoncer_camp": "Dénoncer à la Capitale · +{prime} TX",
-      "camp_denonce": "Camp dénoncé : +{prime} TX. La Capitale envoie ses forces de l’ordre.",
+      "camp_denonce": "Camp dénoncé : prime de {prime} TX. La Capitale envoie ses forces de l’ordre.",
       "interets": {
         "epave": "Épave",
         "conteneur": "Conteneur perdu",
@@ -6431,6 +6497,11 @@
       "rendu": "{nom} est rangé au Spatioport.",
       "ici": "{nom} est sur place.",
       "envoyer": "Envoyer : {nom}",
+      "choisir": "Choisir : {nom}",
+      "armer": "Armer : {nom}",
+      "arme": "{nom} est armé, le plein est fait.",
+      "monter": "Monter : {nom}",
+      "monte": "{nom} est monté, le plein est fait.",
       "attente": "Il manque un équipement : ce véhicule ne peut pas partir.",
       "resume": "Résumé de la flotte",
       "resume_court": "Résumé",
@@ -6468,6 +6539,7 @@
       "survivants_deposes": "{n} survivants déposés : {prime} TX de prime.",
       "recuperer_public": "Récupérer en soute",
       "recuperer_public_note": "Repéré par {nom}",
+      "attaquer_camp": "Attaquer",
       "attaquer_abandonnee": "Attaquer la colonie",
       "attaquer_abandonnee_note": "Colonie abandonnée · {nom}",
       "abandonnee_attaquee": "Attaque menée contre {nom} : voir le journal.",
@@ -7050,11 +7122,6 @@
         "donne": "Badge donné à {colon} : {nom}.",
         "retire": "Badge retiré à {colon} : {nom}."
       },
-      "signalements_aide": "Les messages de la radio signalés par des joueurs, toutes planètes. Classer retire le message de cette liste ; l’auteur n’est pas sanctionné.",
-      "signalements_vide": "Aucun message à lire.",
-      "signale_par": "Signalé par {noms}",
-      "classer": "Classer",
-      "signalement_classe": "Signalement classé.",
       "lieu": "Lieu",
       "ouvrir": "Panneau d’essai",
       "intro": "Serveur d’essai seulement. Les événements du jeu sont tirés au sort d’après l’heure : pour en voir un, on avance l’horloge de ta base jusqu’à lui (on ne revient pas en arrière). Ce qui touche toute la planète s’écrit directement.",
@@ -7234,7 +7301,7 @@
       "cpu_utilise": "CPU utilisé",
       "utilise": "Utilisé",
       "robots_actifs": "Robots actifs",
-      "depasse": "Au-delà, toute la colonie ralentit."
+      "depasse": "Il manque {n} CPU : baie de calcul ou androïde."
     },
     "commandes_worker": {
       "titre": "Commandes des compagnies",
@@ -7888,6 +7955,10 @@
           "nom": "Supports",
           "unite": "Heures de couverture"
         },
+        "logistics": {
+          "nom": "Logistics",
+          "unite": "Courses livrées"
+        },
         "civisme": {
           "nom": "Civisme",
           "unite": "Points"
@@ -7907,6 +7978,10 @@
       "ligue": "Ligue",
       "planete": "Planète",
       "vous": "(toi)",
+      "toujours": "Depuis toujours",
+      "saison": "Saison",
+      "fin_saison": "Tout le monde repart de zéro le {date}.",
+      "palmares": "Saison dernière : {noms}.",
       "sept_jours": "7 J",
       "sans_photo": "Pas encore de classement d’il y a sept jours pour ce colon.",
       "sans_ligue": "Sans ligue",
@@ -9290,6 +9365,9 @@
           "béhémoth",
           "béhémoths"
         ],
+        "pillard": ["pillard", "pillards"],
+        "technique": ["pick-up armé", "pick-up armés"],
+        "blinde": ["blindé", "blindés"],
         "gru_aile": ["nuée", "nuées"],
         "cra_aile": ["gargouille", "gargouilles"],
         "beh_aile": ["outre", "outres"],
@@ -9862,10 +9940,10 @@
       "renforts_contre": "La base était couverte par des voisins : {noms}.",
       "securisee": "Base sécurisée",
       "securisee_d": "Tombée à 0 % : les forces de sécurité la protègent {duree}.",
-      "prime_touchee": "Prime touchée",
+      "prime_touchee": "Prime du Trésor",
       "prime_ligue": "Prime de la ligue Support",
-      "prime_ligue_d": "Payée au point d’état ôté à {pillard}.",
-      "prime_ligue_soin": "Payée au point d’état ôté à {pillard}, dont {soin} TX pour tes réparations.",
+      "prime_ligue_d": "Comptée au point d’état ôté à {pillard}.",
+      "prime_ligue_soin": "Comptée au point d’état ôté à {pillard}, dont {soin} TX pour tes réparations.",
       "prime_touchee_d": "{cible} était recherché par ta planète.",
       "recherche": "Avis de recherche",
       "recherche_d": "Ta planète met une prime sur la tête de {attaquant}.",
@@ -9941,7 +10019,19 @@
       "base_tenue_d": "Les tourelles du Périmètre ont arrêté la horde.",
       "plein_ecran": "Voir en plein écran",
       "introuvable": "Ce rapport n’est plus disponible : le jeu garde les 5 derniers combats.",
-      "ruche": "Ruche"
+      "ruche": "Ruche",
+      "repaire": {
+        "titre": "Camp de bandits · niveau {n}",
+        "titre_fugitif": "Fugitif",
+        "ligne": "{date} · {flotte} contre un camp de bandits en {lieu}",
+        "ligne_fugitif": "{date} · {flotte} coupe la route d’un fugitif en {lieu}",
+        "bandits": "Bandits",
+        "palissade": "Palissade",
+        "pris": "Camp pris",
+        "tient": "Le camp tient toujours",
+        "fugitif_pris": "Fugitif arrêté",
+        "fugitif_file": "Le fugitif file toujours"
+      }
     },
     "equipage": {
       "competences": {
@@ -9977,6 +10067,7 @@
       "solde": "Solde",
       "vide": "Aucune transaction.",
       "dues": "Primes à venir du Trésor public : {tx} TX",
+      "attend": "Trésor à court : {tx} TX à venir.",
       "motifs": {
         "vente": "Vente",
         "cargo": "Cargo",
@@ -10046,6 +10137,7 @@
         "prime_front": "Prime du front",
         "operation": "Prime d’opération",
         "aide_capitale": "Aide de la Capitale",
+        "quete_ligue": "Quête de ligue",
         "amende": "Amende",
         "don_equipe": "Don de l’équipe",
         "depannage": "Dépannage",
@@ -10147,11 +10239,11 @@
       "frappe_flotte": "{attaquant} a tiré {n} missile(s){gen} sur les flottes qui couvrent {base} : {i} intercepté(s), −{pct} % d’état.",
       "etoile_operation": "Première étoile de l’opération de la semaine : l’Imperium te verse {tx} TX.",
       "etoiles_operation": "Tu as {n} étoiles à l’opération de la semaine : l’Imperium te verse {tx} TX.",
-      "prime_defense": "Ta ligue te verse {tx} TX : ta flotte a défendu {base} et ôté {pct} points d’état à {pillard}.",
-      "prime_defense_soin": "Ta ligue te verse {tx} TX, dont {soin} TX de réparations : ta flotte a défendu {base} et ôté {pct} points d’état à {pillard}.",
+      "prime_defense": "Prime de ta ligue, {tx} TX : ta flotte a défendu {base} et ôté {pct} points d’état à {pillard}.",
+      "prime_defense_soin": "Prime de ta ligue, {tx} TX, dont {soin} TX de réparations : ta flotte a défendu {base} et ôté {pct} points d’état à {pillard}.",
       "source_soutien": "Capitale",
-      "prime_bastion": "La Capitale te verse {tx} TX pour ton soutien : {bastion}.",
-      "prime_bastion_soin": "La Capitale te verse {tx} TX pour ton soutien : {bastion}, dont {soin} TX de réparations.",
+      "prime_bastion": "Prime de la Capitale, {tx} TX, pour ton soutien : {bastion}.",
+      "prime_bastion_soin": "Prime de la Capitale, {tx} TX, pour ton soutien : {bastion}, dont {soin} TX de réparations.",
       "source_depannage": "Dépannage",
       "depannage_mene": "{nom} a dépanné la flotte de {base} : {quoi}. Tu reçois {tx} TX.",
       "source_escorte": "Escorte",
@@ -10185,8 +10277,8 @@
       "raid_mene_pille": "{nom} a raidé {cible} : {kg} de minerai pillés, dans la soute.",
       "raid_mene_retour": "{nom} a raidé {cible} : {kg} de minerai pillés. Elle rentre à son escale (dans {temps}).",
       "raid_mene_detruite": "{nom} repoussée par {cible} : flotte à 0 %, soute perdue, rapatriement à la base. Ordre des Bénédictrices : « Ramenez-la, on l’absoudra. »",
-      "raid_prime": "{texte} Prime touchée : +{tx} TX.",
-      "raid_prime_soin": "{texte} Prime touchée : +{tx} TX, dont {soin} TX de réparations.",
+      "raid_prime": "{texte} Prime : {tx} TX.",
+      "raid_prime_soin": "{texte} Prime : {tx} TX, dont {soin} TX de réparations.",
       "effort": "Effort de Guerre",
       "solaire": "Tempête solaire sur {planete} pendant {duree} : des feux s’allument partout.",
       "blackout_source": "Régie des réseaux",
@@ -10299,7 +10391,35 @@
     "titre": "Secteur inconnu",
     "texte": "Cette adresse ne mène nulle part."
   },
+  "moderation": {
+    "titre": "Modération",
+    "retour": "Retour au jeu",
+    "signalements": "Messages signalés",
+    "aucun": "Aucun message à lire.",
+    "par": "Signalé par {noms}",
+    "retirer": "Retirer le message",
+    "classer": "Laisser",
+    "sanction": "Un colon",
+    "duree": "Durée",
+    "jours": "{n} jours",
+    "toujours": "Pour toujours",
+    "taire": "Couper la radio",
+    "suspendre": "Suspendre le compte",
+    "nouveau": "Nouveau pseudo",
+    "renommer": "Renommer",
+    "sur": "Confirmer",
+    "en_cours": "Sanctions en cours",
+    "rendre_parole": "Radio coupée jusqu’au {date} · Rendre",
+    "rouvrir": "Suspendu jusqu’au {date} · Rouvrir",
+    "journal": "Derniers gestes",
+    "leve": "levé",
+    "gestes": { "retirer": "message retiré", "taire": "radio coupée", "suspendre": "compte suspendu", "renommer": "renommé" }
+  },
   "erreurs": {
+    "compte_suspendu": "Ce compte est suspendu.",
+    "moderateur": "Ce colon modère aussi.",
+    "colon_inconnu": "Aucun colon ne porte ce pseudo.",
+    "planete_debout": "Ta planète tient encore.",
     "email_invalide": "Cette adresse email n’a pas l’air valide.",
     "age_invalide": "L’âge doit aller de 18 à 60 ans.",
     "biographie_trop_longue": "La biographie fait 500 caractères au plus.",

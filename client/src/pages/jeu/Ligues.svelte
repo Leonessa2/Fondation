@@ -17,8 +17,6 @@
   type Texte = {
     nom: string;
     devise: string;
-    compagnie: string;
-    compagnie_note: string;
     avantages: string[][];
   };
   const liste = t.liste as Record<Ligue, Texte>;
@@ -39,21 +37,6 @@
   const fiche = $derived(regles.ligue.find((l) => l.id === choisie) ?? null);
   const texte = $derived(liste[choisie]);
   const couleur = $derived(COULEURS[choisie]);
-  /** Les avantages déjà appliqués par le moteur : leur ligne est « active ». */
-  function actif(ligue: Ligue, rang: number): boolean {
-    const f = regles.ligue.find((l) => l.id === ligue);
-    if (f === undefined) return false;
-    // D944 à D946 : le lien des Superviseurs, le train, la bourse de fret et le ravitaillement du front.
-    // D1800, D1814 : tout ce que les listes de ces trois ligues annoncent compte.
-    if (ligue === 'logistic' || ligue === 'raider' || ligue === 'support') return true;
-    // Les avantages appliqués sont en tête de liste : frais de port, débit.
-    if (rang === 0) return f.frais_port_pct > 0 || f.debit_pct > 0;
-    return false;
-  }
-  /** D1432 (A14) : les avantages qui comptent déjà d'abord ; leur rang d'origine dit s'ils sont actifs. */
-  const avantages = $derived(
-    texte.avantages.map((a, rang) => ({ a, on: actif(choisie, rang) })).sort((x, y) => Number(y.on) - Number(x.on)),
-  );
   const recus = $derived(vue.etat.cadeaux_ligue ?? []);
   const attente = $derived(
     mienne === null ? 0 : Math.max(0, vue.etat.ligue_depuis + regles.changement_jours * 86_400 - vue.maintenant),
@@ -119,36 +102,27 @@
     <div class="bloc">
       <h3>{t.avantages}</h3>
       <ul class="avantages">
-        {#each avantages as { a: [titre, detail, valeur], on } (titre)}
-          <li class:on>
+        {#each texte.avantages as [titre, detail, valeur] (titre)}
+          <li class="on">
             <span class="quoi"><b>{titre}</b><span>{detail}</span></span>
             <span class="valeur">{valeur}</span>
-            <span class="etat">{on ? t.actif : t.bientot}</span>
           </li>
         {/each}
       </ul>
     </div>
 
-    <div class="bloc deux">
+    <div class="bloc">
       <div>
         <h3>{t.offert}</h3>
-        {#if (fiche?.cadeaux ?? []).length === 0}
-          <p class="note">{t.rien_offert}</p>
-        {:else}
-          <ul class="cadeaux">
-            {#each fiche?.cadeaux ?? [] as c (c.objet)}
-              <li>
-                <b>{libelleQuantite(c.objet, c.quantite)}</b>
-                {#if recus.includes(choisie)}<span class="recu">{t.deja_recu}</span>{/if}
-              </li>
-            {/each}
-          </ul>
-        {/if}
+        <ul class="cadeaux">
+          {#each fiche?.cadeaux ?? [] as c (c.objet)}
+            <li>
+              <b>{libelleQuantite(c.objet, c.quantite)}</b>
+              {#if recus.includes(choisie)}<span class="recu">{t.deja_recu}</span>{/if}
+            </li>
+          {/each}
+        </ul>
         <p class="note">{t.offert_note}</p>
-      </div>
-      <div>
-        <h3>{t.compagnie}</h3>
-        <p class="compagnie"><b>{texte.compagnie}</b><span>{texte.compagnie_note}</span></p>
       </div>
     </div>
 
@@ -354,19 +328,6 @@
   li.on .valeur {
     color: var(--tc);
   }
-  .etat {
-    font-size: 12px;
-    color: #7d95b8;
-    text-align: right;
-  }
-  li.on .etat {
-    color: #5fe0a0;
-  }
-  .deux {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-  }
   .cadeaux li {
     display: flex;
     gap: 10px;
@@ -383,22 +344,6 @@
     font-size: 12px;
     line-height: 1.45;
     color: #7d95b8;
-  }
-  .compagnie {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 0;
-  }
-  .compagnie b {
-    font: 700 14px var(--titre);
-    letter-spacing: 0.12em;
-    color: #e8f3ff;
-    text-transform: uppercase;
-  }
-  .compagnie span {
-    font-size: 13px;
-    color: #8fb0d3;
   }
   .action {
     display: flex;
@@ -422,9 +367,6 @@
     .ligues {
       grid-template-columns: 1fr;
       padding: 0 12px;
-    }
-    .deux {
-      grid-template-columns: 1fr;
     }
   }
   @media (max-width: 900px) {

@@ -24,6 +24,7 @@ import type { EtatExcavation } from "./EtatExcavation";
 import type { EtatForeuse } from "./EtatForeuse";
 import type { EtatIncidents } from "./EtatIncidents";
 import type { EtatQuete } from "./EtatQuete";
+import type { EtatQueteLigue } from "./EtatQueteLigue";
 import type { EtatRaffinerie } from "./EtatRaffinerie";
 import type { EtatRecette } from "./EtatRecette";
 import type { EtatRecycleur } from "./EtatRecycleur";
@@ -69,6 +70,7 @@ import type { Tournee } from "./Tournee";
 import type { Train } from "./Train";
 import type { Transaction } from "./Transaction";
 import type { Traque } from "./Traque";
+import type { Vacances } from "./Vacances";
 import type { Vague } from "./Vague";
 import type { Vaisseau } from "./Vaisseau";
 import type { Versement } from "./Versement";
@@ -300,6 +302,14 @@ camps_vides: number,
  */
 quete?: EtatQuete, quetes_faites: Array<string>, 
 /**
+ * D2053 : la quête de métier de sa ligue, et les ligues dont elle est finie.
+ */
+quete_ligue?: EtatQueteLigue, quetes_ligue_faites?: Array<Ligue>, 
+/**
+ * D2053 : les livraisons de ses trains en tournée.
+ */
+livraisons_train: number, 
+/**
  * Les tempêtes dont l'équipage a déjà déterré le trésor (D813), les plus récentes.
  */
 tresors_vus?: Array<string>, 
@@ -349,6 +359,11 @@ traques?: Array<Traque>,
  * D847 : les structures d'État de la planète que l'Essaim a prises (hors service), tenues par le serveur.
  */
 structures_prises?: Array<string>, 
+/**
+ * D2045 : ce que l'État ne vend pas en ce moment (`Article::secours`), parce qu'un colon en propose au Comptoir ; tenu par le
+ * serveur.
+ */
+au_comptoir?: Array<string>, 
 /**
  * D847 : la planète est perdue (colonisation totale) : plus aucune action.
  */
@@ -549,6 +564,14 @@ vu_le: number,
  */
 detruite_le?: number, 
 /**
+ * Partie sans combat : sa place est allée à un nouveau colon, rien n'a été pillé.
+ */
+place_cedee?: boolean, 
+/**
+ * D2052 : ses dernières vacances, en cours ou finies.
+ */
+vacances?: Vacances, 
+/**
  * La ligue du joueur (D584) ; aucune au départ (D171).
  */
 ligue?: Ligue, 
@@ -661,6 +684,10 @@ premiere_horde: boolean,
  * D1368, D1588 : depuis quand : les hordes partent plus petites et montent.
  */
 premiere_horde_le: number | null, 
+/**
+ * D2044 : ce colon a attaqué une autre planète : l'abri des débuts est fini pour lui.
+ */
+a_attaque?: boolean, 
 /**
  * D1364 : les trouvailles ramassées sur la carte, et celles des débuts déjà posées autour de la base.
  */

@@ -1,6 +1,6 @@
 <script lang="ts">
   // D1768 (Preda, 25/12 : « TX doit m'amener sur ma page historique transaction ») : le relevé des TX, le plus récent d'abord.
-  import { nomObjet } from '../../lib/base.svelte';
+  import { nomObjet, primesDues } from '../../lib/base.svelte';
   import { CHEMIN_DOSSIER, CHEMIN_RESUME } from '../../lib/ecrans';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -15,7 +15,7 @@
   const batiments: Record<string, { nom: string }> = textes.jeu.batiments;
 
   // D2034 : les primes que le Trésor, à court, paiera dès qu'il le pourra.
-  const dues = $derived(Object.values(vue.etat.primes_dues ?? {}).reduce((a, b) => a + b, 0));
+  const dues = $derived(primesDues());
 
   type Filtre = 'tout' | 'gains' | 'depenses';
   const FILTRES: Filtre[] = ['tout', 'gains', 'depenses'];

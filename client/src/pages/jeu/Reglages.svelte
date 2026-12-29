@@ -9,7 +9,9 @@
   import { DES_EFFETS, effets, reglerEffets, sonner } from '../../lib/son.svelte';
   import { VIBRE } from '../../lib/vibration';
   import textes from '../../textes/fr.json';
+  import Inviter from './Inviter.svelte';
   import SuppressionCompte from './SuppressionCompte.svelte';
+  import Vacances from './Vacances.svelte';
 
   const t = textes.jeu.reglages;
   let qualite = $state<Choix>(choix());
@@ -78,6 +80,8 @@
       {#each t.touches as touche (touche.quoi)}<div><dt>{touche.touche}</dt><dd>{touche.quoi}</dd></div>{/each}
     </dl>
   {/if}
+  <Inviter />
+  <Vacances />
   <SuppressionCompte />
 </div>
 

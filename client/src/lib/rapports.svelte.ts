@@ -5,7 +5,7 @@ import textes from '../textes/fr.json';
 import type { Combat } from '../types/Combat';
 import type { VueBase } from '../types/VueBase';
 import { jeu, nomObjet, quantiteCourte } from './base.svelte';
-import { niveauCombat } from './combat.svelte';
+import { niveauCombat, titreCamp } from './combat.svelte';
 import { nombre, poids, remplir } from './format';
 import { monnaie } from './monnaie.svelte';
 import { campDuJoueur, nomTrain } from './rapport';
@@ -49,6 +49,7 @@ export function lire(vue: VueBase, instants: number[]): void {
 
 /** Le titre d'un rapport. */
 export function titre(combat: Combat): string {
+  if (combat.camp) return titreCamp(combat.camp);
   if (combat.structure) return remplir(combat.structure.soutien ? t.structure.titre_soutien : t.structure.titre, { cible: titreStructure(combat.structure.cible, combat.structure.planete) });
   if (combat.raid) return campDuJoueur(combat) === 'assaillant' ? remplir(t.titre_raid, { cible: combat.raid.cible }) : remplir(t.titre_raid_subi, { attaquant: combat.raid.attaquant });
   if (combat.interception) {
@@ -115,8 +116,10 @@ export function gains(vue: VueBase, combat: Combat): Gain[] {
   // D1862 : la prime de la ligue pour l'avoir escorté.
   const escorte = combat.train?.escorte;
   if (escorte?.base === jeu.nom) prime(escorte.prime_tx, t.prime_ligue);
-  if (combat.train && assaillant) {
-    for (const [objet, n] of Object.entries(combat.train.butin)) {
+  // D2037 : ce qu'un camp de bandits a laissé.
+  prime(combat.camp?.prime_tx ?? 0);
+  if ((combat.train && assaillant) || combat.camp) {
+    for (const [objet, n] of Object.entries(combat.camp?.butin ?? combat.train?.butin ?? {})) {
       liste.push({ objet, nom: nomObjet(objet), valeur: `+${quantiteCourte(objet, n ?? 0)}`, perte: false });
     }
   }

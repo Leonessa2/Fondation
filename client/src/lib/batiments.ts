@@ -31,11 +31,15 @@ export type Statut = 'ok' | 'travail' | 'attention' | 'danger';
 
 /** Couleurs d'un statut (maquette) : pastille, texte, liseré. */
 export const TEINTES: Record<Statut, { point: string; texte: string; bord: string }> = {
+  // D2041 : vert tourne, gris arrêté, orange à surveiller, rouge bloqué.
   ok: { point: 'transparent', texte: '#c9dbef', bord: 'rgba(255,255,255,0.08)' },
-  travail: { point: '#43d1ff', texte: '#9fdcff', bord: 'rgba(67,209,255,0.35)' },
+  travail: { point: '#5fe0a0', texte: '#9fdcff', bord: 'rgba(67,209,255,0.35)' },
   attention: { point: '#ffb547', texte: '#ffcf7a', bord: 'rgba(255,181,71,0.4)' },
   danger: { point: '#ff6b6b', texte: '#ff9a9a', bord: 'rgba(255,107,107,0.55)' },
 };
+
+/** Une machine à l'arrêt, sans que rien ne la bloque. */
+export const ARRET = '#7f93ad';
 
 export const ORDRE_FAMILLES = ['essentiel', 'logistique', 'production', 'industrie', 'craft', 'flottes', 'defense'];
 
@@ -365,6 +369,23 @@ export function excavationPleine(vue: VueBase): boolean {
   return !!s && s.capacite_kg > 0 && s.poids_kg >= s.capacite_kg - 1e-6;
 }
 
+/** D2041 : ce qui fait vraiment baisser l'état de la base, et où le régler : un bâtiment poussé trop loin (il pèse six fois),
+ *  les dégâts, puis l'usure. */
+export function causeEtat(vue: VueBase): { ou: IdBatiment; cause: string } {
+  const b = vue.bilan;
+  const c = t.alertes.etat_causes;
+  const surcharge = (Object.entries(b.surcharges) as [IdBatiment, number][]).sort((x, y) => y[1] - x[1])[0];
+  if (surcharge && surcharge[1] >= vue.etat.degats_pct) {
+    const [ou] = surcharge;
+    if (ou === 'centrale' && b.alimentation < 0.999) return { ou, cause: c.courant };
+    if (ou === 'commandement') return { ou, cause: remplir(c.cpu, { n: b.cpu_utilise, max: b.cpu_total }) };
+    return { ou, cause: remplir(c.stock, { nom: t.batiments[ou].nom }) };
+  }
+  if (vue.etat.degats_pct >= 1) return { ou: 'chantier', cause: c.degats };
+  const pire = vue.batiments.filter((x) => x.connecte).sort((x, y) => x.etat_pct - y.etat_pct)[0];
+  return pire ? { ou: pire.id, cause: remplir(c.usure, { nom: t.batiments[pire.id].nom, pct: nombre(pire.etat_pct) }) } : { ou: 'chantier', cause: c.degats };
+}
+
 export function alertes(vue: VueBase): Alerte[] {
   const b = vue.bilan;
   const a = t.alertes;
@@ -412,7 +433,7 @@ export function alertes(vue: VueBase): Alerte[] {
   // D1475 : tous les robots tournent ; ce qui dépasse le CPU use le Commandement et ralentit toute la colonie.
   if (b.cpu_utilise > b.cpu_total && vue.etat.tutoriel >= TUTO.LIBRE) {
     liste.push({
-      texte: remplir(a.cpu_depasse, { n: b.cpu_utilise, max: b.cpu_total }),
+      texte: remplir(a.cpu_depasse, { n: b.cpu_utilise - b.cpu_total }),
       grave: true,
       vers: cheminBatiment('commandement'),
       action: t.batiments.commandement.nom,
@@ -479,12 +500,11 @@ export function alertes(vue: VueBase): Alerte[] {
     });
   }
   if (b.etat_base_pct < 60) {
-    // Vers le bâtiment le plus mal en point (les dégâts ont leur propre alerte).
-    const pire = vue.batiments.filter((x) => x.connecte).sort((x, y) => x.etat_pct - y.etat_pct)[0];
-    const ou = pire && pire.etat_pct < 100 ? pire.id : 'chantier';
+    const { ou, cause } = causeEtat(vue);
     liste.push({
       cle: 'etat_bas',
-      texte: remplir(a.etat_bas, { pct: nombre(b.etat_base_pct) }),
+      texte: remplir(a.etat_bas, { pct: nombre(b.etat_base_pct), cause }),
+      suite: b.etat_base_pct < 50 ? a.etat_bloque : undefined,
       grave: b.etat_base_pct < 50,
       vers: cheminBatiment(ou),
       action: t.batiments[ou].nom,

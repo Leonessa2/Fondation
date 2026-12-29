@@ -28,6 +28,7 @@ pub mod essaims;
 pub mod etat;
 mod etats_lus;
 pub mod etoiles;
+pub mod exode;
 pub mod exterminations;
 pub mod fret;
 pub mod front;
@@ -39,6 +40,7 @@ pub mod limite;
 pub mod loterie;
 pub mod marche;
 pub mod metiers;
+pub mod moderation;
 pub mod operations;
 pub mod ordres;
 pub mod peuplement;
@@ -68,11 +70,11 @@ use std::time::Duration;
 use axum::extract::{DefaultBodyLimit, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::middleware;
-use axum::response::{IntoResponse, Response};
+use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Serialize;
-use tower_http::services::{ServeDir, ServeFile};
+use tower_http::services::ServeDir;
 use tower_http::timeout::TimeoutLayer;
 use ts_rs::TS;
 
@@ -102,6 +104,15 @@ fn infos_du_serveur(etat: &Etat) -> Infos {
         moteur: moteur::VERSION.to_string(),
         environnement: etat.config.environnement.nom().to_string(),
         invitation_requise: etat.config.code_invitation.is_some(),
+    }
+}
+
+/// La page de l'interface, pour toute adresse qui n'est pas un fichier : c'est elle qui gère ses écrans. Une image de partage
+/// se donne par son adresse entière, que seul le serveur connaît (`PUBLIC_URL`).
+async fn page_du_jeu(State(etat): State<Etat>) -> Response {
+    match tokio::fs::read_to_string(etat.config.dossier_client.join("index.html")).await {
+        Ok(page) => Html(page.replace("__ADRESSE__", &etat.config.url_publique)).into_response(),
+        Err(_) => StatusCode::NOT_FOUND.into_response(),
     }
 }
 
@@ -275,6 +286,9 @@ pub fn application(etat: Etat) -> Router {
         .route("/rapports", get(rapports::ensemble))
         .route("/rapports/{planete}", get(rapports::rapport))
         .route("/ordres/{planete}", get(ordres::lire).post(ordres::poser))
+        .route("/exode", post(exode::partir))
+        // D2049 : ouverte aussi en production, aux comptes de `COMPTES_MODERATION`.
+        .route("/moderation", get(moderation::lire).post(moderation::agir))
         .route("/abandonnee/attaquer", post(abandon::attaquer))
         .route("/abandonnee/emplacements", get(abandon::emplacements))
         .route("/abandonnee/reinstaller", post(abandon::reinstaller))
@@ -295,13 +309,12 @@ pub fn application(etat: Etat) -> Router {
     let dossier = etat.config.dossier_client.clone();
     // Les fichiers sont compressés une fois pour toutes à la construction (.br, .gz) :
     // le serveur envoie la copie déjà prête, sans travail à chaque visite.
-    let page = ServeFile::new(dossier.join("index.html"))
-        .precompressed_br()
-        .precompressed_gzip();
+    // D2041 : la page, elle, passe par `page_du_jeu`, qui y met l'adresse du site (image d'un lien partagé).
     let interface = ServeDir::new(&dossier)
+        .append_index_html_on_directories(false)
         .precompressed_br()
         .precompressed_gzip()
-        .fallback(page);
+        .fallback(get(page_du_jeu).with_state(etat.clone()));
 
     Router::new()
         .nest("/api", api)

@@ -137,3 +137,51 @@
 - **Carte** : « Inaccessible par la terre » s'écrivait pour tout refus de trajet, même d'une flotte qui vole. Le moteur du jeu donne la vraie raison (`flottes::raison_du_refus`) : carburant insuffisant (avec les kilos qui manquent), pièce manquante nommée, marée, colis à bord, trop de véhicules au sol pour ceux qui volent.
 - **Remorquage** : aussi pour une flotte en panne loin de la base (D2027 pouvait y bloquer un véhicule sans son moteur), et proposé dès qu'elle n'a plus de quoi rentrer.
 - Essai : `une_flotte_qui_vole_dit_pourquoi_elle_ne_part_pas` rejoue cette flotte. La photo du Propulseur (une roue) est remplacée par un réacteur d’avion au banc d’essai, accord de Preda du 29/12.
+
+**D2036 · 29/12/2026 · Lot 1 de l'audit : les trous de règles** — Demande : « Commence par le lot 1 — Loterie, places, panier, Comptoir, connexion et primes de D2034 ; le reste attend » (points 1, 2, 3, 4, 7 et 8 d'`AUDIT-GENERAL.md`).
+- **Loterie** : les numéros se calculaient d'avance à partir de la semaine. Le serveur les tire au hasard au moment du tirage, puis les enregistre.
+- **Places** : 80 colons par planète au lieu de 150, un par emplacement (remplace le chiffre de D1141). Les arrivées passent une par une : deux colons n'ont plus la même place. Une colonie sans action depuis 7 jours, prise en main finie ou non, ne compte pas. S'il n'y a plus d'emplacement libre, la plus ancienne cède le sien ; elle garde tout et se réinstalle au retour de son colon (écran de D1188, « Place cédée »). Planète choisie remplie entre-temps : le colon arrive sur la moins peuplée.
+- **Achats** : le panier et l'achat en escale vérifient la ligue et les recrues de la Caserne, comme l'achat à l'unité.
+- **Comptoir** : prix de 0,2 à 5 fois ce que vaut l'objet (`comptoir_prix`), à la vente et à l'achat ; une vieille annonce hors bornes ne s'achète plus, son vendeur la retire. Valeur : à la vente ou neuf ; sinon ses matières (missiles) ; sinon 1 TX le kilo, 100 TX au moins à l'unité. Le formulaire montre les bornes et propose la valeur.
+- **Connexion** : huit mots de passe faux bloquent celui qui les tape, plus le vrai joueur ; 300 essais par heure et par compte, toutes adresses réunies. L'adresse du visiteur n'est crue que d'un relais connu (Cloudflare, réseau interne) : un en-tête inventé ne la change plus.
+- **Primes** : tant que le Trésor est à court, le message, le bandeau du carnet et la bulle des TX disent « à venir » ; plus aucun texte n'annonce « payée » ou « versée ». Migration **0103** : l'Imperium dote chaque Trésor de 50 000 TX, une fois (environ 25 colons à 2 000 TX de premières primes). C'est une dotation de départ, comme celle des lieux de l'État (D2033).
+- Reste ouvert, hors du lot : une station marchande de Trader fixe encore ses prix sans borne (même triche que le Comptoir).
+- Chiffres PROVISOIRES : 80, 0,2 et 5, 300 par heure, 50 000 TX.
+
+> **D2037 à D2053** : lots 2 à 5 de l'audit (`AUDIT-GENERAL.md`), faits à la suite sur la consigne « poursuit tout on enverra et testera a la fin ». Les chiffres sont PROVISOIRES, décidés et mesurés par Claude ; les choix de jeu à confirmer sont dans Q-K384.
+
+**D2037 · 29/12/2026 · Un camp se prend par un combat qui se voit** — Points 10 et 9. Le bouton dit « Attaquer » (ou « Attaquer et rentrer »). Le combat contre un camp est gardé comme les autres : il se revoit, avec son bilan et son rapport. Le badge gagné parle du camp, plus d'un nid.
+
+**D2038 · 29/12/2026 · Monter et armer en un geste** — Points 9 et 11. Quand les pièces sont à la base, « Monter Chasseur » ou « Armer Fox » pose tout d'un coup. La fin de la quête du Chasseur a son bouton : il active le véhicule, le met en flotte, le monte et ouvre sa fiche.
+
+**D2039 · 29/12/2026 · Partir depuis la fiche d'un lieu** — Point 12. La fiche propose « Envoyer : Fox, 1 min 05 », un bouton par flotte qui peut y aller. Aucune flotte n'est choisie d'office (D1767).
+
+**D2040 · 29/12/2026 · Plus de jeu figé en silence** — Une demande sans réponse s'arrête au bout de 15 s. Si la réponse d'une action s'est perdue, le jeu relit la base au lieu de rejouer l'action. Quand une nouvelle version est en ligne, un onglet resté ouvert se relit au même endroit, au changement de page ou au retour sur l'onglet.
+
+**D2041 · 29/12/2026 · Interface PC et téléphone** — Retour ferme la fiche, le menu ou le mécha au lieu de quitter la page. Au téléphone, choisir un produit à l'atelier ouvre sa fiche en bas de l'écran. Les avis ne couvrent plus les boutons. Les pastilles ont une seule règle de couleur. Le Résumé dit pourquoi l'état baisse et ce qui manque (« il manque 34 CPU : baie de calcul ou androïde »). La barre de la Capitale tient en 1024. Le lien du jeu a son image de partage. Les Logistics ont leur classement.
+
+**D2042 · 29/12/2026 · Espace et Galaxie au repos** — Quand rien ne bouge et que le joueur ne touche à rien, les deux vues ralentissent (30 images par seconde), puis s'arrêtent, pour la batterie et les petites cartes graphiques. L'aspect ne change pas.
+
+**D2043 · 29/12/2026 · Les commandes du Worker** — Point 15. La taille des commandes et des prototypes suit la roche de l'Excavation jusqu'à 200 kg/h, puis un dixième au-delà. Mesuré au niveau 20 : 40 100 TX par jour avant, environ 33 500 après, 24 600 sans commandes.
+
+**D2044 · 29/12/2026 · Un abri de 72 h** — Point 19. À la sortie de la prise en main, ni raid ni missile pendant 72 h, ou jusqu'à la première attaque du colon contre une autre planète ; c'est écrit là où l'attaque se lance. Après deux raids réussis contre la même colonie, le même assaillant attend 24 h.
+
+**D2045 · 29/12/2026 · La Gen II sans Worker** — Point 20. Tant qu'aucun colon de la planète n'en propose une au Comptoir, la compagnie de la Gen I la vend au double de sa valeur. Un Worker reste moins cher.
+
+**D2046 · 29/12/2026 · Excavation : 1 600 kg de stockage** — Point 16 (800 avant).
+
+**D2047 · 29/12/2026 · Une horde calée aussi sur le niveau** — Point 17. La moitié de sa taille vient de la défense, l'autre du niveau de la base. Mesuré : une base sans tourelle prend 3,3 à 5 % de dégâts ; une base entièrement armée repousse 20 hordes sur 20. L'adaptation de D1368 reste.
+
+**D2048 · 29/12/2026 · L'attaque du jour suit l'horloge des planètes** — Un compte dont le temps est accéléré au panneau d'essai ne reçoit plus sa horde plus vite que les autres, et le serveur ne refait plus ce calcul à chaque geste d'un colon.
+
+**D2049 · 29/12/2026 · Modération** — Point 5. Page `/moderation`, en production aussi : laisser ou retirer un message signalé, couper la radio, suspendre un compte, changer un pseudo ; chaque geste est inscrit. Accès : `COMPTES_MODERATION` et `COMPTES_ADMIN` ; les comptes de temps ne voient plus les signalements. Rien n'est automatique.
+
+**D2050 · 29/12/2026 · Une planète perdue n'est plus la fin** — Point 6. La chute reste voulue (D847). L'écran propose de partir vers une planète debout ; la colonie part avec tout ce qu'elle possède, flottes comprises. Une planète perdue n'accepte plus de nouveau colon.
+
+**D2051 · 29/12/2026 · Inviter et s'écrire** — « Écrire » dans le dossier d'un colon, onglet « Privé » du Canal Radio, signalement compris. « Inviter un ami » donne un lien vers sa planète, sans récompense et sans garder qui a invité qui.
+
+**D2052 · 29/12/2026 · Vacances** — Pas de mail d'absence (réponse du 29/12 : « pas de mail d envoie pr l absence »). Vacances de 3 à 14 jours, une fois par 30 jours, toutes les flottes à la base : ni raid, ni missile d'un autre joueur, ni abandon ; l'Essaim attaque toujours et rien ne se commande avant de rentrer.
+
+**D2053 · 29/12/2026 · Quêtes de métier et saisons** — Point 18. Trois étapes par ligue dans le carnet (1 500, 2 500 et 4 000 TX, payées par le Trésor), une seule fois par ligue. Classements des colons et des ligues par saison de quatre semaines ; les trois premiers de la précédente restent affichés, sans avantage en jeu. Migration **0104** (D2049 à D2053).
+
+**D2054 · 29/12/2026 · La station marchande suit les bornes du Comptoir** — Demande : « fait la station trader egalement ». Le prix d'une unité va de 0,2 à 5 fois ce que vaut l'objet, dans la monnaie choisie, au cours du moment ; l'étal montre les bornes. Une vieille offre hors bornes ne s'achète plus (marge de 25 % pour le cours des monnaies).

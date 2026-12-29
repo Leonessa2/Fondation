@@ -84,7 +84,7 @@
       return combat.defense.toxine ? remplir(t.ligne_nid, valeurs) : remplir(t.ligne_vague, { ...valeurs, n: niveauCombat(combat) });
     }
     const lieu = combat.lieu ?? jeu.catalogue!.carte.ruches[combat.ruche];
-    return remplir(combat.horde ? t.ligne_horde : t.ligne_ruche, { date: quand, flotte: nomFlotte(vue, combat.flotte), lieu: lieu ? coordonnees(lieu, 2) : '' });
+    return remplir(combat.camp ? (combat.camp.fugitif ? t.repaire.ligne_fugitif : t.repaire.ligne) : combat.horde ? t.ligne_horde : t.ligne_ruche, { date: quand, flotte: nomFlotte(vue, combat.flotte), lieu: lieu ? coordonnees(lieu, 2) : '' });
   });
   const retour = $derived(
     combat?.interception && campDuJoueur(combat) === 'defenseur'
@@ -280,8 +280,13 @@
       return liste;
     }
     const regles = jeu.catalogue!.flottes.combat;
+    const camp = combat.camp;
     liste.push(
-      combat.horde
+      camp
+        ? camp.pris
+          ? { titre: camp.fugitif ? t.repaire.fugitif_pris : t.repaire.pris, texte: '', valeur: '', ton: '#5fe0a0' }
+          : { titre: camp.fugitif ? t.repaire.fugitif_file : t.repaire.tient, texte: '', valeur: '', ton: '#ffb547' }
+        : combat.horde
         ? // D1420 : une horde en marche.
           combat.horde.aneantie
           ? { titre: t.horde_detruite, texte: t.horde_detruite_d, valeur: '', ton: '#5fe0a0' }
@@ -381,7 +386,7 @@
         {#each lignes as l (l.modele.cle)}
           <div class="rangee" class:joueur={l.modele.joueur} class:allie={!l.modele.joueur && l.modele.camp === campDuJoueur(combat)}>
             <b>{l.modele.nom}</b>
-            {#if !ui.etroit}<span class="camp">{l.modele.renfort ?? (l.modele.joueur ? t.camp_vous : combat.structure?.soutien && l.modele.camp === 'defenseur' ? t.camp_allie : combat.raid || combat.interception || combat.structure || combat.train ? nomAdverse(combat) : t.camp_essaim)}</span>{/if}
+            {#if !ui.etroit}<span class="camp">{l.modele.renfort ?? (l.modele.joueur ? t.camp_vous : combat.structure?.soutien && l.modele.camp === 'defenseur' ? t.camp_allie : combat.raid || combat.interception || combat.structure || combat.train || combat.camp ? nomAdverse(combat) : t.camp_essaim)}</span>{/if}
             <span class="mono">{l.engages}</span>
             <span class="mono" class:perte={l.neutralises > 0}>{l.neutralises || '—'}</span>
             {#if !ui.etroit}

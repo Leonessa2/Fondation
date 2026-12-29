@@ -58,6 +58,7 @@
   import CiblesRaid from './CiblesRaid.svelte';
   import { dessiner as dessinerCases, garder, lireCases, type Champ } from '../../lib/veille';
   import { trace } from '../../lib/trace.svelte';
+  import FinAbri from './FinAbri.svelte';
   import RaiderColonie from './RaiderColonie.svelte';
   import RoutesRaider from './RoutesRaider.svelte';
   import type { Colonie } from '../../types/Colonie';
@@ -72,6 +73,7 @@
   import { JEU_PAR_REEL, de, duree, dureeJeu, dureeJeuReel, nombre, rebours, remplir, taux, tauxFixe } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
+  import { fermable } from '../../lib/etat.svelte';
   import { fondDe } from '../../lib/images-carte';
   import {
     nouveauDessin,
@@ -1436,6 +1438,9 @@
   // --- Les gestes : glisser, molette, pincer -----------------------------------------------------
   let curseur = $state<Point | null>(null);
   const choisi = $derived(ui.lieuCarte);
+  // D2041 : au téléphone, Retour referme la fiche d'un lieu au lieu de quitter la carte.
+  const ficheOuverte = $derived(ui.lieuCarte !== null);
+  $effect(() => (ficheOuverte ? fermable(() => (ui.lieuCarte = null)) : undefined));
   const doigts: Record<number, Point> = {};
   let ecartement = 0;
   let parcouru = 0;
@@ -2074,11 +2079,32 @@
     const bas = ui.couche ? 0 : pied + Math.min(hauteFiche, plein);
     untrack(() => degager(fiche!.point, bas, ui.couche ? 352 : 0));
   });
-  async function envoyer() {
-    if (fiche === null || menee === null) return;
+  /** D2039 (audit du 29/12, point 12) : sans flotte choisie, la fiche d'un lieu propose celles qui peuvent y aller ; le clic
+   *  la choisit et l'envoie. D1767 tient : ouvrir la fiche ne choisit personne. Une couvée, ou une flotte déjà là : le clic la
+   *  choisit seulement, la suite se décide avec elle. */
+  const clePartantes = $derived(
+    fiche === null || menee !== null || visite || guide || !libreCarte || fiche.menace || fiche.vol || fiche.danger || fiche.pilleurTrain || fiche.butin?.haltes?.length
+      ? null
+      : JSON.stringify([fiche.id, flottes.map((f) => [f.numero, f.flotte.position, f.flotte.trajet?.depart, !!f.flotte.ouvrage, refusDepart(f.flotte)])]),
+  );
+  const partantes = $derived.by((): { numero: number; duree: number | null }[] => {
+    if (clePartantes === null) return [];
+    const [ou, couvee] = [untrack(() => fiche!.point), untrack(() => ruche !== null)];
+    return untrack(() =>
+      flottes.flatMap((f) => {
+        if (estA(f.flotte, ou)) return [{ numero: f.numero, duree: null }];
+        if (f.flotte.trajet || f.flotte.ouvrage || refusDepart(f.flotte) !== null) return [];
+        const trajet = apercuTrajet(f.numero, ou);
+        return trajet ? [{ numero: f.numero, duree: couvee ? null : trajet.arrivee - trajet.depart }] : [];
+      }),
+    );
+  });
+  async function envoyer(numero = menee?.numero) {
+    if (fiche === null || numero === undefined) return;
     const [x, y] = fiche.point;
-    const vise = { flotte: menee.numero, lieu: fiche.id };
-    if (await agir({ type: 'deplacer', flotte: menee.numero, x, y })) {
+    const vise = { flotte: numero, lieu: fiche.id };
+    ui.flotte = numero;
+    if (await agir({ type: 'deplacer', flotte: numero, x, y })) {
       ui.lieuCarte = null;
       attendu = vise;
     }
@@ -3288,7 +3314,7 @@
           class:ghost={ruche !== null && !guide}
           class:clignote={fiche.id === vise}
           disabled={jeu.occupe}
-          onclick={envoyer}
+          onclick={() => void envoyer()}
         >
           {remplir(tf.envoyer, { nom: nomFlotte(vue, menee.numero) })}
         </button>
@@ -3306,12 +3332,19 @@
         <!-- D965 : le départ impossible se voit : fond rouge (demande de Preda). -->
         <span class="flotte impossible" role="alert">{refus === 'vehicule_incomplet' ? remplir(textes.jeu.hangar.incomplet, { liste: [...new Set(menee.flotte.vaisseaux.flatMap(manquants))].map(nomManque).join(', ') }) : refus ? refusTextes[refus] : tf.inaccessible}</span>
         {#if remorquable}{@render remorquer()}{/if}
+      {:else if partantes.length > 0}
+        {#each partantes as p (p.numero)}
+          <button class="btn" class:plein={partantes.length === 1} disabled={jeu.occupe} onclick={() => (p.duree === null ? (ui.flotte = p.numero) : void envoyer(p.numero))}>
+            {remplir(p.duree === null ? tf.choisir : tf.envoyer, { nom: nomFlotte(vue, p.numero) })}{#if p.duree !== null}<small>{temps(p.duree)}</small>{/if}
+          </button>
+        {/each}
       {/if}
       {#if visite}
         <!-- Visite (D570) : on regarde ; une colonie se raide depuis une escale (D685). -->
         {#if fiche.colonie && libreCarte && !fiche.colonie.abri}
           {@const c = fiche.colonie}
           <!-- D1802 à D1804 : tout droit, par la route discrète du Raider, et la salve de son Lance-missiles. -->
+          {#if raideuses.length > 0}<FinAbri {vue} />{/if}
           <RaiderColonie {vue} colonie={c} flottes={raideuses.map((f) => f.numero)} {detecteurs} depuis={escaleDe} duree={dureeVers(c.point as Point)} oncadrer={cadrerRoute} />
           <!-- D1452 : pas quand ma flotte est justement en route vers elle. -->
           {#if raideuses.length === 0 && !enRaid.some((f) => f.flotte.saut?.raid?.nom === c.nom)}
@@ -3473,6 +3506,7 @@
 
   <!-- D1840 : attaquer une structure de l'État : tout droit, ou par la route que trace le Raider. -->
   {#snippet attaquer(cible: string, arrivee: Point, onpartir: (numero: number, par: ParOu) => void)}
+    {#if raideuses.length > 0}<FinAbri {vue} />{/if}
     <RoutesRaider {vue} cible={{ planete, cible }} {arrivee} flottes={raideuses.map((f) => f.numero)} {detecteurs} libelle={tr.saboter} depuis={escaleDe} duree={dureeVers(arrivee)} {onpartir} oncadrer={cadrerRoute} />
   {/snippet}
   <!-- D1833 : ce que paie sa ligue à cet endroit, une ligne par geste. -->

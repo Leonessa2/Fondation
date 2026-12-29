@@ -5,14 +5,15 @@
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
-  import { cheminVue, SUJET_BASE } from '../../lib/ecrans';
+  import { cheminFlotte, cheminVue, SUJET_BASE } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { ouvrirNiveau } from '../../lib/onglets.svelte';
   import textes from '../../textes/fr.json';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
-  import { texteEtape, texteQuete } from '../../lib/points';
+  import { texteEtape, texteMetier, texteQuete } from '../../lib/points';
+  import { flotteDe, preparable, preparer } from '../../lib/preparer';
   import type { VueBase } from '../../types/VueBase';
 
   let { vue }: { vue: VueBase } = $props();
@@ -26,8 +27,22 @@
     if (!q || !e) return null;
     const pieces = Object.entries(e.demande).map(([objet, voulu]) => ({ objet, voulu: voulu ?? 0, a: Math.min(voulu ?? 0, Math.floor(vue.etat.entrepot[objet] ?? 0)) }));
     const lieu = vue.etat.points_interet.find((p) => p.quete);
-    return { titre: texteQuete(q.id)?.titre ?? q.id, but: texteEtape(q.id, e.id)?.but ?? '', etapes: etapes.length, rang: q.etape, rend: Object.keys(e.rend), pieces, pris: q.pris, lieu: lieu && `interet${lieu.numero}` };
+    return { titre: texteQuete(q.id)?.titre ?? q.id, but: texteEtape(q.id, e.id)?.but ?? '', etapes: etapes.length, rang: q.etape, rend: Object.keys(e.rend), pieces, pris: q.pris, saute: e.saute ?? null, lieu: lieu && `interet${lieu.numero}` };
   });
+
+  // D2053 : la quête de métier de sa ligue.
+  const metier = $derived.by(() => {
+    const q = vue.etat.quete_ligue;
+    const etapes = q && jeu.catalogue?.quetes.metier.find((x) => x.ligue === q.ligue)?.etape;
+    const e = etapes?.[q!.etape];
+    return q && etapes && e ? { titre: textes.jeu.ligues.liste[q.ligue].nom, but: texteMetier(q.ligue, e.id), rang: q.etape, etapes: etapes.length, fait: q.fait, cible: e.cible, prime: aide(e) } : null;
+  });
+
+  /** D2038 : le vaisseau de la quête, de l'Entrepôt à sa flotte, monté ; puis sa page. */
+  async function monterVaisseau(modele: string) {
+    const n = await preparer(() => jeu.vue!, modele);
+    if (n !== null) aller(cheminFlotte(n));
+  }
 
   const t = textes.jeu.carnet;
   const lesVoies = $derived(voies(vue));
@@ -79,6 +94,10 @@
           <p class="but">{quete.pris ? quete.rend.map((o) => nomObjet(o)).join(' + ') : quete.but}</p>
           {#if quete.pris}
             <button class="btn sm" disabled={jeu.occupe || quete.pieces.some((p) => p.a < p.voulu)} onclick={() => void agir({ type: 'remonter_piece' }, tq.remontee)}>{tq.remonter}</button>
+          {:else if quete.saute && preparable(vue, quete.saute)}
+            <button class="btn sm" disabled={jeu.occupe} onclick={() => void monterVaisseau(quete!.saute!)}>{remplir(textes.jeu.flotte.monter, { nom: nomObjet(quete.saute) })}</button>
+          {:else if quete.saute && flotteDe(vue, quete.saute) !== null}
+            <Lien vers={cheminFlotte(flotteDe(vue, quete.saute)!)} classe="btn sm">{t.y_aller}</Lien>
           {:else if quete.lieu}
             <button class="btn sm" onclick={() => voir(quete!.lieu!)}>{t.y_aller}</button>
           {/if}
@@ -88,6 +107,22 @@
             {#each quete.pieces as p (p.objet)}<li class:ok={p.a >= p.voulu}><span>{nomObjet(p.objet)}</span><b>{nombre(p.a)} / {nombre(p.voulu)}</b></li>{/each}
           </ul>
         {/if}
+      </div>
+    {/if}
+    {#if metier}
+      <div class="quete">
+        <p class="voie">
+          <span>{tq.metier} · {metier.titre}</span>
+          <span class="pas" aria-label="{metier.rang} / {metier.etapes}">
+            {#each { length: metier.etapes }, i (i)}<i class:plein={i < metier.rang}></i>{/each}
+          </span>
+        </p>
+        <p class="but">{metier.but}</p>
+        <div class="bas">
+          <span class="jauge"><span style:width="{(metier.fait / metier.cible) * 100}%"></span></span>
+          <span class="mesure">{nombre(Math.floor(metier.fait))} / {nombre(metier.cible)}</span>
+        </div>
+        <p class="aide">{remplir(tq.metier_prime, { prime: metier.prime })}</p>
       </div>
     {/if}
     {#if faits === total}

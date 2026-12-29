@@ -146,8 +146,9 @@ pub async fn signaler(
          select $1, b.compte_id, t.id, t.planete, t.texte, t.envoye_le \
          from tchat t join bases b on b.id = t.base_id \
          where t.id = $2 and b.compte_id <> $1 \
-           and ((t.ligue is null and t.planete = $3) \
-                or t.ligue = (select etat->>'ligue' from bases where id = $4)) \
+           and (t.pour = $4 or (t.pour is null \
+                and ((t.ligue is null and t.planete = $3) \
+                     or t.ligue = (select etat->>'ligue' from bases where id = $4)))) \
          on conflict (auteur, message) do update set texte = excluded.texte",
     )
     .bind(connecte.compte_id)

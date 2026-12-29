@@ -39,6 +39,11 @@ attaque_h: [number, number], ecart_min_h: number,
  */
 degats_geres_pct: number, 
 /**
+ * D2047 : la part (en %) de la taille d'une horde qui suit le niveau de la base, pas sa défense ; et la force de la horde
+ * qu'attend une base bien défendue, selon son niveau : des couples (niveau, force), en ligne droite entre deux.
+ */
+part_niveau_pct: number, force_niveau: Array<[number, number]>, 
+/**
  * La puissance la plus petite d'une horde contre une base (une base sans tourelle reçoit quand même quelque chose).
  */
 force_min: number, 

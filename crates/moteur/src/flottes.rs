@@ -1014,6 +1014,22 @@ impl Flotte {
         self.position = base;
     }
 
+    /// D2050 : ramenée d'office à la base avec sa soute, quoi qu'elle fasse. Des missiles en vol sont perdus ; le colis d'un
+    /// autre aussi.
+    pub fn rapatrier(&mut self, base: Point) {
+        *self = Flotte {
+            vaisseaux: std::mem::take(&mut self.vaisseaux),
+            soute: std::mem::take(&mut self.soute),
+            repartir: self.repartir,
+            colis: self.colis.take().map(|mut c| {
+                c.perdu = true;
+                c
+            }),
+            etal: std::mem::take(&mut self.etal),
+            ..Flotte::vide(base)
+        };
+    }
+
     /// Prise par la marée (D695) : une flotte au sol, arrêtée là où la mer (ou la crue d'un barrage, D1000) a
     /// recouvert la terre. Rend l'instant où la marée la libère : le prochain changement (D299) où sa case redevient
     /// praticable, dans la journée. Aucun si elle est au sec, ou si la marée n'y peut rien.

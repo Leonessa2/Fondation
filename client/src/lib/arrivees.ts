@@ -131,13 +131,15 @@ export function arrivees(vue: VueBase): Arrivee[] {
       continue;
     }
     const lieu = [...new Set(ici.map(nomDuPoint))].join(', ');
+    // D2037 : un camp de bandits s'attaque : le bouton le dit.
+    const camp = ici.some((p) => p.sorte === 'bandits');
     liste.push({
       numero,
       texte: remplir(t.sur_place, { nom, lieu }),
-      libelle: t.recuperer,
+      libelle: camp ? t.attaquer : t.recuperer,
       faire: async () => {
         for (const p of ici) if (!(await recupererPoint(numero, p.numero))) return false;
-        return partir(vue.base, remplir(t.recupere, { nom, lieu }));
+        return partir(vue.base, remplir(camp ? t.camp_pris : t.recupere, { nom, lieu }));
       },
     });
   }

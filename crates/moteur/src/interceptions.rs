@@ -281,6 +281,7 @@ pub fn jouer(
     let pillard_detruit = !combat::debout(&unites, &fin, Camp::Defenseur);
     Combat {
         train: None,
+        camp: None,
         horde: None,
         structure: None,
         instant,

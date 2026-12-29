@@ -27,6 +27,9 @@ use crate::types::{IdBatiment, Ligue};
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesCommandesJour {
+    /// D2043 : au-delà de cette roche par heure, le reste ne compte que pour cette part (en %) dans ce que valent les commandes.
+    pub roche_pleine_kg_h: f64,
+    pub part_au_dela_pct: f64,
     #[serde(rename = "rang")]
     pub rangs: Vec<RangCommande>,
     /// Les lots que la plus grosse commande ajoute, un au hasard.
@@ -126,6 +129,15 @@ pub(crate) fn roche_h(d: &Donnees, etat: &EtatBase) -> f64 {
         .max(ROCHE_MIN_KG_H)
 }
 
+/// D2043 : la roche qui compte dans ce que valent les commandes et les prototypes : toute celle d'une petite Excavation, une part
+/// seulement de ce qu'une grande sort en plus. Le métier du Worker rapporte alors comme ceux des autres ligues.
+pub(crate) fn roche_comptee(d: &Donnees, etat: &EtatBase) -> f64 {
+    let r = &d.production.commandes_jour;
+    let roche = roche_h(d, etat);
+    let pleine = roche.min(r.roche_pleine_kg_h);
+    pleine + (roche - pleine) * r.part_au_dela_pct / 100.0
+}
+
 /// À la première heure du jour (celle des commandes de la Capitale), les commandes livrées et celles qui sont à leur terme
 /// laissent la place à des nouvelles. Seulement en ligue Worker, une fois la prise en main finie.
 pub fn publier(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
@@ -187,6 +199,7 @@ fn tirer(
         graine = hasard(graine ^ u64::from(octet));
     }
     let roche_h = roche_h(d, etat);
+    let comptee = roche_comptee(d, etat);
     let etat = &sans_la_planete(etat);
     for (i, rang) in r.rangs.iter().enumerate() {
         if liste.iter().any(|c| c.rang == i) {
@@ -194,7 +207,7 @@ fn tirer(
         }
         // Le premier atelier de la base qui a de quoi répondre.
         let tiree = rang.ateliers.iter().find_map(|&b| {
-            let valeur = roche_h * rang.valeur_tx * rang.jours as f64;
+            let valeur = comptee * rang.valeur_tx * rang.jours as f64;
             let roche_max = 24.0 * roche_h * rang.roche_part_max * rang.jours as f64;
             let mut possibles: BTreeMap<String, (u32, f64)> = BTreeMap::new();
             // Un seul objet trop gros, ou un objet déjà commandé : écarté tout de suite (D1914).

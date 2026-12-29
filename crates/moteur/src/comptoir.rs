@@ -1,6 +1,6 @@
 //! Le Comptoir (BIBLE §8.4 et §9.2, D645) : des objets à prix fixe entre colons de la planète. Le
 //! vendeur met en vente depuis l'Entrepôt (l'objet le quitte aussitôt), à un prix total d'au moins
-//! 1 TX ; il peut retirer son annonce tant que personne ne l'a prise. L'acheteur paie à la commande
+//! 1 TX, entre 0,2 et 5 fois ce que vaut l'objet ; il peut retirer son annonce tant que personne ne l'a prise. L'acheteur paie à la commande
 //! et reçoit l'objet par cargo, un Quai occupé, comme un achat aux compagnies ; le vendeur touche le
 //! prix moins la taxe de l'Imperium, et moins la taxe des Superviseurs si le Parlement l'a votée (D807) :
 //! celle-ci va au Trésor public de la planète. Les annonces sont gardées par le serveur.
@@ -22,6 +22,61 @@ pub fn interdit(d: &Donnees, objet: &str) -> bool {
             .articles
             .iter()
             .any(|a| a.prohibe && a.objet == objet)
+}
+
+/// Ce que vaut l'objet, au moins et au plus : à la vente et neuf. Sans prix nulle part : ses matières, s'il se monte à
+/// l'Assembleuse, sinon son poids (1 TX le kilo, et 100 TX au moins pour ce qui se compte à l'unité).
+fn valeurs(d: &Donnees, objet: &str) -> Option<(f64, f64)> {
+    let vente = Some(d.valeur_ou_vente(objet)).filter(|v| *v > 0.0);
+    let neuf = crate::recyclage::prix_neuf(d, objet).filter(|v| *v > 0.0);
+    if let Some(v) = vente.or(neuf) {
+        let n = neuf.unwrap_or(v);
+        return Some((v.min(n), v.max(n)));
+    }
+    let recettes = &d.production.assembleuse.recettes;
+    if let Some(r) = recettes.iter().find(|r| r.sortie == objet) {
+        let mut total = (0.0, 0.0);
+        for e in &r.entrees {
+            let (bas, haut) = valeurs(d, &e.objet)?;
+            total.0 += bas * e.quantite / r.quantite;
+            total.1 += haut * e.quantite / r.quantite;
+        }
+        return Some(total);
+    }
+    let fiche = d.objet(objet)?;
+    let v = if fiche.vrac {
+        1.0
+    } else {
+        fiche.poids_kg.max(100.0)
+    };
+    Some((v, v))
+}
+
+/// Le prix total le plus bas et le plus haut qu'on peut demander pour cette quantité, autour de ce que vaut l'objet.
+pub fn bornes(d: &Donnees, objet: &str, quantite: f64) -> Option<(i64, i64)> {
+    let (bas, haut) = valeurs(d, objet)?;
+    let [min, max] = d.metropole.regles.comptoir_prix;
+    let min = ((bas * min * quantite - 1e-9).ceil() as i64).max(1);
+    let max = (haut * max * quantite + 1e-9).floor() as i64;
+    Some((min, max.max(min)))
+}
+
+/// D2054 : les mêmes bornes pour une unité (un kilo de vrac), dans une monnaie dont une unité vaut `1 / cours` TX : l'étal d'une station.
+pub fn bornes_unite(d: &Donnees, objet: &str, cours: f64) -> Option<(f64, f64)> {
+    let (bas, haut) = valeurs(d, objet)?;
+    let [min, max] = d.metropole.regles.comptoir_prix;
+    let min = ((bas * min * cours * 100.0 - 1e-6).ceil() / 100.0).max(0.01);
+    let max = (haut * max * cours * 100.0 + 1e-6).floor() / 100.0;
+    Some((min, max.max(min)))
+}
+
+fn verifier_prix(d: &Donnees, objet: &str, quantite: f64, prix_tx: i64) -> Result<(), Refus> {
+    let (min, max) = bornes(d, objet, quantite).ok_or(Refus::PasEnVente)?;
+    if (min..=max).contains(&prix_tx) {
+        Ok(())
+    } else {
+        Err(Refus::PrixHorsBornes)
+    }
 }
 
 /// La livraison d'un achat au Comptoir (D664) : la course de la Métropole favorite, moins les frais
@@ -51,9 +106,7 @@ pub fn mettre_en_vente(
     if !actions::quantite_valide(quantite) || quantite < 1.0 || quantite.fract() != 0.0 {
         return Err(Refus::QuantiteInvalide);
     }
-    if !(1..=1_000_000_000).contains(&prix_tx) {
-        return Err(Refus::DemandeInvalide);
-    }
+    verifier_prix(d, objet, quantite, prix_tx)?;
     actions::prendre(etat, objet, quantite)
 }
 
@@ -76,6 +129,8 @@ pub fn acheter(
         return Err(Refus::DemandeInvalide);
     }
     let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
+    // Une annonce d'avant les bornes ne s'achète plus : son vendeur la retire.
+    verifier_prix(d, objet, quantite, prix_tx)?;
     let course_tx = livraison(d, etat);
     if etat.tx < prix_tx + course_tx {
         return Err(Refus::TxInsuffisants);
@@ -157,25 +212,25 @@ mod tests {
         let mut acheteur = EtatBase::neuve(0);
         vendeur.ajouter("plaque", 40.0);
         assert_eq!(
-            mettre_en_vente(d, &mut vendeur, "plaque", 41.0, 100),
+            mettre_en_vente(d, &mut vendeur, "plaque", 41.0, 4_000),
             Err(Refus::ObjetAbsent)
         );
         assert_eq!(
             mettre_en_vente(d, &mut vendeur, "plaque", 40.0, 0),
-            Err(Refus::DemandeInvalide)
+            Err(Refus::PrixHorsBornes)
         );
         assert_eq!(
-            mettre_en_vente(d, &mut vendeur, "plaque", 2.5, 100),
+            mettre_en_vente(d, &mut vendeur, "plaque", 2.5, 250),
             Err(Refus::QuantiteInvalide)
         );
-        mettre_en_vente(d, &mut vendeur, "plaque", 40.0, 100).unwrap();
+        mettre_en_vente(d, &mut vendeur, "plaque", 40.0, 4_000).unwrap();
         assert_eq!(vendeur.stock("plaque"), 0.0);
-        acheteur.tx = 1_000;
+        acheteur.tx = 10_000;
         acheteur.commandes.clear();
-        acheter(d, &mut acheteur, "plaque", 40.0, 100, 10).unwrap();
+        acheter(d, &mut acheteur, "plaque", 40.0, 4_000, 10).unwrap();
         let course = livraison(d, &acheteur);
         assert!(course > 0);
-        assert_eq!(acheteur.tx, 900 - course);
+        assert_eq!(acheteur.tx, 6_000 - course);
         assert_eq!(acheteur.commandes.last().unwrap().course_tx, course);
         assert_eq!(acheteur.commandes.last().unwrap().compagnie, COMPAGNIE);
         let tx = vendeur.tx;
@@ -184,11 +239,11 @@ mod tests {
             &mut vendeur,
             "plaque",
             40.0,
-            100,
+            4_000,
             "Avant-poste de Varek",
             10,
         );
-        assert_eq!(net, 100 - 100 * d.metropole.regles.taxe_pct / 100);
+        assert_eq!(net, 4_000 - 4_000 * d.metropole.regles.taxe_pct / 100);
         assert_eq!(vendeur.tx, tx + net);
         // Retirer une annonce rend l'objet.
         reprendre(&mut vendeur, "plaque", 3.0);
@@ -201,6 +256,42 @@ mod tests {
         );
         assert_eq!(vendeur.stock("aliarium"), 10.0);
         assert!(interdit(d, "graham") && interdit(d, "humain") && !interdit(d, "plaque"));
+    }
+
+    /// Un second compte n'enrichit pas le premier : ni objet donné, ni prix de fou.
+    #[test]
+    fn le_prix_suit_ce_que_vaut_l_objet() {
+        let d = donnees();
+        let mut vendeur = EtatBase::neuve(0);
+        vendeur.ajouter("plaque", 40.0);
+        let (min, max) = bornes(d, "plaque", 40.0).unwrap();
+        assert!(
+            100 < min && min < 4_000 && 4_000 < max && max < 100_000,
+            "{min} {max}"
+        );
+        for prix in [min - 1, max + 1, 1_000_000_000] {
+            assert_eq!(
+                mettre_en_vente(d, &mut vendeur, "plaque", 40.0, prix),
+                Err(Refus::PrixHorsBornes)
+            );
+        }
+        assert_eq!(vendeur.stock("plaque"), 40.0);
+        let mut acheteur = EtatBase::neuve(0);
+        acheteur.tx = 2_000_000_000;
+        assert_eq!(
+            acheter(d, &mut acheteur, "plaque", 40.0, 1_000_000_000, 10),
+            Err(Refus::PrixHorsBornes),
+            "une vieille annonce"
+        );
+        mettre_en_vente(d, &mut vendeur, "plaque", 40.0, max).unwrap();
+        // Ce qui n'a de prix nulle part se vend encore ; un missile vaut ses matières.
+        for o in d.objets.objets.iter().filter(|o| !interdit(d, &o.id)) {
+            let (min, max) = bornes(d, &o.id, 1.0).unwrap();
+            assert!(min <= max, "{}", o.id);
+        }
+        assert_eq!(bornes(d, "fraises", 10.0), Some((2, 50)));
+        let (min, max) = bornes(d, "missile_assaut_1", 1.0).unwrap();
+        assert!(min > 20 && max > 500, "{min} {max}");
     }
 
     /// D964 : les miettes qu'une vente à Sellr laisse à l'Entrepôt (moins d'1 kg) ne se revendent pas au Comptoir.
@@ -219,7 +310,7 @@ mod tests {
             mettre_en_vente(d, &mut vendeur, "minerai_brut", 1.5, 10),
             Err(Refus::QuantiteInvalide)
         );
-        mettre_en_vente(d, &mut vendeur, "minerai_brut", 2.0, 10).unwrap();
+        mettre_en_vente(d, &mut vendeur, "minerai_brut", 2.0, 1).unwrap();
         assert!((vendeur.stock("minerai_brut") - 0.6).abs() < 1e-9);
     }
 

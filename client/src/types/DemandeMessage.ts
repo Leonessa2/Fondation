@@ -4,4 +4,8 @@ export type DemandeMessage = { texte: string,
 /**
  * D967 : vrai, le message part sur la fréquence de la ligue ; sinon, sur celle de la planète.
  */
-ligue?: boolean, };
+ligue?: boolean, 
+/**
+ * D2051 : le message ne va qu'à ce colon (son pseudo).
+ */
+a?: string, };
