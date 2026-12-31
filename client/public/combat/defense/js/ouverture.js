@@ -16,7 +16,7 @@ export class Ouverture {
   degage(o, v, marge = .16) { let y = o[1]; for (let i = 0; i < 9; i++) { const t = i / 10, h = this.lieu.h(mel(o[0], v[0], t), mel(o[2], v[2], t)) + marge * (1 - t * .6); y = Math.max(y, (h - v[1] * t) / (1 - t)); } o[1] = y; return o; }
   /** Choisit les plans selon ce qui arrive. groupes : combien de groupes compte l'attaque. */
   lance(groupes) {
-    const { V } = this, ent = [...Array(groupes).keys()].filter((i) => V.sim.E.some((e) => e.ent === i && !e.gal)); if (!ent.length) return 0; const a = ent[0], b = ent[1] ?? a; this.P = [];
+    const { V } = this, ent = [...Array(groupes).keys()].filter((i) => V.sim.E.some((e) => e.ent === i && !e.gal)); if (!ent.length) return 0; this.haut = innerHeight > innerWidth ? 1 : 0; /* téléphone tenu droit : tout se range l'un au-dessus de l'autre */ const a = ent[0], b = ent[1] ?? a; this.P = [];
     const S = V.sim.E.find((e) => e.ent === a).S, S2 = V.sim.E.find((e) => e.ent === b).S; this.P.push(S.air ? this.passeAir(a, S) : this.horizon(a, S), S2.air ? this.escorte(b) : S2.char ? this.roues(b) : this.passe(b, S2), this.riposte(a));
     V.reste = this.P.reduce((s, p) => s + p.d, 0); V.alerte = null; this.i = 0; this.s = 0; this.t = V.t; this.neuf = 1; this.ral = 1; this.fini = 0; return 1;
   }
@@ -48,8 +48,8 @@ export class Ouverture {
   riposte(ent) {
     const d = 2.6; let c, w, b0, G0, ps; return { d, ouv: .12, fait: (s) => {
       const G = this.tete(ent, G0?.air ? 3 : 5); if (!G) return null; G0 = G; const { V } = this; V.alerte = G; if (!b0) { const a = Math.atan2(G.z - BASE.z, G.x - BASE.x); b0 = 1; let m = 9; for (const q of V.canons) { const e = Math.abs(tour(Math.atan2(q.z - BASE.z, q.x - BASE.x) - a)) + Math.hypot(q.x - BASE.x, q.z - BASE.z) * .012; if (e < m) { m = e; c = q; } } w = c && tour(Math.atan2(c.z - BASE.z, c.x - BASE.x) - a) > 0 ? 1 : -1; if (m > 1.4) c = null; }
-      const q = c || { x: BASE.x + (G.x - BASE.x) * .16, z: BASE.z + (G.z - BASE.z) * .16, y: this.lieu.y0 + 1.2 }, X = G.x - q.x, Z = G.z - q.z, l = Math.hypot(X, Z) || 1, C = X / l, N = Z / l, g = mel(1.12, .98, doux(s / d)), r = mel(2.75, 2.35, doux(s / d));
-      const vu = ([w, dr, dh]) => { const R = r + dr, x = q.x - C * R - N * g * w, z = q.z - N * R + C * g * w; return { o: [x, Math.max(this.lieu.h(x, z) + .35, q.y + 1.22 + dh), z], v: [q.x + C * 4, q.y + (G.air ? .80 : .10) + dh * .35, q.z + N * 4], fov: .60 + (dr < 0 ? .12 : 0) }; };
+      const q = c || { x: BASE.x + (G.x - BASE.x) * .16, z: BASE.z + (G.z - BASE.z) * .16, y: this.lieu.y0 + 1.2 }, X = G.x - q.x, Z = G.z - q.z, l = Math.hypot(X, Z) || 1, C = X / l, N = Z / l, g = mel(1.12, .98, doux(s / d)) * (this.haut ? .40 : 1), r = mel(2.75, 2.35, doux(s / d)) + (this.haut ? .5 : 0);
+      const vu = ([w, dr, dh]) => { const R = r + dr, x = q.x - C * R - N * g * w, z = q.z - N * R + C * g * w; return { o: [x, Math.max(this.lieu.h(x, z) + .35, q.y + 1.22 + dh + this.haut * .55), z], v: [q.x + C * 4, q.y + (G.air ? .80 : .10) + dh * .35, q.z + N * 4], fov: .60 + (dr < 0 ? .12 : 0) }; };
       // une cheminée devant la tourelle : on passe de l'autre côté, ou plus près, ou un peu plus haut
       if (!ps) { let m = 1e9; for (const P of [[w, 0, 0], [-w, 0, 0], [w, -.7, .1], [-w, -.7, .1], [w, 0, .7], [-w, 0, .7]]) { const f = vu(P), e = c ? this.masque(f.o, f.v, Math.hypot(q.x - f.o[0], q.z - f.o[2]) - .55) * 1.0 : 0; if (e < m * .6) { m = e; ps = P; } if (m < 25) break; } this.gene = m; } return vu(ps); } };
   }
@@ -61,8 +61,8 @@ export class Ouverture {
   /** L'image d'après. but : l'œil de la vue de jeu, où tout finit. Rend rien quand c'est fini. */
   pas(but, fov) {
     const t = this.V.t, dt = Math.max(0, t - this.t), n = this.P.length; this.t = t; this.s += dt; if (this.i < n && this.s >= this.P[this.i].d) { this.s -= this.P[this.i].d; this.ral = 1; if (++this.i < n) this.neuf = 1; else this.V.reste = 0; }
-    if (this.i < n) { this.k = this.tire(dt) || this.k; if (!this.k) return null; const K = this.k, l = Math.hypot(K.v[0] - K.o[0], K.v[1] - K.o[1], K.v[2] - K.o[2]) * (K.fov || .8), h = (a, b) => (Math.sin(t * a + b) + .6 * Math.sin(t * a * 1.7 + b * 2)) * l * .006; /* tenue à l'épaule */ return { ...K, v: [K.v[0] + h(1.3, 0), K.v[1] + h(1.7, 2), K.v[2] + h(1.1, 4)] }; }
-    const u = this.s / MONTE; if (u >= 1 || !this.k) { this.i = -1; this.V.alerte = null; return null; } const w = doux(u), h = doux(Math.min(1, u * 1.25)), K = this.k; return { o: [mel(K.o[0], but.o[0], w), mel(K.o[1], but.o[1], h), mel(K.o[2], but.o[2], w)], v: K.v.map((v, i) => mel(v, but.v[i], doux(Math.min(1, u * 1.15)))), fov: mel(K.fov, fov, w), ouv: K.ouv * (1 - w) };
+    if (this.i < n) { this.k = this.tire(dt) || this.k; if (!this.k) return null; const K = this.haut ? { ...this.k, fov: this.k.fov * (this.k.fov < .9 ? 1.28 : 1.1) } : this.k, l = Math.hypot(K.v[0] - K.o[0], K.v[1] - K.o[1], K.v[2] - K.o[2]) * (K.fov || .8), h = (a, b) => (Math.sin(t * a + b) + .6 * Math.sin(t * a * 1.7 + b * 2)) * l * .006; /* tenue à l'épaule */ return { ...K, v: [K.v[0] + h(1.3, 0), K.v[1] + h(1.7, 2), K.v[2] + h(1.1, 4)] }; }
+    const u = this.s / MONTE; if (u >= 1 || !this.k) { this.i = -1; this.V.alerte = null; return null; } const w = doux(u), h = doux(Math.min(1, u * 1.25)), K = this.haut ? { ...this.k, fov: this.k.fov * (this.k.fov < .9 ? 1.28 : 1.1) } : this.k; return { o: [mel(K.o[0], but.o[0], w), mel(K.o[1], but.o[1], h), mel(K.o[2], but.o[2], w)], v: K.v.map((v, i) => mel(v, but.v[i], doux(Math.min(1, u * 1.15)))), fov: mel(K.fov, fov, w), ouv: K.ouv * (1 - w) };
   }
   get monte() { return this.i >= 0 && this.i >= this.P.length; }
 }

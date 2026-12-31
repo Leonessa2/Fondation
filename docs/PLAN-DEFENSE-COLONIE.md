@@ -76,6 +76,7 @@ Ils suivent la tranchée en colonne, gardent leurs distances, freinent avant un 
 - **Le bunker** : 90 kg de fer, trois Robx, au-delà de l'anneau. Il porte deux escouades. Amélioré deux fois, il protège mieux ses hommes des tirs et des volants, puis s'enterre et n'est plus pris pour cible. L'Essaim lui crache dessus en passant, sans s'arrêter. Il s'use de 3 % par jour et se répare.
 - **Des spécialités** par engin : Gatling en roulant, flaque toxique, mode siège. **Le Réparateur** remet en état les véhicules et bunkers proches ; **l'Éclaireur** désigne l'ennemi, vu de loin même la nuit ou dans le brouillard, et les coups portent 8 % plus fort. Les chiffres sont dans `js/troupes.js`.
 - **L'ouverture d'une attaque** montre une horde déjà en marche quand la caméra arrive : rien n'apparaît à l'image.
+- **Le poste compte**, mesuré sur 24 attaques aux mêmes défenses tirées au sort (`outils/postes.mjs`) : troupes sur la bonne voie, 63 % de tenues et 1,7 engin perdu ; sur l'anneau, 54 % et 1,3 ; sous le bouclier, 38 % et aucune perte ; sur la voie opposée, 4 %.
 - **L'Essaim encaisse mieux** d'attaque en attaque (de ×1 à ×1,8). Mesuré ensuite, un essai par ligne : 7, 8, 8 et 8 sur 8 avec 4 Robx (joueur automatique, qui essaie beaucoup), 5 sur 8 sans piège. Le tableau plus bas date d'avant.
 
 ## Savoir d'où ils viennent
