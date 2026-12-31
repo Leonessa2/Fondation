@@ -1,5 +1,5 @@
 // Les équipements des dalles et le robot terrassier, dans la matière du replay. Unité : une case du terrain, sauf le robot (demi-longueur 1).
-import { Atelier, T, ngone, cycle } from '../../cinema-atelier.js';
+import { Atelier, T, ngone, cycle, sub, cross, nrm } from '../../cinema-atelier.js';
 import { ACI, BET, CAMP, CLA, DANGER, FER, LUM, verin } from '../../cinema-blindage.js';
 const TERRE = 16, CHE = 10, VIT = 8;
 
@@ -89,8 +89,10 @@ export function toit() {
 }
 /** Et la terre qui le recouvre : un talus entre les meurtrières, une couche sur le toit, des sacs et une bâche. */
 export function butte() {
-  const m = new Atelier(), n = 8; cycle(n, (i, a) => m.dans({ a: -a - .3927 }, () => { const d = .05 * Math.sin(i * 2.7), R = 1.86 + d * 3; m.solide([[.98, -.30, -.27], [R, -.16, -.62], [R, -.16, .62], [.98, -.30, .27], [.98, .335 + d, -.13], [1.24 + d, .300, -.20], [1.24 + d, .300, .20], [.98, .335 + d, .13]], [[0, 1, 2, 3], [7, 6, 5, 4], [4, 5, 1, 0], [5, 6, 2, 1], [6, 7, 3, 2], [7, 4, 0, 3]], TERRE, .05); if (i % 2) for (const s of T) m.boite([1.20, .325, s * .12], [.10, .035, .07], 16, { b: .026 }); }));
-  const P = (R, d) => Array.from({ length: 22 }, (_, i) => { const a = i * .2856, k = 1 + .05 * Math.sin(a * 3 + d) + .04 * Math.sin(a * 7 + d * 2); return [Math.cos(a) * R * k, Math.sin(a) * R * k]; }); m.dalle(P(1.00, 0), .455, .520, TERRE, { k: .93, b: .025 }); m.dalle(P(.74, 1.1), .515, .590, TERRE, { k: .72, b: .03 });
+  const m = new Atelier(), nap = (R, h) => { /* une nappe de terre continue : R, les rayons ; h(r, a), sa hauteur */ const N = 56, I = [], P = (r, a) => [Math.cos(a) * r, h(r, a), Math.sin(a) * r]; for (const r of R) for (let i = 0; i < N; i++) { const a = i / N * 6.28319, p = P(r, a), u = sub(P(r + .02, a), P(Math.max(.001, r - .02), a)), v = sub(P(r, a + .03), P(r, a - .03)), n = nrm(cross(v, u)); I.push(m.n); m.sommet(p[0], p[1], p[2], n[0], n[1], n[2], TERRE, 0); } for (let j = 0; j + 1 < R.length; j++) for (let i = 0; i < N; i++) { const k = (i + 1) % N, A = I[j * N + i], B = I[j * N + k], C = I[(j + 1) * N + i], D = I[(j + 1) * N + k]; m.tri(A, B, C); m.tri(B, D, C); } };
+  const bos = (r, a) => .030 * Math.sin(a * 3 + r * 4) + .022 * Math.sin(a * 7 - r * 9 + 1) + .012 * Math.sin(a * 13 + r * 17), L = (x0, x1, n) => Array.from({ length: n + 1 }, (_, i) => x0 + (x1 - x0) * i / n), pente = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+  // le talus monte jusque sous les meurtrières ; la couche du toit retombe sur son bord
+  nap(L(1.04, 2.25, 12), (r, a) => .115 - .30 * pente((r - 1.12) / (.92 + .16 * Math.sin(a * 3 + 1) + .10 * Math.sin(a * 5))) + bos(r, a) * Math.min(1, (r - 1.04) * 5)); nap([.001, ...L(.12, 1.09, 9)], (r, a) => .625 - .10 * r * r + bos(r, a) * .8 * Math.min(1, r * r * 5) - .16 * pente((r - .90 - .05 * Math.sin(a * 5) - .03 * Math.sin(a * 11)) / .16));
   m.dans({ p: [.10, .600, -.12], a: .5 }, () => { m.boite([0, 0, 0], [.17, .022, .13], CAMP, { b: .015 }); m.boite([0, .026, 0], [.045, .012, .10], FER, { b: .006 }); }); for (let i = 0; i < 7; i++) { const a = i * 2.4 + .6, r = .58 + (i % 3) * .11; m.dans({ p: [Math.cos(a) * r, .545, Math.sin(a) * r], a }, () => m.boite([0, 0, 0], [.09, .030, .06], 16, { b: .025 })); } return m.fini({ creux: .06 });
 }
 /** Une béquille du Destroyer en siège : le bras sort du châssis vers +x, le sabot est au sol. */
