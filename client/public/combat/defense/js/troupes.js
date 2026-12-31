@@ -11,7 +11,7 @@ export const SORTES = {
   destroyer: { nom: 'Destroyer', genre: 'sol', m: 'char', k: .52, g: 'percante', dg: 24, cad: 1.35, portee: 5.4, v: 1.2, pv: 520, siege: { g: 'siege', dg: 30, cad: 2.7, portee: 8.6, min: 2.6, zone: 1.15, max: 5 }, dit: 'En siège sur une voie : tire loin' },
   reparateur: { nom: 'Réparateur', genre: 'sol', m: 'fox', k: .46, g: 'normale', dg: 0, cad: 1, portee: 0, soigne: { R: 5, pv: 16, loin: 9, bk: 5 }, v: 1.3, pv: 420, dit: 'Répare véhicules et bunkers proches' },
   eclaireur: { nom: 'Éclaireur', genre: 'air', m: 'faucon', k: .44, g: 'normale', dg: 7, cad: .8, portee: 4.2, phare: 5, v: 3.2, pv: 130, dit: 'Désigne l’ennemi, même de nuit' },
-  chasseur: { nom: 'Chasseur', genre: 'air', m: 'faucon', k: .50, g: 'normale', dg: 16, cad: .6, portee: 4.2, v: 3.8, pv: 150, dit: 'Chasse ce qui vole' },
+  chasseur: { nom: 'Chasseur', genre: 'air', m: 'faucon', k: .50, g: 'normale', dg: 16, cad: .6, portee: 4.2, chasse: 2.2, v: 3.8, pv: 150, dit: 'Chasse ce qui vole' },
   bombardier: { nom: 'Bombardier', genre: 'air', m: 'frelon', k: .62, g: 'siege', dg: 34, cad: 2.1, portee: 1.5, zone: 1.35, max: 7, sol: 1, v: 2.6, pv: 320, dit: 'Bombarde les colonnes' },
 };
 export const GENRES_U = { pied: 'À pied', sol: 'Véhicules', air: 'Aériennes' };
@@ -43,6 +43,8 @@ export function mene(A, dt, V, K, E, lieuK) {
     });
     for (const w of G[p]) if (w.air) vole(w, dt, V, K, ronde(p));
   }
+  // deux appareils ne volent jamais l'un dans l'autre : le plus proche écarte l'autre, d'autant plus fort qu'il est près
+  const L = A.filter((w) => w.air && w.pv > 0); if (dt) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j]; let x = a.x - b.x, z = a.z - b.z, d = Math.hypot(x, z); if (d > 1.5) continue; if (d < .05) { x = -Math.sin(a.cap); z = Math.cos(a.cap); d = 1; } const f = Math.min(2.6, (1.5 - Math.hypot(a.x - b.x, a.z - b.z)) * 2.6) * dt / d; a.x += x * f; a.z += z * f; b.x -= x * f; b.z -= z * f; const s = Math.sign(-Math.sin(a.cap) * x + Math.cos(a.cap) * z) || 1; a.cap += s * .7 * dt; b.cap -= (Math.sign(-Math.sin(b.cap) * x + Math.cos(b.cap) * z) || 1) * .7 * dt; }
 }
 /** En l'air : la ronde, et la chasse quand quelque chose passe à portée du poste. */
 function vole(w, dt, V, K, C) {
