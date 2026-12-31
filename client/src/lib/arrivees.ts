@@ -1,5 +1,5 @@
 // D1521 : une flotte arrêtée là où il y a quelque chose à prendre ou à livrer attend un geste. L'avant-poste et la fiche du
-// lieu, sur la carte, le proposent en un clic, avec la suite logique : rentrer, ou partir livrer. Les autres gestes (acheter,
+// lieu, sur la carte, le proposent en un clic, avec la suite logique : partir livrer, ou rentrer une fois livrée (D2073 : prendre laisse la flotte sur place). Les autres gestes (acheter,
 // jeter, attaquer) restent dans la barre de la flotte (Ordres.svelte).
 import textes from '../textes/fr.json';
 import type { VueBase } from '../types/VueBase';
@@ -131,15 +131,15 @@ export function arrivees(vue: VueBase): Arrivee[] {
       continue;
     }
     const lieu = [...new Set(ici.map(nomDuPoint))].join(', ');
-    // D2037 : un camp de bandits s'attaque : le bouton le dit.
+    // D2037 : un camp de bandits s'attaque : le bouton le dit. D2073 : la flotte garde ce qu'elle a pris et reste là.
     const camp = ici.some((p) => p.sorte === 'bandits');
     liste.push({
       numero,
       texte: remplir(t.sur_place, { nom, lieu }),
-      libelle: camp ? t.attaquer : t.recuperer,
+      libelle: camp ? textes.jeu.flotte.attaquer_camp : textes.jeu.flotte.recuperer_interet,
       faire: async () => {
-        for (const p of ici) if (!(await recupererPoint(numero, p.numero))) return false;
-        return partir(vue.base, remplir(camp ? t.camp_pris : t.recupere, { nom, lieu }));
+        for (const p of ici) if (!(await recupererPoint(numero, p.numero, p.sorte === 'convoi' ? undefined : nomDuPoint(p)))) return false;
+        return true;
       },
     });
   }

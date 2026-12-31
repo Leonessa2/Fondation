@@ -186,11 +186,13 @@ pas_u = 100.0
 chance_pct = 30.0
 # D631 : un point reste 1 h après avoir été repéré ; privé les 5 premières minutes, puis visible
 # par tous les colons de la planète. Chaque trouvaille coûte fatigue_pct points de forme à l'équipier. Le
-# contenu suit le niveau du Commandement : × (1 + 0,5 × niveau) ; les équipements, D1826 plus bas.
+# contenu suit le niveau du Commandement : × (1 + par_niveau × niveau) ; les équipements, D1826 plus bas.
+# D2078 (Preda, 31/12 : « réduire drastiquement la quantité des loots … autour de 10 ou 15 … un jeu long terme où on gagne des
+# miettes petit à petit ») : 0,04 par niveau (0,5 avant), et des contenus six à huit fois plus petits.
 duree_s = 3600
 prive_s = 300
 fatigue_pct = 10.0
-par_niveau = 0.5
+par_niveau = 0.04
 # D1826 (Preda, 23/12 : les pompes trouvées en explorant) : la Gen II au niveau 10 (avant, 5 : la Centrale ne s'en sert qu'au
 # niveau 8). Au-dessus, un équipement se fabrique ou s'achète, il ne se trouve pas (D741, D1630). Leur nombre monte plus
 # lentement que les matières : × (1 + 0,06 × niveau), soit une pompe jusqu'au niveau 16, deux au niveau 20, quatre au niveau
@@ -204,19 +206,20 @@ max = 12
 id = "epave"
 poids = 4.0
 # D1156 : la plaque pèse 32 kg : ses quantités ÷ 16 (arrondies au-dessus), comme le front.
-contenu = { ferraille = 60.0, plaque = 1.0 }
+contenu = { ferraille = 10.0, plaque = 1.0 }
 # D1176 (Q-K226) : une épave cache parfois un moule de la Fonderie (chance en %, tirée pour chacun). PROVISOIRE (Q-K271).
 rares = { moule_carre = 6.0, moule_etoile = 4.0, moule_moulin = 3.0 }
 
 [[point_interet]]
 id = "conteneur"
 poids = 1.0
-contenu = { pompe_1 = 1.0, carburant = 40.0 }
+# D2078 : plus de pompe à tous les coups : une fois sur sept, par la table des butins (butins.toml).
+contenu = { carburant = 8.0, vis = 2.0, lingot_fer = 1.0 }
 
 [[point_interet]]
 id = "cristaux"
 poids = 3.0
-contenu = { teidite = 25.0 }
+contenu = { teidite = 5.0 }
 
 # D813 : le trésor qu'une tempête a déterré (tempete = true) : jamais tiré au hasard en route ; l'équipier qui
 # cartographie le repère au cœur de la zone balayée, une fois par tempête. PROVISOIRE (Q-K88) : le contenu.
@@ -224,7 +227,7 @@ contenu = { teidite = 25.0 }
 id = "tresor"
 tempete = true
 # D1156 : plaques ÷ 16.
-contenu = { plaque = 2.0, fil = 30.0, teidite = 30.0 }
+contenu = { plaque = 1.0, fil = 4.0, teidite = 6.0 }
 
 [combat]
 salves_max = 12
@@ -693,14 +696,17 @@ blindage = 0.63
 # capacité que peut remporter une colonie ») : les pillards d'un camp de bandits, au niveau du camp (celui du colon qui
 # l'attaque, evenements.toml [regles] bandits_niveaux), avec les mêmes champs que l'Essaim. Ils roulent au sol ; leur
 # camp a la palissade d'un nid naissant, au quart de sa santé (combat.palissade_bandits). PROVISOIRE (Q-K283) : leurs chiffres.
+# D2070 (Preda, 31/12 : « des aménagements de fortune, avec principalement que des units et de temps en temps un ou deux
+# véhicules ») : des pillards à pied, deux de plus par niveau ; chance_pct des camps ont une technique, dès le niveau 3, et un
+# blindé volé, dès le niveau 6 : un de chaque au plus.
 [[combat.bandits]]
 genre = "pillard"
 classe = "masse"
 vole = false
 portee = "distance"
 nombre = 1
-par_niveau = 1
-puissance = 0.1
+par_niveau = 2
+puissance = 0.2
 attaque = "normale"
 armure = "legere"
 blindage = 0.05
@@ -712,7 +718,8 @@ vole = false
 portee = "distance"
 des_niveau = 3
 nombre = 1
-par_niveau = 1
+par_niveau = 0
+chance_pct = 35.0
 puissance = 0.24
 attaque = "percante"
 armure = "moyenne"
@@ -726,6 +733,7 @@ portee = "distance"
 des_niveau = 6
 nombre = 1
 par_niveau = 0
+chance_pct = 20.0
 puissance = 0.6
 attaque = "siege"
 armure = "lourde"

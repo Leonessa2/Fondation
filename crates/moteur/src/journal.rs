@@ -162,6 +162,8 @@ pub enum Evenement {
         #[ts(type = "number")]
         prime_tx: i64,
     },
+    /// D2074 : le délai est passé : un transport de l'État a repris les survivants à bord de cette flotte.
+    SurvivantsRepris { flotte: usize, nombre: u32 },
     /// Un événement public commence (D636) : crash, attaque de l'Essaim, pluie de météorites.
     Annonce {
         sorte: String,

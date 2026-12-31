@@ -494,6 +494,39 @@ mod a_la_base {
         }
     }
 
+    /// D2076 : « Équiper » n'installe jamais un équipier : Savanah montait en silence dans un Chasseur sans CPU, qui se mettait
+    /// à repérer des gisements.
+    #[test]
+    fn equiper_ne_fait_pas_monter_un_equipier() {
+        let d = crate::donnees::donnees();
+        let mut etat = colon(&[]);
+        etat.flottes[0].vaisseaux = vec![Vaisseau::carcasse("chasseur")];
+        etat.entrepot.clear();
+        for (objet, q) in [
+            ("veh_poste", 1.0),
+            ("veh_generateur", 1.0),
+            ("veh_quai", 1.0),
+            ("veh_cuve", 1.0),
+            ("veh_turbine", 1.0),
+            ("cellule_energie", 3.0),
+            ("baie_1", 2.0),
+            ("charly", 1.0),
+            ("graham", 1.0),
+        ] {
+            etat.entrepot.insert(objet.into(), q);
+        }
+        let pieces = pieces_utiles(d, &etat, 0, 0);
+        assert!(pieces.contains(&"veh_poste".to_string()));
+        assert!(!pieces.iter().any(|o| o == "charly" || o == "graham"));
+        let geste = Action::EquiperVehicule {
+            flotte: 0,
+            position: 0,
+        };
+        jouer(&mut etat, &geste, T).unwrap();
+        assert_eq!(etat.entrepot["charly"], 1.0);
+        assert_eq!(etat.entrepot["graham"], 1.0);
+    }
+
     /// D2017, D2018 : le plein complet remplit la Cuve et le Poste de combat ; les munitions n'y prennent pas la place du
     /// Stockage et ne se déchargent pas avec le reste ; une seconde fois, il n'y a rien à faire.
     #[test]

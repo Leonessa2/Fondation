@@ -1002,16 +1002,25 @@ pub(crate) fn armer(d: &Donnees, objet: &str, n: f64, stock: &mut BTreeMap<Strin
 /// D862 : les véhicules du camp `camp` qui ont combattu ont tiré les munitions de la soute de leur flotte.
 /// D1425 : équilibrée, dans la réserve commune ; sinon, chacun les siennes.
 pub fn consommer(d: &Donnees, flotte: &mut Flotte, combat: &Combat, camp: Camp) {
+    let siens = combat.unites.iter().enumerate();
+    let siens = siens.filter(|(_, u)| u.camp == camp);
+    let siens: Vec<(usize, usize)> = siens.filter_map(|(j, u)| Some((u.vaisseau?, j))).collect();
+    consommer_unites(d, flotte, combat, &siens);
+}
+
+/// D2077 (Preda, 31/12 : « les munitions de mes véhicules ne sont pas consommées ») : le même compte pour des véhicules
+/// donnés, chacun avec son unité dans le combat : ceux qui défendent leur base ou celle d'un voisin.
+pub(crate) fn consommer_unites(
+    d: &Donnees,
+    flotte: &mut Flotte,
+    combat: &Combat,
+    siens: &[(usize, usize)],
+) {
     flotte.ranger(d);
     let chacun = matches!(flotte.reserve(), crate::portage::Reserve::Chacun);
     let mut soute = std::mem::take(&mut flotte.soute);
-    for (j, u) in combat
-        .unites
-        .iter()
-        .enumerate()
-        .filter(|(_, u)| u.camp == camp)
-    {
-        if let Some(v) = u.vaisseau.and_then(|i| flotte.vaisseaux.get_mut(i)) {
+    for &(i, j) in siens {
+        if let Some(v) = flotte.vaisseaux.get_mut(i) {
             tirer(d, v, &mut soute, chacun);
             // D982 : ses missiles tirés et ses contre-mesures dépensées.
             crate::missiles::depenser(d, v, combat, j);
@@ -2047,29 +2056,42 @@ pub(crate) fn infection_depuis(
 /// D1186 (Preda, 18/12, Q-K279 : « oui un vrai combat … juste des camps de bandits à nettoyer proportionnellement au
 /// niveau de capacité que peut remporter une colonie ») : une flotte attaque un camp de bandits de ce niveau : ses
 /// pillards (`[[combat.bandits]]` de `flottes.toml`) et sa palissade. Vrai si elle abat la palissade ; la santé de
-/// chacun de ses véhicules à la fin.
+/// chacun de ses véhicules à la fin. D2070 (Preda, 31/12 : « principalement que des units et de temps en temps un ou deux
+/// véhicules ») : `camp` tire ses véhicules, les mêmes à chaque assaut de ce camp.
 pub(crate) fn bandits(
     d: &Donnees,
     flotte: &Flotte,
     niveau: usize,
     force: f64,
+    camp: i64,
     graine: (i64, usize, usize),
 ) -> (bool, f64, Vec<(usize, f64)>, Trace) {
     let r = &d.flottes.combat;
     let horde: Vec<(String, usize)> = r
         .bandits
         .iter()
+        .filter(|g| crate::flottes::tirage(camp, &format!("camp:{}", g.genre), 0) < g.chance_pct)
         .map(|g| (g.genre.clone(), g.nombre_au(niveau)))
         .filter(|(_, n)| *n > 0)
         .collect();
     let profil = |g: &str| profil_fiche(r.bandits.iter().find(|f| f.genre == g));
     let palissade = r.palissade_bandits;
-    let depart = (force, palissade * force);
-    let (abattu, reste, vehicules, trace) = assaut_camp(d, flotte, &horde, profil, graine, depart);
+    // D2071 : un camp entamé a perdu des hommes ; ceux qui restent sont valides.
+    let debout: Vec<(String, usize)> = horde
+        .iter()
+        .map(|(g, n)| {
+            (
+                g.clone(),
+                ((*n as f64 * force - 1e-9).ceil() as usize).max(1),
+            )
+        })
+        .collect();
+    let depart = (1.0, palissade * force);
+    let (abattu, reste, vehicules, trace) = assaut_camp(d, flotte, &debout, profil, graine, depart);
     // La part de ce qu'il a entier : ses pillards et sa palissade ensemble.
-    let n = horde.iter().map(|(_, n)| *n).sum::<usize>() as f64;
-    let entier = (n + palissade) / (n + 1.0);
-    (abattu, (reste / entier).clamp(0.0, force), vehicules, trace)
+    let compte = |h: &[(String, usize)]| h.iter().map(|(_, n)| *n).sum::<usize>() as f64;
+    let part = reste * (compte(&debout) + 1.0) / (compte(&horde) + palissade);
+    (abattu, part.clamp(0.0, force), vehicules, trace)
 }
 
 /// D1875 : une flotte coupe la route d'un fugitif : un seul véhicule de pillard, déjà abîmé (`sante`), sans camp autour.

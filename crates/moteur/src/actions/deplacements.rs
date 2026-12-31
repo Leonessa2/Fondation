@@ -168,6 +168,7 @@ pub(super) fn deposer_survivants(
     if n <= 0 {
         return Err(Refus::EmplacementVide);
     }
+    choisie.survivants_avant = None;
     let prime = n * d.evenements.regles.prime_survivant_tx;
     crate::tresor::devoir(etat, "prime_point", prime);
     crate::capitale::accorder(d, etat, "bon_samaritain", maintenant);

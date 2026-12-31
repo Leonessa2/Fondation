@@ -9,18 +9,19 @@ import { VERRIERE } from './cinema-coupole.js';
 import { hautDe, matiere, obstacle } from './cinema-murs.js';
 import { Champ, bord, contour, normale, passe, point, situe } from './cinema-bouclier.js';
 
-/** Un exemplaire à l'écran vaut une partie de l'unité (n par unité). k : taille ; v : vitesse (créatures et gardes : cycles de
+/** Un exemplaire à l'écran vaut une partie de l'unité (n par unité) ; D2072 : un véhicule humain, au sol ou en vol, est toujours montré seul, seule
+ * l'infanterie va par groupes. k : taille ; v : vitesse (créatures et gardes : cycles de
  * pas par seconde ; foulee : chemin d'un cycle, mesuré sur le modèle, pour qu'aucun pied ne glisse) ; p : portée ; y : hauteur du corps. */
 const plus = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const CD_ = { uPeint: [.36, .225, .155], uCamp: [.78, .09, .07], uLueur: [1.6, .55, .30] };
 const SANS = { sansOmbre: 1 }, NUL = [0, 0, 0, 0], eclate = (d) => { const q = d.pl || 0, plat = (v) => v + (Math.round(v / Math.PI) * Math.PI - v) * q * .92; return mat(d.p[0], d.p[1] + d.s * .12 * q, d.p[2], d.a, d.s * (d.pose ? 1 : Math.min(1, (d.vie - d.t) * 3)) * (.45 + d.m * .28), plat(d.a * 1.3), plat(d.a * .7)); };
 const BRULEE = { uPeint: [.16, .13, .11] }; // l'herbe au bord d'un cratère
 export const GENRES = {
-  char: { m: 'char', nez: 1.14, cul: 1.08, flanc: .75, n: 3, k: .43, v: 1.25, p: 7.2, y: .27, arme: 'obus', c: 1, ecart: 1.3, nom: 'Blindés' },
-  fox: { m: 'fox', nez: 1.06, cul: 1.05, flanc: .68, n: 3, k: .36, v: 1.9, p: 5.6, y: .34, arme: 'rafale', ecart: 1.1, nom: 'Rovers' },
-  ravageur: { m: 'ravageur', nez: 1.36, cul: 1.22, flanc: .79, n: 2, k: .47, v: 1.0, p: 8.2, y: .50, arme: 'obus', c: 1.35, ecart: 1.8, nom: 'Lourds' },
-  faucon: { m: 'faucon', n: 3, k: .56, v: 5.6, air: 5.4, arme: 'rafale', ecart: 1.6, nom: 'Chasseurs' },
-  frelon: { m: 'frelon', n: 3, k: .62, v: 3.0, air: 4.4, arme: 'rafale', ecart: 1.8, nom: 'Canonnières' },
+  char: { m: 'char', nez: 1.14, cul: 1.08, flanc: .75, n: 1, k: .43, v: 1.25, p: 7.2, y: .27, arme: 'obus', c: 1, ecart: 1.3, nom: 'Blindés' },
+  fox: { m: 'fox', nez: 1.06, cul: 1.05, flanc: .68, n: 1, k: .36, v: 1.9, p: 5.6, y: .34, arme: 'rafale', ecart: 1.1, nom: 'Rovers' },
+  ravageur: { m: 'ravageur', nez: 1.36, cul: 1.22, flanc: .79, n: 1, k: .47, v: 1.0, p: 8.2, y: .50, arme: 'obus', c: 1.35, ecart: 1.8, nom: 'Lourds' },
+  faucon: { m: 'faucon', n: 1, k: .56, v: 5.6, air: 5.4, arme: 'rafale', ecart: 1.6, nom: 'Chasseurs' },
+  frelon: { m: 'frelon', n: 1, k: .62, v: 3.0, air: 4.4, arme: 'rafale', ecart: 1.8, nom: 'Canonnières' },
   valkyrie: { m: 'valkyrie', n: 1, k: 1.45, v: .62, air: 7.6, arme: 'rayon', c: 1.6, ecart: 4, nom: 'Croiseurs' },
   train: { m: 'loco', n: 5, k: .95, v: 3, y: .42, ecart: 2, nom: 'Train' },
   inf: { m: 'inf', n: 6, k: .27, v: 1.85, foulee: 1.263, galop: 2.296, p: 5.2, nez: .39, cul: .39, y: .17, arme: 'fusil', ecart: .52, nom: 'Infanterie', vif: 1 },
@@ -51,6 +52,8 @@ export const STRUCTURES = {
     // ses organes, reliés à elle par des conduits (D903) : o angle, d distance, a orientation, k taille, r emprise au sol
     organes: [{ m: 'bassin', o: 1.02, d: 6.5, a: -2.2, k: 1.62, r: 1.75 }, { m: 'extracteur', o: -1.02, d: 6.5, a: 1.02, k: 1.60, r: 1.7 }, { m: 'essaimoir', o: 0, d: 6.3, a: .4, k: 1.85, r: 1.4 }] },
   bastion: { m: 'repaire', k: 4.7, r: 6.1, h: 2.3, sauvage: 1, replat: { r: 6.8, bord: 5 }, bouclier: 6.9, nom: 'Marché noir', a: 0, ech: .54, enf: .015, peint: [.128, .108, .096], camp: [.62, .10, .06], chute: 'blocs' },
+  // D2070 : un camp de bandits n'est pas un repaire fortifié : des tentes, des tôles, un feu ; aucune tourelle
+  campement: { m: 'campement', k: 4.4, r: 5.0, h: .9, sauvage: 1, replat: { r: 5.8, bord: 5 }, nom: 'Campement', a: 0, ech: .62, enf: .008, peint: [.150, .122, .096], camp: [.46, .15, .08], chute: 'blocs' },
   // D1486 : les infrastructures de l'État, chacune son ouvrage (cinema-infras.js)
   fort: { m: 'fort', k: 4.6, r: 6.3, h: 2.2, replat: { r: 7.0, bord: 5 }, bouclier: 7.1, nom: 'Bastion', a: 0, ech: .56, enf: .006, peint: [.092, .106, .128], chute: 'blocs' },
   mine: { m: 'mine', k: 4.3, r: 6.0, h: 2.6, haut: 7.2, replat: { r: 6.7, bord: 5 }, bouclier: 7.0, nom: 'Mine', a: 0, ech: .56, enf: -.018, peint: [.150, .122, .080], chute: 'blocs' },

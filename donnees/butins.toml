@@ -14,7 +14,8 @@
 [[ligne]]
 sources = ["conteneur", "bandits"]
 objet = "charbon"
-quantite = 80.0
+quantite = 12.0
+jusqu_a = 800.0
 chance = 30.0
 
 # D1872 (Preda, 26/12 : « une table de loot toujours adaptée au joueur … ce qui lui est utile actuellement et pour se
@@ -24,12 +25,14 @@ chance = 30.0
 #   vrac), et pour ses ligues s'il y en a ;
 # - [besoin] : en plus, chance % de trouver une part de ce qui manque au colon : la pièce de sa quête d'abord, sinon les
 #   matériaux de ses prochains niveaux ; après camps_vides_max camps sans rien d'utile, le suivant donne forcément.
+# D2078 (Preda, 31/12 : « des miettes petit à petit ») : une pièce à la fois, un kilo ou deux de minerai rare, 15 % de ce qui
+# manque (60 avant) et 16 kg au plus (64) ; jusqu_a garde les anciens plafonds.
 # PROVISOIRE (Q-K372) : tous ces chiffres.
 [besoin]
 sources = ["epave", "conteneur", "tresor", "crash", "attaque", "bandits", "convoi"]
 chance = 45.0
-part_pct = 60.0
-poids_max_kg = 64.0
+part_pct = 15.0
+poids_max_kg = 16.0
 camps_vides_max = 2
 
 # --- Débutant (Commandement 0 à 9) ---
@@ -43,7 +46,8 @@ niveau_max = 9
 [[ligne]]
 sources = ["epave", "crash", "conteneur"]
 objet = "vis"
-quantite = 8.0
+quantite = 2.0
+jusqu_a = 16.0
 chance = 35.0
 niveau_max = 9
 
@@ -57,7 +61,8 @@ niveau_max = 14
 [[ligne]]
 sources = ["epave", "crash"]
 objet = "machine_tapis"
-quantite = 2.0
+quantite = 1.0
+jusqu_a = 4.0
 chance = 12.0
 niveau_max = 9
 
@@ -82,7 +87,8 @@ niveau_max = 14
 [[ligne]]
 sources = ["epave", "crash", "attaque"]
 objet = "cable_b"
-quantite = 4.0
+quantite = 1.0
+jusqu_a = 8.0
 chance = 20.0
 niveau_max = 14
 
@@ -96,7 +102,8 @@ niveau_max = 9
 [[ligne]]
 sources = ["tresor", "conteneur"]
 objet = "lingot_alliage"
-quantite = 2.0
+quantite = 1.0
+jusqu_a = 4.0
 chance = 20.0
 niveau_max = 14
 
@@ -121,11 +128,27 @@ quantite = 1.0
 chance = 6.0
 niveau_max = 14
 
+# D2078 : la pompe d'un conteneur, à tous les coups avant ; la Gen II à partir du niveau 10 (D1826), jamais au-dessus.
+[[ligne]]
+sources = ["conteneur"]
+objet = "pompe_1"
+quantite = 1.0
+chance = 15.0
+niveau_max = 9
+
 # --- Intermédiaire (Commandement 10 à 29) ---
+[[ligne]]
+sources = ["conteneur"]
+objet = "pompe_2"
+quantite = 1.0
+chance = 15.0
+niveau_min = 10
+
 [[ligne]]
 sources = ["epave", "crash", "attaque", "conteneur"]
 objet = "faisceau"
-quantite = 2.0
+quantite = 1.0
+jusqu_a = 4.0
 chance = 30.0
 niveau_min = 10
 niveau_max = 29
@@ -133,7 +156,8 @@ niveau_max = 29
 [[ligne]]
 sources = ["epave", "crash"]
 objet = "circuit"
-quantite = 3.0
+quantite = 1.0
+jusqu_a = 6.0
 chance = 30.0
 niveau_min = 10
 niveau_max = 29
@@ -157,7 +181,8 @@ niveau_max = 29
 [[ligne]]
 sources = ["bandits"]
 objet = "missile_assaut_1"
-quantite = 2.0
+quantite = 1.0
+jusqu_a = 4.0
 chance = 20.0
 niveau_min = 10
 niveau_max = 29
@@ -173,7 +198,8 @@ niveau_max = 29
 [[ligne]]
 sources = ["cristaux", "meteorites"]
 objet = "titane"
-quantite = 10.0
+quantite = 2.0
+jusqu_a = 100.0
 chance = 15.0
 niveau_min = 10
 
@@ -181,7 +207,8 @@ niveau_min = 10
 [[ligne]]
 sources = ["epave", "crash", "attaque"]
 objet = "moteur_elec"
-quantite = 2.0
+quantite = 1.0
+jusqu_a = 4.0
 chance = 25.0
 niveau_min = 10
 niveau_max = 29
@@ -189,7 +216,8 @@ niveau_max = 29
 [[ligne]]
 sources = ["epave", "tresor"]
 objet = "capteur"
-quantite = 2.0
+quantite = 1.0
+jusqu_a = 4.0
 chance = 18.0
 niveau_min = 10
 niveau_max = 29
@@ -197,7 +225,8 @@ niveau_max = 29
 [[ligne]]
 sources = ["conteneur", "epave"]
 objet = "composite"
-quantite = 2.0
+quantite = 1.0
+jusqu_a = 4.0
 chance = 18.0
 niveau_min = 10
 niveau_max = 29
@@ -274,7 +303,8 @@ niveau_max = 29
 [[ligne]]
 sources = ["epave", "crash", "attaque"]
 objet = "faisceau"
-quantite = 5.0
+quantite = 1.0
+jusqu_a = 10.0
 chance = 35.0
 niveau_min = 30
 
@@ -295,7 +325,8 @@ niveau_min = 30
 [[ligne]]
 sources = ["bandits"]
 objet = "missile_assaut_2"
-quantite = 2.0
+quantite = 1.0
+jusqu_a = 4.0
 chance = 20.0
 niveau_min = 30
 
@@ -317,7 +348,8 @@ niveau_min = 30
 [[ligne]]
 sources = ["cristaux", "meteorites"]
 objet = "uranium"
-quantite = 5.0
+quantite = 1.0
+jusqu_a = 50.0
 chance = 10.0
 niveau_min = 30
 
@@ -325,7 +357,8 @@ niveau_min = 30
 [[ligne]]
 sources = ["epave", "crash", "attaque"]
 objet = "moteur_elec"
-quantite = 4.0
+quantite = 1.0
+jusqu_a = 8.0
 chance = 28.0
 niveau_min = 30
 
@@ -339,7 +372,8 @@ niveau_min = 30
 [[ligne]]
 sources = ["epave", "crash"]
 objet = "plaque_blindee"
-quantite = 2.0
+quantite = 1.0
+jusqu_a = 4.0
 chance = 22.0
 niveau_min = 30
 
@@ -432,42 +466,48 @@ chance = 3.0
 [[ligne]]
 sources = ["cristaux", "meteorites"]
 objet = "lithium"
-quantite = 6.0
+quantite = 1.0
+jusqu_a = 60.0
 chance = 20.0
 niveau_min = 5
 
 [[ligne]]
 sources = ["cristaux", "meteorites"]
 objet = "terres_rares"
-quantite = 8.0
+quantite = 1.0
+jusqu_a = 80.0
 chance = 20.0
 niveau_min = 5
 
 [[ligne]]
 sources = ["tresor", "conteneur"]
 objet = "terres_rares"
-quantite = 6.0
+quantite = 1.0
+jusqu_a = 60.0
 chance = 10.0
 niveau_min = 10
 
 [[ligne]]
 sources = ["tresor", "bandits"]
 objet = "or"
-quantite = 4.0
+quantite = 1.0
+jusqu_a = 40.0
 chance = 15.0
 niveau_min = 15
 
 [[ligne]]
 sources = ["meteorites", "cristaux"]
 objet = "platine"
-quantite = 3.0
+quantite = 1.0
+jusqu_a = 30.0
 chance = 12.0
 niveau_min = 15
 
 [[ligne]]
 sources = ["cristaux", "tresor"]
 objet = "diamants"
-quantite = 2.0
+quantite = 1.0
+jusqu_a = 20.0
 chance = 10.0
 niveau_min = 25
 
@@ -476,7 +516,7 @@ niveau_min = 25
 [[ligne]]
 sources = ["bandits", "attaque"]
 objet = "missile_assaut_1"
-quantite = 2.0
+quantite = 1.0
 chance = 30.0
 niveau_max = 9
 ligues = ["raider"]
@@ -485,7 +525,7 @@ jusqu_a = 6.0
 [[ligne]]
 sources = ["bandits", "crash"]
 objet = "cellule_energie"
-quantite = 2.0
+quantite = 1.0
 chance = 25.0
 ligues = ["raider"]
 jusqu_a = 6.0
@@ -503,7 +543,7 @@ jusqu_a = 1.0
 [[ligne]]
 sources = ["bandits", "attaque"]
 objet = "contremesure_1"
-quantite = 2.0
+quantite = 1.0
 chance = 30.0
 ligues = ["support"]
 jusqu_a = 6.0
@@ -511,7 +551,7 @@ jusqu_a = 6.0
 [[ligne]]
 sources = ["bandits", "crash"]
 objet = "missile_court_1"
-quantite = 2.0
+quantite = 1.0
 chance = 25.0
 ligues = ["support"]
 jusqu_a = 6.0
@@ -519,7 +559,7 @@ jusqu_a = 6.0
 [[ligne]]
 sources = ["epave", "crash", "attaque"]
 objet = "plaque"
-quantite = 2.0
+quantite = 1.0
 chance = 30.0
 ligues = ["support"]
 jusqu_a = 10.0
@@ -528,7 +568,7 @@ jusqu_a = 10.0
 [[ligne]]
 sources = ["epave", "conteneur", "bandits"]
 objet = "capteur"
-quantite = 2.0
+quantite = 1.0
 chance = 30.0
 ligues = ["worker"]
 jusqu_a = 6.0
@@ -545,7 +585,7 @@ jusqu_a = 3.0
 [[ligne]]
 sources = ["conteneur", "attaque"]
 objet = "composite"
-quantite = 3.0
+quantite = 1.0
 chance = 30.0
 ligues = ["worker"]
 jusqu_a = 12.0
@@ -554,7 +594,7 @@ jusqu_a = 12.0
 [[ligne]]
 sources = ["cristaux", "conteneur", "bandits"]
 objet = "argent"
-quantite = 6.0
+quantite = 2.0
 chance = 30.0
 ligues = ["trader"]
 jusqu_a = 60.0
@@ -562,7 +602,7 @@ jusqu_a = 60.0
 [[ligne]]
 sources = ["tresor", "bandits"]
 objet = "or"
-quantite = 3.0
+quantite = 1.0
 chance = 20.0
 niveau_max = 14
 ligues = ["trader"]
@@ -582,7 +622,7 @@ jusqu_a = 20.0
 [[ligne]]
 sources = ["conteneur", "bandits", "attaque"]
 objet = "charbon"
-quantite = 120.0
+quantite = 20.0
 chance = 30.0
 ligues = ["logistic"]
 jusqu_a = 1200.0
@@ -590,7 +630,7 @@ jusqu_a = 1200.0
 [[ligne]]
 sources = ["epave", "bandits"]
 objet = "cellule_energie"
-quantite = 2.0
+quantite = 1.0
 chance = 25.0
 ligues = ["logistic"]
 jusqu_a = 6.0

@@ -24,6 +24,10 @@ secteurs: [number, number],
  */
 prime_survivant_tx: number, 
 /**
+ * D2074 : le temps pour les ramener, une fois à bord ; ensuite un transport de l'État vient les chercher.
+ */
+delai_survivants_s: number, 
+/**
  * D1875 : ce que paie la Métropole ou la Capitale pour un fugitif livré.
  */
 prime_fugitif_tx: number, 

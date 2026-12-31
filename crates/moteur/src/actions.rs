@@ -1662,6 +1662,7 @@ pub fn recuperer_dans(
     flotte: usize,
     point: &crate::interet::PointInteret,
 ) -> Result<(), Refus> {
+    let instant = etat.calcule_le;
     let choisie = flotte_arretee(etat, flotte)?;
     if trajets::distance(choisie.position, point.point) > d.flottes.regles.portee_u {
         return Err(Refus::PasSurPlace);
@@ -1680,6 +1681,10 @@ pub fn recuperer_dans(
         } else {
             Refus::SoutePleine
         });
+    }
+    // D2074 : le temps de les ramener part maintenant.
+    if pris.contains_key("survivant") {
+        choisie.survivants_avant = Some(instant + d.evenements.regles.delai_survivants_s);
     }
     for (objet, quantite) in pris {
         *choisie.soute.entry(objet).or_insert(0.0) += quantite;

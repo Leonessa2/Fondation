@@ -54,10 +54,10 @@
     const marquee = missions.find((m) => m.id === vue.etat.mission);
     const portee = missions.find((m) => m.id === flotte.mission);
     const caisses = (id: string) => id === jeu.catalogue!.missions.tutoriel;
-    // D1572 : le geste et sa suite en un clic (« Récupérer et rentrer », « Livrer et rentrer »), comme sur la base ; prendre
-    // ou livrer sans repartir reste possible, dessous.
+    // D1572 : livrer et rentrer en un clic, comme sur la base ; livrer sans repartir reste possible, dessous. D2073 : prendre
+    // n'a qu'un geste, « Récupérer en soute », et la flotte reste.
     const suite = arrivees(vue).find((a) => a.numero === numero);
-    const enchaine = suite && ([textes.jeu.arrivees.recuperer, textes.jeu.arrivees.attaquer, textes.jeu.arrivees.livrer, textes.jeu.toxine.verser_rentrer] as string[]).includes(suite.libelle);
+    const enchaine = suite && ([textes.jeu.arrivees.livrer, textes.jeu.toxine.verser_rentrer] as string[]).includes(suite.libelle);
     if (suite && enchaine) liste.push({ faire: suite.faire, libelle: suite.libelle, note: auNid ? avisToxine() : undefined, etape: TUTO.LIBRE, court: true });
     // D1812, D1814 : le geste d'un métier : poser une plateforme de surveillance, dépanner une flotte voisine.
     if (suite && (suite.libelle === textes.jeu.arrivees.poser_plateforme || suite.libelle === td.depanner))
@@ -149,7 +149,6 @@
         libelle: geste(p, t.recuperer_interet),
         etape: TUTO.LIBRE,
         court: true,
-        second: enchaine,
       });
     }
     // Le point d'un autre colon, devenu public (D631) : le premier arrivé le prend.

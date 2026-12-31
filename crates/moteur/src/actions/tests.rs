@@ -1131,6 +1131,38 @@ fn les_survivants_se_deposent_en_metropole() {
     }
 }
 
+/// D2074 : des survivants gardés trop longtemps sont repris par l'État ; ceux d'une ancienne partie ont leur délai entier à partir
+/// de maintenant.
+#[test]
+fn les_survivants_ne_restent_pas_a_bord_pour_toujours() {
+    let d = donnees();
+    let mut etat = base();
+    etat.tutoriel = TUTO_LIBRE;
+    etat.calcule_le = T0;
+    let mut flotte = Flotte::vide(etat.position(d));
+    flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+    flotte.soute.insert("survivant".into(), 3.0);
+    flotte.soute.insert("ferraille".into(), 5.0);
+    etat.flottes = vec![flotte];
+    let delai = d.evenements.regles.delai_survivants_s;
+    crate::temps::avancer_avec(d, &mut etat, T0 + 1);
+    let avant = etat.flottes[0].survivants_avant.unwrap();
+    assert!((T0 + delai..=T0 + 1 + delai).contains(&avant));
+    crate::temps::avancer_avec(d, &mut etat, avant - 1);
+    assert_eq!(etat.flottes[0].soute.get("survivant"), Some(&3.0));
+    crate::temps::avancer_avec(d, &mut etat, avant + 1);
+    assert_eq!(etat.flottes[0].soute.get("survivant"), None);
+    assert_eq!(etat.flottes[0].soute["ferraille"], 5.0);
+    assert_eq!(etat.flottes[0].survivants_avant, None);
+    assert!(etat.journal.iter().any(|m| matches!(
+        m.quoi,
+        crate::journal::Evenement::SurvivantsRepris {
+            flotte: 0,
+            nombre: 3
+        }
+    )));
+}
+
 /// D1775 (Preda, 25/12 : « le quai des véhicules détermine à quelle vitesse on charge / décharge ») : charger prend le temps
 /// du Quai, un départ donné entre-temps attend la fin, et un Quai amélioré va plus vite.
 #[test]

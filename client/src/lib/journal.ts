@@ -771,6 +771,9 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'survivants':
       // Des survivants ramenés dans une Métropole (D636).
       return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_survivants, { n: q.nombre, prime: q.prime_tx }));
+    case 'survivants_repris':
+      // D2074 : pas ramenés à temps : l'État est venu les chercher.
+      return ligne(nomFlotte(vue, q.flotte), 'alerte', textes.jeu.planete.radio_survivants_repris);
     case 'ouvrage': {
       // D1873, D1874, D1876 : un filon extrait, un convoi ravitaillé, une réparation pour l'État.
       const to = textes.jeu.ouvrage;
@@ -827,7 +830,8 @@ export function lire(vue: VueBase, m: Message): Ligne {
         nom: (interets[q.sorte] ?? q.sorte).toLowerCase(),
         position: coordonnees(q.point, 2),
       });
-      return auPoint(ligne(nomObjet(q.equipier), 'info', texte), q.point);
+      // D2076 : et de quelle flotte vient l'annonce : on sait où se trouve l'équipier.
+      return auPoint(ligne(`${nomObjet(q.equipier)} · ${nomFlotte(vue, q.flotte)}`, 'info', texte), q.point);
     }
     case 'quete_ligue':
       // D2053 : une étape de la quête de métier est faite.

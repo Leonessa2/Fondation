@@ -847,6 +847,10 @@ pub struct Flotte {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub course: Option<crate::ouvrages::MedicamentABord>,
+    /// D2074 : des survivants à bord : après cette heure, un transport de l'État est venu les chercher, sans prime.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub survivants_avant: Option<i64>,
     /// D1844 : pas de flotte ici : des missiles en vol occupent l'emplacement jusqu'à leur arrivée.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -983,6 +987,7 @@ impl Flotte {
             chantier: None,
             ouvrage: None,
             course: None,
+            survivants_avant: None,
             tir: None,
         }
     }

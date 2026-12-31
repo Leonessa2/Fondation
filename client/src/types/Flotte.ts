@@ -99,6 +99,10 @@ ouvrage?: Ouvrage,
  */
 course?: MedicamentABord, 
 /**
+ * D2074 : des survivants à bord : après cette heure, un transport de l'État est venu les chercher, sans prime.
+ */
+survivants_avant?: number, 
+/**
  * D1844 : pas de flotte ici : des missiles en vol occupent l'emplacement jusqu'à leur arrivée.
  */
 tir?: TirEnVol, };

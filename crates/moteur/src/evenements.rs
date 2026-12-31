@@ -47,6 +47,9 @@ pub struct ReglesEvenements {
     /// Ce que la Métropole paie par survivant ramené d'un appel de détresse.
     #[ts(type = "number")]
     pub prime_survivant_tx: i64,
+    /// D2074 : le temps pour les ramener, une fois à bord ; ensuite un transport de l'État vient les chercher.
+    #[ts(type = "number")]
+    pub delai_survivants_s: i64,
     /// D1875 : ce que paie la Métropole ou la Capitale pour un fugitif livré.
     #[ts(type = "number")]
     pub prime_fugitif_tx: i64,
@@ -577,7 +580,8 @@ pub(crate) fn ramasser_avec(
         // D1871 : le camp d'une quête attend le colon : chaque assaut se rejoue, sinon une défaite l'arrêterait pour toujours.
         let depart = etape.map_or(butin.debut, |_| instant);
         let graine = (depart, 20_000 + (butin.fin % 1000) as usize, flotte);
-        let (gagne, reste, santes, trace) = crate::combat::bandits(d, f, niveau, *force, graine);
+        let (gagne, reste, santes, trace) =
+            crate::combat::bandits(d, f, niveau, *force, butin.debut ^ butin.fin, graine);
         *force = reste;
         let issue = crate::combat::IssueCamp {
             niveau,
@@ -896,7 +900,7 @@ mod tests {
         ramasser(d, &mut etat, 0, &nid).unwrap();
         crate::tresor::tout_regler(&mut etat);
         assert_eq!(etat.tx - avant, 200);
-        assert_eq!(etat.flottes[0].soute["biomasse"], 60.0);
+        assert_eq!(etat.flottes[0].soute["biomasse"], 12.0);
     }
 
     /// D1186 (Q-K279) : un camp de bandits se prend par un vrai combat, à la mesure du colon : une petite flotte bat un
@@ -975,6 +979,92 @@ mod tests {
                 ..
             }
         )));
+    }
+
+    /// D2070 : un camp est à pied, avec de temps en temps une technique ou un blindé, un de chaque au plus ; le même camp aligne
+    /// toujours les mêmes.
+    #[test]
+    fn un_camp_est_surtout_a_pied() {
+        let d = donnees();
+        let flotte = fox_armes(d, 2);
+        let camp = |niveau: usize, graine: i64| -> (usize, usize) {
+            let (_, _, _, trace) =
+                crate::combat::bandits(d, &flotte, niveau, 1.0, graine, (graine, 20_000, 0));
+            let compte = |g: &[&str]| {
+                trace
+                    .0
+                    .iter()
+                    .filter(|u| g.contains(&u.genre.as_str()))
+                    .count()
+            };
+            (compte(&["pillard"]), compte(&["technique", "blinde"]))
+        };
+        for niveau in 1..=12 {
+            let camps: Vec<_> = (0..200)
+                .map(|g| camp(niveau, 1_800_000_000 + g * 977))
+                .collect();
+            assert!(camps
+                .iter()
+                .all(|(pied, roule)| *pied >= 1 && *roule <= 2 && pied >= roule));
+            let motorises = camps.iter().filter(|(_, roule)| *roule > 0).count();
+            if niveau < 3 {
+                assert_eq!(motorises, 0);
+            } else {
+                assert!(
+                    (40..=120).contains(&motorises),
+                    "niveau {niveau} : {motorises}"
+                );
+            }
+        }
+        assert_eq!(camp(8, 42), camp(8, 42));
+    }
+
+    /// Des Fox avec deux tourelles perçantes chacun et leurs munitions.
+    fn fox_armes(d: &Donnees, n: usize) -> crate::flottes::Flotte {
+        let mut f = crate::flottes::Flotte::vide([0.0, 0.0]);
+        for _ in 0..n {
+            let mut v = crate::flottes::Vaisseau::d_usine(d, "buggy");
+            v.contenus.insert(
+                "veh_generateur".into(),
+                [("cellule_energie".to_string(), 3.0)].into(),
+            );
+            v.equipements.push("veh_combat".into());
+            v.contenus.insert(
+                "veh_combat".into(),
+                [(crate::armes::objet("percante", 1), 2.0)].into(),
+            );
+            f.vaisseaux.push(v);
+        }
+        crate::combat::armer_essai(d, &mut f);
+        f
+    }
+
+    /// Mesure : les victoires de 1 à 6 Fox contre un camp de chaque niveau.
+    #[test]
+    #[ignore = "banc de mesure"]
+    fn banc_des_camps() {
+        let d = donnees();
+        let mut avant = d.clone();
+        for g in &mut avant.flottes.combat.bandits {
+            g.chance_pct = 100.0;
+            g.par_niveau = usize::from(g.genre != "blinde");
+        }
+        for niveau in 1..=13 {
+            for (nom, d) in [("avant", &avant), ("après", d)] {
+                let parts: Vec<i64> = [1, 2, 3, 4, 6]
+                    .iter()
+                    .map(|n| {
+                        let f = fox_armes(d, *n);
+                        let gagne = |g: i64| {
+                            let g = 1_800_000_000 + g * 977;
+                            crate::combat::bandits(d, &f, niveau, 1.0, g, (g, 20_000, 0)).0
+                        };
+                        (0..100).filter(|g| gagne(*g)).count() as i64
+                    })
+                    .collect();
+                println!("niveau {niveau:2} {nom} : {parts:?}");
+            }
+        }
     }
 
     /// D1318 : sans place pour le butin, le camp est refusé avant le combat (rien ne change, pas de dégâts).
@@ -1095,7 +1185,8 @@ mod tests {
             etat.flottes[0].soute["ferraille"]
         };
         assert_eq!(ramasse(0), epave.contenu["ferraille"]);
-        assert!(ramasse(4) > ramasse(0) * 2.5);
+        // D2078 : 4 % de plus par niveau.
+        assert!(ramasse(10) > ramasse(0) * 1.3 && ramasse(10) < ramasse(0) * 1.5);
     }
 
     /// Une pluie de météorites éparpille plusieurs morceaux de minerai raffiné autour de son centre.

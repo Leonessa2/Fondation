@@ -8,7 +8,7 @@
 #   la dernière heure (par_colon chacun, au plus max_par_periode), moins ceux qui attendent encore d'être
 #   ramassés (D652). Chacun tombe dans un secteur différent de la carte (secteurs = colonnes, lignes),
 #   pour que chaque colon en ait un pas trop loin et que les colons se déplacent.
-# PROVISOIRE (Q-K50, Q-K64) : tous ces chiffres et ces butins.
+# PROVISOIRE (Q-K50, Q-K64) : tous ces chiffres et ces butins. D2078 : des butins six à huit fois plus petits.
 
 [regles]
 periode_s = 3600
@@ -19,6 +19,9 @@ max_par_periode = 8
 secteurs = [3, 2]
 # Ce que la Métropole paie par survivant ramené (D636).
 prime_survivant_tx = 120
+# D2074 (Preda, 31/12) : le temps pour les ramener, dès qu'ils sont à bord ; ensuite un transport de l'État vient les chercher.
+# PROVISOIRE (Q-K386).
+delai_survivants_s = 7200
 # D1875 : et pour un fugitif livré (la Capitale aussi). PROVISOIRE (Q-K374).
 prime_fugitif_tx = 700
 # D1186 (Q-K279) : un camp de bandits est du niveau 1 + (niveau du Commandement du colon qui l'attaque) / bandits_niveaux :
@@ -45,7 +48,7 @@ id = "crash"
 poids = 55.0
 duree_s = 7200
 # D1156 : la plaque pèse 32 kg : ses quantités ÷ 16 (arrondies au-dessus), comme le front.
-contenu = { ferraille = 120.0, plaque = 1.0, fil = 10.0 }
+contenu = { ferraille = 15.0, plaque = 1.0, fil = 2.0 }
 
 # Un convoi attaqué par l'Essaim : ce qu'il en reste.
 [[sorte]]
@@ -53,7 +56,7 @@ id = "attaque"
 poids = 30.0
 duree_s = 7200
 # D1156 : plaques ÷ 16.
-contenu = { ferraille = 80.0, plaque = 1.0, carburant = 60.0 }
+contenu = { ferraille = 12.0, plaque = 1.0, carburant = 10.0 }
 
 # Une pluie de météorites : du minerai raffiné éparpillé sur rayon_u autour du point d'impact.
 [[sorte]]
@@ -64,7 +67,7 @@ duree_s = 10800
 morceaux = 12
 rayon_u = 450.0
 au_choix = ["ferrite", "cuprite", "teidite"]
-quantite = 30.0
+quantite = 5.0
 
 # Un appel de détresse : des survivants à recueillir et à ramener dans une Métropole de la planète.
 [[sorte]]
@@ -85,7 +88,8 @@ duree_s = 5400
 prive_s = 1800
 arme = true
 prime_tx = 250
-contenu = { ferraille = 60.0, carburant = 80.0, munitions_normale = 40.0 }
+# D2078 : moins de munitions qu'une tourelle n'en tire dans l'assaut (flottes.toml [tourelles] munitions_kg).
+contenu = { ferraille = 12.0, carburant = 10.0, munitions_normale = 5.0 }
 
 # D1873 (Preda, 26/12 : « une petite veine à extraire, le joueur doit pouvoir la sécher en deux passages », « du minerai de haute
 # valeur ») : un filon à nu, pour un Extracteur, ou un véhicule avec une Foreuse de bord (flottes.toml [extraction]). Son
@@ -189,4 +193,4 @@ prime_tx = 200
 # S'il éclot (D639) : les bases à moins de 135 km (1 350 u) voient la vague de l'Essaim arriver 30 min après, au plus tard.
 eclosion_rayon_u = 1350.0
 eclosion_delai_s = 1800
-contenu = { biomasse = 60.0 }
+contenu = { biomasse = 12.0 }
