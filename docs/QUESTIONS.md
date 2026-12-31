@@ -612,8 +612,9 @@ Demande de Preda : pousser plus loin le tower defense de la colonie, puis (30/12
 - **Q-TD57** — Dans un labyrinthe, l'Essaim se partage entre deux ou trois passages (50/30/20), les véhicules prennent le plus court. Choix provisoire du 30/12.
 - **Q-TD58** — Un seul piège par place ; le renforcement est supprimé. Choix du 30/12, après la remarque de Preda.
 - **Q-TD59** — Dix-huit pièges, dont trois sur portique ; écartés : mur du vide, pièces d'or, puits, gardiens, éboulis. Choix provisoire du 30/12.
+- **Q-TD70** — Dans l'ouverture, nos appareils passent au-dessus de l'œil sans bruit : le jeu n'a aucun son de réacteur. En chercher un libre en ligne et le télécharger ? Accord de Preda à donner. 31/12.
 - **Q-TD69** — Les vraies hordes doivent-elles suivre les règles du terrain d'exercice (tranchées, pièges, postes, bunkers) ? Cela change l'équilibre de tout le jeu : rien n'est porté sur le serveur avant l'avis de Preda. 31/12.
-- **Q-TD68** — L'Essaim encaisse de ×1 à ×1,8 d'attaque en attaque : sans cela, tout était tenu 8 fois sur 8. Choix provisoire du 31/12, peu d'essais.
+- **Q-TD68** — L'Essaim encaisse de ×1 à ×2,6 d'attaque en attaque (×1,8 d'abord, trop facile : poser au hasard gagnait tout). Mesuré : 3 sur 8 sans rien faire, 4 à 5 au hasard, 6 à 8 bien joué. Choix provisoire du 31/12.
 - **Q-TD67** — Bunker : 90 kg de fer, trois Robx, deux escouades, usure de 3 % par jour, deux améliorations. Choix provisoires du 31/12.
 - **Q-TD66** — Spécialités des engins (Gatling en roulant, flaque toxique, mode siège, réparation, désignation) : seulement au terrain d'exercice pour l'instant ; à étendre à chaque véhicule du jeu. 31/12.
 - **Q-TD65** — Les pièces sont encore tirées au hasard, façon Tower Dominion. Maintenant que chaque tuile coûte une journée de Robx, faut-il garder ce tirage ou laisser choisir toutes les formes ? **Répondue par Preda le 30/12 : on garde le hasard, avec la relance à 200 TX.**
