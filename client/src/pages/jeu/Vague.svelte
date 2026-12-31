@@ -100,7 +100,7 @@
     </div>
   {/if}
   <!-- D2057 : creuser, piéger, poster ses troupes, sans rien risquer. -->
-  {#if libre}<div class="boutons"><button class="btn sm ghost" onclick={ouvrirExercice}>{t.exercice}</button></div>{/if}
+  {#if libre}<div class="boutons"><button class="btn sm ghost" onclick={() => ouvrirExercice(vue)}>{t.exercice}</button></div>{/if}
 </Panneau>
 
 <style>

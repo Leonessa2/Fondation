@@ -324,12 +324,12 @@ export function adresseEpreuve(vue: VueBase, combat: Combat, flotte: string): st
 /** L'assaut d'une couvée par une flotte, et rien d'autre. */
 const assautCouvee = (c: Combat) => !c.defense && !c.raid && !c.structure && !c.interception && !c.train && !c.horde && !c.camp;
 
-/** D2057 : le terrain d'exercice de la défense, dans le même cadre que les replays. Rien n'y est compté pour la colonie. */
-export function ouvrirExercice(): void {
+/** D2057 : le terrain d'exercice de la défense, dans le même cadre que les replays. Rien n'y est compté pour la colonie. D2059 : le Constructeur y est réservé aux Workers. */
+export function ouvrirExercice(vue: VueBase): void {
   replay.instant = null;
   replay.defense = null;
   replay.subi = false;
-  replay.adresse = '/combat/defense.html';
+  replay.adresse = `/combat/defense.html${vue.etat.ligue === 'worker' ? '?ligue=worker' : ''}`;
 }
 
 /** Ouvre le replay d'un combat, par-dessus tout le jeu. */

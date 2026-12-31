@@ -11,7 +11,7 @@ import { Crateres } from '../moteur/cinema-terrain.js';
 import { ANNEAU, BASE, DZ, HAUT, MUR, NB, P as PAS, RAYON, ROCS, ROUTE, VALIDE, caseDe, cel, loin, mil, rang, voisine } from './terrain.js';
 import { PAYS, Plaine, Relief } from './pays.js';
 import { Fouille, creuse } from './fouille.js';
-import * as PIECES from './pieces.js'; import { marine } from '../../cinema-marine.js';
+import * as PIECES_ from './pieces.js'; import * as ROBX3D from './robx3d.js'; import { marine } from '../../cinema-marine.js';
 
 export const CIELS = {
   jour: { soleil: norme([-.66, .46, -.52]), solc: [5.7, 4.45, 3.25], haut: [.085, .20, .44], bas: [.80, .60, .44], terre: [.17, .115, .070], brume: .40, cirrus: .9 },
@@ -37,7 +37,7 @@ export class Lieu {
     for (let i = 0; i < 2; i++) { M.modele('touffe' + i, NAT.touffe(i * 5 + 3), 'vif', 5, { uSouffle: .22, uFondu: .02, uDens: 1, uLueur: [2.6, .62, .34] }); M.modele('buisson' + i, NAT.buisson(i * 5 + 3), 'vif', 5, { uSouffle: .05, uFondu: .02, uDens: 1 }); await souffle(); } dit?.(.65);
     M.modele('eclat', VEH.eclat(), 'machine', 2, { uSale: .5 });
     for (const n of ['tourelle', 'char', 'fox', 'ravageur', 'faucon', 'frelon']) { M.modele(n, VEH[n](), 'machine', 2, { uSale: n === 'tourelle' ? .5 : n === 'faucon' || n === 'frelon' ? .12 : 1, ...({ char: { uNum: [-.40, .462, .125, 0], uNumT: [-.27, -.155, .17, 1.0] }, fox: { uNum: [.17, .72, .13, 0] }, ravageur: { uNumT: [.65, 0, .24, 1.0] } })[n] }); await souffle(); }
-    for (const n in PIECES) { M.modele(n, PIECES[n](), 'machine', 2, { uSale: n === 'robx' ? .6 : ['socle', 'depot', 'balise', 'pylone', 'bunker', 'toit', 'butte'].includes(n) ? .75 : n === 'bain' || n === 'flaque' ? 0 : .22, ...(!['robx', 'socle', 'depot', 'balise', 'pylone', 'bunker', 'toit', 'butte'].includes(n) ? { uFondu: .004 } : {}) }); await souffle(); } dit?.(.75);
+    const PIECES = { ...PIECES_, ...ROBX3D }, RX = Object.keys(ROBX3D); for (const n in PIECES) { M.modele(n, PIECES[n](), 'machine', 2, { uSale: RX.includes(n) ? .45 : ['socle', 'depot', 'balise', 'pylone', 'bunker', 'toit', 'butte', 'tas'].includes(n) ? .75 : n === 'bain' || n === 'flaque' ? 0 : .22, ...(![...RX, 'socle', 'depot', 'balise', 'pylone', 'bunker', 'toit', 'butte', 'tas'].includes(n) ? { uFondu: .004 } : {}) }); await souffle(); } dit?.(.75);
     this.col = colonie(); M.modele('colonie', this.col, 'machine', 4, { uVille: 2, uSale: .10, uFen: [.024, .034], uEch: .5, uDens: .98, uFondu: .035 }); await souffle(); dit?.(.85);
     const R = (this.relief = new Relief(sol)); this.sol = { h: (x, z) => R.h(x, z), gue: () => 0, lac: null }; await souffle(); this.y0 = R.h(BASE.x, BASE.z) + HAUT; M.lieu(sol, R); this.grand = sol; this.f = new Fouille(M); this.seme(); dit?.(.95);
     this.e = new Effets((x, z) => this.h(x, z)); this.e.sable = [1, .87, .75]; this.e.ech = 1; this.e.gue = () => 0; await M.verifie();
@@ -48,7 +48,7 @@ export class Lieu {
   /** T : le terrain. P : l'avancement de chaque tuile, de 0 à 1. L : les tuiles qui viennent de changer, ou rien pour tout refaire. */
   repeint(T, P, L) { this.T = T; this.P = P; this.f.range(T, P); if (!L) for (const l of this.parc.values()) for (const d of l) this.assied(d); else for (const c of L) for (const d of this.parc.get(c) || []) this.assied(d); this.frais = 1; }
   /** Ce qui pousse là où l'on creuse disparaît ; le reste se pose à la bonne hauteur. */
-  assied(d) { const T = this.T; if (!T || d.c < 0) return; const q = T.d[d.c], X = d.M[3], Z = d.M[11]; let m = T.b[d.c] === 4 || T.b[d.c] === 2 ? (this.creux(X, Z) < -.03 ? 1 : 0) : 0; if (q && this.P[d.c] > .1) { const [x, z] = mil(d.c), l = loin(q.m, X - x, Z - z); m = q.o === 'depot' || (q.m ? l < ROUTE + MUR + .14 : Math.hypot(X - x, Z - z) < 1.3) || (q.e && Math.hypot(X - x - q.e[0], Z - z - q.e[1]) < .62) ? 1 : 0; } d.mort = m; d.M[7] = d.y + this.creux(X, Z); }
+  assied(d) { const T = this.T; if (!T || d.c < 0) return; const q = T.d[d.c], X = d.M[3], Z = d.M[11]; let m = T.b[d.c] === 4 || T.b[d.c] === 2 ? (this.creux(X, Z) < -.03 ? 1 : 0) : 0; if (q && (this.P[d.c] > .1 || q.fr)) { const [x, z] = mil(d.c), l = loin(q.m, X - x, Z - z); m = q.o === 'depot' || (q.m ? l < ROUTE + MUR + .14 : Math.hypot(X - x, Z - z) < 1.3) || (q.e && Math.hypot(X - x - q.e[0], Z - z - q.e[1]) < .62) ? 1 : 0; } d.mort = m; d.M[7] = d.y + this.creux(X, Z); }
 
   /* ---------------------------------------------------------------- ce qui pousse et ce qui traîne */
   /** Chaque tuile a son décor, toujours le même ; on ne range que celui des tuiles proches du regard. */

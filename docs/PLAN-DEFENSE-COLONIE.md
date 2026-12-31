@@ -22,13 +22,15 @@ On ne dessine pas la route : **on creuse avec les tuiles qu'on a en main**, puis
 
 ## Le chantier, jour après jour
 Demande de Preda du 30/12 : des tuiles très longues à obtenir, creusées par des Robx, une base qui s'améliore chaque jour.
-- La colonie a 12 Robx. **Un Robx au chantier creuse une tuile par jour.** Les autres restent à l'Excavation et rapportent 20 kg de fer par jour chacun. Creuser ou fabriquer : c'est le choix de chaque jour.
+- La colonie a 12 Robx. **Un Robx au chantier creuse une demi-tuile par jour, et jusqu'à quatre travaillent sur la même tuile** (Preda, 31/12) : deux Robx la finissent en un jour, quatre en font deux. Un clic sur la pelle au-dessus de la tuile ajoute un Robx. On les voit ouvrir la tranchée d'un bout à l'autre et jeter la terre sur un tas. Les autres restent à l'Excavation et rapportent 20 kg de fer par jour chacun. Creuser ou fabriquer : c'est le choix de chaque jour.
 - **Chaque piège se fabrique au Constructeur**, par un Worker : du fer (20 à 130 kg), des heures (2 à 13) et des composants du jeu. 24 heures d'atelier par jour, six pièges en attente au plus. Les prix sont dans `js/chantier.js`. La maquette ne compte que le fer ; les composants sont seulement nommés.
 - 2 à 4 jours séparent deux attaques. [Entrée] passe au jour suivant ; [F] ouvre l'atelier.
-- Avec 4 Robx, environ 110 tuiles en 26 jours. Une ligne droite de 50 tuiles prend donc près de deux semaines.
+- Avec 4 Robx, environ 58 tuiles en 26 jours. Une ligne droite de 50 tuiles prend donc près de quatre semaines, ou neuf jours avec les 12 Robx.
 
 ## Les pièges
-24 avant la première attaque, 12 avant chacune des suivantes. Une tuile droite ou en virage en porte jusqu'à **quatre** : un au fond, un sur **chaque paroi** et un **portique** au-dessus (pas dans une épingle). Un carrefour n'en porte qu'un, au fond. On tourne la vue (clic droit et glisser, deux doigts, ou les boutons) et le piège va sur la paroi que l'on voit ; en glissant, on en pose toute une rangée. La clôture tient aux deux parois à la fois. Ils se reprennent en main d'un clic, sans frais.
+24 avant la première attaque, 12 avant chacune des suivantes. Une tuile droite ou en virage en porte jusqu'à **quatre** : un au fond, un sur **chaque paroi** et un **portique** au-dessus (pas dans une épingle). Un carrefour n'en porte qu'un, au fond. On tourne la vue (clic droit et glisser, deux doigts, ou les boutons) et le piège va sur la paroi que l'on voit ; en glissant, on en pose toute une rangée. La clôture tient aux deux parois à la fois.
+
+**Démonter, monter de génération (Preda, 31/12).** Une place prise refuse tout autre piège : il faut d'abord démonter celui qui s'y trouve (clic, puis la clé ; il revient en réserve). Seul le même piège d'une génération supérieure le remplace d'un coup ; l'ancien revient en réserve. Trois générations, sauf la Barricade : coups ×1, ×1,5, ×2,2, piège plus vite prêt, effets plus longs. Une plaque lumineuse porte un chevron bleu (Gen II) ou deux dorés (Gen III). On les trouve sur les épaves, en boutique, ou le Constructeur monte un piège de la réserve pour 1,5 puis 2,5 fois son fer. Mesuré le 31/12 (`outils/campagne.mjs`, quatre parties de huit attaques chacune) : 28 attaques tenues sur 32 sans Constructeur, 26 sur 32 avec.
 
 **La vue** tourne autour de la colonie quand elle est au centre, sinon autour de ce que l'on regarde.
 
@@ -73,7 +75,7 @@ Ils suivent la tranchée en colonne, gardent leurs distances, freinent avant un 
 ## Les postes et les bunkers (demande de Preda du 31/12)
 - Un sous-menu par genre (à pied, véhicules, aériennes) : on choisit un engin précis, plusieurs ou tous, puis son poste.
 - **Trois postes** : sur une voie, sur tout l'anneau, ou sous le bouclier. Dehors, la troupe tire dès le début et peut tomber. Sous le bouclier, elle n'est attaquée qu'une fois le bouclier tombé.
-- **Le bunker** : 90 kg de fer, trois Robx, au-delà de l'anneau. Il porte deux escouades. Amélioré deux fois, il protège mieux ses hommes des tirs et des volants, puis s'enterre et n'est plus pris pour cible. Posés sur son rebord, ses hommes tirent plus fort : ×1,3, puis ×1,6 et ×1,9. Mesuré face à des ennemis qui tirent (`outils/bunkers.mjs`, 30 combats) : deux escouades donnent 1,4 fois plus de coups qu'à l'anneau, puis 2 et 2,5 fois ; le bunker finit à 64 %, 78 % et 100 %. En campagne il fait jeu égal avec les pièges qu'il coûte (6, 6, 7, 8 sur 8 avec ; 8, 6, 8, 7 sans). L'Essaim lui crache dessus en passant, sans s'arrêter. Il s'use de 3 % par jour et se répare.
+- **Le bunker** : 90 kg de fer, trois Robx, au-delà de l'anneau. Il porte deux escouades. Amélioré deux fois, il protège mieux ses hommes des tirs et des volants, puis s'enterre et n'est plus pris pour cible. Posés sur son rebord, ses hommes tirent plus fort : ×1,3, puis ×1,6 et ×1,9. Mesuré face à des ennemis qui tirent (`outils/bunkers.mjs`, 30 combats) : deux escouades donnent 1,4 fois plus de coups qu'à l'anneau, puis 2 et 2,5 fois ; le bunker finit à 64 %, 78 % et 100 %. En campagne il fait jeu égal avec les pièges qu'il coûte (6, 6, 7, 8 sur 8 avec ; 8, 6, 8, 7 sans). L'Essaim lui crache dessus en passant, sans s'arrêter. Il s'use de 3 % par jour et se répare. **Au-dessus de chaque bunker, trois silhouettes** (ouvert, couvert, enterré) : un clic sur la suivante, et trois Robx viennent poser le toit, puis jeter la terre dessus ; prêt le lendemain. La clé répare, la barre dit l'état.
 - **Des spécialités** par engin : Gatling en roulant, flaque toxique, mode siège. **Le Réparateur** remet en état les véhicules et bunkers proches ; **l'Éclaireur** désigne l'ennemi, vu de loin même la nuit ou dans le brouillard, et les coups portent 8 % plus fort. Les chiffres sont dans `js/troupes.js`.
 - **L'ouverture d'une attaque** montre une horde déjà en marche quand la caméra arrive : rien n'apparaît à l'image.
 - **Le poste compte**, mesuré sur 24 attaques aux mêmes défenses tirées au sort (`outils/postes.mjs`) : troupes sur la bonne voie, 63 % de tenues et 1,7 engin perdu ; sur l'anneau, 54 % et 1,3 ; sous le bouclier, 38 % et aucune perte ; sur la voie opposée, 4 %.
@@ -142,7 +144,8 @@ Des enregistrements libres déjà dans le jeu : rien de téléchargé, rien de f
 
 ## Pour l'entrer dans le jeu
 **Lot 1, le 31/12 (D2057)** : un terrain d'exercice ouvert depuis le Périmètre. Rien n'y est compté pour la colonie. `outils/vers-le-jeu.mjs <dossier du code>` porte la maquette dans `client/public/combat/defense/` : ne pas y modifier les fichiers à la main.
-**Lot 2, à faire après l'avis de Preda** : les vraies hordes suivent ces règles. Cela change l'équilibre de tout le jeu.
+**Lot 2, à faire après l'avis de Preda** : les vraies hordes suivent ces règles. Cela change l'équilibre de tout le jeu : voir `PLAN-VRAIES-HORDES.md`.
+**Lot 1 bis, le 31/12 (D2059), dans le terrain d'exercice** : la Longue qui joint deux tranchées ; les Robx visibles sur chaque tuile qu'ils creusent (`js/robots.js`) ; la nuit qui passe entre deux jours ; épave, boutique et Constructeur réservé au Worker (`js/trouve.js`) ; images et nombres à la place des textes, une main qui montre le geste suivant ; le vrai Robx du jeu, à plusieurs sur une tuile ; pièges à démonter ou à monter de génération ; amélioration des bunkers depuis le terrain.
 
 1. Porter `js/terrain.js` et `js/sim.js` en Rust (même résultat pour la même graine), dans le calcul des hordes (D607) et des raids.
 2. Enregistrer par colonie : les tuiles creusées seulement (la carte est trop grande pour tout garder), la main et ses lots, les pièges, la place de chaque tourelle, le côté de chaque flotte, ce que l'ennemi a vu.
@@ -151,4 +154,4 @@ Des enregistrements libres déjà dans le jeu : rien de téléchargé, rien de f
 5. Refaire l'équilibre avec les vraies valeurs (`flottes.toml`).
 
 ## Questions
-Q-TD30 à Q-TD69 dans `docs/QUESTIONS.md`.
+Q-TD30 à Q-TD72 dans `docs/QUESTIONS.md`.

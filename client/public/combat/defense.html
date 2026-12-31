@@ -19,25 +19,26 @@
 
 <main id="scene">
   <canvas id="cv"></canvas>
-  <div class="voile"></div>
+  <div class="nuit" id="nuit"></div><div class="voile"></div>
   <svg class="route" id="route"><polyline/></svg>
   <div id="rep"></div>
+  <div class="guide" id="guide"><i></i><svg viewBox="0 0 32 32"><path d="M12 27c-3-3-6-7-7.500-9.500-.8-1.400 1-2.800 2.300-1.700L10 18.500V6.500a2 2 0 0 1 4 0V14v-1.500a2 2 0 0 1 4 0V14a2 2 0 0 1 4 .2V15a2 2 0 0 1 4 .3V21c0 3.500-2 6-3.500 7.500"/></svg></div>
 
   <section class="tete"><a class="fil">‹ Périmètre</a><h1>Défense</h1><p id="aide"></p></section>
 
   <section class="venir" id="venir">
-    <div class="ey">Prochaine attaque <b id="vDans"></b></div><h2 id="vNom"></h2><div class="qui" id="vQui"></div><div class="temps" id="vCiel"></div><div class="endur" id="vDur"></div><div class="bas"><button class="son" title="Son [M]"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15 9a4.500 4.500 0 0 1 0 6M17.500 6.500a8 8 0 0 1 0 11"/><path class="off" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button><div class="pas" id="vPas"></div></div>
+    <div class="jours" id="vDans"></div><h2 id="vNom"></h2><div class="qui" id="vQui"></div><div class="temps" id="vCiel"></div><div class="endur" id="vDur"></div><div class="bas"><button class="son" title="Son [M]"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15 9a4.500 4.500 0 0 1 0 6M17.500 6.500a8 8 0 0 1 0 11"/><path class="off" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button><div class="pas" id="vPas"></div></div>
   </section>
 
   <section class="gauche" id="gauche"><div class="mun" id="mun"></div><div class="flottes" id="flottes"></div></section>
   <div class="suit" id="suit"><button data-p="anneau">Sur l’anneau</button><button data-p="base">Sous le bouclier</button></div>
 
-  <section class="pieges" id="pieges"><button class="n" id="fabP" title="Fabriquer des pièges [F]"><span>Pièges</span><b id="nPiege"></b><small>Fabriquer</small></button><div class="pil" id="piL"></div><div class="file" id="file"></div></section>
+  <section class="pieges" id="pieges"><button class="n" id="fabP" title="Trouver d’autres pièges [F]"><svg viewBox="0 0 24 24"><path class="p" d="M12 5v14M5 12h14"/></svg></button><div class="pil" id="piL"></div><div class="file" id="file"></div></section>
   <section class="outils" id="outils">
-    <div class="cpt"><div><span>À creuser</span><b id="nPie"></b></div><div class="rx"><span>Robx</span><button id="rMoins" title="Rendre un Robx à l’Excavation">−</button><b id="nRobx"></b><button id="rPlus" title="Un Robx de plus pour creuser">+</button></div><div><span>Tourelles</span><b id="nTou"></b></div></div>
+    <div class="cpt"><div class="rx" id="rx" role="slider" aria-label="Robx qui creusent" aria-valuemin="0" aria-valuemax="12"><svg viewBox="0 0 24 24" class="pe"><path d="M14 10 5 19M12.500 6.500l5 5 2.500-5.500L18 4zM3.500 17.500l3 3"/></svg><div id="rxL"></div><svg viewBox="0 0 24 24" class="li"><path d="M7.500 9h9l3.500 8H4zM7.500 9l1.500-2h6l1.500 2"/></svg></div><div class="deux"><span title="Fer"><svg viewBox="0 0 24 24"><path d="M7.500 9h9l3.500 8H4zM7.500 9l1.500-2h6l1.500 2"/></svg><b id="nFer"></b></span><span title="Tourelles posées"><svg viewBox="0 0 24 24"><path d="M6 20h12M8 20v-4h8v4M7 16a5 5 0 0 1 10 0M12 11 20 6"/></svg><b id="nTou"></b></span></div></div>
     <div class="main" id="main"></div>
-    <div class="cote"><button id="tourne"><kbd>[R]</kbd><span>Tourner</span></button><button id="relance"><span>Relancer</span><small>200 TX</small></button><button id="annule"><span>Annuler</span></button></div>
-    <button class="es" id="go"><span>Exercice</span><kbd>[Espace]</kbd></button><button class="go" id="goV"><span>L’attaque</span><kbd>[Entrée]</kbd></button>
+    <div class="cote"><button id="tourne" title="Tourner [R]"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.400-5.300M16.500 3v4h-4"/></svg><kbd>[R]</kbd></button><button id="relance" title="D’autres pièces, 200 TX"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8M8 7.500l.01 0M15.500 15l.01 0M8 14.500l.01 0"/></svg><small>200 TX</small></button><button id="annule" title="Annuler [Ctrl Z]"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h9a6 6 0 0 1 0 12h-3"/></svg></button></div>
+    <button class="es" id="go" title="Exercice"><svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 0 .01 0M12 9a3 3 0 1 0 .01 0M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span>Exercice</span><kbd>[Espace]</kbd></button><button class="go" id="goV"><svg viewBox="0 0 24 24" class="so"><path d="M12 8a4 4 0 1 0 .01 0M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300 7 7M17 17l1.700 1.700M5.300 18.700 7 17M17 7l1.700-1.700"/></svg><svg viewBox="0 0 24 24" class="gr"><path d="M5 3c-1 7 0 13 3 18M12 2c-1 7 0 14 2 20M19 3c0 6-1 12-2 17"/></svg><span></span><kbd>[Entrée]</kbd></button>
   </section>
   <div class="cri" id="cri"></div>
   <div class="titreO" id="titreO"></div>

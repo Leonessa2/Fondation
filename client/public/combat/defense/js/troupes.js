@@ -66,5 +66,7 @@ function vole(w, dt, V, K, C) {
 /** Les bunkers : ce qu'il faut pour les bâtir, les renforcer, les remettre en état. n : 1 ouvert, 2 couvert, 3 enterré. */
 export const BUNKER = { fer: 90, pv: 420, mieux: [0, 120, 200], use: 3, repare: .8, jour: 40, bras: 3, noms: ['', 'Ouvert', 'Couvert', 'Enterré'], cache: 50, appui: [1, 1.3, 1.6, 1.9] }; // appui : ce que gagnent les coups de ceux qui tirent posés sur son rebord
 export const bunker = (D, c) => ((D.bunkers ||= {})[c] ||= { n: 1, etat: 100, fait: '' });
+/** Les bunkers où l'on travaille aujourd'hui, et les Robx qu'ils prennent. */
+export const chantiersK = (D) => Object.keys(D.bunkers || {}).filter((c) => D.bunkers[c].fait).map(Number), brasK = (D) => chantiersK(D).length * BUNKER.bras;
 /** Un jour passe pour les bunkers : chacun s'use un peu ; un chantier demandé se finit, et prend trois Robx ce jour-là. Rend les bras occupés. */
 export function jourBunkers(D, T) { let bras = 0; for (const c in D.bunkers || {}) { const b = D.bunkers[c]; if (T.d[c]?.o !== 'bunker') { delete D.bunkers[c]; continue; } if (b.fait === 'mieux') { b.n = Math.min(3, b.n + 1); bras += BUNKER.bras; } else if (b.fait === 'repare') { b.etat = Math.min(100, b.etat + BUNKER.jour); bras += BUNKER.bras; } else b.etat = Math.max(0, b.etat - BUNKER.use); b.fait = ''; } return bras; }

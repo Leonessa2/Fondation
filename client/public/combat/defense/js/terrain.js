@@ -100,14 +100,16 @@ export class Terrain {
   /** Ce que l'on verrait : chaque tuile posée ou percée, telle qu'elle serait. */
   montre(P) { const R = new Map(); for (const [q, s] of P.neuf) R.set(q, tuile(s.m, s.o, s.e)); for (const [v, m] of P.M) { const w = this.d[v], t = { ...w, m, e: place(m) }; if (PAIRES[m].length > 1) t.p = t.g = t.h = ''; R.set(v, t); } return R; }
   /** Creuse. Un mur percé perd ses pièges de paroi : rend combien reviennent au stock. */
-  pose(L, c) { const P = this.plan(L, c); if (!P) return 0; let n = 0; this.rendus = []; for (const [q, t] of this.montre(P)) { const w = this.d[q]; if (w) for (const l of ['p', 'g', 'h']) if (w[l] && !t[l]) { n++; this.rendus.push(w[l]); } this.d[q] = t; } this.neuf(); return n; }
+  pose(L, c) { const P = this.plan(L, c); if (!P) return 0; let n = 0; this.rendus = []; for (const [q, t] of this.montre(P)) { const w = this.d[q]; if (w) for (const l of ['p', 'g', 'h']) if (w[l] && !t[l]) { n++; this.rendus.push(enGen(w[l], w['n' + l] || 1)); } this.d[q] = t; } this.neuf(); return n; }
   /** Toutes les façons légales de poser la pièce k. suit : elle prolonge un bout. */
   possibles(k, seul = null, un = 0) {
     const R_ = [], vu = new Set(), route = PIECES[k].L.some((q) => q[2]), B = [], bord = new Set(); const libre = (v) => v >= 0 && !this.d[v] && !this.b[v];
     if (seul) { const v = voisine(seul.c, seul.k); if (v < 0) return R_; B.push([seul.c, seul.k, v]); } else { for (let c = 0; c < NB; c++) { const q = this.d[c]; if (q) for (let i = 0; i < 6; i++) { const v = voisine(c, i); if (libre(v)) { if (q.m) B.push([c, i, v]); bord.add(v); } } } for (const c of DOUVES) for (let i = 0; i < 6; i++) { const v = voisine(c, i); if (libre(v)) { B.push([c, i, v]); bord.add(v); } } }
     // on n'essaie que ce qui touche : une pièce de tranchée part d'un bout, d'un flanc ou de la douve ; un poste ou une soute se colle à ce qui est creusé
     for (let r = 0; r < 6; r++) { const L = tournee(k, r), E = new Set(); if (route) for (const [, i, v] of B) { for (const s of L) if ((s.m >> ((i + 3) % 6)) & 1) E.add(num(QR[v][0] - s.q, QR[v][1] - s.r)); } else for (const v of bord) E.add(v);
-      for (const c of E) { if (c < 0) continue; const P = this.plan(L, c); if (!P) continue; let cle = ''; for (const q of [...P.neuf.keys()].sort((a, b) => a - b)) { const s = P.neuf.get(q); cle += q + ':' + s.m + s.o + '|'; } if (vu.has(cle)) continue; vu.add(cle); R_.push({ r, c, L, q: [...P.neuf.keys()], suit: P.suit, liens: P.liens }); if (un) return R_; } } return R_; }
+      for (const c of E) { if (c < 0) continue; const P = this.plan(L, c); if (!P) continue; let cle = ''; for (const q of [...P.neuf.keys()].sort((a, b) => a - b)) { const s = P.neuf.get(q); cle += q + ':' + s.m + s.o + '|'; } if (vu.has(cle)) continue; vu.add(cle); R_.push({ r, c, L, q: [...P.neuf.keys()], suit: P.suit, liens: P.liens }); if (un) return R_; } }
+    // il ne manque qu'une tuile entre deux tranchées : la longue se raccourcit pour les joindre
+    if (k === 'longue') R_.push(...this.possibles('droite', seul).filter((v) => v.suit + v.liens > 1)); return R_; }
   /** Chaque bout de tranchée ouvert sur la terre. */
   bouts() { if (this.F_) return this.F_; const F = []; for (let c = 0; c < NB; c++) { const q = this.d[c]; if (!q || !q.m) continue; for (let k = 0; k < 6; k++) { if (!((q.m >> k) & 1)) continue; const v = voisine(c, k); if (v >= 0 && (this.d[v] || this.b[v] === 4)) continue; const [x, z] = mil(c); F.push({ id: c * 6 + k, c, k, v, x: x + DIR[k][0] * H, z: z + DIR[k][1] * H }); } } return (this.F_ = F); }
   /** Les fronts : les bouts que l'on atteint du large. L'ennemi arrive par là ; un bout enfermé n'est qu'un cul-de-sac. */
@@ -176,6 +178,9 @@ export const PIEGES = {
   fleau: { nom: 'Fléau', lieu: 'h', dit: 'Balance sans arrêt et repousse.' },
   laser: { nom: 'Laser', lieu: 'h', dit: 'Brûle deux ennemis à la fois.' },
 };
+/** Un piège a trois générations : « pics », « pics2 », « pics3 ». Le nom d'une génération renvoie à la même fiche, sans paraître dans la liste. La barricade n'en a qu'une. */
+export const GENS = 3, gen = (k) => { const c = k.charCodeAt(k.length - 1); return c > 49 && c < 58 ? c - 48 : 1; }, sorte = (k) => (gen(k) > 1 ? k.slice(0, -1) : k), enGen = (k, g) => sorte(k) + (g > 1 ? g : ''), montable = (k) => sorte(k) !== 'barricade', alias = (O, f = (v) => v) => { for (const k of Object.keys(O)) if (montable(k)) for (let g = 2; g <= GENS; g++) Object.defineProperty(O, k + g, { value: f(O[k], g, k) }); return O; };
+alias(PIEGES); export const TOUS = Object.keys(PIEGES).flatMap((k) => (montable(k) ? [k, k + 2, k + 3] : [k]));
 /** Pas plus de vingt-quatre du même. */
 export const MAX_PIEGE = 24;
 /** Une tranchée simple, d'un côté à un autre ; sinon c'est un carrefour. */
@@ -183,18 +188,21 @@ export const simple = (q) => !!q?.m && PAIRES[q.m].length === 1;
 /** Une tuile a deux parois où fixer un piège, sauf un virage trop serré. */
 export const deux = (q) => { if (!simple(q)) return 0; const [A] = PAIRES[q.m]; return A[0] || A[3] >= H * 1.1 ? 1 : 0; };
 /** Où irait le piège k dans la tuile c : f, p, g ou h. s : la paroi montrée, 1 pour celle de la tourelle. */
-export const ou = (T, k, c, s = 0) => { const q = T.d[c], l = PIEGES[k].lieu; return l !== 'p' ? l : s && k !== 'cloture' && q?.p !== 'cloture' && deux(q) ? 'g' : 'p'; };
-/** Le piège k va-t-il dans la tuile c ? Un seul par place : jamais deux fois le même au même endroit. */
-export const accepte = (T, k, c, s = 0) => { const q = c >= 0 ? T.d[c] : null; if (!q?.m || ANNEAU[c] === 3 /* pas de piège sur une rampe */ || q[ou(T, k, c, s)] === k || (PIEGES[k].lieu !== 'f' && !simple(q)) || (PIEGES[k].lieu === 'h' && !deux(q)) || (k === 'barricade' && !T.fermable(c))) return false; return combien(T, k) < MAX_PIEGE; };
-export function combien(T, k) { let n = 0; for (let c = 0; c < NB; c++) { const q = T.d[c]; if (q?.m) n += (q.f === k) + (q.p === k) + (q.g === k) + (q.h === k); } return n; }
-/** Pose le piège k. Rend ce que cela coûte : ce qu'il remplace revient au stock. */
-export function piege(T, k, c, s = 0) { const q = T.d[c], l = ou(T, k, c, s); let n = 1; for (const x of k === 'cloture' ? ['p', 'g'] : [l]) if (q[x]) { n--; q[x] = ''; } q[l] = k; T.neuf(); return n; }
+export const ou = (T, k, c, s = 0) => { const q = T.d[c], l = PIEGES[k].lieu; return l !== 'p' ? l : s && sorte(k) !== 'cloture' && q?.p !== 'cloture' && deux(q) ? 'g' : 'p'; };
+/** Les places que le piège k prendrait, et celle qui est déjà prise : il faut d'abord démonter ce qui s'y trouve, sauf si k est le même en mieux. */
+const prises = (T, k, c, s) => (sorte(k) === 'cloture' ? ['p', 'g'] : [ou(T, k, c, s)]); export const la = (T, c, l) => { const q = T.d[c]; return q?.[l] ? enGen(q[l], q['n' + l] || 1) : ''; };
+export const occupe = (T, k, c, s = 0) => prises(T, k, c, s).find((l) => { const v = la(T, c, l); return v && !(sorte(v) === sorte(k) && gen(k) > gen(v)); }) || '';
+/** Le piège k va-t-il dans la tuile c ? Un seul par place. */
+export const accepte = (T, k, c, s = 0) => { const q = c >= 0 ? T.d[c] : null; if (!q?.m || ANNEAU[c] === 3 /* pas de piège sur une rampe */ || occupe(T, k, c, s) || (PIEGES[k].lieu !== 'f' && !simple(q)) || (PIEGES[k].lieu === 'h' && !deux(q)) || (k === 'barricade' && !T.fermable(c))) return false; return la(T, c, ou(T, k, c, s)) ? true : combien(T, k) < MAX_PIEGE; };
+export function combien(T, k) { k = sorte(k); let n = 0; for (let c = 0; c < NB; c++) { const q = T.d[c]; if (q?.m) n += (q.f === k) + (q.p === k) + (q.g === k) + (q.h === k); } return n; }
+/** Pose le piège k. Rend celui qu'il remplace, d'une génération plus basse, ou rien. */
+export function piege(T, k, c, s = 0) { const q = T.d[c], l = ou(T, k, c, s), v = la(T, c, l); q[l] = sorte(k); q['n' + l] = gen(k); T.neuf(); return v; }
 /** Retire ce qui est en l dans la tuile c. */
-export function retire(T, c, l) { const k = T.d[c][l]; T.d[c][l] = ''; T.neuf(); return k; }
+export function retire(T, c, l) { const k = la(T, c, l); T.d[c][l] = ''; T.neuf(); return k; }
 /** Un point de la tranchée d'une tuile : a le long, l vers la paroi du piège. Il suit la courbe. */
 export function long(o, a, l) { if (!o.R) return [o.u + o.c * a + o.nx * l, o.v + o.s * a + o.nz * l]; const U = (o.u - o.X) / o.R, W = (o.v - o.Z) / o.R, s = o.c * -W + o.s * U > 0 ? 1 : -1, n = o.nx * U + o.nz * W > 0 ? 1 : -1, t = a / o.R * s, c = Math.cos(t), d = Math.sin(t), r = o.R + n * l; return [o.X + (U * c - W * d) * r, o.Z + (U * d + W * c) * r]; }
 /** De quel côté du milieu de la tranchée est le point (x, z) : 1 vers la paroi de la tourelle, 0 vers l'autre. */
 export function paroi(T, c, x, z) { if (!T.d[c]?.m) return 0; const g = ouPiege(T, c); return (x - g.x) * g.nx + (z - g.z) * g.nz < 0 ? 1 : 0; }
 /** Tous les pièges posés : leur place, le sens de la tranchée, et la paroi où ils sont fixés. */
 export function ouPiege(T, c, l = 'p') { const q = T.d[c], o = milieu(q.m, q.e), [x, z] = mil(c); if (l === 'g') { o.nx = -o.nx; o.nz = -o.nz; } return { x: x + o.u, z: z + o.v, dx: o.c, dz: o.s, nx: o.nx, nz: o.nz, w: o.w, o, ex: x, ez: z }; }
-export function pieges(T) { const R = []; for (let c = 0; c < NB; c++) { const q = T.d[c]; if (!q?.m) continue; for (const l of ['f', 'p', 'g', 'h']) if (q[l]) R.push({ c, k: q[l], lieu: PIEGES[q[l]].lieu, ou: l, ...ouPiege(T, c, l) }); } return R; }
+export function pieges(T) { const R = []; for (let c = 0; c < NB; c++) { const q = T.d[c]; if (!q?.m) continue; for (const l of ['f', 'p', 'g', 'h']) if (q[l]) R.push({ c, k: q[l], n: q['n' + l] || 1, lieu: PIEGES[q[l]].lieu, ou: l, ...ouPiege(T, c, l) }); } return R; }

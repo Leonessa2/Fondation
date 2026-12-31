@@ -9,14 +9,19 @@ const socle = (x, z) => {
   const n = br(x, z), X = x - BASE.x, Z = z - BASE.z, h = hexa(X, Z), g = n * .05, r = 1 - lis(ROUTE - .20, ROUTE - .02, ROUTE - Math.min(DOUVE.A - h, Math.hypot(X, Z) - DOUVE.de) + g); let R = HAUT * (1 - lis(g, MUR + .05 + TALUS * HAUT / FOND + g, h - DOUVE.A)) - .02 * r;
   for (const [a, b] of DIR) { const t = X * a + Z * b; if (t < RAMPES.t0 - .8 || t > RAMPES.fin) continue; const k = -(HAUT - (HAUT + FOND) * pente(RAMPES.t0, RAMPES.t1, t)) / FOND, C = coupe(Math.abs(X * b - Z * a), n, k, 1); if (t > 9.8 || (k < 0 ? C > R : C < R)) R = C; } return R;
 };
+/** Une tuile que l'on creuse s'ouvre d'un bout à l'autre : fr dit par quel côté (1 à 6) on y entre, P où en est le front de taille. Au-delà, elle n'est que tracée. */
+export const TRACE = .14, COURSE = PAS + .55;
+/** À quelle profondeur une tuile s'ouvre sur son côté s. */
+const bord = (T, P, c, s) => { const q = T.d[c], p = P[c]; return !q.fr || p >= 1 ? p : s === q.fr - 1 ? Math.max(TRACE, Math.min(1, p * 8)) : TRACE + (1 - TRACE) * lis(.86, 1, p); };
 /** De combien un talus s'étale en plus d'une paroi. */
 const TALUS = .55;
 /** La hauteur creusée au point (x, z). Une tranchée aux parois raides ; elle remonte en rampe là où elle débouche. */
 export function creuse(T, P, x, z) {
   const c = cel(x, z); if (c < 0) return 0; if (ANNEAU[c] <= 3) return socle(x, z);
-  const q = T.d[c], p = P[c]; if (!q || p <= 0) { if (T.b[c]) return 0; let R = 0, X, Z, n; for (let s = 0; s < 6; s++) { const v = voisine(c, s), w = v >= 0 ? T.d[v] : null; if (!w || !((w.m >> ((s + 3) % 6)) & 1)) continue; if (X === undefined) { [X, Z] = mil(c); n = br(x, z); } const e = H2 - (x - X) * DIR[s][0] - (z - Z) * DIR[s][1]; if (e > RAMPE + .1) continue; R = Math.min(R, coupe(Math.abs((x - X) * DIR[s][1] - (z - Z) * DIR[s][0]), n, P[v] * pente(RAMPE, 0, e + n * .06), P[v])); } return R; }
+  const q = T.d[c], p = P[c]; if (!q || p <= 0) { if (T.b[c]) return 0; let R = 0, X, Z, n; for (let s = 0; s < 6; s++) { const v = voisine(c, s), w = v >= 0 ? T.d[v] : null; if (!w || !((w.m >> ((s + 3) % 6)) & 1)) continue; if (X === undefined) { [X, Z] = mil(c); n = br(x, z); } const e = H2 - (x - X) * DIR[s][0] - (z - Z) * DIR[s][1]; if (e > RAMPE + .1) continue; R = Math.min(R, coupe(Math.abs((x - X) * DIR[s][1] - (z - Z) * DIR[s][0]), n, bord(T, P, v, (s + 3) % 6) * pente(RAMPE, 0, e + n * .06), bord(T, P, v, (s + 3) % 6))); } return R; }
   const n = br(x, z), [mx, mz] = mil(c), u = x - mx, v = z - mz; if (!q.m) { const g = n * .028, d = q.o !== 'depot' ? Math.hypot(u, v) - .92 : Math.max(Math.abs(v) - 1.10, Math.abs(u) - 1.36); return -(q.o !== 'depot' ? .30 : .46) * (1 - lis(g, .24 + g, d)) * p; }
-  let k = p; for (let s = 0; s < 6; s++) { if (!((q.m >> s) & 1)) continue; const e = H2 - u * DIR[s][0] - v * DIR[s][1], w = voisine(c, s); if (w >= 0 && T.d[w]) { const o = Math.min(p, P[w]); k = Math.min(k, o + (p - o) * lis(0, 1.4, e)); } else if (w < 0) k = Math.min(k, p * pente(-.05, 1.45, e)); } return coupe(loin(q.m, u, v), n, k, p);
+  const fr = q.fr && p < 1, p1 = fr ? 1 : p; let k = p1; for (let s = 0; s < 6; s++) { if (!((q.m >> s) & 1)) continue; const e = H2 - u * DIR[s][0] - v * DIR[s][1], w = voisine(c, s); if (w >= 0 && T.d[w]) { const o = Math.min(bord(T, P, c, s), bord(T, P, w, (s + 3) % 6)); k = Math.min(k, o + (p1 - o) * lis(0, 1.4, e)); } else if (w < 0) k = Math.min(k, p1 * pente(-.05, 1.45, e)); } if (!fr) return coupe(loin(q.m, u, v), n, k, p);
+  const E = DIR[q.fr - 1], r = Math.hypot(u - E[0] * H2, v - E[1] * H2) + n * .10, t = p * COURSE, a = 1 - lis(t - .18, t + .30, r), b = Math.min(k, TRACE); return coupe(loin(q.m, u, v), n, b + (k - b) * a, TRACE + (1 - TRACE) * a);
 }
 const coupe = (d, n, k, p) => { const g = n * .05, f = 1 - lis(ROUTE + g, ROUTE + MUR + .05 + g + TALUS * Math.max(0, -k), d), r = 1 - lis(ROUTE - .20, ROUTE - .02, d + n * .05), le = Math.exp(-(((d - ROUTE - MUR - .12) / .10) ** 2)) * Math.min(1, Math.max(0, k) * 2); return -FOND * f * k - .02 * r * p + le * .02 * (.6 + n); };
 
@@ -41,8 +46,9 @@ void main(){vec2 p=vQ-A.xy;float n=br(vQ);int m=int(A.z+.5),t=int(A.w+.5);
   float b=9.;for(int k=0;k<6;k++)b=min(b,H-dot(p,K[k]));if(b<-.0005)discard;
   if(t==3){vec4 R=vec4(0.);for(int s=0;s<6;s++){float P=cote(s);if(P<-5.)continue;float e=H-dot(p,K[s]);if(e>${f_(RAMPE + .1)})continue;float k=P*pe(${f_(RAMPE)},0.,e+n*.06);vec4 c=coupe(abs(p.x*K[s].y-p.y*K[s].x),n,k,P);if(c.x<R.x-1e-4)R=vec4(c.x,c.y*li(1.6,.8,e),c.z*li(0.,.3,k),c.w*li(1.5,.7,e+n*.12));}o=R;return;}
   float q=B.x,g=n*.028;if(t>0){float d=t==1?length(p)-.92:max(abs(p.y)-1.10,abs(p.x)-1.36),f=1.-li(g,.24+g,d),h=t==1?.30:.46;o=vec4(-h*f*q,0.,max(d>0.?f:f*.55,g2((d-.30)/.10)*.5)*q,d<0.?.5*q*li(0.,-.2,d):0.);return;}
-  float k=q,bo=9.;for(int s=0;s<6;s++){if(((m>>s)&1)==0)continue;float e=H-dot(p,K[s]),w=cote(s);if(w>5.)continue;if(w>-.5){float u=min(q,w);k=min(k,u+(q-u)*li(0.,1.4,e));}else if(w>-1.5)k=min(k,q*pe(.45,2.15,e));else{k=min(k,q*pe(-.05,1.45,e));bo=min(bo,e);}}
-  vec4 R=coupe(loin(m,p),n,k,q);R.yw*=li(0.,.5,bo+n*.12);if(B.y>.5){vec2 u=p-E.xy;float w=(1.-li(1.02,1.34,abs(dot(u,E.zw))+n*.16))*min(1.,R.w*2.4);if(B.y<1.5){R.y=max(R.y,w);R.w*=1.-w;}else R.y=max(R.y,w*.8);}o=R;}`;
+  bool fr=B.z>.5&&q<1.;if(fr)q=1.;float k=q,bo=9.;for(int s=0;s<6;s++){if(((m>>s)&1)==0)continue;float e=H-dot(p,K[s]),w=cote(s);if(w>5.)continue;if(w>-.5){float u=min(q,w);k=min(k,u+(q-u)*li(0.,1.4,e));}else if(w>-1.5)k=min(k,q*pe(.45,2.15,e));else{k=min(k,q*pe(-.05,1.45,e));bo=min(bo,e);}}
+  float a=1.,z=0.;if(fr){float r=length(p-K[int(B.z+.5)-1]*H)+n*.10,t=B.x*${f_(COURSE)};a=1.-li(t-.18,t+.30,r);z=g2((r-t-.05)/.36);float b=min(k,${f_(TRACE)});k=mix(b,k,a);q=mix(${f_(TRACE)},1.,a);}
+  float lo=loin(m,p);vec4 R=coupe(lo,n,k,q);if(fr){float d=1.-li(RO-.05,RO+MU,lo);R.w*=li(.92,1.,B.x);R.z=max(R.z,max(z,a*(.55+.35*n))*d);R.y=max(R.y,(z*.30+a*.10)*d);}R.yw*=li(0.,.5,bo+n*.12);if(B.y>.5){vec2 u=p-E.xy;float w=(1.-li(1.02,1.34,abs(dot(u,E.zw))+n*.16))*min(1.,R.w*2.4);if(B.y<1.5){R.y=max(R.y,w);R.w*=1.-w;}else R.y=max(R.y,w*.8);}o=R;}`;
 
 export class Fouille {
   constructor(M) {
@@ -52,8 +58,8 @@ export class Fouille {
   }
   /** T : le terrain montré. P : l'avancement de chaque tuile, de 0 à 1. */
   range(T, P) {
-    const L = [[BASE.x, BASE.z, 0, 4, ...Array(16).fill(0)]], R = new Map(); for (let c = 0; c < NB; c++) { const q = T.d[c], p = P[c]; if (!q || p <= 0) continue; const [x, z] = mil(c), S = []; for (let s = 0; s < 6; s++) { const v = voisine(c, s); if (!((q.m >> s) & 1)) { S.push(9); continue; } if (v < 0) S.push(-2); else if (T.d[v]) S.push(P[v]); else { S.push(9); if (!T.b[v]) { const A = R.get(v) || R.set(v, Array(6).fill(-9)).get(v); A[(s + 3) % 6] = p; } } }
-      if (ANNEAU[c] === 3) continue; /* une rampe : déjà peinte avec le terre-plein */ let f = 0, E = [0, 0, 1, 0]; if (q.f === 'goudron' || q.f === 'feu') { const o = milieu(q.m, q.e); f = q.f === 'feu' ? 2 : 1; E = [o.u, o.v, o.c, o.s]; } L.push([x, z, q.m, q.m ? 0 : q.o !== 'depot' ? 1 : 2, p, f, 0, 0, ...S, 0, 0, ...E]); }
+    const L = [[BASE.x, BASE.z, 0, 4, ...Array(16).fill(0)]], R = new Map(); for (let c = 0; c < NB; c++) { const q = T.d[c], p = P[c]; if (!q || p <= 0) continue; const [x, z] = mil(c), S = []; for (let s = 0; s < 6; s++) { const v = voisine(c, s); if (!((q.m >> s) & 1)) { S.push(9); continue; } if (v < 0) S.push(-2); else if (T.d[v]) S.push(Math.min(bord(T, P, c, s), bord(T, P, v, (s + 3) % 6))); else { S.push(9); if (!T.b[v]) { const A = R.get(v) || R.set(v, Array(6).fill(-9)).get(v); A[(s + 3) % 6] = bord(T, P, c, s); } } }
+      if (ANNEAU[c] === 3) continue; /* une rampe : déjà peinte avec le terre-plein */ let f = 0, E = [0, 0, 1, 0]; if (q.f === 'goudron' || q.f === 'feu') { const o = milieu(q.m, q.e); f = q.f === 'feu' ? 2 : 1; E = [o.u, o.v, o.c, o.s]; } L.push([x, z, q.m, q.m ? 0 : q.o !== 'depot' ? 1 : 2, p, f, q.m ? q.fr || 0 : 0, 0, ...S, 0, 0, ...E]); }
     for (const [c, S] of R) { const [x, z] = mil(c); L.push([x, z, 0, 3, 0, 0, 0, 0, ...S, 0, 0, 0, 0, 0, 0]); } this.n = L.length; const g = this.g; g.bindBuffer(g.ARRAY_BUFFER, this.b); g.bufferData(g.ARRAY_BUFFER, new Float32Array(L.flat()), g.DYNAMIC_DRAW); this.neuf = 1;
   }
   peint(o) { const g = this.g, M = this.M; if (M.lie) M.lie = []; g.bindFramebuffer(g.FRAMEBUFFER, o.b); g.viewport(0, 0, o.w, o.h); g.disable(g.DEPTH_TEST); g.disable(g.CULL_FACE); g.disable(g.BLEND); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.clearColor(0, 0, 0, 1); M.use('fouille', { uR: o.R }); g.bindVertexArray(this.a); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, this.n); g.bindVertexArray(null); g.bindFramebuffer(g.FRAMEBUFFER, null); }

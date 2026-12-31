@@ -6,7 +6,7 @@ export const reste = (B) => Math.max(0, B.degats - B.usure > .02 ? .5 - (B.degat
 export const axe = (e) => (e.type === 'ciel' ? 'c' + e.cote : e.axe);
 export const terrain = (o) => { const T = new Terrain(); T.d = Array(NB).fill(null); for (const [c, q] of o.d) T.d[c] = q; for (const [c, m] of o.m) T.m[c] = m; T.neuf(); return T; };
 /** Seulement les tuiles creusées : le terrain compte onze mille cases, presque toutes vides. */
-export const plat = (T) => { const d = [], m = []; for (let c = 0; c < NB; c++) { const q = T.d[c]; if (q) d.push([c, { m: q.m, o: q.o, e: q.e, f: q.f, p: q.p, g: q.g, h: q.h }]); if (T.m[c] > .01) m.push([c, +T.m[c].toFixed(2)]); } return { d, m }; };
+export const plat = (T) => { const d = [], m = []; for (let c = 0; c < NB; c++) { const q = T.d[c]; if (q) d.push([c, { m: q.m, o: q.o, e: q.e, f: q.f, p: q.p, g: q.g, h: q.h, nf: q.nf, np: q.np, ng: q.ng, nh: q.nh }]); if (T.m[c] > .01) m.push([c, +T.m[c].toFixed(2)]); } return { d, m }; };
 /** Toutes les parties à jouer pour une défense : chaque entrée possible de chaque groupe, les autres groupes venant d'où on le suppose. */
 function* travail({ n, T, D, su, hyp }) {
   const t = terrain(T), a = ATTAQUES[n], { N } = annonce(a, t, D, su && { ...su, T: terrain(su.T) }), base = N.map((g, i) => { if (g.su) return g.vrai; const k = hyp ? g.L.findIndex((e, k) => axe(e) === hyp[i] && g.P[k] > .05) : -1; return k >= 0 ? k : g.P.indexOf(Math.max(...g.P)); }), fait = new Map(), R = {};
