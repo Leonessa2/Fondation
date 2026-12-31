@@ -46,7 +46,7 @@ export function mene(A, dt, V, K, E, lieuK) {
 }
 /** En l'air : la ronde, et la chasse quand quelque chose passe à portée du poste. */
 function vole(w, dt, V, K, C) {
-  if (w.neuf) { const h = w.u.id * 2.1; w.x = C.x + Math.cos(h) * C.R; w.z = C.z + Math.sin(h) * C.R; w.cap = h + 1.571; w.neuf = 0; }
+  if (w.neuf) { const h = w.u.id * 2.4; w.x = C.x + Math.cos(h) * C.R; w.z = C.z + Math.sin(h) * C.R; w.cap = h + 1.571; w.neuf = 0; }
   let b = null, m = 1e9; if (V && C.zone) for (const e of V) { if (e.S.air ? w.S.sol : 0) continue; const D = Math.hypot(e.x - C.x, e.z - C.z); if (D > C.zone) continue; const d = Math.hypot(e.x - w.x, e.z - w.z) + (e.S.air ? 0 : w.S.sol ? 0 : 5) + (e.s * 3 + w.j) % 3; if (d < m) { m = d; b = e; } }
   const l = Math.hypot(C.x - w.x, C.z - w.z); let but; w.t = (w.t || 0) + dt; if (b && l < C.zone + 2) { const d = Math.hypot(b.x - w.x, b.z - w.z); if (d < (w.S.sol ? .5 : 1.4)) w.rompt = w.t + 1.1; but = Math.atan2(b.z - w.z, b.x - w.x); if (w.t < (w.rompt || 0)) but = w.cap + .3; } else but = Math.atan2(w.z - C.z, w.x - C.x) + 1.571 + borne((l - C.R) * .8, -1, 1.2);
   w.cap += borne(tourne(but - w.cap), -2.4 * dt, 2.4 * dt); const v = w.S.v * (K.air || 0) * (C.zone || w.S.sol ? 1 : .8); w.vx = Math.cos(w.cap) * v; w.vz = Math.sin(w.cap) * v; w.x += w.vx * dt; w.z += w.vz * dt; w.a = -w.cap;

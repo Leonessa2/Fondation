@@ -17,7 +17,7 @@ export class Ouverture {
   /** Choisit les plans selon ce qui arrive. groupes : combien de groupes compte l'attaque. */
   lance(groupes) {
     const { V } = this, ent = [...Array(groupes).keys()].filter((i) => V.sim.E.some((e) => e.ent === i && !e.gal)); if (!ent.length) return 0; this.haut = innerHeight > innerWidth ? 1 : 0; /* téléphone tenu droit : tout se range l'un au-dessus de l'autre */ const a = ent[0], b = ent[1] ?? a; this.P = [];
-    const S = V.sim.E.find((e) => e.ent === a).S, S2 = V.sim.E.find((e) => e.ent === b).S; this.P.push(S.air ? this.passeAir(a, S) : this.horizon(a, S), S2.air ? this.escorte(b) : S2.char ? this.roues(b) : this.passe(b, S2), this.riposte(a));
+    const S = V.sim.E.find((e) => e.ent === a).S, S2 = V.sim.E.find((e) => e.ent === b).S; this.P.push(S.air ? this.passeAir(a, S) : this.horizon(a, S), S2.air ? this.escorte(b) : S2.char ? this.roues(b) : this.passe(b, S2)); const g = V.mobiles.filter((o) => o.e.S.poids >= 12 && o.e.S !== S && o.e.S !== S2 && !o.e.gal).sort((p, q) => q.e.S.poids - p.e.S.poids)[0]; if (g) this.P.push(this.geant(g)); this.P.push(this.riposte(a));
     V.reste = this.P.reduce((s, p) => s + p.d, 0); V.alerte = null; this.i = 0; this.s = 0; this.t = V.t; this.neuf = 1; this.ral = 1; this.fini = 0; return 1;
   }
   /** Au loin : l'horizon écrasé par une longue focale, et la masse qui grossit. */
@@ -32,6 +32,8 @@ export class Ouverture {
       // le regard suit les premiers jusqu'à l'œil, puis revient sur le flot qui les suit
       const w = doux((.9 - av) / 1.6), q = mel(.1, -2.6, w), v = [G.x + G.c * q, G.y + G.k * (S.lourd ? 1.0 : .62), G.z + G.s * q]; return { o: [...P], v, fov: S.lourd ? 1.12 : 1.02, mou: 5 }; } };
   }
+  /** Le plus gros, vu d'en bas : l'œil recule devant lui, presque sous sa tête. */
+  geant(g) { const d = 2.8; return { d, ouv: .3, fait: (s) => { if (g.cache || g.mort) return null; const u = doux(s / d), c = Math.cos(g.a), n = -Math.sin(g.a), D = g.air ? Math.max(2.6 * g.k, (g.y - this.lieu.h(g.x, g.z)) * 1.6) : 3.2 * g.k, l = mel(1.15, .74, u) * D, w = .42 * D, x = g.x + c * l - n * w, z = g.z + n * l + c * w, y = g.air ? g.y : this.lieu.h(g.x, g.z) + g.k * .8; this.ral = .7; this.V.e.secousse = Math.max(this.V.e.secousse, .22 + .2 * u); const v = [g.x + c * g.k * .3, g.air ? mel(this.lieu.h(x, z), y, .70) : y, g.z + n * g.k * .3]; return { o: this.degage([x, this.lieu.h(x, z) + .40, z], v), v, fov: g.air ? .96 : mel(.62, .74, u), mou: 7 }; } }; }
   /** Au niveau des roues : l'œil roule à côté du premier véhicule. */
   roues(ent) { const d = 2.8; let G0; return { d, ouv: .5, fait: (s) => { const G = this.tete(ent, 1); if (!G) return null; G0 ||= G; const u = doux(s / d), l = mel(1.9, .2, u) * G.k / .5, w = -Math.sign(G.un.e.lat || 1) * -1 * (1.05 + G.k * .55); return { o: this.degage([G.x + G.c * l - G.s * w, G.y + .20, G.z + G.s * l + G.c * w], [G.x, G.y + .2, G.z]), v: [G.x - G.c * mel(.2, .9, u), G.y + G.k * .46, G.z - G.s * mel(.2, .9, u)], fov: .92 }; } }; }
   /** Une formation de face : elle grossit, puis passe au-dessus de l'œil. */
@@ -47,8 +49,9 @@ export class Ouverture {
   /** La colonie les attend : une tourelle se tourne vers eux, son canon pointé sur l'horizon. */
   riposte(ent) {
     const d = 2.6; let c, w, b0, G0, ps; return { d, ouv: .12, fait: (s) => {
-      const G = this.tete(ent, G0?.air ? 3 : 5); if (!G) return null; G0 = G; const { V } = this; V.alerte = G; if (!b0) { const a = Math.atan2(G.z - BASE.z, G.x - BASE.x); b0 = 1; let m = 9; for (const q of V.canons) { const e = Math.abs(tour(Math.atan2(q.z - BASE.z, q.x - BASE.x) - a)) + Math.hypot(q.x - BASE.x, q.z - BASE.z) * .012; if (e < m) { m = e; c = q; } } w = c && tour(Math.atan2(c.z - BASE.z, c.x - BASE.x) - a) > 0 ? 1 : -1; if (m > 1.4) c = null; }
+      const G = this.tete(ent, G0?.air ? 3 : 5); if (!G) return null; G0 = G; const { V } = this; V.alerte = G; if (!b0) { const a = Math.atan2(G.z - BASE.z, G.x - BASE.x); b0 = 1; let m = 9; for (const q of V.canons) { const e = Math.abs(tour(Math.atan2(q.z - BASE.z, q.x - BASE.x) - a)) + Math.hypot(q.x - BASE.x, q.z - BASE.z) * .012; if (e < m) { m = e; c = q; } } if (m > 1.4) c = null; w = c && tour(Math.atan2(c.z - BASE.z, c.x - BASE.x) - a) > 0 ? 1 : -1; }
       const q = c || { x: BASE.x + (G.x - BASE.x) * .16, z: BASE.z + (G.z - BASE.z) * .16, y: this.lieu.y0 + 1.2 }, X = G.x - q.x, Z = G.z - q.z, l = Math.hypot(X, Z) || 1, C = X / l, N = Z / l, g = mel(1.12, .98, doux(s / d)) * (this.haut ? .40 : 1), r = mel(2.75, 2.35, doux(s / d)) + (this.haut ? .5 : 0);
+      if (!V.passage) V.passage = { t: V.t, x: q.x, z: q.z, y: q.y + 1.22 + this.haut * .55, C, N }; // nos appareils passent au-dessus de l'œil, vers eux
       const vu = ([w, dr, dh]) => { const R = r + dr, x = q.x - C * R - N * g * w, z = q.z - N * R + C * g * w; return { o: [x, Math.max(this.lieu.h(x, z) + .35, q.y + 1.22 + dh + this.haut * .55), z], v: [q.x + C * 4, q.y + (G.air ? .80 : .10) + dh * .35, q.z + N * 4], fov: .60 + (dr < 0 ? .12 : 0) }; };
       // une cheminée devant la tourelle : on passe de l'autre côté, ou plus près, ou un peu plus haut
       if (!ps) { let m = 1e9; for (const P of [[w, 0, 0], [-w, 0, 0], [w, -.7, .1], [-w, -.7, .1], [w, 0, .7], [-w, 0, .7]]) { const f = vu(P), e = c ? this.masque(f.o, f.v, Math.hypot(q.x - f.o[0], q.z - f.o[2]) - .55) * 1.0 : 0; if (e < m * .6) { m = e; ps = P; } if (m < 25) break; } this.gene = m; } return vu(ps); } };
