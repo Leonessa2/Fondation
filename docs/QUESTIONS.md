@@ -612,7 +612,7 @@ Demande de Preda : pousser plus loin le tower defense de la colonie, puis (30/12
 - **Q-TD57** — Dans un labyrinthe, l'Essaim se partage entre deux ou trois passages (50/30/20), les véhicules prennent le plus court. Choix provisoire du 30/12.
 - **Q-TD58** — Un seul piège par place ; le renforcement est supprimé. Choix du 30/12, après la remarque de Preda.
 - **Q-TD59** — Dix-huit pièges, dont trois sur portique ; écartés : mur du vide, pièces d'or, puits, gardiens, éboulis. Choix provisoire du 30/12.
-- **Q-TD78** — Pièges : ceux de Gen I se vendent chez la compagnie des tourelles, à un prix élevé ; quelques-uns sur les épaves ; leurs images sont des photos de leurs modèles 3D ; tirer d'autres tuiles ne rend pas celles qu'on a refusées. Choix provisoires du 31/12 (D2061).
+- **Q-TD78** — Pièges : les Gen I et II se vendent chez la compagnie des tourelles, à un prix élevé ; quelques-uns sur les épaves ; leurs images sont des photos de leurs modèles 3D ; tirer d'autres tuiles ne rend pas celles qu'on a refusées. Choix provisoires du 31/12 (D2061).
 - **Q-TD77** — Raids entre joueurs et vague de la prise en main : ancien combat, sans les tranchées. À porter plus tard. 31/12 (D2061).
 - **Q-TD76** — Véhicules face à une horde : sans poste, ils restent sous le bouclier ; à plus de 60 % de dégâts, ils ne sortent pas ; 60 au plus. Le furtif compte comme un chasseur, le cuirassé comme un destroyer, le porte-vaisseaux comme un bombardier. Le Lance-missiles ne tire pas sur une horde. Choix provisoires du 31/12 (D2061).
 - **Q-TD75** — Doses de toxine refaites pour les tranchées : 0,4, 1,2 et 3 (avant : 1, 4,5 et 14). Mesuré sur joueurs simulés, à revoir avec de vrais joueurs. 31/12 (D2061).
