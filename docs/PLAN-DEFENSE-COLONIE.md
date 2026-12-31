@@ -1,6 +1,6 @@
 # Défense de la colonie (proposition du 29/12/2026, refaite deux fois, approfondie puis agrandie le 30/12, à valider par Preda)
 
-Maquette jouable : `maquettes/atelier-idees/defense-colonie/` (http://localhost:5206). **Rien n'est dans le jeu.**
+Maquette jouable : `maquettes/atelier-idees/defense-colonie/` (http://localhost:5206). **Dans le jeu : la vraie défense de la colonie (D2061, 31/12)** ; la maquette reste la source de l'écran.
 
 Le 30/12, Preda a d'abord demandé quelque chose de très proche de Tower Dominion, avec les munitions et sans « lave » au sol. Puis, le même jour : des **tuiles hexagonales** pour être attaqué par tous les axes, des tuiles qui **creusent** au lieu de surélever, et des **pièges** à la Orcs Must Die. Puis encore, le même jour : pouvoir aller **bien plus loin**, « par exemple 50 tuiles dans une direction », avec une colonie et des troupes rétrécies au maximum, et **tourner à 360°** pour poser les pièges sur les parois. Enfin, le soir : des pièces de **deux cases au plus**, un vrai **labyrinthe** où les tranchées se rejoignent, un **anneau** de route autour de la colonie, en terre pleine, des volants libres des couloirs, plus de pièges, et plus jamais « pique sur pique ». Ce plan décrit cette dernière version.
 

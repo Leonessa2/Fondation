@@ -1,6 +1,6 @@
 # Les vraies hordes dans les tranchées : ce qui changerait dans l'équilibre
 
-Proposition du 31/12/2026, à valider par Preda. **Rien n'est codé.** Elle répond à Q-TD69. Les règles du terrain d'exercice sont dans `PLAN-DEFENSE-COLONIE.md`.
+Proposition du 31/12/2026. **Preda a dit oui le 31/12 ; c'est codé (D2061).** Le texte qui suit est l'étude d'origine : les chiffres retenus sont dans D2061 et `donnees/tranchees.toml`. Les règles sont dans `PLAN-DEFENSE-COLONIE.md`.
 
 ## En bref
 - **Aujourd'hui, une horde ne se perd pas.** Dès que la moitié de ses places de tourelle sont prises, avec des munitions, une base repousse toutes les hordes du banc, à tous les niveaux essayés. Les dégâts se réparent seuls en moins d'un quart d'heure.
