@@ -114,4 +114,4 @@ Lesquels garder ou changer ?
 
 **Q-K385 · 29/12 · Outils d'équipe (D2055, D2056).** PROVISOIRE : 1. le joueur n'est pas prévenu quand l'équipe ouvre sa partie ; 2. avant l'ouverture au public, une page « vie privée » devra dire que l'adresse de connexion est gardée 30 jours, brouillée, contre les comptes multiples.
 
-**Q-K386 · 31/12 · Les chiffres des retours du 31/12 (D2070 à D2078).** PROVISOIRE : 1. deux heures réelles pour déposer des survivants, sans punition ; 2. un véhicule léger dans un camp sur trois, un blindé dans un sur cinq ; 3. butins de 10 à 15 kg ; 4. le filon (800 kg) et l'astéroïde (3 500 kg) gardent leurs grosses quantités, parce qu'ils se travaillent sur place : à réduire aussi ?
+**Q-K386 · 31/12 · Les chiffres des retours du 31/12 (D2070 à D2078).** PROVISOIRE : 1. deux heures réelles pour déposer des survivants, sans punition ; 2. un véhicule léger dans un camp sur trois, un blindé dans un sur cinq ; 3. butins de 10 à 15 kg ; 4. le filon (800 kg) et l'astéroïde (3 500 kg) gardent leurs grosses quantités : confirmé par Preda le 31/12 (« filon et astéroïde ne changent pas »).
