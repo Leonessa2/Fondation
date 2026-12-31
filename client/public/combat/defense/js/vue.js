@@ -10,6 +10,8 @@ const S0 = (w) => (w < .08 ? -.42 + .42 * (w / .08) : w < .55 ? 0 : w < 1.1 ? -.
 const lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, tour = (d) => d - Math.round(d / 6.28319) * 6.28319;
 const ARME = { char: 'siege', ravageur: 'siege', frelon: 'siege', faucon: 'normale', fox: 'percante' }, BRULEE = { uPeint: [.16, .13, .11] };
 const genre = (t) => { const g = GENRES[t], k = TROUPES[t].k, q = k / g.k; return { ...g, k, y: (g.y || 0) * q, ...(g.foulee ? { pasv: g.foulee * k } : {}), ...(g.vif ? {} : ARMES[ARME[t]]) }; };
+/** Le Réparateur porte la couleur de chantier des Robx. */
+const COUL_REP = { uPeint: [.36, .20, .045], uCamp: [.62, .30, .035], uLueur: [2.6, 1.5, .4] };
 const COUL_AMI = { uPeint: [.165, .185, .215], uCamp: [.050, .215, .50], uLueur: [.40, 1.3, 2.2] }, COUL_INF = { uPeint: [.190, .210, .235], uCamp: [.050, .215, .50], uLueur: [.45, 1.6, 2.7] };
 /** Ce que tire chaque sorte, à l'image. */
 const VISU = { predaciens: 'normale', buggy: 'normale', maraudeur: 'magique', destroyer: 'percante', chasseur: 'normale', reparateur: 'normale', eclaireur: 'normale', bombardier: 'siege' }, CLAIR = CIELS_J.clair;
@@ -197,7 +199,7 @@ const SCENE = {
     const cl = this.dehaut || 0, ce = (1 + cl * .85) * (1 + nu * .9), CA = { uPeint: [.235 * ce, .118 * ce * (1 - cl * .12), .098 * ce * (1 - cl * .22)], uCamp: [.78, .09, .07], uLueur: [4.2, .85, .35], uTeint: [1, 1, 1] }, CG = { ...CA, uPeint: [.36 * ce, .50 * ce, .62 * ce], uCamp: [.30, .60, .85], uLueur: [.6, 1.8, 3.0] }, CV = { ...CA, uPeint: [.17 * ce, .19 * ce, .050 * ce], uCamp: [.40, .55, .06] }, CR = { uPeint: [.158, .030, .026], uCamp: [.78, .09, .07], uLueur: [2.4, .7, .35] };
     for (const c of this.canons) if (c) { const q = lisse(0, .5, t - c.neuf), M = mat(c.x, c.y + (1 - q) * 1.4, c.z, c.a, c.k); c.M = M; m.ajoute('tourelle', 'tours', M, [0, 0, 0, 0], [c.t, c.pi, 0, c.rec]).u = { ...liv, uPeint: [.185, .205, .23] }; }
     for (const e of this.tous) if (!e.cache) { if (e.u.g.vif) { const x = e.mort ? 0 : e.e?.gele > 0 ? 'G' : e.e?.ronge > this.sim?.t ? 'R' : 0; if (x) { /* gelé, il blanchit ; rongé, il verdit */ const c0 = e.u.camp; e.u.camp = x; this.poseMembre(e, x === 'G' ? CG : CV); e.u.camp = c0; } else this.poseMembre(e, CA); } else this.poseEngin(e, CR); }
-    for (const e of this.amis) if (!e.cache) { if (e.S.hommes) this.poseMembre(e, COUL_INF); else this.poseEngin(e, COUL_AMI, 'ami'); }
+    for (const e of this.amis) if (!e.cache) { if (e.S.hommes) this.poseMembre(e, COUL_INF); else if (e.S.soigne) this.poseEngin(e, COUL_REP, 'rep'); else this.poseEngin(e, COUL_AMI, 'ami'); }
     if (this.flaques?.length) this.flaques = this.flaques.filter((f) => { const w = t - f.t0; if (w > f.d + .6) return false; const k = f.R;
       // des éclaboussures qui épousent le sol, chacune à sa hauteur ; rien sur une paroi
       if (!f.L) { const h0 = this.h(f.x, f.z); f.L = []; for (let i = 0; i < 22; i++) { const a = f.a + i * 2.4, l = i ? f.R * .92 * Math.sqrt(i / 22) * (.86 + .22 * Math.sin(i * 5.1 + f.a)) : 0, x = f.x + Math.cos(a) * l, z = f.z + Math.sin(a) * l, y = this.h(x, z), r = f.R * (.045 + .085 * Math.abs(Math.sin(i * 3.7 + f.a))), pente = Math.max(Math.abs(this.h(x + r, z) - y), Math.abs(this.h(x - r, z) - y), Math.abs(this.h(x, z + r) - y), Math.abs(this.h(x, z - r) - y)); if (pente < .07 && Math.abs(y - h0) < .5) f.L.push([x, y + .012 + i * .0015, z, a * 3, r, l / f.R * .16]); } }
