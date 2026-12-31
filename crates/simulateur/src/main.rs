@@ -23,6 +23,7 @@ mod rapport;
 mod regles;
 mod soiree;
 mod trader;
+mod tranchees;
 mod tricheurs;
 mod trouvailles;
 mod vagues;
@@ -184,10 +185,45 @@ fn defense_du_jour(
     jour: i64,
     t: i64,
 ) {
-    const FORCES: [f64; 10] = [2.0, 3.0, 4.0, 5.0, 6.0, 9.0, 12.0, 15.0, 20.0, 26.0];
+    const FORCES: [f64; 9] = [0.25, 0.4, 0.6, 0.9, 1.3, 1.8, 2.5, 3.5, 5.0];
     if std::env::var("SIM_FORCE").is_err()
-        || ![1, 2, 3, 5, 7, 10, 14, 21, 30, 45, 60, 90].contains(&jour)
+        || ![0, 1, 2, 3, 5, 7, 10, 14, 21, 30, 45, 60, 90].contains(&jour)
     {
+        return;
+    }
+    // Le bouclier est levé quand une horde approche.
+    let etat = &{
+        let mut e = etat.clone();
+        e.bouclier = true;
+        e
+    };
+    // Seize attaques du jour d'affilée, de nids jeunes et vieux : leur taille suit les précédentes (D2061), la base est remise
+    // en état entre deux. Les six premières installent la taille, les dix autres comptent.
+    let jeune = moteur::couvees::niveau_min();
+    let r = &d.tranchees.horde;
+    let mut e = etat.clone();
+    let mut moral = e.tranchees.moral.unwrap_or(1.0);
+    let (mut tenues, mut degats) = (0, 0.0);
+    for k in 0..16_i64 {
+        e.tranchees.moral = Some(moral);
+        let n = [jeune, 3 * jeune, 10 * jeune][k as usize % 3];
+        let u = moteur::hordes::unites(d, n, k % 4 == 3);
+        let quand = t + k * 7_919;
+        let h = moteur::hordes::a_sa_mesure(d, &e, &u, quand);
+        let (_, i) = moteur::tranchees::assaut::jouer_horde(d, &e, 0, &h, quand);
+        let x = if i.tenue { r.tenue_x } else { r.passee_x };
+        moral = (moral * x).clamp(r.moral[0], r.moral[1]);
+        if k >= 6 {
+            tenues += i32::from(i.tenue);
+            degats += i.degats / 10.0;
+        }
+    }
+    eprintln!(
+        "FORCE {nom} j{jour} base {} · attaques du jour tenues : {tenues} sur 10 · {degats:.1} de dégâts · taille ×{moral:.2} · {} tuiles",
+        etat.niveau_base(),
+        etat.tranchees.tuiles.len()
+    );
+    if std::env::var("SIM_FORCE").is_ok_and(|x| x == "jour") {
         return;
     }
     for m in &d.missions.missions {

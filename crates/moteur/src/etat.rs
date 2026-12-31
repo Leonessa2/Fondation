@@ -556,6 +556,9 @@ pub struct EtatBase {
     pub contremesures: BTreeMap<String, f64>,
     #[serde(default)]
     pub contremesures_coupees: bool,
+    /// D2061 : les tranchées de la colonie : ce qui est creusé, ce qui se creuse, les pièges, les bunkers.
+    #[serde(default)]
+    pub tranchees: crate::tranchees::chantier::Tranchees,
     /// D1822, D1823 : ce que le Raider ou le Support a déjà fait dans la journée ; ses gains se comptent dessus.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -1295,6 +1298,7 @@ impl EtatBase {
             bouclier_pv: 0.0,
             contremesures: BTreeMap::new(),
             contremesures_coupees: false,
+            tranchees: Default::default(),
             journee_metier: None,
             reconnaissances: Vec::new(),
             plateformes: Vec::new(),

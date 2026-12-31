@@ -320,6 +320,8 @@ fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         crate::stockage::franchis(d, etat, &avant, ici, pas);
         // D974 : le bouclier se recharge.
         crate::dome::recharger(d, etat, pas);
+        // D2061 : les Robx creusent les tranchées et montent les pièges.
+        crate::tranchees::chantier::avancer(d, etat, pas);
         // D943 : les modules de ligne vident l'Excavation et ravitaillent la Centrale.
         crate::modules_ligne::agir(d, etat);
         // D1607 : la file des ateliers avance, leur bras range et recharge.

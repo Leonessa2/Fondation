@@ -359,6 +359,10 @@ pub struct Combat {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<Vec<String>>>", optional)]
     pub modeles: Vec<Vec<String>>,
+    /// D2061 : la bataille devant la colonie, avec ses vraies tranchées, ses pièges et ses bunkers : l'écran la rejoue.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, as = "Option<crate::tranchees::assaut::Scene>")]
+    pub tranchees: Option<Box<crate::tranchees::assaut::Scene>>,
 }
 
 /// D1115 : garde un combat pour le replay (les 5 derniers) : il note d'abord les modèles des flottes, puis les unités
@@ -473,6 +477,7 @@ pub(crate) fn garder_camp(
         structure: None,
         meteo: None,
         modeles,
+        tranchees: None,
     };
     ranger(etat, combat);
 }
@@ -505,6 +510,7 @@ pub(crate) fn contre_structure(
         structure: Some(structure),
         meteo: None,
         modeles: Vec::new(),
+        tranchees: None,
     }
 }
 
@@ -884,6 +890,7 @@ impl Combat {
             structure: None,
             meteo: None,
             modeles: Vec::new(),
+            tranchees: None,
         }
     }
 }
@@ -1427,6 +1434,7 @@ pub fn jouer_defendue(
         structure: None,
         meteo,
         modeles: Vec::new(),
+        tranchees: None,
     }
 }
 
@@ -2613,6 +2621,7 @@ pub fn jouer_horde(
         structure: None,
         meteo,
         modeles: Vec::new(),
+        tranchees: None,
         unites,
         sante,
         salves,
@@ -2698,8 +2707,20 @@ pub(crate) fn estimer_horde(
     tirages: usize,
 ) -> EstimationVague {
     let (mut repoussees, mut nettes, mut degats) = (0, 0, 0.0);
+    // D2061 : une bataille de tranchées est longue à calculer : quelques-unes suffisent.
+    let ouvertes = etat.tranchees.ouvertes;
+    let tirages = if ouvertes {
+        tirages.min(d.tranchees.horde.tirages)
+    } else {
+        tirages
+    };
     for k in 1..=tirages {
-        let combat = jouer_horde(d, etat, ruche, horde, arrivee - k as i64);
+        let instant = arrivee - k as i64;
+        let combat = if ouvertes {
+            crate::tranchees::assaut::jouer_horde(d, etat, ruche, horde, instant).0
+        } else {
+            jouer_horde(d, etat, ruche, horde, instant)
+        };
         if let Some(x) = combat.defense {
             repoussees += usize::from(x.repoussee);
             nettes += usize::from(x.nette);
@@ -2721,7 +2742,20 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
         return;
     };
     if !repousse(d, etat, vague.ruche, vague.arrivee) {
-        let mut combat = if vague.unites.is_empty() {
+        // D2061 : hors de la prise en main, la horde passe par les tranchées.
+        let dehors = etat.tranchees.ouvertes && !vague.tutoriel;
+        let mut issue = None;
+        let mut combat = if dehors {
+            let unites = if vague.unites.is_empty() {
+                horde_vague(d, niveau_ruche(d, etat, vague.ruche, vague.arrivee))
+            } else {
+                vague.unites.clone()
+            };
+            let (combat, i) =
+                crate::tranchees::assaut::jouer_horde(d, etat, vague.ruche, &unites, vague.arrivee);
+            issue = Some(i);
+            combat
+        } else if vague.unites.is_empty() {
             jouer_vague(d, etat, vague.ruche, vague.arrivee)
         } else {
             jouer_horde(d, etat, vague.ruche, &vague.unites, vague.arrivee)
@@ -2739,11 +2773,15 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
             etat.survivantes_hordes
                 .push((vague.ruche, vague.arrivee, parties, debout as f64));
         }
-        if !etat.corrompu(crate::types::IdBatiment::Perimetre) {
+        if let (Some(i), Some(s)) = (&issue, &combat.tranchees) {
+            crate::tranchees::assaut::appliquer(d, etat, i, s, vague.arrivee);
+        } else if !etat.corrompu(crate::types::IdBatiment::Perimetre) {
             consommer_tourelles(d, etat);
         }
-        // D1339 : les missiles tirés par le Lance-missiles de la colonie.
-        crate::missiles::colonie::depenser(d, etat, &combat);
+        // D1339 : les missiles tirés par le Lance-missiles de la colonie. D2061 : contre une horde dans les tranchées, il se tait.
+        if issue.is_none() {
+            crate::missiles::colonie::depenser(d, etat, &combat);
+        }
         // D1426 : la biomasse des unités tuées, dans la place libre de l'Entrepôt (pas pendant la prise en main).
         let tuees = crate::restes::biomasse_kg(d, &combat, Camp::Assaillant);
         let biomasse = if etat.tutoriel >= crate::etat::TUTO_LIBRE {
@@ -3023,7 +3061,7 @@ mod tests {
             for k in 0..20 {
                 let i = t + 40 * 86_400 + k * 7_919;
                 let melange = crate::hordes::unites(d, 18, false);
-                let horde = crate::hordes::a_sa_mesure(d, &etat, 0, &melange, i);
+                let horde = crate::hordes::a_sa_mesure(d, &etat, &melange, i);
                 force += crate::hordes::force(d, &horde);
                 let x = jouer_horde(d, &etat, 0, &horde, i + 9_000).defense.unwrap();
                 tenues += usize::from(x.repoussee);
@@ -3130,6 +3168,7 @@ mod tests {
             etat.tutoriel = crate::etat::TUTO_LIBRE;
             crate::temps::avancer_avec(d, &mut etat, 4_990);
             etat.bouclier = bouclier;
+            etat.dome = vec!["gen_bouclier_1".into()];
             etat.bouclier_pv = crate::dome::pv_max(d, &etat);
             etat.tourelles = vec![crate::armes::VIEUX_STOCK.to_string(); tourelles];
             etat.ajouter("perimetre:munitions_magique", 1_000.0);
@@ -3155,8 +3194,8 @@ mod tests {
         };
         assert_eq!(badge(true, 6), (true, true));
         assert_eq!(badge(false, 6), (true, false));
-        // D1793 : sans tourelle, le bouclier a tout pris : la base a tenu, mais personne n'a arrêté la horde.
-        assert_eq!(badge(true, 0), (true, false));
+        // D2061 : sans tourelle ni piège, rien n'arrête la horde : le bouclier finit par tomber.
+        assert_eq!(badge(true, 0), (false, false));
     }
 
     /// D1437 : sans vague, rien à estimer ; avec des gardes en poste à son arrivée, la base fait au moins aussi bien, et

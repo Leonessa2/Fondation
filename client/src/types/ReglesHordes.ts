@@ -26,23 +26,15 @@ vitesse_sol_u_h: number, vitesse_air_u_h: number,
  */
 part_aerienne_pct: number, 
 /**
- * Contre une base : la horde, en part de la plus grande que sa défense tient (combat rejoué).
- */
-ratio_defense: number, 
-/**
  * D1368 : la base attaquée au moins toutes les tant d'heures réelles : l'écart est tiré entre ces deux bornes, donc jamais
  * à la même heure ; et jamais deux hordes à moins de `ecart_min_h`.
  */
 attaque_h: [number, number], ecart_min_h: number, 
 /**
- * Une défense « tient » une horde quand elle la repousse et que celle-ci n'ôte pas plus de ces points de dégâts à la base.
- */
-degats_geres_pct: number, 
-/**
- * D2047 : la part (en %) de la taille d'une horde qui suit le niveau de la base, pas sa défense ; et la force de la horde
+ * D2047 : la force de la horde
  * qu'attend une base bien défendue, selon son niveau : des couples (niveau, force), en ligne droite entre deux.
  */
-part_niveau_pct: number, force_niveau: Array<[number, number]>, 
+force_niveau: Array<[number, number]>, 
 /**
  * La puissance la plus petite d'une horde contre une base (une base sans tourelle reçoit quand même quelque chose).
  */

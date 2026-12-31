@@ -374,6 +374,7 @@ fn combattre(d: &Donnees, flotte: &Flotte, numero: usize, h: &Horde, instant: i6
         horde: None,
         meteo,
         modeles: Vec::new(),
+        tranchees: None,
     }
 }
 

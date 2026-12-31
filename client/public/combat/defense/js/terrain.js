@@ -1,4 +1,5 @@
 // Le terrain : des tuiles hexagonales que l'on creuse une ou deux à la fois. Une douve entoure la colonie, six tranchées en partent ; elles se rejoignent, se percent, et font un labyrinthe.
+import { atan2, cos, dix, hypot, racine10, sin } from './calcul.js';
 /** La taille des engins et des bêtes, celle des hommes et de leur bunker : petits devant la colonie. */
 export const ECH = .60, HOM = .65;
 export const P = 3.95, RP = P / Math.sqrt(3), RAYON = 54, GX = 2 * RAYON + 1, NB = GX * GX, DZ = P * Math.sqrt(3) / 2, ROUTE = .90, MUR = .22, FOND = .92;
@@ -6,12 +7,12 @@ export const P = 3.95, RP = P / Math.sqrt(3), RAYON = 54, GX = 2 * RAYON + 1, NB
 export const DOUVE = { A: 7.75, de: 5.85, n: 10 };
 /** La colonie et son anneau sont en terre pleine, au niveau du sol (HAUT : 0, ni creusés ni surélevés) ; de t0 à t1, comptés depuis la colonie, une rampe descend dans chacune des six tranchées. */
 export const HAUT = 0, RAMPES = { t0: 8.3, t1: 13.5, fin: 13.825 };
-const NORM = [0, 1, 2, 3, 4, 5].map((k) => [Math.cos((k + .5) * Math.PI / 3), Math.sin((k + .5) * Math.PI / 3)]);
+const NORM = [0, 1, 2, 3, 4, 5].map((k) => [cos((k + .5) * Math.PI / 3), sin((k + .5) * Math.PI / 3)]);
 /** À quelle distance du milieu passe l'hexagone arrondi qui contient le point (x, z), compté depuis la colonie. */
-export const hexa = (x, z) => { let s = 0; for (const [a, b] of NORM) { const d = x * a + z * b; if (d > 0) s += d ** DOUVE.n; } return s ** (1 / DOUVE.n); };
+export const hexa = (x, z) => { let s = 0, m = 0; for (const [a, b] of NORM) { const d = x * a + z * b; if (d > 0) { s += dix(d); m = Math.max(m, d); } } return racine10(s, m * 1.2); };
 export const BASE = { x: 0, z: 1, k: 3.6, r: 5.04, dome: 6.95, sol: 6.32 };
 /** Les six côtés d'une tuile, dans l'ordre où l'on tourne : est, sud-est, sud-ouest, ouest, nord-ouest, nord-est. */
-export const DIR = [0, 1, 2, 3, 4, 5].map((k) => [Math.cos(k * Math.PI / 3), Math.sin(k * Math.PI / 3)]);
+export const DIR = [0, 1, 2, 3, 4, 5].map((k) => [cos(k * Math.PI / 3), sin(k * Math.PI / 3)]);
 const AX = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]], H = P / 2;
 /** Le terrain est un grand hexagone : 54 anneaux de tuiles autour de la colonie. Une case se range par sa ligne r et son rang q. */
 const num = (q, r) => (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) > RAYON ? -1 : (r + RAYON) * GX + q + RAYON);
@@ -24,7 +25,7 @@ export const mil = (c) => { const [q, r] = QR[c]; return [BASE.x + P * (q + r / 
 export const cel = (x, z) => { const r = (z - BASE.z) / DZ, q = (x - BASE.x) / P - r / 2, s = -q - r; let a = Math.round(q), b = Math.round(r); const c = Math.round(s), dq = Math.abs(a - q), dr = Math.abs(b - r), ds = Math.abs(c - s); if (dq > dr && dq > ds) a = -b - c; else if (dr > ds) b = -a - c; return num(a, b); };
 const VOIS = new Int16Array(NB * 6).fill(-1); QR.forEach(([q, r], c) => { if (VALIDE[c]) for (let d = 0; d < 6; d++) VOIS[c * 6 + d] = num(q + AX[d][0], r + AX[d][1]); });
 export const voisine = (c, d) => VOIS[c * 6 + d];
-const tourneM = (m, r) => { for (; r > 0; r--) m = ((m << 1) | (m >> 5)) & 63; return m; }, tourneQ = ([q, r], n) => { for (; n > 0; n--) [q, r] = [-r, q + r]; return [q, r]; }, tourneP = ([x, z], n) => { const a = n * Math.PI / 3, c = Math.cos(a), s = Math.sin(a); return [x * c - z * s, x * s + z * c]; };
+const tourneM = (m, r) => { for (; r > 0; r--) m = ((m << 1) | (m >> 5)) & 63; return m; }, tourneQ = ([q, r], n) => { for (; n > 0; n--) [q, r] = [-r, q + r]; return [q, r]; };
 /** Les six portes : la tuile devant, et le côté de cette tuile qui touche la colonie. */
 export const PORTES = ['Est', 'Sud-est', 'Sud-ouest', 'Ouest', 'Nord-ouest', 'Nord-est'].map((nom, k) => ({ nom, k, c: num(AX[k][0] * 3, AX[k][1] * 3), d: (k + 3) % 6 }));
 /** Les douze cases de la douve : seules les six tranchées de départ y débouchent. */
@@ -49,25 +50,27 @@ export const PIECES = {
 };
 const cote = (a, b) => { const d = Math.abs(a - b) % 6; return Math.min(d, 6 - d); };
 /** Le milieu de l'arc qui joint deux côtés : son centre et son rayon. */
-const rond = (a, b) => { const X = DIR[a][0] + DIR[b][0], Z = DIR[a][1] + DIR[b][1], k = H / (1 + DIR[a][0] * DIR[b][0] + DIR[a][1] * DIR[b][1]); return [X * k, Z * k, Math.hypot(X * k - DIR[a][0] * H, Z * k - DIR[a][1] * H)]; };
+const rond = (a, b) => { const X = DIR[a][0] + DIR[b][0], Z = DIR[a][1] + DIR[b][1], k = H / (1 + DIR[a][0] * DIR[b][0] + DIR[a][1] * DIR[b][1]); return [X * k, Z * k, hypot(X * k - DIR[a][0] * H, Z * k - DIR[a][1] * H)]; };
 const PAIRES = Array.from({ length: 64 }, (_, m) => { const R = []; for (let a = 0; a < 6; a++) if ((m >> a) & 1) for (let b = a + 1; b < 6; b++) if ((m >> b) & 1) R.push(cote(a, b) === 3 ? [1, DIR[a][0], DIR[a][1]] : [0, ...rond(a, b)]); return R; });
 /** Une carte donne un lot : tant de fois la même pièce. */
 export const LOTS = { droite: 20, longue: 14, virage: 12, lacet: 10, epingle: 5, boucle: 8, zigzag: 8, fourche: 4, branche: 4, croix: 3, poste: 3, garde: 3, depot: 1 };
 /** Les pièces qui vont droit, et celles qui tournent : la main garde toujours une de chaque. */
 export const DROITES = ['longue', 'droite'], COURBES = ['virage', 'lacet', 'boucle', 'zigzag', 'epingle'];
 /** À quelle distance du milieu de la tranchée se trouve le point (u, v) d'une tuile de côtés m. */
-export function loin(m, u, v) { let d = 9; for (const p of PAIRES[m]) d = Math.min(d, p[0] ? Math.abs(u * p[2] - v * p[1]) : Math.abs(Math.hypot(u - p[1], v - p[2]) - p[3])); return d; }
+export function loin(m, u, v) { let d = 9; for (const p of PAIRES[m]) d = Math.min(d, p[0] ? Math.abs(u * p[2] - v * p[1]) : Math.abs(hypot(u - p[1], v - p[2]) - p[3])); return d; }
 /** Au bord d'une tuile, à quelle distance du côté le plus proche. */
 export const bordure = (u, v) => { let b = 9; for (const d of DIR) b = Math.min(b, H - u * d[0] - v * d[1]); return b; };
 /** L'emplacement de tourelle d'une tuile : au bord de la tranchée, là où il reste le plus de place. */
-const PLACE = new Map(), place = (m) => { if (PLACE.has(m)) return PLACE.get(m); let b = [0, 0], s = -9; for (let i = 0; i < 48; i++) for (let l = .4; l < 2; l += .06) { const a = i * Math.PI / 24, u = Math.cos(a) * l, v = Math.sin(a) * l, n = Math.min(loin(m, u, v) - ROUTE - .60, bordure(u, v) - .40); if (n > s + 1e-6) { s = n; b = [u, v]; } } /* un carrefour trop large n'a plus de bord où monter une tourelle */ if (s < -.42) b = null; PLACE.set(m, b); return b; };
+const PLACE = new Map(), place = (m) => { if (PLACE.has(m)) return PLACE.get(m); let b = [0, 0], s = -9; for (let i = 0; i < 48; i++) for (let l = .4; l < 2; l += .06) { const a = i * Math.PI / 24, u = cos(a) * l, v = sin(a) * l, n = Math.min(loin(m, u, v) - ROUTE - .60, bordure(u, v) - .40); if (n > s + 1e-6) { s = n; b = [u, v]; } } /* un carrefour trop large n'a plus de bord où monter une tourelle */ if (s < -.42) b = null; else b = b.map((v) => Math.round(v * 1000) / 1000); PLACE.set(m, b); return b; };
 /** Le milieu de la tranchée d'une tuile, son sens, et la paroi où se fixe un piège : en face de la tourelle, ou à l'extérieur d'un virage serré. */
 export function milieu(m, e) {
   const p = PAIRES[m].find((q) => q[0]) || PAIRES[m][0], o = { u: 0, v: 0, c: 1, s: 0, nx: 0, nz: 0, w: ROUTE }; if (PAIRES[m].length > 1) { o.trois = 1; if (p[0]) { o.c = p[1]; o.s = p[2]; } o.nx = -o.s; o.nz = o.c; return o; }
-  if (p[0]) { o.c = p[1]; o.s = p[2]; } else { const l = Math.hypot(p[1], p[2]), k = (l - p[3]) / l; o.u = p[1] * k; o.v = p[2] * k; o.c = -p[2] / l; o.s = p[1] / l; o.R = p[3]; o.X = p[1]; o.Z = p[2]; } const g = (e ? (e[0] - o.u) * -o.s + (e[1] - o.v) * o.c > 0 : 1) ? -1 : 1, f = !p[0] && p[3] < H * 1.1 ? -g : g; o.nx = -o.s * f; o.nz = o.c * f; return o;
+  if (p[0]) { o.c = p[1]; o.s = p[2]; } else { const l = hypot(p[1], p[2]), k = (l - p[3]) / l; o.u = p[1] * k; o.v = p[2] * k; o.c = -p[2] / l; o.s = p[1] / l; o.R = p[3]; o.X = p[1]; o.Z = p[2]; } const g = (e ? (e[0] - o.u) * -o.s + (e[1] - o.v) * o.c > 0 : 1) ? -1 : 1, f = !p[0] && p[3] < H * 1.1 ? -g : g; o.nx = -o.s * f; o.nz = o.c * f; return o;
 }
 /** La pièce k tournée de r sixièmes de tour : ses tuiles, prêtes à poser. */
-export const tournee = (k, r) => PIECES[k].L.map(([q, s, m, o]) => { const [a, b] = tourneQ([q, s], r); return { q: a, r: b, m: tourneM(m, r), o: o || '', e: o === 'depot' || o === 'bunker' ? null : tourneP(m ? place(m) : [0, 0], r).map((v) => +v.toFixed(3)) }; });
+/** L'emplacement de tourelle d'une tuile. */
+export const piece = (m, o) => (o === 'depot' || o === 'bunker' ? null : m ? place(m) : [0, 0]);
+export const tournee = (k, r) => PIECES[k].L.map(([q, s, m0, o]) => { const [a, b] = tourneQ([q, s], r), m = tourneM(m0, r); return { q: a, r: b, m, o: o || '', e: o === 'depot' || o === 'bunker' ? null : m ? place(m) : [0, 0] }; });
 
 /** L'ennemi se montre à tant de tuiles d'un front. */
 export const LARGE = 6;
@@ -138,21 +141,21 @@ export class Terrain {
     if (f.gal === undefined) { const A = this.approche(f); if (A.length) { let a = -1; A.forEach((c, i) => { const n = i + 1 < A.length ? A[i + 1] : f.c; let b = 0; while (voisine(c, b) !== n) b++; if (a < 0) a = (b + 3) % 6; if (a !== b) arc(pas, c, a, b, 1); a = (b + 3) % 6; }); } else { const [x, z] = mil(f.c); pas.push([x + DIR[f.k][0] * (H + 5), z + DIR[f.k][1] * (H + 5), f.c, 1]); } let c = f.c, e = f.k; for (let g = 0; g < NB; g++) { const s = C.V[c]; arc(pas, c, e, s, 0); L.push(c); const n = voisine(c, s); if (n < 0 || this.b[n]) break; e = (s + 3) % 6; c = n; } }
     else { let c = f.gal, s = C.V[c]; const [x, z] = mil(c), o = milieu(this.d[c].m, this.d[c].e), bx = x + DIR[s][0] * H, bz = z + DIR[s][1] * H; for (let i = 0; i < 9; i++) pas.push([mel(x + o.u, bx, i / 8), mel(z + o.v, bz, i / 8), c, 0]); L.push(c); for (let g = 0; g < NB; g++) { const n = voisine(c, s); if (n < 0 || this.b[n]) break; const e = (s + 3) % 6; c = n; s = C.V[c]; arc(pas, c, e, s, 0); L.push(c); } }
     // de la tranchée à la douve, puis au bouclier par le plus court
-    { const c = L[L.length - 1], s = C.V[c], [x, z] = mil(c), X = x + DIR[s][0] * H, Z = z + DIR[s][1] * H, a = Math.atan2(Z - BASE.z, X - BASE.x), l = Math.hypot(X - BASE.x, Z - BASE.z) - BASE.dome, k = Math.min(1.6, l * .6), u = X + DIR[s][0] * k, v = Z + DIR[s][1] * k, x1 = BASE.x + Math.cos(a) * BASE.dome, z1 = BASE.z + Math.sin(a) * BASE.dome; for (let i = 1; i <= 12; i++) { const t = i / 12, r = 1 - t; pas.push([X * r * r + 2 * u * r * t + x1 * t * t, Z * r * r + 2 * v * r * t + z1 * t * t, c, 1]); } }
+    { const c = L[L.length - 1], s = C.V[c], [x, z] = mil(c), X = x + DIR[s][0] * H, Z = z + DIR[s][1] * H, a = atan2(Z - BASE.z, X - BASE.x), l = hypot(X - BASE.x, Z - BASE.z) - BASE.dome, k = Math.min(1.6, l * .6), u = X + DIR[s][0] * k, v = Z + DIR[s][1] * k, x1 = BASE.x + cos(a) * BASE.dome, z1 = BASE.z + sin(a) * BASE.dome; for (let i = 1; i <= 12; i++) { const t = i / 12, r = 1 - t; pas.push([X * r * r + 2 * u * r * t + x1 * t * t, Z * r * r + 2 * v * r * t + z1 * t * t, c, 1]); } }
     return new Chemin(pas, L);
   }
 }
 const mel = (a, b, u) => a + (b - a) * u;
 /** Le trajet dans une tuile, du côté a au côté b : tout droit, ou un arc. */
-function arc(R, c, a, b, w) { const [x, z] = mil(c), n = 14; if (cote(a, b) === 3) { for (let i = 0; i <= n; i++) { const t = H * (1 - 2 * i / n); R.push([x + DIR[a][0] * t, z + DIR[a][1] * t, c, w]); } return; } const [X, Z, r] = rond(a, b), t0 = Math.atan2(DIR[a][1] * H - Z, DIR[a][0] * H - X); let d = Math.atan2(DIR[b][1] * H - Z, DIR[b][0] * H - X) - t0; d -= Math.round(d / 6.283185) * 6.283185; for (let i = 0; i <= n; i++) { const t = t0 + d * i / n; R.push([x + X + Math.cos(t) * r, z + Z + Math.sin(t) * r, c, w]); } }
+function arc(R, c, a, b, w) { const [x, z] = mil(c), n = 14; if (cote(a, b) === 3) { for (let i = 0; i <= n; i++) { const t = H * (1 - 2 * i / n); R.push([x + DIR[a][0] * t, z + DIR[a][1] * t, c, w]); } return; } const [X, Z, r] = rond(a, b), t0 = atan2(DIR[a][1] * H - Z, DIR[a][0] * H - X); let d = atan2(DIR[b][1] * H - Z, DIR[b][0] * H - X) - t0; d -= Math.round(d / 6.283185) * 6.283185; for (let i = 0; i <= n; i++) { const t = t0 + d * i / n; R.push([x + X + cos(t) * r, z + Z + sin(t) * r, c, w]); } }
 /** Une ligne que l'on suit : tant de cases depuis le départ donne le point, le sens et le virage. */
 export class Chemin {
-  constructor(L, cases) { this.cases = cases; const X = [L[0][0]], Z = [L[0][1]], C = [L[0][2]], W = [L[0][3]]; for (const [x, z, c, w] of L) { const n = X.length - 1, dx = x - X[n], dz = z - Z[n], l = Math.hypot(dx, dz); if (l < 1e-3) continue; const k = Math.max(1, Math.ceil(l / .3)), x0 = X[n], z0 = Z[n]; for (let i = 1; i <= k; i++) { X.push(x0 + dx * i / k); Z.push(z0 + dz * i / k); C.push(c); W.push(w); } if (Math.hypot(x - BASE.x, z - BASE.z) < BASE.dome + .12) break; }
-    const n = X.length, A = new Float32Array(n), s = new Float32Array(n), K = new Float32Array(n); for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); A[i] = Math.atan2(Z[b] - Z[a], X[b] - X[a]); if (i) s[i] = s[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]); } for (let i = 1; i < n; i++) { let d = A[i] - A[i - 1]; d -= Math.round(d / 6.28319) * 6.28319; A[i] = A[i - 1] + d; } for (let i = 0; i < n; i++) { const a = Math.max(0, i - 2), b = Math.min(n - 1, i + 2); K[i] = (A[b] - A[a]) / ((s[b] - s[a]) || 1); }
+  constructor(L, cases) { this.cases = cases; const X = [L[0][0]], Z = [L[0][1]], C = [L[0][2]], W = [L[0][3]]; for (const [x, z, c, w] of L) { const n = X.length - 1, dx = x - X[n], dz = z - Z[n], l = hypot(dx, dz); if (l < 1e-3) continue; const k = Math.max(1, Math.ceil(l / .3)), x0 = X[n], z0 = Z[n]; for (let i = 1; i <= k; i++) { X.push(x0 + dx * i / k); Z.push(z0 + dz * i / k); C.push(c); W.push(w); } if (hypot(x - BASE.x, z - BASE.z) < BASE.dome + .12) break; }
+    const n = X.length, A = new Float32Array(n), s = new Float32Array(n), K = new Float32Array(n); for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); A[i] = atan2(Z[b] - Z[a], X[b] - X[a]); if (i) s[i] = s[i - 1] + hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]); } for (let i = 1; i < n; i++) { let d = A[i] - A[i - 1]; d -= Math.round(d / 6.28319) * 6.28319; A[i] = A[i - 1] + d; } for (let i = 0; i < n; i++) { const a = Math.max(0, i - 2), b = Math.min(n - 1, i + 2); K[i] = (A[b] - A[a]) / ((s[b] - s[a]) || 1); }
     Object.assign(this, { X, Z, C, W, A, s, K, n, L: s[n - 1] }); let k = 0; while (k < n - 1 && W[k]) k++; /* où commence la tranchée */ this.d0 = s[k]; }
   i(s, g) { const S_ = this.s; let i = g; if (g === undefined || S_[g] > s + 2) { let a = 0, b = this.n - 2; while (a < b) { const m = (a + b + 1) >> 1; if (S_[m] < s) a = m; else b = m - 1; } return a; } while (i > 0 && S_[i] > s) i--; while (i < this.n - 2 && S_[i + 1] < s) i++; return i; }
   /** Le point à la distance s, décalé de lat sur la droite. */
-  point(s, lat, g, o) { const i = this.i(s, g), a = this.s[i], u = Math.max(-20, Math.min(1, (s - a) / ((this.s[i + 1] - a) || 1))), t = this.A[i] + (this.A[i + 1] - this.A[i]) * Math.max(0, u), c = Math.cos(t), n = Math.sin(t); o.i = i; o.x = this.X[i] + (this.X[i + 1] - this.X[i]) * u - n * lat; o.z = this.Z[i] + (this.Z[i + 1] - this.Z[i]) * u + c * lat; o.t = t; o.k = this.K[i]; o.w = this.W[i]; o.c = this.C[i]; return o; }
+  point(s, lat, g, o) { const i = this.i(s, g), a = this.s[i], u = Math.max(-20, Math.min(1, (s - a) / ((this.s[i + 1] - a) || 1))), t = this.A[i] + (this.A[i + 1] - this.A[i]) * Math.max(0, u), c = cos(t), n = sin(t); o.i = i; o.x = this.X[i] + (this.X[i + 1] - this.X[i]) * u - n * lat; o.z = this.Z[i] + (this.Z[i + 1] - this.Z[i]) * u + c * lat; o.t = t; o.k = this.K[i]; o.w = this.W[i]; o.c = this.C[i]; return o; }
 }
 
 /** Le tirage des trois pièces : toujours le même pour la même partie, et chacune peut se poser. */
@@ -202,7 +205,7 @@ export function piege(T, k, c, s = 0) { const q = T.d[c], l = ou(T, k, c, s), v 
 /** Retire ce qui est en l dans la tuile c. */
 export function retire(T, c, l) { const k = la(T, c, l); T.d[c][l] = ''; T.neuf(); return k; }
 /** Un point de la tranchée d'une tuile : a le long, l vers la paroi du piège. Il suit la courbe. */
-export function long(o, a, l) { if (!o.R) return [o.u + o.c * a + o.nx * l, o.v + o.s * a + o.nz * l]; const U = (o.u - o.X) / o.R, W = (o.v - o.Z) / o.R, s = o.c * -W + o.s * U > 0 ? 1 : -1, n = o.nx * U + o.nz * W > 0 ? 1 : -1, t = a / o.R * s, c = Math.cos(t), d = Math.sin(t), r = o.R + n * l; return [o.X + (U * c - W * d) * r, o.Z + (U * d + W * c) * r]; }
+export function long(o, a, l) { if (!o.R) return [o.u + o.c * a + o.nx * l, o.v + o.s * a + o.nz * l]; const U = (o.u - o.X) / o.R, W = (o.v - o.Z) / o.R, s = o.c * -W + o.s * U > 0 ? 1 : -1, n = o.nx * U + o.nz * W > 0 ? 1 : -1, t = a / o.R * s, c = cos(t), d = sin(t), r = o.R + n * l; return [o.X + (U * c - W * d) * r, o.Z + (U * d + W * c) * r]; }
 /** De quel côté du milieu de la tranchée est le point (x, z) : 1 vers la paroi de la tourelle, 0 vers l'autre. */
 export function paroi(T, c, x, z) { if (!T.d[c]?.m) return 0; const g = ouPiege(T, c); return (x - g.x) * g.nx + (z - g.z) * g.nz < 0 ? 1 : 0; }
 /** Tous les pièges posés : leur place, le sens de la tranchée, et la paroi où ils sont fixés. */

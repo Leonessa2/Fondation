@@ -380,6 +380,7 @@ mod tests {
             nom: None,
             repas: None,
             quai: None,
+            poste: None,
         });
         etat.flottes.clear();
         etat.flottes.push(f);

@@ -156,6 +156,17 @@ pub fn estimer_vague(etat_json: &str) -> String {
         .unwrap_or_default()
 }
 
+/// D2061 : tout ce que montre l'écran de la défense (`EcranDefense`) ; chaîne vide pendant la prise en main.
+#[wasm_bindgen]
+pub fn ecran_defense(etat_json: &str) -> String {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return String::new();
+    };
+    moteur::tranchees::assaut::ecran(etat.donnees(), &etat)
+        .and_then(|e| serde_json::to_string(&e).ok())
+        .unwrap_or_default()
+}
+
 /// D1606 : les fusions d'un kit de véhicule avec ce que la base possède (`FusionKits[]`, du niveau 2 au plus haut).
 #[wasm_bindgen]
 pub fn fusions_kit(etat_json: &str, kit: &str) -> String {

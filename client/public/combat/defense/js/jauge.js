@@ -1,7 +1,7 @@
 // La jauge d'un axe joue la vraie attaque, à part, sans l'image : elle dit dans quel état la colonie en sortirait. Rien n'y est estimé.
 import { NB, Terrain } from './terrain.js'; import { Bataille } from './sim.js'; import { ATTAQUES, annonce, monte } from './attaques.js';
 /** Ce qui reste à la colonie, de 1 (bouclier intact) à 0 (5 % de dégâts) ; à une demie, le bouclier vient de tomber. */
-export const reste = (B) => Math.max(0, B.degats - B.usure > .02 ? .5 - (B.degats - B.usure) / 10 : .5 + .5 * B.bou / B.bou0);
+export const reste = (B) => Math.max(0, B.degats - B.usure > .02 ? .5 - (B.degats - B.usure) / 10 : .5 + .5 * (B.bou0 > 0 ? B.bou / B.bou0 : 1));
 /** L'axe d'une entrée, qui ne change pas quand on allonge sa tranchée : la porte où elle mène. */
 export const axe = (e) => (e.type === 'ciel' ? 'c' + e.cote : e.axe);
 export const terrain = (o) => { const T = new Terrain(); T.d = Array(NB).fill(null); for (const [c, q] of o.d) T.d[c] = q; for (const [c, m] of o.m) T.m[c] = m; T.neuf(); return T; };

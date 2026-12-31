@@ -7,7 +7,7 @@
 //! - les bastions **actifs** ne sont que ceux proches du grand nid (`rayon_nid_u`) ; les autres attendent en réserve.
 //!   Un bastion actif en service **attire** les attaques des couvées dans son rayon (`rayon_attraction_u`) ;
 //! - une couvée **isolée** (dans le rayon d'aucun bastion actif) attaque les colons de ses environs (`portee_u`),
-//!   avec une horde à leur mesure (la plus grande que leur défense tient, `ratio_defense`). Un colon
+//!   avec une horde à leur mesure (selon le niveau de leur base, D2061). Un colon
 //!   dans le rayon d'un bastion actif est protégé : le bastion attire la horde.
 //!
 //! - D938 (Preda, Q-K130 : « priorité aux bastions, puis aux joueurs, et très rarement aux Superviseurs ») : une
@@ -45,17 +45,12 @@ pub struct ReglesHordes {
     pub vitesse_air_u_h: f64,
     /// La part des hordes qui partent par les airs (quand la couvée a des unités volantes), en %.
     pub part_aerienne_pct: f64,
-    /// Contre une base : la horde, en part de la plus grande que sa défense tient (combat rejoué).
-    pub ratio_defense: f64,
     /// D1368 : la base attaquée au moins toutes les tant d'heures réelles : l'écart est tiré entre ces deux bornes, donc jamais
     /// à la même heure ; et jamais deux hordes à moins de `ecart_min_h`.
     pub attaque_h: [f64; 2],
     pub ecart_min_h: f64,
-    /// Une défense « tient » une horde quand elle la repousse et que celle-ci n'ôte pas plus de ces points de dégâts à la base.
-    pub degats_geres_pct: f64,
-    /// D2047 : la part (en %) de la taille d'une horde qui suit le niveau de la base, pas sa défense ; et la force de la horde
+    /// D2047 : la force de la horde
     /// qu'attend une base bien défendue, selon son niveau : des couples (niveau, force), en ligne droite entre deux.
-    pub part_niveau_pct: f64,
     pub force_niveau: Vec<[f64; 2]>,
     /// La puissance la plus petite d'une horde contre une base (une base sans tourelle reçoit quand même quelque chose).
     pub force_min: f64,
@@ -462,32 +457,19 @@ pub(crate) fn echelle(unites: &[(String, usize)], k: f64) -> Vec<(String, usize)
         .collect()
 }
 
-/// D896 : une horde contre une base, à sa mesure, pour qu'elle reste à peu près gérable. On rejoue le combat contre
-/// la base telle qu'elle est (ses tourelles, ses gardes, son bouclier) : la plus grande horde (les nombres de la
-/// couvée mis à l'échelle) que sa défense tient (elle n'ôte pas plus de `degats_geres_pct` à la base), × `ratio_defense` ;
-/// au moins `force_min` de puissance, et au moins une unité.
-/// D2047 : pour moitié seulement ; l'autre moitié suit le niveau de la base. Avant, une grande base sans tourelle ne recevait
-/// presque rien (0,3 % par horde) et une base armée bien plus : se défendre faisait venir les coups.
+/// D896, D2061 : une horde contre une base : les nombres de la couvée mis à la force qu'attend une base de ce niveau, plus ou
+/// moins selon ses dernières attaques ; au moins `force_min` de puissance, et au moins une unité. Sa défense n'y change rien :
+/// avant, se défendre faisait venir les coups.
 pub fn a_sa_mesure(
     d: &Donnees,
     etat: &crate::etat::EtatBase,
-    ruche: usize,
     unites: &[(String, usize)],
     instant: i64,
 ) -> Vec<(String, usize)> {
     let r = regles(d);
-    let mut k = r.ratio_defense
-        * la_plus_grande(unites, |horde| {
-            crate::combat::jouer_horde(d, etat, ruche, horde, instant)
-                .defense
-                .is_some_and(|x| x.nette && x.degats_pct <= r.degats_geres_pct)
-        });
-    let f = force(d, unites);
-    if f > 0.0 {
-        let part = r.part_niveau_pct / 100.0;
-        k = k * (1.0 - part) + part * force_du_niveau(r, etat.niveau_base()) / f;
-        k = k.max(r.force_min / f);
-    }
+    let f = force(d, unites).max(1e-9);
+    let voulue = force_du_niveau(r, etat.niveau_base()) * crate::tranchees::assaut::moral(etat);
+    let k = voulue.max(r.force_min) / f;
     // D1368 : plus petite contre un nouveau joueur, dans les deux semaines qui suivent sa première horde (plancher compris).
     a_l_echelle(d, unites, k * crate::carnet::part_horde(d, etat, instant))
 }
@@ -504,31 +486,6 @@ fn force_du_niveau(r: &ReglesHordes, niveau: u32) -> f64 {
         Some([bas, avant]) => avant + (force - avant) * (n - bas) / (haut - bas).max(1e-9),
         None => force,
     }
-}
-
-/// La plus grande échelle de ces unités (de 1/64 à 64) que `tenue` accepte encore, cherchée en doublant puis par moitiés.
-pub(crate) fn la_plus_grande(
-    unites: &[(String, usize)],
-    tenue: impl Fn(&[(String, usize)]) -> bool,
-) -> f64 {
-    let repousse = |k: f64| {
-        let horde = echelle(unites, k);
-        horde.is_empty() || tenue(&horde)
-    };
-    let (mut bas, mut haut) = (0.0_f64, 1.0 / 64.0);
-    while haut < 64.0 && repousse(haut) {
-        bas = haut;
-        haut *= 2.0;
-    }
-    for _ in 0..6 {
-        let milieu = (bas + haut) / 2.0;
-        if repousse(milieu) {
-            bas = milieu;
-        } else {
-            haut = milieu;
-        }
-    }
-    bas
 }
 
 /// La horde à cette échelle : au moins une unité, et de quoi frapper sa cible.
@@ -955,7 +912,7 @@ mod tests {
             let mut tenues = 0;
             for k in 0..12 {
                 let i = t + k * 7_919;
-                let horde = a_sa_mesure(d, &etat, 0, &unites(d, 18, false), i);
+                let horde = a_sa_mesure(d, &etat, &unites(d, 18, false), i);
                 let x = crate::combat::jouer_horde(d, &etat, 0, &horde, i + 9_000);
                 let x = x.defense.unwrap();
                 assert!(x.degats_pct <= 5.0 + 1e-9, "{}", x.degats_pct);
@@ -981,7 +938,7 @@ mod tests {
                 let mut etat = crate::etat::EtatBase::neuve(0);
                 etat.tutoriel = crate::etat::TUTO_LIBRE;
                 etat.tourelles = vec![crate::armes::VIEUX_STOCK.to_string(); tourelles];
-                let horde = a_sa_mesure(d, &etat, 0, &nid, 5_000);
+                let horde = a_sa_mesure(d, &etat, &nid, 5_000);
                 assert!(frappe_au_sol(d, &horde), "niveau {niveau} : {horde:?}");
                 let combat = crate::combat::jouer_horde(d, &etat, 0, &horde, 5_000);
                 assert!(!combat.salves.is_empty(), "niveau {niveau} : aucun tir");
@@ -998,16 +955,14 @@ mod tests {
         let sol = unites(d, n, false);
         let mut etat = crate::etat::EtatBase::neuve(0);
         etat.tutoriel = crate::etat::TUTO_LIBRE;
-        let nue = a_sa_mesure(d, &etat, 0, &sol, 5_000);
+        let nue = a_sa_mesure(d, &etat, &sol, 5_000);
         assert!(!nue.is_empty());
         etat.tourelles = vec![crate::armes::VIEUX_STOCK.to_string(); 6];
         etat.ajouter("perimetre:munitions_magique", 3_000.0);
-        let defendue = a_sa_mesure(d, &etat, 0, &sol, 5_000);
+        let defendue = a_sa_mesure(d, &etat, &sol, 5_000);
         assert!(force(d, &nue) <= force(d, &defendue));
         let combat = crate::combat::jouer_horde(d, &etat, 0, &defendue, 5_000);
-        assert!(combat
-            .defense
-            .is_some_and(|x| x.degats_pct <= regles(d).degats_geres_pct + 1e-9));
+        assert!(combat.defense.is_some_and(|x| x.degats_pct <= 2.0 + 1e-9));
     }
 
     /// D2047 : une grande base sans tourelle reçoit une horde à la taille de son niveau, et y perd plus que la même base armée.
@@ -1028,7 +983,7 @@ mod tests {
             b.niveau = 20;
         }
         let perte = |etat: &crate::etat::EtatBase| {
-            let horde = a_sa_mesure(d, etat, 0, &sol, 5_000);
+            let horde = a_sa_mesure(d, etat, &sol, 5_000);
             let combat = crate::combat::jouer_horde(d, etat, 0, &horde, 5_000);
             (
                 force(d, &horde),
@@ -1036,7 +991,7 @@ mod tests {
             )
         };
         let (taille, nue) = perte(&etat);
-        let attendue = r.part_niveau_pct / 100.0 * force_du_niveau(r, etat.niveau_base());
+        let attendue = force_du_niveau(r, etat.niveau_base());
         assert!(taille >= attendue * 0.8, "{taille} pour {attendue}");
         etat.tourelles = vec!["tourelle_normale_2".to_string(); 8];
         etat.ajouter("perimetre:munitions_normale", 9_000.0);

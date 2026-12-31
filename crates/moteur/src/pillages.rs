@@ -317,6 +317,7 @@ pub fn jouer(
         interception: None,
         meteo,
         modeles: Vec::new(),
+        tranchees: None,
     };
     (combat, munitions)
 }

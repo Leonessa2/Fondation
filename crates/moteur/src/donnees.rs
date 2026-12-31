@@ -56,6 +56,7 @@ const CAPITALE_TOML: &str = include_str!("../../../donnees/capitale.toml");
 const TIKI_TOML: &str = include_str!("../../../donnees/tiki_bar.toml");
 const RECYCLAGE_TOML: &str = include_str!("../../../donnees/recyclage.toml");
 const SECURITE_TOML: &str = include_str!("../../../donnees/open_security.toml");
+const TRANCHEES_TOML: &str = include_str!("../../../donnees/tranchees.toml");
 const PARLEMENT_TOML: &str = include_str!("../../../donnees/parlement.toml");
 const CHANTIERS_TOML: &str = include_str!("../../../donnees/chantiers.toml");
 const FACONNEUSE_TOML: &str = include_str!("../../../donnees/faconneuse.toml");
@@ -2118,6 +2119,8 @@ pub struct Donnees {
     pub front: crate::front::ReglesFront,
     /// Les contrats d'Open Security (D647).
     pub securite: crate::securite::FichierSecurite,
+    /// D2061 : les tranchées de la colonie.
+    pub tranchees: crate::tranchees::regles::ReglesTranchees,
     /// Les lois que le Parlement de chaque planète vote (D649).
     pub parlement: crate::parlement::FichierParlement,
     pub chantiers: crate::chantiers::FichierChantiers,
@@ -2548,6 +2551,7 @@ fn fichiers() -> Result<Donnees, toml::de::Error> {
         tiki: toml::from_str(TIKI_TOML)?,
         recyclage: toml::from_str(RECYCLAGE_TOML)?,
         securite: toml::from_str(SECURITE_TOML)?,
+        tranchees: toml::from_str(TRANCHEES_TOML)?,
         parlement: toml::from_str(PARLEMENT_TOML)?,
         chantiers: toml::from_str(CHANTIERS_TOML)?,
         faconneuse_lignes: toml::from_str(FACONNEUSE_TOML)?,
@@ -2643,6 +2647,7 @@ fn assembler(mut d: Donnees) -> Donnees {
     crate::faconneuse::deployer_coulees(&mut d);
     crate::cuisine::deployer(&mut d);
     crate::kits::deployer(&mut d);
+    crate::tranchees::regles::deployer(&mut d);
     crate::recyclage::deployer(&mut d);
     deployer_secours(&mut d);
     placer_missions(&mut d);

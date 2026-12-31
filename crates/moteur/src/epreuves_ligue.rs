@@ -489,6 +489,7 @@ fn combattre(
         structure: None,
         meteo: None,
         modeles: vec![modeles],
+        tranchees: None,
     }
 }
 

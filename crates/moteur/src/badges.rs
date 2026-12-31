@@ -1439,6 +1439,7 @@ mod tests {
                 camp: None,
                 meteo: None,
                 modeles: Vec::new(),
+                tranchees: None,
             }
         };
         let saison = |t| crate::saisons::saison(t) == crate::saisons::Saison::Printemps;

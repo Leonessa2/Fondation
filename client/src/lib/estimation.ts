@@ -26,7 +26,10 @@ export async function estimerAttaque(vue: VueBase, numero: number, ruche: number
 export function cleVague(vue: VueBase): string {
   const e = vue.etat;
   if (!e.vague) return '';
-  return JSON.stringify([e.vague, e.tourelles, e.lignes_tourelles, e.modules_tir, e.locations, e.securite, e.bouclier, e.dome, Math.round(e.bouclier_pv), Math.round(e.degats_pct),
+  // D2061 : ce que la colonie a creusé, monté et posté.
+  const c = e.tranchees;
+  const dehors = [c.tuiles, c.places, Object.entries(c.bunkers).map(([k, b]) => [k, b.n, Math.round(b.etat)]), e.flottes.map((f) => f.vaisseaux.map((v) => [v.modele, v.poste, v.degats_pct >= 60]))];
+  return JSON.stringify([dehors, e.vague, e.tourelles, e.lignes_tourelles, e.modules_tir, e.locations, e.securite, e.bouclier, e.dome, Math.round(e.bouclier_pv), Math.round(e.degats_pct),
     e.batiments, Object.entries(e.entrepot).filter(([o]) => o.includes('munitions') || o.includes('missile'))]);
 }
 

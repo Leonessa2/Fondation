@@ -1,0 +1,136 @@
+//! D2061 : le joueur automatique défend sa colonie comme un joueur ordinaire : deux ROBX au chantier, quelques tuiles d'avance
+//! qui prolongent ses tranchées, et les pièges de son Entrepôt au plus près de la base.
+
+use moteur::actions::{Action, OrdreTranchees};
+use moteur::etat::EtatBase;
+use moteur::tranchees::regles;
+use moteur::tranchees::terrain::{anneau, piece_de, tournee, NB};
+
+use crate::joueur::Tentatives;
+
+/// Les ROBX qu'il envoie dehors, et les tuiles qu'il prévoit d'avance.
+const DEHORS: usize = 2;
+const AVANCE: usize = 4;
+/// Ce qu'il garde en caisse avant d'acheter un ROBX, ou un piège ; et les pièges qu'il achète, à tour de rôle.
+const AISE_ROBX: i64 = 700;
+const AISE_PIEGES: i64 = 1_500;
+const ACHATS: [&str; 4] = [
+    "piege_pics_1",
+    "piege_feu_1",
+    "piege_goudron_1",
+    "piege_belier_1",
+];
+/// Les poses qu'il compare avant d'en choisir une.
+const CHOIX: usize = 12;
+/// Il ne creuse pas plus loin.
+const LOIN: i32 = 16;
+
+pub(crate) fn amenager(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    if !etat.tranchees.ouvertes {
+        return;
+    }
+    let reserve = j.reserve;
+    let j = std::cell::RefCell::new(j);
+    let ordre = |etat: &mut EtatBase, ordre| {
+        j.borrow_mut()
+            .essai(etat, &Action::Tranchees { ordre }, t, false)
+    };
+    let achat = |etat: &mut EtatBase, objet: &str| {
+        let achat = Action::Acheter {
+            objet: objet.into(),
+            quantite: 1.0,
+            ville: None,
+        };
+        j.borrow_mut().essai(etat, &achat, t, false)
+    };
+    // Son premier ROBX creuse à l'Excavation, qui nourrit la base.
+    while etat.tranchees.robx.len() < DEHORS
+        && !etat.foreuse.robots.is_empty()
+        && etat.stock("robx_1") >= 1.0
+        && ordre(etat, OrdreTranchees::Affecter { generation: 1 })
+    {}
+    // Il en achète un quand la mine a le sien, puis des pièges, une fois la caisse à l'aise.
+    let manque = etat.tranchees.robx.len() < DEHORS && !etat.foreuse.robots.is_empty();
+    let poses = etat
+        .tranchees
+        .tuiles
+        .iter()
+        .filter(|x| x.contains(" - "))
+        .count();
+    let voulu = if manque {
+        (etat.tx >= reserve + AISE_ROBX).then_some("robx_1")
+    } else {
+        (poses >= AVANCE && etat.tx >= reserve + AISE_PIEGES)
+            .then(|| ACHATS[(t / 86_400) as usize % ACHATS.len()])
+    };
+    if let Some(objet) =
+        voulu.filter(|o| etat.stock(o) < 1.0 && !etat.commandes.iter().any(|c| c.objet == *o))
+    {
+        achat(etat, objet);
+    }
+    if etat.tranchees.robx.is_empty() {
+        return;
+    }
+    for _ in 0..AVANCE {
+        if etat.tranchees.prevu.len() >= AVANCE {
+            break;
+        }
+        let terrain = etat.tranchees.projet();
+        let mut l: Vec<(i32, usize, u8, String)> = Vec::new();
+        for (k, _) in &etat.tranchees.main {
+            let Some(p) = piece_de(k) else { continue };
+            for c in (0..NB).filter(|&c| anneau(c) <= LOIN && terrain.creusable(c)) {
+                for r in 0..6u8 {
+                    if terrain.plan(&tournee(p, r), c).is_some_and(|x| x.suit > 0) {
+                        l.push((anneau(c), c, r, k.clone()));
+                    }
+                }
+            }
+        }
+        l.sort();
+        l.truncate(CHOIX);
+        // Il prolonge la voie la plus courte, sans ouvrir d'entrée de plus : chaque entrée se défend.
+        let mieux = l.into_iter().min_by_key(|(a, c, r, k)| {
+            let mut apres = terrain.clone();
+            if let Some(p) = piece_de(k) {
+                apres.pose(&tournee(p, *r), *c);
+            }
+            (apres.fronts().len(), *a, *c)
+        });
+        let Some((_, c, r, piece)) = mieux else { break };
+        let pose = OrdreTranchees::Prevoir {
+            piece,
+            r,
+            c,
+            courte: false,
+        };
+        if !ordre(etat, pose) {
+            break;
+        }
+    }
+    let pieges: Vec<String> = etat
+        .entrepot
+        .iter()
+        .filter(|(o, q)| **q >= 1.0 && regles::piege(o).is_some())
+        .map(|(o, _)| o.clone())
+        .collect();
+    for objet in pieges {
+        let Some(p) = regles::piege(&objet) else {
+            continue;
+        };
+        let terrain = etat.tranchees.pret();
+        let place = (0..NB)
+            .filter(|&c| terrain.accepte(p, c, false))
+            .min_by_key(|&c| (anneau(c), c));
+        if let Some(c) = place {
+            ordre(
+                etat,
+                OrdreTranchees::PoserPiege {
+                    objet,
+                    c,
+                    autre: false,
+                },
+            );
+        }
+    }
+}

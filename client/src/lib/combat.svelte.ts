@@ -21,11 +21,13 @@ import { betes, campDuJoueur, cibleInterceptee, modeleUnite, nomTrain } from './
 import { titreStructure } from './villes';
 
 /** Le replay ouvert : l'adresse du cadre. */
-export const replay = $state<{ adresse: string | null; instant: number | null; defense: Combat | null; subi: boolean }>({
+export const replay = $state<{ adresse: string | null; instant: number | null; defense: Combat | null; subi: boolean; tranchees: 'chantier' | Combat | null }>({
   adresse: null,
   instant: null,
   defense: null,
   subi: false,
+  // D2061 : la défense de la colonie dans ses tranchées : son chantier, ou une attaque qui se revoit.
+  tranchees: null,
 });
 
 /** Où est une couvée : une ruche de la carte, ou une couvée née d'un nid qui a éclos (D683). */
@@ -324,16 +326,19 @@ export function adresseEpreuve(vue: VueBase, combat: Combat, flotte: string): st
 /** L'assaut d'une couvée par une flotte, et rien d'autre. */
 const assautCouvee = (c: Combat) => !c.defense && !c.raid && !c.structure && !c.interception && !c.train && !c.horde && !c.camp;
 
-/** D2057 : le terrain d'exercice de la défense, dans le même cadre que les replays. Rien n'y est compté pour la colonie. D2059 : le Constructeur y est réservé aux Workers. */
-export function ouvrirExercice(vue: VueBase): void {
+/** D2061 : la défense de la colonie, avec ses vraies flottes et ses vrais Robx. */
+export function ouvrirDefense(): void {
   replay.instant = null;
   replay.defense = null;
   replay.subi = false;
-  replay.adresse = `/combat/defense.html${vue.etat.ligue === 'worker' ? '?ligue=worker' : ''}`;
+  replay.tranchees = 'chantier';
+  replay.adresse = '/combat/defense.html';
 }
 
 /** Ouvre le replay d'un combat, par-dessus tout le jeu. */
 export function ouvrirReplay(vue: VueBase, combat: Combat): void {
+  // D2061 : une horde venue dans les tranchées s'y revoit, avec les aménagements du moment.
+  replay.tranchees = combat.tranchees ? combat : null;
   // D1501 : une défense de la base a son tableau de bord (ReplayDefense.svelte) : les jauges et le bilan.
   // D1516 : l'assaut d'une couvée aussi ; D1528 : un raid, mené ou subi.
   replay.defense = (combat.defense && !combat.structure) || assautCouvee(combat) || combat.raid ? combat : null;

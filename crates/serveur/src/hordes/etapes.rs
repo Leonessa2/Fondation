@@ -469,7 +469,7 @@ pub(super) async fn lancer(
             // À la mesure de la base visée, telle qu'elle est maintenant.
             let cible_etat = etat_de(&mut *connexion, colon, compte_id, base).await?;
             if let Some(e) = cible_etat {
-                unites = hordes::a_sa_mesure(d, &e, rang, &unites, instant);
+                unites = hordes::a_sa_mesure(d, &e, &unites, instant);
             }
         }
         // D1320 : à sa mesure, jamais plus que ce que son stock a.
@@ -576,7 +576,7 @@ pub(super) async fn attaque_du_jour(
                 } else {
                     hordes::unites(d, p.niveau, false)
                 };
-                let voulues = hordes::a_sa_mesure(d, &etat, p.rang, &melange, instant);
+                let voulues = hordes::a_sa_mesure(d, &etat, &melange, instant);
                 if assez && hordes::total(&voulues) > dispo {
                     continue;
                 }
@@ -801,11 +801,10 @@ pub(super) async fn retracer_marches(
                         .await?;
                 texte.and_then(|t| crate::bases::lire_etat(&t).ok())
             };
-            if let (Some(e), Ok(rang)) = (etat, usize::try_from(ruche)) {
+            if let Some(e) = etat {
                 // D1320 : à la mesure de la nouvelle base, jamais plus que ce qu'elle avait ; le reste rentre.
                 let avant = hordes::total(&unites);
-                unites =
-                    hordes::ramener(&hordes::a_sa_mesure(d, &e, rang, &unites, instant), avant);
+                unites = hordes::ramener(&hordes::a_sa_mesure(d, &e, &unites, instant), avant);
                 let reste = avant.saturating_sub(hordes::total(&unites)) as f64;
                 if reste > 0.0 {
                     let retour = instant + (instant - depart).max(0);

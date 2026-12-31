@@ -9,6 +9,7 @@
   import { auxCouleursDuJoueur } from '../../lib/replay-couleurs';
   import { attente, repliqueSuivante } from '../../lib/visio.svelte';
   import ReplayDefense from './ReplayDefense.svelte';
+  import Tranchees from './Tranchees.svelte';
 
   // Un combat qui vient d'avoir lieu sous les yeux du joueur (une flotte envoyée attaquer arrive,
   // D606) s'ouvre tout seul. Ceux d'avant l'ouverture du jeu se revoient depuis la flotte.
@@ -53,7 +54,9 @@
 <!-- D1430 : [Échap] ferme aussi quand le jeu, et non le cadre, a le clavier. -->
 <svelte:window onmessage={message} onkeydown={(e) => e.key === 'Escape' && (replay.adresse = null)} />
 
-{#if replay.adresse && replay.defense}
+{#if replay.adresse && replay.tranchees}
+  {#key replay.tranchees}<Tranchees combat={replay.tranchees === 'chantier' ? null : replay.tranchees} />{/key}
+{:else if replay.adresse && replay.defense}
   {#key replay.adresse}<ReplayDefense combat={replay.defense} adresse={replay.adresse} />{/key}
 {:else if replay.adresse}
   <div class="replay">

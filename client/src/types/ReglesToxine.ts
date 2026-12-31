@@ -23,9 +23,4 @@ course: number,
 /**
  * Et elle est là au plus tard ce temps après son départ (heures réelles), aussi loin que soit le nid.
  */
-trajet_max_h: number, 
-/**
- * La quête finie, la dose se règle sur la base (D1570) : la plus grande horde qu'elle repousse encore ce nombre de fois
- * sur cent.
- */
-chances_visees_pct: number, };
+trajet_max_h: number, };

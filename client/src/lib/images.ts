@@ -120,6 +120,24 @@ import supRadars from '../images/s_radars_sup.webp';
 import supVers from '../images/s_sup_vers.webp';
 // Tourelle et classes de vaisseaux (D573) : images Pixabay, provisoires (sources dans docs/IMAGES.md).
 import dessinTourelle from '../images/obj_tourelle.webp';
+import piegeGoudron from '../images/obj_piege_goudron.webp';
+import piegePics from '../images/obj_piege_pics.webp';
+import piegeFeu from '../images/obj_piege_feu.webp';
+import piegeGel from '../images/obj_piege_gel.webp';
+import piegeAcide from '../images/obj_piege_acide.webp';
+import piegeCatapulte from '../images/obj_piege_catapulte.webp';
+import piegeMachoires from '../images/obj_piege_machoires.webp';
+import piegeBaril from '../images/obj_piege_baril.webp';
+import piegeLeurre from '../images/obj_piege_leurre.webp';
+import piegeBarricade from '../images/obj_piege_barricade.webp';
+import piegeBelier from '../images/obj_piege_belier.webp';
+import piegeBroyeur from '../images/obj_piege_broyeur.webp';
+import piegeCloture from '../images/obj_piege_cloture.webp';
+import piegeDards from '../images/obj_piege_dards.webp';
+import piegeSpores from '../images/obj_piege_spores.webp';
+import piegePilon from '../images/obj_piege_pilon.webp';
+import piegeFleau from '../images/obj_piege_fleau.webp';
+import piegeLaser from '../images/obj_piege_laser.webp';
 import dessinMaraudeur from '../images/nef_maraudeur.webp';
 // D1114 : l'escouade de Prédaciens (Pixabay 8655558, la série de la Caserne).
 import dessinPredaciens from '../images/nef_predaciens.webp';
@@ -409,6 +427,25 @@ export const PHOTOS_PIECES: Record<Piece, string> = { pompe, chaudiere, turbine 
 /** Image provisoire d'un objet (tuiles de l'inventaire), d'après le début de son identifiant.
  * Sans image : son dessin au trait. Preda remplacera ces images par les siennes (D526). */
 const PHOTOS_OBJETS: Record<string, string> = {
+  // D2061 : les pièges des tranchées.
+  piege_goudron: piegeGoudron,
+  piege_pics: piegePics,
+  piege_feu: piegeFeu,
+  piege_gel: piegeGel,
+  piege_acide: piegeAcide,
+  piege_catapulte: piegeCatapulte,
+  piege_machoires: piegeMachoires,
+  piege_baril: piegeBaril,
+  piege_leurre: piegeLeurre,
+  piege_barricade: piegeBarricade,
+  piege_belier: piegeBelier,
+  piege_broyeur: piegeBroyeur,
+  piege_cloture: piegeCloture,
+  piege_dards: piegeDards,
+  piege_spores: piegeSpores,
+  piege_pilon: piegePilon,
+  piege_fleau: piegeFleau,
+  piege_laser: piegeLaser,
   // L'équipage (D609) : ses portraits.
   fraises: obj_fraises,
   poires: obj_poires,

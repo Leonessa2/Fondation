@@ -320,6 +320,7 @@ pub fn jouer(
         }),
         meteo,
         modeles: Vec::new(),
+        tranchees: None,
     }
 }
 

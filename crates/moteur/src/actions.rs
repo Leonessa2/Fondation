@@ -25,10 +25,12 @@ mod energie;
 mod excavation;
 mod hangar;
 mod refus;
+mod tranchees;
 mod tutoriel;
 
 pub use hangar::{pieces_utiles, plein_complet};
 pub use refus::Refus;
+pub use tranchees::OrdreTranchees;
 
 /// Ce que le joueur peut demander.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -798,6 +800,11 @@ pub enum Action {
         munitions_kg: f64,
         carburant_kg: f64,
         plaques: f64,
+    },
+    /// D2061 : un ordre du chantier des tranchées.
+    Tranchees {
+        #[serde(flatten)]
+        ordre: OrdreTranchees,
     },
     /// D1548 : poser un module de tir de l'Entrepôt sur une ligne du Périmètre (celui qui y était y revient).
     PoserModuleTir {
@@ -2698,6 +2705,7 @@ fn appliquer(
         Action::PoserModuleTir { ligne, objet } => {
             crate::perimetre::poser_module(d, etat, *ligne, objet)
         }
+        Action::Tranchees { ordre } => tranchees::ordonner(d, etat, ordre),
         Action::RetirerModuleTir { ligne } => crate::perimetre::retirer_module(etat, *ligne),
         Action::PoserModuleLigne { batiment, ligne } => {
             crate::modules_ligne::poser(d, etat, *batiment, *ligne)

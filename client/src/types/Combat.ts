@@ -7,6 +7,7 @@ import type { IssueInterception } from "./IssueInterception";
 import type { IssueRaid } from "./IssueRaid";
 import type { IssueTrain } from "./IssueTrain";
 import type { Meteo } from "./Meteo";
+import type { Scene } from "./Scene";
 import type { Tir } from "./Tir";
 import type { UniteCombat } from "./UniteCombat";
 
@@ -70,4 +71,8 @@ meteo?: Meteo,
  * D1115 : les modèles des véhicules de chaque flotte du joueur au moment du combat (flotte, puis rang), pour le
  * replay : une unité morte quitte sa flotte et décale les rangs.
  */
-modeles?: Array<Array<string>>, };
+modeles?: Array<Array<string>>, 
+/**
+ * D2061 : la bataille devant la colonie, avec ses vraies tranchées, ses pièges et ses bunkers : l'écran la rejoue.
+ */
+tranchees?: Scene, };

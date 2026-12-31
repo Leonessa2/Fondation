@@ -299,3 +299,17 @@ etapes = [
   { id = "gaines", nom = "Gaines d’air", outil = "vissage", zone = "toit", apres = ["toiture"], poids = 10, pour = ["fixation"] },
   { id = "enseigne", nom = "Éclairage", outil = "cablage", zone = "toit", apres = ["toiture", "facade"], poids = 9, pour = [] },
 ]
+
+# D2061 : les pièges des tranchées.
+[[gabarit]]
+id = "piege"
+objets = ["piege_*"]
+etapes = [
+  { id = "bati", nom = "Bâti", outil = "soudure", zone = "bas", apres = [], poids = 4, pour = ["plaque", "poutre"] },
+  { id = "ancrage", nom = "Ancrages", outil = "vissage", zone = "bas", apres = ["bati"], poids = 3, pour = ["fixation"] },
+  { id = "mecanique", nom = "Mécanique", outil = "levage", zone = "milieu", apres = ["bati"], poids = 4, pour = ["moteur_elec", "engrenage"] },
+  { id = "reserve", nom = "Réserve", outil = "levage", zone = "arriere", apres = ["bati"], poids = 3, pour = ["carburant", "composite", "cellule_energie"] },
+  { id = "pointes", nom = "Partie active", outil = "soudure", zone = "avant", apres = ["mecanique"], poids = 4, pour = ["barre", "disque", "demi", "ferraille", "faisceau"] },
+  { id = "detente", nom = "Détente", outil = "cablage", zone = "avant", apres = ["ancrage"], poids = 3, pour = ["circuit", "capteur", "calculateur", "cable_b"] },
+  { id = "essai", nom = "Capot", outil = "vissage", zone = "haut", apres = ["reserve", "pointes"], poids = 3, pour = [] },
+]

@@ -21,7 +21,7 @@ export const NEUF = () => ({ robx: 4, fer: 240, prevu: [], fait: 0, monte: [], f
 export const reste = (C) => PREVU - C.prevu.reduce((s, p) => s + p.L.length, 0), aCreuser = (C) => PREVU - reste(C), prets = (C) => Object.values(C.pi).reduce((a, b) => a + b, 0);
 export const copieC = (C) => ({ ...C, prevu: [...C.prevu], monte: C.monte.map((m) => ({ ...m })), file: C.file.map((f) => ({ ...f })), pi: { ...C.pi } });
 /** Qui monte quoi aujourd'hui : [piège en cours, combien de Robx]. Les monteurs sont pris à l'Excavation : creuser ne s'arrête pas. */
-export const monteurs = (C, n = ROBX - C.robx) => C.monte.map((m) => { const k = Math.min(MONTEURS, n, POSE[gen(m.k)] - m.f); n -= k; return [m, k]; }).filter((q) => q[1] > 0);
+export const monteurs = (C, n = ROBX - C.robx) => (C.part ? C.monte.map((m, i) => [m, C.part.monteurs[i] || 0]) : C.monte.map((m) => { const k = Math.min(MONTEURS, n, POSE[gen(m.k)] - m.f); n -= k; return [m, k]; })).filter((q) => q[1] > 0);
 /** Donne un piège à monter en c. Celui d'avant reste en service jusqu'au bout. Rend ce qui revient tout de suite à la réserve. */
 export function pose(T, C, k, c, s = 0) { const l = ou(T, k, c, s), v = la(T, c, l), i = C.monte.findIndex((m) => m.c === c && m.l === l), e = i >= 0 ? C.monte.splice(i, 1)[0] : null; if (e) C.pi[v] = (C.pi[v] || 0) + 1; piege(T, k, c, s); C.pi[k]--; C.monte.push({ c, l, k, f: 0, de: e ? e.de : v }); return e ? v : ''; }
 /** Démonte ce qui est en l dans la tuile c ; si l'on montait mieux, l'ancien reste. */

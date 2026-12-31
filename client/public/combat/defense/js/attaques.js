@@ -1,4 +1,5 @@
 // La campagne de l'essai : huit attaques qui s'enchaînent sur le même terrain.
+import { exp, hypot } from './calcul.js';
 import { Terrain } from './terrain.js';
 import { MUN_J, NEUF as CHANTIER, copieC } from './chantier.js';
 import { UNITES } from './troupes.js';
@@ -21,16 +22,16 @@ const crainte = (G, L) => { let p = 0; const s = L.map(() => 0); for (const [t, 
 ATTAQUES.forEach((a, i) => { a.cuir = CUIR[i]; for (const G of a.G) G.cuir = CUIR[i]; });
 const enAir = (G) => TROUPES[G.L[0][0]].air;
 /** La part d'un groupe que cette entrée peut abattre, de 0 à 1. */
-export const tenue = (G, e) => { let s = 0, w = 0, pv = 0; for (const [t, n] of G.L) { const S = TROUPES[t]; w += S.poids * n; pv += S.pv * n * (G.cuir || 1); s += (e.f[genreDe(S)] || 0) * S.poids * n; } const q = genreDe(TROUPES[G.L[0][0]]); return 1 - Math.exp(-s / w / pv * 3.4) * (1 - SOUFFLE.coup * (e.las?.[q] || 0)); };
+export const tenue = (G, e) => { let s = 0, w = 0, pv = 0; for (const [t, n] of G.L) { const S = TROUPES[t]; w += S.poids * n; pv += S.pv * n * (G.cuir || 1); s += (e.f[genreDe(S)] || 0) * S.poids * n; } const q = genreDe(TROUPES[G.L[0][0]]); return 1 - exp(-s / w / pv * 3.4) * (1 - SOUFFLE.coup * (e.las?.[q] || 0)); };
 /** Ce que l'on sait d'une attaque. L'ennemi choisit ses entrées sur ce qu'il a vu la dernière fois (su : le terrain et les poses d'alors ; au début, la colonie telle qu'elle était) : ce que l'on change ensuite le surprend. f : les forces d'aujourd'hui.
     Rend pour chaque groupe ses entrées possibles, leurs chances, la vraie, et si le radar l'a vue. */
 const VU = new Map();
 const NEUF = () => ({ ...DEPART(), T: new Terrain() });
 /** L'entrée d'aujourd'hui qui répond à une entrée d'alors : la même porte d'abord, sinon la plus proche. */
-const proche = (v, L) => { let b = 0, m = 1e9; const po = (e) => e.R?.cases[e.R.cases.length - 1]; L.forEach((e, k) => { const s = e.type === 'ciel' ? (e.cote === v.cote ? 0 : 9) : Math.hypot(e.x - v.x, e.z - v.z) + (po(e) === po(v) ? 0 : 12); if (s < m) { m = s; b = k; } }); return b; };
+const proche = (v, L) => { let b = 0, m = 1e9; const po = (e) => e.R?.cases[e.R.cases.length - 1]; L.forEach((e, k) => { const s = e.type === 'ciel' ? (e.cote === v.cote ? 0 : 9) : hypot(e.x - v.x, e.z - v.z) + (po(e) === po(v) ? 0 : 12); if (s < m) { m = s; b = k; } }); return b; };
 export function annonce(a, T, D, su) {
   if (a.raid && D.dur) D = { ...D, dur: '' }; const n0 = su || VU; su ||= NEUF(); const gal = a.G.some((G) => G.gal), cle = a.graine + (D.dur || '') + (D.unites || []).map((f) => +!!f.absent).join(''), V0 = (n0 === VU ? VU : Object.getOwnPropertyDescriptor(n0, 'vu')?.value || Object.defineProperty(n0, 'vu', { value: new Map(), enumerable: false }).vu), Vv = V0.get(cle) || forces(su.T, { ...D, poses: su.poses, parc: su.parc, lignes: su.lignes, mun: su.mun, unites: su.unites }, 'clair', gal), f = forces(T, D, a.ciel, gal), aveugle = CIELS_J[a.ciel].aveugle || CIELS_J[a.ciel].noir, pris = [];
-  V0.set(cle, Vv); const N = a.G.map((G, i) => { const choix = (F) => { const q = enAir(G) ? F.air : F.sol.filter((e) => (G.gal ? e.type === 'gal' : e.type === 'front')); return q.length ? q : F.sol; }, L = choix(f), Lv = choix(Vv), ici = Lv.map((v) => proche(v, L)), Qv = chances(crainte(G, Lv), (k) => pris.some((p) => p.id === Lv[k].id || (enAir(G) && Math.abs(((p.cote - Lv[k].cote + 12) % 8) - 4) < 2))), kv = tireAu(Qv, a.graine * 31 + i * 7 + (D.partie || 0) * 113), vrai = ici[kv], Q = L.map(() => 0), su_ = i === 0 && !aveugle ? 1 : 0; Qv.forEach((p, k) => (Q[ici[k]] += p)); pris.push(Lv[kv]); return { G, L, P: su_ ? Q.map((_, k) => +(k === vrai)) : Q, vrai, su: su_ }; });
+  V0.set(cle, Vv); const N = a.G.map((G, i) => { const choix = (F) => { const q = enAir(G) ? F.air : F.sol.filter((e) => (G.gal ? e.type === 'gal' : e.type === 'front')); return q.length ? q : F.sol; }, L = choix(f), Lv = choix(Vv), ici = Lv.map((v) => proche(v, L)), ecart = (k) => Math.abs(((a.cote - Lv[k].cote + 12) % 8) - 4), pres = i === 0 && a.cote !== undefined ? Math.min(...Lv.map((_, k) => ecart(k))) : -1, Qv = chances(crainte(G, Lv), (k) => pres >= 0 ? ecart(k) > pres : pris.some((p) => p.id === Lv[k].id || (enAir(G) && Math.abs(((p.cote - Lv[k].cote + 12) % 8) - 4) < 2))), kv = tireAu(Qv, a.graine * 31 + i * 7 + (D.partie || 0) * 113), vrai = ici[kv], Q = L.map(() => 0), su_ = i === 0 && !aveugle ? 1 : 0; Qv.forEach((p, k) => (Q[ici[k]] += p)); pris.push(Lv[kv]); return { G, L, P: su_ ? Q.map((_, k) => +(k === vrai)) : Q, vrai, su: su_ }; });
   return { N, f };
 }
 /** Une supposition : l'entrée la plus probable de chaque groupe, puis les suivantes à chaque nouvel essai (k). */

@@ -36,9 +36,6 @@ pub struct ReglesToxine {
     pub course: f64,
     /// Et elle est là au plus tard ce temps après son départ (heures réelles), aussi loin que soit le nid.
     pub trajet_max_h: f64,
-    /// La quête finie, la dose se règle sur la base (D1570) : la plus grande horde qu'elle repousse encore ce nombre de fois
-    /// sur cent.
-    pub chances_visees_pct: f64,
 }
 
 /// Le nid où porter une dose.
@@ -141,8 +138,6 @@ pub enum EmpecheToxine {
 
 /// Les couvées les plus proches parmi lesquelles se choisit la plus jeune.
 const VOISINES: usize = 6;
-/// D1570 : les unités ajoutées une par une à une horde, au plus (chacune se rejoue `TIRAGES` fois).
-const RENFORTS_MAX: usize = 30;
 
 pub fn regles(d: &Donnees) -> &ReglesToxine {
     &d.missions.toxine
@@ -273,7 +268,9 @@ pub fn horde(
     let unites = if dose.force > 0.0 {
         a_cette_force(d, &melange, dose.force)
     } else {
-        a_sa_mesure(d, etat, ruche, &melange, instant, dispo)
+        // D2061 : la quête finie, la horde d'une base de ce niveau, comme celle du jour. La chercher en rejouant le combat
+        // demandait plus de cent batailles de tranchées à chaque lecture.
+        hordes::a_sa_mesure(d, etat, &melange, instant)
     };
     hordes::ramener(&unites, dispo)
 }
@@ -291,41 +288,6 @@ fn a_cette_force(d: &Donnees, melange: &[(String, usize)], voulue: f64) -> Vec<(
         Some((_, n)) => *n += manque,
         None if manque > 0 => horde.push((g.clone(), manque)),
         None => {}
-    }
-    horde
-}
-
-/// D1570 : la plus grande horde que cette base repousse encore `chances_visees_pct` fois sur cent, telle qu'elle est.
-fn a_sa_mesure(
-    d: &Donnees,
-    etat: &EtatBase,
-    ruche: usize,
-    unites: &[(String, usize)],
-    instant: i64,
-    dispo: usize,
-) -> Vec<(String, usize)> {
-    let visees = regles(d).chances_visees_pct;
-    let tenue = |h: &[(String, usize)]| chances(d, etat, ruche, h, instant).nette_pct >= visees;
-    let k = hordes::la_plus_grande(unites, tenue);
-    let mut horde = hordes::a_l_echelle(d, unites, k);
-    // Les gros monstres d'un vieux nid entrent d'un bloc : entre deux échelles, la horde passait de « sans danger » à
-    // « perdu ». Elle se complète avec les plus faibles du nid, une par une.
-    let Some(g) = hordes::plus_faible_frappeur(d, unites) else {
-        return horde;
-    };
-    for _ in 0..RENFORTS_MAX {
-        if hordes::total(&horde) >= dispo {
-            break;
-        }
-        let mut plus = horde.clone();
-        match plus.iter_mut().find(|(u, _)| u == g) {
-            Some((_, n)) => *n += 1,
-            None => plus.push((g.clone(), 1)),
-        }
-        if !tenue(&plus) {
-            break;
-        }
-        horde = plus;
     }
     horde
 }

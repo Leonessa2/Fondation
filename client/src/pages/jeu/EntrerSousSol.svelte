@@ -18,8 +18,9 @@
     vue,
     touche = false,
     classe = 'cta',
+    bref = false,
     retour = () => {},
-  }: { vue: VueBase; touche?: boolean; classe?: string; retour?: (b: Bilan | null) => void } = $props();
+  }: { vue: VueBase; touche?: boolean; classe?: string; bref?: boolean; retour?: (b: Bilan | null) => void } = $props();
 
   const t = textes.jeu.excavation;
   const c = jeu.catalogue!.excavation;
@@ -81,8 +82,8 @@
   />
 {/if}
 
-<button class={classe} disabled={!peut} onclick={prendre}>{t.prendre}{#if touche}&nbsp;<span class="touche">[Entrée]</span>{/if}</button>
-{#if panne}<em>{remplir(t.panne, { temps: echeance((abime / 100) * c.reparation_s) })}</em>{/if}
+<button class={classe} disabled={!peut} title={panne ? remplir(t.panne, { temps: echeance((abime / 100) * c.reparation_s) }) : undefined} onclick={prendre}>{t.prendre}{#if touche}&nbsp;<span class="touche">[Entrée]</span>{/if}</button>
+{#if panne && !bref}<em>{remplir(t.panne, { temps: echeance((abime / 100) * c.reparation_s) })}</em>{/if}
 
 <style>
   .cta {

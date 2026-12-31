@@ -189,6 +189,10 @@ pub struct Vaisseau {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(type = "number", optional)]
     pub quai: Option<i64>,
+    /// D2061 : où il se tient quand une horde attaque la colonie (une voie, l'anneau, un bunker) ; aucun : sous le bouclier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub poste: Option<String>,
 }
 
 fn oui() -> bool {
@@ -246,6 +250,7 @@ impl Vaisseau {
             nom: None,
             repas: None,
             quai: None,
+            poste: None,
         }
     }
 

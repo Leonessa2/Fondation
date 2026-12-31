@@ -22,6 +22,7 @@
   import { selectionner, type Selection, ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { ouverts } from '../../lib/onglets.svelte';
+  import { ouvrirDefense } from '../../lib/combat.svelte';
   import { cadre, principale } from '../../lib/principal.svelte';
   import { quaisDe } from '../../lib/quais';
   import textes from '../../textes/fr.json';
@@ -33,6 +34,7 @@
   import ActionDebut from './ActionDebut.svelte';
   import Centrale from './Centrale.svelte';
   import Debut from './Debut.svelte';
+  import EntrerSousSol from './EntrerSousSol.svelte';
   import EtatBatiment from './EtatBatiment.svelte';
   import Inventaire from './Inventaire.svelte';
   import NiveauBatiment from './NiveauBatiment.svelte';
@@ -325,6 +327,8 @@
   // Les onglets restent en haut quand la page défile, sous la barre des bâtiments ; ils portent alors le bouton du moment :
   // ce qui règle le souci, sinon l'action de la page (« Fabriquer »…). Pas au téléphone, où l'accordéon défile autrement.
   let repere = $state<HTMLElement | null>(null);
+  /** Le mécha à l'Excavation, la défense au Périmètre : un accès au bout des onglets. */
+  const acces = $derived(!debut && etape >= TUTO.LIBRE && ((id === 'foreuse' && onglet !== 'etages') || id === 'perimetre'));
   const suivant = $derived<Remede | null>(cadre.colle ? (boutons[0] ?? principale.action) : cadre.cachee ? principale.action : null);
   $effect(() => {
     const page = repere?.closest('.defile');
@@ -440,6 +444,12 @@
         </button>
       {/each}
     </div>
+    <!-- D2061 (Preda, 31/12 : « c’est des accès importants ») : le mécha et la défense de la colonie, toujours sous la main. -->
+    {#if acces}
+      <span class="acces">
+        {#if id === 'foreuse'}<EntrerSousSol {vue} classe="btn sm" bref />{:else}<button class="btn sm" onclick={ouvrirDefense}>{t.defendre}</button>{/if}
+      </span>
+    {/if}
     {#if !compact && suivant}
       <button class="btn sm suivant" disabled={jeu.occupe} onclick={suivant.agir}>{suivant.bouton}</button>
     {/if}
@@ -693,6 +703,16 @@
     background: rgba(2, 6, 14, 0.97);
     border-bottom: 1px solid rgba(120, 190, 255, 0.2);
   }
+  .acces {
+    flex: none;
+    margin-left: 12px;
+  }
+  .acces :global(.btn) {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.16);
+    color: #e8f3ff;
+    white-space: nowrap;
+  }
   .suivant {
     flex: none;
     max-width: 46%;
@@ -905,6 +925,19 @@
   }
   .compact > .barre-onglets {
     position: static;
+    flex-wrap: wrap;
+  }
+  .compact .acces {
+    order: -1;
+    width: 100%;
+    margin: 0 0 6px;
+  }
+  .compact .acces :global(.btn) {
+    width: 100%;
+    min-height: 44px;
+  }
+  .compact .onglets {
+    flex-basis: 100%;
   }
   .compact .remedes {
     width: 100%;

@@ -256,22 +256,13 @@ vitesse_sol_u_h = 150.0
 vitesse_air_u_h = 250.0
 # Une horde sur trois part par les airs (quand la couvée a des unités volantes).
 part_aerienne_pct = 33.0
-# Contre une base : la plus grande horde que sa défense tient (le combat est rejoué contre la base telle qu'elle est :
-# la horde ne lui ôte pas plus de degats_geres_pct points de dégâts), × ratio_defense ; au moins 1,5 de puissance.
 # D1368 (Preda, 21/12 : « une attaque tous les jours à différents horaires minimum, une pression constante mais toujours
-# gérable en fonction des défenses du joueur ») : 0,8 de ce que sa défense repousse (1 avant : elle perdait trois fois sur
-# quatre). attaque_h : la suivante arrive au plus tard 14 à 22 h réelles après la précédente, tirées au sort ; jamais deux à
-# moins de ecart_min_h. PROVISOIRE (Q-PEM14).
-ratio_defense = 0.8
+# gérable en fonction des défenses du joueur »). attaque_h : la suivante arrive au plus tard 14 à 22 h réelles après la
+# précédente, tirées au sort ; jamais deux à moins de ecart_min_h. PROVISOIRE (Q-PEM14).
 attaque_h = [14.0, 22.0]
 ecart_min_h = 8.0
-# D1454 : 2 (5 avant) : la base et ses tourelles ne font qu'un, tout coup porté se voit sur sa santé ; à 5 (le plafond d'une
-# horde), la mesure n'aurait plus rien arrêté : des hordes deux fois plus grandes, 5 % à chacune.
-degats_geres_pct = 2.0
-# D2047 : la moitié de la taille vient de la défense (ci-dessus), l'autre du niveau de la base (la somme de ses bâtiments) :
-# force_niveau est ce que repousse une base de ce niveau dont toutes les places du Périmètre ont leur tourelle
-# (banc_des_hordes_a_sa_mesure). Une base sans tourelle prend enfin plus de coups qu'une base armée. PROVISOIRE.
-part_niveau_pct = 50.0
+# D2047, D2061 : contre une base, la taille de la horde vient du niveau de la base (la somme de ses bâtiments), jamais de sa
+# défense : creuser et s'armer sont un vrai gain. Elle suit ensuite ses dernières attaques (tranchees.toml, [horde]). PROVISOIRE.
 force_niveau = [[0.0, 0.4], [110.0, 2.3], [220.0, 4.5], [440.0, 6.0], [660.0, 6.6], [1100.0, 8.3]]
 force_min = 0.5
 # D1113 (Preda, 15/12 : « les bastions doivent progressivement perdre ou pas leur état à cause de combats incessants

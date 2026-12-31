@@ -18,6 +18,7 @@ import type { GestionStructure } from '../types/GestionStructure';
 import type { Bilan } from '../types/Bilan';
 import type { Donnees } from '../types/Donnees';
 import type { IdBatiment } from '../types/IdBatiment';
+import type { EcranDefense } from '../types/EcranDefense';
 import type { EtatBase } from '../types/EtatBase';
 import type { DemandeAbandonnee } from '../types/DemandeAbandonnee';
 import type { DemandeInteret } from '../types/DemandeInteret';
@@ -700,6 +701,11 @@ export function apercu(modifier: (etat: EtatBase) => void): Bilan | null {
   const copie = $state.snapshot(jeu.vue.etat) as EtatBase;
   modifier(copie);
   return moteur.bilan(copie);
+}
+
+/** D2061 : la défense de la colonie, telle que la scène 3D la montre (rien pendant la prise en main). */
+export function ecranDefense(): EcranDefense | null {
+  return moteur === null || !jeu.vue ? null : moteur.ecranDefense($state.snapshot(jeu.vue.etat) as EtatBase);
 }
 
 /** Le meilleur trajet d'une flotte vers ce point, si elle partait maintenant (aucun : inaccessible). */

@@ -142,6 +142,7 @@ pub mod tournees;
 pub mod toxine;
 pub mod trains_etat;
 pub mod trajets;
+pub mod tranchees;
 pub mod transactions;
 pub mod tresor;
 pub mod types;

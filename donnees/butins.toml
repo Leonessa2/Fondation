@@ -603,3 +603,92 @@ chance = 5.0
 niveau_min = 10
 ligues = ["logistic"]
 jusqu_a = 2.0
+
+# D2061 (Preda, 30/12 : « il en trouvera sur les épaves ») : des pièges de l'ancienne garnison. PROVISOIRE (Q-TD78).
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "piege_pics_1"
+quantite = 1.0
+chance = 14.0
+niveau_max = 9
+
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "piege_goudron_1"
+quantite = 1.0
+chance = 14.0
+niveau_max = 9
+
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "piege_barricade_1"
+quantite = 1.0
+chance = 14.0
+niveau_max = 9
+
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "piege_belier_1"
+quantite = 1.0
+chance = 14.0
+niveau_max = 9
+
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "piege_feu_1"
+quantite = 1.0
+chance = 10.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "piege_gel_1"
+quantite = 1.0
+chance = 10.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "piege_acide_1"
+quantite = 1.0
+chance = 10.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "piege_cloture_1"
+quantite = 1.0
+chance = 10.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "piege_pics_2"
+quantite = 1.0
+chance = 8.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "piege_feu_2"
+quantite = 1.0
+chance = 8.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "piege_belier_2"
+quantite = 1.0
+chance = 8.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "piege_gel_2"
+quantite = 1.0
+chance = 8.0
+niveau_min = 30

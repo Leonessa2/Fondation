@@ -34,6 +34,7 @@ import type { ReglesEpreuvesLigue } from "./ReglesEpreuvesLigue";
 import type { ReglesFront } from "./ReglesFront";
 import type { ReglesIncidents } from "./ReglesIncidents";
 import type { ReglesOperation } from "./ReglesOperation";
+import type { ReglesTranchees } from "./ReglesTranchees";
 
 /**
  * Tous les chiffres du jeu. C'est aussi le « catalogue » envoyé à l'interface.
@@ -99,6 +100,10 @@ front: ReglesFront,
  * Les contrats d'Open Security (D647).
  */
 securite: FichierSecurite, 
+/**
+ * D2061 : les tranchées de la colonie.
+ */
+tranchees: ReglesTranchees, 
 /**
  * Les lois que le Parlement de chaque planète vote (D649).
  */

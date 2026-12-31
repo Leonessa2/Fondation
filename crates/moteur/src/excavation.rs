@@ -939,6 +939,8 @@ mod tests {
         }
         etat.entrepot.clear();
         chercher(&mut etat, 100, T);
+        // D2061 : les pièges de départ sont déjà à l'Entrepôt.
+        crate::tranchees::chantier::ouvrir(donnees(), &mut etat);
         etat
     }
 

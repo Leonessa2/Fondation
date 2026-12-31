@@ -196,6 +196,7 @@ pub fn retirer_tourelle(d: &Donnees, etat: &mut EtatBase, position: usize) -> Re
     rangs.remove(position);
     etat.lignes_tourelles = rangs;
     let objet = etat.tourelles.remove(position);
+    crate::tranchees::chantier::tourelle_retiree(&mut etat.tranchees, position);
     etat.ajouter(&objet, 1.0);
     Ok(())
 }

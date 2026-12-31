@@ -1,0 +1,180 @@
+# D2061 (Preda, 31/12 : « je veux pouvoir agir réellement avec mes vraies flottes, mes vrais Robx ») : les tranchées de la
+# colonie. PROVISOIRE (Q-TD74) : tous les chiffres.
+
+# Une tuile : tant d'heures d'un Robx Gen I. Un Robx mieux né va plus vite, comme à l'Excavation (son rendement).
+tuile_h = 8.0
+# Combien de Robx tiennent sur une même tuile, sur un même piège, et combien une colonie peut en envoyer dehors.
+equipe = 4
+monteurs = 2
+robx_max = 12
+# Monter un piège, selon sa génération (heures d'un Robx Gen I).
+pose_h = [4.0, 4.0, 8.0]
+# Les tuiles que l'on peut prévoir d'avance, et le prix d'un nouveau tirage.
+prevu_max = 60
+relance_tx = 200.0
+# Les pièges laissés par l'ancienne garnison : ils sont à l'Entrepôt quand la défense s'ouvre.
+depart = [["piege_goudron_1", 2], ["piege_pics_1", 3], ["piege_baril_1", 1], ["piege_barricade_1", 1], ["piege_belier_1", 2], ["piege_feu_1", 1]]
+
+[bunker]
+# Ce qu'il coûte (des plaques) : le poser, le couvrir, l'enterrer ; et une plaque répare tant de points.
+objet = "plaque"
+pose = 3.0
+mieux = [4.0, 6.0]
+repare_par_objet = 30.0
+# Les Robx qu'un chantier de bunker prend, et sa durée (heures d'un Robx Gen I, partagées entre eux).
+bras = 3
+mieux_h = 24.0
+repare_h = 12.0
+# Ce qu'il perd par jour réel, sans combat.
+use_jour = 1.0
+
+[horde]
+# Une horde se mesure au niveau de la base (front.toml, force_niveau), jamais à sa défense. `gru_par_force` : combien de
+# petites créatures valent un point de force à l'écran, selon le niveau de la base (en ligne droite entre deux).
+gru_par_force = [[0.0, 55.0], [44.0, 55.0], [110.0, 21.0], [220.0, 21.0], [440.0, 29.0], [1100.0, 32.0]]
+# Ce que chaque créature encaisse, selon le niveau de la base (en ligne droite entre deux).
+cuir = [[0.0, 0.42], [44.0, 0.45], [110.0, 0.47], [220.0, 0.45], [440.0, 0.48], [1100.0, 0.62]]
+# Sous ce niveau de base, une horde n’a pas de colosse : trois tourelles n’en viendraient pas à bout.
+colosse_des = 150.0
+# Après une horde écrasée, la suivante est plus grosse ; après une horde qui passe, plus petite. Toujours entre ces bornes.
+tenue_x = 1.06
+passee_x = 0.85
+moral = [0.5, 3.0]
+# La plus grande foule à l'écran (en petites créatures) ; au-delà, elles ne sont pas plus nombreuses mais plus dures.
+foule_max = 400.0
+# Un tir et un chargeur pèsent tant de fois ceux de l'écran.
+munitions_x = 2.0
+# Jouer à blanc pour dire les chances : tant de fois.
+tirages = 6
+
+# Les pièges : ce qu'un Worker y met au Constructeur, et ce qu'il vaut (TX, Gen I). Une génération de plus prend celui d'avant et
+# `mieux_x` fois ces pièces (Gen II, Gen III).
+[atelier]
+mieux_x = [1.5, 2.5]
+niveau = [0, 5, 15]
+
+[[piege]]
+id = "goudron"
+poids_kg = 60.0
+valeur = 160.0
+duree = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "carburant", quantite = 40.0 }]
+
+[[piege]]
+id = "pics"
+poids_kg = 110.0
+valeur = 320.0
+duree = 1.5
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 6.0 }]
+
+[[piege]]
+id = "feu"
+poids_kg = 90.0
+valeur = 400.0
+duree = 2.0
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "carburant", quantite = 40.0 }, { objet = "circuit", quantite = 1.0 }]
+
+[[piege]]
+id = "gel"
+poids_kg = 90.0
+valeur = 320.0
+duree = 1.5
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "engrenage", quantite = 1.0 }]
+
+[[piege]]
+id = "acide"
+poids_kg = 90.0
+valeur = 320.0
+duree = 1.5
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "composite", quantite = 1.0 }]
+
+[[piege]]
+id = "catapulte"
+poids_kg = 100.0
+valeur = 400.0
+duree = 2.0
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "engrenage", quantite = 2.0 }]
+
+[[piege]]
+id = "machoires"
+poids_kg = 100.0
+valeur = 400.0
+duree = 1.5
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "engrenage", quantite = 2.0 }, { objet = "fixation", quantite = 4.0 }]
+
+[[piege]]
+id = "baril"
+poids_kg = 70.0
+valeur = 240.0
+duree = 1.2
+entrees = [{ objet = "demi", quantite = 2.0 }, { objet = "carburant", quantite = 80.0 }]
+
+[[piege]]
+id = "leurre"
+poids_kg = 60.0
+valeur = 180.0
+duree = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "barre", quantite = 4.0 }]
+
+[[piege]]
+id = "barricade"
+poids_kg = 180.0
+valeur = 480.0
+duree = 1.2
+entrees = [{ objet = "poutre", quantite = 3.0 }, { objet = "plaque", quantite = 3.0 }]
+
+[[piege]]
+id = "belier"
+poids_kg = 130.0
+valeur = 400.0
+duree = 2.0
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "poutre", quantite = 1.0 }]
+
+[[piege]]
+id = "broyeur"
+poids_kg = 200.0
+valeur = 720.0
+duree = 3.0
+entrees = [{ objet = "disque", quantite = 4.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "poutre", quantite = 1.0 }]
+
+[[piege]]
+id = "cloture"
+poids_kg = 90.0
+valeur = 1040.0
+duree = 4.0
+entrees = [{ objet = "cable_b", quantite = 2.0 }, { objet = "cellule_energie", quantite = 1.0 }, { objet = "barre", quantite = 4.0 }]
+
+[[piege]]
+id = "dards"
+poids_kg = 120.0
+valeur = 400.0
+duree = 2.0
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 12.0 }, { objet = "capteur", quantite = 1.0 }]
+
+[[piege]]
+id = "spores"
+poids_kg = 90.0
+valeur = 480.0
+duree = 2.2
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "faisceau", quantite = 1.0 }]
+
+[[piege]]
+id = "pilon"
+poids_kg = 190.0
+valeur = 520.0
+duree = 2.2
+entrees = [{ objet = "poutre", quantite = 2.0 }, { objet = "plaque", quantite = 3.0 }, { objet = "moteur_elec", quantite = 1.0 }]
+
+[[piege]]
+id = "fleau"
+poids_kg = 600.0
+valeur = 720.0
+duree = 3.0
+entrees = [{ objet = "poutre", quantite = 2.0 }, { objet = "ferraille", quantite = 500.0 }, { objet = "moteur_elec", quantite = 1.0 }]
+
+[[piege]]
+id = "laser"
+poids_kg = 120.0
+valeur = 880.0
+duree = 3.5
+entrees = [{ objet = "poutre", quantite = 2.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "cellule_energie", quantite = 1.0 }]

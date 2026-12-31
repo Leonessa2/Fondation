@@ -711,6 +711,7 @@ pub fn jouer_avec(
         interception: None,
         meteo,
         modeles: Vec::new(),
+        tranchees: None,
     }
 }
 
@@ -1556,7 +1557,7 @@ mod tests {
                     ("cra".to_string(), 4),
                     ("beh".to_string(), 1),
                 ];
-                let h = crate::hordes::a_sa_mesure(ici, &base, 0, &nid, 5_000_000);
+                let h = crate::hordes::a_sa_mesure(ici, &base, &nid, 5_000_000);
                 let issue = crate::combat::jouer_horde(ici, &base, 0, &h, 5_000_000)
                     .defense
                     .unwrap();

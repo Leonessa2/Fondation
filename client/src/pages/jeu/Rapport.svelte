@@ -7,6 +7,7 @@
   // l'assaillant ou de la base raidée : état de la base, pillage, prime.
   import { jeu, nomObjet } from '../../lib/base.svelte';
   import { coordonnees } from '../../lib/carte';
+  import tranchees from '../../images/tranchees_rapport.webp';
   import { adresseReplay, niveauCombat, ouvrirReplay, resteHorde } from '../../lib/combat.svelte';
   import { cheminBatiment, cheminFlotte } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
@@ -360,13 +361,14 @@
       {/if}
     </section>
 
-    {#if n > 0}<h2 class="ttl">{remplir(n > 1 ? t.detail_n : t.detail_1, { n })}</h2>{/if}
+    {#if n > 0 && !combat.tranchees}<h2 class="ttl">{remplir(n > 1 ? t.detail_n : t.detail_1, { n })}</h2>{/if}
     {#if n === 0}
       <!-- Un combat sans un seul tir (hordes d'avant D1545) : il n'y a rien à rejouer. -->
-    {:else if ui.etroit}
+    {:else if ui.etroit || combat.tranchees}
+      <!-- D2061 : la bataille des tranchées se revoit en plein écran, avec les aménagements du moment. -->
       <!-- D1432 : au téléphone, le ralenti ne tient pas dans la page : une image, et le ralenti en plein écran. -->
       <section class="pnl scene fixe">
-        <img src={IMAGES.fond} alt="" />
+        <img src={combat.tranchees ? tranchees : IMAGES.fond} alt="" />
         <button class="btn plein" onclick={() => ouvrirReplay(vue, combat)}>{t.plein_ecran}</button>
       </section>
     {:else}
@@ -381,7 +383,7 @@
       <section class="pnl bilan">
         <h2 class="ttl">{t.bilan}</h2>
         <div class="lbl rangee entete">
-          <span>{t.modele}</span>{#if !ui.etroit}<span>{t.camp}</span>{/if}<span>{t.engages}</span><span>{ui.etroit ? t.perdus : t.neutralises}</span>{#if !ui.etroit}<span>{t.restants}</span><span>{t.infliges}</span>{/if}
+          <span>{t.modele}</span>{#if !ui.etroit}<span>{t.camp}</span>{/if}<span>{t.engages}</span><span>{ui.etroit ? t.perdus : t.neutralises}</span>{#if !ui.etroit}<span>{t.restants}</span><span>{combat.tranchees ? '' : t.infliges}</span>{/if}
         </div>
         {#each lignes as l (l.modele.cle)}
           <div class="rangee" class:joueur={l.modele.joueur} class:allie={!l.modele.joueur && l.modele.camp === campDuJoueur(combat)}>
@@ -391,7 +393,7 @@
             <span class="mono" class:perte={l.neutralises > 0}>{l.neutralises || '—'}</span>
             {#if !ui.etroit}
             <span class="mono">{l.restants}</span>
-            <span class="degats">
+            <span class="degats" class:vide={!!combat.tranchees}>
               <span class="jauge"><span style:width="{(l.degats / plusFort) * 100}%"></span></span>
               <span class="mono">{nombre(l.degats)}</span>
             </span>
@@ -408,7 +410,7 @@
             {#if a.valeur}<span class="mono valeur" style:color={a.ton}>{a.valeur}</span>{/if}
           </div>
         {/each}
-        {#if !ui.etroit && n > 0}<button class="btn plein" onclick={() => ouvrirReplay(vue, combat)}>{t.plein_ecran}</button>{/if}
+        {#if !ui.etroit && n > 0 && !combat.tranchees}<button class="btn plein" onclick={() => ouvrirReplay(vue, combat)}>{t.plein_ecran}</button>{/if}
       </section>
     </div>
     <Rapports {vue} tous ouvert={instant} />
@@ -618,6 +620,9 @@
   }
   .perte {
     color: #ff7a7a;
+  }
+  .degats.vide {
+    visibility: hidden;
   }
   .degats {
     display: flex;

@@ -42,4 +42,8 @@ repas?: Repas,
 /**
  * D1775 : l'heure où son Quai a fini de charger ou de décharger.
  */
-quai?: number, };
+quai?: number, 
+/**
+ * D2061 : où il se tient quand une horde attaque la colonie (une voie, l'anneau, un bunker) ; aucun : sous le bouclier.
+ */
+poste?: string, };

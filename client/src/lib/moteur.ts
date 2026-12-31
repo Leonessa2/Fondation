@@ -6,6 +6,7 @@ import type { Bilan } from '../types/Bilan';
 import type { BilanCarburant } from '../types/BilanCarburant';
 import type { Refus } from '../types/Refus';
 import type { Donnees } from '../types/Donnees';
+import type { EcranDefense } from '../types/EcranDefense';
 import type { Estimation } from '../types/Estimation';
 import type { EstimationVague } from '../types/EstimationVague';
 import type { Deroule } from '../types/Deroule';
@@ -58,6 +59,8 @@ export interface Moteur {
   estimerAttaque(etatJson: string, flotte: number, ruche: number, maintenant: number): Estimation | null;
   /** D1437 : les chances de la base contre sa vague (aucune : pas de vague). */
   estimerVague(etatJson: string): EstimationVague | null;
+  /** D2061 : tout ce que montre l'écran de la défense de la colonie. */
+  ecranDefense(etat: EtatBase): EcranDefense | null;
   /** D1549 : l'épreuve de la semaine d'une ligue, et ce que vaut une réponse. */
   epreuveLigue(ligue: Ligue, maintenant: number): EpreuveSemaine | null;
   jugerEpreuve(ligue: Ligue, maintenant: number, reponse: Reponse): Jugement | null;
@@ -139,6 +142,7 @@ export function chargerMoteur(): Promise<Moteur> {
       estimerAttaque: (etatJson, flotte, ruche, maintenant) =>
         lire<Estimation>(module.estimer_attaque(etatJson, flotte, ruche, maintenant)),
       estimerVague: (etatJson) => lire<EstimationVague>(module.estimer_vague(etatJson)),
+      ecranDefense: (etat) => lire<EcranDefense>(module.ecran_defense(JSON.stringify(etat))),
       epreuveLigue: (ligue, maintenant) => lire<EpreuveSemaine>(module.epreuve_ligue(ligue, maintenant)),
       jugerEpreuve: (ligue, maintenant, reponse) => lire<Jugement>(module.juger_epreuve(ligue, maintenant, JSON.stringify(reponse))),
       essayerTournee: (etatJson, gestes, maintenant) => lire<EssaiTournee>(module.essayer_tournee(etatJson, JSON.stringify(gestes), maintenant)),

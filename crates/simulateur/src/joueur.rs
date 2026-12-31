@@ -1043,7 +1043,7 @@ pub(crate) struct Tentatives<'a> {
     /// SIM_TRACE=<nom du joueur> : chaque geste et sa réponse, sur la sortie d'erreur.
     trace: bool,
     /// Les TX qu'il garde de côté, et la valeur à partir de laquelle il fait partir un cargo de vente.
-    reserve: i64,
+    pub(crate) reserve: i64,
     vente_min: f64,
     malin: bool,
 }
@@ -1681,6 +1681,10 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
         if !j.essai(etat, &Action::RetirerRobot { position }, t, true) {
             break;
         }
+    }
+    // SIM_SANS_CHANTIER=1 : ne creuse ni ne piège, pour comparer.
+    if std::env::var_os("SIM_SANS_CHANTIER").is_none() {
+        crate::tranchees::amenager(j, etat, t);
     }
     while etat.stock("robx_1") >= 1.0 {
         if etat.foreuse.robots.len() >= places || cpu_libre(etat) < 1 {

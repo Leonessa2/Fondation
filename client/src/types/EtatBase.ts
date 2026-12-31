@@ -68,6 +68,7 @@ import type { Speciales } from "./Speciales";
 import type { StockExotique } from "./StockExotique";
 import type { Tournee } from "./Tournee";
 import type { Train } from "./Train";
+import type { Tranchees } from "./Tranchees";
 import type { Transaction } from "./Transaction";
 import type { Traque } from "./Traque";
 import type { Vacances } from "./Vacances";
@@ -506,6 +507,10 @@ radar_perimetre?: string, bouclier_pv: number,
  * D1817 : les missiles contre-mesure chargés dans le système du Périmètre (objet → nombre), et s'il est désarmé.
  */
 contremesures?: { [key in string]: number }, contremesures_coupees: boolean, 
+/**
+ * D2061 : les tranchées de la colonie : ce qui est creusé, ce qui se creuse, les pièges, les bunkers.
+ */
+tranchees: Tranchees, 
 /**
  * D1822, D1823 : ce que le Raider ou le Support a déjà fait dans la journée ; ses gains se comptent dessus.
  */
