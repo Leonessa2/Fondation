@@ -5702,7 +5702,8 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
     assert!(!hordes.is_empty());
     assert!(
         hordes.iter().any(|h| h.0.starts_with("base:")),
-        "sa base est visée"
+        "sa base est visée : {:?}",
+        hordes.iter().map(|h| &h.0).collect::<Vec<_>>()
     );
     for (cible, unites, chemin, depart, arrivee) in &hordes {
         assert!(arrivee > depart, "{cible}");
