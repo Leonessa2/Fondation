@@ -10,7 +10,7 @@ import { Sons } from './sons.js';
 import { plat2d } from './plat.js';
 import { ANNEAU, COURBES, DIR, DROITES, LOTS, MAX_PIEGE, combien, NB, P as PAS, PIECES, PIEGES, RAYON, Terrain, accepte, cel, long, main, mil, ou, ouPiege, paroi, piege, pieges, retire, tournee, voisine } from './terrain.js';
 import { BASE, Bataille, CHARGEUR, CIELS_J, COTES, DUR, FAMILLES, MODULES, RESERVE, TIRS, TROUPES, endurcit, porte, ravitaille } from './sim.js';
-import { BUNKER, GENRES_U, PLACES, SORTES, VOIES, bunker, jourBunkers, nomPoste } from './troupes.js';
+import { UNITES, BUNKER, GENRES_U, PLACES, SORTES, VOIES, bunker, jourBunkers, nomPoste } from './troupes.js';
 import { FER_J, FILE, MUN_J, PRIX, ROBX, aCreuser, commande, decommande, delai, jour, prets, projet, reste } from './chantier.js';
 import { ATTAQUES, DEPART, annonce, copieD, livre, monte, suppose } from './attaques.js';
 import { Juge, axe, plat, terrain } from './jauge.js';
@@ -59,7 +59,9 @@ function prevoit() { if (!change) return; change = 0; const { N, f } = annonce(A
 /** La partie se garde sur cet appareil : on la reprend là où l'on en était. */
 const CLE = 'fondation-exercice-defense', PARTIE = !Q.has('attaque') && !Q.has('fixe') && !Q.has('neuf'), suP = (s) => s && { ...s, T: plat(s.T) }, suT = (s) => s && { ...s, T: terrain(s.T) };
 function sauve() { if (!PARTIE || J.mode !== 'prepare') return; try { localStorage.setItem(CLE, JSON.stringify({ n: J.n, T: plat(J.T), D: J.D, su: suP(J.su), etat: J.etat, tx: J.tx, jours: J.jours, date: J.date, main: J.main, lot: J.lot, tir: J.tir, relances: J.relances, achat: J.achat, aide: J.aide, faites: J.faites, tenues: J.tenues, resume: J.resume, etats: J.etats.map((e) => e && { ...e, T: plat(e.T), su: suP(e.su) }) })); } catch { /* pas de mémoire ici */ } }
-function reprend() { if (!PARTIE) return 0; try { const p = JSON.parse(localStorage.getItem(CLE)); if (!p?.T || !ATTAQUES[p.n]) return 0; J.etats = p.etats.map((e) => e && { ...e, T: terrain(e.T), su: suT(e.su) }); J.faites = p.faites; J.tenues = p.tenues; J.resume = p.resume || []; J.aide = p.aide; debute(p.n); Object.assign(J, { T: terrain(p.T), D: p.D, su: suT(p.su), etat: p.etat, tx: p.tx, jours: p.jours, date: p.date, relances: p.relances, achat: p.achat, aide: p.aide, main: p.main, lot: p.lot, tir: p.tir }); revoitPlan(); fiche(); prend(0); return 1; } catch { return 0; } }
+/** Une partie commencée avant l'arrivée d'un véhicule le reçoit sous le bouclier. */
+const complete = (D) => { for (const u of UNITES()) if (!D.unites.some((q) => q.s === u.s && q.n === u.n)) D.unites.push({ ...u, id: D.unites.length, poste: 'base' }); return D; };
+function reprend() { if (!PARTIE) return 0; try { const p = JSON.parse(localStorage.getItem(CLE)); if (!p?.T || !ATTAQUES[p.n]) return 0; J.etats = p.etats.map((e) => e && { ...e, D: complete(e.D), T: terrain(e.T), su: suT(e.su) }); J.faites = p.faites; J.tenues = p.tenues; J.resume = p.resume || []; J.aide = p.aide; debute(p.n); Object.assign(J, { T: terrain(p.T), D: complete(p.D), su: suT(p.su), etat: p.etat, tx: p.tx, jours: p.jours, date: p.date, relances: p.relances, achat: p.achat, aide: p.aide, main: p.main, lot: p.lot, tir: p.tir }); revoitPlan(); fiche(); prend(0); return 1; } catch { return 0; } }
 /** La jauge de chaque axe : on joue l'attaque à part, contre la défense T, D. canal vu : celle que l'on montre du doigt. */
 let Ju = null, jugeV = {}, jugeE = null; const hypA = () => J.N.map((g, i) => axe(g.L[J.hyp[i]]));
 function juge(canal, T, D) { if (!Ju || !J.N.length) return; if (!T) { if (jugeE) { jugeE = null; Ju.demande('vu', null); jauges(); } return; } if (canal === 'vu') jugeE = {}; Ju.demande(canal, { n: J.n, T: plat(T), D: copieD(D), su: J.su && { ...J.su, T: plat(J.su.T) }, hyp: hypA() }); }
