@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fondation — Exercice de défense</title>
+<link rel="stylesheet" href="defense/style.css">
+</head>
+<body data-mode="charge">
+<header class="haut">
+  <div class="marque"><div><div class="nom">Terrain d’exercice</div><div class="heure">Rien n’est compté pour ta colonie</div></div></div><i id="heure" hidden></i>
+  <div class="ress">
+    <div class="jeton"><svg viewBox="0 0 24 24" class="v"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.500 10h5M9.500 14h5"/></svg><div><b>TX</b><i id="tx">74 230</i></div></div>
+    <div class="jeton"><svg viewBox="0 0 24 24" class="o"><path d="M12 3.500 19 6v6c0 4.500-3 7-7 8.500C8 19 5 16.500 5 12V6z"/><path d="m9 12 2 2 4-4"/></svg><div><b>État</b><i id="hEtat">100 %</i><u id="hEtatB"></u></div></div>
+    <div class="jeton"><svg viewBox="0 0 24 24" class="r"><path d="M12 3.500 19 6v6c0 4.500-3 7-7 8.500C8 19 5 16.500 5 12V6z"/><path d="m12 7-2 4h4l-2 4"/></svg><div><b>Dégâts</b><i id="hDeg">0 %</i><u class="r" id="hDegB"></u></div></div>
+  </div>
+  <button class="sortir" id="sortir"><span>Quitter</span><kbd>[Échap]</kbd></button>
+</header>
+
+<main id="scene">
+  <canvas id="cv"></canvas>
+  <div class="voile"></div>
+  <svg class="route" id="route"><polyline/></svg>
+  <div id="rep"></div>
+
+  <section class="tete"><a class="fil">‹ Périmètre</a><h1>Défense</h1><p id="aide"></p></section>
+
+  <section class="venir" id="venir">
+    <div class="ey">Prochaine attaque <b id="vDans"></b></div><h2 id="vNom"></h2><div class="qui" id="vQui"></div><div class="temps" id="vCiel"></div><div class="endur" id="vDur"></div><div class="bas"><button class="son" title="Son [M]"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15 9a4.500 4.500 0 0 1 0 6M17.500 6.500a8 8 0 0 1 0 11"/><path class="off" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button><div class="pas" id="vPas"></div></div>
+  </section>
+
+  <section class="gauche" id="gauche"><div class="mun" id="mun"></div><div class="flottes" id="flottes"></div></section>
+  <div class="suit" id="suit"><button data-p="anneau">Sur l’anneau</button><button data-p="base">Sous le bouclier</button></div>
+
+  <section class="pieges" id="pieges"><button class="n" id="fabP" title="Fabriquer des pièges [F]"><span>Pièges</span><b id="nPiege"></b><small>Fabriquer</small></button><div class="pil" id="piL"></div><div class="file" id="file"></div></section>
+  <section class="outils" id="outils">
+    <div class="cpt"><div><span>À creuser</span><b id="nPie"></b></div><div class="rx"><span>Robx</span><button id="rMoins" title="Rendre un Robx à l’Excavation">−</button><b id="nRobx"></b><button id="rPlus" title="Un Robx de plus pour creuser">+</button></div><div><span>Tourelles</span><b id="nTou"></b></div></div>
+    <div class="main" id="main"></div>
+    <div class="cote"><button id="tourne"><kbd>[R]</kbd><span>Tourner</span></button><button id="relance"><span>Relancer</span><small>200 TX</small></button><button id="annule"><span>Annuler</span></button></div>
+    <button class="es" id="go"><span>Exercice</span><kbd>[Espace]</kbd></button><button class="go" id="goV"><span>L’attaque</span><kbd>[Entrée]</kbd></button>
+  </section>
+  <div class="cri" id="cri"></div>
+  <div class="titreO" id="titreO"></div>
+  <div class="arme" id="arme"></div>
+
+  <section class="vue" id="vue"><button id="tG" title="Tourner la vue [A]"><svg viewBox="0 0 24 24"><path d="M5 12a7.500 7.500 0 1 0 2.600-5.700M8 2.500v4.300h4.300"/></svg></button><button id="tN" title="Le nord en haut [N]"><svg viewBox="0 0 24 24" id="nord"><path class="n" d="M12 3l4 9H8z"/><path d="M12 21l-4-9h8z"/></svg></button><button id="tD" title="Tourner la vue [E]"><svg viewBox="0 0 24 24"><path d="M19 12a7.500 7.500 0 1 1-2.600-5.700M16 2.500v4.300h-4.300"/></svg></button></section>
+
+  <section class="combat" id="combat">
+    <div class="camp a"><span id="cA">L’Essaim</span><em><u id="cAb"></u></em><b id="cAn"></b></div>
+    <div class="camp d"><b id="cDn"></b><em><u id="cDb"></u></em><span>Bouclier</span></div>
+  </section>
+  <section class="regie" id="regie"><button id="bVit" title="Vitesse"><kbd>[V]</kbd><span>×1</span></button><button id="bCam"><kbd>[C]</kbd><span>Caméra</span></button><button class="son"><kbd>[M]</kbd><span>Son</span></button><button id="bStop"><kbd>[Échap]</kbd><span>Arrêter</span></button></section>
+
+  <section class="bilan" id="bilan"></section>
+  <div class="bandes"></div>
+  <div class="charge" id="charge"><svg class="sceau" viewBox="0 0 40 40"><path d="M20 3 34.700 11.500v17L20 37 5.300 28.500v-17z" class="p"/><path d="M20 11 27.800 15.500v9L20 29l-7.800-4.500v-9z"/></svg><em><u id="chB"></u></em></div>
+</main>
+<script type="module" src="defense/js/jeu.js"></script>
+</body>
+</html>

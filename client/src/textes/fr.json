@@ -9411,6 +9411,7 @@
         "derniere": "Dernière horde : {issue}.",
         "repoussee_court": "repoussée",
         "passee_court": "la horde a atteint la base, +{pct} % de dégâts",
+        "exercice": "Terrain d’exercice",
         "revoir": "Revoir la dernière horde",
         "alerte": "Une horde de l’Essaim arrive sur la base dans {temps}.",
         "radio_reperee": "{superviseur} : une horde approche ({horde}). Sur la base dans {temps}.",

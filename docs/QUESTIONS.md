@@ -576,6 +576,54 @@ Décision de Preda (10/12) : les tourelles ne se posent que dans la base, sur de
 - **Q-TD27** — Carte remplie : le labyrinthe de départ est tiré au hasard (une graine) puis gardé ; est-ce la même carte pour tous les avant-postes, une par planète, ou une par joueur ? Le joueur peut-il démonter et reposer sans limite (seulement le temps des robots) ?
 - **Q-TD26** — Entrées de la base : un côté compte 4 grosses cases, il n'y a donc pas de milieu. La maquette met l'entrée face à la 3e case en tournant, ce qui décale les quatre entrées en moulinet. On garde, ou chaque entrée fait 2 cases de large au milieu du côté, ou le joueur choisit sa case ?
 
+### Défense de la colonie (atelier, 29/12/2026, refaite le 30/12) — à valider
+
+Demande de Preda : pousser plus loin le tower defense de la colonie, puis (30/12) s'approcher beaucoup de Tower Dominion, compter les munitions, corriger les véhicules, retirer la « lave ». Proposition `docs/PLAN-DEFENSE-COLONIE.md`, maquette `maquettes/atelier-idees/defense-colonie/` (port 5206). Elle remplace les v1 à v4 et « Le flot ».
+
+- **Q-TD28** — Répondue le 30/12 : non, le tracé libre est trop permissif. Remplacé par des pièces de terrain tirées au sort, à raccorder.
+- **Q-TD29** — Sans objet : on ne creuse plus case par case (voir Q-TD36).
+- **Q-TD30** — L'exercice est gratuit, sans limite et sans munitions (proposition) ?
+- **Q-TD31** — À une fourche, l'Essaim évite la branche où il a perdu beaucoup des siens ; l'effet baisse de moitié à chaque attaque (proposition) : on garde ?
+- **Q-TD32** — Chaque famille de tourelle a une portée et une cadence, et la hauteur donne 15 % de portée par étage (rien de tel dans le jeu) : on garde ?
+- **Q-TD33** — L'ennemi retient ce qu'il a vu et vise le côté faible la fois d'après, Essaim comme Raiders (proposition) ?
+- **Q-TD34** — L'éclipse, le brouillard, la pluie, la tempête et le séisme changent la défense (voir le tableau du plan) : on garde tout ?
+- **Q-TD35** — Une flotte postée d'un côté, qui garde sa place ou suit l'attaque : réglé avant, jamais pendant (proposition) ?
+- **Q-TD36** — Répondue le 30/12 par Preda : des Robx affectés au chantier creusent, jour après jour (voir Q-TD64). Question d'origine : d'où viennent les pièces de terrain ? Rien par magie : des ROBX et de la terre de l'Excavation (proposition), ou un chantier payé à l'État ?
+- **Q-TD37** — Une pièce posée reste pour toujours (proposition), ou peut-on la raser contre paiement ?
+- **Q-TD38** — Une tourelle dehors n'a qu'un chargeur sans dépôt à côté (proposition) : on garde ?
+- **Q-TD39** — D'où viennent les pièges ? Rien par magie : fabriqués à l'Assembleuse avec les métaux de la Fonderie, le goudron et le carburant de la Raffinerie (proposition) ?
+- **Q-TD40** — Un piège cassé par un blindé : réparé après l'attaque contre des pièces (proposition), ou perdu ?
+- **Q-TD41** — Reprendre un piège posé est gratuit entre deux attaques (proposition) ?
+- **Q-TD42** — Au moins trois axes sur six restent ouverts (proposition) : on garde ?
+- **Q-TD43** — Les pièges sont décisifs : sans eux, on perd environ trois attaques sur huit de plus. Choix provisoire de Claude le 30/12.
+- **Q-TD44** — Un second piège de la même sorte au même endroit le renforce (1,7 fois plus fort, tient une fois sous un blindé). Choix provisoire du 30/12.
+- **Q-TD45** — Entre deux attaques, l'Assembleuse fait 60 kg de munitions ou 4 pièges, pas les deux. Choix provisoire du 30/12.
+- **Q-TD46** — Une attaque compte comme tenue sous 2,5 % de dégâts (la moitié du maximum). Choix provisoire du 30/12.
+- **Q-TD47** — La jauge joue l'attaque avec la vraie défense : le joueur sait à peu près ce qui l'attend, sauf par où l'ennemi viendra. Choix provisoire du 30/12.
+- **Q-TD48** — L'Essaim s'endurcit : ce qui l'a le plus tué lui fait 45 % de dégâts en moins à l'attaque suivante, pour qu'aucune défense ne marche toujours. Choix provisoire du 30/12.
+- **Q-TD49** — Terrain agrandi à la demande de Preda (plus de 50 tuiles par direction) : 240 tuiles avant la première attaque, 80 avant les suivantes, celles qui restent se gardent. Choix provisoire du 30/12.
+- **Q-TD50** — Une carte donne un lot de la même pièce, et la main a toujours une pièce droite : cinquante tuiles se tirent d'un geste. Choix provisoire du 30/12.
+- **Q-TD51** — Une longue course fatigue l'Essaim (jusqu'à −35 % de vitesse et −50 % de coups à 50 tuiles), pas les véhicules : c'est ce qui rend une longue tranchée utile. Choix provisoire du 30/12.
+- **Q-TD52** — Un piège sur chaque paroi en plus de celui du fond, soit trois par tuile ; la clôture prend les deux parois. Choix provisoire du 30/12.
+- **Q-TD53** — Les hordes ont grossi avec le terrain (110 à plus de 300 créatures) et les pièges aussi (24, puis 12 par attaque). Choix provisoire du 30/12.
+- **Q-TD54** — Dans le film, les moments où rien ne se passe défilent jusqu'à cinq fois plus vite. Choix provisoire du 30/12.
+- **Q-TD55** — Une pièce fait deux cases au plus (demande de Preda) ; posée contre le flanc d'une tranchée, elle le perce et les rejoint. Les pièges de cette paroi reviennent au stock. Choix provisoire du 30/12.
+- **Q-TD56** — L'anneau creusé d'office autour de la colonie fait un hexagone de large, pas deux ; le renfort y roule. Choix provisoire du 30/12.
+- **Q-TD57** — Dans un labyrinthe, l'Essaim se partage entre deux ou trois passages (50/30/20), les véhicules prennent le plus court. Choix provisoire du 30/12.
+- **Q-TD58** — Un seul piège par place ; le renforcement est supprimé. Choix du 30/12, après la remarque de Preda.
+- **Q-TD59** — Dix-huit pièges, dont trois sur portique ; écartés : mur du vide, pièces d'or, puits, gardiens, éboulis. Choix provisoire du 30/12.
+- **Q-TD69** — Les vraies hordes doivent-elles suivre les règles du terrain d'exercice (tranchées, pièges, postes, bunkers) ? Cela change l'équilibre de tout le jeu : rien n'est porté sur le serveur avant l'avis de Preda. 31/12.
+- **Q-TD68** — L'Essaim encaisse de ×1 à ×1,8 d'attaque en attaque : sans cela, tout était tenu 8 fois sur 8. Choix provisoire du 31/12, peu d'essais.
+- **Q-TD67** — Bunker : 90 kg de fer, trois Robx, deux escouades, usure de 3 % par jour, deux améliorations. Choix provisoires du 31/12.
+- **Q-TD66** — Spécialités des engins (roquettes en roulant, flaque toxique, mode siège) : seulement au terrain d'exercice pour l'instant ; à étendre à chaque véhicule du jeu. 31/12.
+- **Q-TD65** — Les pièces sont encore tirées au hasard, façon Tower Dominion. Maintenant que chaque tuile coûte une journée de Robx, faut-il garder ce tirage ou laisser choisir toutes les formes ? **Répondue par Preda le 30/12 : on garde le hasard, avec la relance à 200 TX.**
+- **Q-TD64** — Les Robx du chantier sont ceux de l'Excavation : creuser coûte du fer. Provisoire : 12 Robx, une tuile par jour chacun, 20 kg de fer par jour sinon ; à caler sur les vraies valeurs du jeu. 30/12.
+- **Q-TD63** — Chaque piège se fabrique au Constructeur par un Worker (demande de Preda) : fer, heures, composants du jeu. Prix provisoires dans la maquette. 30/12.
+- **Q-TD62** — La colonie et son anneau sont en terre pleine, au niveau du sol, avec six rampes qui descendent dans les tranchées (demande de Preda ; la version sur une butte est refusée). Provisoire : rampes sans piège et qu'on ne perce pas. Remplace l'anneau creusé de Q-TD56. 30/12.
+- **Q-TD61** — « Le premier hexagone autour de la colonie » est compris comme celui qui touche l'anneau creusé : aucune tuile n'y va, seules les six tranchées de départ le traversent. Pas encore essayé en jeu. Choix provisoire du 30/12.
+- **Q-TD60** — La barricade ferme un passage seulement s'il en reste un autre. Choix provisoire du 30/12.
+- Répondue le 30/12 : les tourelles vont **dehors et dans la base** (remplace « seulement dans la base » du 10/12).
+
 ## Q-BAD · Badges automatiques (24/12/2026, D454) — choix provisoires
 - **Q-BAD1** — Seuils des neuf badges à paliers (bronze, argent, or) : raids 10, 50, 200 ; pillards interceptés 5, 25, 100 ; heures de couverture 24, 250, 1 000 ;
   vagues repoussées 10, 50, 200 ; points d'intérêt 10, 50, 200 ; trouvailles 25, 100, 400 ; pièces 1 000, 25 000, 500 000 ; ventes 50 000, 500 000, 5 000 000 TX ;

@@ -324,6 +324,14 @@ export function adresseEpreuve(vue: VueBase, combat: Combat, flotte: string): st
 /** L'assaut d'une couvée par une flotte, et rien d'autre. */
 const assautCouvee = (c: Combat) => !c.defense && !c.raid && !c.structure && !c.interception && !c.train && !c.horde && !c.camp;
 
+/** D2057 : le terrain d'exercice de la défense, dans le même cadre que les replays. Rien n'y est compté pour la colonie. */
+export function ouvrirExercice(): void {
+  replay.instant = null;
+  replay.defense = null;
+  replay.subi = false;
+  replay.adresse = '/combat/defense.html';
+}
+
 /** Ouvre le replay d'un combat, par-dessus tout le jeu. */
 export function ouvrirReplay(vue: VueBase, combat: Combat): void {
   // D1501 : une défense de la base a son tableau de bord (ReplayDefense.svelte) : les jauges et le bilan.

@@ -234,6 +234,7 @@
         ['contremesures-etat', 'Contre-mesures de l’État'],
         ['radar', 'Radar du Périmètre'],
         ['lignes-perimetre', 'Lignes du Périmètre et modules de tir'],
+        ['exercice-defense', 'Terrain d’exercice'],
         ['modules', 'Modules'],
         ['cuve', 'Cuve de l’Entrepôt'],
         ['abandon', 'Colonies abandonnées'],
@@ -770,6 +771,11 @@
           <p>Sous le seuil, il faut y envoyer une flotte. Un barrage ne cède donc jamais aux missiles seuls.</p>
           <p><b>Les poser</b> : une flotte arrêtée devant la structure y laisse ses missiles contre-mesure, tout ce qui tient, la plus haute génération d’abord. Le Trésor de la planète paie {c.flottes.combat.missiles.prime_tx.map((p, i) => `${nombre(Number(p))} TX par Gen ${['I', 'II', 'III', 'IV', 'V'][i]}`).join(', ')}, dans la limite de sa caisse. Elles sont à l’État : personne ne les reprend. Une structure tombée, infestée ou prise par l’Essaim ne tire pas.</p>
           <p>Le système part de lui-même, contre une salve comme contre les missiles d’une flotte qui attaque. Le Raider voit d’avance l’état de la cible et si elle est armée, pas combien elle en a. NNN annonce chaque salve à la planète visée. PROVISOIRE : chiffres dans <b>donnees/flottes.toml</b> ([[combat.missiles.cibles]]).</p>
+        </article>
+        <article id="wiki-exercice-defense">
+          <h4>Terrain d’exercice<small>D2057</small></h4>
+          <p>Au Périmètre : huit attaques sur un terrain à part. On creuse des tranchées, on y pose des pièges, on place ses tourelles, ses troupes et ses bunkers, puis on regarde le combat. <b>Rien n’est compté pour la colonie</b> : ni TX, ni objets, ni dégâts, ni badge. La partie reste dans le navigateur, le serveur ne la connaît pas.</p>
+          <p>Un poste sur une voie ou sur l’anneau expose la troupe ; sous le bouclier, elle ne craint rien tant qu’il tient. Un bunker porte deux escouades de Prédaciens au-delà de l’anneau ; il s’use, se répare et s’améliore deux fois, et l’ennemi ne le vise plus une fois enterré. L’Essaim encaisse mieux d’attaque en attaque. PROVISOIRE : chiffres dans <b>client/public/combat/defense/js</b> ; les vraies hordes ne suivent pas encore ces règles.</p>
         </article>
         <article id="wiki-lignes-perimetre">
           <h4>Lignes du Périmètre et modules de tir<small>D1548 · D1551</small></h4>

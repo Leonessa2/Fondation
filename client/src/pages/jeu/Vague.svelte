@@ -1,7 +1,7 @@
 <script lang="ts">
   // Les vagues de l'Essaim contre la base (D607), sous les tourelles du Périmètre : la vague que le
   // Superviseur a repérée (d'où elle part, ce qu'elle amène, quand elle arrive), puis la dernière, à revoir.
-  import { hordeEnMots, niveauCouvee, ouvrirReplay, superviseurDe, vagueReperee } from '../../lib/combat.svelte';
+  import { hordeEnMots, niveauCouvee, ouvrirExercice, ouvrirReplay, superviseurDe, vagueReperee } from '../../lib/combat.svelte';
   import { cleVague, estimerVague } from '../../lib/estimation';
   import { nouveau } from '../../lib/rapports.svelte';
   import { cheminRapport } from '../../lib/ecrans';
@@ -99,6 +99,8 @@
       <Lien vers={cheminRapport(derniere.instant)} classe="btn sm ghost">{nouveau(derniere) ? `${textes.jeu.combat.rapport} · ${textes.jeu.rapport.nouveau}` : textes.jeu.combat.rapport}</Lien>
     </div>
   {/if}
+  <!-- D2057 : creuser, piéger, poster ses troupes, sans rien risquer. -->
+  {#if libre}<div class="boutons"><button class="btn sm ghost" onclick={ouvrirExercice}>{t.exercice}</button></div>{/if}
 </Panneau>
 
 <style>
