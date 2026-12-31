@@ -9,11 +9,13 @@ export const SORTES = {
   buggy: { nom: 'Buggy', genre: 'sol', m: 'fox', k: .46, g: 'percante', dg: 4.5, cad: .62, vite: .24, portee: 4.8, v: 1.7, pv: 300, dit: 'Gatling, tire en roulant' },
   maraudeur: { nom: 'Maraudeur', genre: 'sol', m: 'ravageur', k: .44, g: 'magique', dg: 14, cad: 2.6, portee: 5.2, flaque: { R: 1.15, dure: 5, dps: 9 }, v: 1.0, pv: 520, dit: 'Laisse une flaque toxique' },
   destroyer: { nom: 'Destroyer', genre: 'sol', m: 'char', k: .52, g: 'percante', dg: 24, cad: 1.35, portee: 5.4, v: 1.2, pv: 520, siege: { g: 'siege', dg: 30, cad: 2.7, portee: 8.6, min: 2.6, zone: 1.15, max: 5 }, dit: 'En siège sur une voie : tire loin' },
+  reparateur: { nom: 'Réparateur', genre: 'sol', m: 'fox', k: .46, g: 'normale', dg: 0, cad: 1, portee: 0, soigne: { R: 5, pv: 16, loin: 9, bk: 5 }, v: 1.3, pv: 420, dit: 'Répare véhicules et bunkers proches' },
+  eclaireur: { nom: 'Éclaireur', genre: 'air', m: 'faucon', k: .44, g: 'normale', dg: 7, cad: .8, portee: 4.2, phare: 5, v: 3.2, pv: 130, dit: 'Désigne l’ennemi, même de nuit' },
   chasseur: { nom: 'Chasseur', genre: 'air', m: 'faucon', k: .50, g: 'normale', dg: 16, cad: .6, portee: 4.2, v: 3.8, pv: 150, dit: 'Chasse ce qui vole' },
   bombardier: { nom: 'Bombardier', genre: 'air', m: 'frelon', k: .62, g: 'siege', dg: 34, cad: 2.1, portee: 1.5, zone: 1.35, max: 7, sol: 1, v: 2.6, pv: 320, dit: 'Bombarde les colonnes' },
 };
 export const GENRES_U = { pied: 'À pied', sol: 'Véhicules', air: 'Aériennes' };
-export const UNITES = () => [['predaciens', 'base'], ['predaciens', 'base'], ['predaciens', 'base'], ['buggy', 'anneau'], ['buggy', 'anneau'], ['buggy', 'anneau'], ['maraudeur', 'base'], ['destroyer', 'v0'], ['destroyer', 'v0'], ['chasseur', 'anneau'], ['chasseur', 'anneau'], ['chasseur', 'anneau'], ['bombardier', 'anneau']].map(([s, poste], id, L) => ({ id, s, n: L.slice(0, id + 1).filter((q) => q[0] === s).length, poste, absent: 0 }));
+export const UNITES = () => [['predaciens', 'base'], ['predaciens', 'base'], ['predaciens', 'base'], ['buggy', 'anneau'], ['buggy', 'anneau'], ['buggy', 'anneau'], ['maraudeur', 'base'], ['destroyer', 'v0'], ['destroyer', 'v0'], ['reparateur', 'base'], ['eclaireur', 'anneau'], ['chasseur', 'anneau'], ['chasseur', 'anneau'], ['chasseur', 'anneau'], ['bombardier', 'anneau']].map(([s, poste], id, L) => ({ id, s, n: L.slice(0, id + 1).filter((q) => q[0] === s).length, poste, absent: 0 }));
 /** Un poste : v0 à v5 (une voie), anneau, base, ou k suivi du numéro d'une case (un bunker). */
 export const nomPoste = (p) => (p[0] === 'v' ? 'Voie ' + VOIES[+p[1]].nom.toLowerCase() : p[0] === 'k' ? 'Bunker' : p === 'anneau' ? 'Anneau' : 'Sous le bouclier');
 export const peutTenir = (u, p) => p[0] !== 'k' || u.s === 'predaciens';

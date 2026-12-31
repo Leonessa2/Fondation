@@ -74,9 +74,9 @@ Ils suivent la tranchée en colonne, gardent leurs distances, freinent avant un 
 - Un sous-menu par genre (à pied, véhicules, aériennes) : on choisit un engin précis, plusieurs ou tous, puis son poste.
 - **Trois postes** : sur une voie, sur tout l'anneau, ou sous le bouclier. Dehors, la troupe tire dès le début et peut tomber. Sous le bouclier, elle n'est attaquée qu'une fois le bouclier tombé.
 - **Le bunker** : 90 kg de fer, trois Robx, au-delà de l'anneau. Il porte deux escouades. Amélioré deux fois, il protège mieux ses hommes des tirs et des volants, puis s'enterre et n'est plus pris pour cible. L'Essaim lui crache dessus en passant, sans s'arrêter. Il s'use de 3 % par jour et se répare.
-- **Des spécialités** par engin : roquettes en roulant, flaque toxique, mode siège. Les chiffres sont dans `js/troupes.js`.
+- **Des spécialités** par engin : Gatling en roulant, flaque toxique, mode siège. **Le Réparateur** remet en état les véhicules et bunkers proches ; **l'Éclaireur** désigne l'ennemi, vu de loin même la nuit ou dans le brouillard, et les coups portent 8 % plus fort. Les chiffres sont dans `js/troupes.js`.
 - **L'ouverture d'une attaque** montre une horde déjà en marche quand la caméra arrive : rien n'apparaît à l'image.
-- **L'Essaim encaisse mieux** d'attaque en attaque (de ×1 à ×1,8). Mesuré ensuite, un essai par ligne : 7, 8, 6 et 7 sur 8 avec 4 Robx, 4 sur 8 sans piège. Le tableau plus bas date d'avant.
+- **L'Essaim encaisse mieux** d'attaque en attaque (de ×1 à ×1,8). Mesuré ensuite, un essai par ligne : 7, 8, 8 et 8 sur 8 avec 4 Robx (joueur automatique, qui essaie beaucoup), 5 sur 8 sans piège. Le tableau plus bas date d'avant.
 
 ## Savoir d'où ils viennent
 Plus aucune couleur au sol. Une étiquette au bout de chaque axe : la flèche, qui arrive, une jauge, et la chance en % quand on n'est pas sûr. **La jauge joue vraiment l'attaque** avec la défense en place, au lieu de l'estimer. Elle bouge au survol d'une pièce, d'un piège ou d'une tourelle, avant de poser. Survoler l'étiquette montre la route en pointillé.

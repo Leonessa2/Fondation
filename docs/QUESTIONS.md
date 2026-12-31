@@ -615,7 +615,7 @@ Demande de Preda : pousser plus loin le tower defense de la colonie, puis (30/12
 - **Q-TD69** — Les vraies hordes doivent-elles suivre les règles du terrain d'exercice (tranchées, pièges, postes, bunkers) ? Cela change l'équilibre de tout le jeu : rien n'est porté sur le serveur avant l'avis de Preda. 31/12.
 - **Q-TD68** — L'Essaim encaisse de ×1 à ×1,8 d'attaque en attaque : sans cela, tout était tenu 8 fois sur 8. Choix provisoire du 31/12, peu d'essais.
 - **Q-TD67** — Bunker : 90 kg de fer, trois Robx, deux escouades, usure de 3 % par jour, deux améliorations. Choix provisoires du 31/12.
-- **Q-TD66** — Spécialités des engins (roquettes en roulant, flaque toxique, mode siège) : seulement au terrain d'exercice pour l'instant ; à étendre à chaque véhicule du jeu. 31/12.
+- **Q-TD66** — Spécialités des engins (Gatling en roulant, flaque toxique, mode siège, réparation, désignation) : seulement au terrain d'exercice pour l'instant ; à étendre à chaque véhicule du jeu. 31/12.
 - **Q-TD65** — Les pièces sont encore tirées au hasard, façon Tower Dominion. Maintenant que chaque tuile coûte une journée de Robx, faut-il garder ce tirage ou laisser choisir toutes les formes ? **Répondue par Preda le 30/12 : on garde le hasard, avec la relance à 200 TX.**
 - **Q-TD64** — Les Robx du chantier sont ceux de l'Excavation : creuser coûte du fer. Provisoire : 12 Robx, une tuile par jour chacun, 20 kg de fer par jour sinon ; à caler sur les vraies valeurs du jeu. 30/12.
 - **Q-TD63** — Chaque piège se fabrique au Constructeur par un Worker (demande de Preda) : fer, heures, composants du jeu. Prix provisoires dans la maquette. 30/12.

@@ -27,7 +27,7 @@ export class Ouverture {
   /** Au ras du sol : l'œil est posé au bord de leur chemin, ils passent dessus. Le temps ralentit quand les premiers arrivent. */
   passe(ent, S) {
     const d = S.lourd ? 3.2 : 2.6; let P; return { d, ouv: .55, fait: (s, dt) => {
-      const G = this.tete(ent, 1); if (!G) return null; if (!P) { const l = G.v * d * .70, w = S.lourd ? .95 : 1.12; P = [G.x + G.c * l - G.s * w, 0, G.z + G.s * l + G.c * w]; P[1] = this.lieu.h(P[0], P[2]) + (S.lourd ? .16 : .20); P.g = G; }
+      const G = this.tete(ent, 1); if (!G) return null; if (!P) { const l = G.v * d * .70, w = S.lourd ? 1.75 : 1.12; P = [G.x + G.c * l - G.s * w, 0, G.z + G.s * l + G.c * w]; P[1] = this.lieu.h(P[0], P[2]) + (S.lourd ? .16 : .20); P.g = G; }
       const X = P[0] - G.x, Z = P[2] - G.z, av = X * G.c + Z * G.s; this.ral = av < 1.5 && av > -1.2 ? .5 : 1; this.V.e.secousse = Math.max(this.V.e.secousse, (S.lourd ? .30 + .35 * Math.max(0, Math.sin(this.V.t * 7)) ** 6 : .26) * borne(1.6 - Math.abs(av) * .3, 0, 1));
       // le regard suit les premiers jusqu'à l'œil, puis revient sur le flot qui les suit
       const w = doux((.9 - av) / 1.6), q = mel(.1, -2.6, w), v = [G.x + G.c * q, G.y + G.k * (S.lourd ? 1.0 : .62), G.z + G.s * q]; return { o: [...P], v, fov: S.lourd ? 1.12 : 1.02, mou: 5 }; } };
@@ -38,12 +38,20 @@ export class Ouverture {
   passeAir(ent, S) { const d = 3; let P; return { d, ouv: .3, fait: (s) => { const G = this.tete(ent, 1); if (!G) return null; if (!P) { const l = Math.max(6.2, G.v * d * .92); P = [G.x + G.c * l - G.s * .7, 0, G.z + G.s * l + G.c * .7]; P[1] = Math.max(this.lieu.h(P[0], P[2]) + .5, G.y - 1.1); } const av = (P[0] - G.x) * G.c + (P[2] - G.z) * G.s; if (av < 2.5) this.V.e.secousse = Math.max(this.V.e.secousse, .4); return { o: [...P], v: [G.x, G.y + .1, G.z], fov: mel(.40, .66, doux(1 - av / 7)), mou: 12 }; } }; }
   /** Dans le sillage du premier appareil : le sol file dessous, la colonie grandit devant. */
   escorte(ent) { const d = 2.8; return { d, ouv: .2, fait: (s) => { const G = this.tete(ent, 1); if (!G) return null; const u = doux(s / d), k = Math.max(.8, G.k / .55), l = mel(1.5, 2.7, u) * k, w = mel(1.25, .55, u) * k; return { o: [G.x - G.c * l - G.s * w, Math.max(this.lieu.h(G.x, G.z) + .5, G.y + .42 * k), G.z - G.s * l + G.c * w], v: [G.x + G.c * 5, G.y - .45, G.z + G.s * 5], fov: .95, mou: 7 }; } }; }
+  /** Ce que la colonie met devant l'œil : ses points entre lui et la tourelle, dans le cadre. */
+  masque(o, v, l) {
+    const m = this.lieu.col, V = new DataView(m.V.buffer || m.V, m.V.byteOffset || 0, m.V.byteLength), s = this.V.s, k = s.k * m.dem / 32767, D = [v[0] - o[0], v[1] - o[1], v[2] - o[2]], n = Math.hypot(...D), F = D.map((q) => q / n), h = Math.hypot(F[0], F[2]), R = [-F[2] / h, F[0] / h]; let c = 0;
+    for (let i = 0; i < V.byteLength; i += 60) { const X = s.x + V.getInt16(i, true) * k - o[0], Y = s.y + V.getInt16(i + 2, true) * k - o[1], Z = s.z + V.getInt16(i + 4, true) * k - o[2], t = X * F[0] + Y * F[1] + Z * F[2]; if (t < .12 || t > l) continue; const a = (X * R[0] + Z * R[1]) / t, b = (Y - t * F[1]) / h / t; if (Math.abs(a) < .50 && b > -.20 && b < .32) c += 1 / (t * t); }
+    return c;
+  }
   /** La colonie les attend : une tourelle se tourne vers eux, son canon pointé sur l'horizon. */
   riposte(ent) {
-    const d = 2.6; let c, w, b0, G0; return { d, ouv: .12, fait: (s) => {
+    const d = 2.6; let c, w, b0, G0, ps; return { d, ouv: .12, fait: (s) => {
       const G = this.tete(ent, G0?.air ? 3 : 5); if (!G) return null; G0 = G; const { V } = this; V.alerte = G; if (!b0) { const a = Math.atan2(G.z - BASE.z, G.x - BASE.x); b0 = 1; let m = 9; for (const q of V.canons) { const e = Math.abs(tour(Math.atan2(q.z - BASE.z, q.x - BASE.x) - a)) + Math.hypot(q.x - BASE.x, q.z - BASE.z) * .012; if (e < m) { m = e; c = q; } } w = c && tour(Math.atan2(c.z - BASE.z, c.x - BASE.x) - a) > 0 ? 1 : -1; if (m > 1.4) c = null; }
       const q = c || { x: BASE.x + (G.x - BASE.x) * .16, z: BASE.z + (G.z - BASE.z) * .16, y: this.lieu.y0 + 1.2 }, X = G.x - q.x, Z = G.z - q.z, l = Math.hypot(X, Z) || 1, C = X / l, N = Z / l, g = mel(1.12, .98, doux(s / d)), r = mel(2.75, 2.35, doux(s / d));
-      return { o: [q.x - C * r - N * g * w, Math.max(this.lieu.h(q.x - C * r - N * g * w, q.z - N * r + C * g * w) + .35, q.y + 1.22), q.z - N * r + C * g * w], v: [q.x + C * 4, q.y + (G.air ? .80 : .10), q.z + N * 4], fov: .60 }; } };
+      const vu = ([w, dr, dh]) => { const R = r + dr, x = q.x - C * R - N * g * w, z = q.z - N * R + C * g * w; return { o: [x, Math.max(this.lieu.h(x, z) + .35, q.y + 1.22 + dh), z], v: [q.x + C * 4, q.y + (G.air ? .80 : .10) + dh * .35, q.z + N * 4], fov: .60 + (dr < 0 ? .12 : 0) }; };
+      // une cheminée devant la tourelle : on passe de l'autre côté, ou plus près, ou un peu plus haut
+      if (!ps) { let m = 1e9; for (const P of [[w, 0, 0], [-w, 0, 0], [w, -.7, .1], [-w, -.7, .1], [w, 0, .7], [-w, 0, .7]]) { const f = vu(P), e = c ? this.masque(f.o, f.v, Math.hypot(q.x - f.o[0], q.z - f.o[2]) - .55) * 1.0 : 0; if (e < m * .6) { m = e; ps = P; } if (m < 25) break; } this.gene = m; } return vu(ps); } };
   }
   /** Un geste du joueur : on coupe tout droit sur la montée. */
   saute() { if (this.i < 0 || this.i >= this.P.length) return; if (this.i < this.P.length - 1) { this.i = this.P.length - 1; this.s = this.P[this.i].d * .8; this.neuf = 1; this.k = this.tire(0); } this.i = this.P.length; this.s = 0; this.V.reste = 0; }
