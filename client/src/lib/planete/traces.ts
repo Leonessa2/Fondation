@@ -83,7 +83,7 @@ export function creerTraces(contexte: Contexte) {
     ctx.stroke();
     ctx.setLineDash(pleine ? [] : [2, 8]);
     ctx.lineWidth = pleine ? 3 : 2.5;
-    ctx.strokeStyle = r.sorte === 'tracee' ? '#ffd25a' : '#ffffff';
+    ctx.strokeStyle = r.sorte === 'tracee' ? '#ffd25a' : (r.couleur ?? '#ffffff');
     ctx.stroke();
     if (r.sorte === 'tracee') {
       ctx.setLineDash([]);
@@ -99,7 +99,7 @@ export function creerTraces(contexte: Contexte) {
     }
     ctx.restore();
   }
-  function tracer(ctx: CanvasRenderingContext2D, trajet: Trajet, propose: boolean) {
+  function tracer(ctx: CanvasRenderingContext2D, trajet: Trajet, propose: boolean, couleur = '#43d1ff') {
     const { ecran, echelle } = contexte;
     const [premier] = trajet.points;
     const [x, y] = ecran([premier[0], premier[1]]);
@@ -111,7 +111,7 @@ export function creerTraces(contexte: Contexte) {
     ctx.stroke();
     ctx.setLineDash(propose ? [10, 6] : []);
     ctx.lineWidth = 3;
-    ctx.strokeStyle = '#43d1ff';
+    ctx.strokeStyle = couleur;
     ctx.stroke();
     ctx.setLineDash([]);
   }

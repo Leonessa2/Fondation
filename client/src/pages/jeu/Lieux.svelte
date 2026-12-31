@@ -13,6 +13,7 @@
   import { attente, baseVisee, capitaleVisee, choixVille, flottesOuvertes, flotteVisee, metropoleVisee, montre, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import MarqueFlotte from './MarqueFlotte.svelte';
   import PagesEtat from './PagesEtat.svelte';
   import Villes from './Villes.svelte';
 
@@ -41,7 +42,7 @@
     <Lien vers={CHEMIN_RESUME} classe={classe(lieu.vue === 'composant', viseBase)}>{cadre.base}{@render point(pointBase(vue))}</Lien>
     {#each { length: flottes }, numero (numero)}
       <Lien vers={cheminFlotte(numero)} classe={classe(lieu.vue === 'flotte' && lieu.numero === numero, numero === 0 && lieu.vue !== 'flotte' && flotteVisee(etape))}>
-        {nomFlotte(vue, numero)}{@render point(pointFlotte(vue, numero))}
+        <span class="nom-flotte"><MarqueFlotte {numero} />{nomFlotte(vue, numero)}</span>{@render point(pointFlotte(vue, numero))}
       </Lien>
     {/each}
     {#if metropole}
@@ -84,6 +85,11 @@
     gap: 4px;
     overflow-x: auto;
     scrollbar-width: none;
+  }
+  .nom-flotte {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
   .lieux :global(.lieu),
   .lieu {

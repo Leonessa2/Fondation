@@ -8,6 +8,8 @@ export interface RouteTracee {
   sorte: 'directe' | 'tracee' | 'raid';
   /** De l'escale à la cible. */
   points: Point[];
+  /** D2075 : la couleur de la flotte en route. */
+  couleur?: string;
 }
 
 export const trace = $state<{

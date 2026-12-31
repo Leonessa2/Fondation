@@ -80,6 +80,7 @@
   import { lireTourelle } from '../../lib/tourelles';
   import JaugeStockage from './circuit/JaugeStockage.svelte';
   import Lien from '../../lib/Lien.svelte';
+  import MarqueFlotte from './MarqueFlotte.svelte';
   import ImageObjet from './ImageObjet.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { nomCouvert, nomStructure, nomVille } from '../../lib/villes';
@@ -592,6 +593,10 @@
           {remplir(t.a_larret, { lieu: nomLieu(vue, flotte.position) })}
         {/if}
       </p>
+      {#if flotte.survivants_avant}
+        <!-- D2074 : le temps qui reste pour déposer les survivants. -->
+        <p class="ordre survivants"><span class="point"></span>{t.survivants_a_bord} <b>{rebours(Math.max(0, flotte.survivants_avant - vue.maintenant))}</b></p>
+      {/if}
       {#if flotte.trajet}
         <span class="fil"><span style:width="{avancee(flotte.trajet, vue.maintenant) * 100}%"></span></span>
       {/if}
@@ -722,7 +727,7 @@
     {@render verdict(flotte)}
     <section class="carte tete">
       <div class="titre-flotte">
-        <p class="famille">{t.resume}</p>
+        <p class="famille"><MarqueFlotte {numero} taille={14} /> {t.resume}</p>
         <h1>{nom}</h1>
         <p class="note">{remplir(flotte.vaisseaux.length > 1 ? t.vehicules_n : t.vehicule_1, { n: flotte.vaisseaux.length })}</p>
       </div>

@@ -721,6 +721,11 @@ pub fn rentrer_avec_pertes(
                 pille: Default::default(),
             };
             crate::combat::garder_structure(etat, numero, instant, trace, structure);
+            // D2077 : ses véhicules y ont tiré leurs munitions.
+            if let Some(combat) = etat.combats.last().cloned() {
+                let flotte = &mut etat.flottes[numero];
+                crate::combat::consommer(d, flotte, &combat, crate::combat::Camp::Assaillant);
+            }
         }
     }
     crate::raids::rentrer(etat, numero);

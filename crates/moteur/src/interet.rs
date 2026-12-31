@@ -829,8 +829,43 @@ mod tests {
             .unwrap();
         assert_eq!(contenu_adapte(d, conteneur, 0), conteneur.contenu);
         let plus = contenu_adapte(d, conteneur, 10);
-        assert_eq!(plus.get("carburant"), Some(&240.0));
-        assert_eq!(plus.get("pompe_2"), Some(&1.0));
+        // D2078 : des miettes, qui grossissent à peine : 0,4 de plus au niveau 10.
+        assert_eq!(plus.get("carburant"), Some(&11.2));
+        let pompe = SorteInteret {
+            contenu: BTreeMap::from([("pompe_1".to_string(), 1.0)]),
+            ..conteneur.clone()
+        };
+        assert_eq!(contenu_adapte(d, &pompe, 10).get("pompe_2"), Some(&1.0));
+    }
+
+    /// D2078 (Preda, 31/12 : « 90 ferrailles c'est trop, on devrait être autour de 10 ou 15 ») : une épave, une carcasse de
+    /// cargo ou un camp, aux niveaux d'un colon qui joue.
+    #[test]
+    fn la_ferraille_se_gagne_par_petites_quantites() {
+        let d = donnees();
+        let evenement = |id: &str| {
+            let s = d.evenements.sortes.iter().find(|s| s.id == id).unwrap();
+            SorteInteret {
+                id: id.into(),
+                contenu: s.contenu.clone(),
+                tempete: false,
+                poids: 0.0,
+                rares: BTreeMap::new(),
+            }
+        };
+        let epave = d.flottes.sortes_interet.iter().find(|s| s.id == "epave");
+        let sources = [
+            epave.unwrap().clone(),
+            evenement("bandits"),
+            evenement("attaque"),
+        ];
+        for s in &sources {
+            for niveau in 0..=6 {
+                let kg = contenu_adapte(d, s, niveau)["ferraille"];
+                assert!((10.0..=15.0).contains(&kg), "{} {niveau} : {kg}", s.id);
+            }
+            assert!(contenu_adapte(d, s, 30)["ferraille"] < 30.0);
+        }
     }
 
     /// D1826 : un conteneur ne vaut jamais beaucoup plus qu'une épave du même niveau, et ne donne rien au-dessus de la Gen II.

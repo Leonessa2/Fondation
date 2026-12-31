@@ -432,7 +432,7 @@ function donneesStructure(vue: VueBase, combat: Combat, s: AttaqueStructure) {
   };
 }
 
-/** D2037 : le replay de l'assaut d'un camp de bandits (sa palissade est le repaire fortifié), ou de la prise d'un fugitif : un
+/** D2037, D2070 : le replay de l'assaut d'un camp de bandits (des tentes et des tôles, sans tourelle), ou de la prise d'un fugitif : un
  *  duel sur la route, sans palissade. */
 function donneesCamp(vue: VueBase, combat: Combat, camp: IssueCamp) {
   const t = textes.jeu.rapport.repaire;
@@ -456,7 +456,7 @@ function donneesCamp(vue: VueBase, combat: Combat, camp: IssueCamp) {
   if (!camp.fugitif) {
     // La palissade part d'une fraction de la santé d'une structure : elle se montre entière.
     const debut = Math.max(1e-6, combat.sante[0]?.[bat] ?? 1);
-    return { ...donnees, base: true, structure: 'bastion', sante_base: combat.sante.map((s) => Math.round(((s[bat] ?? 0) / debut) * 1000) / 1000) };
+    return { ...donnees, base: true, structure: 'campement', sante_base: combat.sante.map((s) => Math.round(((s[bat] ?? 0) / debut) * 1000) / 1000) };
   }
   // Le fugitif n'a pas de camp autour de lui : sa palissade d'un pour cent ne se montre pas (elle est la dernière unité).
   const sans = <T,>(s: T[]) => s.filter((_, i) => i !== bat);

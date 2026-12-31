@@ -16,7 +16,11 @@ classe: ClasseEssaim, vole: boolean, portee: Portee,
 /**
  * La couvée en a `nombre` dès le niveau `des_niveau`, puis `par_niveau` de plus à chaque niveau.
  */
-des_niveau: number, nombre: number, par_niveau: number, puissance: number, 
+des_niveau: number, nombre: number, par_niveau: number, 
+/**
+ * D2070 : la chance (%) qu'un camp de bandits en ait ; absent : toujours.
+ */
+chance_pct: number, puissance: number, 
 /**
  * D841 : son attaque et son armure.
  */

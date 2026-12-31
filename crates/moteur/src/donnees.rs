@@ -1676,6 +1676,9 @@ pub struct GenreEssaim {
     pub des_niveau: usize,
     pub nombre: usize,
     pub par_niveau: usize,
+    /// D2070 : la chance (%) qu'un camp de bandits en ait ; absent : toujours.
+    #[serde(default = "toujours")]
+    pub chance_pct: f64,
     pub puissance: f64,
     /// D841 : son attaque et son armure.
     pub attaque: crate::armes::Attaque,
@@ -1685,6 +1688,10 @@ pub struct GenreEssaim {
 
 fn un() -> usize {
     1
+}
+
+fn toujours() -> f64 {
+    100.0
 }
 
 fn palissade_defaut() -> f64 {

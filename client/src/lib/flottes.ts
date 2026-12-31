@@ -25,6 +25,11 @@ export function flottesFormees(vue: VueBase): FlotteFormee[] {
     .filter(({ flotte }) => flotte.vaisseaux.length > 0);
 }
 
+/** D2075 (Preda : « reconnaître les flottes d'un coup d'œil ») : une couleur par emplacement, pour son signe et son trait. Le
+ *  rouge reste aux ennemis. */
+const COULEURS_FLOTTES = ['#43d1ff', '#ffa23d', '#ff7ad9', '#b4ec51', '#a995ff', '#f4f7fa', '#ffe45c', '#35d99a', '#d9a06b'];
+export const couleurFlotte = (numero: number): string => COULEURS_FLOTTES[numero % COULEURS_FLOTTES.length];
+
 function boucler(x: number, y: number): Point {
   const { largeur, hauteur } = jeu.catalogue!.carte;
   return [((x % largeur) + largeur) % largeur, ((y % hauteur) + hauteur) % hauteur];

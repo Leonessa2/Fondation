@@ -278,7 +278,7 @@ mod tests {
         etat.batiments
             .get_mut(&crate::types::IdBatiment::Commandement)
             .unwrap()
-            .niveau = 25;
+            .niveau = 55;
         let ici = place(d, &etat, 120.0, 0.0, (t, t + 5400)).unwrap();
         let fox = || {
             let mut v = Vaisseau::d_usine(d, "buggy");

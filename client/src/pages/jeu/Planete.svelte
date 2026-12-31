@@ -35,6 +35,7 @@
     enPanne,
     manquants,
     nomManque,
+    couleurFlotte,
     cuves,
     destination,
     detectionDe,
@@ -55,6 +56,7 @@
     vitesseRoute,
     vole,
   } from '../../lib/flottes';
+  import MarqueFlotte from './MarqueFlotte.svelte';
   import CiblesRaid from './CiblesRaid.svelte';
   import { dessiner as dessinerCases, garder, lireCases, type Champ } from '../../lib/veille';
   import { trace } from '../../lib/trace.svelte';
@@ -985,10 +987,10 @@
   }
   /** Leurs routes : on voit par où elles passent, et ce qui les attend (D1837). */
   const routesRaid = $derived(
-    enRaid.flatMap(({ flotte }) => {
+    enRaid.flatMap(({ numero, flotte }) => {
       const { raid, ville } = flotte.saut!;
       const depuis = autre?.metropoles[villesAutre.indexOf(ville)] as Point | undefined;
-      return raid && depuis ? [{ sorte: 'raid' as const, points: [depuis, ...((raid.detour ?? []) as Point[]), raid.point as Point] }] : [];
+      return raid && depuis ? [{ sorte: 'raid' as const, couleur: couleurFlotte(numero), points: [depuis, ...((raid.detour ?? []) as Point[]), raid.point as Point] }] : [];
     }),
   );
   /** Le sonar (D826) : un Superviseur en service (pas à 0 %) dont le rayon couvre ce point. */
@@ -1408,9 +1410,11 @@
       ctx.setLineDash([]);
     }
     // Les trajets des flottes, et celui que l'IA propose.
-    for (const { flotte } of flottes) if (flotte.trajet) tracer(ctx, flotte.trajet, false);
-    if (apercu) tracer(ctx, apercu, true);
-    if (survol) tracer(ctx, survol, true);
+    // D2075 : chacune à sa couleur.
+    for (const { numero, flotte } of flottes) if (flotte.trajet) tracer(ctx, flotte.trajet, false, couleurFlotte(numero));
+    const sienne = menee ? couleurFlotte(menee.numero) : undefined;
+    if (apercu) tracer(ctx, apercu, true, sienne);
+    if (survol) tracer(ctx, survol, true, sienne);
   }));
   /** L'étape sous le doigt ; sur le trait, une nouvelle étape qu'on tient aussitôt ; nul : rien à cet endroit. */
   function prendreEtape([x, y]: Point, doigt: boolean): number | null {
@@ -1743,14 +1747,6 @@
     const trajet = flotte.trajet;
     // D1315 (Preda, 19/12 : « pas besoin de préciser immobile ») : rien pour une flotte arrêtée.
     return trajet === null ? '' : rebours(Math.max(0, trajet.arrivee - instant));
-  }
-  /** D1199 : la couleur de la flèche (maquette Planète) : rouge à l'attaque, verte qui rentre, cyan sinon. */
-  function tonFlotte(flotte: Flotte): string {
-    const trajet = flotte.trajet;
-    if (trajet === null) return '';
-    if (trajet.attaque != null) return 'attaque';
-    const fin = destination(flotte);
-    return fin !== null && surPlace(fin, vue.base) ? 'rentre' : '';
   }
   const pictoDe = (l: Lieu) => (l.danger ? (PICTOS_DANGERS[l.danger.sorte] ?? '') : '');
 
@@ -2612,7 +2608,7 @@
   <!-- Mes flottes parties raider une colonie de la planète visitée (D685). -->
   {#each mesRaids as r (r.numero)}
     {@const place = ecranPose(r.point)}
-    <span class="raid" aria-label={r.nom} title={r.nom} style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)">
+    <span class="raid" style:--ton={couleurFlotte(r.numero)} aria-label={r.nom} title={r.nom} style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)">
       <span class="nom-raid">{r.nom}</span>
     </span>
   {/each}
@@ -2628,6 +2624,7 @@
         class="zone-radar"
         class:menee={f.numero === menee?.numero}
         aria-hidden="true"
+        style:--ton={couleurFlotte(f.numero)}
         style:width="{2 * r}px"
         style:height="{2 * r}px"
         style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
@@ -2648,7 +2645,6 @@
   {/each}
   {#each flottes as f, i (f.numero)}
     {@const place = ecranPose(placeDe(f.flotte, instant))}
-    {@const ton = tonFlotte(f.flotte)}
     <!-- D1835 : des flottes au même endroit (deux flottes au même bastion) : leurs noms s'écrivent l'un sous l'autre. -->
     {@const rang = flottes.slice(0, i).filter((g) => {
       const autre = ecranPose(placeDe(g.flotte, instant));
@@ -2658,8 +2654,10 @@
     {@const gauche = reperes.some((l) => l.place[0] - place[0] > -12 && l.place[0] - place[0] < 120 && Math.abs(l.place[1] - place[1]) < 54)}
     <!-- D1199 : une flèche tournée vers où la flotte va, comme la maquette Planète ; « F1 · 0:42 » ou « F1 · immobile ». -->
     <button
-      class="fleche {ton}"
+      class="fleche"
+      class:attaque={f.flotte.trajet?.attaque != null}
       class:gauche
+      style:--ton={couleurFlotte(f.numero)}
       class:menee={f.numero === menee?.numero}
       style:width="{TAILLE_FLOTTE[niveau]}px"
       style:height="{TAILLE_FLOTTE[niveau]}px"
@@ -2987,6 +2985,12 @@
               <dd>{rebours(p.course.duree_s)}</dd>
             </div>
             {@render contenu('', {}, primeDuPoint(jeu.catalogue!, p))}
+          {/if}
+          {#if p.sorte === 'detresse'}
+            <div>
+              <dt>{t.survivants_temps}</dt>
+              <dd>{rebours(jeu.catalogue!.evenements.regles.delai_survivants_s)}</dd>
+            </div>
           {/if}
           {#if fiche.autre || p.equipier}
             <div>
@@ -3545,6 +3549,7 @@
             onclick={() => choisirFlotte(f.numero)}
           >
             <!-- D1432 : le même nom que dans la colonne et sur la carte. -->
+            <MarqueFlotte numero={f.numero} />
             <span class="num">{nomFlotte(vue, f.numero)}</span>
             {#if f.flotte.trajet && f.flotte.trajet.barrage === null}<b>{rebours(f.flotte.trajet.arrivee - instant)}</b>{/if}
           </button>
@@ -3581,7 +3586,7 @@
             {remplir(menee.flotte.trajet ? ts.en_route : ts.en_poste, { nom: nomCouvert(menee.flotte.couverture) })}
           {:else if menee.flotte.couverture}
             {remplir(menee.flotte.trajet ? tc.en_route : tc.en_poste, { base: menee.flotte.couverture.nom })}
-          {:else}{but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : doseAuNid(vue, menee.flotte) && avisToxine() !== '' ? avisToxine() : remplir(tf.a_larret, { lieu: nomLieu(vue, menee.flotte.position) })}{/if}{#if refusMenee && !menee.flotte.ouvrage}<b class="refus">{' · '}{refusCourts[refusMenee] ?? refusTextes[refusMenee]}</b>{/if}
+          {:else}{but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : doseAuNid(vue, menee.flotte) && avisToxine() !== '' ? avisToxine() : remplir(tf.a_larret, { lieu: nomLieu(vue, menee.flotte.position) })}{/if}{#if menee.flotte.survivants_avant}{' · '}{tf.survivants_a_bord} <b class="presse">{rebours(Math.max(0, menee.flotte.survivants_avant - instant))}</b>{/if}{#if refusMenee && !menee.flotte.ouvrage}<b class="refus">{' · '}{refusCourts[refusMenee] ?? refusTextes[refusMenee]}</b>{/if}
         </span>
         {#if !guide}
           <!-- D1459 : arrivée sans que le joueur regarde, la flotte propose quand même son geste ici. -->
@@ -4166,16 +4171,16 @@
     position: absolute;
     left: 0;
     top: 0;
-    border: 1px solid rgba(67, 209, 255, 0.35);
+    --ton: #43d1ff;
+    border: 1px solid color-mix(in srgb, var(--ton) 35%, transparent);
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(67, 209, 255, 0.03) 60%, rgba(67, 209, 255, 0.1) 100%);
+    background: radial-gradient(circle, color-mix(in srgb, var(--ton) 3%, transparent) 60%, color-mix(in srgb, var(--ton) 10%, transparent) 100%);
     pointer-events: none;
   }
   .zone-radar.menee {
-    border-color: rgba(67, 209, 255, 0.6);
+    border-color: color-mix(in srgb, var(--ton) 60%, transparent);
   }
   .fleche {
-    --ton: #43d1ff;
     position: absolute;
     left: 0;
     top: 0;
@@ -4183,14 +4188,12 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(67, 209, 255, 0.6), rgba(67, 209, 255, 0) 70%);
+    background: radial-gradient(circle, color-mix(in srgb, var(--ton) 55%, transparent), transparent 70%);
     cursor: pointer;
   }
+  /* D1199, D2075 : à l'attaque, un halo rouge ; la flotte garde sa couleur. */
   .fleche.attaque {
-    --ton: #ff6b6b;
-  }
-  .fleche.rentre {
-    --ton: #5fe0a0;
+    background: radial-gradient(circle, rgba(255, 60, 60, 0.85), rgba(255, 60, 60, 0) 72%);
   }
   .fleche svg {
     width: 100%;
@@ -4198,8 +4201,8 @@
     overflow: visible;
   }
   .fleche path {
-    fill: #e8f3ff;
-    stroke: var(--ton);
+    fill: var(--ton);
+    stroke: #02060e;
     stroke-width: 1.5;
     stroke-linejoin: round;
   }
@@ -4731,9 +4734,9 @@
     position: absolute;
     inset: 2px;
     transform: rotate(45deg);
-    background: #e8b84a;
+    background: var(--ton, #e8b84a);
     border: 2px solid #c8322d;
-    box-shadow: 0 0 6px rgba(232, 184, 74, 0.8);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--ton, #e8b84a) 80%, transparent);
   }
   /* Un pillard d'une autre planète en route vers une base d'ici (D688). */
   .pillard {

@@ -556,9 +556,36 @@ fn finir(etat: &mut EtatBase, flotte: usize, instant: i64) {
     }
 }
 
+/// D2074 (Preda, 31/12 : « il faut que la mission ait un compteur une fois que je l'ai enclenchée, et qu'une fois le délai
+/// dépassé les survivants soient retirés de mon véhicule ») : les survivants à bord depuis trop longtemps. Ceux d'avant cette
+/// règle n'ont pas d'échéance : leur délai part de maintenant.
+fn reprendre_survivants(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
+    for n in 0..etat.flottes.len() {
+        let depuis = etat.calcule_le;
+        let f = &mut etat.flottes[n];
+        let nombre = f.soute.get("survivant").copied().unwrap_or(0.0).round() as u32;
+        if nombre == 0 {
+            f.survivants_avant = None;
+            continue;
+        }
+        let avant = *f
+            .survivants_avant
+            .get_or_insert(depuis + d.evenements.regles.delai_survivants_s);
+        if maintenant < avant {
+            continue;
+        }
+        f.soute.remove("survivant");
+        f.survivants_avant = None;
+        f.ranger(d);
+        let note = crate::journal::Evenement::SurvivantsRepris { flotte: n, nombre };
+        crate::journal::noter(etat, avant, note);
+    }
+}
+
 /// Les médicaments livrés et les ouvrages finis avant `maintenant`.
 pub(crate) fn avancer(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     livrer_courses(d, etat, maintenant);
+    reprendre_survivants(d, etat, maintenant);
     for n in 0..etat.flottes.len() {
         let fin = etat.flottes[n].ouvrage.as_ref().map(|o| o.fin);
         if let Some(fin) = fin.filter(|f| *f <= maintenant) {

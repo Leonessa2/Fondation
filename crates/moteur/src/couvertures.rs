@@ -126,6 +126,12 @@ pub fn defendre(
         flotte,
         renfort.vaisseaux.iter().copied().zip(sante.iter().copied()),
     );
+    // D2077 : ses véhicules ont tiré leurs munitions.
+    let unites = combat.unites.iter().enumerate();
+    let unites = unites.filter(|(_, u)| u.camp == Camp::Defenseur && u.genre == "tank");
+    let rangs = unites.map(|(j, _)| j).skip(avant);
+    let siens: Vec<(usize, usize)> = renfort.vaisseaux.iter().copied().zip(rangs).collect();
+    combat::consommer_unites(d, flotte, combat, &siens);
     for (&i, h) in renfort.vaisseaux.iter().zip(&sante) {
         if let Some(v) = flotte.vaisseaux.get_mut(i) {
             v.degats_pct = ((1.0 - h) * 100.0).clamp(0.0, 100.0);
@@ -238,7 +244,11 @@ pub fn defendre_structure(
         horde: None,
     };
     combat::garder_soutien(etat, numero, combat, vue);
-    blesser(
+    if let Some(flotte) = etat.flottes.get_mut(numero) {
+        let siens = rangs.filter_map(|k| Some((combat.unites.get(k)?.vaisseau?, k)));
+        combat::consommer_unites(d, flotte, combat, &siens.collect::<Vec<_>>());
+    }
+    accuser(
         d,
         etat,
         numero,
@@ -250,8 +260,25 @@ pub fn defendre_structure(
 }
 
 /// D1122 : la flotte `numero`, en soutien de la structure `nom`, s'est battue contre `attaquant` : ses véhicules gardent
-/// leurs dégâts (`santes` : santé finale par numéro), à 0 % elle est rapatriée chez elle ; son journal le dit.
+/// leurs dégâts (`santes` : santé finale par numéro), à 0 % elle est rapatriée chez elle ; son journal le dit. D2077 : ils y ont
+/// tiré leurs munitions.
 pub fn blesser(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    santes: &[(usize, f64)],
+    quoi: (&str, &str, bool),
+    instant: i64,
+) {
+    if let Some(flotte) = etat.flottes.get_mut(numero) {
+        let rangs: Vec<usize> = santes.iter().map(|(i, _)| *i).collect();
+        combat::depenser_munitions(d, flotte, &rangs);
+    }
+    accuser(d, etat, numero, santes, quoi, instant);
+}
+
+/// Les dégâts, le retour à 0 % et le journal d'une flotte en soutien, ses munitions déjà comptées.
+fn accuser(
     d: &Donnees,
     etat: &mut EtatBase,
     numero: usize,
@@ -425,7 +452,10 @@ mod tests {
         // Avec le renfort, la base s'en sort mieux et le pillard tombe.
         assert!(issue.base_apres_pct >= seul.raid.as_ref().unwrap().base_apres_pct);
         assert!(aide.flotte_detruite);
+        let avant = couvreur.flottes[0].soute["munitions_magique"];
         defendre(d, &mut couvreur, 0, &aide, 0, 1.0);
+        // D2077 : ses deux Fox y ont tiré leurs munitions.
+        assert!(couvreur.flottes[0].soute["munitions_magique"] < avant);
         // Les badges gagnés viennent après (D1748).
         let badge = |m: &&crate::journal::Message| {
             !matches!(m.quoi, crate::journal::Evenement::HautFait { .. })

@@ -405,6 +405,8 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
     let base = etat.position(d);
     let numero = issue.flotte_pillard;
     if let Some(flotte) = etat.flottes.get_mut(numero) {
+        // D2077 : il s'est battu, il a tiré lui aussi.
+        combat::consommer(d, flotte, combat, Camp::Defenseur);
         blesser(flotte, combat, Camp::Defenseur);
         if issue.pillard_detruit {
             flotte.tomber(d, base);

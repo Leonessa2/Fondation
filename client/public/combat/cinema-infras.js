@@ -256,4 +256,4 @@ export function fort() {
 }
 
 /* D1738 : le Marché noir a son propre fichier. */
-export { repaire } from './cinema-marche.js';
+export { campement, repaire } from './cinema-marche.js';

@@ -8,6 +8,7 @@
   import { dessinObjet, VUES } from '../../lib/icones';
   import { IMAGES, photoObjet } from '../../lib/images';
   import { vignette } from '../../lib/vignettes';
+  import MarqueFlotte from './MarqueFlotte.svelte';
   import PagesEtat from './PagesEtat.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
@@ -82,6 +83,7 @@
           {@const dessin = dessinObjet(vehicule, 'vaisseau')}
           <Icone trace={dessin.trace} couleur={dessin.couleur} taille={30} />
         {/if}
+        {#if vehicule}<span class="marque-flotte"><MarqueFlotte {numero} taille={15} /></span>{/if}
         {#if pointFlotte(vue, numero)}<span class="point" style:background={pointFlotte(vue, numero)}></span>{/if}
         <span class="bandeau" class:serre={nomCourt(vue, numero).length > 8}>{nomCourt(vue, numero)}</span>
       </Lien>
@@ -259,6 +261,14 @@
   }
   .vide {
     flex: 1;
+  }
+  /* D2075 : la couleur de la flotte, la même que sur la carte. */
+  .marque-flotte {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    z-index: 1;
+    line-height: 0;
   }
   .point {
     position: absolute;

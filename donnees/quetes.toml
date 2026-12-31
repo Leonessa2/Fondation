@@ -19,7 +19,7 @@ cible = 2.0
 id = "carcasse"
 sorte = "epave"
 loin_u = 180.0
-contenu = { ferraille = 40.0 }
+contenu = { ferraille = 12.0 }
 remorque = { chasseur = 1.0, veh_combat = 1.0, tourelle_normale_1 = 1.0, cellule_energie = 1.0, munitions_normale = 80.0 }
 
 [[quete.etape]]

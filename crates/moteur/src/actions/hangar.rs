@@ -711,20 +711,26 @@ impl Choix {
         }
     }
 
-    /// Les cellules d'énergie et le pilote qu'il lui faut : le plus modeste qui suffit, un équipier en dernier.
+    /// Les cellules d'énergie et le pilote qu'il lui faut : le plus modeste qui suffit. D2076 : jamais un équipier, c'est le
+    /// colon qui choisit où monte Savanah ; ce geste l'installait en silence, et un autre véhicule se mettait à cartographier.
     fn alimenter(&mut self, d: &Donnees) {
         let mut cellules: Vec<_> = d.flottes.apports.iter().filter(|a| a.mw > 0.0).collect();
         cellules.sort_by(|a, b| b.mw.total_cmp(&a.mw));
         while self.v.apports(d).mw + 1e-9 < self.v.besoins(d).1
             && cellules.iter().any(|a| self.prendre(d, &a.objet))
         {}
-        let mut pilotes: Vec<_> = d.flottes.apports.iter().filter(|a| a.cpu > 0).collect();
+        let equipier = |o: &str| d.flottes.equipiers.iter().any(|e| e.id == o);
+        let mut pilotes: Vec<_> = d
+            .flottes
+            .apports
+            .iter()
+            .filter(|a| a.cpu > 0 && !equipier(&a.objet))
+            .collect();
         while self.v.apports(d).cpu < self.v.besoins(d).0 {
             let manque = self.v.besoins(d).0 - self.v.apports(d).cpu;
-            let equipier = |o: &str| d.flottes.equipiers.iter().any(|e| e.id == o);
             pilotes.sort_by_key(|a| {
                 let juste = if a.cpu >= manque { a.cpu } else { 1000 - a.cpu };
-                (equipier(&a.objet), a.cpu < manque, juste)
+                (a.cpu < manque, juste)
             });
             if !pilotes.iter().any(|a| self.prendre(d, &a.objet)) {
                 break;

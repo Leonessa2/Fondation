@@ -752,6 +752,8 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
         .enumerate()
         .filter(|(_, u)| u.camp == Camp::Defenseur && u.genre == "tank")
         .map(|(j, _)| j);
+    // D2077 : et les munitions de chaque flotte.
+    let mut siens: BTreeMap<usize, Vec<(usize, usize)>> = BTreeMap::new();
     for ((&(f, i), h), j) in issue.defenseurs.iter().zip(blesses).zip(rangs) {
         if let Some(v) = etat
             .flottes
@@ -759,8 +761,11 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
             .and_then(|fl| fl.vaisseaux.get_mut(i))
         {
             v.degats_pct = ((1.0 - h) * 100.0).clamp(0.0, 100.0);
-            crate::missiles::depenser(d, v, combat, j);
+            siens.entry(f).or_default().push((i, j));
         }
+    }
+    for (f, siens) in siens {
+        combat::consommer_unites(d, &mut etat.flottes[f], combat, &siens);
     }
     // D1426 : les débris de la flotte de l'assaillant, dans la place libre de l'Entrepôt.
     let debris = crate::restes::a_l_entrepot(d, etat, &issue.debris);
@@ -1233,7 +1238,10 @@ mod tests {
         let defendue = combat.raid.clone().unwrap();
         assert_eq!(defendue.defenseurs.len(), 2);
         assert!(defendue.base_apres_pct > nue.base_apres_pct);
+        let avant = base.flottes[0].soute.clone();
         subir(ici, &mut base, &combat);
+        // D2077 : elle y a tiré ses munitions.
+        assert_ne!(base.flottes[0].soute, avant);
         // D1879 : rentrée, elle défend sans être touchée.
         assert!(base.flottes[0]
             .vaisseaux
