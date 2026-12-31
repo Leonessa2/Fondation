@@ -1,4 +1,6 @@
 // Le terrain : des tuiles hexagonales que l'on creuse une ou deux à la fois. Une douve entoure la colonie, six tranchées en partent ; elles se rejoignent, se percent, et font un labyrinthe.
+/** La taille des engins et des bêtes, celle des hommes et de leur bunker : petits devant la colonie. */
+export const ECH = .60, HOM = .65;
 export const P = 3.95, RP = P / Math.sqrt(3), RAYON = 54, GX = 2 * RAYON + 1, NB = GX * GX, DZ = P * Math.sqrt(3) / 2, ROUTE = .90, MUR = .22, FOND = .92;
 /** L'anneau : l'hexagone de route autour de la colonie, où roulent ses véhicules. A : son bord du dehors ; de : celui de la colonie ; n : l'arrondi de ses angles. */
 export const DOUVE = { A: 7.75, de: 5.85, n: 10 };

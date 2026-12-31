@@ -1,6 +1,6 @@
 // La défense de la colonie, en règles seules : ni image, ni hasard caché. La même entrée donne toujours la même attaque (le serveur calcule, le replay montre).
 // L'ennemi suit la tranchée que le joueur a creusée. Les insectes la remplissent ; les véhicules y roulent en colonne.
-import { BASE, DOUVE, NB, P, cel, hexa, mil, pieges, voisine } from './terrain.js';
+import { BASE, ECH, DOUVE, NB, P, cel, hexa, mil, pieges, voisine } from './terrain.js';
 import { BUNKER, SORTES, bunker, expose, leve, mene, ronde, VOIES } from './troupes.js';
 export { BASE, NB, P, PORTES, cel, mil } from './terrain.js';
 
@@ -31,6 +31,7 @@ export const TROUPES = {
   faucon: { nom: 'Chasseurs', arm: 'legere', pv: 150, v: 4.4, r: .4, k: .50, coup: 5, cad: .7, portee: 5, air: 1, passe: 1, poids: 4 },
   frelon: { nom: 'Bombardiers', arm: 'moyenne', pv: 330, v: 1.7, r: .5, k: .62, coup: 26, cad: 2.8, portee: 1, air: 1, poids: 8 },
 };
+for (const s in TROUPES) TROUPES[s].k *= ECH; // à l'image seulement : les règles gardent r et long
 /** Les dégâts selon l'armure : la table du jeu (flottes.toml). */
 export const ARMURE = { normale: { legere: 1, moyenne: 1.5, lourde: 1 }, percante: { legere: 2, moyenne: .75, lourde: 1 }, siege: { legere: 1, moyenne: .5, lourde: 1 }, magique: { legere: 1.25, moyenne: .75, lourde: 2 }, chaos: { legere: 1, moyenne: 1, lourde: 1 } };
 /** Les familles de tourelles du Périmètre. La portée, la cadence et le nombre de coups d'un chargeur sont propres à cette idée : le jeu n'en a pas encore. */

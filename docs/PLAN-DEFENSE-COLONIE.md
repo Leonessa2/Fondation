@@ -23,6 +23,7 @@ On ne dessine pas la route : **on creuse avec les tuiles qu'on a en main**, puis
 ## Le chantier, jour après jour
 Demande de Preda du 30/12 : des tuiles très longues à obtenir, creusées par des Robx, une base qui s'améliore chaque jour.
 - La colonie a 12 Robx. **Un Robx au chantier creuse une demi-tuile par jour, et jusqu'à quatre travaillent sur la même tuile** (Preda, 31/12) : deux Robx la finissent en un jour, quatre en font deux. Un clic sur la pelle au-dessus de la tuile ajoute un Robx. On les voit ouvrir la tranchée d'un bout à l'autre et jeter la terre sur un tas. Les autres restent à l'Excavation et rapportent 20 kg de fer par jour chacun. Creuser ou fabriquer : c'est le choix de chaque jour.
+- **Un piège posé n’est pas prêt tout de suite** (Preda, 31/12) : deux Robx de l’Excavation sortent par la porte et le montent, un jour en Gen I et II, deux jours en Gen III. Pendant une amélioration, l’ancien sert encore. Les Robx sans travail restent dans la colonie.
 - **Chaque piège se fabrique au Constructeur**, par un Worker : du fer (20 à 130 kg), des heures (2 à 13) et des composants du jeu. 24 heures d'atelier par jour, six pièges en attente au plus. Les prix sont dans `js/chantier.js`. La maquette ne compte que le fer ; les composants sont seulement nommés.
 - 2 à 4 jours séparent deux attaques. [Entrée] passe au jour suivant ; [F] ouvre l'atelier.
 - Avec 4 Robx, environ 58 tuiles en 26 jours. Une ligne droite de 50 tuiles prend donc près de quatre semaines, ou neuf jours avec les 12 Robx.
@@ -120,6 +121,8 @@ Huit attaques à la suite, munitions comprises (`outils/campagne.mjs`) :
 Mesuré le 30/12 au soir avec le chantier et la fabrication. Tranchées courtes : 7 sur 8 (1 essai, avant les derniers réglages) : creuser très loin aide peu à gagner, c'est à surveiller.
 
 Les pièges restent décisifs : sans eux, on perd deux à quatre attaques de plus. Les dégâts à la base montent moins vite qu'avant : on perd plus souvent un peu, moins souvent tout d'un coup.
+
+Mesuré le 31/12, avec le délai de montage et un Essaim qui encaisse 20 % de moins : 52 attaques tenues sur 64 en jouant bien (8 parties), 21 sur 32 en posant au hasard (4 parties).
 
 - La défense « choisie » est tenue par un joueur automatique qui essaie beaucoup de possibilités : un humain fera sans doute moins bien. L'équilibre reste à sentir en jouant.
 - Peu d'essais par ligne : c'est un ordre de grandeur.

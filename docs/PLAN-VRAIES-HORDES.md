@@ -148,6 +148,7 @@ Mesuré le 31/12 sur le PC de Preda, un combat à la fois, 60 tuiles et 24 pièg
 - **On peut perdre une attaque**, si l'on joue mal ou si l'on préfère investir ailleurs.
 - **Personne n'a tous les pièges** : on en trouve sur les épaves, on en achète, et seul un Worker en fabrique.
 - **Les tuiles restent tirées au hasard** : le terrain est compliqué, on creuse là où il le permet.
+- **La cinématique d'une attaque montre les vrais aménagements** : tranchées, pièges, bunkers et tourelles de la colonie attaquée, que l'attaquant soit une horde ou un joueur. Le serveur devra donc les garder et les joindre au combat ; aujourd'hui, ceux du terrain d'exercice restent dans le navigateur.
 - **Tout se montre, presque rien ne s'écrit** : le chantier, les choix et l'ennemi se comprennent à l'image.
 
 Mesuré dans la maquette (4 parties de 8 attaques, joueur automatique) : sans Constructeur, avec une épave et trois offres par attaque, 25 attaques tenues sur 32 ; avec le Constructeur, 29 sur 32.

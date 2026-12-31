@@ -6,7 +6,7 @@ import { Atelier, hasard } from '../../cinema-atelier.js';
 import * as VEH from '../../cinema-vehicules.js';
 import * as VIL from '../../cinema-villes.js';
 import * as NAT from '../../cinema-nature.js';
-import { colonie } from '../moteur/cinema-colonie.js';
+import { colonie, lame } from '../moteur/cinema-colonie.js';
 import { Crateres } from '../moteur/cinema-terrain.js';
 import { ANNEAU, BASE, DZ, HAUT, MUR, NB, P as PAS, RAYON, ROCS, ROUTE, VALIDE, caseDe, cel, loin, mil, rang, voisine } from './terrain.js';
 import { PAYS, Plaine, Relief } from './pays.js';
@@ -38,7 +38,7 @@ export class Lieu {
     M.modele('eclat', VEH.eclat(), 'machine', 2, { uSale: .5 });
     for (const n of ['tourelle', 'char', 'fox', 'ravageur', 'faucon', 'frelon']) { M.modele(n, VEH[n](), 'machine', 2, { uSale: n === 'tourelle' ? .5 : n === 'faucon' || n === 'frelon' ? .12 : 1, ...({ char: { uNum: [-.40, .462, .125, 0], uNumT: [-.27, -.155, .17, 1.0] }, fox: { uNum: [.17, .72, .13, 0] }, ravageur: { uNumT: [.65, 0, .24, 1.0] } })[n] }); await souffle(); }
     const PIECES = { ...PIECES_, ...ROBX3D }, RX = Object.keys(ROBX3D); for (const n in PIECES) { M.modele(n, PIECES[n](), 'machine', 2, { uSale: RX.includes(n) ? .45 : ['socle', 'depot', 'balise', 'pylone', 'bunker', 'toit', 'butte', 'tas'].includes(n) ? .75 : n === 'bain' || n === 'flaque' ? 0 : .22, ...(![...RX, 'socle', 'depot', 'balise', 'pylone', 'bunker', 'toit', 'butte', 'tas'].includes(n) ? { uFondu: .004 } : {}) }); await souffle(); } dit?.(.75);
-    this.col = colonie(); M.modele('colonie', this.col, 'machine', 4, { uVille: 2, uSale: .10, uFen: [.024, .034], uEch: .5, uDens: .98, uFondu: .035 }); await souffle(); dit?.(.85);
+    this.col = colonie(); M.modele('colonie', this.col, 'machine', 4, { uVille: 2, uSale: .10, uFen: [.024, .034], uEch: .5, uDens: .98, uFondu: .035 }); for (let i = 0; i < 5; i++) M.modele('lame' + i, lame(i), 'machine', 2, { uSale: .10, uEch: .5 }); await souffle(); dit?.(.85);
     const R = (this.relief = new Relief(sol)); this.sol = { h: (x, z) => R.h(x, z), gue: () => 0, lac: null }; await souffle(); this.y0 = R.h(BASE.x, BASE.z) + HAUT; M.lieu(sol, R); this.grand = sol; this.f = new Fouille(M); this.seme(); dit?.(.95);
     this.e = new Effets((x, z) => this.h(x, z)); this.e.sable = [1, .87, .75]; this.e.ech = 1; this.e.gue = () => 0; await M.verifie();
   }

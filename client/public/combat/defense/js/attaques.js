@@ -4,7 +4,7 @@ import { MUN_J, NEUF as CHANTIER, copieC } from './chantier.js';
 import { UNITES } from './troupes.js';
 import { CIELS_J, RESERVE, SOUFFLE, TROUPES, chances, forces, genreDe, tireAu } from './sim.js';
 /** L'Essaim s'endurcit : ce qu'encaisse chaque créature, d'attaque en attaque. */
-export const CUIR = [1, 1.3, 1.5, 2.1, 2.1, 1.8, 2.5, 2.6];
+export const CUIR = [.8, 1.04, 1.2, 1.68, 1.68, 1.44, 2, 2.08];
 /** Un groupe : L, ses troupes [type, nombre, départ, durée] ; gal : il sort d'une galerie creusée sous la tranchée. jours : le temps qu'il reste pour s'y préparer. */
 export const ATTAQUES = [
   { nom: 'La première horde', ciel: 'clair', graine: 11, jours: 4, dit: 'La barre d’une arrivée montre dans quel état la base en sortira.', G: [{ L: [['gru', 110, 0, 13]] }] },

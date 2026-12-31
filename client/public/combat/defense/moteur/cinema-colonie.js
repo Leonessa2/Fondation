@@ -73,9 +73,11 @@ function porte(m) {
       m.boite([1.496, .366, Z], [.012, .012, .046], FER, { b: 0, i: .7 }); T.forEach((q) => m.boite([1.505, .374, Z + q * .024], [.006, .006, .010], LUM, { b: 0, i: .7 })); verin(m, [1.590, -.050, s * .128 + s * .004], [1.480, .300, s * .128], .0125); projecteur(m, 1.450, .432, Z, .024); echappement(m, 1.320, .395, Z + s * .030, .017, .085); antenne(m, 1.300, .40, Z - s * .03, .16); });
       // le linteau et sa salle, puis le vantail à lames, marqué, fermé
       m.boite([1.375, .315, 0], [.090, .062, .134], ACI, { b: .014, t: [.12, 0] }); m.boite([1.350, .388, 0], [.062, .020, .110], ACI, { b: .004 }); ventilo(m, 1.345, .404, 0, .036, { n: 14 }); sur(m, [1.462, .322, 0], [.98, .17, 0], () => { plaque(m, .100, .036, .008, CLA); m.boite([0, 0, .009], [.060, .0030, .0016], FEU, { b: 0 }); }); m.boite([1.462, .262, 0], [.012, .011, .124], DANGER, { b: .002 }); m.boite([1.420, .246, 0], [.022, .004, .118], LUM, { b: 0 });
-      for (let i = 0; i < 5; i++) m.boite([1.392 - (i % 2) * .006, .024 + i * .0475, 0], [.020, .0225, .128], i === 0 ? DANGER : i % 2 ? CLA : ACI, { b: .005 }); m.boite([1.4145, .120, 0], [.004, .115, .0045], FER, { b: 0 }); [.060, .190].forEach((y) => m.boite([1.4190, y, 0], [.002, .010, .0045], FEU, { b: 0 })); T.forEach((s) => { m.boite([1.418, .122, s * .062], [.006, .095, .010], FER, { b: .002 }); }); }, .5);
+      T.forEach((s) => m.boite([1.400, .120, s * .131], [.012, .115, .006], FER, { b: 0 })); }, .5);
   });
 }
+/** Une lame du vantail (0 à 4, de bas en haut) : elles montent l'une derrière l'autre dans le linteau quand la porte s'ouvre. */
+export function lame(i) { const m = new Atelier(); m.boite([0, 0, 0], [.020, .0225, .128], i === 0 ? DANGER : i % 2 ? CLA : ACI, { b: .005 }); T.forEach((s) => m.boite([.022, 0, s * .062], [.004, .016, .010], FER, { b: .002 })); if (i === 1 || i === 3) m.boite([.0215, 0, 0], [.002, .010, .0045], FEU, { b: 0 }); return m.fini(); }
 /* ------------------------------------------------------------------ les quartiers (repère local : x vers le dehors, z le long de l'anneau) */
 const LOTS = {
   // la caserne et l'atelier des véhicules : deux hangars, la cour, les blindés prêts à sortir

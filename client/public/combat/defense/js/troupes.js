@@ -1,5 +1,5 @@
 // Ce que la colonie met en ligne : à pied, en véhicule, en l'air. Chaque engin se poste seul : sur une voie, sur l'anneau, derrière le bouclier, ou dans un bunker.
-import { BASE } from './terrain.js';
+import { BASE, ECH, HOM } from './terrain.js';
 const tourne = (d) => d - Math.round(d / 6.28319) * 6.28319, borne = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Les six voies, dans l'ordre des portes. */
 export const VOIES = ['Est', 'Sud-est', 'Sud-ouest', 'Ouest', 'Nord-ouest', 'Nord-est'].map((nom, k) => ({ nom, k, a: tourne(k * Math.PI / 3) }));
@@ -14,6 +14,7 @@ export const SORTES = {
   chasseur: { nom: 'Chasseur', genre: 'air', m: 'faucon', k: .50, g: 'normale', dg: 16, cad: .6, portee: 4.2, chasse: 2.2, v: 3.8, pv: 150, dit: 'Chasse ce qui vole' },
   bombardier: { nom: 'Bombardier', genre: 'air', m: 'frelon', k: .62, g: 'siege', dg: 34, cad: 2.1, portee: 1.5, zone: 1.35, max: 7, sol: 1, v: 2.6, pv: 320, dit: 'Bombarde les colonnes' },
 };
+for (const s in SORTES) SORTES[s].k *= SORTES[s].hommes ? HOM : ECH;
 export const GENRES_U = { pied: 'À pied', sol: 'Véhicules', air: 'Aériennes' };
 export const UNITES = () => [['predaciens', 'base'], ['predaciens', 'base'], ['predaciens', 'base'], ['buggy', 'anneau'], ['buggy', 'anneau'], ['buggy', 'anneau'], ['maraudeur', 'base'], ['destroyer', 'v0'], ['destroyer', 'v0'], ['reparateur', 'base'], ['eclaireur', 'anneau'], ['chasseur', 'anneau'], ['chasseur', 'anneau'], ['chasseur', 'anneau'], ['bombardier', 'anneau']].map(([s, poste], id, L) => ({ id, s, n: L.slice(0, id + 1).filter((q) => q[0] === s).length, poste, absent: 0 }));
 /** Un poste : v0 à v5 (une voie), anneau, base, ou k suivi du numéro d'une case (un bunker). */
