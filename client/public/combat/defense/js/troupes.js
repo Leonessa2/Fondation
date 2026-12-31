@@ -46,6 +46,16 @@ export function mene(A, dt, V, K, E, lieuK) {
   // deux appareils ne volent jamais l'un dans l'autre : le plus proche écarte l'autre, d'autant plus fort qu'il est près
   const L = A.filter((w) => w.air && w.pv > 0); if (dt) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j]; let x = a.x - b.x, z = a.z - b.z, d = Math.hypot(x, z); if (d > 1.5) continue; if (d < .05) { x = -Math.sin(a.cap); z = Math.cos(a.cap); d = 1; } const f = Math.min(2.6, (1.5 - Math.hypot(a.x - b.x, a.z - b.z)) * 2.6) * dt / d; a.x += x * f; a.z += z * f; b.x -= x * f; b.z -= z * f; const s = Math.sign(-Math.sin(a.cap) * x + Math.cos(a.cap) * z) || 1; a.cap += s * .7 * dt; b.cap -= (Math.sign(-Math.sin(b.cap) * x + Math.cos(b.cap) * z) || 1) * .7 * dt; }
 }
+const PR = {};
+/** L'Essaim a pris ce qu'il venait chercher : il se retourne et repart par où il est venu. Ce qui est sorti d'une galerie y redescend. Rend son cap. */
+export function repli(o, dt) {
+  const e = o.e, S = e.S, X = o.x - BASE.x, Z = o.z - BASE.z, r = Math.hypot(X, Z) || 1; if (r > 78) { o.parti = 1; return { a: o.a }; } o.rt = (o.rt ?? -o.sort * 1.5) + dt; if (o.rt < 0) return { a: o.a }; let but;
+  if (o.air) but = Math.atan2(Z, X) + (o.sort - .5) * .7; else {
+    const R = e.R, P = PR; if (o.rd === undefined) o.rd = Math.min(e.etat === 1 ? e.d : 1e9, R.s[R.s.length - 1]); R.point(Math.max(o.rd, 0), e.lat || 0, 0, P); let x = P.x, z = P.z; if (o.rd <= 0) { if (e.gal) { if (Math.hypot(x - o.x, z - o.z) < .5) { o.parti = 1; return { a: o.a }; } } else { x -= Math.cos(P.t) * (4 - o.rd); z -= Math.sin(P.t) * (4 - o.rd); } }
+    const v = Math.atan2(z - BASE.z, x - BASE.x), d = tourne(v - Math.atan2(Z, X)); if (r < 10 && Math.abs(d) > .2 && o.rd > 0) { const h = Math.atan2(Z, X) + Math.sign(d) * .28, q = Math.max(7, Math.min(8, r)); x = BASE.x + Math.cos(h) * q; z = BASE.z + Math.sin(h) * q; } else for (let i = 0; i < 6 && Math.hypot(x - o.x, z - o.z) < 1.1 && (o.rd > 0 || !e.gal); i++) { o.rd -= .5; if (o.rd <= 0) break; R.point(o.rd, e.lat || 0, 0, P); x = P.x; z = P.z; } but = Math.atan2(z - o.z, x - o.x);
+  }
+  const d = tourne(-but - o.a), a = o.a + Math.max(-1, Math.min(1, d / ((S.char || o.air ? 1.5 : 4.5) * dt || 1))) * (S.char || o.air ? 1.5 : 4.5) * dt, v = S.v * (o.air ? .8 : 1.15) * Math.min(1, o.rt * 1.4) * Math.max(S.char ? .25 : .12, Math.cos(tourne(-but - a))); o.x += Math.cos(a) * v * dt; o.z -= Math.sin(a) * v * dt; e.vx = Math.cos(a) * v; e.vz = -Math.sin(a) * v; return { a };
+}
 /** En l'air : la ronde, et la chasse quand quelque chose passe à portée du poste. */
 function vole(w, dt, V, K, C) {
   if (w.neuf) { const h = w.u.id * 2.4; w.x = C.x + Math.cos(h) * C.R; w.z = C.z + Math.sin(h) * C.R; w.cap = h + 1.571; w.neuf = 0; }
