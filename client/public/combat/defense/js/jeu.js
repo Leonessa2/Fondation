@@ -377,7 +377,7 @@ let entete = '';
 function pas(dt, brut = dt) {
   if (J.mode === 'prepare') { prevoit(); pousse(dt); Ju?.pas(); } if (J.mode === 'combat') { cris(); munitions(V.sim); } Tp.combat = J.mode === 'combat'; Tp.perce = J.ouv && !Ou.monte ? 1 : 0; Tp.pas(dt); repeint();
   const v = J.mode === 'combat' ? (J.lent ? .28 : J.ouv ? Ou.ral : Math.min(8, J.vit * allure(brut))) : 1; for (let r = Math.min(.2, brut * v); r > 1e-4; r -= .05) V.avance(Math.min(.05, r)); if (dites) equipe();
-  if (J.mode === 'combat') { suit(dt); for (const q of V.robots) if (q.rentre && Math.hypot(q.x - q.gx, q.z - q.gz) < .15) { q.cache = 1; q.rentre = 0; } if (J.fini && V.t - J.fini > (J.lent ? .75 : 2.4)) { J.fini = 0; bilan(); } }
+  if (J.mode === 'combat') { suit(dt); for (const q of V.robots) if (q.rentre && Math.hypot(q.x - q.gx, q.z - q.gz) < .15) { q.cache = 1; q.rentre = 0; } if (J.fini && V.t - J.fini > (J.lent ? .75 : V.sim.tenue ? 2.4 : 4)) { J.fini = 0; bilan(); } }
   allonge(dt); F.pas(dt); glisseCiel(dt); mene(Math.min(.05, brut)); const c = cam.but; if (c) { J.intro = Math.max(0, (J.intro || 0) - dt); const u = J.ouv && !Ou.monte ? 1 : 1 - Math.exp(-dt * (glisse || vire || tenues.size ? 16 : J.intro ? 1.5 : 5)); for (const k of ['az', 'el', 'd', 'x', 'z']) cam[k] = mel(cam[k], c[k], u); }
   if (nord.a !== cam.az) { nord.a = cam.az; $('nord').style.transform = `rotate(${cam.az}rad)`; }
   affiche(); dessine(D2 || J.mode !== 'combat' ? null : J.cine ? cinema(dt) : J.ouv ? arrivee() : null); suitPlaces();
