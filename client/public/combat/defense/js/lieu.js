@@ -48,7 +48,7 @@ export class Lieu {
   /** T : le terrain. P : l'avancement de chaque tuile, de 0 à 1. L : les tuiles qui viennent de changer, ou rien pour tout refaire. */
   repeint(T, P, L) { this.T = T; this.P = P; this.f.range(T, P); if (!L) for (const l of this.parc.values()) for (const d of l) this.assied(d); else for (const c of L) for (const d of this.parc.get(c) || []) this.assied(d); this.frais = 1; }
   /** Ce qui pousse là où l'on creuse disparaît ; le reste se pose à la bonne hauteur. */
-  assied(d) { const T = this.T; if (!T || d.c < 0) return; const q = T.d[d.c], X = d.M[3], Z = d.M[11]; let m = T.b[d.c] === 4 || T.b[d.c] === 2 ? (this.creux(X, Z) < -.03 ? 1 : 0) : 0; if (q && (this.P[d.c] > .1 || q.fr)) { const [x, z] = mil(d.c), l = loin(q.m, X - x, Z - z); m = q.o === 'depot' || (q.m ? l < ROUTE + MUR + .14 : Math.hypot(X - x, Z - z) < 1.3) || (q.e && Math.hypot(X - x - q.e[0], Z - z - q.e[1]) < .62) ? 1 : 0; } d.mort = m; d.M[7] = d.y + this.creux(X, Z); }
+  assied(d) { const T = this.T; if (!T || d.c < 0) return; if (this.sites?.some(([x, z]) => Math.hypot(d.M[3] - x, d.M[11] - z) < 2.05)) { d.mort = 1; return; } const q = T.d[d.c], X = d.M[3], Z = d.M[11]; let m = T.b[d.c] === 4 || T.b[d.c] === 2 ? (this.creux(X, Z) < -.03 ? 1 : 0) : 0; if (q && (this.P[d.c] > .1 || q.fr)) { const [x, z] = mil(d.c), l = loin(q.m, X - x, Z - z); m = q.o === 'depot' || (q.m ? l < ROUTE + MUR + .14 : Math.hypot(X - x, Z - z) < 1.3) || (q.e && Math.hypot(X - x - q.e[0], Z - z - q.e[1]) < .62) ? 1 : 0; } d.mort = m; d.M[7] = d.y + this.creux(X, Z); }
 
   /* ---------------------------------------------------------------- ce qui pousse et ce qui traîne */
   /** Chaque tuile a son décor, toujours le même ; on ne range que celui des tuiles proches du regard. */

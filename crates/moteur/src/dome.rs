@@ -96,9 +96,9 @@ pub fn fiche_radar<'a>(d: &'a Donnees, objet: &str) -> Option<&'a RadarPerimetre
     d.production.perimetre.radars.iter().find(|r| r.id == objet)
 }
 
-/// D1189 (Q-K268) : le radar posé dans le Périmètre, s'il marche (Périmètre relié, pas pris par l'Essaim).
+/// D1189 (Q-K268), D2083 : le radar de la colonie, posé au Commandement, s'il est relié.
 pub fn radar<'a>(d: &'a Donnees, etat: &EtatBase) -> Option<&'a RadarPerimetre> {
-    if !etat.connecte(crate::types::IdBatiment::Perimetre) {
+    if !etat.connecte(crate::types::IdBatiment::Commandement) {
         return None;
     }
     etat.radar_perimetre

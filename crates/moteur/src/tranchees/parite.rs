@@ -163,6 +163,7 @@ fn colonie(v: &Value) -> Colonie {
             .unwrap()
             .iter()
             .map(|u| Engage {
+                x: (1.0, 1.0),
                 id: u[0].as_u64().unwrap() as usize,
                 s: UNITES
                     .iter()
@@ -211,6 +212,7 @@ fn bataille(s: &Value) {
         graine: a["graine"].as_i64().unwrap(),
         ciel: ciel(a["ciel"].as_str().unwrap()),
         raid: a["raid"] == 1,
+        enjeu: None,
         seisme: Some(f(&a["seisme"])).filter(|&v| v > 0.0),
         cote: None,
         g: a["G"]
@@ -218,6 +220,7 @@ fn bataille(s: &Value) {
             .unwrap()
             .iter()
             .map(|q| Groupe {
+                x: Vec::new(),
                 gal: q["gal"] == 1,
                 l: q["L"]
                     .as_array()

@@ -4,6 +4,7 @@
   // sont mis en avant, les autres grisés.
   import { agir, jeu, nomObjet, unites } from '../../lib/base.svelte';
   import { accepte, batimentsDuModule, demande, destination, PRODUCTION } from '../../lib/batiments';
+  import { enReserve, estMunition, garde } from '../../lib/defense';
   import { nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { COULEURS_GENERATION, dessinObjet } from '../../lib/icones';
@@ -44,7 +45,7 @@
     ORDRE.flatMap((categorie) =>
       catalogue.objets.objet
         .filter((fiche) => fiche.categorie === categorie)
-        .map((fiche) => ({ fiche, quantite: vue.etat.entrepot[fiche.id] ?? 0 }))
+        .map((fiche) => ({ fiche, quantite: batiment === 'perimetre' && !debut && !estMunition(catalogue, fiche.id) && garde(catalogue, fiche.id) ? enReserve(vue, fiche.id) : (vue.etat.entrepot[fiche.id] ?? 0) }))
         // Un reste de moins d'une unité ne se voit pas : ni tuile, ni image (D538).
         .filter((ligne) => ligne.quantite >= 1 - 1e-9)
         .filter((ligne) => repertorie(etape, ligne.fiche.id)),
@@ -62,8 +63,9 @@
     }
     // D1433 : la Cuisine puise ses denrées dans l'Entrepôt.
     if (objet !== undefined && batiment === 'cuisine') return accepte(catalogue, 'cuisine', objet);
-    // D1435 : au Périmètre, les tourelles et leurs munitions.
-    if (objet !== undefined && batiment === 'perimetre' && !debut && (accepte(catalogue, 'perimetre', objet) || objet.startsWith('contremesure_'))) return true;
+    // D1435, D2081 : au Périmètre, tout ce que son stockage garde ; D2083 : le radar va au Commandement.
+    if (objet?.startsWith('radar_perimetre_')) return batiment === 'commandement';
+    if (objet !== undefined && batiment === 'perimetre' && !debut) return garde(catalogue, objet);
     // D1816, D1845 : au Lance-missiles, les missiles de sa ligue.
     if (objet !== undefined && batiment === 'lance_missiles') return mesMissiles(catalogue, vue).includes(objet);
     return batiment !== null && destination(categorie) === batiment;

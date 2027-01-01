@@ -12,6 +12,8 @@
   import ColonneTete from './circuit/ColonneTete.svelte';
   import FlecheFlux from './circuit/FlecheFlux.svelte';
   import Panneau from './circuit/Panneau.svelte';
+  import { TUTO } from '../../lib/visio.svelte';
+  import RadarColonie from './RadarColonie.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
@@ -23,6 +25,17 @@
   const occupes = $derived(vue.etat.commandement.personnel.length + vue.etat.commandement.baies.length);
   const places = $derived(vue.places.personnel);
   const part = $derived(b.cpu_total > 0 ? (b.cpu_utilise / b.cpu_total) * 100 : 0);
+  /** D2079 (Preda, 01/01) : les baies de calcul dont on pourrait se passer, et le courant qu'elles tirent pour rien. */
+  const regles = jeu.catalogue!.production.commandement;
+  const enTrop = $derived(Math.max(0, b.cpu_total - b.cpu_utilise));
+  const inutiles = $derived.by(() => {
+    let reste = enTrop;
+    return vue.etat.commandement.baies
+      .map((g) => regles.baie_cpu[g - 1] ?? 0)
+      .sort((x, y) => x - y)
+      .filter((cpu) => cpu > 0 && cpu <= reste && ((reste -= cpu), true)).length;
+  });
+  const mwPerdus = $derived(nombre(inutiles * regles.baie_mw));
   // D881 : la colonne des opérateurs ne compte que leur CPU ; celui de l'Aide de camp est dans les modules.
   const cpuOperateurs = $derived(Math.max(0, b.cpu_total - (vue.etat.commandement.ia ? jeu.catalogue!.production.commandement.ia_cpu : 0)));
 </script>
@@ -39,7 +52,7 @@
     <FlecheFlux haut={40} col={2} />
 
     <ColonneTete titre={t.cpu_base} couleur="#43d1ff" col={3} />
-    <div class="boite" class:trop={b.cpu_utilise > b.cpu_total} style:--col={3}>
+    <div class="boite" class:trop={b.cpu_utilise > b.cpu_total} class:surplus={inutiles > 0} style:--col={3}>
       <span class="gros">{b.cpu_utilise} / {b.cpu_total}</span>
       <span class="k">{t.cpu_utilise}</span>
       <ul>
@@ -47,6 +60,12 @@
         <li><span>{t.robots_actifs}</span><span class="m">{b.robots_actifs}</span></li>
       </ul>
       {#if b.cpu_utilise > b.cpu_total}<p class="depasse">{remplir(t.depasse, { n: b.cpu_utilise - b.cpu_total })}</p>{/if}
+      {#if inutiles > 0}
+        <p class="perdu">
+          <b>{remplir(t.en_trop, { n: enTrop })}</b>
+          <span>{inutiles > 1 ? remplir(t.pour_rien, { n: inutiles, mw: mwPerdus }) : remplir(t.pour_rien_une, { mw: mwPerdus })}</span>
+        </p>
+      {/if}
     </div>
   </Circuit>
 </Panneau>
@@ -55,6 +74,9 @@
 <Panneau titre={t.modules} badge="{vue.etat.commandement.ia ? 1 : 0} / 1">
   {#if vue.etat.commandement.ia}<Operateur {vue} titre={false} />{:else}<p class="vide">{t.modules_vide}</p>{/if}
 </Panneau>
+
+<!-- D2083 (Preda, 01/01) : le radar de la colonie, venu du Périmètre. -->
+{#if vue.etat.tutoriel >= TUTO.LIBRE}<RadarColonie {vue} />{/if}
 
 <style>
   .vide {
@@ -76,6 +98,21 @@
   }
   .boite.trop {
     border-color: rgba(255, 107, 107, 0.6);
+  }
+  .boite.surplus {
+    border-color: rgba(255, 181, 71, 0.6);
+  }
+  .perdu {
+    display: grid;
+    gap: 2px;
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #ffc978;
+  }
+  .perdu b {
+    font: 16px var(--mono);
+    color: #ffb547;
   }
   .gros {
     font: 32px/0.95 var(--mono);

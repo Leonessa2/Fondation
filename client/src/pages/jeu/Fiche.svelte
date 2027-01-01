@@ -11,7 +11,7 @@
     jeu,
     lot,
     descriptionObjet, lireKit, nomObjet, objetCompte,
-    quantiteCourte,
+    quantiteCourte, unites
   } from '../../lib/base.svelte';
   import {
     accepte,
@@ -72,6 +72,8 @@
     souteVehicule,
     stockageKg,
   } from '../../lib/flottes';
+  import { ouvrirDefense } from '../../lib/combat.svelte';
+  import { auPerimetre, enReserve, garde } from '../../lib/defense';
   import { BANNIERES, IMAGES, photoObjet, PHOTOS_PIECES } from '../../lib/images';
   import { type Appel, basculer, selectionner, type Sorte, ui } from '../../lib/interface.svelte';
   import { pret, TUTO, visio } from '../../lib/visio.svelte';
@@ -205,7 +207,7 @@
   async function poserGenerateurs(objet: string, combien: number) {
     const actions: Action[] = Array(combien).fill({ type: 'poser_generateur', objet });
     await agir(lot(actions), remplir(t.generateur_pose, { nom: fois(nomObjet(objet), combien) }));
-    if (enStock(objet) < 1 - 1e-9) fermer();
+    if (enReserve(vue, objet) < 1 - 1e-9) fermer();
   }
   async function retirerGenerateur(position: number, objet: string) {
     const fait = await agir({ type: 'retirer_generateur', position }, remplir(t.range, { nom: nomObjet(objet) }));
@@ -230,13 +232,13 @@
   }
   /** Des tourelles de l'Entrepôt vont au Périmètre (D545). */
   /** D1551 : les lignes du Périmètre qui ont de la place ; à plusieurs, on choisit la sienne. */
-  const lignesOuvertes = $derived(vue.places.perimetre.flatMap((l, n) => (l.places > l.tourelles.length ? [{ n, libres: l.places - l.tourelles.length }] : [])));
+  const lignesOuvertes = $derived(vue.places.perimetre.flatMap((l, n) => (Math.min(l.places, l.socles) > l.tourelles.length ? [{ n, libres: Math.min(l.places, l.socles) - l.tourelles.length }] : [])));
   let ligneVoulue = $state<number | null>(null);
   const ligneVisee = $derived(lignesOuvertes.find((l) => l.n === ligneVoulue) ?? lignesOuvertes[0] ?? null);
   async function poserTourelles(objet: string, combien: number) {
     const actions: Action[] = Array(combien).fill({ type: 'poser_tourelle', objet, ...(ligneVisee ? { ligne: ligneVisee.n } : {}) });
-    await agir(lot(actions), remplir(t.pose, { nom: fois(nomObjet(objet), combien) }));
-    if (enStock(objet) < 1 - 1e-9) fermer();
+    await agir(lot(actions), remplir(vue.etat.tranchees.ouvertes ? t.au_montage : t.pose, { nom: fois(nomObjet(objet), combien) }));
+    if (enReserve(vue, objet) < 1 - 1e-9) fermer();
   }
   async function chargerRaffinerie(kg: number) {
     // D2006 : le premier lot sort aussitôt : l'avis dit ce qu'il a donné, au lieu de laisser une Raffinerie vide.
@@ -280,7 +282,7 @@
   // Un objet en place ne se retire jamais d'un bouton dans son emplacement : on clique l'emplacement,
   // et c'est ici, dans la fiche, que se trouve « Retirer vers l'Entrepôt ».
   async function retirerTourelle(position: number, objet: string) {
-    const fait = await agir({ type: 'retirer_tourelle', position }, remplir(t.range, { nom: nomObjet(objet) }));
+    const fait = await agir({ type: 'retirer_tourelle', position }, remplir(vue.etat.tranchees.ouvertes ? t.au_demontage : t.range, { nom: nomObjet(objet) }));
     if (fait) fermer();
   }
   async function retirerModuleTir(ligne: number, objet: string) {
@@ -875,7 +877,7 @@
       {#if s.genre === 'objet'}
         {@const f = fiche(s.objet)}
         {@const categorie = f?.categorie ?? ''}
-        {@const stock = enStock(s.objet)}
+        {@const stock = batiment === 'perimetre' && !debut && !estMunition(s.objet) && garde(catalogue, s.objet) ? unites(s.objet, enReserve(vue, s.objet)) : enStock(s.objet)}
         {@const variation = vue.bilan.debits[s.objet] ?? 0}
         {@const place = sorteDe(s.objet)}
         {@const cible = destination(categorie)}
@@ -1066,7 +1068,7 @@
           {/each}
           {#if cpuLibres < catalogue.production.perimetre.module_cpu}<p class="note wa">{remplir(textes.jeu.modules_ligne.cpu_manque, { cpu: catalogue.production.perimetre.module_cpu, libres: cpuLibres })}</p>{/if}
         {:else if categorie === 'defense'}
-          {@const libres = Math.max(0, vue.places.tourelles - vue.etat.tourelles.length)}
+          {@const libres = lignesOuvertes.reduce((n, l) => n + l.libres, 0)}
           {#if lignesOuvertes.length > 1}
             <div class="choix-ligne" role="radiogroup" aria-label={noms.perimetre.nom}>
               {#each lignesOuvertes as l (l.n)}
@@ -1080,7 +1082,9 @@
             clignote={etape === TUTO.POSER_TOURELLES && pret()}
             onvalide={(n) => void poserTourelles(s.objet, n)}
           />
-          {#if libres <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
+          {#if libres <= 0}<p class="note wa">{vue.etat.tourelles.length < vue.places.tourelles ? textes.jeu.refus.sans_socle : t.plus_de_place}</p>{/if}
+        {:else if s.objet.startsWith('piege_') && !debut}
+          <button class="btn plein bloc" onclick={ouvrirDefense}>{t.piege_terrain}</button>
         {:else if s.objet === catalogue.production.raffinerie.entree && etape >= TUTO.RAFFINER}
           <!-- Le même réglage partout : − n +, et Tout (D550, D552). -->
           {@const place = placeDans('raffinerie')}
@@ -1140,6 +1144,19 @@
         {:else if cible === 'centrale'}
           <Lien vers={cheminBatiment('centrale')} classe="btn bloc">{t.ouvrir_centrale}</Lien>
           <p class="note">{t.choisir_case}</p>
+        {/if}
+        <!-- D2081 (Preda, 01/01) : ce qui sert à la défense se garde au stockage du Périmètre, prêt à servir. -->
+        {#if batiment === 'perimetre' && !debut && !estMunition(s.objet) && garde(catalogue, s.objet)}
+          {@const dehors = enStock(s.objet)}
+          {@const dedans = unites(s.objet, auPerimetre(vue, s.objet))}
+          {@const place = Math.floor(Math.min(dehors, placeDans('perimetre') / Math.max(1e-9, f?.poids_kg ?? 1)) + 1e-9)}
+          {#if dehors >= 1}
+            <Lot max={place} classe="ghost" libelle={t.garder_perimetre} onvalide={(n) => void chargerDans('perimetre', sel.objet, n)} />
+            {#if place < 1}<p class="note wa">{t.plus_de_place}</p>{/if}
+          {/if}
+          {#if dedans >= 1}
+            <button class="btn ghost bloc" disabled={jeu.occupe} onclick={() => void agir({ type: 'vider', batiment: 'perimetre', partie: null, objet: sel.objet }, remplir(t.range, { nom: nomObjet(sel.objet) }))}>{t.generateur_ranger}</button>
+          {/if}
         {/if}
         {#if !debut && stock >= 1 && flotteIci && pourVehicule(s.objet) && !(batiment !== null && (PRODUCTION.includes(batiment) || batiment === 'perimetre'))}
           <button class="btn bloc" onclick={() => versQuai(sel.objet)}>{t.charger_vehicule}</button>

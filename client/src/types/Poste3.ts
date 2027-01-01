@@ -4,4 +4,8 @@ export type Poste3 = {
 /**
  * flotte × 100 + rang.
  */
-id: number, s: string, poste: string, };
+id: number, s: string, poste: string, 
+/**
+ * D2084 : dans un raid, ce que valent ses points et ses coups (un véhicule de série : 1).
+ */
+x?: [number, number], };

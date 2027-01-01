@@ -13,7 +13,7 @@ use super::terrain::{
 };
 use super::troupes::Poste;
 use crate::actions::Refus;
-use crate::donnees::Donnees;
+use crate::donnees::{Donnees, RecetteFaconneuse};
 use crate::etat::{EtatBase, TUTO_LIBRE};
 
 fn faux(b: &bool) -> bool {
@@ -45,6 +45,26 @@ pub struct Montage {
     #[ts(optional)]
     pub de: Option<String>,
 }
+/// D2082 (Preda, 01/01) : une tourelle que les Robx montent ou démontent ; elle ne tire pas pendant ce temps.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TravailTour {
+    /// Son rang au Périmètre.
+    pub i: usize,
+    /// De 0 à 1.
+    pub f: f64,
+    /// On la démonte.
+    #[serde(default)]
+    pub ote: bool,
+}
+/// D2082 : un piège que les Robx fabriquent au Chantier.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PieceAtelier {
+    pub objet: String,
+    /// De 0 à 1.
+    pub f: f64,
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(rename_all = "snake_case")]
@@ -68,6 +88,20 @@ pub struct BunkerPose {
     pub du: f64,
 }
 
+/// D2082 (Preda, 01/01) : ce dont un Robx du chantier s'occupe d'abord ; sans rien à y faire, il aide les autres.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS,
+)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum Metier {
+    /// Tourelles, pièges et bunkers : les monter, les démonter, les réparer.
+    Monter,
+    Fabriquer,
+    #[default]
+    Creuser,
+}
+
 /// Les tranchées d'une colonie.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -84,7 +118,18 @@ pub struct Tranchees {
     pub fait: f64,
     /// Les Robx au chantier (leur génération).
     pub robx: Vec<u8>,
+    /// Leur métier, dans le même ordre ; ceux d'avant creusent.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<Metier>>")]
+    pub metiers: Vec<Metier>,
     pub monte: Vec<Montage>,
+    /// Les tourelles qu'on monte ou qu'on démonte, et les pièges en fabrication, le premier d'abord.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<TravailTour>>")]
+    pub tours: Vec<TravailTour>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<PieceAtelier>>")]
+    pub atelier: Vec<PieceAtelier>,
     pub bunkers: BTreeMap<usize, BunkerPose>,
     /// Les pièces en main, et combien de fois chacune.
     pub main: Vec<(String, u32)>,
@@ -200,6 +245,14 @@ impl Tranchees {
         }
         t
     }
+    /// D2082 : cette tourelle du Périmètre se monte ou se démonte.
+    pub fn en_travaux(&self, i: usize) -> bool {
+        self.tours.iter().any(|q| q.i == i)
+    }
+    /// Le métier d'un Robx du chantier.
+    pub fn metier(&self, i: usize) -> Metier {
+        self.metiers.get(i).copied().unwrap_or_default()
+    }
     pub(super) fn a_creuser(&self) -> usize {
         self.prevu.iter().map(Prevue::n).sum()
     }
@@ -217,35 +270,111 @@ impl Tranchees {
     }
 }
 
-/// Qui fait quoi : les Robx de chaque bunker, de chaque piège, et ceux qui creusent.
+/// Qui fait quoi : les Robx de chaque tourelle, de chaque bunker, de chaque piège, de l'atelier, et ceux qui creusent.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Partage {
+    pub tours: Vec<usize>,
     pub bunkers: Vec<(usize, usize)>,
     pub monteurs: Vec<usize>,
+    pub atelier: usize,
     pub creuseurs: usize,
 }
 pub fn partage(r: &ReglesTranchees, t: &Tranchees) -> Partage {
-    let mut n = t.robx.len();
-    let mut prend = |max: usize| {
-        let k = n.min(max);
-        n -= k;
+    let reste = (t.a_creuser() as f64 - t.fait).max(0.0);
+    let bunkers = t.bunkers.values().filter(|b| b.fait.is_some()).count();
+    let besoins = [
+        (t.tours.len() + t.monte.len()) * r.monteurs + bunkers * r.bunker.bras,
+        if t.atelier.is_empty() { 0 } else { r.monteurs },
+        r.equipe * reste.ceil() as usize,
+    ];
+    let mut n = repartir(t, besoins);
+    let mut prend = |m: Metier, max: usize| {
+        let k = n[m as usize].min(max);
+        n[m as usize] -= k;
         k
     };
+    let tours = t
+        .tours
+        .iter()
+        .map(|_| prend(Metier::Monter, r.monteurs))
+        .collect();
     let bunkers = t
         .bunkers
         .iter()
         .filter(|(_, b)| b.fait.is_some())
-        .map(|(&c, _)| (c, prend(r.bunker.bras)))
+        .map(|(&c, _)| (c, prend(Metier::Monter, r.bunker.bras)))
         .collect();
-    let monteurs = t.monte.iter().map(|_| prend(r.monteurs)).collect();
-    let reste = (t.a_creuser() as f64 - t.fait).max(0.0);
-    let creuseurs = prend(r.equipe * reste.ceil() as usize);
+    let monteurs = t
+        .monte
+        .iter()
+        .map(|_| prend(Metier::Monter, r.monteurs))
+        .collect();
+    let atelier = prend(Metier::Fabriquer, besoins[1]);
+    let creuseurs = prend(Metier::Creuser, besoins[2]);
     Partage {
+        tours,
         bunkers,
         monteurs,
+        atelier,
         creuseurs,
     }
+}
+
+/// D2082 : l'équipe du chantier, pour l'écran : qui fait quoi, son allure (un Gen I vaut 1) et ce qu'il reste à creuser.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EquipeDefense {
+    pub partage: Partage,
+    pub allure: f64,
+    /// En tuiles, puis en heures (rien : personne ne creuse).
+    pub a_creuser: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub creuse_h: Option<f64>,
+}
+pub fn equipe_defense(d: &Donnees, t: &Tranchees) -> EquipeDefense {
+    let partage = partage(&d.tranchees, t);
+    let allure = t.allure(d);
+    let a_creuser = t.a_creuser();
+    let vitesse = partage.creuseurs as f64 * allure;
+    let creuse_h =
+        (vitesse > 0.0).then(|| (a_creuser as f64 - t.fait) * d.tranchees.tuile_h / vitesse);
+    EquipeDefense {
+        partage,
+        allure,
+        a_creuser,
+        creuse_h,
+    }
+}
+
+/// Combien de Robx pour chaque métier : les siens d'abord ; ceux qui n'ont rien à y faire aident les autres, et un travail
+/// que personne n'a en charge prend un Robx ailleurs plutôt que d'attendre.
+fn repartir(t: &Tranchees, besoins: [usize; 3]) -> [usize; 3] {
+    let mut siens = [0usize; 3];
+    for i in 0..t.robx.len() {
+        siens[t.metier(i) as usize] += 1;
+    }
+    let mut n = [0, 1, 2].map(|m| siens[m].min(besoins[m]));
+    let mut libres = t.robx.len() - n.iter().sum::<usize>();
+    for m in 0..3 {
+        if besoins[m] == 0 || siens[m] > 0 || libres > 0 {
+            continue;
+        }
+        let riche = (0..3)
+            .filter(|&k| siens[k] > 0 && n[k] > 0)
+            .max_by_key(|&k| n[k]);
+        if let Some(k) = riche {
+            n[k] -= 1;
+            n[m] += 1;
+        }
+    }
+    for m in 0..3 {
+        let k = libres.min(besoins[m] - n[m]);
+        n[m] += k;
+        libres -= k;
+    }
+    n
 }
 
 /// La défense s'ouvre à la fin de la prise en main, avec les pièges de l'ancienne garnison.
@@ -308,11 +437,30 @@ pub fn avancer(d: &Donnees, etat: &mut EtatBase, heures: f64) {
         for (m, &x) in t.monte.iter().zip(&vm).filter(|q| *q.1 > 0.0) {
             pas = pas.min((1.0 - m.f).max(0.0) / x);
         }
+        let vt: Vec<f64> = t
+            .tours
+            .iter()
+            .zip(&p.tours)
+            .map(|(q, &k)| {
+                let h = if q.ote { r.demonte_h } else { r.tourelle_h };
+                k as f64 * v / h.max(1e-6)
+            })
+            .collect();
+        for (q, &x) in t.tours.iter().zip(&vt).filter(|q| *q.1 > 0.0) {
+            pas = pas.min((1.0 - q.f).max(0.0) / x);
+        }
+        let va = t.atelier.first().map_or(0.0, |q| {
+            p.atelier as f64 * v / heures_piege(d, &q.objet).max(1e-6)
+        });
+        if let Some(q) = t.atelier.first().filter(|_| va > 0.0) {
+            pas = pas.min((1.0 - q.f).max(0.0) / va);
+        }
         let vc = p.creuseurs as f64 * v / r.tuile_h.max(1e-6);
         if let Some(q) = t.prevu.first().filter(|_| vc > 0.0) {
             pas = pas.min((q.n() as f64 - t.fait).max(0.0) / vc);
         }
-        let travaille = vc > 0.0 || vm.iter().any(|x| *x > 0.0) || vb.iter().any(|q| q.1 > 0.0);
+        let travaille =
+            vc + va > 0.0 || vm.iter().chain(&vt).any(|x| *x > 0.0) || vb.iter().any(|q| q.1 > 0.0);
         if !travaille {
             break;
         }
@@ -324,11 +472,17 @@ pub fn avancer(d: &Donnees, etat: &mut EtatBase, heures: f64) {
         for (m, x) in t.monte.iter_mut().zip(vm) {
             m.f = arrondi(m.f + x * pas);
         }
+        for (q, x) in t.tours.iter_mut().zip(vt) {
+            q.f = arrondi(q.f + x * pas);
+        }
+        if let Some(q) = t.atelier.first_mut() {
+            q.f = arrondi(q.f + va * pas);
+        }
         if vc > 0.0 {
             t.fait = arrondi(t.fait + vc * pas);
         }
         reste -= pas;
-        finir(r, etat);
+        finir(d, etat);
         if reste <= 1e-9 {
             break;
         }
@@ -336,8 +490,28 @@ pub fn avancer(d: &Donnees, etat: &mut EtatBase, heures: f64) {
 }
 
 /// Ce qui vient d'être fini entre en service.
-fn finir(r: &ReglesTranchees, etat: &mut EtatBase) {
+fn finir(d: &Donnees, etat: &mut EtatBase) {
     const FINI: f64 = 1.0 - 2e-6;
+    let r = &d.tranchees;
+    // Les tourelles : montées, elles tirent ; démontées, elles vont au stockage du Périmètre.
+    let (finies, suite): (Vec<_>, Vec<_>) = std::mem::take(&mut etat.tranchees.tours)
+        .into_iter()
+        .partition(|q| q.f >= FINI);
+    etat.tranchees.tours = suite;
+    let mut otees: Vec<usize> = finies.iter().filter(|q| q.ote).map(|q| q.i).collect();
+    otees.sort_unstable_by(|a, b| b.cmp(a));
+    for i in otees
+        .into_iter()
+        .filter(|&i| i < etat.tourelles.len())
+        .collect::<Vec<_>>()
+    {
+        crate::perimetre::oter_tourelle(d, etat, i);
+    }
+    if etat.tranchees.atelier.first().is_some_and(|q| q.f >= FINI) {
+        let q = etat.tranchees.atelier.remove(0);
+        crate::perimetre::ranger(d, etat, &q.objet, 1.0);
+        crate::sorties::noter(etat, &q.objet, etat.calcule_le);
+    }
     let mut rend: Vec<Piege> = Vec::new();
     let t = &mut etat.tranchees;
     for b in t.bunkers.values_mut().filter(|b| b.part >= FINI) {
@@ -395,7 +569,7 @@ fn finir(r: &ReglesTranchees, etat: &mut EtatBase) {
         t.fait = 0.0;
     }
     for p in rend {
-        etat.ajouter(&objet(p), 1.0);
+        crate::perimetre::ranger(d, etat, &objet(p), 1.0);
     }
 }
 /// Cette place de tourelle existe-t-elle sur ce terrain ?
@@ -540,6 +714,9 @@ fn ajouter(d: &Donnees, etat: &mut EtatBase, p: Prevue, devant: bool) -> Result<
 /// Un bunker au-delà de l'anneau : il se paie en plaques et passe devant.
 pub fn prevoir_bunker(d: &Donnees, etat: &mut EtatBase, c: usize) -> Result<(), Refus> {
     ouvertes(etat)?;
+    if !crate::perimetre::a_portee(d, etat, c) {
+        return Err(Refus::LigneFermee);
+    }
     let b = &d.tranchees.bunker;
     if etat.stock(&b.objet) < b.pose - 1e-9 {
         return Err(Refus::MateriauxInsuffisants);
@@ -599,7 +776,12 @@ pub fn relancer(d: &Donnees, etat: &mut EtatBase) -> Result<(), Refus> {
     Ok(())
 }
 /// Un Robx de l'Entrepôt part au chantier.
-pub fn affecter(d: &Donnees, etat: &mut EtatBase, generation: u8) -> Result<(), Refus> {
+pub fn affecter(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    generation: u8,
+    metier: Option<Metier>,
+) -> Result<(), Refus> {
     ouvertes(etat)?;
     if d.production.foreuse.robx(generation).is_none() {
         return Err(Refus::DemandeInvalide);
@@ -608,30 +790,50 @@ pub fn affecter(d: &Donnees, etat: &mut EtatBase, generation: u8) -> Result<(), 
         return Err(Refus::PlusDePlace);
     }
     crate::actions::prendre(etat, &format!("robx_{generation}"), 1.0)?;
-    etat.tranchees.robx.push(generation);
-    etat.tranchees.robx.sort_unstable_by(|a, b| b.cmp(a));
+    let t = &mut etat.tranchees;
+    let mut l = equipe(t);
+    l.push((generation, metier.unwrap_or_default()));
+    l.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    (t.robx, t.metiers) = l.into_iter().unzip();
     Ok(())
 }
-/// Il rentre.
-pub fn rappeler(etat: &mut EtatBase, generation: u8) -> Result<(), Refus> {
-    let r = &mut etat.tranchees.robx;
-    let i = r
+/// Les Robx du chantier, chacun avec son métier.
+fn equipe(t: &Tranchees) -> Vec<(u8, Metier)> {
+    (0..t.robx.len())
+        .map(|i| (t.robx[i], t.metier(i)))
+        .collect()
+}
+/// Il rentre ; `metier` : l'un de ceux qui font ce travail.
+pub fn rappeler(etat: &mut EtatBase, generation: u8, metier: Option<Metier>) -> Result<(), Refus> {
+    let t = &mut etat.tranchees;
+    let mut l = equipe(t);
+    let i = l
         .iter()
-        .position(|&g| g == generation)
+        .rposition(|q| q.0 == generation && metier.is_none_or(|m| m == q.1))
         .ok_or(Refus::ObjetAbsent)?;
-    r.remove(i);
+    l.remove(i);
+    (t.robx, t.metiers) = l.into_iter().unzip();
     etat.ajouter(&format!("robx_{generation}"), 1.0);
     Ok(())
 }
 /// Donner un piège de l'Entrepôt à monter. Celui d'avant reste en service jusqu'au bout.
-pub fn poser_piege(etat: &mut EtatBase, objet_: &str, c: usize, autre: bool) -> Result<(), Refus> {
+pub fn poser_piege(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    objet_: &str,
+    c: usize,
+    autre: bool,
+) -> Result<(), Refus> {
     ouvertes(etat)?;
     let p = piege(objet_).ok_or(Refus::ObjetRefuse)?;
     let mut s = etat.tranchees.terrain();
     if c >= NB || !s.accepte(p, c, autre) {
         return Err(Refus::EmplacementsOccupes);
     }
-    crate::actions::prendre(etat, objet_, 1.0)?;
+    if !crate::perimetre::a_portee(d, etat, c) {
+        return Err(Refus::LigneFermee);
+    }
+    crate::perimetre::prendre(etat, objet_, 1.0)?;
     let l = s.ou(p, c, autre);
     let v = s.met(c, l, Some(p));
     let t = &mut etat.tranchees;
@@ -651,12 +853,12 @@ pub fn poser_piege(etat: &mut EtatBase, objet_: &str, c: usize, autre: bool) -> 
     });
     // Celui qu'on montait n'a jamais servi : il revient tout de suite.
     if let Some(v) = v.filter(|_| repris) {
-        etat.ajouter(&objet(v), 1.0);
+        crate::perimetre::ranger(d, etat, &objet(v), 1.0);
     }
     Ok(())
 }
 /// Démonter ce qui est là. Si l'on montait mieux, l'ancien reste.
-pub fn retirer_piege(etat: &mut EtatBase, c: usize, lieu: &str) -> Result<(), Refus> {
+pub fn retirer_piege(d: &Donnees, etat: &mut EtatBase, c: usize, lieu: &str) -> Result<(), Refus> {
     ouvertes(etat)?;
     let l = Lieu::lu(lieu).ok_or(Refus::DemandeInvalide)?;
     let t = &mut etat.tranchees;
@@ -667,7 +869,7 @@ pub fn retirer_piege(etat: &mut EtatBase, c: usize, lieu: &str) -> Result<(), Re
         s.met(c, l, m.de.as_deref().and_then(Piege::lu));
     }
     t.tuiles = ecrire(&s);
-    etat.ajouter(&objet(v), 1.0);
+    crate::perimetre::ranger(d, etat, &objet(v), 1.0);
     Ok(())
 }
 /// Le chantier d'un bunker : le renforcer, le réparer, ou y renoncer.
@@ -755,8 +957,70 @@ pub fn poster(
     }
     Ok(())
 }
-/// Une tourelle du Périmètre change de place ; celle qui y était prend une place libre.
+/// D2082 : les heures d'un Robx Gen I pour fabriquer ce piège au Chantier.
+pub fn heures_piege(d: &Donnees, objet: &str) -> f64 {
+    recette_piege(d, objet).map_or(0.0, |r| r.duree.unwrap_or(1.0) * d.tranchees.fabrique_h)
+}
+fn recette_piege<'a>(d: &'a Donnees, objet: &str) -> Option<&'a RecetteFaconneuse> {
+    piege(objet)?;
+    let l = &d.production.constructeur.recettes;
+    l.iter().find(|r| r.sortie == objet)
+}
+/// D2082 (Preda, 01/01) : un piège à fabriquer par les Robx du Chantier, réservé aux Workers ; ses matières partent aussitôt.
+pub fn fabriquer_piege(d: &Donnees, etat: &mut EtatBase, objet_: &str) -> Result<(), Refus> {
+    ouvertes(etat)?;
+    let r = recette_piege(d, objet_).ok_or(Refus::RecetteInconnue)?;
+    if r.ligue.is_some_and(|l| etat.ligue != Some(l)) {
+        return Err(Refus::LigueRequise);
+    }
+    if etat.niveau(crate::types::IdBatiment::Chantier) < r.niveau.unwrap_or(0) {
+        return Err(Refus::AtelierTropBas);
+    }
+    if etat.tranchees.atelier.len() >= d.tranchees.atelier_max {
+        return Err(Refus::FilePleine);
+    }
+    if r.entrees
+        .iter()
+        .any(|e| crate::perimetre::stock(etat, &e.objet) + 1e-6 < e.quantite)
+    {
+        return Err(Refus::MateriauxInsuffisants);
+    }
+    for e in &r.entrees {
+        crate::perimetre::prendre(etat, &e.objet, e.quantite)?;
+    }
+    etat.tranchees.atelier.push(PieceAtelier {
+        objet: objet_.into(),
+        f: 0.0,
+    });
+    Ok(())
+}
+/// Renoncer à un piège en fabrication : ses matières reviennent.
+pub fn renoncer_piege(d: &Donnees, etat: &mut EtatBase, rang: usize) -> Result<(), Refus> {
+    if rang >= etat.tranchees.atelier.len() {
+        return Err(Refus::EmplacementInconnu);
+    }
+    let q = etat.tranchees.atelier.remove(rang);
+    for e in recette_piege(d, &q.objet).map_or(&[][..], |r| &r.entrees) {
+        if piege(&e.objet).is_some() {
+            crate::perimetre::ranger(d, etat, &e.objet, e.quantite);
+        } else {
+            etat.ajouter(&e.objet, e.quantite);
+        }
+    }
+    Ok(())
+}
+/// La ligne d'une place de tourelle : la colonie pour un bastion, sinon celle de sa tuile.
+fn ligne_de(place: &str) -> Option<usize> {
+    use super::bataille::PlaceTour;
+    Some(match PlaceTour::lu(place)? {
+        PlaceTour::Bastion(_) => 0,
+        PlaceTour::Bord(c) => crate::perimetre::zone(c),
+    })
+}
+/// Une tourelle du Périmètre change de place ; celle qui y était prend une place libre. D2080 : changer de distance la
+/// change de ligne ; D2082 : les Robx la remontent à sa nouvelle place.
 pub fn placer_tourelle(
+    d: &Donnees,
     etat: &mut EtatBase,
     tourelle: usize,
     place: Option<&str>,
@@ -765,23 +1029,80 @@ pub fn placer_tourelle(
     if tourelle >= etat.tourelles.len() {
         return Err(Refus::EmplacementInconnu);
     }
+    let t = &etat.tranchees;
+    if t.tours.iter().any(|q| q.i == tourelle && q.ote) {
+        return Err(Refus::TravauxEnCours);
+    }
+    let Some(p) = place else {
+        etat.tranchees.places.remove(&tourelle);
+        return Ok(());
+    };
+    if t.places.get(&tourelle).is_some_and(|q| q == p) {
+        return Ok(());
+    }
+    if !place_tient(&t.terrain(), p) {
+        return Err(Refus::EmplacementInconnu);
+    }
+    let autre = t.places.iter().find(|q| q.1 == p).map(|q| *q.0);
+    let voulue = ligne_de(p).ok_or(Refus::EmplacementInconnu)?;
+    let lignes = crate::perimetre::places(d, etat.niveau(crate::types::IdBatiment::Perimetre));
+    let mut rangs = crate::perimetre::rangs(d, etat);
+    let max = *lignes.get(voulue).ok_or(Refus::LigneFermee)?;
+    if rangs[tourelle] != voulue {
+        if rangs.iter().filter(|&&l| l == voulue).count() < max {
+            rangs[tourelle] = voulue;
+        } else {
+            let j = autre.filter(|&j| rangs[j] == voulue);
+            rangs.swap(tourelle, j.ok_or(Refus::PlusDePlace)?);
+        }
+        etat.lignes_tourelles = rangs;
+    }
     let t = &mut etat.tranchees;
-    match place {
-        None => {
-            t.places.remove(&tourelle);
-        }
-        Some(p) => {
-            if !place_tient(&t.terrain(), p) {
-                return Err(Refus::EmplacementInconnu);
-            }
-            t.places.retain(|_, q| q != p);
-            t.places.insert(tourelle, p.into());
-        }
+    t.places.retain(|_, q| q != p);
+    t.places.insert(tourelle, p.into());
+    for i in autre.into_iter().chain([tourelle]) {
+        monter_tourelle(t, i);
     }
     Ok(())
 }
+/// D2082 : cette tourelle est à monter. Avant l'ouverture des tranchées, elle sert tout de suite.
+pub fn monter_tourelle(t: &mut Tranchees, i: usize) {
+    if t.ouvertes && !t.en_travaux(i) {
+        t.tours.push(TravailTour {
+            i,
+            f: 0.0,
+            ote: false,
+        });
+    }
+}
+/// D2082 : cette tourelle est à démonter, ou ne l'est plus si on la démontait déjà. Faux : elle s'ôte tout de suite.
+pub fn demonter_tourelle(t: &mut Tranchees, i: usize) -> bool {
+    if !t.ouvertes {
+        return false;
+    }
+    match t.tours.iter().position(|q| q.i == i) {
+        // Celle qu'on montait : rien à défaire.
+        Some(k) if !t.tours[k].ote => false,
+        Some(k) => {
+            t.tours.remove(k);
+            true
+        }
+        None => {
+            t.tours.push(TravailTour {
+                i,
+                f: 0.0,
+                ote: true,
+            });
+            true
+        }
+    }
+}
 /// Une tourelle quitte le Périmètre : les suivantes gardent leur place.
 pub fn tourelle_retiree(t: &mut Tranchees, rang: usize) {
+    t.tours.retain(|q| q.i != rang);
+    for q in t.tours.iter_mut().filter(|q| q.i > rang) {
+        q.i -= 1;
+    }
     t.places = std::mem::take(&mut t.places)
         .into_iter()
         .filter(|(i, _)| *i != rang)
@@ -794,6 +1115,7 @@ mod essais {
     use super::*;
     use crate::donnees::donnees;
     use crate::tranchees::assaut::essais::base;
+    use crate::types::IdBatiment;
 
     /// Une case où cette pièce se pose.
     fn ou_poser(t: &Terrain, piece: &str) -> (u8, usize) {
@@ -804,6 +1126,9 @@ mod essais {
                     .is_some_and(|p| p.suit > 0 || piece == "bunker")
             })
             .unwrap()
+    }
+    fn au_total(e: &EtatBase, objet: &str) -> f64 {
+        crate::perimetre::stock(e, objet)
     }
     fn prevoir_une(e: &mut EtatBase) -> Prevue {
         let d = donnees();
@@ -819,7 +1144,7 @@ mod essais {
         let e = base(5, 1);
         let t = e.tranchees.terrain();
         assert_eq!(lire(&ecrire(&t)).d, t.d);
-        assert_eq!(e.stock("piege_pics_1"), 3.0);
+        assert_eq!(au_total(&e, "piege_pics_1"), 3.0);
         assert!(!e.tranchees.main.is_empty(), "{:?}", e.tranchees.main);
         assert!(e
             .tranchees
@@ -832,7 +1157,7 @@ mod essais {
         let mut neuve = EtatBase::neuve(0);
         neuve.tutoriel = 1;
         ouvrir(donnees(), &mut neuve);
-        assert!(!neuve.tranchees.ouvertes && neuve.stock("piege_pics_1") == 0.0);
+        assert!(!neuve.tranchees.ouvertes && au_total(&neuve, "piege_pics_1") == 0.0);
     }
 
     /// Sans Robx, rien ne se creuse ; avec eux, le temps fait l'ouvrage, d'un coup ou à petits pas.
@@ -843,10 +1168,10 @@ mod essais {
         let n = prevoir_une(&mut e).n() as f64;
         avancer(d, &mut e, 100.0);
         assert_eq!((e.tranchees.prevu.len(), e.tranchees.fait), (1, 0.0));
-        assert_eq!(affecter(d, &mut e, 1), Err(Refus::ObjetAbsent));
+        assert_eq!(affecter(d, &mut e, 1, None), Err(Refus::ObjetAbsent));
         e.ajouter("robx_1", 2.0);
-        affecter(d, &mut e, 1).unwrap();
-        affecter(d, &mut e, 1).unwrap();
+        affecter(d, &mut e, 1, None).unwrap();
+        affecter(d, &mut e, 1, None).unwrap();
         assert_eq!(e.stock("robx_1"), 0.0);
         let duree = n * d.tranchees.tuile_h / 2.0;
         let mut petits = e.clone();
@@ -863,7 +1188,7 @@ mod essais {
             avancer(d, &mut petits, duree * 0.01);
         }
         assert_eq!(petits.tranchees.tuiles, e.tranchees.tuiles);
-        rappeler(&mut e, 1).unwrap();
+        rappeler(&mut e, 1, None).unwrap();
         assert_eq!(e.stock("robx_1"), 1.0);
     }
 
@@ -871,11 +1196,11 @@ mod essais {
     #[test]
     fn un_piege_se_monte_et_se_rend() {
         let d = donnees();
-        let mut e = base(5, 1);
+        let mut e = base(40, 1);
         e.ajouter("robx_1", 2.0);
         e.ajouter("piege_pics_2", 1.0);
         for _ in 0..2 {
-            affecter(d, &mut e, 1).unwrap();
+            affecter(d, &mut e, 1, None).unwrap();
         }
         let pics = piege("piege_pics_1").unwrap();
         // Une première tuile, au-delà de l'anneau.
@@ -889,41 +1214,44 @@ mod essais {
                 .a(Lieu::Fond)
                 .map(Piege::cle)
         };
-        poser_piege(&mut e, "piege_pics_1", c, false).unwrap();
-        assert_eq!((e.stock("piege_pics_1"), fond(&e)), (2.0, None));
+        poser_piege(d, &mut e, "piege_pics_1", c, false).unwrap();
+        assert_eq!((au_total(&e, "piege_pics_1"), fond(&e)), (2.0, None));
         avancer(d, &mut e, 2.1);
         assert_eq!(fond(&e).as_deref(), Some("pics"));
         // Mieux : l'ancien sert encore, puis revient à l'Entrepôt.
-        poser_piege(&mut e, "piege_pics_2", c, false).unwrap();
+        poser_piege(d, &mut e, "piege_pics_2", c, false).unwrap();
         assert_eq!(
-            (e.stock("piege_pics_1"), fond(&e).as_deref()),
+            (au_total(&e, "piege_pics_1"), fond(&e).as_deref()),
             (2.0, Some("pics"))
         );
         // On y renonce : rien n'est perdu.
-        retirer_piege(&mut e, c, "f").unwrap();
+        retirer_piege(d, &mut e, c, "f").unwrap();
         assert_eq!(
-            (e.stock("piege_pics_2"), fond(&e).as_deref()),
+            (au_total(&e, "piege_pics_2"), fond(&e).as_deref()),
             (1.0, Some("pics"))
         );
-        poser_piege(&mut e, "piege_pics_2", c, false).unwrap();
+        poser_piege(d, &mut e, "piege_pics_2", c, false).unwrap();
         avancer(d, &mut e, 2.1);
         assert_eq!(
-            (e.stock("piege_pics_1"), fond(&e).as_deref()),
+            (au_total(&e, "piege_pics_1"), fond(&e).as_deref()),
             (3.0, Some("pics2"))
         );
-        retirer_piege(&mut e, c, "f").unwrap();
-        assert_eq!((e.stock("piege_pics_2"), fond(&e)), (1.0, None));
-        assert_eq!(retirer_piege(&mut e, c, "f"), Err(Refus::EmplacementVide));
+        retirer_piege(d, &mut e, c, "f").unwrap();
+        assert_eq!((au_total(&e, "piege_pics_2"), fond(&e)), (1.0, None));
+        assert_eq!(
+            retirer_piege(d, &mut e, c, "f"),
+            Err(Refus::EmplacementVide)
+        );
     }
 
     /// Un bunker se paie, se pose, se couvre et se répare ; y renoncer rend ses plaques.
     #[test]
     fn un_bunker_se_paie_et_se_travaille() {
         let d = donnees();
-        let mut e = base(5, 1);
+        let mut e = base(40, 1);
         e.ajouter("robx_1", 4.0);
         for _ in 0..4 {
-            affecter(d, &mut e, 1).unwrap();
+            affecter(d, &mut e, 1, None).unwrap();
         }
         let (_, c) = ou_poser(&e.tranchees.projet(), "bunker");
         assert_eq!(
@@ -979,9 +1307,9 @@ mod essais {
         // Ce qui reste se creuse sans accroc.
         e.ajouter("robx_1", 12.0);
         for _ in 0..12 {
-            affecter(d, &mut e, 1).unwrap();
+            affecter(d, &mut e, 1, None).unwrap();
         }
-        assert_eq!(affecter(d, &mut e, 1), Err(Refus::PlusDePlace));
+        assert_eq!(affecter(d, &mut e, 1, None), Err(Refus::PlusDePlace));
         avancer(d, &mut e, 5_000.0);
         assert!(e.tranchees.prevu.is_empty());
     }
@@ -1014,5 +1342,144 @@ mod essais {
             serde_json::from_str(&serde_json::to_string(s).unwrap()).unwrap();
         let i = super::super::assaut::jouer(&s, None);
         assert_eq!(i.tenue, c.defense.as_ref().unwrap().repoussee);
+    }
+
+    /// D2080 : les lignes ouvertes disent jusqu'où l'on agit : deux hexagones, puis de quatre en quatre.
+    #[test]
+    fn les_lignes_disent_jusqu_ou_l_on_agit() {
+        use crate::perimetre::{a_portee, zone};
+        let d = donnees();
+        let au = |h: i32| {
+            (0..NB)
+                .find(|&c| sol::valide(c) && sol::anneau(c) == h + 2)
+                .unwrap()
+        };
+        let lignes: Vec<usize> = [1, 2, 3, 6, 7, 10, 11]
+            .iter()
+            .map(|&h| zone(au(h)))
+            .collect();
+        assert_eq!(lignes, [1, 1, 2, 2, 3, 3, 4]);
+        let mut e = base(1, 1);
+        assert!(!a_portee(d, &e, au(2)));
+        e.batiments.get_mut(&IdBatiment::Perimetre).unwrap().niveau = 4;
+        assert!(a_portee(d, &e, au(2)) && !a_portee(d, &e, au(3)));
+        e.ajouter("plaque", 9.0);
+        let (_, loin) = ou_poser(&e.tranchees.projet(), "bunker");
+        if zone(loin) >= 2 {
+            assert_eq!(prevoir_bunker(d, &mut e, loin), Err(Refus::LigneFermee));
+        }
+    }
+
+    /// D2082 : les Robx montent et démontent les tourelles ; elles ne tirent pas pendant ce temps.
+    #[test]
+    fn les_robx_montent_les_tourelles() {
+        let d = donnees();
+        let mut e = base(4, 1);
+        e.tourelles.truncate(1);
+        e.ajouter("tourelle_normale_1", 2.0);
+        let tirent = |e: &EtatBase| {
+            crate::tranchees::assaut::scene(d, e, e.calcule_le)
+                .poses
+                .len()
+        };
+        assert_eq!(tirent(&e), 1);
+        crate::perimetre::poser_tourelle(d, &mut e, "tourelle_normale_1", Some(1)).unwrap();
+        avancer(d, &mut e, 50.0);
+        assert_eq!(tirent(&e), 1, "sans Robx, elle attend");
+        e.ajouter("robx_1", 2.0);
+        affecter(d, &mut e, 1, None).unwrap();
+        affecter(d, &mut e, 1, None).unwrap();
+        avancer(d, &mut e, d.tranchees.tourelle_h / 2.0 + 0.01);
+        let s = crate::tranchees::assaut::scene(d, &e, e.calcule_le);
+        assert_eq!(s.poses.len(), 2);
+        // Celle de la deuxième ligne est sur une tuile des deux premiers hexagones, l'autre sur la colonie.
+        let lieux: Vec<usize> = s.poses.iter().map(|p| ligne_de(&p.0).unwrap()).collect();
+        assert_eq!(lieux, [0, 1]);
+        // Une troisième ligne n'est pas ouverte ; la démonter prend du temps, et la redemander la garde.
+        assert_eq!(
+            crate::perimetre::poser_tourelle(d, &mut e, "tourelle_normale_1", Some(2)),
+            Err(Refus::LigneFermee)
+        );
+        crate::perimetre::retirer_tourelle(d, &mut e, 1).unwrap();
+        assert_eq!((e.tourelles.len(), tirent(&e)), (2, 1));
+        crate::perimetre::retirer_tourelle(d, &mut e, 1).unwrap();
+        assert_eq!(tirent(&e), 2);
+        crate::perimetre::retirer_tourelle(d, &mut e, 1).unwrap();
+        avancer(d, &mut e, 2.0);
+        assert_eq!(
+            (e.tourelles.len(), au_total(&e, "tourelle_normale_1")),
+            (1, 2.0)
+        );
+        assert!(e.tranchees.tours.is_empty());
+    }
+
+    /// D2082 : un Worker fait faire ses pièges au Chantier ; y renoncer rend les matières.
+    #[test]
+    fn les_robx_fabriquent_les_pieges() {
+        let d = donnees();
+        let mut e = base(5, 1);
+        let avant = au_total(&e, "piege_pics_1");
+        e.ajouter("plaque", 4.0);
+        e.ajouter("barre", 12.0);
+        assert_eq!(
+            fabriquer_piege(d, &mut e, "piege_pics_1"),
+            Err(Refus::LigueRequise)
+        );
+        e.ligue = Some(crate::types::Ligue::Worker);
+        fabriquer_piege(d, &mut e, "piege_pics_1").unwrap();
+        fabriquer_piege(d, &mut e, "piege_pics_1").unwrap();
+        assert_eq!(
+            fabriquer_piege(d, &mut e, "piege_pics_1"),
+            Err(Refus::MateriauxInsuffisants)
+        );
+        renoncer_piege(d, &mut e, 1).unwrap();
+        assert_eq!((e.stock("plaque"), e.stock("barre")), (2.0, 6.0));
+        e.ajouter("robx_1", 1.0);
+        affecter(d, &mut e, 1, None).unwrap();
+        avancer(d, &mut e, heures_piege(d, "piege_pics_1") + 0.01);
+        assert_eq!(au_total(&e, "piege_pics_1"), avant + 1.0);
+        assert!(e.tranchees.atelier.is_empty());
+    }
+
+    /// D2082 : chacun son métier ; qui n'a rien à faire aide, et un travail sans personne n'attend pas.
+    #[test]
+    fn chaque_robx_a_son_metier() {
+        let d = donnees();
+        let r = &d.tranchees;
+        let mut e = base(40, 1);
+        e.ajouter("robx_1", 4.0);
+        affecter(d, &mut e, 1, Some(Metier::Fabriquer)).unwrap();
+        affecter(d, &mut e, 1, Some(Metier::Creuser)).unwrap();
+        affecter(d, &mut e, 1, Some(Metier::Creuser)).unwrap();
+        let t = &mut e.tranchees;
+        // Rien à fabriquer : tous creusent.
+        t.prevu = vec![Prevue {
+            piece: "droite".into(),
+            r: 0,
+            c: 0,
+        }];
+        assert_eq!(partage(r, t).creuseurs, r.equipe.min(3));
+        // Chacun le sien.
+        t.atelier.push(PieceAtelier {
+            objet: "piege_pics_1".into(),
+            f: 0.0,
+        });
+        let p = partage(r, t);
+        assert_eq!((p.atelier, p.creuseurs), (1, 2));
+        // Personne aux tourelles : l'un des creuseurs s'en charge.
+        t.tours.push(TravailTour {
+            i: 0,
+            f: 0.0,
+            ote: false,
+        });
+        let p = partage(r, t);
+        assert_eq!((p.tours[0], p.atelier, p.creuseurs), (1, 1, 1));
+        // On rappelle celui qu'on a choisi.
+        assert_eq!(
+            rappeler(&mut e, 1, Some(Metier::Monter)),
+            Err(Refus::ObjetAbsent)
+        );
+        rappeler(&mut e, 1, Some(Metier::Fabriquer)).unwrap();
+        assert_eq!(e.tranchees.metiers, vec![Metier::Creuser; 2]);
     }
 }

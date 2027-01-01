@@ -7,6 +7,7 @@ import type { ConvoiEnPanne } from "./ConvoiEnPanne";
 import type { CoursObjet } from "./CoursObjet";
 import type { Danger } from "./Danger";
 import type { DateJeu } from "./DateJeu";
+import type { EquipeDefense } from "./EquipeDefense";
 import type { EtatBase } from "./EtatBase";
 import type { Grade } from "./Grade";
 import type { IncidentOuvert } from "./IncidentOuvert";
@@ -52,6 +53,10 @@ incident?: IncidentOuvert,
  * D2032 : les groupes de l'Essaim que ses flottes repèrent.
  */
 reperees: Array<Reperee>, 
+/**
+ * D2082 : les Robx du chantier de la défense (rien avant son ouverture).
+ */
+equipe_defense?: EquipeDefense, 
 /**
  * D1651 : les cubes déjà remontés de l'étage en chantier, par matière.
  */

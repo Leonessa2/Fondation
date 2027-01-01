@@ -141,7 +141,7 @@ niveau = 2
 prime_tx = 0
 poids_kg = 600.0
 de = "superviseur"
-toxine = { nid = "front", force = 1.2, niveau_max = 8, reputation = 30 }
+toxine = { nid = "front", force = 1.0, niveau_max = 8, reputation = 30 }
 
 [[mission]]
 id = "toxine_mere"

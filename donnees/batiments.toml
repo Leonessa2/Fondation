@@ -299,7 +299,8 @@ role = "defense"
 c0_mw = 8.0
 base_tx = 350.0
 recharge = 1.2
-stockage_kg = 600.0
+# D2081 : il garde aussi ses pièges et ses tourelles (600 avant). PROVISOIRE.
+stockage_kg = 2000.0
 
 # D1333 (Preda, 20/12, liste des Bâtiments-Terran par structure) : la colonie reçoit la Caserne (toutes les colonies),
 # le Radar et la Gare (Logisticiens), le Lance-missiles (Raiders). En kit, comme la Bourse ; la ligue se lit sur

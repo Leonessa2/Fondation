@@ -5,13 +5,14 @@
   // mécha descend en entraînement : le serveur n'en sait rien, rien n'est remonté, usé ni dépensé.
   import type { ComponentProps } from 'svelte';
   import { jeu } from '../../lib/base.svelte';
-  import { degats } from '../../lib/excavation';
+  import { degats, type Fouille, MATIERES, releve } from '../../lib/excavation';
   import { remplir } from '../../lib/format';
   import { sceneEnAvance } from '../../lib/scene-avance';
   import textes from '../../textes/fr.json';
   import type { Mecha } from '../../types/Mecha';
   import type { VueBase } from '../../types/VueBase';
-  import Descente, { type Bilan } from './Descente.svelte';
+  import BilanFouille from './BilanFouille.svelte';
+  import Descente from './Descente.svelte';
   import { echeance } from './institutions';
 
   let {
@@ -19,8 +20,7 @@
     touche = false,
     classe = 'cta',
     bref = false,
-    retour = () => {},
-  }: { vue: VueBase; touche?: boolean; classe?: string; bref?: boolean; retour?: (b: Bilan | null) => void } = $props();
+  }: { vue: VueBase; touche?: boolean; classe?: string; bref?: boolean } = $props();
 
   const t = textes.jeu.excavation;
   const c = jeu.catalogue!.excavation;
@@ -34,6 +34,23 @@
 
   /** La descente en cours. Elle garde son étage : le chantier peut finir pendant qu'on est en bas, et l'étage s'ouvre alors sous nos yeux. */
   let descente = $state<Omit<ComponentProps<typeof Descente>, 'fermer'> | null>(null);
+  /** D2079 (Preda, 01/01) : en sortant, une fenêtre résume ce que la fouille a donné. */
+  let avant: ReturnType<typeof releve> | null = null;
+  let fouille = $state<Fouille | null>(null);
+  function resumer(m: number) {
+    if (!avant) return;
+    const a = releve(c, jeu.vue ?? vue, m);
+    const toutes = c.etage.find((e) => e.m === m)?.caisses ?? [];
+    const f: Fouille = {
+      m,
+      cubes: Object.fromEntries(MATIERES.map(([id]) => [id, Math.max(0, a.cubes[id] - avant!.cubes[id])])),
+      caisses: a.caisses.filter((k) => !avant!.caisses.includes(k)).map((k) => toutes[k]).filter(Boolean),
+      coups: Math.max(0, Math.round((avant.munitions - a.munitions) / c.kg_coup)),
+      usure: Math.max(0, a.degats - avant.degats),
+    };
+    avant = null;
+    if (Object.values(f.cubes).some((n) => n > 0) || f.caisses.length || f.coups || f.usure >= 1) fouille = f;
+  }
   const peut = $derived(!panne && !jeu.occupe);
   $effect(() => {
     if (peut) sceneEnAvance('/excavation/index.html');
@@ -46,8 +63,9 @@
   }
   function prendre() {
     if (!peut || descente) return;
-    retour(null);
+    fouille = null;
     if (creuse) {
+      avant = releve(c, vue, etage!.m);
       descente = { etage: $state.snapshot(etage!), mecha: $state.snapshot(mecha!), fin: recherche!.fin, robots: fiche(recherche!.id)?.robots ?? 0 };
       return;
     }
@@ -74,13 +92,14 @@
 {#if descente}
   <Descente
     {...descente}
-    fermer={(r) => {
-      const compte = !descente?.entrainement && r.cubes > 0;
+    fermer={() => {
+      const d = descente;
       descente = null;
-      retour(compte ? r : null);
+      if (d && !d.entrainement) resumer(d.etage.m);
     }}
   />
 {/if}
+{#if fouille}<BilanFouille {fouille} fermer={() => (fouille = null)} />{/if}
 
 <button class={classe} disabled={!peut} title={panne ? remplir(t.panne, { temps: echeance((abime / 100) * c.reparation_s) }) : undefined} onclick={prendre}>{t.prendre}{#if touche}&nbsp;<span class="touche">[Entrée]</span>{/if}</button>
 {#if panne && !bref}<em>{remplir(t.panne, { temps: echeance((abime / 100) * c.reparation_s) })}</em>{/if}

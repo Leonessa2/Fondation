@@ -6,6 +6,7 @@
   import { untrack } from 'svelte';
   import { agirPour, ecranDefense, jeu } from '../../lib/base.svelte';
   import { replay } from '../../lib/combat.svelte';
+  import { campDuJoueur } from '../../lib/rapport';
   import { cheminBatiment, cheminCompagnie } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import textes from '../../textes/fr.json';
@@ -30,7 +31,10 @@
   function montrer(): void {
     if (!prete) return;
     if (combat?.tranchees) {
-      dire({ type: 'attaque-defense', scene: combat.tranchees, mx: jeu.catalogue!.tranchees.horde.munitions_x });
+      // Un raid : celui qui attaque voit ses troupes, celui qui défend sa colonie (D2084).
+      const mene = campDuJoueur(combat) === 'assaillant';
+      const nom = (mene ? combat.raid?.cible : combat.raid?.attaquant) ?? '';
+      dire({ type: 'attaque-defense', scene: combat.tranchees, mx: jeu.catalogue!.tranchees.horde.munitions_x, mene, nom });
       return;
     }
     const etat = ecranDefense();
@@ -74,7 +78,7 @@
       fermer();
       if (m.ou === 'munitions') aller(cheminBatiment('perimetre'));
       if (m.ou === 'constructeur') {
-        aller(jeu.vue?.etat.ligue === 'worker' ? cheminBatiment('constructeur') : cheminCompagnie(jeu.catalogue!.flottes.tourelles.compagnie));
+        aller(jeu.vue?.etat.ligue === 'worker' ? cheminBatiment('chantier') : cheminCompagnie(jeu.catalogue!.flottes.tourelles.compagnie));
       }
     }
   }

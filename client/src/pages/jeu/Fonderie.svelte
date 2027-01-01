@@ -5,6 +5,7 @@
   // faisaient que garder un moule en mémoire, n'ont plus d'onglet. L'onglet Moules reste : les moules du colon, ce qu'ils
   // servent, d'où ils viennent ; D2012 (Preda, 28/12) : ils y sont rangés, plus à l'Entrepôt. La matière est prise à l'Entrepôt, les coulées et les déchets y vont.
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { promis } from '../../lib/ateliers';
   import { resteCommande } from '../../lib/batiments';
   import { ligneSauvee, nbLignesFaconneuse, nomPieces } from '../../lib/faconneuse';
   import { duree, nombre, poids, remplir } from '../../lib/format';
@@ -30,11 +31,14 @@
   const piecesDe = (m: string) => catalogue.faconneuse_lignes.piece.filter((p) => p.moule === m).map((p) => p.nom.toLowerCase()).join(', ');
   const stock = (objet: string) => vue.etat.entrepot[objet] ?? 0;
 
+  /** D2079 : ce que la coulée en cours et la file vont prendre ; le reste seul peut se commander. */
+  const reserve = (objet: string) => Math.min(stock(objet), promis(catalogue, vue, 'fonderie', objet));
+
   /** Toutes les recettes du four : le métal, la forme, ce qu'elles fondent et combien de coulées l'Entrepôt permet. */
   const recettes = $derived(
     f.recette.map((r) => {
       const kg = r.kg ?? f.minerai_par_lingot;
-      return { id: r.id, entree: r.entree, sortie: r.sortie, metal: r.sortie.split('_').at(-1)!, forme: r.moule ?? 'lingot', kg, max: Math.floor(stock(r.entree) / kg + 1e-9) };
+      return { id: r.id, entree: r.entree, sortie: r.sortie, metal: r.sortie.split('_').at(-1)!, forme: r.moule ?? 'lingot', kg, max: Math.floor((stock(r.entree) - reserve(r.entree)) / kg + 1e-9) };
     }),
   );
   type Recette = (typeof recettes)[number];
@@ -103,7 +107,7 @@
       <div class="choix" role="radiogroup" aria-labelledby="fonderie-source">
         {#each sources as x (x.id)}
           <button class="opt" class:vide={x.max < 1} role="radio" aria-checked={r?.id === x.id} onclick={() => (choix = { ...choix, metal, source: x.entree })}>
-            <b>{nomObjet(x.entree)}</b><small>{remplir(t.a_l_entrepot, { kg: poids(Math.floor(stock(x.entree))) })}</small>
+            <b>{nomObjet(x.entree)}</b><small>{remplir(t.a_l_entrepot, { kg: poids(Math.floor(stock(x.entree))) })}{#if reserve(x.entree) >= 1}<br />{remplir(t.reserve, { kg: poids(Math.floor(reserve(x.entree))) })}{/if}</small>
           </button>
         {/each}
       </div>

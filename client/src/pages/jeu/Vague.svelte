@@ -3,10 +3,11 @@
   // Superviseur a repérée (d'où elle part, ce qu'elle amène, quand elle arrive), puis la dernière, à revoir.
   import { hordeEnMots, niveauCouvee, ouvrirReplay, superviseurDe, vagueReperee } from '../../lib/combat.svelte';
   import { cleVague, estimerVague } from '../../lib/estimation';
+  import { etatMunitions, munitions } from '../../lib/defense';
   import { nouveau } from '../../lib/rapports.svelte';
   import { cheminRapport } from '../../lib/ecrans';
   import Lien from '../../lib/Lien.svelte';
-  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { jeu, nomObjet } from '../../lib/base.svelte';
   import { duree, nombre, poids, remplir } from '../../lib/format';
   import { lireTourelle } from '../../lib/tourelles';
   import { TUTO } from '../../lib/visio.svelte';
@@ -22,15 +23,11 @@
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
   /** B-PER (D1432) : la base est-elle prête ? Ses tourelles, et leurs munitions au Périmètre pour un combat (D862, D1435). */
   const perimetre = $derived(vue.batiments.find((x) => x.id === 'perimetre')?.stockage?.contenu ?? {});
-  const familles = $derived([...new Set(vue.etat.tourelles.flatMap((o) => lireTourelle(jeu.catalogue!, o)?.famille.id ?? []))].map((f) => `munitions_${f}`));
-  /** Ce que l'Entrepôt peut charger au Périmètre. */
-  const aCharger = $derived(familles.filter((m) => (vue.etat.entrepot[m] ?? 0) >= 1));
-  function charger(): void {
-    void agir({ type: 'charger_munitions' }, t.charge);
-  }
+  // D2083 : en jeu libre, les munitions ont leur place juste en dessous (ReserveDefense) : ici, un mot suffit.
   const manques = $derived.by((): string[] => {
     const tourelles = vue.etat.tourelles;
     if (tourelles.length === 0) return [t.sans_tourelle];
+    if (libre) return munitions(jeu.catalogue!, vue).some((m) => ['vide', 'court'].includes(etatMunitions(m))) ? [t.munitions_manquent] : [];
     const besoins: Record<string, number> = {};
     for (const o of tourelles) {
       const f = lireTourelle(jeu.catalogue!, o)?.famille.id;
@@ -63,12 +60,7 @@
   <div class="situation">
     <div class="mots">
       <p class="pret" class:non={manques.length > 0 || faible} role="status"><b>{manques.length > 0 || faible ? t.pas_pret : t.pret}</b> {manques.length > 0 ? manques.join(' ') : vague ? '' : t.calme}</p>
-      {#if libre && familles.length > 0}<p class="note">{remplir(t.reserve, { liste: familles.map((m) => `${nomObjet(m)} ${poids(perimetre[m] ?? 0)}`).join(' · ') })}</p>{/if}
     </div>
-    {#if libre && familles.length > 0}
-      {#if aCharger.length > 0}<button class="btn sm" class:plein={manques.length > 0} disabled={jeu.occupe} onclick={charger}>{t.charger}</button>
-{/if}
-    {/if}
   </div>
   {#if vague}
     <p class="alerte">

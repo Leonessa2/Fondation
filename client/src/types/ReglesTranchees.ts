@@ -3,6 +3,7 @@ import type { FichePiege } from "./FichePiege";
 import type { ReglesBunker } from "./ReglesBunker";
 import type { ReglesHordeEcran } from "./ReglesHordeEcran";
 import type { ReglesPieges } from "./ReglesPieges";
+import type { ReglesRaidEcran } from "./ReglesRaidEcran";
 
 export type ReglesTranchees = { 
 /**
@@ -12,4 +13,12 @@ tuile_h: number, equipe: number, monteurs: number, robx_max: number,
 /**
  * Monter un piège, selon sa génération.
  */
-pose_h: Array<number>, prevu_max: number, relance_tx: number, depart: Array<[string, number]>, bunker: ReglesBunker, horde: ReglesHordeEcran, atelier: ReglesPieges, piege: Array<FichePiege>, };
+pose_h: Array<number>, 
+/**
+ * D2082 : monter une tourelle, la démonter (heures d'un Robx Gen I), et fabriquer un piège (fois la durée de sa recette).
+ */
+tourelle_h: number, demonte_h: number, fabrique_h: number, 
+/**
+ * Les pièges que l'on peut commander d'avance au Chantier.
+ */
+atelier_max: number, prevu_max: number, relance_tx: number, depart: Array<[string, number]>, bunker: ReglesBunker, horde: ReglesHordeEcran, raid: ReglesRaidEcran, atelier: ReglesPieges, piege: Array<FichePiege>, };

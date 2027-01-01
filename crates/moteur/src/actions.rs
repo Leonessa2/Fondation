@@ -1456,7 +1456,8 @@ pub fn accepte(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
         // D1339 : le Lance-missiles prend ses missiles d'assaut (D1818 : plus de contre-mesures).
         IdBatiment::LanceMissiles => crate::missiles::colonie::accepte(d, objet),
         // D1435 : le Périmètre garde les munitions que tirent ses tourelles.
-        IdBatiment::Perimetre => crate::armes::est_munition(&d.flottes.tourelles, objet),
+        // D2081 : et ses pièges, ses tourelles, ses modules, ses générateurs, ses contre-mesures.
+        IdBatiment::Perimetre => crate::perimetre::garde(d, objet),
         // D1332 : le Labo réunit les composants des recherches.
         IdBatiment::Labo => p
             .recherche

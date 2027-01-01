@@ -1090,13 +1090,38 @@ pub(crate) fn munitions_perimetre(etat: &EtatBase) -> BTreeMap<String, f64> {
         .collect()
 }
 
+/// Le profil de chaque tourelle posée ; D2082 : celle qu'on monte ou qu'on démonte est là, sans tirer.
+pub(crate) fn profils_tourelles(
+    d: &Donnees,
+    etat: &EtatBase,
+    tourelles: &[String],
+    stock: &mut BTreeMap<String, f64>,
+) -> Vec<Profil> {
+    tourelles
+        .iter()
+        .enumerate()
+        .map(|(i, objet)| {
+            if etat.tranchees.en_travaux(i) {
+                let mut p = profil_tourelle(d, objet, &mut BTreeMap::new());
+                p.armes.clear();
+                p
+            } else {
+                profil_tourelle(d, objet, stock)
+            }
+        })
+        .collect()
+}
+
 /// D862, D1435 : les tourelles du Périmètre ont tiré les munitions de son stockage.
 pub(crate) fn consommer_tourelles(d: &Donnees, etat: &mut EtatBase) {
     let avant = munitions_perimetre(etat);
     let mut stock = avant.clone();
     let parts = crate::perimetre::munitions(d, etat);
-    for (objet, part) in etat.tourelles.iter().zip(parts) {
-        armer(d, objet, part, &mut stock);
+    for (i, (objet, part)) in etat.tourelles.iter().zip(parts).enumerate() {
+        // D2082 : celle qu'on monte ou qu'on démonte n'a pas tiré.
+        if !etat.tranchees.en_travaux(i) {
+            armer(d, objet, part, &mut stock);
+        }
     }
     for (objet, q) in avant {
         let tire = q - stock.get(&objet).copied().unwrap_or(0.0);
@@ -2529,10 +2554,7 @@ pub fn jouer_horde(
         &etat.tourelles
     };
     let mut stock = munitions_perimetre(etat);
-    let mut tours: Vec<Profil> = tourelles
-        .iter()
-        .map(|objet| profil_tourelle(d, objet, &mut stock))
-        .collect();
+    let mut tours = profils_tourelles(d, etat, tourelles, &mut stock);
     // D1548 : les modules de tir des lignes.
     crate::perimetre::regler(d, etat, &mut tours);
     // D986 : les tourelles louées à Open Security, armées par l'enseigne.

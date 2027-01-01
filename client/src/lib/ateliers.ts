@@ -78,21 +78,47 @@ export function commande(c: Donnees, vue: VueBase, batiment: AvecFile, objet: st
   return Math.ceil(suite + enCours - 1e-6);
 }
 
+/** Ce que prend un assemblage (ou une coulée) de cette commande, et ce qu'il donne. */
+function entrees(c: Donnees, vue: VueBase, batiment: AvecFile, recette: string): { e: { objet: string; quantite: number }[]; donne: number } {
+  const f = c.production.fonderie;
+  if (batiment === 'fonderie') {
+    const r = f.recette.find((x) => x.id === recette);
+    return { e: r ? [{ objet: r.entree, quantite: r.kg ?? f.minerai_par_lingot }] : [], donne: 1 };
+  }
+  if (batiment !== 'faconneuse') {
+    const r = c.production[batiment].recette.find((x) => x.id === recette);
+    return { e: r?.entrees ?? [], donne: r?.quantite ?? 1 };
+  }
+  const l = recette.startsWith(PREFIXE) ? ligneSauvee(vue, Number(recette.slice(PREFIXE.length))) : null;
+  const [id, metal] = l ? [l.montage.piece, l.montage.metal] : recette.split(':');
+  const p = c.faconneuse_lignes.piece.find((x) => x.id === id);
+  if (!p || !metal) return { e: [], donne: 1 };
+  const fiche = fichePiece(vue, p, metal);
+  return { e: fiche.entrees, donne: fiche.quantite };
+}
+
+/** D2079 (Preda, 01/01 : « je peux mettre en file 5 autres alors que je n'ai pas ces ressources ») : ce que la commande en cours
+ *  et la file de cet atelier vont encore prendre de cet objet. */
+export function promis(c: Donnees, vue: VueBase, batiment: AvecFile, objet: string): number {
+  const m = vue.etat[batiment];
+  const stock = vue.etat.entrepot;
+  const besoin = (recette: string | null | undefined, reste: number): number => {
+    if (!recette || reste <= 1e-6) return 0;
+    const { e, donne } = entrees(c, vue, batiment, recette);
+    return e.filter((x) => x.objet === objet).reduce((s, x) => s + x.quantite * (batiment === 'fonderie' ? reste : Math.ceil(reste / donne - 1e-6)), 0);
+  };
+  const lignes = batiment === 'faconneuse' ? (vue.etat.faconneuse_paralleles ?? []) : [];
+  return (
+    besoin(m.recette, m.quantite ? (stock[`${batiment}:#commande`] ?? 0) : 0) +
+    lignes.reduce((s, l) => s + besoin(l.recette, stock[`faconneuse:#commande:${l.recette}`] ?? 0), 0) +
+    (m.suite ?? []).reduce((s, x) => s + besoin(x.recette, x.quantite - (x.fait ?? 0)), 0)
+  );
+}
+
 /** Ce que les commandes en file attendent pour partir : les objets dont l'Entrepôt n'a pas de quoi faire un seul assemblage. */
 export function attentes(c: Donnees, vue: VueBase, batiment: AvecFile): string[] {
-  const f = c.production.fonderie;
-  const entrees = (recette: string): { objet: string; quantite: number }[] => {
-    if (batiment === 'fonderie') {
-      const r = f.recette.find((x) => x.id === recette);
-      return r ? [{ objet: r.entree, quantite: r.kg ?? f.minerai_par_lingot }] : [];
-    }
-    if (batiment !== 'faconneuse') return c.production[batiment].recette.find((x) => x.id === recette)?.entrees ?? [];
-    const [id, metal] = recette.split(':');
-    const p = c.faconneuse_lignes.piece.find((x) => x.id === id);
-    return p && metal ? fichePiece(vue, p, metal).entrees : [];
-  };
   const a = (o: string) => (vue.etat.entrepot[o] ?? 0) + (vue.etat.entrepot[`${batiment}:${o}`] ?? 0);
-  const manques = (vue.etat[batiment].suite ?? []).flatMap((x) => entrees(x.recette).filter((e) => a(e.objet) < e.quantite - 1e-6));
+  const manques = (vue.etat[batiment].suite ?? []).flatMap((x) => entrees(c, vue, batiment, x.recette).e.filter((e) => a(e.objet) < e.quantite - 1e-6));
   return [...new Set(manques.map((e) => e.objet))];
 }
 
@@ -134,10 +160,10 @@ export function possede(vue: VueBase, atelier: IdBatiment, objet: string): numbe
   );
 }
 
-/** Combien d'objets cette recette donnerait avec ce que la colonie possède. */
-export function faisables(vue: VueBase, atelier: IdBatiment, r: Fiche): number {
+/** Combien d'objets cette recette donnerait avec ce que la colonie possède et que l'atelier n'a pas déjà promis (D2079). */
+export function faisables(c: Donnees, vue: VueBase, atelier: Atelier, r: Fiche): number {
   if (r.piece && !r.plan) return 0;
-  const lots = Math.min(...r.entrees.map((e) => Math.floor(possede(vue, atelier, e.objet) / e.quantite + 1e-9)));
+  const lots = Math.min(...r.entrees.map((e) => Math.floor(Math.max(0, possede(vue, atelier, e.objet) - promis(c, vue, atelier, e.objet)) / e.quantite + 1e-9)));
   return Number.isFinite(lots) ? Math.floor(lots * r.quantite + 1e-9) : 0;
 }
 

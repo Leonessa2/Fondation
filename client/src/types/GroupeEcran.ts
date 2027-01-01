@@ -8,4 +8,8 @@ gal: boolean,
 /**
  * (sorte, nombre, départ, durée)
  */
-l: Array<[string, number, number, number]>, };
+l: Array<[string, number, number, number]>, 
+/**
+ * D2084 : pour chaque sorte, ce que valent les points et les coups de chacun ; vide : 1.
+ */
+x?: Array<Array<[number, number]>>, };

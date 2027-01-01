@@ -8,6 +8,7 @@
   import { jeu, nomObjet } from '../../lib/base.svelte';
   import { coordonnees } from '../../lib/carte';
   import tranchees from '../../images/tranchees_rapport.webp';
+  import raidDehors from '../../images/raid_rapport.webp';
   import { adresseReplay, niveauCombat, ouvrirReplay, resteHorde } from '../../lib/combat.svelte';
   import { cheminBatiment, cheminFlotte } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
@@ -368,7 +369,7 @@
       <!-- D2061 : la bataille des tranchées se revoit en plein écran, avec les aménagements du moment. -->
       <!-- D1432 : au téléphone, le ralenti ne tient pas dans la page : une image, et le ralenti en plein écran. -->
       <section class="pnl scene fixe">
-        <img src={combat.tranchees ? tranchees : IMAGES.fond} alt="" />
+        <img src={combat.tranchees ? (combat.tranchees.horde?.raid ? raidDehors : tranchees) : IMAGES.fond} alt="" />
         <button class="btn plein" onclick={() => ouvrirReplay(vue, combat)}>{t.plein_ecran}</button>
       </section>
     {:else}

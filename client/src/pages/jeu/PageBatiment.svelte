@@ -50,6 +50,7 @@
   import Rapports from './Rapports.svelte';
   import Recyclage from './Recyclage.svelte';
   import Reglage from './Reglage.svelte';
+  import RobxDefense from './RobxDefense.svelte';
   import ResumeLignes from './ResumeLignes.svelte';
   import Stockage from './Stockage.svelte';
   import SceneFonctionnement from './SceneFonctionnement.svelte';
@@ -136,6 +137,8 @@
         {#if id === 'chantier'}
           <!-- D1432 (B-CHA), D2001 : la maintenance d'abord, puis les lignes d'équipement. -->
           {#if resume}<LignesChantier {vue} seule="maintenance" />{/if}
+          <!-- D2082 : les Robx de la défense : creuser, monter, fabriquer les pièges. -->
+          <RobxDefense {vue} />
           <!-- D994 : la recherche en cours se réalise au Chantier. -->
           {#if vue.etat.recherche}<p class="recherche-chantier">{remplir(textes.jeu.recherches.en_cours_chantier, { nom: (textes.jeu.recherches.liste as Record<string, { nom: string }>)[vue.etat.recherche.id]?.nom ?? vue.etat.recherche.id, temps: echeance(vue.etat.recherche.fin - vue.maintenant) })}</p>{/if}
         {/if}
@@ -171,7 +174,7 @@
         <!-- D1403 : le train du Logisticien et ses commandes, à sa Gare. -->
         {#if id === 'gare' && vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} lieu="gare" partie={onglet} />{/if}
         <!-- D1432 (B-PER) : d'abord la prochaine vague et si la base est prête, puis les tourelles et le bouclier. -->
-        {#if id === 'perimetre'}<Vague {vue} /><Defense {vue}>{#if onglet !== null}<Stockage {vue} batiment="perimetre" />{/if}</Defense>{#if onglet === null}<Rapports {vue} subis />{/if}{/if}
+        {#if id === 'perimetre'}<Vague {vue} /><Defense {vue} />{#if onglet === null}<Rapports {vue} subis />{/if}{/if}
         {#if id === 'raffinerie' && !resume}<Raffinage {vue} />{/if}
         <!-- D1612 : la Raffinerie se recharge seule avec un Bras chargeur. -->
         {#if id === 'raffinerie' && vue.etat.tutoriel >= TUTO.LIBRE}<div class="bras-raffinerie"><Bras {vue} batiment="raffinerie" /><small>{textes.jeu.modules.aides.raffinerie}</small></div>{/if}
@@ -212,7 +215,7 @@
     {#if id === 'chantier' && voir('colis') && vue.etat.tutoriel >= TUTO.LIBRE}<div class="seule colis"><PageColis {vue} /></div>{/if}
     {#if id === 'perimetre' && onglet === 'rapports'}<div class="seule"><Rapports {vue} subis /></div>{/if}
     {#if id === 'fonderie' && onglet === 'moules'}<div class="seule sous-parties"><Fonderie {vue} partie="moules" /></div>{/if}
-    {#if stockage && voir('stockage')}{@render partie(t.stockage, STOCKAGE, stock, poidsStockage)}{/if}
+    {#if stockage && voir('stockage') && !(id === 'perimetre' && vue.etat.tutoriel >= TUTO.LIBRE)}{@render partie(t.stockage, STOCKAGE, stock, poidsStockage)}{/if}
   {/if}
 
   {#if voir('niveau')}{@render partie(t.technique, TECHNIQUE, technique, undefined, true)}{/if}

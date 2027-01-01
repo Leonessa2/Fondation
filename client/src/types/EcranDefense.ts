@@ -28,4 +28,12 @@ robx: Array<[number, number]>, pieges: Array<[string, number]>, plaques: number,
 /**
  * Le rang au Périmètre de chaque tourelle de `scene.parc` ; rien pour une place vide ou une tourelle louée.
  */
-tourelles: Array<number | null>, vehicules: Array<VehiculeDefense>, regles: ReglesTranchees, };
+tourelles: Array<number | null>, 
+/**
+ * D2082 : les tourelles qu'on monte ou qu'on démonte : place, rang dans `scene.parc`, avancement (0 à 1), on la démonte.
+ */
+travaux: Array<[string, number, number, boolean]>, 
+/**
+ * D2080 : les lignes ouvertes du Périmètre : les tourelles que tient chacune.
+ */
+lignes: Array<number>, vehicules: Array<VehiculeDefense>, regles: ReglesTranchees, };

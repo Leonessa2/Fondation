@@ -136,6 +136,10 @@ pub struct VueBase {
     pub incident: Option<crate::incidents::IncidentOuvert>,
     /// D2032 : les groupes de l'Essaim que ses flottes repèrent.
     pub reperees: Vec<crate::maraudes::Reperee>,
+    /// D2082 : les Robx du chantier de la défense (rien avant son ouverture).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub equipe_defense: Option<crate::tranchees::chantier::EquipeDefense>,
     /// D1651 : les cubes déjà remontés de l'étage en chantier, par matière.
     pub remonte: BTreeMap<String, u32>,
     /// Où est la base sur la carte (D292).
@@ -480,6 +484,10 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         reperees,
         incident,
         remonte: crate::excavation::remonte(&etat),
+        equipe_defense: etat
+            .tranchees
+            .ouvertes
+            .then(|| crate::tranchees::chantier::equipe_defense(d, &etat.tranchees)),
         etat,
         bilan,
         batiments,

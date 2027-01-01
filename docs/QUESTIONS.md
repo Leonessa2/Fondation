@@ -612,8 +612,14 @@ Demande de Preda : pousser plus loin le tower defense de la colonie, puis (30/12
 - **Q-TD57** — Dans un labyrinthe, l'Essaim se partage entre deux ou trois passages (50/30/20), les véhicules prennent le plus court. Choix provisoire du 30/12.
 - **Q-TD58** — Un seul piège par place ; le renforcement est supprimé. Choix du 30/12, après la remarque de Preda.
 - **Q-TD59** — Dix-huit pièges, dont trois sur portique ; écartés : mur du vide, pièces d'or, puits, gardiens, éboulis. Choix provisoire du 30/12.
+- **Q-TD83** — Raids dans les tranchées : chiffres réglés sur l'ancien combat ; la flotte arrive du côté d'où elle vient, sans connaître la défense. Choix provisoires du 01/01 (D2084).
+- **Q-TD82** — Les puits de l'Excavation sont un décor : l'ennemi ne les attaque pas. Choix provisoire du 01/01 (D2085).
+- **Q-TD81** — Robx de la défense : 6 h pour poser une tourelle, 2 h pour la retirer, un piège fabriqué en 4 fois la durée de sa recette ; un Robx sans travail aide les autres métiers. Choix provisoires du 01/01 (D2082).
+- **Q-TD84** — Les tourelles posées sur la colonie portent 30 % plus loin, pour couvrir tout le tour à trois. Choix provisoire du 01/01 (D2080).
+- **Q-TD80** — Le nombre de pièges par ligne n'est pas limité : seules les places dans les tranchées comptent. Choix provisoire du 01/01 (D2080).
+- **Q-TD79** — On peut creuser au-delà des lignes ouvertes, pour choisir d'où vient l'ennemi ; on n'y pose rien. Les 2 hexagones de la ligne 2 se comptent après la route et les rampes. Choix provisoires du 01/01 (D2080).
 - **Q-TD78** — Pièges : les Gen I et II se vendent chez la compagnie des tourelles, à un prix élevé ; quelques-uns sur les épaves ; leurs images sont des photos de leurs modèles 3D ; tirer d'autres tuiles ne rend pas celles qu'on a refusées. Choix provisoires du 31/12 (D2061).
-- **Q-TD77** — Raids entre joueurs et vague de la prise en main : ancien combat, sans les tranchées. À porter plus tard. 31/12 (D2061).
+- **Q-TD77** — Vague de la prise en main : ancien combat, sans les tranchées. À porter plus tard. 31/12 (D2061). Les raids entre joueurs y passent depuis le 01/01 (D2084).
 - **Q-TD76** — Véhicules face à une horde : sans poste, ils restent sous le bouclier ; à plus de 60 % de dégâts, ils ne sortent pas ; 60 au plus. Le furtif compte comme un chasseur, le cuirassé comme un destroyer, le porte-vaisseaux comme un bombardier. Le Lance-missiles ne tire pas sur une horde. Choix provisoires du 31/12 (D2061).
 - **Q-TD75** — Doses de toxine refaites pour les tranchées : 0,4, 1,2 et 3 (avant : 1, 4,5 et 14). Mesuré sur joueurs simulés, à revoir avec de vrais joueurs. 31/12 (D2061).
 - **Q-TD74** — Tous les chiffres de `donnees/tranchees.toml` : temps de creusement, prix, usure, taille et dureté des hordes, munitions tirées (deux fois celles de l'écran), 5 % de dégâts au plus. Provisoires, mesurés par Claude le 31/12 (D2061).

@@ -295,14 +295,14 @@ pub(super) fn poser_generateur(d: &Donnees, etat: &mut EtatBase, objet: &str) ->
     if etat.dome.len() >= crate::dome::places(d, etat) {
         return Err(Refus::PlusDePlace);
     }
-    prendre(etat, objet, 1.0)?;
+    crate::perimetre::prendre(etat, objet, 1.0)?;
     etat.dome.push(objet.to_string());
     Ok(())
 }
 
-/// `Action::PoserRadar`.
+/// `Action::PoserRadar`. D2083 (Preda, 01/01 : « le radar va partir dans le Commandement »).
 pub(super) fn poser_radar(d: &Donnees, etat: &mut EtatBase, objet: &str) -> Result<(), Refus> {
-    if !etat.connecte(IdBatiment::Perimetre) {
+    if !etat.connecte(IdBatiment::Commandement) {
         return Err(Refus::DemandeInvalide);
     }
     if crate::dome::fiche_radar(d, objet).is_none() {

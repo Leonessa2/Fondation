@@ -13,6 +13,7 @@ pub mod assaut;
 pub mod bataille;
 pub mod calcul;
 pub mod chantier;
+pub mod raid;
 pub mod regles;
 pub mod terrain;
 pub mod troupes;

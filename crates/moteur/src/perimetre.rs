@@ -55,6 +55,8 @@ pub struct ModuleTir {
 #[ts(export)]
 pub struct LignePerimetre {
     pub places: usize,
+    /// D2080 : les emplacements du terrain qui portent une tourelle à cette distance (toutes ses places, à la colonie).
+    pub socles: usize,
     /// Les tourelles de la ligne : leurs rangs dans `etat.tourelles`.
     pub tourelles: Vec<usize>,
     #[ts(optional)]
@@ -72,6 +74,64 @@ pub fn places(d: &Donnees, niveau: u32) -> Vec<usize> {
         reste -= reste.min(par_ligne);
     }
     lignes
+}
+
+/// D2080 (Preda, 01/01) : la ligne qui commande une case du terrain : la première est la colonie, sa route
+/// comprise ; la deuxième tient les deux premiers hexagones qu'on peut creuser autour d'elle ; les suivantes, de quatre en quatre (3 à 6, 7 à 10…).
+pub fn zone(c: usize) -> usize {
+    match crate::tranchees::terrain::anneau(c) - 2 {
+        h if h <= 0 => 0,
+        1 | 2 => 1,
+        h => ((h - 3) / 4 + 2) as usize,
+    }
+}
+/// Le champ d'action : la case est-elle sur une ligne ouverte ?
+pub fn a_portee(d: &Donnees, etat: &EtatBase, c: usize) -> bool {
+    zone(c) < places(d, etat.niveau(IdBatiment::Perimetre)).len()
+}
+
+/// D2081 (Preda, 01/01 : « les pièges et autres objets en lien avec le Périmètre doivent pouvoir être entreposés dans son
+/// stockage ») : ce qu'il garde, prêt à servir.
+pub fn garde(d: &Donnees, objet: &str) -> bool {
+    crate::armes::est_munition(&d.flottes.tourelles, objet)
+        || crate::tranchees::regles::piege(objet).is_some()
+        || crate::armes::lire(&d.flottes.tourelles, objet).is_some()
+        || fiche(d, objet).is_some()
+        || crate::dome::generateur(d, objet).is_some()
+        || d.flottes
+            .combat
+            .missiles
+            .contremesures
+            .iter()
+            .any(|o| o == objet)
+}
+/// Ce que la colonie en a pour sa défense : au Périmètre et à l'Entrepôt.
+pub fn stock(etat: &EtatBase, objet: &str) -> f64 {
+    etat.stock(&crate::etat::cle_dans(IdBatiment::Perimetre, objet)) + etat.stock(objet)
+}
+/// Prendre un objet de défense : d'abord au Périmètre, puis à l'Entrepôt.
+pub(crate) fn prendre(etat: &mut EtatBase, objet: &str, n: f64) -> Result<(), Refus> {
+    if stock(etat, objet) + crate::etat::EPSILON < n {
+        return Err(Refus::ObjetAbsent);
+    }
+    let cle = crate::etat::cle_dans(IdBatiment::Perimetre, objet);
+    let ici = etat.stock(&cle).min(n);
+    if ici > 0.0 {
+        etat.ajouter(&cle, -ici);
+    }
+    if n - ici > 0.0 {
+        etat.ajouter(objet, ici - n);
+    }
+    Ok(())
+}
+/// Ranger un objet de défense : au Périmètre s'il y tient, sinon à l'Entrepôt.
+pub(crate) fn ranger(d: &Donnees, etat: &mut EtatBase, objet: &str, n: f64) {
+    let place = crate::stockage::place_kg(d, etat, IdBatiment::Perimetre);
+    if etat.tutoriel >= TUTO_LIBRE && place + 1e-6 >= n * d.poids_kg(objet) {
+        etat.ajouter(&crate::etat::cle_dans(IdBatiment::Perimetre, objet), n);
+    } else {
+        etat.ajouter(objet, n);
+    }
 }
 
 /// La ligne de chaque tourelle posée : celle où le joueur l'a mise ; sinon, ou si elle est pleine, la première qui a de la
@@ -101,6 +161,11 @@ pub fn lignes(d: &Donnees, etat: &EtatBase) -> Vec<LignePerimetre> {
         .enumerate()
         .map(|(l, places)| LignePerimetre {
             places,
+            socles: if l == 0 || !etat.tranchees.ouvertes {
+                places
+            } else {
+                socles(etat, l)
+            },
             tourelles: (0..rangs.len()).filter(|&i| rangs[i] == l).collect(),
             module: etat.modules_tir.get(&l).cloned(),
         })
@@ -165,7 +230,16 @@ pub(crate) fn user(d: &Donnees, etat: &mut EtatBase) {
     etat.degats_pct = (etat.degats_pct + usure).min(99.0_f64.max(etat.degats_pct));
 }
 
-/// Poser une tourelle de l'Entrepôt : dans cette ligne, ou dans la première qui a de la place.
+/// Les tuiles de cette ligne qui peuvent porter une tourelle.
+fn socles(etat: &EtatBase, ligne: usize) -> usize {
+    let t = etat.tranchees.terrain();
+    (0..t.d.len())
+        .filter(|&c| zone(c) == ligne && t.d[c].is_some_and(|q| q.tourelle().is_some()))
+        .count()
+}
+
+/// Poser une tourelle : dans cette ligne, ou dans la première qui a de la place. D2080 : au-delà de la colonie, il lui faut
+/// une tuile ; D2082 : les Robx du Chantier la montent.
 pub fn poser_tourelle(
     d: &Donnees,
     etat: &mut EtatBase,
@@ -173,32 +247,46 @@ pub fn poser_tourelle(
     ligne: Option<usize>,
 ) -> Result<(), Refus> {
     let mut rangs = rangs(d, etat);
-    let libre = |l: usize, n: usize| rangs.iter().filter(|&&r| r == l).count() < n;
+    let la = |l: usize| rangs.iter().filter(|&&r| r == l).count();
+    let socle = |l: usize| l == 0 || !etat.tranchees.ouvertes || socles(etat, l) > la(l);
+    let libre = |l: usize, n: usize| la(l) < n && socle(l);
     let ouvertes = places(d, etat.niveau(IdBatiment::Perimetre));
     let l = match ligne {
-        Some(l) => ouvertes.get(l).filter(|&&n| libre(l, n)).map(|_| l),
+        Some(l) if l >= ouvertes.len() => return Err(Refus::LigneFermee),
+        Some(l) if la(l) < ouvertes[l] && !socle(l) => return Err(Refus::SansSocle),
+        Some(l) => libre(l, ouvertes[l]).then_some(l),
         None => (0..ouvertes.len()).find(|&l| libre(l, ouvertes[l])),
     }
     .ok_or(Refus::PlusDePlace)?;
-    crate::actions::prendre(etat, objet, 1.0)?;
+    prendre(etat, objet, 1.0)?;
     etat.tourelles.push(objet.to_string());
     rangs.push(l);
     etat.lignes_tourelles = rangs;
+    let i = etat.tourelles.len() - 1;
+    crate::tranchees::chantier::monter_tourelle(&mut etat.tranchees, i);
     Ok(())
 }
 
-/// Retirer une tourelle : elle revient à l'Entrepôt, les autres gardent leur ligne.
+/// Retirer une tourelle : D2082 : les Robx du Chantier la démontent (le redemander la garde) ; celle qu'on montait encore
+/// revient tout de suite.
 pub fn retirer_tourelle(d: &Donnees, etat: &mut EtatBase, position: usize) -> Result<(), Refus> {
     if position >= etat.tourelles.len() {
         return Err(Refus::EmplacementInconnu);
     }
+    if crate::tranchees::chantier::demonter_tourelle(&mut etat.tranchees, position) {
+        return Ok(());
+    }
+    oter_tourelle(d, etat, position);
+    Ok(())
+}
+/// Elle est démontée : elle va au stockage du Périmètre, les autres gardent leur ligne.
+pub(crate) fn oter_tourelle(d: &Donnees, etat: &mut EtatBase, position: usize) {
     let mut rangs = rangs(d, etat);
     rangs.remove(position);
     etat.lignes_tourelles = rangs;
     let objet = etat.tourelles.remove(position);
     crate::tranchees::chantier::tourelle_retiree(&mut etat.tranchees, position);
-    etat.ajouter(&objet, 1.0);
-    Ok(())
+    ranger(d, etat, &objet, 1.0);
 }
 
 /// Poser un module de tir de l'Entrepôt sur une ligne ; celui qui y était revient à l'Entrepôt.
@@ -224,7 +312,7 @@ pub fn poser_module(
             return Err(Refus::CpuInsuffisant);
         }
     }
-    crate::actions::prendre(etat, objet, 1.0)?;
+    prendre(etat, objet, 1.0)?;
     if let Some(ancien) = etat.modules_tir.insert(ligne, objet.to_string()) {
         etat.ajouter(&ancien, 1.0);
     }

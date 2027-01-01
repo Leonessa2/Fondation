@@ -5,6 +5,10 @@
  */
 export type LignePerimetre = { places: number, 
 /**
+ * D2080 : les emplacements du terrain qui portent une tourelle à cette distance (toutes ses places, à la colonie).
+ */
+socles: number, 
+/**
  * Les tourelles de la ligne : leurs rangs dans `etat.tourelles`.
  */
 tourelles: Array<number>, module?: string, };

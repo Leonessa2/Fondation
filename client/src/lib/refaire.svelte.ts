@@ -2,7 +2,7 @@
 import type { Donnees } from '../types/Donnees';
 import type { VueBase } from '../types/VueBase';
 import { jeu } from './base.svelte';
-import { aRamener, type AvecFile, faisables, type Fiche, recettesDe } from './ateliers';
+import { aRamener, type AvecFile, faisables, type Fiche, promis, recettesDe } from './ateliers';
 
 const CLE = 'fondation.refaire';
 const COMBIEN = 3;
@@ -35,13 +35,13 @@ export function aRefaire(c: Donnees, vue: VueBase, batiment: AvecFile): (Faite &
     if (batiment === 'fonderie') {
       const r = c.production.fonderie.recette.find((x) => x.id === f.recette);
       if (!r) return [];
-      const max = Math.floor((vue.etat.entrepot[r.entree] ?? 0) / (r.kg ?? c.production.fonderie.minerai_par_lingot) + 1e-9);
+      const max = Math.floor(Math.max(0, (vue.etat.entrepot[r.entree] ?? 0) - promis(c, vue, 'fonderie', r.entree)) / (r.kg ?? c.production.fonderie.minerai_par_lingot) + 1e-9);
       return [{ recette: f.recette, quantite: Math.min(f.quantite, max), ramener: [] }];
     }
     const [piece, metal] = f.recette.split(':');
     const r: Fiche | undefined = recettesDe(c, vue, batiment, metal ? { [piece]: metal } : {}).find((x) => x.id === f.recette);
     if (!r) return [];
-    const quantite = Math.min(f.quantite, faisables(vue, batiment, r));
+    const quantite = Math.min(f.quantite, faisables(c, vue, batiment, r));
     return [{ recette: f.recette, quantite, ramener: quantite > 0 ? aRamener(vue, batiment, r, quantite) : [] }];
   });
 }

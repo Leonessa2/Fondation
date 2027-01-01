@@ -1174,7 +1174,18 @@ fn suivre_le_carnet(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
     if etat.vague.is_some() && !etat.bouclier {
         j.essai(etat, &Action::Bouclier { actif: true }, t, false);
     }
-    if etat.niveau(IdBatiment::Perimetre) < 2 && etat.tx > j.reserve {
+    // D2080 : ses lignes ouvrent le terrain où ses pièges se posent : la deuxième dès ses premières tuiles, la suivante quand
+    // il a creusé plus loin qu'elles et que la caisse est à l'aise.
+    let niveau = etat.niveau(IdBatiment::Perimetre);
+    let terrain = etat.tranchees.pret();
+    let trop_loin = (0..moteur::tranchees::terrain::NB)
+        .filter(|&c| terrain.d[c].is_some_and(|q| q.m != 0))
+        .filter(|&c| !moteur::perimetre::a_portee(j.d, etat, c))
+        .count();
+    let manque = niveau < 2
+        || (niveau < 4 && trop_loin > 0)
+        || (trop_loin >= 12 && etat.tx > j.reserve + 1_500);
+    if manque && etat.tx > j.reserve {
         j.essai(
             etat,
             &Action::Ameliorer {
@@ -2419,7 +2430,9 @@ fn dose_trop_forte(d: &Donnees, etat: &EtatBase, t: i64) -> bool {
 fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool, se_prepare: bool) {
     let d = j.d;
     const NEUVE: &str = "tourelle_magique_1";
-    if etat.stock(NEUVE) >= 1.0 {
+    // D2081 : neuve à l'Entrepôt ou démontée au Périmètre ; D2082 : il attend qu'une vieille soit démontée avant la suivante.
+    let en_route = etat.tranchees.tours.iter().any(|q| q.ote);
+    if !en_route && moteur::perimetre::stock(etat, NEUVE) >= 1.0 {
         let places = d
             .production
             .perimetre

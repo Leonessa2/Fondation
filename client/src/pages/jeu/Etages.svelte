@@ -9,7 +9,6 @@
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
-  import type { Bilan } from './Descente.svelte';
   import EntrerSousSol from './EntrerSousSol.svelte';
   import { echeance } from './institutions';
 
@@ -65,17 +64,7 @@
     if (choisi) cadreFiche?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
   const tire = $derived(Math.min(b?.coups ?? 0, Math.floor((vue.etat.entrepot[c.munition] ?? 0) / c.kg_coup)));
-
-  /** Ce que la dernière descente a remonté. */
-  let rapporte = $state<Bilan | null>(null);
 </script>
-
-{#if rapporte}
-  <p class="retour" role="status">
-    <b>{remplir(rapporte.cubes > 1 ? t.retour : t.retour_un, { n: nombre(rapporte.cubes) })}</b>
-    <span>{[rapporte.roche > 0 ? `${poids(rapporte.roche)} ${nomObjet(ROCHE)}` : '', rapporte.minerai > 0 ? remplir(t.de_minerai, { kg: poids(rapporte.minerai) }) : ''].filter(Boolean).join(' · ')}</span>
-  </p>
-{/if}
 
 {#if etage && fiche}
   <Panneau titre={remplir(t.palier, { m: etage.m })} badge={t.en_travaux} ton="vert" droite={recherche ? remplir(t.fin_dans, { temps: echeance(recherche.fin - vue.maintenant) }) : ''}>
@@ -106,7 +95,7 @@
     </table>
     {#if fiche.creuse && mecha}
       <div class="depart">
-        <EntrerSousSol {vue} touche retour={(b) => (rapporte = b)} />
+        <EntrerSousSol {vue} touche />
       </div>
     {/if}
   </Panneau>
@@ -231,21 +220,6 @@
 {/if}
 
 <style>
-  .retour {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 14px;
-    margin: 0;
-    padding: 10px 14px;
-    border-left: 3px solid #5fe0a0;
-    background: rgba(95, 224, 160, 0.08);
-    font-size: 14px;
-    color: #c9dbef;
-  }
-  .retour b {
-    color: #e8f3ff;
-  }
   .avance {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

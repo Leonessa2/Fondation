@@ -320,6 +320,10 @@ pub enum Refus {
     MontageIncomplet,
     /// D1170 : il faut un Réparateur dans la flotte.
     ReparateurRequis,
+    /// D2080 : cette ligne du Périmètre n'est pas encore ouverte : trop loin de la colonie.
+    LigneFermee,
+    /// D2080 : aucune tuile de cette ligne n'a de place pour une tourelle.
+    SansSocle,
 }
 
 impl Refus {

@@ -28,7 +28,7 @@ export const ronde = (p) => (p[0] === 'v' ? { x: BASE.x + cos(VOIES[+p[1]].a) * 
 /** Ce qui est posté hors du bouclier peut être pris pour cible. */
 export const expose = (p) => p[0] === 'v' || p === 'anneau';
 /** Les engins, chacun à son poste. lieuK(c) : où se trouve le bunker de la case c. */
-export function leve(L, lieuK, air = 1) { const A = []; for (const u of L) { const S = SORTES[u.s]; if (u.absent || (S.genre === 'air' && !air)) continue; A.push({ id: A.length, u, S, air: S.genre === 'air' ? 1 : 0, x: 0, z: 0, a: 0, vx: 0, vz: 0, th: 0, r: 0, sens: 1, vth: 0, cap: u.id * 2.1, neuf: 1, pv: S.pv, pv0: S.pv, rech: .3 + (u.id % 5) * .21, tues: 0, j: u.id % 3, ch: 0 }); } mene(A, 0, null, { sol: 1, air: 1 }, {}, lieuK); return A; }
+export function leve(L, lieuK, air = 1) { const A = []; for (const u of L) { const S = SORTES[u.s]; if (u.absent || (S.genre === 'air' && !air)) continue; A.push({ id: A.length, u, S, air: S.genre === 'air' ? 1 : 0, x: 0, z: 0, a: 0, vx: 0, vz: 0, th: 0, r: 0, sens: 1, vth: 0, cap: u.id * 2.1, neuf: 1, pv: S.pv * (u.x?.[0] ?? 1), pv0: S.pv * (u.x?.[0] ?? 1), rech: .3 + (u.id % 5) * .21, tues: 0, j: u.id % 3, ch: 0 }); } mene(A, 0, null, { sol: 1, air: 1 }, {}, lieuK); return A; }
 /** Fait avancer tout le monde de dt. E : ce que retiennent les deux files (anneau, base). V : les ennemis, ou rien. Au sol, on va où pointe le nez, ou droit en arrière ; jamais de côté. */
 export function mene(A, dt, V, K, E, lieuK) {
   const G = {}; for (const w of A) { if (w.pv <= 0) continue; (G[w.u.poste] ||= []).push(w); } let menace = null, m = 14; const M = E.m; if (V) for (const e of V) { if (e.S.air) continue; const d = hypot(e.x - BASE.x, e.z - BASE.z) - (M === e ? 1.5 : 0); if (d < m) { m = d; menace = e; } } E.m = menace;

@@ -219,9 +219,22 @@ fn defense_du_jour(
         }
     }
     eprintln!(
-        "FORCE {nom} j{jour} base {} · attaques du jour tenues : {tenues} sur 10 · {degats:.1} de dégâts · taille ×{moral:.2} · {} tuiles",
+        "FORCE {nom} j{jour} base {} · attaques du jour tenues : {tenues} sur 10 · {degats:.1} de dégâts · taille ×{moral:.2} · {} tuiles · {} pièges · {} tourelles{} · Périmètre {} · {} TX",
         etat.niveau_base(),
-        etat.tranchees.tuiles.len()
+        etat.tranchees.tuiles.len(),
+        etat.tranchees
+            .tuiles
+            .iter()
+            .flat_map(|x| x.split(' ').skip(3))
+            .filter(|x| *x != "-")
+            .count(),
+        etat.tourelles.len(),
+        match etat.tranchees.tours.len() {
+            0 => String::new(),
+            n => format!(", dont {n} en chantier"),
+        },
+        etat.niveau(moteur::types::IdBatiment::Perimetre),
+        etat.tx
     );
     if std::env::var("SIM_FORCE").is_ok_and(|x| x == "jour") {
         return;

@@ -9,6 +9,12 @@ monteurs = 2
 robx_max = 12
 # Monter un piège, selon sa génération (heures d'un Robx Gen I).
 pose_h = [4.0, 4.0, 8.0]
+# D2082 : monter une tourelle, la démonter (heures d'un Robx Gen I) ; fabriquer un piège : tant de fois la durée de sa recette ;
+# et combien de pièges se commandent d'avance au Chantier.
+tourelle_h = 6.0
+demonte_h = 2.0
+fabrique_h = 4.0
+atelier_max = 12
 # Les tuiles que l'on peut prévoir d'avance, et le prix d'un nouveau tirage.
 prevu_max = 60
 relance_tx = 200.0
@@ -46,6 +52,18 @@ foule_max = 400.0
 munitions_x = 2.0
 # Jouer à blanc pour dire les chances : tant de fois.
 tirages = 6
+
+# D2084 : une flotte ennemie dans les tranchées. Un point de solidité d'un véhicule vaut `pv` points à l'écran, un point de ses
+# armes `coup` points par seconde (`tir` : ceux d'une flotte qui défend) ; un point frappé ôte `base` à la colonie, divisé par
+# sa solidité. En l'air, on passe et repasse : `en_vol` fois ces coups pour un Chasseur, pour un Bombardier. Une colonie à moins de `plancher` points ne tombe pas plus vite qu'à ce plancher. À partir de `colonnes_des` véhicules au sol, ils viennent en deux colonnes. PROVISOIRE : mesuré sur l'ancien combat.
+[raid]
+pv = 190.0
+coup = 7.5
+tir = 15.0
+base = 1.0
+plancher = 5.0
+en_vol = [3.5, 1.6]
+colonnes_des = 6
 
 # Les pièges : ce qu'un Worker y met au Constructeur, et ce qu'il vaut (TX, Gen I). Une génération de plus prend celui d'avant et
 # `mieux_x` fois ces pièces (Gen II, Gen III).

@@ -18,11 +18,18 @@ pub struct ReglesTranchees {
     pub robx_max: usize,
     /// Monter un piège, selon sa génération.
     pub pose_h: Vec<f64>,
+    /// D2082 : monter une tourelle, la démonter (heures d'un Robx Gen I), et fabriquer un piège (fois la durée de sa recette).
+    pub tourelle_h: f64,
+    pub demonte_h: f64,
+    pub fabrique_h: f64,
+    /// Les pièges que l'on peut commander d'avance au Chantier.
+    pub atelier_max: usize,
     pub prevu_max: usize,
     pub relance_tx: f64,
     pub depart: Vec<(String, u32)>,
     pub bunker: ReglesBunker,
     pub horde: ReglesHordeEcran,
+    pub raid: ReglesRaidEcran,
     pub atelier: ReglesPieges,
     #[serde(rename = "piege")]
     pub pieges: Vec<FichePiege>,
@@ -55,6 +62,21 @@ pub struct ReglesHordeEcran {
     pub moral: [f64; 2],
     pub munitions_x: f64,
     pub tirages: usize,
+}
+
+/// D2084 : ce que valent, dans les tranchées, la solidité et les armes d'une flotte qui attaque.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesRaidEcran {
+    pub pv: f64,
+    pub coup: f64,
+    pub tir: f64,
+    pub base: f64,
+    /// Une colonie déjà à terre demande encore les coups que valent tant de points : ceux qui la gardent ont le temps de tirer.
+    pub plancher: f64,
+    pub en_vol: [f64; 2],
+    pub colonnes_des: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

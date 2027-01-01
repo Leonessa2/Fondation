@@ -21,7 +21,9 @@ const ACHATS: [&str; 4] = [
     "piege_belier_1",
 ];
 /// Les poses qu'il compare avant d'en choisir une.
-const CHOIX: usize = 12;
+const CHOIX: usize = 40;
+/// D2080 : il accepte jusqu'à tant d'entrées pour garder ses tuiles là où ses lignes lui laissent poser des pièges.
+const ENTREES: usize = 2;
 /// Il ne creuse pas plus loin.
 const LOIN: i32 = 16;
 
@@ -29,7 +31,7 @@ pub(crate) fn amenager(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
     if !etat.tranchees.ouvertes {
         return;
     }
-    let reserve = j.reserve;
+    let (reserve, d) = (j.reserve, j.d);
     let j = std::cell::RefCell::new(j);
     let ordre = |etat: &mut EtatBase, ordre| {
         j.borrow_mut()
@@ -47,7 +49,13 @@ pub(crate) fn amenager(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
     while etat.tranchees.robx.len() < DEHORS
         && !etat.foreuse.robots.is_empty()
         && etat.stock("robx_1") >= 1.0
-        && ordre(etat, OrdreTranchees::Affecter { generation: 1 })
+        && ordre(
+            etat,
+            OrdreTranchees::Affecter {
+                generation: 1,
+                metier: None,
+            },
+        )
     {}
     // Il en achète un quand la mine a le sien, puis des pièges, une fois la caisse à l'aise.
     let manque = etat.tranchees.robx.len() < DEHORS && !etat.foreuse.robots.is_empty();
@@ -89,13 +97,15 @@ pub(crate) fn amenager(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
         }
         l.sort();
         l.truncate(CHOIX);
-        // Il prolonge la voie la plus courte, sans ouvrir d'entrée de plus : chaque entrée se défend.
+        // Il serre ses tuiles sur ses lignes ouvertes, sans ouvrir trop d'entrées : chaque entrée se défend.
         let mieux = l.into_iter().min_by_key(|(a, c, r, k)| {
             let mut apres = terrain.clone();
             if let Some(p) = piece_de(k) {
                 apres.pose(&tournee(p, *r), *c);
             }
-            (apres.fronts().len(), *a, *c)
+            let entrees = apres.fronts().len();
+            let loin = !moteur::perimetre::a_portee(d, etat, *c);
+            (entrees > ENTREES, loin, entrees, *a, *c)
         });
         let Some((_, c, r, piece)) = mieux else { break };
         let pose = OrdreTranchees::Prevoir {
@@ -108,11 +118,15 @@ pub(crate) fn amenager(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
             break;
         }
     }
-    let pieges: Vec<String> = etat
-        .entrepot
+    // D2081 : ceux de l'Entrepôt et ceux que le Périmètre garde.
+    let pieges: Vec<String> = j
+        .borrow()
+        .d
+        .objets
+        .objets
         .iter()
-        .filter(|(o, q)| **q >= 1.0 && regles::piege(o).is_some())
-        .map(|(o, _)| o.clone())
+        .map(|o| o.id.clone())
+        .filter(|o| regles::piege(o).is_some() && moteur::perimetre::stock(etat, o) >= 1.0)
         .collect();
     for objet in pieges {
         let Some(p) = regles::piege(&objet) else {
@@ -120,7 +134,8 @@ pub(crate) fn amenager(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
         };
         let terrain = etat.tranchees.pret();
         let place = (0..NB)
-            .filter(|&c| terrain.accepte(p, c, false))
+            // D2080 : aussi loin que ses lignes ouvertes le permettent.
+            .filter(|&c| moteur::perimetre::a_portee(d, etat, c) && terrain.accepte(p, c, false))
             .min_by_key(|&c| (anneau(c), c));
         if let Some(c) = place {
             ordre(

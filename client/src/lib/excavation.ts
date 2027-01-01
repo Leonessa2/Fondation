@@ -4,6 +4,7 @@ import type { CatalogueExcavation } from '../types/CatalogueExcavation';
 import type { EquipementMecha } from '../types/EquipementMecha';
 import type { FicheMecha } from '../types/FicheMecha';
 import type { Mecha } from '../types/Mecha';
+import type { VueBase } from '../types/VueBase';
 import { nombre, remplir } from './format';
 import textes from '../textes/fr.json';
 
@@ -89,6 +90,21 @@ export function bilan(c: CatalogueExcavation, m: Mecha) {
     benne: soute * c.benne_par_place,
     coups: montes.reduce((n, e) => n + (fiche(c, e.objet)?.coups ?? 0), 0),
   };
+}
+
+/** D2079 : ce qu'une fouille a donné : les cubes remontés par matière, les caisses ouvertes, les coups tirés, l'usure. */
+export type Fouille = { m: number; cubes: Record<string, number>; caisses: string[]; coups: number; usure: number };
+
+/** Ce que l'étage a donné jusqu'ici, pour comparer avant et après la fouille. */
+export function releve(c: CatalogueExcavation, vue: VueBase, m: number) {
+  const exc = vue.etat.excavation;
+  const enCours = exc?.etage?.m === m ? exc.etage : null;
+  const fe = c.etage.find((e) => e.m === m);
+  // Le chantier a pu finir pendant la fouille : le compte est alors dans son bilan, en kg.
+  const fini = exc?.dernier?.m === m ? exc.dernier.mecha : {};
+  const kg = (id: string) => (id === ROCHE ? (fe?.kg_cube ?? 1) : (c.kg_minerai[id] ?? 1));
+  const cubes = Object.fromEntries(MATIERES.map(([id]) => [id, enCours ? (vue.remonte[id] ?? 0) : Math.round((fini[id] ?? 0) / kg(id))]));
+  return { cubes, caisses: enCours?.caisses ?? [], munitions: vue.etat.entrepot[c.munition] ?? 0, degats: exc?.mecha ? degats(c, exc.mecha, vue.maintenant) : 0, enCours: !!enCours };
 }
 
 /** Les emplacements : les familles obligatoires, puis ceux que le châssis laisse au choix. */

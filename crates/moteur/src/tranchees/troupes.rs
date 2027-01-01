@@ -251,6 +251,8 @@ pub struct Engage {
     /// Son rang dans `UNITES`.
     pub s: usize,
     pub poste: Poste,
+    /// D2084 : ce que valent ses points et ses coups, un véhicule de série valant 1.
+    pub x: (f64, f64),
 }
 /// Une troupe pendant la bataille.
 #[derive(Debug, Clone)]
@@ -314,8 +316,8 @@ pub fn leve(l: &[Engage], lieu: &dyn Fn(usize) -> (f64, f64), air: bool) -> Vec<
             vx: 0.0,
             vz: 0.0,
             cap: u.id as f64 * 2.1,
-            pv: s.pv,
-            pv0: s.pv,
+            pv: s.pv * u.x.0,
+            pv0: s.pv * u.x.0,
             rech: 0.3 + (u.id % 5) as f64 * 0.21,
             tues: 0,
             ch: 0.0,

@@ -170,7 +170,8 @@
       }
       // D2030 : les quais, comme les lignes des autres bâtiments.
       if (id === 'quai' && !debut) quaisDe(vue).forEach((q, i) => liste.push({ id: `ligne_${i}`, nom: remplir(textes.jeu.quais.quai, { n: q.n }) }));
-      if (stockage) liste.push({ id: 'stockage', nom: o.stockage, probleme: pctStock >= 90 });
+      // D2083 : celui du Périmètre est sur sa page, avec les tourelles qu'il sert.
+      if (stockage && (id !== 'perimetre' || debut)) liste.push({ id: 'stockage', nom: o.stockage, probleme: pctStock >= 90 });
       // D1651 : le sous-sol de la colonie, étage par étage, et le mécha.
       if (id === 'foreuse' && !debut) liste.push({ id: 'etages', nom: o.etages, probleme: Object.values(vue.etat.excavation?.attente ?? {}).some((q) => (q ?? 0) >= 0.5) });
       if (id === 'perimetre' && !debut) liste.push({ id: 'rapports', nom: o.rapports });

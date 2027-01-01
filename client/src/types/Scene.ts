@@ -22,4 +22,8 @@ bunkers: Array<[number, number, number]>, horde?: HordeEcran,
 /**
  * Par où chaque groupe est entré.
  */
-choix: Array<string>, };
+choix: Array<string>, 
+/**
+ * Les puits de l'Excavation, autour de la colonie, un par ligne : la roche, s'il tourne, ce qui attend dehors (0 à 1).
+ */
+puits?: Array<[string, boolean, number]>, };

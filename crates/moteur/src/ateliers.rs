@@ -267,6 +267,10 @@ fn lancer_borne(
     if !ATELIERS.contains(&batiment) || !etat.connecte(batiment) {
         return Err(Refus::DemandeInvalide);
     }
+    // D2082 (Preda, 01/01) : les pièges se fabriquent au Chantier, par ses Robx.
+    if crate::tranchees::regles::piege(id).is_some() {
+        return Err(Refus::DemandeInvalide);
+    }
     if quantite == 0 || quantite > 1_000_000 {
         return Err(Refus::QuantiteInvalide);
     }

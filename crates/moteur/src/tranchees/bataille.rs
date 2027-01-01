@@ -154,7 +154,9 @@ pub const AIL: usize = 3;
 pub const BEHA: usize = 4;
 pub const CHAR: usize = 6;
 pub const FRELON: usize = 9;
-pub const TROUPES: [Troupe; 10] = [
+pub const MARINE: usize = 10;
+pub const MARAUDEUR: usize = 11;
+pub const TROUPES: [Troupe; 12] = [
     Troupe {
         id: "gru",
         pv: 52.0,
@@ -283,6 +285,34 @@ pub const TROUPES: [Troupe; 10] = [
         poids: 8.0,
         ..T0
     },
+    // D2084 : un homme d'une escouade (elles vont par quatre), et le Maraudeur d'un raid.
+    Troupe {
+        id: "marine",
+        pv: 65.0,
+        v: 1.0,
+        r: 0.16,
+        coup: 2.2,
+        cad: 0.9,
+        portee: 4.0,
+        insecte: false,
+        poids: 1.0,
+        ..T0
+    },
+    Troupe {
+        id: "maraudeur",
+        arm: Armure::Moyenne,
+        pv: 420.0,
+        v: 1.0,
+        r: 0.36,
+        long: 0.56,
+        coup: 20.0,
+        cad: 2.6,
+        portee: 4.6,
+        char: true,
+        insecte: false,
+        poids: 8.0,
+        ..T0
+    },
 ];
 pub fn troupe(id: &str) -> Option<usize> {
     TROUPES.iter().position(|t| t.id == id)
@@ -339,6 +369,8 @@ pub const TIRS: [(Tir, f64); 5] = {
 };
 /// Ce que vaut une tourelle selon sa puissance de production (15, 30, 45…) : la génération II sert de mesure.
 pub const PUISSANCE: [f64; 3] = [0.5, 1.0, 1.5];
+/// D2080 : la colonie domine le terrain, ses tourelles portent plus loin : à trois (la première ligne), elles couvrent tout le tour.
+pub const HAUTEUR: f64 = 1.3;
 /// Un chargeur pèse 10 kg. Vide, la tourelle se tait.
 pub const CHARGEUR: f64 = 10.0;
 pub const RECHARGE: (f64, f64) = (3.2, 4.5);
@@ -592,7 +624,7 @@ pub fn tourelles(d: &Colonie, t: &Terrain) -> Vec<Tour> {
             m,
             x,
             z,
-            portee: s.portee * haut.map_or(1.0, |h| 1.0 + 0.15 * h),
+            portee: s.portee * haut.map_or(HAUTEUR, |h| 1.0 + 0.15 * h),
             dg: s.dg * vaut * m.puis,
             cad: s.cad / m.tirs,
             kg: (CHARGEUR / coups) * m.mun / m.tirs,
@@ -620,6 +652,15 @@ pub struct Vague {
     pub cote: usize,
     pub route: Option<Rc<Chemin>>,
     pub autres: Vec<Rc<Chemin>>,
+    /// D2084 : ce que valent les points et les coups de chacun ; vide, tous valent 1.
+    pub x: Vec<(f64, f64)>,
+}
+/// D2084 : un raid se joue pour la base entière : ce qu'un coup lui ôte (en points), ce qui lui reste, et jusqu'où elle tient.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Enjeu {
+    pub coup: f64,
+    pub etat: f64,
+    pub tient: f64,
 }
 #[derive(Debug, Clone)]
 pub struct Attaque {
@@ -627,6 +668,7 @@ pub struct Attaque {
     pub graine: i64,
     pub ciel: &'static Ciel,
     pub raid: bool,
+    pub enjeu: Option<Enjeu>,
     pub seisme: Option<f64>,
     pub vagues: Vec<Vague>,
 }
@@ -641,6 +683,9 @@ pub struct Ennemi {
     pub vx: f64,
     pub vz: f64,
     pub pv: f64,
+    pub pv0: f64,
+    /// Ce que valent ses coups.
+    fx: f64,
     pub etat: u8,
     pub alea: f64,
     pub ent: usize,
@@ -807,6 +852,7 @@ pub struct Bataille {
     pub morts: Vec<f32>,
     dur: Option<Dur>,
     raid: bool,
+    enjeu: Option<Enjeu>,
     seisme: Option<f64>,
     tremble: bool,
     r: Alea,
@@ -948,6 +994,7 @@ impl Bataille {
             morts: vec![0.0; NB],
             dur: if a.raid { None } else { d.dur },
             raid: a.raid,
+            enjeu: a.enjeu,
             seisme: a.seisme,
             tremble: false,
             r,
@@ -982,7 +1029,8 @@ impl Bataille {
     fn leve(&mut self, v: &Vague, cuir: f64) {
         let s = &TROUPES[v.g];
         for i in 0..v.n {
-            let pv = s.pv * cuir * (0.92 + 0.16 * self.r.tire());
+            let (px, fx) = v.x.get(i).copied().unwrap_or((1.0, 1.0));
+            let pv = s.pv * cuir * (0.92 + 0.16 * self.r.tire()) * px;
             let vit = s.v
                 * if s.char {
                     1.0
@@ -1000,6 +1048,8 @@ impl Bataille {
                 vx: 0.0,
                 vz: 0.0,
                 pv,
+                pv0: pv,
+                fx,
                 etat: 0,
                 alea,
                 ent: v.ent,
@@ -1244,7 +1294,7 @@ impl Bataille {
             || (self.raid
                 && self.tl.is_some_and(|l| t - l > 60.0)
                 && !self.e.iter().any(|e| e.s().char && e.etat < 2))
-            || self.degats >= DEGATS_MAX
+            || self.degats >= self.enjeu.map_or(DEGATS_MAX, |r| r.etat)
         {
             self.finit();
         }
@@ -1255,7 +1305,10 @@ impl Bataille {
             self.mun[w.g as usize] += w.ch;
         }
         self.part = self.poids_tues / self.poids;
-        self.tenue = self.degats - self.usure < TENUE;
+        self.tenue = match self.enjeu {
+            Some(r) => self.degats < r.tient,
+            None => self.degats - self.usure < TENUE,
+        };
     }
     /// L'Éclaireur désigne ce qu'il survole. Dans le noir, on ne tire loin que sur ce qui est éclairé.
     fn lumiere(&mut self, v: &[usize]) {
@@ -1361,7 +1414,7 @@ impl Bataille {
                     .find(|&w| hypot(self.amis[w].x - e.x, self.amis[w].z - e.z) < 2.6);
                 if let Some(w) = w {
                     self.e[i].ca = s.cad * (0.9 + 0.3 * self.r.tire());
-                    self.blesse(w, s.coup * 1.4);
+                    self.blesse(w, s.coup * self.e[i].fx * 1.4);
                 }
             }
         }
@@ -1403,7 +1456,7 @@ impl Bataille {
             }
             self.e[i].cb = Some(s.cad * (0.9 + 0.3 * self.r.tire()));
             b.l.push((id, t + s.cad * 1.3));
-            b.pv -= s.coup * 1.25 * if b.n > 1 { 0.4 } else { 1.0 };
+            b.pv -= s.coup * self.e[i].fx * 1.25 * if b.n > 1 { 0.4 } else { 1.0 };
             if b.pv <= 0.0 {
                 b.pv = 0.0;
                 for w in &mut self.amis {
@@ -1429,8 +1482,14 @@ impl Bataille {
         }
         let s = e.s();
         e.coup = s.cad * (0.85 + 0.3 * self.r.tire());
-        let mut d = s.coup * (1.0 - SOUFFLE_COUP * e.las);
-        if self.bou > 0.0 {
+        let mut d = s.coup * e.fx * (1.0 - SOUFFLE_COUP * e.las);
+        if let Some(r) = self.enjeu {
+            // D2084 : un point de bouclier vaut un point de la base.
+            let p = d * r.coup;
+            let q = self.bou.min(p);
+            self.bou -= q;
+            d *= 1.0 - q / p.max(1e-9);
+        } else if self.bou > 0.0 {
             let q = self.bou.min(d * 0.25);
             self.bou -= q;
             d -= q * 4.0;
@@ -1454,7 +1513,10 @@ impl Bataille {
                     return;
                 }
             }
-            self.degats = DEGATS_MAX.min(self.degats + d * 0.0055 * self.recu);
+            self.degats = match self.enjeu {
+                Some(r) => r.etat.min(self.degats + d * r.coup * self.recu),
+                None => DEGATS_MAX.min(self.degats + d * 0.0055 * self.recu),
+            };
         }
     }
     fn ou_est(&self, p: Proie) -> (f64, f64, u32) {
@@ -1496,6 +1558,7 @@ impl Bataille {
         e.coup = s.cad * (0.85 + 0.3 * self.r.tire());
         // Un canon balaie un leurre en quelques obus.
         let d = s.coup
+            * e.fx
             * if s.char {
                 if matches!(w, Proie::Leurre(_)) {
                     9.0
@@ -2123,6 +2186,7 @@ impl Bataille {
             } * (0.9 + 0.2 * self.r.tire());
             let d = hypot(e.x - w.x, e.z - w.z);
             let dg = tir.dg
+                * w.u.x.1
                 * if e.s().air && s.chasse != 0.0 {
                     s.chasse
                 } else {
@@ -2906,6 +2970,7 @@ pub fn tire_au(q: &[f64], g: i64) -> usize {
 pub struct Groupe {
     pub gal: bool,
     pub l: Vec<(usize, usize, f64, f64)>,
+    pub x: Vec<Vec<(f64, f64)>>,
 }
 /// Une attaque annoncée, avant que l'on sache par où elle passe.
 #[derive(Debug, Clone)]
@@ -2914,6 +2979,7 @@ pub struct Horde {
     pub graine: i64,
     pub ciel: &'static Ciel,
     pub raid: bool,
+    pub enjeu: Option<Enjeu>,
     pub seisme: Option<f64>,
     /// Le côté d'où elle vient vraiment : son premier groupe garde ce cap quand une entrée s'y ouvre.
     pub cote: Option<usize>,
@@ -3007,8 +3073,9 @@ fn proche(v: &Arrivee, l: &[Arrivee]) -> usize {
 pub fn monte(a: &Horde, choix: &[Arrivee]) -> Attaque {
     let mut vagues = Vec::new();
     for (i, (g, e)) in a.g.iter().zip(choix).enumerate() {
-        for &(t, n, depart, dure) in &g.l {
+        for (j, &(t, n, depart, dure)) in g.l.iter().enumerate() {
             vagues.push(Vague {
+                x: g.x.get(j).cloned().unwrap_or_default(),
                 g: t,
                 n,
                 t: depart,
@@ -3030,6 +3097,7 @@ pub fn monte(a: &Horde, choix: &[Arrivee]) -> Attaque {
         graine: a.graine,
         ciel: a.ciel,
         raid: a.raid,
+        enjeu: a.enjeu,
         seisme: a.seisme,
         vagues,
     }

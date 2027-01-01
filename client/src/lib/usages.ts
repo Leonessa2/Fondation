@@ -22,8 +22,9 @@ export function ouSUtilise(c: Donnees, objet: string): string[] {
   if (p.fonderie.recette.some((r) => r.entree === objet)) lieux.add(nomBatiment('fonderie'));
   if (p.faconneuse.recette.some((r) => r.entrees.some((i) => i.objet === objet)) || lingotDesLignes(c, objet)) lieux.add(nomBatiment('faconneuse'));
   if (p.assembleuse.recette.some((r) => r.entrees.some((i) => i.objet === objet))) lieux.add(nomBatiment('assembleuse'));
-  if (p.constructeur.recette.some((r) => r.entrees.some((i) => i.objet === objet))) lieux.add(nomBatiment('constructeur'));
-  if (p.chantier.recette.some((r) => r.entrees.some((i) => i.objet === objet))) lieux.add(nomBatiment('chantier'));
+  if (p.constructeur.recette.some((r) => r.rayon !== 'pieges' && r.entrees.some((i) => i.objet === objet))) lieux.add(nomBatiment('constructeur'));
+  // D2082 : les pièges se fabriquent au Chantier.
+  if (p.chantier.recette.some((r) => r.entrees.some((i) => i.objet === objet)) || p.constructeur.recette.some((r) => r.rayon === 'pieges' && r.entrees.some((i) => i.objet === objet))) lieux.add(nomBatiment('chantier'));
   if (p.recycleur.objet === objet || p.recycleur.broyables.includes(objet)) lieux.add(nomBatiment('recycleur'));
   if (categorie === 'piece') lieux.add(t.retaper);
 
@@ -44,7 +45,9 @@ export function ouSUtilise(c: Donnees, objet: string): string[] {
   }
 
   // Le reste, par catégorie.
-  if (categorie === 'defense' || objet.startsWith('tourelle_')) lieux.add(nomBatiment('perimetre'));
+  // D2083 : le radar de la colonie se pose au Commandement.
+  if (objet.startsWith('radar_perimetre_')) lieux.add(nomBatiment('commandement'));
+  else if (categorie === 'defense' || objet.startsWith('tourelle_')) lieux.add(nomBatiment('perimetre'));
   // D1746 : les munitions d'une tourelle, là où elle les prend : le Périmètre, ou le Poste de combat (D2018).
   if (c.flottes.tourelles.famille.some((f) => objet === `munitions_${f.id}`)) {
     lieux.add(nomBatiment('perimetre'));

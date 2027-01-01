@@ -6,7 +6,7 @@ use ts_rs::TS;
 use super::Refus;
 use crate::donnees::Donnees;
 use crate::etat::EtatBase;
-use crate::tranchees::chantier::{self, TravailBunker};
+use crate::tranchees::chantier::{self, Metier, TravailBunker};
 
 /// Un ordre donné depuis l'écran de la défense.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -29,11 +29,18 @@ pub enum OrdreTranchees {
         c: usize,
     },
     Relancer,
+    /// `metier` : ce dont il s'occupe d'abord (creuser, sans précision).
     Affecter {
         generation: u8,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        metier: Option<Metier>,
     },
     Rappeler {
         generation: u8,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        metier: Option<Metier>,
     },
     PoserPiege {
         objet: String,
@@ -58,6 +65,13 @@ pub enum OrdreTranchees {
         tourelle: usize,
         place: Option<String>,
     },
+    /// D2082 : un piège à fabriquer par les Robx du Chantier, ou y renoncer.
+    FabriquerPiege {
+        objet: String,
+    },
+    RenoncerPiege {
+        rang: usize,
+    },
 }
 
 /// `Action::Tranchees`.
@@ -68,6 +82,8 @@ pub(super) fn ordonner(
 ) -> Result<(), Refus> {
     use OrdreTranchees::*;
     match ordre {
+        FabriquerPiege { objet } => chantier::fabriquer_piege(d, etat, objet),
+        RenoncerPiege { rang } => chantier::renoncer_piege(d, etat, *rang),
         Prevoir {
             piece,
             r,
@@ -77,10 +93,10 @@ pub(super) fn ordonner(
         Bunker { c } => chantier::prevoir_bunker(d, etat, *c),
         Oublier { c } => chantier::oublier(d, etat, *c),
         Relancer => chantier::relancer(d, etat),
-        Affecter { generation } => chantier::affecter(d, etat, *generation),
-        Rappeler { generation } => chantier::rappeler(etat, *generation),
-        PoserPiege { objet, c, autre } => chantier::poser_piege(etat, objet, *c, *autre),
-        RetirerPiege { c, lieu } => chantier::retirer_piege(etat, *c, lieu),
+        Affecter { generation, metier } => chantier::affecter(d, etat, *generation, *metier),
+        Rappeler { generation, metier } => chantier::rappeler(etat, *generation, *metier),
+        PoserPiege { objet, c, autre } => chantier::poser_piege(d, etat, objet, *c, *autre),
+        RetirerPiege { c, lieu } => chantier::retirer_piege(d, etat, *c, lieu),
         TravaillerBunker { c, travail } => chantier::travailler_bunker(d, etat, *c, *travail),
         Poster {
             flotte,
@@ -88,7 +104,7 @@ pub(super) fn ordonner(
             poste,
         } => chantier::poster(d, etat, *flotte, *vaisseau, poste.as_deref()),
         PlacerTourelle { tourelle, place } => {
-            chantier::placer_tourelle(etat, *tourelle, place.as_deref())
+            chantier::placer_tourelle(d, etat, *tourelle, place.as_deref())
         }
     }
 }

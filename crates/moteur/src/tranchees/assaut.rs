@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::bataille::{
-    annonce, ciel, forces, module, monte, troupe, vers_ou, Arrivee, Bataille, Colonie, Dur, Groupe,
-    Horde, PlaceTour, Porte,
+    annonce, ciel, forces, module, monte, troupe, vers_ou, Arrivee, Bataille, Colonie, Dur, Enjeu,
+    Groupe, Horde, PlaceTour, Porte,
 };
 use super::regles::entre;
 use super::terrain::{anneau, Terrain, BASE_X, BASE_Z};
@@ -38,6 +38,18 @@ pub struct Poste3 {
     pub id: usize,
     pub s: String,
     pub poste: String,
+    /// D2084 : dans un raid, ce que valent ses points et ses coups (un véhicule de série : 1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub x: Option<(f64, f64)>,
+}
+/// D2084 : une flotte ennemie attaque : ce qu'un coup ôte à la base (points), ce qui lui reste, jusqu'où elle tient.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RaidEcran {
+    pub coup: f64,
+    pub etat: f64,
+    pub tient: f64,
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -46,6 +58,10 @@ pub struct GroupeEcran {
     pub gal: bool,
     /// (sorte, nombre, départ, durée)
     pub l: Vec<(String, usize, f64, f64)>,
+    /// D2084 : pour chaque sorte, ce que valent les points et les coups de chacun ; vide : 1.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<Vec<(f64, f64)>>>", optional)]
+    pub x: Vec<Vec<(f64, f64)>>,
 }
 /// Une horde telle que l'écran la montre : chaque unité de l'Essaim y est un groupe.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -57,6 +73,9 @@ pub struct HordeEcran {
     pub ciel: String,
     pub cote: usize,
     pub g: Vec<GroupeEcran>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub raid: Option<RaidEcran>,
 }
 /// Une bataille devant la colonie, prête à jouer.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
@@ -83,6 +102,10 @@ pub struct Scene {
     pub horde: Option<HordeEcran>,
     /// Par où chaque groupe est entré.
     pub choix: Vec<String>,
+    /// Les puits de l'Excavation, autour de la colonie, un par ligne : la roche, s'il tourne, ce qui attend dehors (0 à 1).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<(String, bool, f64)>>", optional)]
+    pub puits: Vec<(String, bool, f64)>,
 }
 
 /// Ce que devient la colonie.
@@ -101,10 +124,12 @@ pub struct Issue {
     pub morts: Vec<(usize, f64)>,
     pub dur: Option<String>,
     pub choix: Vec<String>,
+    /// Ce qui reste à chaque assaillant, de 0 à 1, dans l'ordre où ils partent.
+    pub ennemis: Vec<f64>,
 }
 
 /// Le véhicule du jeu, tel qu'il se bat dans les tranchées. Aucun : il reste sous le bouclier.
-pub fn troupe_de(modele: &str) -> Option<&'static Unite> {
+pub(crate) fn troupe_de(modele: &str) -> Option<&'static Unite> {
     let id = match modele {
         "cuirasse" => "destroyer",
         "furtif" => "chasseur",
@@ -149,7 +174,8 @@ const MUNITIONS: [&[&str]; 5] = [
     &["munitions_chaos"],
 ];
 
-/// Les tourelles de la colonie, rangées par lignes de trois : (rang dans la ligne, objet, rang au Périmètre).
+/// Les tourelles de la colonie, rangées par lignes de trois : (rang dans la ligne, objet, rang au Périmètre). D2082 : avec celles
+/// qu'on monte ou qu'on démonte.
 fn tours(d: &Donnees, etat: &EtatBase, instant: i64) -> Vec<(usize, String, Option<usize>)> {
     if etat.corrompu(crate::types::IdBatiment::Perimetre) {
         return Vec::new();
@@ -176,11 +202,13 @@ fn tours(d: &Donnees, etat: &EtatBase, instant: i64) -> Vec<(usize, String, Opti
     l
 }
 
-/// Où se dresse chaque tourelle : là où le joueur l'a mise, sinon un bastion libre, sinon le bord le plus proche.
+/// Où se dresse chaque tourelle : là où le joueur l'a mise ; sinon, D2080, à la distance de sa ligne (la première sur la
+/// colonie) ; faute de tuile, sur un bastion libre.
 pub fn places(d: &Donnees, etat: &EtatBase, t: &Terrain, instant: i64) -> Vec<(usize, String)> {
     let tours = tours(d, etat, instant);
     // Bien réparties tout autour, quel que soit leur nombre.
-    let n = tours.len().clamp(1, 8);
+    let dedans = |q: &(usize, String, Option<usize>)| q.2.is_none() || q.0 < 3;
+    let n = tours.iter().filter(|q| dedans(q)).count().clamp(1, 8);
     let mut bastions: Vec<usize> = (0..n).map(|k| k * 8 / n).collect();
     bastions.extend((0..8).filter(|i| !(0..n).any(|k| k * 8 / n == *i)));
     let mut libres: Vec<String> = bastions.iter().map(|i| format!("b{i}")).collect();
@@ -188,22 +216,37 @@ pub fn places(d: &Donnees, etat: &EtatBase, t: &Terrain, instant: i64) -> Vec<(u
         .filter(|&c| t.d[c].is_some_and(|q| q.tourelle().is_some()))
         .collect();
     bords.sort_by_key(|&c| (anneau(c), c));
-    libres.extend(bords.into_iter().map(|c| format!("d{c}")));
+    let mut bords: Vec<(usize, String)> = bords
+        .into_iter()
+        .map(|c| (crate::perimetre::zone(c), format!("d{c}")))
+        .collect();
     let voulue = |i: &Option<usize>| {
         i.and_then(|i| etat.tranchees.places.get(&i))
             .filter(|p| super::chantier::place_tient(t, p))
             .cloned()
     };
     let choisies: Vec<Option<String>> = tours.iter().map(|q| voulue(&q.2)).collect();
-    libres.retain(|p| !choisies.iter().flatten().any(|q| q == p));
-    let mut libres = libres.into_iter();
+    let prise = |p: &String| choisies.iter().flatten().any(|q| q == p);
+    libres.retain(|p| !prise(p));
+    bords.retain(|p| !prise(&p.1));
+    let mut ici = |q: &(usize, String, Option<usize>)| {
+        let sa_ligne = bords.iter().position(|b| !dedans(q) && b.0 == q.0 / 3);
+        match sa_ligne {
+            Some(k) => Some(bords.remove(k).1),
+            None if !libres.is_empty() => Some(libres.remove(0)),
+            None => (!bords.is_empty()).then(|| bords.remove(0).1),
+        }
+    };
     tours
         .iter()
-        .zip(choisies)
-        .filter_map(|(q, p)| Some((q.0, p.or_else(|| libres.next())?)))
+        .zip(&choisies)
+        .filter_map(|(q, p)| Some((q.0, p.clone().or_else(|| ici(q))?)))
         .collect()
 }
 
+fn en_travaux(etat: &EtatBase, i: Option<usize>) -> bool {
+    i.is_some_and(|i| etat.tranchees.en_travaux(i))
+}
 /// La colonie telle qu'elle se défendra : son terrain, ses tourelles, ses véhicules postés, ses munitions.
 pub fn scene(d: &Donnees, etat: &EtatBase, instant: i64) -> Scene {
     let t = etat.tranchees.pret();
@@ -248,6 +291,7 @@ pub fn scene(d: &Donnees, etat: &EtatBase, instant: i64) -> Scene {
                     id: f * 100 + i,
                     s: u.id.into(),
                     poste: v.poste.clone().unwrap_or_else(|| Poste::Base.cle()),
+                    x: None,
                 });
             }
         }
@@ -261,10 +305,12 @@ pub fn scene(d: &Donnees, etat: &EtatBase, instant: i64) -> Scene {
         id: GARDES + k,
         s: "predaciens".into(),
         poste: "anneau".into(),
+        x: None,
     }));
     Scene {
         poses: places(d, etat, &t, instant)
             .into_iter()
+            .filter(|(rang, _)| !tours.iter().any(|q| q.0 == *rang && en_travaux(etat, q.2)))
             .map(|(rang, p)| (p, rang))
             .collect(),
         tuiles: super::chantier::ecrire(&t),
@@ -283,7 +329,25 @@ pub fn scene(d: &Donnees, etat: &EtatBase, instant: i64) -> Scene {
             .collect(),
         horde: None,
         choix: Vec::new(),
+        puits: puits(d, etat),
     }
+}
+/// D2085 (Preda, 01/01) : ce que l'on voit de l'Excavation autour de la colonie.
+fn puits(d: &Donnees, etat: &EtatBase) -> Vec<(String, bool, f64)> {
+    use crate::types::IdBatiment::Foreuse;
+    let (r, niveau) = (&d.production.foreuse, etat.niveau(Foreuse));
+    if niveau == 0 {
+        return Vec::new();
+    }
+    let plein =
+        crate::stockage::stockage(d, etat, Foreuse).map_or(0.0, |s| s.remplissage().min(1.0));
+    let va = etat.connecte(Foreuse) && plein < 1.0;
+    (0..r.lignes(niveau))
+        .map(|l| {
+            let robx = etat.foreuse.robots.len() > l * r.par_ligne(niveau).max(1);
+            (r.objet.clone(), va && robx, mil(plein))
+        })
+        .collect()
 }
 
 impl Scene {
@@ -316,6 +380,7 @@ impl Scene {
                         id: u.id,
                         s: UNITES.iter().position(|q| q.id == u.s)?,
                         poste: Poste::lu(&u.poste)?,
+                        x: u.x.unwrap_or((1.0, 1.0)),
                     })
                 })
                 .collect(),
@@ -333,13 +398,19 @@ impl HordeEcran {
             cuir: self.cuir,
             graine: self.graine,
             ciel: ciel(&self.ciel),
-            raid: false,
+            raid: self.raid.is_some(),
+            enjeu: self.raid.as_ref().map(|r| Enjeu {
+                coup: r.coup,
+                etat: r.etat,
+                tient: r.tient,
+            }),
             seisme: None,
             cote: Some(self.cote),
             g: self
                 .g
                 .iter()
                 .map(|g| Groupe {
+                    x: g.x.clone(),
                     gal: g.gal,
                     l: g.l
                         .iter()
@@ -353,7 +424,7 @@ impl HordeEcran {
 }
 
 /// Le temps qu'il fait devant la colonie, tel que la bataille le compte.
-fn temps_qu_il_fait(d: &Donnees, etat: &EtatBase, instant: i64) -> String {
+pub(crate) fn temps_qu_il_fait(d: &Donnees, etat: &EtatBase, instant: i64) -> String {
     let m = crate::dangers::meteo(d, etat.position(d), instant);
     match m.as_ref().map_or("", |m| m.sorte.as_str()) {
         "tempete" | "cyclone" => "tempete",
@@ -429,7 +500,11 @@ pub fn horde(
             .map(|q| (q.0.to_string(), q.1, q.2, q.3))
             .collect();
         if !l.is_empty() {
-            g.push(GroupeEcran { gal, l });
+            g.push(GroupeEcran {
+                gal,
+                l,
+                x: Vec::new(),
+            });
         }
     };
     groupe(
@@ -472,6 +547,7 @@ pub fn horde(
         ciel: temps_qu_il_fait(d, etat, instant),
         cote: vers_ou(x, z),
         g,
+        raid: None,
     }
 }
 
@@ -519,6 +595,7 @@ fn calculer(s: &Scene, vu: Option<&Scene>) -> Issue {
             morts: Vec::new(),
             dur: s.dur.clone(),
             choix: Vec::new(),
+            ennemis: Vec::new(),
         };
     };
     let gal = h.g.iter().any(|g| g.gal);
@@ -555,6 +632,11 @@ fn calculer(s: &Scene, vu: Option<&Scene>) -> Issue {
             .collect(),
         dur: b.endurcit().map(|d| d.nom().to_string()),
         choix: choix.iter().map(|e| nom(e.id)).collect(),
+        ennemis: b
+            .e
+            .iter()
+            .map(|e| (e.pv / e.pv0.max(1e-9)).clamp(0.0, 1.0))
+            .collect(),
     }
 }
 type Forces = (Vec<Arrivee>, Vec<Arrivee>);
@@ -627,11 +709,15 @@ pub struct EcranDefense {
     pub etat_pct: f64,
     /// Le rang au Périmètre de chaque tourelle de `scene.parc` ; rien pour une place vide ou une tourelle louée.
     pub tourelles: Vec<Option<usize>>,
+    /// D2082 : les tourelles qu'on monte ou qu'on démonte : place, rang dans `scene.parc`, avancement (0 à 1), on la démonte.
+    pub travaux: Vec<(String, usize, f64, bool)>,
+    /// D2080 : les lignes ouvertes du Périmètre : les tourelles que tient chacune.
+    pub lignes: Vec<usize>,
     pub vehicules: Vec<VehiculeDefense>,
     pub regles: super::regles::ReglesTranchees,
 }
 pub fn ecran(d: &Donnees, etat: &EtatBase) -> Option<EcranDefense> {
-    use super::chantier::{avancer, partage};
+    use super::chantier::avancer;
     let t = &etat.tranchees;
     if !t.ouvertes {
         return None;
@@ -667,15 +753,18 @@ pub fn ecran(d: &Donnees, etat: &EtatBase) -> Option<EcranDefense> {
     if let Some(a) = arrivee {
         avancer(d, &mut alors, (a - maintenant).max(0) as f64 / 3600.0);
     }
-    let qui = partage(&d.tranchees, t);
-    let v = t.allure(d);
-    let creuse_h = (qui.creuseurs > 0 && v > 0.0).then(|| {
-        (t.a_creuser() as f64 - t.fait) * d.tranchees.tuile_h / (qui.creuseurs as f64 * v)
-    });
+    let equipe = super::chantier::equipe_defense(d, t);
     let mut tourelles = vec![None; s.parc.len()];
     for (rang, _, i) in tours(d, etat, maintenant) {
         tourelles[rang] = i;
     }
+    let travaux = places(d, etat, &t.pret(), maintenant)
+        .into_iter()
+        .filter_map(|(rang, p)| {
+            let q = t.tours.iter().find(|q| Some(q.i) == tourelles[rang])?;
+            Some((p, rang, q.f, q.ote))
+        })
+        .collect();
     let lieu = etat.position(d);
     let mut vehicules = Vec::new();
     for (f, flotte) in etat.flottes.iter().enumerate() {
@@ -695,7 +784,7 @@ pub fn ecran(d: &Donnees, etat: &EtatBase) -> Option<EcranDefense> {
             }
         }
     }
-    let nombre = |o: &str| etat.stock(o).floor().max(0.0) as u32;
+    let nombre = |o: &str| crate::perimetre::stock(etat, o).floor().max(0.0) as u32;
     let robx = (1..=d.production.foreuse.robx.len() as u8)
         .map(|g| (g, nombre(&format!("robx_{g}"))))
         .filter(|q| q.1 > 0)
@@ -714,15 +803,17 @@ pub fn ecran(d: &Donnees, etat: &EtatBase) -> Option<EcranDefense> {
         ce_jour: super::chantier::ecrire(&alors.tranchees.pret()),
         maintenant,
         arrivee,
-        allure: v,
-        creuse_h,
-        partage: qui,
+        allure: equipe.allure,
+        creuse_h: equipe.creuse_h,
+        partage: equipe.partage,
         robx,
         pieges,
         plaques: etat.stock(&d.tranchees.bunker.objet).floor(),
         tx: etat.tx,
         etat_pct: crate::raids::etat_base_pct(etat),
         tourelles,
+        travaux,
+        lignes: crate::perimetre::places(d, etat.niveau(crate::types::IdBatiment::Perimetre)),
         vehicules,
         regles: d.tranchees.clone(),
         tranchees: t.clone(),
@@ -806,8 +897,8 @@ pub fn jouer_horde(
     (combat, issue)
 }
 
-/// Ce que la vraie bataille laisse : munitions tirées, véhicules touchés, bunkers entamés, et ce que l'Essaim en retient.
-pub fn appliquer(d: &Donnees, etat: &mut EtatBase, issue: &Issue, s: &Scene, instant: i64) {
+/// Les munitions tirées quittent le Périmètre.
+pub(crate) fn bruler(d: &Donnees, etat: &mut EtatBase, issue: &Issue) {
     let r = &d.tranchees.horde;
     let stock = crate::combat::munitions_perimetre(etat);
     for (l, kg) in MUNITIONS.iter().zip(issue.brulees) {
@@ -819,6 +910,11 @@ pub fn appliquer(d: &Donnees, etat: &mut EtatBase, issue: &Issue, s: &Scene, ins
             etat.ajouter(&cle, -part);
         }
     }
+}
+/// Ce que la vraie bataille laisse : munitions tirées, véhicules touchés, bunkers entamés, et ce que l'Essaim en retient.
+pub fn appliquer(d: &Donnees, etat: &mut EtatBase, issue: &Issue, s: &Scene, instant: i64) {
+    let r = &d.tranchees.horde;
+    bruler(d, etat, issue);
     for (f, flotte) in etat.flottes.iter_mut().enumerate() {
         let l: Vec<(usize, f64)> = issue
             .amis
@@ -853,7 +949,19 @@ pub fn appliquer(d: &Donnees, etat: &mut EtatBase, issue: &Issue, s: &Scene, ins
         }
     }
     etat.enterrer(d, instant);
+    marquer(&mut etat.tranchees, issue);
     let t = &mut etat.tranchees;
+    t.dur.clone_from(&issue.dur);
+    let x = if issue.tenue { r.tenue_x } else { r.passee_x };
+    t.moral = Some(mil((moral_de(t) * x).clamp(r.moral[0], r.moral[1])));
+    t.vu = Some(Box::new(Scene {
+        horde: None,
+        choix: Vec::new(),
+        ..s.clone()
+    }));
+}
+/// Les bunkers entamés, et les taches que laissent les morts sur les tuiles.
+pub(crate) fn marquer(t: &mut super::chantier::Tranchees, issue: &Issue) {
     for &(c, e) in &issue.bunkers {
         if let Some(b) = t.bunkers.get_mut(&c) {
             b.etat = mil(e);
@@ -869,14 +977,6 @@ pub fn appliquer(d: &Donnees, etat: &mut EtatBase, issue: &Issue, s: &Scene, ins
         *n = mil(*n);
     }
     t.morts.retain(|_, n| *n >= 0.05);
-    t.dur.clone_from(&issue.dur);
-    let x = if issue.tenue { r.tenue_x } else { r.passee_x };
-    t.moral = Some(mil((moral_de(t) * x).clamp(r.moral[0], r.moral[1])));
-    t.vu = Some(Box::new(Scene {
-        horde: None,
-        choix: Vec::new(),
-        ..s.clone()
-    }));
 }
 fn moral_de(t: &super::chantier::Tranchees) -> f64 {
     t.moral.unwrap_or(1.0)
@@ -1002,7 +1102,7 @@ pub(crate) mod essais {
             );
             b.ajouter("robx_1", 3.0);
             b.ajouter("robx_2", 1.0);
-            super::super::chantier::affecter(d, &mut b, 1).unwrap();
+            super::super::chantier::affecter(d, &mut b, 1, None).unwrap();
             let e = ecran(d, &b).unwrap();
             let u = crate::hordes::unites(d, [9, 60, 200][k % 3], k % 4 == 1);
             let u = crate::hordes::a_sa_mesure(d, &b, &u, b.calcule_le);
@@ -1082,6 +1182,7 @@ pub(crate) mod essais {
                                 let voues = if gen == 0 { 0 } else { [0, 2, 4, 6, 10][rang] };
                                 s.unites = (0..voues)
                                     .map(|k| Poste3 {
+                                        x: None,
                                         id: k,
                                         s: ["buggy", "chasseur", "maraudeur", "predaciens"][k % 4]
                                             .into(),
@@ -1178,6 +1279,7 @@ pub(crate) mod essais {
                                     if renforts {
                                         s.unites = (0..2 + niveau as usize / 5)
                                             .map(|k| Poste3 {
+                                                x: None,
                                                 id: k,
                                                 s: ["buggy", "chasseur", "maraudeur"][k % 3].into(),
                                                 poste: "anneau".into(),

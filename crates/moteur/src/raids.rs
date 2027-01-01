@@ -431,11 +431,7 @@ pub fn rentrer(etat: &mut EtatBase, numero: usize) {
 /// Les tourelles que la colonie oppose à un raid : celles du Périmètre avec leurs munitions et leurs modules, et les louées.
 pub(crate) fn tourelles(d: &Donnees, cible: &EtatBase, instant: i64) -> Vec<Profil> {
     let mut stock = combat::munitions_perimetre(cible);
-    let mut tours: Vec<Profil> = cible
-        .tourelles
-        .iter()
-        .map(|objet| combat::profil_tourelle(d, objet, &mut stock))
-        .collect();
+    let mut tours = combat::profils_tourelles(d, cible, &cible.tourelles, &mut stock);
     // D1548 : les modules de tir des lignes.
     crate::perimetre::regler(d, cible, &mut tours);
     // D986 : les tourelles louées à Open Security.
@@ -466,6 +462,14 @@ pub fn jouer(
     jouer_avec(
         ici, flotte, numero, cible, plafond_kg, instant, renforts, butin_pct, false,
     )
+}
+
+/// D'où vient cette flotte : le dernier point de sa route, sinon l'escale d'où elle est partie, sinon là où elle est.
+fn venue(d: &Donnees, flotte: &crate::flottes::Flotte) -> Option<Point> {
+    let saut = flotte.saut.as_ref();
+    saut.and_then(|s| s.raid.as_ref())
+        .and_then(|r| r.detour.last().copied())
+        .or_else(|| saut.and_then(|s| d.carte.villes.get(&s.ville).copied()))
 }
 
 /// D1802 : le même raid ; `exotique_d_abord` : l'assaillant (un Raider) charge d'abord l'exotique de la planète, puis les
@@ -599,16 +603,47 @@ pub fn jouer_avec(
         dehors,
         rentrees,
     };
-    let (mut sante, salves) = combat::echanger_abrites(
-        d,
-        &unites,
-        &profils,
-        sante,
-        &regle,
-        Hasard::nouveau(instant, 0x7a1d, numero),
-        meteo.as_ref(),
-        Some(abri),
-    );
+    let mut hasard = Hasard::nouveau(instant, 0x7a1d, numero);
+    // D2084 : les tranchées ouvertes, la flotte doit y passer ; ses missiles d'assaut partent avant elle.
+    let (mut sante, salves, scene) = if cible.tranchees.ouvertes {
+        let (apres, missiles) =
+            crate::missiles::salve(d, &unites, &profils, &sante, &mut hasard, Some(abri));
+        let premier = rentrees[0];
+        let forces = crate::tranchees::raid::Forces {
+            unites: &unites,
+            profils: &profils,
+            sante: &apres,
+            siens: defenseurs
+                .iter()
+                .enumerate()
+                .map(|(k, &(f, i))| (premier + k, f * 100 + i))
+                .collect(),
+            aides: dehors[0]..dehors[1],
+        };
+        let (s, _, fin) =
+            crate::tranchees::raid::raid(d, cible, &forces, (instant, numero), venue(d, flotte));
+        let mut toutes = vec![sante];
+        let mut salves = Vec::new();
+        if !missiles.is_empty() {
+            toutes.push(apres);
+            salves.push(missiles);
+        }
+        toutes.push(fin);
+        salves.push(Vec::new());
+        (toutes, salves, Some(Box::new(s)))
+    } else {
+        let (sante, salves) = combat::echanger_abrites(
+            d,
+            &unites,
+            &profils,
+            sante,
+            &regle,
+            hasard,
+            meteo.as_ref(),
+            Some(abri),
+        );
+        (sante, salves, None)
+    };
     let fin = sante.last().cloned().unwrap_or_default();
     let reste = fin.last().copied().unwrap_or(avant + devant);
     crate::dome::sans_bouclier(&mut sante, devant);
@@ -711,7 +746,7 @@ pub fn jouer_avec(
         interception: None,
         meteo,
         modeles: Vec::new(),
-        tranchees: None,
+        tranchees: scene,
     }
 }
 
@@ -731,7 +766,10 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
     };
     etat.degats_pct = (100.0 - issue.base_apres_pct).clamp(0.0, 100.0);
     etat.bouclier_pv = (etat.bouclier_pv - issue.bouclier_pct).max(0.0);
-    combat::consommer_tourelles(d, etat);
+    match &combat.tranchees {
+        Some(s) => crate::tranchees::raid::subir(d, etat, s, &issue.defenseurs),
+        None => combat::consommer_tourelles(d, etat),
+    }
     crate::perimetre::user(d, etat);
     crate::contremesures::depenser(d, etat, combat);
     for (objet, quantite) in &issue.pille {
@@ -1158,6 +1196,61 @@ mod tests {
         assert!(charge.flottes[0].escale(raid.fin() - 1).is_none());
         rentrer(&mut charge, 0);
         assert!(charge.flottes[0].escale(raid.fin()).is_some());
+    }
+
+    /// D2084 : les tranchées ouvertes, une flotte ennemie y passe. Le récit se rejoue à l'identique, la base prend les dégâts de
+    /// la bataille et ses tourelles brûlent leurs munitions.
+    #[test]
+    fn un_raid_passe_par_les_tranchees() {
+        let ici = donnees_de("aliare");
+        let mut base = crate::tranchees::assaut::essais::base(8, 1);
+        base.planete = "aliare".into();
+        base.tranchees.ouvertes = true;
+        let flotte = raiders(4, 2);
+        let joue = |b: &EtatBase| jouer(ici, &flotte, 0, b, 1_000.0, 5_000, &[], 0.0);
+        let combat = joue(&base);
+        let scene = combat.tranchees.as_ref().expect("la scène est gardée");
+        assert!(scene.horde.as_ref().is_some_and(|h| h.raid.is_some()));
+        assert_eq!(joue(&base), combat);
+        let issue = combat.raid.clone().unwrap();
+        assert!(issue.base_apres_pct <= issue.base_avant_pct);
+        // Chaque véhicule de l'assaillant a sa santé, avant et après.
+        let (debut, fin) = (combat.sante.first().unwrap(), combat.sante.last().unwrap());
+        for (i, u) in combat.unites.iter().enumerate() {
+            assert!(fin[i] <= debut[i] + 1e-9, "{:?}", u.modele);
+        }
+        let munitions = |b: &EtatBase| -> f64 {
+            b.entrepot
+                .iter()
+                .filter(|(o, _)| o.contains("munitions_"))
+                .map(|(_, q)| q)
+                .sum()
+        };
+        let avant = munitions(&base);
+        subir(ici, &mut base, &combat);
+        assert!((base.degats_pct - (100.0 - issue.base_apres_pct)).abs() < 1e-6);
+        assert!(munitions(&base) < avant, "les tourelles ont tiré");
+        // Fermées, l'ancien combat : pas de scène.
+        base.tranchees.ouvertes = false;
+        assert!(joue(&base).tranchees.is_none());
+    }
+
+    /// D2084 : une colonie à terre, sans tourelle : un véhicule seul n'y passe pas devant ceux d'un allié venu la garder.
+    #[test]
+    fn un_allie_garde_une_colonie_a_terre() {
+        let ici = donnees_de("aliare");
+        let mut base = crate::tranchees::assaut::essais::base(1, 1);
+        base.planete = "aliare".into();
+        base.tranchees.ouvertes = true;
+        base.tourelles.clear();
+        base.degats_pct = 99.0;
+        let (seul, garde) = (raiders(1, 1), raiders(3, 1));
+        for k in 0..40 {
+            let t = 5_000 + k * 7_919;
+            let aides = [("Voisin".to_string(), 0, &garde)];
+            let combat = jouer(ici, &seul, 0, &base, 1_000.0, t, &aides, 0.0);
+            assert!(combat.flotte_detruite, "attaque {k}");
+        }
     }
 
     #[test]
@@ -1722,13 +1815,13 @@ mod tests {
         );
         let bilan = crate::bilan::calculer_avec(d, &etat);
         assert_eq!(bilan.radar_u, 2.0 * d.production.perimetre.vue_u);
-        let perimetre = |b: &crate::bilan::Bilan| {
+        let commandement = |b: &crate::bilan::Bilan| {
             b.consommation_mw
-                .get(&crate::types::IdBatiment::Perimetre)
+                .get(&crate::types::IdBatiment::Commandement)
                 .copied()
                 .unwrap_or(0.0)
         };
-        assert!((perimetre(&bilan) - perimetre(&bilan_avant) - 4.0).abs() < 1e-9);
+        assert!((commandement(&bilan) - commandement(&bilan_avant) - 4.0).abs() < 1e-9);
         // Un meilleur radar prend sa place ; l'ancien retourne à l'Entrepôt.
         etat.ajouter("radar_perimetre_2", 1.0);
         crate::actions::jouer(
@@ -1818,5 +1911,230 @@ mod tests {
         );
         etat.flottes = vec![loin];
         assert_eq!(vu_par_mes_flottes(d, &etat, depuis, &raid, 999), Some(0));
+    }
+
+    /// D2084 : ce que valent les véhicules, avec une tourelle Gen I, et ce que le raid donne dans les tranchées, à côté de
+    /// l'ancien combat. Banc de mesure.
+    #[test]
+    #[ignore]
+    fn banc_du_raid_dans_les_tranchees() {
+        let d = donnees();
+        let arme = |modele: &str, g: u8| {
+            let mut v = Vaisseau::d_usine(d, modele);
+            if v.est_unite(d) {
+                v.equipements.push("uni_armement".into());
+                v.contenus.insert(
+                    "uni_armement".into(),
+                    [(format!("arme_normale_{g}"), 1.0)].into(),
+                );
+            } else {
+                v.equipements.push("veh_combat".into());
+                v.equipements.push("veh_structure".into());
+                for f in ["percante", "siege", "normale", "magique"] {
+                    let t = format!("tourelle_{f}_{g}");
+                    if v.porte(d, &t) {
+                        v.contenus.insert("veh_combat".into(), [(t, 1.0)].into());
+                        break;
+                    }
+                }
+            }
+            v
+        };
+        for m in [
+            "predaciens",
+            "buggy",
+            "maraudeur",
+            "destroyer",
+            "cuirasse",
+            "chasseur",
+            "bombardier",
+            "furtif",
+        ] {
+            for g in [1, 2] {
+                let mut stock: BTreeMap<String, f64> =
+                    ["normale", "percante", "siege", "magique", "heros"]
+                        .iter()
+                        .map(|f| (format!("munitions_{f}"), 999.0))
+                        .collect();
+                let p = combat::profil_vehicule(d, &arme(m, g), &mut stock);
+                let (s, f) = crate::tranchees::raid::valeur(&p);
+                println!(
+                    "VALEUR {m} gen {g} : solide {s:.2}, frappe {f:.2}, vole {}",
+                    p.vole
+                );
+            }
+        }
+        let seul: Option<String> = std::env::var("BANC").ok();
+        let depart = std::time::Instant::now();
+        for (niveau, tuiles, pieges) in [
+            (1u32, 0usize, 0usize),
+            (5, 6, 4),
+            (10, 20, 12),
+            (20, 40, 25),
+            (40, 80, 50),
+        ] {
+            let mut cible =
+                crate::tranchees::assaut::essais::base(niveau, if niveau < 10 { 1 } else { 2 });
+            crate::tranchees::assaut::essais::amenager(&mut cible.tranchees, 7, tuiles, pieges, 1);
+            cible.ajouter("minerai_brut", 4_000.0);
+            let p = Profil::structure(d, crate::structures::COLONIE, cible.niveau_base());
+            println!(
+                "== bâtiments {niveau} (base {}), {} tourelles, colonie solide {:.2}",
+                cible.niveau_base(),
+                cible.tourelles.len(),
+                crate::tranchees::raid::valeur(&p).0
+            );
+            for m in [
+                "predaciens",
+                "buggy",
+                "maraudeur",
+                "destroyer",
+                "cuirasse",
+                "chasseur",
+                "bombardier",
+            ] {
+                if seul.as_ref().is_some_and(|s| s != m) {
+                    continue;
+                }
+                let mut ligne = format!("{m:>11}");
+                for n in [2usize, 4, 8, 16] {
+                    let mut f = Flotte::vide([0.0, 0.0]);
+                    f.vaisseaux = vec![arme(m, 1); n];
+                    for g in ["normale", "percante", "siege", "magique", "heros"] {
+                        f.soute.insert(format!("munitions_{g}"), 5_000.0);
+                    }
+                    let mut dit = |ouvertes: bool| {
+                        cible.tranchees.ouvertes = ouvertes;
+                        let (mut base, mut reste) = (0.0, 0.0);
+                        for k in 0..3 {
+                            let c = jouer(d, &f, 0, &cible, 1000.0, 1_000_000 + k * 7919, &[], 0.0);
+                            base += c.raid.as_ref().unwrap().base_apres_pct / 3.0;
+                            let fin = c.sante.last().unwrap();
+                            reste += c
+                                .unites
+                                .iter()
+                                .zip(fin)
+                                .filter(|q| q.0.camp == Camp::Assaillant)
+                                .map(|q| q.1)
+                                .sum::<f64>()
+                                / n as f64
+                                / 3.0
+                                * 100.0;
+                        }
+                        format!("{base:3.0}/{reste:3.0}")
+                    };
+                    let (a, b) = (dit(false), dit(true));
+                    ligne += &format!(" | {n:>2} : {a} → {b}");
+                }
+                println!("{ligne}");
+            }
+        }
+        println!("{:?}", depart.elapsed());
+    }
+
+    /// Des raids et ce que le serveur en dit, pour vérifier que l'écran trouve pareil (outils/vrai.mjs de la maquette).
+    #[test]
+    #[ignore]
+    fn exemples_de_raids_pour_l_ecran() {
+        let d = donnees();
+        let flottes = [
+            vec!["buggy", "buggy", "predaciens", "maraudeur"],
+            vec![
+                "destroyer",
+                "destroyer",
+                "cuirasse",
+                "chasseur",
+                "bombardier",
+            ],
+            vec!["chasseur", "furtif", "bombardier"],
+            vec![
+                "buggy",
+                "maraudeur",
+                "destroyer",
+                "predaciens",
+                "buggy",
+                "destroyer",
+                "cuirasse",
+                "chasseur",
+            ],
+        ];
+        for (k, niveau) in [1u32, 4, 8, 14, 25, 40, 3, 6].into_iter().enumerate() {
+            let mut e = crate::tranchees::assaut::essais::base(niveau, 1 + (k % 2) as u8);
+            crate::tranchees::assaut::essais::amenager(
+                &mut e.tranchees,
+                k as i64 + 3,
+                4 + k * 6,
+                3 + k * 4,
+                1 + (k % 3) as u8,
+            );
+            if k % 2 == 1 {
+                e.dome = vec!["gen_bouclier_1".into(); 2];
+                e.bouclier = true;
+                e.bouclier_pv = crate::dome::pv_max(d, &e);
+            }
+            let chez_lui = e.position(d);
+            let arme = |m: &str| {
+                let mut v = Vaisseau::d_usine(d, m);
+                if v.est_unite(d) {
+                    v.equipements.push("uni_armement".into());
+                    v.contenus.insert(
+                        "uni_armement".into(),
+                        [("arme_normale_1".to_string(), 1.0)].into(),
+                    );
+                } else {
+                    v.equipements.push("veh_combat".into());
+                    for t in [
+                        "tourelle_percante_1",
+                        "tourelle_siege_1",
+                        "tourelle_normale_1",
+                    ] {
+                        if v.porte(d, t) {
+                            v.contenus
+                                .insert("veh_combat".into(), [(t.to_string(), 1.0)].into());
+                            break;
+                        }
+                    }
+                }
+                v
+            };
+            let pleine = |l: &[&str], p| {
+                let mut f = Flotte::vide(p);
+                f.vaisseaux = l.iter().map(|m| arme(m)).collect();
+                for g in ["normale", "percante", "siege", "magique", "heros"] {
+                    f.soute.insert(format!("munitions_{g}"), 5_000.0);
+                }
+                f
+            };
+            if k > 2 {
+                let mut f = pleine(&["buggy", "destroyer", "chasseur", "predaciens"], chez_lui);
+                f.vaisseaux[0].poste = Some("anneau".into());
+                f.vaisseaux[1].poste = Some("v2".into());
+                e.flottes = vec![f];
+            }
+            let aide = pleine(&["maraudeur", "bombardier"], chez_lui);
+            let renforts = if k > 4 {
+                vec![("b".to_string(), 0, &aide)]
+            } else {
+                Vec::new()
+            };
+            let c = jouer(
+                d,
+                &pleine(&flottes[k % 4], [0.0, 0.0]),
+                0,
+                &e,
+                1000.0,
+                1_000_000 + k as i64 * 50_021,
+                &renforts,
+                0.0,
+            );
+            let s = c.tranchees.as_ref().unwrap();
+            let i = crate::tranchees::assaut::jouer(s, None);
+            let ecran = crate::tranchees::assaut::ecran(d, &e).unwrap();
+            println!(
+                "EXEMPLE {}",
+                serde_json::to_string(&(ecran, s, (i.tenue, i.part, i.degats, i.bouclier)))
+                    .unwrap()
+            );
+        }
     }
 }

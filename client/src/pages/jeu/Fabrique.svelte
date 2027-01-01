@@ -55,7 +55,8 @@
 
   /** D1609 : le métal choisi pour chaque pièce de la Façonneuse. */
   let metaux = $state<Record<string, string>>({});
-  const recettes = $derived(recettesDe(catalogue, vue, batiment, metaux));
+  // D2082 (Preda, 01/01) : les pièges se fabriquent au Chantier, par ses Robx.
+  const recettes = $derived(recettesDe(catalogue, vue, batiment, metaux).filter((r) => r.rayon !== 'pieges'));
   /** Ce qui désigne un produit dans la liste : la pièce à la Façonneuse (quel que soit son métal), sinon la recette. */
   const cle = (r: Fiche) => (r.piece ? r.sortie : r.id);
   const niveau = $derived(vue.etat.batiments[batiment]?.niveau ?? 0);
@@ -67,7 +68,7 @@
   const occupe = $derived(!!machine.recette && (!machine.quantite || resteCommande(vue, batiment) > 1e-6));
 
   const ouverte = (r: Fiche) => niveau >= (r.niveau ?? 0) && (!r.ligue || vue.etat.ligue === r.ligue);
-  const pretes = $derived(new Map(recettes.map((r) => [cle(r), ouverte(r) ? faisables(vue, batiment, r) : 0])));
+  const pretes = $derived(new Map(recettes.map((r) => [cle(r), ouverte(r) ? faisables(catalogue, vue, batiment, r) : 0])));
   const nbPretes = $derived([...pretes.values()].filter((n) => n > 0).length);
   /** D1627 : la collection du Constructeur : ce que la base a déjà monté au moins une fois. */
   const montes = $derived(recettes.filter((r) => vue.etat.sorties_faites?.[r.sortie] !== undefined).length);
