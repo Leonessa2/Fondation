@@ -226,7 +226,7 @@ export class Moteur {
   async charge(nom, prog, genre, u, forme) { const [a, b] = await Promise.all([lire(`m3/${nom}.bin`), forme || this.leger ? null : lire(`m3/${nom}_haut.bin`)]), m = deplie(a, b); return this.modele(nom, forme ? { ...forme(), os: m.os, F: m.F } : m, prog, genre, u); } // forme : un squelette seul, la forme vient d'ailleurs
 
   dimensionne(w, h) {
-    const g = this.g, N = [[1, 4], [.85, 4], [.75, 2], [.6, 2], [.5, 2]][Math.min(4, this.niveau)], W = Math.max(320, Math.round(w * N[0])), H = Math.max(200, Math.round(h * N[0])); if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; }
+    const g = this.g, N = [[1, 4], [.85, 4], [.75, 2], [.6, 2], [.5, 2]][Math.min(4, this.niveau)], s_ = Math.max(N[0], Math.min(1, 320 / Math.min(w, h))), W = Math.round(w * s_), H = Math.round(h * s_); /* le plancher garde les proportions : sur un téléphone, l'image était écrasée et l'appui tombait à côté (D2086) */ if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; }
     if (this.dim && this.dim.W === W && this.dim.H === H && this.dim.ms === N[1]) return;
     if (this.dim) { this.dim.tx.forEach((t) => g.deleteTexture(t)); this.dim.fb.forEach((f) => g.deleteFramebuffer(f)); this.dim.rb.forEach((r) => g.deleteRenderbuffer(r)); }
     const D = (this.dim = { W, H, ms: Math.min(N[1], g.getParameter(g.MAX_SAMPLES)), tx: [], fb: [], rb: [] });
@@ -304,8 +304,10 @@ export class Moteur {
     // D1721 : les six tranches forment un décor à part, montré une fois complet ; les cratères et les traces n'y entrent qu'à la première, sinon un cratère apparaissait coupé en deux
     if (fx) D.bande = neuf ? -1 : (D.bande + 1) % NB; const debut = !fx || D.bande < 1;
     const so = L.soleil; let vise = [0, 1].map((i) => { const r = i ? S.large || 34 : Math.max(5, Math.min(13, C.map * 1.15), Math.min(70, C.map * .66)), c = i ? S.milieu : C.sujet, dl = Math.max(90, r * 1.7), V0 = vue([so[0] * dl + c[0], so[1] * dl + c[1], so[2] * dl + c[2]], c), t = (2 * r) / this.No; V0[12] = Math.round(V0[12] / t) * t; V0[13] = Math.round(V0[13] / t) * t; return mul4(ortho(r, r > 50 ? 1 : 10, dl * 2 + 10), V0); }); if (neuf) this.visF = vise; else if (fx) vise = this.visF;
+    // petits appareils, vue libre (D2086) : les deux cartes d'ombre se refont à tour de rôle, la proche une image sur deux, la large une sur trois ; chacune garde la matrice qui l'a peinte. Un saut de caméra les refait toutes.
+    let refait = [1, 1]; if (this.leger && !fx && !S.vide) { const c = C.sujet, o = this.visO, sa = !o || Math.hypot(c[0] - o.c[0], c[2] - o.c[2]) > Math.max(1, C.map * .12) || Math.abs(C.map - o.d) > o.d * .12; const k = (this.tour = (this.tour || 0) + 1); if (!sa) { refait = [k % 2 === 0, k % 3 === 0]; vise = vise.map((m, i) => (refait[i] ? m : o.v[i])); } if (sa || refait[0]) this.visO = { v: vise, c: [...c], d: C.map }; else o.v = vise; }
     this.commun = null; if (!S.vide && debut) { this.traces(); this.creuse(S.crateres); } this.terrain.uT0 = S.temps; g.enable(g.DEPTH_TEST); g.depthMask(true); g.disable(g.BLEND); g.disable(g.CULL_FACE); g.enable(g.POLYGON_OFFSET_FILL); g.polygonOffset(1.6, 2.5);
-    vise.forEach((m, i) => { if (i && this.niveau > 2 && this.fige) return; const N = this.No; g.viewport(0, 0, N, N);
+    vise.forEach((m, i) => { if ((i && this.niveau > 2 && this.fige) || !refait[i]) return; const N = this.No; g.viewport(0, 0, N, N);
       if (!fx || neuf) { g.bindFramebuffer(g.FRAMEBUFFER, (fx ? this.fbS : this.fbO)[i]); g.clear(g.DEPTH_BUFFER_BIT); this.dessineLots(true, m, C.oeil, fx ? 1 : 0); if (S.vide) return; this.use('solombre', { uVP: m }); this.dessineSol((i ? S.milieu : C.sujet)[0], 1); this.dessineMucus('ombremucus', m, S); }
       if (fx) { g.bindFramebuffer(g.FRAMEBUFFER, this.fbO[i]); g.clear(g.DEPTH_BUFFER_BIT); this.dessineLots(true, m, C.oeil, 2); } }); // jamais de copie d'une carte à l'autre : certaines cartes graphiques la ratent
     g.disable(g.POLYGON_OFFSET_FILL);

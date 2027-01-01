@@ -315,7 +315,7 @@ Joueur « Commandes », 42 jours simulés, moyenne de 5 parties, avec puis sans 
 - **Sons** : 31 sons calculés en arrière-plan, avec écho, distance et variantes ; quatre sons du jeu repris (D1365). Jamais écoutés. Sept fichiers CC0 repérés, à accorder avant téléchargement (liste dans le LISEZMOI de la maquette).
 - PROVISOIRE : nombre de cubes, choix des sons. Pas essayé sur une vraie petite machine ni un vrai téléphone. Rien n'est codé dans le jeu.
 
-**D1648 · 23/12/2026 · Excavation : pas de version sans carte graphique (Preda), en maquette.** « pas de version sans carte graphique ». Vaut pour l'Excavation ; exception au repli demandé par D1220.
+**D1648 · 23/12/2026 · Excavation : pas de version sans carte graphique (Preda), en maquette.** « pas de version sans carte graphique ». Vaut pour l'Excavation ; exception au repli demandé par D1220. **Remplacée par D2087 (01/01/2027) : une 2D existe, au choix.**
 - La vue simplifiée est retirée. Sans carte graphique, « Prendre les commandes » est grisé ; le chantier se fait avec l'équipe et donne tout l'étage : rien n'est perdu.
 - Si la carte lâche en pleine descente, le jeu attend, l'image se refait une fois en qualité basse, au même endroit.
 - **Sons** : « les sons de la maquette sont pas fous ». Les sons calculés ne conviennent pas ; de vrais enregistrements libres restent à accorder avant téléchargement.

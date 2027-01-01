@@ -14,6 +14,7 @@
     <div class="jeton"><svg viewBox="0 0 24 24" class="o"><path d="M12 3.500 19 6v6c0 4.500-3 7-7 8.500C8 19 5 16.500 5 12V6z"/><path d="m9 12 2 2 4-4"/></svg><div><b>État</b><i id="hEtat">100 %</i><u id="hEtatB"></u></div></div>
     <div class="jeton"><svg viewBox="0 0 24 24" class="r"><path d="M12 3.500 19 6v6c0 4.500-3 7-7 8.500C8 19 5 16.500 5 12V6z"/><path d="m12 7-2 4h4l-2 4"/></svg><div><b>Dégâts</b><i id="hDeg">0 %</i><u class="r" id="hDegB"></u></div></div>
   </div>
+  <button class="d2" id="d2" title="Vue en 3D ou en 2D"><span>3D</span><span>2D</span></button>
   <button class="sortir" id="sortir"><span>Quitter</span><kbd>[Échap]</kbd></button>
 </header>
 
@@ -44,7 +45,10 @@
   <div class="titreO" id="titreO"></div>
   <div class="arme" id="arme"></div>
 
-  <section class="vue" id="vue"><button id="tG" title="Tourner la vue [A]"><svg viewBox="0 0 24 24"><path d="M5 12a7.500 7.500 0 1 0 2.600-5.700M8 2.500v4.300h4.300"/></svg></button><button id="tN" title="Le nord en haut [N]"><svg viewBox="0 0 24 24" id="nord"><path class="n" d="M12 3l4 9H8z"/><path d="M12 21l-4-9h8z"/></svg></button><button id="tD" title="Tourner la vue [E]"><svg viewBox="0 0 24 24"><path d="M19 12a7.500 7.500 0 1 1-2.600-5.700M16 2.500v4.300h-4.300"/></svg></button></section>
+  <nav class="onglets" id="onglets"><button data-o="creuse"><svg viewBox="0 0 24 24"><path d="M14 10 5 19M12.500 6.500l5 5 2.500-5.500L18 4zM3.500 17.500l3 3"/></svg><span>Creuser</span><i></i></button><button data-o="pieges"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20l2-13 2 13M10 20l2-16 2 16M15 20l2-13 2 13"/></svg><span>Pièges</span><i></i></button><button data-o="tours"><svg viewBox="0 0 24 24"><path d="M5 20h14M8 20v-4h8v4M9 16V9h6v7M12 9V6M12 11l8-4"/></svg><span>Tourelles</span><i></i></button><button data-o="troupes"><svg viewBox="0 0 24 24"><path d="M3 15h18M5 15l1.5-5h8l3 5M6.5 15a2 2 0 1 0 .01 0M16.5 15a2 2 0 1 0 .01 0M12 10V7l5-1"/></svg><span>Troupes</span><i></i></button></nav>
+  <div class="pose" id="pose"><button id="poseT" title="Tourner"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.400-5.300M16.500 3v4h-4"/></svg></button><button id="poseX" title="Ne plus creuser ici"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button id="poseO" title="Creuser ici"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7"/></svg></button></div>
+
+  <section class="vue" id="vue"><button id="tG" title="Tourner la vue [A]"><svg viewBox="0 0 24 24"><path d="M5 12a7.500 7.500 0 1 0 2.600-5.700M8 2.500v4.300h4.300"/></svg></button><button id="tN" title="Le nord en haut [N]"><svg viewBox="0 0 24 24" id="nord"><path class="n" d="M12 3l4 9H8z"/><path d="M12 21l-4-9h8z"/></svg></button><button id="tD" title="Tourner la vue [E]"><svg viewBox="0 0 24 24"><path d="M19 12a7.500 7.500 0 1 1-2.600-5.700M16 2.500v4.300h-4.300"/></svg></button><button id="zP" title="S’approcher"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="zM" title="S’éloigner"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></section>
 
   <section class="combat" id="combat">
     <div class="camp a"><span id="cA">L’Essaim</span><em><u id="cAb"></u></em><b id="cAn"></b></div>

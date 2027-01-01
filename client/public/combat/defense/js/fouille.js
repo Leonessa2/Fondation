@@ -10,7 +10,7 @@ const socle = (x, z) => {
   for (const [a, b] of DIR) { const t = X * a + Z * b; if (t < RAMPES.t0 - .8 || t > RAMPES.fin) continue; const k = -(HAUT - (HAUT + FOND) * pente(RAMPES.t0, RAMPES.t1, t)) / FOND, C = coupe(Math.abs(X * b - Z * a), n, k, 1); if (t > 9.8 || (k < 0 ? C > R : C < R)) R = C; } return R;
 };
 /** Une tuile que l'on creuse s'ouvre d'un bout à l'autre : fr dit par quel côté (1 à 6) on y entre, P où en est le front de taille. Au-delà, elle n'est que tracée. */
-export const TRACE = .14, COURSE = PAS + .55;
+import { COURSE, TRACE } from './leger.js'; export { COURSE, TRACE };
 /** À quelle profondeur une tuile s'ouvre sur son côté s. */
 const bord = (T, P, c, s) => { const q = T.d[c], p = P[c]; return !q.fr || p >= 1 ? p : s === q.fr - 1 ? Math.max(TRACE, Math.min(1, p * 8)) : TRACE + (1 - TRACE) * lis(.86, 1, p); };
 /** De combien un talus s'étale en plus d'une paroi. */

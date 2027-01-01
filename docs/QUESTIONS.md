@@ -615,6 +615,8 @@ Demande de Preda : pousser plus loin le tower defense de la colonie, puis (30/12
 - **Q-TD83** — Raids dans les tranchées : chiffres réglés sur l'ancien combat ; la flotte arrive du côté d'où elle vient, sans connaître la défense. Choix provisoires du 01/01 (D2084).
 - **Q-TD82** — Les puits de l'Excavation sont un décor : l'ennemi ne les attaque pas. Choix provisoire du 01/01 (D2085).
 - **Q-TD81** — Robx de la défense : 6 h pour poser une tourelle, 2 h pour la retirer, un piège fabriqué en 4 fois la durée de sa recette ; un Robx sans travail aide les autres métiers. Choix provisoires du 01/01 (D2082).
+- **Q-TD86** — L'Excavation s'ouvre en 3D légère sur téléphone et passe seule en 2D si l'appareil peine. Faut-il plutôt ouvrir tous les téléphones en 2D, comme pour Q-TD85 ? Choix provisoire du 01/01 (D2087).
+- **Q-TD85** — Sur téléphone, la défense s'ouvre en 3D légère et passe seule en 2D si l'appareil peine. Faut-il plutôt ouvrir tous les téléphones en 2D ? Choix provisoire du 01/01 (D2086).
 - **Q-TD84** — Les tourelles posées sur la colonie portent 30 % plus loin, pour couvrir tout le tour à trois. Choix provisoire du 01/01 (D2080).
 - **Q-TD80** — Le nombre de pièges par ligne n'est pas limité : seules les places dans les tranchées comptent. Choix provisoire du 01/01 (D2080).
 - **Q-TD79** — On peut creuser au-delà des lignes ouvertes, pour choisir d'où vient l'ennemi ; on n'y pose rien. Les 2 hexagones de la ligne 2 se comptent après la route et les rampes. Choix provisoires du 01/01 (D2080).

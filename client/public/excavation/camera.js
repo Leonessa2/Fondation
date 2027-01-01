@@ -3,6 +3,15 @@ import { cl, mel, lis } from './gestes.js';
 import { AXE, CALE, MECHA } from './regles.js';
 import { norme } from './moteur.js';
 import { optique, vueEntree, vueRetour } from './cale.js';
+/** L'œil de la vue en 2D : toujours de face. À l'entrée, il se tient près du mécha qui s'éveille, puis tombe avec lui et recule. */
+export class OeilPlat {
+  constructor(vieux) { this.o = vieux ?? new Oeil(); this.t = 0; }
+  suivre(m, fx, dt, r, o) {
+    const D = m.mode; if (D !== 'eveil' && D !== 'amarre') return this.o.suivre(m, fx, dt, r, o); const t = m.temps, C = this.o.cadre(m, r, o.loupe), q = m.quai(), pres = Math.max(6.6, C.h * 0.56), k = D === 'eveil' ? lis(MECHA.lache + 0.05, MECHA.eveil, t) : 1 - lis(0, 1.2, t), a = Math.max(0, t) * 0.10;
+    const y = mel(q + 0.15, C.y, D === 'eveil' ? lis(MECHA.lache - 0.05, MECHA.lache + 0.55, t) : k), h = Math.exp(mel(Math.log(pres * (1 - (D === 'eveil' ? 0.02 * a * 10 * (1 - k) : 0))), Math.log(C.h), k)); Object.assign(this.o, C, { x: C.x, y, h, r: 0, z: -0.9, lat: 0, av: 0, fo: 0, neuf: 0 });
+    return { facade: D === 'eveil' ? lis(0.12, 0.5, k) : 1 - lis(0.15, 0.7, t), x: mel(AXE, C.x, k), y, h, r: 0, z: -0.9, lat: 0, plan: this.o.plan, amb: 1, noir: D === 'amarre' ? lis(1.55, 1.96, t) : 1 - lis(0, 0.35, t), secousse: o.LENT ? 0 : fx.choc * fx.choc * 0.20 * Math.min(1, h / 9) };
+  }
+}
 /** La plongée depuis la colonie, en secondes ; la hauteur de roche que l'on voit en jouant, en cases. */
 export const PLONGEE = 2.9, HAUTEUR = 10.4;
 /** Un écran étroit garde la largeur du plan : il voit plus haut. */

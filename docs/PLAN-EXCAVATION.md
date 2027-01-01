@@ -130,6 +130,6 @@ La production vient après, avec un accord à part. La réponse de Synty n'est p
 ## 9. Les risques
 
 - **Petites machines** : la vue 3D n'a été mesurée que sur une grosse carte graphique. À mesurer à l'étape 4 ; la qualité baisse seule,
-  et il n'y a pas de version sans carte graphique (D1648) : le chantier donne alors tout l'étage sans descente.
+  et une version 2D s'ouvre au choix du joueur ou sans carte graphique (D2087, remplace D1648).
 - **Personne n'a encore joué à ces règles** : les temps viennent d'un joueur automatique. L'avis de Preda peut changer l'étape 1.
 - **Autres conversations** : `code-premium` et `code-3d` avancent sur les mêmes pages. Reprendre `main` au début de chaque étape.

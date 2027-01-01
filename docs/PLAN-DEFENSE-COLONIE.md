@@ -134,7 +134,7 @@ Mesuré le 31/12, avec le délai de montage et un Essaim qui encaisse 20 % de mo
 - Pas mesuré sur un petit PC ni sur un vrai téléphone.
 
 ## Sans carte graphique
-Le même jeu, les mêmes règles, sur le même terrain photographié d'aplomb par le moteur 3D (`outils/cuit-plan.mjs`, 1,2 Mo, chargés seulement dans ce cas). La maquette y passe seule quand la 3D manque ou ne suit pas. Pour l'essayer : `?plat` dans l'adresse.
+**Depuis D2088 (01/01/2027), plus de photo : la 2D est dessinée comme l'Assembleuse** (`js/planche.js`, `js/plat.js`). Avant : le même jeu, les mêmes règles, sur le même terrain photographié d'aplomb par le moteur 3D (`outils/cuit-plan.mjs`, 1,2 Mo, chargés seulement dans ce cas). La maquette y passe seule quand la 3D manque ou ne suit pas. Pour l'essayer : `?plat` dans l'adresse.
 
 ## Les sons
 Des enregistrements libres déjà dans le jeu : rien de téléchargé, rien de fabriqué. Chaque bruit vient de l'endroit où il naît. [M] coupe le son.

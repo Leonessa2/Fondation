@@ -2,10 +2,11 @@
 // serveur ce que le mécha remonte. Le serveur tient les comptes (crates/moteur/src/excavation.rs) : ici, rien n'est payé.
 import { Mine, plan } from './mine.js';
 import { Effets } from './effets.js';
-import { Rendu3D, QUALITES } from './rendu3d.js';
+import { Rendu2D } from './rendu2d.js';
+import * as Vues from './vues.js';
 import { Sons, arrives } from './sons.js';
 import { Affichage } from './affichage.js';
-import { Oeil, PLONGEE } from './camera.js';
+import { Oeil, OeilPlat, PLONGEE } from './camera.js';
 import { ETAGES, EQUIPEMENTS, CHASSIS, FAMILLES, MINERAIS, VIDE, RIEN, AXE, SOL, L } from './regles.js';
 
 const lien = window.parent.__excavation;
@@ -65,10 +66,10 @@ async function sortir() { if (ferme) return; ferme = true; $('#jeu').hidden = tr
 
 // ——— L'image : la qualité suit la machine ———
 const LENT = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const fx = new Effets(), sons = new Sons(), cam = new Oeil();
+const fx = new Effets(), sons = new Sons(); let cam = new Oeil();
 let gele = false, avant = 0, reste = 0, T = 0, loupe = 1, demandes = {}; const touches = new Set(), tenus = new Set();
-const MARCHES = [['haute', 1], ['haute', 0.8], ['moyenne', 1], ['moyenne', 0.8], ['basse', 1], ['basse', 0.8], ['basse', 0.62]]; let marche = 0, toile = $('#mine'), rendu = null, qualite = 'haute', images = [], tour = 0, pret = false, perdu = 0, attendu = null, sans = false;
-/** Par où commencer : le nom de la carte graphique dit presque tout. Sans carte, −1 : pas de descente ; une petite carte intégrée ou un téléphone, une marche plus bas. */
+const MARCHES = [['haute', 1], ['haute', 0.8], ['moyenne', 1], ['moyenne', 0.8], ['basse', 1], ['basse', 0.8], ['basse', 0.62]]; let marche = 0, toile = $('#mine'), rendu = null, qualite = 'haute', images = [], tour = 0, pret = false, perdu = 0, attendu = null, sans = false, plat = false, carte = true;
+/** Par où commencer : le nom de la carte graphique dit presque tout. Sans carte, −1 : la descente se fait en 2D ; une petite carte intégrée ou un téléphone, une marche plus bas. */
 function depart() {
   try {
     const g = document.createElement('canvas').getContext('webgl2'); if (!g) return -1; const d = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); const doigt = matchMedia('(pointer: coarse)').matches;
@@ -77,23 +78,32 @@ function depart() {
   } catch { return 2; }
 }
 /** Prépare une image à côté, puis la met en place : rien ne se fige. */
-async function affichage(q) {
-  const moi = ++tour; qualite = q; images = []; fx.nb = QUALITES[q].nb;
+async function affichage(q, neuve = false) {
+  const moi = ++tour; qualite = q; images = [];
   try {
-    if (rendu) { await rendu.qualite(q); images = []; if (moi === tour) pret = true; return; } const t = toile.cloneNode(false), r = await (attendu = new Rendu3D(t, q)).qualite(q); if (moi !== tour) return;
-    t.style.opacity = 1; toile.replaceWith(t); toile = t; rendu = r; pret = true; images = []; r.finesse = MARCHES[marche][1];
+    /* la 3D ne se charge que si elle sert : en 2D, rien de tout cela n'occupe la mémoire */ const { Rendu3D, QUALITES } = await import('./rendu3d.js'); if (moi !== tour) return; fx.nb = QUALITES[q].nb;
+    if (rendu && !neuve) { await rendu.qualite(q); images = []; if (moi === tour) pret = true; return; } const t = toile.cloneNode(false), r = await (attendu = new Rendu3D(t, q)).qualite(q); if (moi !== tour) { r.M.g.getExtension('WEBGL_lose_context')?.loseContext(); return; }
+    poser(t, r); r.finesse = MARCHES[marche][1]; Vues.essaie(true);
     // la carte graphique a lâché : le jeu attend, l'image se refait une fois, au plus léger
-    t.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (rendu !== r) return; rendu = null; pret = false; if (perdu++) return impossible('La carte graphique ne répond plus'); marche = 4; affichage('basse'); });
-  } catch (e) { console.warn('Image en 3D indisponible :', e.message); if (moi === tour) impossible('L’image en 3D ne s’est pas ouverte'); }
+    t.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (rendu !== r) return; rendu = null; pret = false; if (perdu++) return changer(true, 'auto', 'La carte graphique ne répond plus'); marche = 4; affichage('basse'); });
+  } catch (e) { console.warn('Image en 3D indisponible :', e.message); if (moi === tour) changer(true, 'auto'); }
 }
+/** Met une toile en place, et rend la mémoire de l'ancienne. */
+function poser(t, r) { const vieux = rendu; t.style.opacity = 1; toile.replaceWith(t); toile = t; rendu = r; pret = true; images = []; patience = 50; cam = r.nom === '2D' ? new OeilPlat(cam.o ?? cam) : (cam.o ?? cam); if (vieux && vieux !== r && vieux.nom === '3D') vieux.M.g.getExtension('WEBGL_lose_context')?.loseContext(); }
+/** La vue en 2D (D2087) : la même mine, les mêmes gestes, sans carte graphique. */
+async function enPlat() { const moi = ++tour, t = toile.cloneNode(false), r = (attendu = new Rendu2D(t)); await r.qualite(); if (moi !== tour) return; /* sans carte graphique, la version sobre tout de suite */ if (!carte) r.marche(2); fx.nb = r.q.nb; poser(t, r); Vues.essaie(false); }
+/** Change de vue, même en pleine descente : la partie ne s'arrête pas. garde : '2d' ou '3d', choisi par le joueur ; 'auto', l'appareil peine. */
+function changer(v, garde, pourquoi = '') { if (garde && !(garde === 'auto' && Vues.vue() === '2d')) Vues.garde(garde); if (v === plat && (pret || tour)) return; plat = v; bouton(); if (pourquoi) ui.mot('Vue en 2D', '#43d1ff', 5, pourquoi); if (!v) { perdu = 0; marche = Math.max(0, depart()); return affichage(MARCHES[marche][0], true); } if (m.mode === 'eveil') m.temps = Math.max(0, m.temps); return enPlat(); }
+function bouton() { $('#vue').hidden = !carte; document.body.dataset.plat = plat ? 1 : 0; }
+$('#vue').onclick = (e) => { e.currentTarget.blur(); changer(!plat, plat ? '3d' : '2d'); };
 /** Pas d'image, pas de descente : le chantier continue tout seul. */
 function impossible(pourquoi) { sans = true; rendu = null; pret = false; $('#jeu').hidden = true; const a = $('#attente'); a.hidden = false; a.className = 'non'; a.innerHTML = `${pourquoi}<small>Le chantier continue sans le mécha</small>`; if (m.mode !== 'repos') { m.garer(); m.ev.length = 0; envoyer([], [], true); garder(); } }
 /** Ce que coûte vraiment une image, carte graphique comprise, en millisecondes. */
 function cout() { const g = rendu?.M?.g; if (!g) return 0; const px = new Uint8Array(4), C = []; for (let i = 0; i < 3; i++) { const t = performance.now(); image(0); g.bindFramebuffer(g.FRAMEBUFFER, null); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); C.push(performance.now() - t); } return C.sort((a, b) => a - b)[1]; }
 /** Une seconde d'images trop lentes, et par notre faute : on descend d'une marche, d'abord moins de points, puis moins d'effets ; de plusieurs si on est loin du compte. Un ordinateur occupé ailleurs ne fait rien perdre. */
 let patience = 50;
-function surveiller(dt) { if (!pret || dt <= 0 || dt > 0.25 || document.hidden) return; images.push(dt); if (images.length < patience) return; const M = images.sort((a, b) => a - b)[Math.floor(patience * 0.7)]; images = []; /* aux dernières marches, trente images par seconde suffisent */ const bas = marche > 3; if (M <= (bas ? 0.034 : 0.0245)) { patience = 50; return; } const c = cout(); if (c > (bas ? 27 : 14)) { patience = 50; descendre(c > 60 ? 4 : c > 34 ? 2 : 1); } else patience = 600; }
-function descendre(n) { marche = Math.min(MARCHES.length - 1, marche + n); const [q, f] = MARCHES[marche]; if (rendu) rendu.finesse = f; if (q !== qualite) affichage(q); }
+function surveiller(dt) { if (plat && pret && dt > 0 && dt < 0.25 && !document.hidden) { /* en 2D, trente images par seconde suffisent */ images.push(dt); /* une petite machine s'allège en deux secondes */ const N = rendu.rang ? 50 : 24; if (images.length < N) return; const M = images.sort((a, b) => a - b)[Math.floor(N * 0.7)]; images = []; if (M > 0.036 && rendu.rang < 3) { rendu.marche(rendu.rang + (M > 0.07 ? 2 : 1)); fx.nb = rendu.q.nb; } return; } if (!pret || dt <= 0 || dt > 0.25 || document.hidden) return; images.push(dt); if (images.length < patience) return; const M = images.sort((a, b) => a - b)[Math.floor(patience * 0.7)]; images = []; /* aux dernières marches, trente images par seconde suffisent */ const bas = marche > 3; if (M <= (bas ? 0.034 : 0.0245)) { patience = 50; return; } const c = cout(); if (c > (bas ? 27 : 14)) { patience = 50; descendre(c > 60 ? 4 : c > 34 ? 2 : 1); } else patience = 600; }
+function descendre(n) { if (marche === MARCHES.length - 1) { if (Vues.vue() !== '3d') changer(true, 'auto', 'Cet appareil peine en 3D'); return; } marche = Math.min(MARCHES.length - 1, marche + n); const [q, f] = MARCHES[marche]; if (rendu) rendu.finesse = f; if (q !== qualite) affichage(q); }
 
 // ——— Commandes ———
 function geste(g, oui) { sons.reveiller(); if (g === 'poser' || g === 'tirer') { if (oui) tenus.add(g); else tenus.delete(g); } else if (oui && g === 'son') { sons.muter(); ecrire('fondation-descente-muet', sons.muet ? '1' : null); ui.muet(sons.muet); } else if (oui) demandes[g] = true; }
@@ -102,7 +112,7 @@ const SENS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDo
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; sons.reveiller(); const c = e.code, k = e.key.toLowerCase();
   if (e.key === 'Escape') { e.preventDefault(); if (m.mode === 'repos') { if (sans) lien.fermer(bilan); else if (!ferme) { ferme = true; lien.fermer(bilan); } } else if (m.mode === 'pilote') demandes.rendre = true; else if (m.mode === 'amarre') demandes.passe = true; return; }
-  if (m.mode === 'repos') return; if (SENS[c]) { touches.add(c); e.preventDefault(); return; } if (k === 'e' || k === 'f') { tenus.add(k === 'e' ? 'poser' : 'tirer'); return; } if (c === 'Space') { e.preventDefault(); if (!e.repeat) geste('sonar', true); return; } if (e.repeat) return; if (k === 'm') geste('son', true); else if (e.key === 'Enter') { e.preventDefault(); demandes.passe = true; }
+  if (m.mode === 'repos') return; if (SENS[c]) { touches.add(c); e.preventDefault(); return; } if (k === 'e' || k === 'f') { tenus.add(k === 'e' ? 'poser' : 'tirer'); return; } if (c === 'Space') { e.preventDefault(); if (!e.repeat) geste('sonar', true); return; } if (e.repeat) return; if (k === 'm') geste('son', true); else if (k === 'v') { if (carte) $('#vue').click(); } else if (e.key === 'Enter') { e.preventDefault(); demandes.passe = true; }
 });
 addEventListener('keyup', (e) => { touches.delete(e.code); const k = e.key.toLowerCase(); if (k === 'e') tenus.delete('poser'); else if (k === 'f') tenus.delete('tirer'); }); addEventListener('blur', () => { touches.clear(); tenus.clear(); souris.tir = false; });
 // À la souris : elle vise, le clic gauche tire, ou frappe à la foreuse. [F] vise tout seul la créature la plus proche.
@@ -111,7 +121,7 @@ addEventListener('pointermove', viser); addEventListener('pointerup', (e) => { i
 addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || m.mode !== 'pilote' || !libre(e)) return; viser(e); if (e.button === 0) { souris.tir = true; e.preventDefault(); } });
 // Au doigt : glisser dirige le mécha.
 let manche = null; const M = $('#manche');
-addEventListener('pointerdown', (e) => { sons.reveiller(); if (m.mode === 'eveil' || m.mode === 'amarre') demandes.passe = true; if (!libre(e) || e.pointerType === 'mouse' || m.mode !== 'pilote' || manche) return; manche = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; });
+addEventListener('pointerdown', (e) => { sons.reveiller(); if (e.target.closest?.('#vue')) return; if (m.mode === 'eveil' || m.mode === 'amarre') demandes.passe = true; if (!libre(e) || e.pointerType === 'mouse' || m.mode !== 'pilote' || manche) return; manche = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; });
 addEventListener('pointermove', (e) => { if (manche?.id !== e.pointerId) return; let dx = e.clientX - manche.x, dy = e.clientY - manche.y; const d = Math.hypot(dx, dy); if (d > 9 && M.hidden) { M.hidden = false; M.style.left = manche.x + 'px'; M.style.top = manche.y + 'px'; } if (d > 54) { dx *= 54 / d; dy *= 54 / d; } manche.dx = d < 9 ? 0 : dx / 54; manche.dy = d < 9 ? 0 : dy / 54; M.firstChild.style.transform = `translate(${dx}px,${dy}px)`; });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (manche?.id !== e.pointerId) return; manche = null; M.hidden = true; });
 addEventListener('wheel', (e) => { loupe = cl(loupe * (e.deltaY > 0 ? 1.13 : 0.885), 0.75, 1.8); }, { passive: true }); addEventListener('contextmenu', (e) => { if (libre(e)) e.preventDefault(); });
@@ -125,24 +135,27 @@ function evenements() {
   } m.ev.length = 0;
 }
 function pas(dt, c) { m.pas(dt, c); evenements(); fx.continu(m, dt, rendu?.pointe); fx.milieu(m, dt, rendu?.posee); fx.pas(dt, m); }
+let jauge = 0, saute = 0;
+const DOIGT = matchMedia('(hover: none) and (pointer: coarse)').matches;
 const camera = (dt, W, H) => cam.suivre(m, fx, dt, W / H, { T, LENT, loupe });
 function image(dt) {
   T += dt; $('#attente').hidden = pret && !sans; if (!pret && !sans) $('#attente').style.setProperty('--part', Math.round((attendu?.part || (attendu?.M?.fait ?? 0) * 0.7) * 100) + '%');
   const W = innerWidth, H = innerHeight, jeu = ['pilote', 'rentre', 'panne'].includes(m.mode); if (m.mode !== 'repos' && W > 2 && H > 2 && rendu) { const c = camera(dt, W, H); rendu.taille(Math.min(devicePixelRatio || 1, 1.5)); rendu.image(m, c, fx, T, dt); } sons.suivre(m, rendu?.poses, rendu?.posee); ui.pas(dt);
-  $('#jeu').hidden = !jeu || !rendu || ferme; document.body.classList.toggle('arme', jeu && !!m.S.tir);
-  if (jeu && rendu) ui.pilote(m, (x, y) => { const [u, v] = rendu.proj(x, y, -0.9); return [u * W, v * H]; }, W, H); else $('#voile').style.opacity = 0;
+  document.body.classList.toggle('sobre', plat && !!rendu?.r?.sobre); $('#jeu').hidden = !jeu || !rendu || ferme; document.body.classList.toggle('arme', jeu && !!m.S.tir);
+  if (jeu && rendu) ui.pilote(m, (x, y) => { const [u, v] = rendu.proj(x, y, -0.9); return [u * W, v * H]; }, W, H, !plat || (jauge -= dt) <= 0 && !!(jauge = 0.12)); else $('#voile').style.opacity = 0;
 }
-function tic(t) { requestAnimationFrame(tic); const brut = avant ? (t - avant) / 1000 : 0, dt = Math.min(0.1, brut); avant = t; if (gele) return; if (!pret || m.mode === 'repos') return image(0); surveiller(brut); /* un Broyeur qui tombe, une panne : le temps se retient un instant */ fx.ralenti = Math.max(0, fx.ralenti - dt); const vif = fx.ralenti > 0 && !LENT ? dt * 0.35 : dt; reste = Math.min(0.1, reste + vif); while (reste >= 1 / 60 && m.mode !== 'repos') { pas(1 / 60, commande()); reste -= 1 / 60; } image(vif); }
+function tic(t) { requestAnimationFrame(tic); const brut = avant ? (t - avant) / 1000 : 0, dt = Math.min(0.1, brut); avant = t; if (gele) return; if (!pret || m.mode === 'repos') return image(0); surveiller(brut); /* un Broyeur qui tombe, une panne : le temps se retient un instant */ fx.ralenti = Math.max(0, fx.ralenti - dt); const vif = fx.ralenti > 0 && !LENT ? dt * 0.35 : dt; reste = Math.min(0.1, reste + vif); while (reste >= 1 / 60 && m.mode !== 'repos') { pas(1 / 60, commande()); reste -= 1 / 60; }
+  /* la 2D est la vue économe : soixante images au plus sur un écran rapide, trente au doigt ou sur une petite machine */ saute += vif; if (plat && saute < (DOIGT || rendu?.r?.sobre ? 0.0265 : 0.0155)) return; image(saute); saute = 0; }
 addEventListener('pagehide', garder);
 
 /** L'image d'abord, puis le serveur, puis la descente. La première fois de la visite, on plonge depuis la colonie. */
 async function ouvrir() {
-  requestAnimationFrame(tic); const n = depart(); if (n < 0) return impossible('La descente demande une carte graphique');
-  qualite = MARCHES[(marche = n)][0]; await affichage(qualite); await arrives; if (sans || ferme) return; const { ok, texte } = await lien.descendre(); if (!ok) return impossible(texte); if (ferme) return;
-  coups0 = m.munitions; if (!m.prendre()) return impossible('Le mécha demande plus d’énergie que son générateur n’en donne'); let vue = false; try { vue = !!sessionStorage.getItem('fondation-descente-vue'); sessionStorage.setItem('fondation-descente-vue', '1'); } catch { /* sans mémoire */ } if (!vue && !LENT) m.temps = -PLONGEE;
+  requestAnimationFrame(tic); const n = depart(); if (Vues.tombee() && Vues.vue() !== '2d') Vues.garde('auto'); carte = n >= 0; plat = !carte || ['2d', 'auto'].includes(Vues.vue()); bouton();
+  if (plat) await enPlat(); else { qualite = MARCHES[(marche = n)][0]; await affichage(qualite); } while (!pret && !sans) await new Promise((r) => setTimeout(r, 50)); await arrives; if (sans || ferme) return; const { ok, texte } = await lien.descendre(); if (!ok) return impossible(texte); if (ferme) return;
+  coups0 = m.munitions; if (!m.prendre()) return impossible('Le mécha demande plus d’énergie que son générateur n’en donne'); let vue = false; try { vue = !!sessionStorage.getItem('fondation-descente-vue'); sessionStorage.setItem('fondation-descente-vue', '1'); } catch { /* sans mémoire */ } if (!vue && !LENT && !plat) m.temps = -PLONGEE;
   if (lien.entrainement) setTimeout(() => ui.mot('Entraînement', '#5fe0a0', 7, 'Pour garder ce que tu creuses, ouvre un étage : Excavation, onglet Étages.'), (m.temps < 0 ? PLONGEE : 0) * 1000 + 600);
 }
 ouvrir();
 
 /** Pour les essais : figer le temps, avancer pas à pas. */
-window.Jeu = { plan, m, fx, cam, ui, sons, L, bilan, get rendu() { return rendu; }, get pret() { return pret; }, get sans() { return sans; }, get qualite() { return qualite; }, geler(v = true) { gele = v; }, avancer(s, c = {}) { for (let i = 0; i < Math.round(s * 60) && m.mode !== 'repos'; i++) { pas(1 / 60, typeof c === 'function' ? c(m) : c); T += 1 / 60; if (rendu) camera(1 / 60, innerWidth, innerHeight); } image(1 / 60); return { t: +m.temps.toFixed(1), x: +m.exo.x.toFixed(2), y: +m.exo.y.toFixed(2), etat: Math.round(m.etat), mode: m.mode }; }, image: () => image(1 / 60) };
+window.Jeu = { plan, m, fx, get cam() { return cam; }, get plat() { return plat; }, changer, ui, sons, L, bilan, get rendu() { return rendu; }, get pret() { return pret; }, get sans() { return sans; }, get qualite() { return qualite; }, geler(v = true) { gele = v; }, avancer(s, c = {}) { for (let i = 0; i < Math.round(s * 60) && m.mode !== 'repos'; i++) { pas(1 / 60, typeof c === 'function' ? c(m) : c); T += 1 / 60; if (rendu) camera(1 / 60, innerWidth, innerHeight); } image(1 / 60); return { t: +m.temps.toFixed(1), x: +m.exo.x.toFixed(2), y: +m.exo.y.toFixed(2), etat: Math.round(m.etat), mode: m.mode }; }, image: () => image(1 / 60) };

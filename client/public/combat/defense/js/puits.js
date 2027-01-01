@@ -1,6 +1,6 @@
 // Les puits de l'Excavation, autour de la colonie : un par ligne ouverte. La benne remonte du sous-sol, verse la roche dehors, et un Robx la rentre, bac après bac. Le jeu dit combien il y en a, lesquels tournent et ce qui attend dehors.
-import { mat } from '../moteur/cinema-bataille.js';
-import { ANNEAU, BASE, NB, PORTES, VALIDE, mil } from './terrain.js';
+import { mat } from './leger.js';
+import { ANNEAU, BASE, NB, PORTES, VALIDE, mil } from './terrain.js'; import { puits as puitsPlat } from './planche.js';
 /** Les douze tuiles pleines autour de la route, entre les six rampes. On les ouvre en s'éloignant les unes des autres, la première près de la porte. */
 export const SITES = (() => { const R = new Set(PORTES.map((p) => p.c)), L = []; for (let c = 0; c < NB; c++) if (VALIDE[c] && ANNEAU[c] === 3 && !R.has(c)) { const [x, z] = mil(c), t = Math.atan2(z - BASE.z, x - BASE.x); L.push({ c, x, z, t, o: (t - 2.5 + 12.566) % 6.28319 }); } L.sort((a, b) => a.o - b.o); return [0, 6, 3, 9, 1, 7, 4, 10, 2, 8, 5, 11].map((i) => { const s = L[i], dx = Math.cos(s.t), dz = Math.sin(s.t); return { ...s, a: -Math.atan2(-dz, -dx), c_: -dx, s_: dz }; }); })();
 /** Un point du puits, x vers la colonie. */
@@ -32,5 +32,5 @@ export class Puits {
     }
   }
   /** Le même, vu de haut et sans 3D. */
-  plan(g) { for (const p of this.L) { g.save(); g.translate(p.s.x, p.s.z); g.rotate(-p.s.a); g.fillStyle = '#7d8790'; g.fillRect(-1.55, -1.2, 3.1, 2.4); g.fillStyle = '#434c55'; g.fillRect(-1.27, -.55, 1.1, 1.1); g.fillStyle = '#06080b'; g.fillRect(-1.16, -.44, .88, .88); const h = lis(.06, .36, p.u) - lis(.54, .86, p.u); if (h > .05) { g.globalAlpha = h; g.fillStyle = '#b98a2c'; g.fillRect(-1.05, -.33, .66, .66); g.globalAlpha = 1; } if (p.tas > .01) { const k = .34 + .5 * Math.sqrt(p.tas); g.fillStyle = '#56606e'; g.beginPath(); g.ellipse(TAS_X, 0, k * .95, k * 1.1, 0, 0, 6.2832); g.fill(); g.fillStyle = '#3f9fb0'; for (let i = 0; i < 7; i++) g.fillRect(TAS_X + Math.cos(i * 2.4) * k * .6 - .05, Math.sin(i * 2.4) * k * .7 - .05, .1, .1); } if (p.va) { g.fillStyle = '#ffcf6b'; for (const s of [-1, 1]) g.fillRect(1.38, s * 1.05 - .06, .12, .12); } g.restore(); } }
+  plan(g) { for (const p of this.L) { g.save(); g.translate(p.s.x, p.s.z); g.rotate(-p.s.a); puitsPlat(g, p.va, lis(.06, .36, p.u) - lis(.54, .86, p.u), p.tas); g.restore(); } }
 }

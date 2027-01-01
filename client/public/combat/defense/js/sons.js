@@ -1,5 +1,6 @@
 // Les bruits de la défense : de vrais enregistrements libres, déjà dans le jeu. Chaque son vient de l'endroit où il naît, plus sourd de loin.
-import { ENREGISTRES } from './enregistres.js';
+/** Les enregistrements, un demi-mégaoctet : chargés au premier geste, puisqu'aucun son ne part avant. */
+let ENREGISTRES = null;
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), PAS = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767], IDX = [-1, -1, -1, -1, 2, 4, 6, 8];
 function lire(b64) { const s = atob(b64), d = new Float32Array(s.length * 2); let p = 0, i = 0; for (let n = 0; n < d.length; n++) { const o = s.charCodeAt(n >> 1), q = n & 1 ? o >> 4 : o & 15, t = PAS[i], v = (t >> 3) + (q & 4 ? t : 0) + (q & 2 ? t >> 1 : 0) + (q & 1 ? t >> 2 : 0); p = cl(p + (q & 8 ? -v : v), -32768, 32767); i = cl(i + IDX[q & 7], 0, 88); d[n] = p / 32768; } return d; }
 /** Ce qui se passe → ce que l'on entend : [enregistrement, force, hauteur, retard]. */
@@ -16,10 +17,10 @@ export class Sons {
   constructor() { this.c = null; this.B = new Map(); this.der = {}; this.n = 0; this.oreille = { x: 0, z: 0, d: 20, c: 1, s: 0 }; try { this.muet = localStorage.getItem('defense-muet') === '1'; } catch { this.muet = false; } const w = () => this.reveille(); for (const e of ['pointerdown', 'keydown']) addEventListener(e, w, { passive: true }); }
   reveille() {
     if (this.c) { if (this.c.state === 'suspended') this.c.resume(); return; } const K = window.AudioContext || window.webkitAudioContext; if (!K) return; const c = (this.c = new K()), p = c.createDynamicsCompressor(); this.m = c.createGain(); this.m.gain.value = this.muet ? 0 : .85; p.threshold.value = -18; p.ratio.value = 5; p.attack.value = .004; p.release.value = .20; this.m.connect(p).connect(c.destination);
-    const L = Object.keys(ENREGISTRES), suite = () => { const n = L.shift(); if (n) { this.prend(n); setTimeout(suite, 20); } }; suite();
+    import('./enregistres.js').then((m) => { ENREGISTRES = m.ENREGISTRES; const L = Object.keys(ENREGISTRES), suite = () => { const n = L.shift(); if (n) { this.prend(n); setTimeout(suite, 20); } }; suite(); }, () => {});
   }
   /** Les variantes d'un son, ramenées à la même force. */
-  prend(n) { let B = this.B.get(n); if (B) return B; const [sr, ...V] = ENREGISTRES[n]; B = V.map((u) => { const d = lire(u), b = this.c.createBuffer(1, d.length, sr); b.copyToChannel(d, 0); let m = 1e-3; for (const v of d) m = Math.max(m, Math.abs(v)); b.g = cl(.8 / m, .6, 2.2); return b; }); this.B.set(n, B); return B; }
+  prend(n) { let B = this.B.get(n); if (B || !ENREGISTRES) return B || null; const [sr, ...V] = ENREGISTRES[n]; B = V.map((u) => { const d = lire(u), b = this.c.createBuffer(1, d.length, sr); b.copyToChannel(d, 0); let m = 1e-3; for (const v of d) m = Math.max(m, Math.abs(v)); b.g = cl(.8 / m, .6, 2.2); return b; }); this.B.set(n, B); return B; }
   coupe() { this.muet = !this.muet; try { localStorage.setItem('defense-muet', this.muet ? '1' : '0'); } catch { /* pas de mémoire ici */ } if (this.m) this.m.gain.setTargetAtTime(this.muet ? 0 : .85, this.c.currentTime, .03); return this.muet; }
   /** Joue ce qui se passe en (x, z), ou partout si l'on ne dit pas où. f : la force en plus. */
   joue(k, x, z, f = 1) {

@@ -190,6 +190,11 @@ const SCENE = {
   },
   zig(a, b, w, l, c, n) { let p = a; for (let i = 1; i <= n; i++) { const u = i / n, q = [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * u + (i < n ? (this.r() - .5) * w * 2 : 0)); this.e.trait(p, [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l, c, 1, 1); p = q; } },
   /** Range tout ce qui se dessine cette image. */
+  /** Le décor à peindre. Sur un petit appareil et vu de haut, les deux mille rochers hors du cadre ne sont même pas examinés (D2086). */
+  pres() {
+    const D = this.lieu.decor, q = this.regard; if (!this.m.leger || !q || q.h < .72) return D; const o = this.vuD; if (o && o.n === D.length && Math.hypot(o.x - q.x, o.z - q.z) < q.d * .12 && Math.abs(o.d - q.d) < o.d * .1) return o.L;
+    const R = q.d * 1.35 + 14, L = D.filter((d) => Math.hypot(d.M[3] - q.x, d.M[11] - q.z) < R); this.vuD = { x: q.x, z: q.z, d: q.d, n: D.length, L }; return L;
+  },
   montre() {
     if (this.dardsV) this.dardsV = this.dardsV.filter((q) => { const u = q.t / q.d; if (u >= 1) { this.e.etincelles(q.b, 2, 1.2, [9, 6, 3], .006); return false; } const p = q.p.map((v, i) => v + (q.b[i] - v) * u), l = Math.hypot(...q.b.map((v, i) => v - q.p[i])) || 1; this.e.trait(p, q.b.map((v, i) => (v - q.p[i]) / l * .34), .014, [3.2, 2.9, 2.4], 1, 1); q.t += 1 / 60; return true; });
     const m = this.m, s = this.s, t = this.t; m.vide_(); const L = LIGUES.aucune, nu = this.nuit, liv = { uCamp: [.050, .215, .50], uLueur: [.35 + nu * .3, 1.25 + nu * 1.1, 1.9 + nu * 1.5], uPeint: s.peint };
@@ -220,7 +225,7 @@ const SCENE = {
       if (g.k === 'laser') met('tete', 0, 1.88, 0, g.va ?? g.a);
     }
     for (const [n, P] of Object.entries(this.ouvrages || {})) for (const M of P) m.ajoute(n, 'o' + n, M, [0, 0, 0, 0], [0, 0, 0, 0]).u = n === 'socle' ? { uPeint: [.205, .215, .215], uCamp: [.050, .215, .50], uLueur: [.35 + nu * .4, 1.3 + nu, 2.0 + nu * 1.4] } : n === 'depot' ? { uPeint: [.20, .21, .19], uCamp: [.115, .150, .085], uLueur: [2.6, 1.7, .45] } : n === 'bunker' || n === 'toit' ? { uPeint: [.215, .222, .215], uCamp: [.050, .215, .50], uLueur: [2.4 + nu, 1.7 + nu * .6, .55] } : n === 'butte' || n === 'tas' ? { uPeint: [.50, .29, .13], uCamp: [.16, .15, .09], uLueur: [-1, 0, 0] } : n === 'balise' ? { uPeint: [.22, .22, .22], uCamp: [.3, .3, .3], uLueur: [2.6 + nu, 2.5 + nu, 2.3 + nu] } : { uPeint: [.22, .24, .26], uCamp: [.05, .2, .5], uLueur: [.8, 3.0, 5.2] };
-    for (const d of this.lieu.decor) { if (d.mort || d.gene) continue; const k = d.brule ? d.n + 'b' : d.n; m.ajoute(d.n, '§' + k, d.M, d.D ||= [d.M[3], 0, 0, 0], [0, 0, 0, 0]).u = d.brule ? BRULEE : d.u || {}; }
+    for (const d of this.pres()) { if (d.mort || d.gene) continue; const k = d.brule ? d.n + 'b' : d.n; m.ajoute(d.n, '§' + k, d.M, d.D ||= [d.M[3], 0, 0, 0], [0, 0, 0, 0]).u = d.brule ? BRULEE : d.u || {}; }
     const E = this.e, o = E.oeil || [0, 99, 0]; for (const d of E.debris) { if ((d.p[0] - o[0]) ** 2 + (d.p[2] - o[2]) ** 2 + (d.p[1] - o[1]) ** 2 < 2) continue; const q = d.pl || 0, k = d.s * (d.pose ? 1 : Math.min(1, (d.vie - d.t) * 3)) * (.45 + d.m * .28); m.ajoute('eclat', d.chair ? 'dc' : 'd', mat(d.p[0], d.p[1] + d.s * .12 * q, d.p[2], d.a, k, d.a * 1.3 * (1 - q), d.a * .7 * (1 - q)), d.chair ? [0, 0, 0, 0] : [0, 0, Math.max(0, 1 - d.t / 1.5), .52], [0, 0, 0, 0]).u = d.chair ? { sansOmbre: 1, uPeint: [.11, .016, .030], uCamp: [.11, .016, .030], uJoint: 0 } : { sansOmbre: 1 }; }
   },
   /** En siège, quatre béquilles sortent du châssis, puis se plantent. */

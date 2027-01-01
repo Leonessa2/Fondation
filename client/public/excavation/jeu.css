@@ -79,3 +79,31 @@ body.arme #scene { cursor: crosshair; }
   #sas { left: 12px; top: auto; bottom: 26px; width: 170px; }
 }
 @media (prefers-reduced-motion: reduce) { #mots div { animation: none; } }
+
+/* D2087 : la vue en 3D ou en 2D, offerte dès le chargement. */
+#vue { position: fixed; z-index: 920; right: calc(26px + env(safe-area-inset-right, 0px)); top: calc(116px + env(safe-area-inset-top, 0px)); display: flex; border: 1px solid rgba(120, 190, 255, .28); background: rgba(4, 10, 22, .55); touch-action: manipulation; }
+#vue span { padding: 0 12px; font: 700 15px/32px var(--titre); letter-spacing: .04em; color: #8fb0d3; }
+#vue:hover span { color: #fff; }
+body[data-plat="0"] #vue span:first-child, body[data-plat="1"] #vue span:last-child { background: rgba(67, 209, 255, .26); color: #fff; }
+@media (max-width: 700px) { #vue { right: 12px; top: calc(86px + env(safe-area-inset-top, 0px)); } #vue span { padding: 0 13px; line-height: 38px; } }
+/* Le téléphone couché : les gestes sous le pouce droit, le reste au bord, le milieu libre. */
+@media (max-height: 500px) and (min-width: 701px) {
+  #etat { left: calc(12px + env(safe-area-inset-left, 0px)); top: 10px; width: 150px; }
+  #fond { right: calc(12px + env(safe-area-inset-right, 0px)); top: 8px; width: auto; }
+  #fond > b { font-size: 24px; }
+  #vue { right: calc(128px + env(safe-area-inset-right, 0px)); top: 12px; }
+  #vue span { padding: 0 13px; line-height: 38px; }
+  #mots { left: 190px; right: 236px; top: 10px; padding: 0; }
+  #mots div { font-size: 16px; }
+  #sas { left: calc(12px + env(safe-area-inset-left, 0px)); top: auto; bottom: 14px; width: 170px; }
+}
+@media (max-height: 500px) and (min-width: 701px) and (hover: none) {
+  #gestes { left: auto; right: calc(10px + env(safe-area-inset-right, 0px)); bottom: 14px; width: 236px; transform: none; flex-flow: row-reverse wrap-reverse; gap: 8px; justify-content: flex-start; }
+  #gestes .btn { box-sizing: border-box; width: 114px; min-height: 46px; padding: 8px 6px; background: rgba(4, 10, 22, .55); border: 1px solid rgba(120, 190, 255, .22); letter-spacing: .02em; }
+  #gestes [data-geste=tirer] { order: -2; min-height: 62px; background: rgba(84, 24, 20, .9); }
+  #gestes [data-geste=poser] { order: -1; min-height: 62px; background: rgba(12, 60, 84, .75); border-color: var(--accent); }
+}
+/* D2087, petites machines en 2D : aucune ombre floue, aucun dégradé posé sur la vue ; un fond uni garde les chiffres lisibles */
+.sobre .verre, .sobre #gestes .btn, .sobre .fleche, .sobre #mots div { text-shadow: 0 1px 0 #000; }
+.sobre #jeu::before { display: none; }
+.sobre .verre:not(:empty) { background: rgba(4, 10, 20, .78); box-shadow: 0 0 0 8px rgba(4, 10, 20, .78); }
