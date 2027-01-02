@@ -5,4 +5,8 @@ import type { RaidEcran } from "./RaidEcran";
 /**
  * Une horde telle que l'écran la montre : chaque unité de l'Essaim y est un groupe.
  */
-export type HordeEcran = { cuir: number, graine: number, ciel: string, cote: number, g: Array<GroupeEcran>, raid?: RaidEcran, };
+export type HordeEcran = { cuir: number, graine: number, ciel: string, cote: number, g: Array<GroupeEcran>, raid?: RaidEcran, 
+/**
+ * D2089 : la case du terrier d'où sort cette vague.
+ */
+terrier?: number, };

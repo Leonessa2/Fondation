@@ -753,6 +753,23 @@ fn case_par_case(
 }
 
 /// Longueur du chemin, en unités de terrain normal.
+/// D2092 : d'où l'on débouche au bout de ce chemin : le point où il en reste encore deux kilomètres.
+pub fn venue(chemin: &Chemin) -> Option<Point> {
+    const RESTE: f64 = 20.0;
+    let fin = chemin.last()?;
+    let loin = |p: &[f64; 3]| (p[0] - fin[0]).hypot(p[1] - fin[1]);
+    let i = chemin.iter().rposition(|p| loin(p) >= RESTE);
+    let Some(i) = i.filter(|i| i + 1 < chemin.len()) else {
+        return chemin
+            .first()
+            .filter(|p| loin(p) > 1e-6)
+            .map(|p| [p[0], p[1]]);
+    };
+    // Entre ce point et le suivant, là où il reste juste cette distance.
+    let (a, b) = (chemin[i], chemin[i + 1]);
+    let k = ((loin(&a) - RESTE) / (loin(&a) - loin(&b)).max(1e-9)).clamp(0.0, 1.0);
+    Some([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k])
+}
 pub fn longueur(chemin: &Chemin) -> f64 {
     chemin.last().map_or(0.0, |p| p[2])
 }

@@ -565,6 +565,8 @@ pub struct Terrain {
     pub d: Vec<Option<Tuile>>,
     /// Ce qui est tombé sur chaque tuile : l'Essaim évite un peu là où il est mort.
     pub m: Vec<f32>,
+    /// Ce que chaque case a de particulier, comme [`Fixe::sol`] ; 6 : D2089, la mine d'une ligne de l'Excavation.
+    sol: Vec<u8>,
     dehors: OnceCell<Vec<bool>>,
     bouts: OnceCell<Vec<Bout>>,
     champ: OnceCell<Champ>,
@@ -574,6 +576,7 @@ impl Clone for Terrain {
         Terrain {
             d: self.d.clone(),
             m: self.m.clone(),
+            sol: self.sol.clone(),
             ..Default::default()
         }
     }
@@ -592,14 +595,30 @@ impl Terrain {
         Terrain {
             d: vec![None; NB],
             m: vec![0.0; NB],
+            sol: fixe().sol.clone(),
             ..Default::default()
         }
+    }
+    /// D2089 : ces cases portent une mine : elles ne se creusent pas.
+    pub fn mines(mut self, l: impl IntoIterator<Item = usize>) -> Self {
+        for c in l {
+            if c < NB && self.d[c].is_none() {
+                self.sol[c] = 6;
+            }
+        }
+        self.change();
+        self
     }
     /// Le terrain vient de changer : ce que l'on en avait déduit ne vaut plus.
     pub fn change(&mut self) {
         self.dehors = OnceCell::new();
         self.bouts = OnceCell::new();
         self.champ = OnceCell::new();
+    }
+    /// D2089 : une mine peut s'y trouver : de la terre intacte, ou la terre pleine au pied de la colonie, hors des lignes droites.
+    pub fn minable(&self, c: usize) -> bool {
+        let (q, r) = qr(c);
+        self.d[c].is_none() && matches!(self.sol[c], 0 | 5) && q != 0 && r != 0 && q + r != 0
     }
     fn tuile(&self, c: i32) -> Option<&Tuile> {
         if c < 0 {
@@ -609,7 +628,7 @@ impl Terrain {
         }
     }
     fn libre(&self, c: i32) -> bool {
-        c >= 0 && self.d[c as usize].is_none() && fixe().sol[c as usize] == 0
+        c >= 0 && self.d[c as usize].is_none() && self.sol[c as usize] == 0
     }
     /// La case est de la terre qu'on n'a pas creusée et qu'on pourrait creuser.
     pub fn creusable(&self, c: usize) -> bool {
@@ -618,7 +637,7 @@ impl Terrain {
     /// La terre que l'ennemi peut atteindre à pied depuis le large, si `plus` était creusé aussi.
     fn terre(&self, plus: &[(usize, Tuile)]) -> Vec<bool> {
         let pris = |c: usize| self.d[c].is_some() || plus.iter().any(|q| q.0 == c);
-        let sol = &fixe().sol;
+        let sol = &self.sol;
         let h = (0..NB).filter(|&c| pris(c)).map(anneau).max().unwrap_or(0);
         let but = RAYON.min(h + 1);
         let mut e = vec![false; NB];
@@ -652,7 +671,7 @@ impl Terrain {
     /// Rien si c'est interdit.
     pub fn plan(&self, l: &Tournee, c: usize) -> Option<Plan> {
         let (q0, r0) = qr(c);
-        let sol = &fixe().sol;
+        let sol = &self.sol;
         let mut neuf: Vec<(usize, Tuile)> = Vec::new();
         for &(q, r, m, o) in l {
             let n = num(q0 + q, r0 + r);
@@ -873,7 +892,7 @@ impl Terrain {
                         continue;
                     }
                     let v = voisine(c, k);
-                    if v >= 0 && (self.d[v as usize].is_some() || fixe().sol[v as usize] == 4) {
+                    if v >= 0 && (self.d[v as usize].is_some() || self.sol[v as usize] == 4) {
                         continue;
                     }
                     let (x, z) = mil(c);
@@ -941,7 +960,7 @@ impl Terrain {
         self.d.iter().flatten().any(Tuile::fermee)
     }
     /// Par où l'on arrive à un front : les dernières tuiles de terre avant lui, en venant du large.
-    fn approche(&self, f: &Bout) -> Vec<usize> {
+    pub fn approche(&self, f: &Bout) -> Vec<usize> {
         let v0 = voisine(f.c, f.k);
         if v0 < 0 {
             return Vec::new();
@@ -1046,7 +1065,7 @@ impl Terrain {
         Champ { d, v: vs }
     }
     /// Dans un labyrinthe, une partie de la horde prend un autre passage : jusqu'à deux détours, s'ils ne sont pas bien plus longs.
-    pub fn detours(&self, f: &Bout, r: &Chemin) -> Vec<Chemin> {
+    pub fn detours(&self, f: &Bout, r: &Chemin, a_: &[usize]) -> Vec<Chemin> {
         if !r.cases.iter().any(|&c| carrefour(self.d[c].unwrap().m)) {
             return Vec::new();
         }
@@ -1057,7 +1076,7 @@ impl Terrain {
             for &c in &de.cases {
                 w[c] = (w[c] as f64 + 1.2) as f32;
             }
-            let a = self.route(Entree::Front(*f), &self.champ_de(true, Some(&w)));
+            let a = self.route_par(Entree::Front(*f), &self.champ_de(true, Some(&w)), a_);
             let vu = |c: &usize| r.cases.contains(c) || l.iter().any(|q| q.cases.contains(c));
             if a.l > r.l * 1.5 + 8.0 || a.cases.iter().filter(|c| !vu(c)).count() < 3 {
                 break;
@@ -1066,8 +1085,75 @@ impl Terrain {
         }
         l
     }
+    /// D2089 : par où sortent les bêtes d'un terrier : chaque bout de tranchée qu'elles gagnent à pied, le plus proche d'abord, et
+    /// les tuiles de terre qui y mènent. Enfermées entre des tranchées sans bout de leur côté, elles percent la paroi de celle
+    /// dont la route est la plus longue.
+    pub fn sorties(&self, mine: usize) -> Vec<(Entree, Vec<usize>)> {
+        let mut de = vec![-2i32; NB];
+        let mut pas = vec![0i32; NB];
+        de[mine] = -1;
+        let mut q = vec![mine];
+        let mut i = 0;
+        while i < q.len() {
+            for k in 0..6 {
+                let v = voisine(q[i], k);
+                if v < 0 || de[v as usize] != -2 || !self.libre(v) {
+                    continue;
+                }
+                de[v as usize] = q[i] as i32;
+                pas[v as usize] = pas[q[i]] + 1;
+                q.push(v as usize);
+            }
+            i += 1;
+        }
+        let ch = self.champ();
+        let mut l: Vec<&Bout> = self
+            .bouts()
+            .iter()
+            .filter(|f| f.v >= 0 && de[f.v as usize] != -2 && ch.v[f.c] >= 0)
+            .collect();
+        l.sort_by_key(|f| (pas[f.v as usize], f.c, f.k));
+        if !l.is_empty() {
+            return l
+                .into_iter()
+                .map(|f| {
+                    let mut a = vec![f.v as usize];
+                    while de[*a.last().unwrap()] >= 0 {
+                        a.push(de[*a.last().unwrap()] as usize);
+                    }
+                    a.reverse();
+                    (Entree::Front(*f), a)
+                })
+                .collect();
+        }
+        let mut b: Option<usize> = None;
+        for &c in &q {
+            for k in 0..6 {
+                let v = voisine(c, k);
+                let Some(t) = self.tuile(v) else { continue };
+                let v = v as usize;
+                if t.m == 0 || ch.v[v] < 0 {
+                    continue;
+                }
+                if b.is_none_or(|b| ch.d[v] > ch.d[b] || (ch.d[v] == ch.d[b] && v < b)) {
+                    b = Some(v);
+                }
+            }
+        }
+        b.map(|c| (Entree::Galerie(c), Vec::new()))
+            .into_iter()
+            .collect()
+    }
     /// La route complète d'une entrée jusqu'au bouclier.
     pub fn route(&self, f: Entree, ch: &Champ) -> Chemin {
+        let a = match &f {
+            Entree::Front(f) => self.approche(f),
+            Entree::Galerie(_) => Vec::new(),
+        };
+        self.route_par(f, ch, &a)
+    }
+    /// La même, par ces tuiles de terre avant la tranchée.
+    pub fn route_par(&self, f: Entree, ch: &Champ, a_: &[usize]) -> Chemin {
         let fx = fixe();
         let mut pas: Vec<Pas> = Vec::new();
         let mut l: Vec<usize> = Vec::new();
@@ -1086,7 +1172,6 @@ impl Terrain {
         };
         match f {
             Entree::Front(f) => {
-                let a_ = self.approche(&f);
                 if a_.is_empty() {
                     let (x, z) = mil(f.c);
                     let (u, v) = dir(f.k);

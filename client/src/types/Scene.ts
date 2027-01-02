@@ -26,4 +26,8 @@ choix: Array<string>,
 /**
  * Les puits de l'Excavation, autour de la colonie, un par ligne : la roche, s'il tourne, ce qui attend dehors (0 à 1).
  */
-puits?: Array<[string, boolean, number]>, };
+puits?: Array<[string, boolean, number]>, 
+/**
+ * D2089 : la mine de chaque ligne : sa case, et si son terrier est vidé.
+ */
+mines?: Array<[number, boolean]>, };

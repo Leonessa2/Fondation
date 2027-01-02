@@ -2,9 +2,13 @@
 //! qui prolongent ses tranchées, et les pièges de son Entrepôt au plus près de la base.
 
 use moteur::actions::{Action, OrdreTranchees};
+use moteur::donnees::Donnees;
 use moteur::etat::EtatBase;
+use moteur::recherches::FicheRecherche;
 use moteur::tranchees::regles;
 use moteur::tranchees::terrain::{anneau, piece_de, tournee, NB};
+use moteur::tranchees::terriers;
+use moteur::types::IdBatiment;
 
 use crate::joueur::Tentatives;
 
@@ -26,6 +30,60 @@ const CHOIX: usize = 40;
 const ENTREES: usize = 2;
 /// Il ne creuse pas plus loin.
 const LOIN: i32 = 16;
+/// Au-delà de tant de % de dégâts, il répare avant de réveiller un terrier.
+const PROPRE: f64 = 10.0;
+
+/// D2091 : les étages qu'il peut rechercher dans ses mines libérées, du moins cher au plus cher.
+pub(crate) fn etages<'a>(d: &'a Donnees, etat: &EtatBase) -> Vec<&'a FicheRecherche> {
+    use moteur::recherches;
+    let lignes = terriers::lignes(d, etat);
+    let mut v: Vec<&FicheRecherche> = d
+        .production
+        .recherche
+        .iter()
+        .filter(|r| {
+            r.id.starts_with("sous_sol")
+                && recherches::ligne_de(&r.id) < lignes.max(1)
+                && !etat.recherches.contains(&r.id)
+                && recherches::faite(etat, r.avant.as_deref())
+        })
+        .collect();
+    v.sort_by_key(|r| r.prix_tx);
+    v
+}
+
+/// D2089 : il réveille le terrier de sa prochaine ligne dès que le niveau de l'Excavation l'ouvre, une vague par passage. Une
+/// vague passée l'arrête jusqu'au lendemain, et il ne tente rien avec une base abîmée.
+pub(crate) fn nettoyer(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    let d = j.d;
+    let vides = terriers::videes(d, &etat.tranchees);
+    let niveau = etat.niveau(IdBatiment::Foreuse);
+    if vides >= etat.tranchees.mines.len()
+        || vides >= d.production.foreuse.lignes(niveau)
+        || etat.degats_pct > PROPRE
+    {
+        return;
+    }
+    let passee = etat.tranchees.sortie.as_ref().is_some_and(|s| !s.tenue);
+    if passee && t.rem_euclid(86_400) >= 3_600 {
+        return;
+    }
+    let reveiller = Action::Tranchees {
+        ordre: OrdreTranchees::Reveiller,
+    };
+    if j.essai(etat, &reveiller, t, true) && std::env::var_os("SIM_TERRIERS").is_some() {
+        if let Some(s) = &etat.tranchees.sortie {
+            eprintln!(
+                "terrier {} vague {} au jour {:.1} (Excavation {niveau}) : {} {:.1} points",
+                s.ligne + 1,
+                s.vague + 1,
+                t as f64 / 86_400.0,
+                if s.tenue { "tenue" } else { "passée" },
+                s.degats_pct
+            );
+        }
+    }
+}
 
 pub(crate) fn amenager(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
     if !etat.tranchees.ouvertes {

@@ -210,7 +210,7 @@ fn defense_du_jour(
         let u = moteur::hordes::unites(d, n, k % 4 == 3);
         let quand = t + k * 7_919;
         let h = moteur::hordes::a_sa_mesure(d, &e, &u, quand);
-        let (_, i) = moteur::tranchees::assaut::jouer_horde(d, &e, 0, &h, quand);
+        let (_, i) = moteur::tranchees::assaut::jouer_horde(d, &e, 0, &h, quand, None);
         let x = if i.tenue { r.tenue_x } else { r.passee_x };
         moral = (moral * x).clamp(r.moral[0], r.moral[1]);
         if k >= 6 {

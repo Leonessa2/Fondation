@@ -84,6 +84,69 @@ fn fiche<'a>(d: &'a Donnees, id: &str) -> Option<&'a FicheRecherche> {
     d.production.recherche.iter().find(|r| r.id == id)
 }
 
+/// D2091 : chaque mine a ses profondeurs. La recherche d'une profondeur vaut pour la mine de la ligne 1 ; les autres portent
+/// leur numéro : « sous_sol_100m#2 ».
+pub fn ligne_de(id: &str) -> usize {
+    id.split_once('#')
+        .and_then(|(_, n)| n.parse::<usize>().ok())
+        .map_or(0, |n| n.saturating_sub(1))
+}
+/// La même recherche, sans son numéro de mine.
+pub fn commune(id: &str) -> &str {
+    id.split_once('#').map_or(id, |q| q.0)
+}
+/// La même recherche, dans la mine de cette ligne.
+pub fn dans_la_mine(id: &str, ligne: usize) -> String {
+    let id = commune(id);
+    if ligne == 0 {
+        id.into()
+    } else {
+        format!("{id}#{}", ligne + 1)
+    }
+}
+/// Elle ouvre une profondeur d'une mine (et non de la pompe ou d'un gisement).
+pub fn par_mine(d: &Donnees, id: &str) -> bool {
+    niveaux(d, SOUS_SOL)
+        .iter()
+        .any(|n| n.recherche.as_deref() == Some(commune(id)))
+}
+/// Chaque profondeur se recherche mine par mine, au même prix.
+pub fn deployer(d: &mut Donnees) {
+    let communes: Vec<FicheRecherche> = d
+        .production
+        .recherche
+        .iter()
+        .filter(|r| par_mine(d, &r.id))
+        .cloned()
+        .collect();
+    for ligne in 1..d.tranchees.terrier.vagues.len() {
+        for r in &communes {
+            let avant = r.avant.as_ref().map(|a| {
+                if par_mine(d, a) {
+                    dans_la_mine(a, ligne)
+                } else {
+                    a.clone()
+                }
+            });
+            d.production.recherche.push(FicheRecherche {
+                id: dans_la_mine(&r.id, ligne),
+                avant,
+                ..r.clone()
+            });
+        }
+    }
+}
+/// Cette profondeur est ouverte à cette ligne : pour le sous-sol, dans sa mine.
+pub fn ouverte(etat: &EtatBase, source: &str, n: &Profondeur, ligne: usize) -> bool {
+    n.recherche.as_deref().is_none_or(|r| {
+        if source == SOUS_SOL {
+            etat.recherches.contains(&dans_la_mine(r, ligne))
+        } else {
+            etat.recherches.contains(r)
+        }
+    })
+}
+
 /// La recherche est finie (ou il n'en faut pas).
 pub fn faite(etat: &EtatBase, recherche: Option<&str>) -> bool {
     recherche.is_none_or(|r| etat.recherches.contains(r))
@@ -144,6 +207,17 @@ pub fn lancer(
     }
     if !faite(etat, f.avant.as_deref()) {
         return Err(Refus::RechercheRequise);
+    }
+    // D2091 : on ne creuse plus bas que dans une mine où les Robx descendent déjà.
+    if par_mine(d, id) {
+        let ligne = ligne_de(id);
+        let t = &etat.tranchees;
+        if !t.mines.is_empty() && ligne >= crate::tranchees::terriers::videes(d, t) {
+            return Err(Refus::Terrier);
+        }
+        if ligne >= crate::tranchees::terriers::lignes(d, etat) {
+            return Err(Refus::EmplacementInconnu);
+        }
     }
     if etat.niveau(crate::types::IdBatiment::Labo) == 0 {
         return Err(Refus::LaboRequis);
@@ -248,7 +322,7 @@ pub fn profondeur_ligne<'a>(
     let voulue = etat.foreuse.profondeurs.get(ligne).copied();
     niveaux
         .iter()
-        .find(|n| Some(n.m) == voulue && faite(etat, n.recherche.as_deref()))
+        .find(|n| Some(n.m) == voulue && ouverte(etat, source, n, ligne))
         .or_else(|| niveaux.iter().min_by_key(|n| n.m))
 }
 
@@ -257,75 +331,60 @@ pub fn m_ligne(d: &Donnees, etat: &EtatBase, ligne: usize) -> u32 {
     profondeur_ligne(d, etat, ligne).map_or(0, |n| n.m)
 }
 
-/// Le plafond d'une profondeur, en kg par heure, partagé par toutes les lignes qui y creusent la même source.
+/// Le plafond d'une profondeur, en kg par heure : celui de la mine pour le sous-sol (D2091), partagé par toutes les lignes qui y
+/// creusent pour un gisement.
 pub fn plafond_kg_h(d: &Donnees, n: &Profondeur) -> f64 {
     n.plafond_m3h * d.production.foreuse.profondeur.kg_par_m3
 }
 
-/// D1624 : la profondeur qui ferait le mieux travailler chaque ligne du sous-sol : les plus fortes d'abord, chacune là où il
-/// reste le plus à prendre sous les plafonds ouverts. Une ligne qui vient de changer garde la sienne (D838).
+/// D1624, D2091 : la profondeur qui ferait le mieux travailler chaque ligne du sous-sol : dans sa mine, la première qui laisse
+/// passer tout ce que tirent ses Robx. Une ligne qui vient de changer garde la sienne (D838).
 pub fn repartition(d: &Donnees, etat: &EtatBase, maintenant: i64) -> Vec<(usize, u32)> {
     let regles = &d.production.foreuse;
     let niveau = etat.niveau(crate::types::IdBatiment::Foreuse);
     let par_ligne = regles.par_ligne(niveau).max(1);
-    let mut reste: Vec<(u32, f64)> = niveaux(d, SOUS_SOL)
-        .iter()
-        .filter(|n| faite(etat, n.recherche.as_deref()))
-        .map(|n| (n.m, plafond_kg_h(d, n)))
-        .collect();
-    reste.sort_by_key(|(m, _)| *m);
-    let mut lignes: Vec<(usize, f64, bool)> = (0..regles.lignes(niveau))
+    // D1586 : au débit du niveau (D1557).
+    let facteur = regles.facteur_niveau(&d.production.niveaux, niveau);
+    let changements = &etat.foreuse.changements;
+    (0..regles.lignes(niveau))
         .filter(|l| etat.foreuse.sources.get(*l).is_none_or(|s| s == SOUS_SOL))
-        .map(|l| {
-            let kg = etat
-                .foreuse
-                .robots
-                .iter()
-                .skip(l * par_ligne)
-                .take(par_ligne);
-            // D1586 : au débit du niveau (D1557) ; au débit de base, plusieurs lignes se gênaient à la même profondeur.
-            let kg: f64 = kg
+        .filter(|l| changements.get(*l).is_none_or(|f| maintenant >= *f))
+        .filter_map(|ligne| {
+            let robots = etat.foreuse.robots.iter().skip(ligne * par_ligne);
+            let kg: f64 = robots
+                .take(par_ligne)
                 .filter_map(|g| regles.robx(*g))
                 .map(|x| x.kg_h)
                 .sum::<f64>()
-                * regles.facteur_niveau(&d.production.niveaux, niveau);
-            let changements = &etat.foreuse.changements;
-            (l, kg, changements.get(l).is_some_and(|f| maintenant < *f))
+                * facteur;
+            if kg <= 0.0 {
+                return None;
+            }
+            let ici = m_ligne(d, etat, ligne);
+            let prend = |n: &Profondeur| plafond_kg_h(d, n).min(kg);
+            let mieux = niveaux(d, SOUS_SOL)
+                .iter()
+                .filter(|n| ouverte(etat, SOUS_SOL, n, ligne))
+                .max_by(|a, b| {
+                    // À égalité, elle reste où elle est, sinon au moins profond.
+                    prend(a)
+                        .total_cmp(&prend(b))
+                        .then((a.m == ici).cmp(&(b.m == ici)))
+                        .then(b.m.cmp(&a.m))
+                })?;
+            (mieux.m != ici).then_some((ligne, mieux.m))
         })
-        .filter(|(_, kg, _)| *kg > 0.0)
-        .collect();
-    lignes.sort_by(|a, b| b.2.cmp(&a.2).then(b.1.total_cmp(&a.1)).then(a.0.cmp(&b.0)));
-    let mut choix = Vec::new();
-    for (ligne, kg, verrou) in lignes {
-        let ici = m_ligne(d, etat, ligne);
-        let vise = if verrou {
-            reste.iter().position(|(m, _)| *m == ici)
-        } else {
-            let prend = |i: usize| reste[i].1.min(kg);
-            (0..reste.len()).max_by(|&a, &b| {
-                // À égalité, elle reste où elle est, sinon au moins profond.
-                let garde = |i: usize| reste[i].0 == ici;
-                prend(a)
-                    .total_cmp(&prend(b))
-                    .then(garde(a).cmp(&garde(b)))
-                    .then(b.cmp(&a))
-            })
-        };
-        let Some(i) = vise else { continue };
-        reste[i].1 = (reste[i].1 - kg).max(0.0);
-        if !verrou && reste[i].0 != ici {
-            choix.push((ligne, reste[i].0));
-        }
-    }
-    choix.sort_unstable();
-    choix
+        .collect()
 }
 
-/// D1616 : ce que le sous-sol peut donner en une heure, toutes profondeurs ouvertes.
+/// D1616 : ce que le sous-sol peut donner en une heure, toutes profondeurs ouvertes, dans toutes les mines qui marchent.
 pub fn sous_sol_kg_h(d: &Donnees, etat: &EtatBase) -> f64 {
-    niveaux(d, SOUS_SOL)
-        .iter()
-        .filter(|n| faite(etat, n.recherche.as_deref()))
+    (0..crate::tranchees::terriers::lignes(d, etat).max(1))
+        .flat_map(|ligne| {
+            niveaux(d, SOUS_SOL)
+                .iter()
+                .filter(move |n| ouverte(etat, SOUS_SOL, n, ligne))
+        })
         .map(|n| plafond_kg_h(d, n))
         .sum()
 }
@@ -364,10 +423,9 @@ mod tests {
     fn le_sous_sol_a_50_m_donne_la_roche_brute_jusqu_a_son_plafond() {
         let d = donnees();
         let mut etat = colon();
-        // Deux ROBX Gen I au niveau 10 (plus de 240 kg/h) et la baie qui leur donne du CPU : plus que les 50 m³/h du
-        // sous-sol à −50 m.
+        // Un ROBX Gen III au niveau 10 (400 kg/h) : plus que les 50 m³/h de sa mine à −50 m.
         etat.batiments.get_mut(&IdBatiment::Foreuse).unwrap().niveau = 10;
-        etat.foreuse.robots = vec![1; 2];
+        etat.foreuse.robots = vec![3];
         etat.commandement.baies.push(1);
         let ligne = etat.centrale.lignes[0].clone();
         etat.centrale.lignes.push(ligne);
@@ -431,8 +489,10 @@ mod tests {
             etat.commandement.baies = vec![2; 4];
             let ligne = etat.centrale.lignes[0].clone();
             etat.centrale.lignes = vec![ligne; 4];
-            for r in ["sous_sol_100m", "sous_sol_200m"] {
-                etat.recherches.insert(r.into());
+            for ligne in 0..places {
+                for r in ["sous_sol_100m", "sous_sol_200m"] {
+                    etat.recherches.insert(dans_la_mine(r, ligne));
+                }
             }
             let _ = jouer_avec(d, &mut etat, &Action::RepartirProfondeurs, T);
             let m = calculer_avec(d, &etat).machines[&IdBatiment::Foreuse].clone();
@@ -481,9 +541,10 @@ mod tests {
         assert_eq!(etat.stock(&cle_dans(IdBatiment::Labo, "pompe_1")), 0.0);
         etat.recherche = None;
         etat.recherches.insert("sous_sol_200m".into());
-        // Deux lignes d'un robot : 413 kg/h pour les 200 du premier plafond.
+        // Deux lignes d'un robot : 400 kg/h chacune, pour les 200 du premier plafond. D2091 : chaque mine a le sien, et ses
+        // propres recherches.
         etat.batiments.get_mut(&IdBatiment::Foreuse).unwrap().niveau = 10;
-        etat.foreuse.robots = vec![1; 2];
+        etat.foreuse.robots = vec![3; 2];
         etat.commandement.baies = vec![2; 5];
         let debit = |e: &EtatBase| {
             let b = calculer_avec(d, e);
@@ -492,7 +553,11 @@ mod tests {
         let avant = debit(&etat);
         assert!(avant > 1.0, "{avant}");
         jouer_avec(d, &mut etat, &Action::RepartirProfondeurs, T).unwrap();
-        assert!(debit(&etat) > 2.0 * avant, "{} {avant}", debit(&etat));
+        assert_eq!((m_ligne(d, &etat, 0), m_ligne(d, &etat, 1)), (200, 50));
+        assert!(debit(&etat) > 1.4 * avant, "{} {avant}", debit(&etat));
+        etat.recherches.insert("sous_sol_200m#2".into());
+        jouer_avec(d, &mut etat, &Action::RepartirProfondeurs, T).unwrap();
+        assert!(debit(&etat) > 1.9 * avant, "{} {avant}", debit(&etat));
         // Rien de mieux à faire : le geste est refusé, et une ligne qui vient de changer attend (D838).
         assert!(repartition(d, &etat, T + 1).is_empty());
         assert_eq!(

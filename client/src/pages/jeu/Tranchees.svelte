@@ -6,6 +6,7 @@
   import { untrack } from 'svelte';
   import { agirPour, ecranDefense, jeu } from '../../lib/base.svelte';
   import { replay } from '../../lib/combat.svelte';
+  import { directionsRaids } from '../../lib/menaces.svelte';
   import { campDuJoueur } from '../../lib/rapport';
   import { cheminBatiment, cheminCompagnie } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
@@ -38,7 +39,7 @@
       return;
     }
     const etat = ecranDefense();
-    if (etat) dire({ type: 'etat-defense', etat, faits });
+    if (etat) dire({ type: 'etat-defense', etat, faits, raids: directionsRaids() });
   }
   async function traiter(): Promise<void> {
     if (enTrain) return;

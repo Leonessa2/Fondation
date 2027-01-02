@@ -25,11 +25,11 @@ pub struct ReglesTranchees {
     /// Les pièges que l'on peut commander d'avance au Chantier.
     pub atelier_max: usize,
     pub prevu_max: usize,
-    pub relance_tx: f64,
     pub depart: Vec<(String, u32)>,
     pub bunker: ReglesBunker,
     pub horde: ReglesHordeEcran,
     pub raid: ReglesRaidEcran,
+    pub terrier: ReglesTerrier,
     pub atelier: ReglesPieges,
     #[serde(rename = "piege")]
     pub pieges: Vec<FichePiege>,
@@ -77,6 +77,31 @@ pub struct ReglesRaidEcran {
     pub plancher: f64,
     pub en_vol: [f64; 2],
     pub colonnes_des: usize,
+}
+
+/// D2089 : les terriers qui tiennent les mines.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesTerrier {
+    /// Combien de vagues dans chacun, une mine par ligne.
+    pub vagues: Vec<usize>,
+    /// Le premier : les petites bêtes de chaque vague.
+    pub premier: Vec<f64>,
+    /// Les suivants, à la mesure d'une base de tant de niveaux par ligne, de la première vague à la dernière.
+    pub niveau_par_ligne: u32,
+    pub rampe: [f64; 2],
+    pub cracheurs_des: usize,
+    pub part_cracheurs: f64,
+    pub ailes_des: usize,
+    pub part_ailes: f64,
+    pub colosse_des: usize,
+    pub part_colosse: f64,
+    pub deux_entrees: f64,
+    pub degats_x: f64,
+    pub degats_max: f64,
+    pub jamais_plus_de: f64,
+    pub biomasse_par_bete: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

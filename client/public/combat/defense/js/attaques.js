@@ -1,6 +1,6 @@
 // La campagne de l'essai : huit attaques qui s'enchaînent sur le même terrain.
 import { exp, hypot } from './calcul.js';
-import { Terrain } from './terrain.js';
+import { Terrain, mil } from './terrain.js';
 import { MUN_J, NEUF as CHANTIER, copieC } from './chantier.js';
 import { UNITES } from './troupes.js';
 import { CIELS_J, RESERVE, SOUFFLE, TROUPES, chances, forces, genreDe, tireAu } from './sim.js';
@@ -37,7 +37,7 @@ export function annonce(a, T, D, su) {
 /** Une supposition : l'entrée la plus probable de chaque groupe, puis les suivantes à chaque nouvel essai (k). */
 export const suppose = (N, k = 0) => N.map((g, i) => { if (g.su) return g.vrai; const O_ = g.P.map((p, c) => [p, c]).filter((q) => q[0] > .1).sort((x, y) => y[0] - x[0]); return O_[(i ? Math.floor(k / 2) : k) % O_.length][1]; });
 /** L'attaque prête à jouer, chaque groupe à son entrée. */
-export function monte(a, N, choix) { const vagues = []; N.forEach(({ G, L }, i) => { const e = L[choix[i]]; for (const [j, [type, n, t, dure]] of G.L.entries()) vagues.push({ x: G.x?.[j], type, n, t, dure, ent: i, gal: e.type === 'gal', cote: e.cote, route: e.R && (TROUPES[type].char ? e.R : e.Rs), autres: e.Ra }); }); return { cuir: a.cuir, graine: a.graine, ciel: a.ciel, raid: a.raid, enjeu: a.enjeu, seisme: a.seisme, vagues }; }
+export function monte(a, N, choix) { const vagues = []; N.forEach(({ G, L }, i) => { const e = L[choix[i]]; for (const [j, [type, n, t, dure]] of G.L.entries()) vagues.push({ x: G.x?.[j], type, n, t, dure, ent: i, gal: e.type === 'gal', cote: e.cote, route: e.R && (TROUPES[type].char ? e.R : e.Rs), autres: e.Ra, de: a.terrier !== undefined && TROUPES[type].air ? mil(a.terrier) : undefined }); }); return { terrier: a.terrier, cuir: a.cuir, graine: a.graine, ciel: a.ciel, raid: a.raid, enjeu: a.enjeu, seisme: a.seisme, vagues }; }
 /** Ce que possède la colonie au départ : neuf tourelles en trois lignes, dont cinq posées, leurs munitions, et ses troupes. */
 export const DEPART = () => ({
   parc: [{ g: 'normale', gen: 2 }, { g: 'percante', gen: 2 }, { g: 'normale', gen: 1 }, { g: 'siege', gen: 1 }, { g: 'percante', gen: 1 }, { g: 'magique', gen: 1 }, { g: 'chaos', gen: 1 }, { g: 'siege', gen: 0 }, { g: 'magique', gen: 0 }],

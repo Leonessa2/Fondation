@@ -870,10 +870,7 @@ fn creuser(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
     crate::excavation::equiper(d, e, |e, action| agir(d, e, action, t, c));
     crate::excavation::descendre(d, e, |e, action| agir(d, e, action, t, c));
     while e.stock("robx_1") >= 1.0 && agir(d, e, Action::PoserRobot { generation: 1 }, t, c) {}
-    let places = d
-        .production
-        .foreuse
-        .places_robots(e.niveau(IdBatiment::Foreuse));
+    let places = moteur::tranchees::terriers::places_robots(d, e);
     let plafond = |e: &EtatBase| {
         let b = bilan::calculer_avec(d, e);
         b.machines[&IdBatiment::Foreuse].frein == Some(bilan::Frein::Plafond)
@@ -892,11 +889,7 @@ fn creuser(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
     if e.recherche.is_some() {
         return;
     }
-    let suivante = d.production.recherche.iter().find(|r| {
-        r.id.starts_with("sous_sol")
-            && !e.recherches.contains(&r.id)
-            && moteur::recherches::faite(e, r.avant.as_deref())
-    });
+    let suivante = crate::tranchees::etages(d, e).into_iter().next();
     let Some(f) = suivante else { return };
     if e.tx < f.prix_tx + moteur::recherches::prix_ouvriers(d, e, f) {
         return;

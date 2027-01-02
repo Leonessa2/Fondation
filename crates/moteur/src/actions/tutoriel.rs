@@ -75,9 +75,12 @@ pub(super) fn relancer(
     let suite = match (etat.tutoriel, batiment) {
         (TUTO_REBRANCHER_COMMANDEMENT, IdBatiment::Commandement) => TUTO_ACTIVER_QUAI,
         (TUTO_ACTIVER_QUAI, IdBatiment::Quai) => TUTO_OUVRIR_ENTREPOT,
-        // D1350 : plus d'aller-retour par l'Entrepôt pour « voir » les robots : ils sont dans la barre rapide de
-        // l'Excavation. `TUTO_VOIR_ROBOTS` ne sert plus qu'aux bases déjà arrêtées à cette étape.
-        (TUTO_RELANCER_FOREUSE, IdBatiment::Foreuse) => TUTO_POSER_ROBOTS,
+        // D2090 : l'Excavation tourne avec sa Vis de forage ; les mines des Robx sont dehors, tenues par l'Essaim. Repair
+        // arrive aussitôt. Les étapes 12 à 15 ne servent plus qu'aux bases déjà arrêtées là.
+        (TUTO_RELANCER_FOREUSE, IdBatiment::Foreuse) => {
+            etat.livrer_scriptes(d);
+            TUTO_AFFECTER_MAINTENANCE
+        }
         (TUTO_ACTIVER_SPATIOPORT, IdBatiment::Spatioport) => {
             donner_buggy(d, etat);
             TUTO_FORMER_FLOTTE

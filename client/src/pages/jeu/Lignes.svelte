@@ -4,7 +4,7 @@
   // les lignes dans l'ordre ; un clic ouvre leur fiche dans le visiophone. Dessin de la maquette v4
   // (D590) : par ligne, l'entrée → les robots → la réserve de l'Entrepôt.
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
-  import { kgRobot as debitRobot, profondeurLigne } from '../../lib/batiments';
+  import { kgRobot as debitRobot, lignesDuNiveau, nombreLignes as lignesOuvertes, profondeurLigne } from '../../lib/batiments';
   import VisForage from './VisForage.svelte';
   import { cheminBatiment } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
@@ -43,10 +43,12 @@
   const nomSource = (id: string) => (id === SOUS_SOL ? t.sources.sous_sol : nomObjet(id));
 
   const niveau = $derived(vue.etat.batiments.foreuse?.niveau ?? 0);
-  const nombreLignes = $derived(niveau === 0 ? 1 : r.cases_base + Math.floor(niveau / r.cases_tous_les));
+  /** D2089 : celles que le niveau ouvre et dont le terrier est vidé. */
+  const nombreLignes = $derived(lignesOuvertes(catalogue, vue, 'foreuse'));
+  const duNiveau = $derived(lignesDuNiveau(catalogue, vue));
   const parLigne = $derived(niveau === 0 ? r.places_niveau_0 : r.robots_par_case);
   /** Niveau du bâtiment qui ouvre la ligne suivante. */
-  const prochainNiveau = $derived((nombreLignes + 1 - r.cases_base) * r.cases_tous_les);
+  const prochainNiveau = $derived((duNiveau + 1 - r.cases_base) * r.cases_tous_les);
   /** D1557 : ce que tire un robot au niveau de l'Excavation. */
   const kgRobot = (g: number) => debitRobot(catalogue, vue, g);
   /** Les robots en marche : les premiers, autant que le CPU en laisse. */
@@ -225,10 +227,12 @@
 {/each}
 
 {#if seule === null || seule === nombreLignes - 1}
+{#if nombreLignes === duNiveau}
 <p class="verrou">
   <Icone trace={SIGNES.cadenas} taille={14} />
   {remplir(t.ligne, { n: nombreLignes + 1 })} · {remplir(t.verrou, { n: prochainNiveau })}
 </p>
+{/if}
 {/if}
 
 <style>

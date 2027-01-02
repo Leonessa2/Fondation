@@ -5,6 +5,10 @@
  */
 export type EtageEnCours = { m: number, 
 /**
+ * D2091 : la ligne de l'Excavation dont on creuse la mine.
+ */
+ligne: number, 
+/**
  * Le numéro de sa mine, de 1 à 8.
  */
 mine: number, debut: number, 

@@ -127,6 +127,10 @@ pub struct Vague {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub toxine: Option<crate::toxine::VagueToxine>,
+    /// D2092 : un point de sa route, juste avant la colonie : c'est de là qu'elle attaque.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(as = "Option<[f64; 2]>", optional)]
+    pub depuis: Option<Point>,
 }
 
 /// Une couvée de l'Essaim telle que toute la planète la voit (D654, D682), tenue par le serveur :
@@ -2751,6 +2755,8 @@ pub(crate) fn estimer_horde(
     tirages: usize,
 ) -> EstimationVague {
     let (mut repoussees, mut nettes, mut degats) = (0, 0, 0.0);
+    let vague = etat.vague.as_ref().filter(|v| v.ruche == ruche);
+    let depuis = vague.and_then(|v| v.depuis);
     // D2061 : une bataille de tranchées est longue à calculer : quelques-unes suffisent.
     let ouvertes = etat.tranchees.ouvertes;
     let tirages = if ouvertes {
@@ -2761,7 +2767,7 @@ pub(crate) fn estimer_horde(
     for k in 1..=tirages {
         let instant = arrivee - k as i64;
         let combat = if ouvertes {
-            crate::tranchees::assaut::jouer_horde(d, etat, ruche, horde, instant).0
+            crate::tranchees::assaut::jouer_horde(d, etat, ruche, horde, instant, depuis).0
         } else {
             jouer_horde(d, etat, ruche, horde, instant)
         };
@@ -2795,8 +2801,14 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
             } else {
                 vague.unites.clone()
             };
-            let (combat, i) =
-                crate::tranchees::assaut::jouer_horde(d, etat, vague.ruche, &unites, vague.arrivee);
+            let (combat, i) = crate::tranchees::assaut::jouer_horde(
+                d,
+                etat,
+                vague.ruche,
+                &unites,
+                vague.arrivee,
+                vague.depuis,
+            );
             issue = Some(i);
             combat
         } else if vague.unites.is_empty() {
@@ -3223,6 +3235,7 @@ mod tests {
                 aerienne: false,
                 tutoriel: false,
                 toxine: None,
+                depuis: None,
             });
             arrivee_vague(d, &mut etat);
             let repoussee = etat
@@ -3257,6 +3270,7 @@ mod tests {
             aerienne: false,
             tutoriel: false,
             toxine: None,
+            depuis: None,
         });
         let avant = etat.clone();
         let nue = estimer_vague(d, &etat).unwrap();
@@ -3294,6 +3308,7 @@ mod tests {
             aerienne: false,
             tutoriel: false,
             toxine: None,
+            depuis: None,
         });
         // D1127 : la colonie est déjà presque à 0 %, la vague l'y fait tomber.
         crate::temps::avancer_avec(d, &mut etat, 4_990);
@@ -3338,6 +3353,7 @@ mod tests {
             aerienne: false,
             tutoriel: false,
             toxine: None,
+            depuis: None,
         });
         etat.ruches_detruites.insert(0, 8_990);
         let avant = etat.combats.len();
@@ -3507,6 +3523,7 @@ mod tests {
             aerienne: false,
             tutoriel: false,
             toxine: None,
+            depuis: None,
         });
         crate::temps::avancer_avec(d, &mut etat, 5_060);
         let c = etat.combats.last().expect("la vague a frappé");

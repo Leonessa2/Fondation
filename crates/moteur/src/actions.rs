@@ -1327,6 +1327,7 @@ pub fn lancer_horde_du_tutoriel(d: &Donnees, etat: &mut EtatBase, maintenant: i6
         aerienne: false,
         tutoriel: true,
         toxine: None,
+        depuis: None,
     });
 }
 
@@ -1852,9 +1853,10 @@ fn finir_d_office(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         }
         fait
     };
-    // D1557, D1558 : un robot à l'Excavation, les autres à la maintenance.
-    faire(etat, Action::PoserRobot { generation: 1 });
-    while faire(etat, Action::AffecterMaintenance { generation: None }) {}
+    // D2090 : deux robots à la maintenance ; le troisième attend la première mine.
+    while etat.commandement.maintenance.len() < 2
+        && faire(etat, Action::AffecterMaintenance { generation: None })
+    {}
     etat.commandement.reparation = false;
     etat.degats_pct = 0.0;
     if etat.batiments.values().all(|b| b.niveau == 0) {
@@ -2711,7 +2713,7 @@ fn appliquer(
         Action::PoserModuleTir { ligne, objet } => {
             crate::perimetre::poser_module(d, etat, *ligne, objet)
         }
-        Action::Tranchees { ordre } => tranchees::ordonner(d, etat, ordre),
+        Action::Tranchees { ordre } => tranchees::ordonner(d, etat, ordre, maintenant),
         Action::RetirerModuleTir { ligne } => crate::perimetre::retirer_module(etat, *ligne),
         Action::PoserModuleLigne { batiment, ligne } => {
             crate::modules_ligne::poser(d, etat, *batiment, *ligne)

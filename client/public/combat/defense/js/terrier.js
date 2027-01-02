@@ -1,0 +1,33 @@
+// D2089 : le terrier de l'Essaim, endormi sur sa mine. Un monticule de terre et de chitine, une gueule noire, des crocs qui la ferment tant qu'il dort et qui s'écartent quand on le réveille. Même format que les créatures du moteur (moteur/cinema-nature.js).
+import { cross, hasard, nrm, sub } from '../../cinema-atelier.js';
+const TAU = Math.PI * 2, CHAIR = [[.040, .014, .019], [.205, .070, .062]], CORNE = [[.050, .020, .020], [.560, .430, .290]], mel = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), lis = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** La gueule, sa lèvre, le pied du monticule. */
+export const GUEULE = .62, LEVRE = .56, PIED = 1.72, CROCS = 9;
+/** La hauteur d'une bête à la distance r du centre : elle monte du noir, passe la lèvre, descend le talus. */
+export const bosse = (r) => (r < GUEULE ? -.75 + (.75 + LEVRE) * lis(0, GUEULE, r) : LEVRE * (1 - lis(GUEULE, PIED, r)));
+class Maille {
+  constructor() { this.S = []; this.I = []; }
+  s(p, n, c, m, lu = 0, ao = 1) { this.S.push([p, n, c, m, lu, ao]); return this.S.length - 1; }
+  tube(P, R, n, c, m, lu = 0) { const L = P.map((p, j) => { const d = nrm(sub(P[Math.min(P.length - 1, j + 1)], P[Math.max(0, j - 1)])), u = nrm(cross(d, Math.abs(d[0]) > .9 ? [0, 0, 1] : [1, 0, 0])), v = cross(d, u); return Array.from({ length: n + 1 }, (_, i) => { const a = i / n * TAU, q = u.map((x, k) => x * Math.cos(a) + v[k] * Math.sin(a)); return this.s(p.map((x, k) => x + q[k] * R[j]), q, c(j / (P.length - 1)), m, lu, .4 + .6 * Math.min(1, j / 2)); }); }); for (let j = 0; j < P.length - 1; j++) for (let i = 0; i < n; i++) this.I.push(L[j][i], L[j][i + 1], L[j + 1][i + 1], L[j][i], L[j + 1][i + 1], L[j + 1][i]); }
+  boule(o, r, c, m, lu, n = 10) { const A = []; for (let j = 0; j <= n / 2; j++) for (let i = 0; i <= n; i++) { const a = i / n * TAU, e = j / (n / 2) * Math.PI, q = [Math.sin(e) * Math.cos(a), Math.cos(e), Math.sin(e) * Math.sin(a)]; A.push(this.s(o.map((x, k) => x + q[k] * r[k]), nrm(q.map((x, k) => x / r[k])), c(1 - j / (n / 2)), m, lu, .5 + .5 * (q[1] * .5 + .5))); } for (let j = 0; j < n / 2; j++) for (let i = 0; i < n; i++) { const k = j * (n + 1) + i; this.I.push(A[k], A[k + 1], A[k + n + 1], A[k + 1], A[k + n + 2], A[k + n + 1]); } }
+  fini(loin) { let m = 0; for (const [p] of this.S) m = Math.max(m, ...p.map(Math.abs)); const dem = m * 1.001, V = new ArrayBuffer(this.S.length * 20), d = new DataView(V); this.S.forEach(([p, n, c, ma, lu, ao], i) => { const o = i * 20; for (let j = 0; j < 3; j++) { d.setInt16(o + j * 2, Math.round(p[j] / dem * 32767), true); d.setInt8(o + 8 + j, Math.round(n[j] * 127)); d.setUint8(o + 12 + j, Math.round(Math.sqrt(Math.min(1, Math.max(0, c[j]))) * 255)); } d.setUint8(o + 6, Math.round(lu * 255)); d.setInt8(o + 11, Math.round(127 * ao)); d.setUint8(o + 15, ma); }); return { V, I: new Uint32Array(this.I), mil: [0, 0, 0], dem, loin }; }
+}
+/** Le monticule : des plaques de chitine qui se chevauchent comme des écailles autour du trou, des glandes et des œufs au pied. */
+export function terrier(g = 5) {
+  const m = new Maille(), r = hasard(g), N = 72, ph = [r() * 6, r() * 6, r() * 6];
+  const bord = (a) => 1 + .09 * Math.sin(a * 3 + ph[0]) + .06 * Math.sin(a * 5 + ph[1]) + .03 * Math.sin(a * 9 + ph[2]);
+  /* le profil : [rayon, hauteur, matière, teinte 0 à 1, ce que le trou laisse voir] */
+  const P = [[.001, .15, 0, 0, 0], [.30, .15, 0, 0, 0], [.46, .17, 0, .02, .04], [.53, .26, 0, .12, .18], [.575, .42, 0, .45, .5], [.62, .53, 0, 1, .9], [.69, .565, 0, .9, 1], [.77, .53, 1, .7, 1], [.92, .43, 1, .5, 1], [1.10, .30, 1, .4, 1], [1.30, .175, 1, .3, 1], [1.52, .07, 1, .2, 1], [1.74, -.03, 1, .1, 1], [1.90, -.10, 1, 0, 1]], rang = [];
+  const point = (j, a) => { const [R, h] = P[j], u = Math.max(0, R - .7), k = R < .5 ? 1 : 1 + (bord(a) - 1) * Math.min(1, (R - .4) * 1.4); let y = h; if (R > .74 && R < 1.85) { /* trois rangs d'écailles */ const e = R < 1.02 ? 0 : R < 1.42 ? 1 : 2, n = [11, 14, 17][e], t = (a / TAU * n + e * .5) % 1, c = Math.abs(t - .5) * 2; y += .15 * (1 - c ** 2.4) * (1 - u * .5) - .05; } return [Math.cos(a) * R * k, y, Math.sin(a) * R * k]; };
+  for (let j = 0; j < P.length; j++) { const L = []; for (let i = 0; i <= N; i++) { const a = i / N * TAU, p = point(j, a), A = point(Math.max(0, j - 1), a), B = point(Math.min(P.length - 1, j + 1), a), C = point(j, a - .04), D = point(j, a + .04); let n = nrm(cross(sub(D, C), sub(B, A))); if (j < 2) n = [0, 1, 0]; else if (j < 5 ? n[0] * p[0] + n[2] * p[2] > 0 : n[1] < 0) n = n.map((v) => -v); const [, , ma, te, oc] = P[j]; L.push(m.s(p, n, ma ? mel([.030, .018, .022], [.150, .070, .060], te * (.7 + .6 * r())) : mel([.004, .002, .003], CHAIR[1], te), ma, 0, Math.max(.05, oc * (ma ? .55 + .45 * Math.min(1, p[1] * 2.4 + .3) : 1)))); } rang.push(L); }
+  for (let j = 0; j + 1 < P.length; j++) for (let i = 0; i < N; i++) { const a = rang[j][i], b = rang[j][i + 1], c = rang[j + 1][i + 1], d = rang[j + 1][i]; m.I.push(a, b, c, a, c, d); }
+  /* le fond du trou luit à peine : quelque chose y respire */ m.boule([.05, .15, -.04], [.15, .03, .12], () => [.26, .08, .05], 3, .35, 10);
+  /* des veines montent du pied jusqu'à la lèvre */ for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + r() * .5, to = (r() - .5) * .8, L = []; for (let j = 0; j <= 6; j++) { const s = j / 6, R = 1.95 - s * 1.24, b = a + to * s + .06 * Math.sin(j * 2 + i); L.push([Math.cos(b) * R, LEVRE * (1 - lis(GUEULE, PIED, R)) + .035, Math.sin(b) * R]); } m.tube(L, [.020, .046, .056, .060, .058, .050, .036], 7, (s) => mel(CHAIR[0], CHAIR[1], .35 + .6 * s), 0); }
+  /* les œufs et les glandes, à demi pris dans le talus */ for (let i = 0; i < 9; i++) { const a = i * 2.4 + r() * .7, R = 1.22 + .46 * r(), k = .07 + .09 * r() ** 1.4, y = LEVRE * (1 - lis(GUEULE, PIED, R)) + k * .45, lu = i % 3 === 0; m.boule([Math.cos(a) * R, y, Math.sin(a) * R], [k, k * 1.15, k], (s) => (lu ? [.30, .10, .06] : mel(CHAIR[0], CHAIR[1], s)), lu ? 3 : 0, lu ? .6 : 0, 10); }
+  return m.fini(900);
+}
+/** Un croc : la racine dans la lèvre, la pointe au-dessus du trou (vers +x). */
+export function croc() {
+  const m = new Maille(), P = [], R = [], J = 10; for (let j = 0; j <= J; j++) { const s = j / J; P.push([.50 * s ** 1.9, .66 * s - .16 * s * s - .05, 0]); R.push(.098 * (1 - s) ** .78 + .003); } m.tube(P, R, 9, (s) => mel(CORNE[0], CORNE[1], Math.max(0, s - .12) ** .8), 2);
+  m.tube([[-.02, -.10, 0], [-.005, .0, 0], [.005, .08, 0], [.02, .14, 0]], [.165, .150, .122, .092], 9, (s) => mel(CHAIR[0], CHAIR[1], .3 + s * .6), 0); return m.fini(900);
+}

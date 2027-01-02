@@ -368,10 +368,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     let places = Places {
         batiments: places_batiments,
         batiments_pris,
-        robots: d
-            .production
-            .foreuse
-            .places_robots(etat.niveau(IdBatiment::Foreuse)) as u32,
+        robots: crate::tranchees::terriers::places_robots(d, &etat) as u32,
         personnel: d.production.commandement.places(commandement) as u32,
         vaisseaux: d
             .production

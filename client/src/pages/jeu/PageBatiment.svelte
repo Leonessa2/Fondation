@@ -8,7 +8,7 @@
   //   Stockage (violet)     : ce qu'il garde, le poids dans le titre ;
   //   Fiche technique (gris): les chiffres de détail, repliés comme un menu.
   import { jeu } from '../../lib/base.svelte';
-  import { A_LIGNES, type Portrait, PRODUCTION, ARRET, TEINTES } from '../../lib/batiments';
+  import { A_LIGNES, nomRecherche, type Portrait, PRODUCTION, ARRET, TEINTES } from '../../lib/batiments';
   import { nombre, poids } from '../../lib/format';
   import { coulee, SCENES } from '../../lib/scenes/choix';
   import { TUTO } from '../../lib/visio.svelte';
@@ -140,7 +140,7 @@
           <!-- D2082 : les Robx de la défense : creuser, monter, fabriquer les pièges. -->
           <RobxDefense {vue} />
           <!-- D994 : la recherche en cours se réalise au Chantier. -->
-          {#if vue.etat.recherche}<p class="recherche-chantier">{remplir(textes.jeu.recherches.en_cours_chantier, { nom: (textes.jeu.recherches.liste as Record<string, { nom: string }>)[vue.etat.recherche.id]?.nom ?? vue.etat.recherche.id, temps: echeance(vue.etat.recherche.fin - vue.maintenant) })}</p>{/if}
+          {#if vue.etat.recherche}<p class="recherche-chantier">{remplir(textes.jeu.recherches.en_cours_chantier, { nom: nomRecherche(vue.etat.recherche.id), temps: echeance(vue.etat.recherche.fin - vue.maintenant) })}</p>{/if}
         {/if}
         <!-- D1607 : l'Assembleuse et le Constructeur disent leur commande et leur file dans leur écran ; D1610 : la
              Façonneuse aussi (son carnet de plans), avec ses lignes dessous. -->
@@ -209,7 +209,7 @@
     {#if id === 'gare' && (onglet === 'ravitailler' || onglet === 'fret')}<div class="seule"><Fret {vue} lieu="gare" partie={onglet} /></div>{/if}
     {#if id === 'cuisine' && (onglet === 'livre' || onglet === 'denrees')}<div class="seule sous-parties"><Cuisine {vue} partie={onglet === 'livre' ? 'livre' : 'stockage'} {ouvrir} /></div>{/if}
     <!-- D1651 : le sous-sol de la colonie : l'étage en chantier et le mécha. -->
-    {#if id === 'foreuse' && voir('etages') && vue.etat.tutoriel >= TUTO.LIBRE}<div class="seule"><Etages {vue} {ouvrir} /></div>{/if}
+    {#if id === 'foreuse' && voir('etages') && vue.etat.tutoriel >= TUTO.LIBRE}<div class="seule"><Etages {vue} /></div>{/if}
     <!-- D1475 (Preda : « dans Périmètre, fais une sous-page Rapport pour y mettre toutes les attaques subies »). -->
     <!-- D1864 : les colis, au Chantier ; au téléphone, à la suite. -->
     {#if id === 'chantier' && voir('colis') && vue.etat.tutoriel >= TUTO.LIBRE}<div class="seule colis"><PageColis {vue} /></div>{/if}
@@ -219,7 +219,6 @@
   {/if}
 
   {#if voir('niveau')}{@render partie(t.technique, TECHNIQUE, technique, undefined, true)}{/if}
-  {#if id === 'foreuse' && voir('niveau') && vue.etat.tutoriel >= TUTO.LIBRE}<div class="seule sous-parties"><Recherches {vue} batiment="foreuse" /></div>{/if}
   <!-- D1148 (maquette de l'atelier) : à la Façonneuse, les lignes que débloque chaque niveau. -->
   {#if id === 'faconneuse' && onglet === 'niveau'}
     {@const niveau = vue.etat.batiments.faconneuse?.niveau ?? 0}

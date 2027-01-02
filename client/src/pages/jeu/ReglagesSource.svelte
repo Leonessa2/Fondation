@@ -8,7 +8,7 @@
   import { agir, jeu, lot, nomObjet } from '../../lib/base.svelte';
   import { duree, dureeJeuReel, nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
-  import { nombreLignes, profondeurLigne } from '../../lib/batiments';
+  import { dansLaMine, nombreLignes, profondeurLigne } from '../../lib/batiments';
   import { SIGNES } from '../../lib/icones';
   import { BANNIERES, photoObjet } from '../../lib/images';
   import { TUTO } from '../../lib/visio.svelte';
@@ -31,7 +31,7 @@
   const prof = jeu.catalogue!.production.foreuse.profondeur;
   /** Les profondeurs d'une source, de la moins profonde à la plus profonde. */
   const niveaux = (id: string) => [...(id === SOUS_SOL ? prof.sous_sol : prof.gisement)].sort((a, b) => a.m - b.m);
-  const ouverte = (r: string | null | undefined) => !r || vue.etat.recherches.includes(r);
+  const ouverte = (r: string | null | undefined) => !r || vue.etat.recherches.includes(reglee === SOUS_SOL ? dansLaMine(r, ligne) : r);
   const ici = (m: number) => (m === 0 ? tr.surface : remplir(tr.a_m, { m }));
   /** La profondeur où creuse la ligne : celle choisie si elle est ouverte, sinon la moins profonde. */
   const mActuel = $derived(profondeurLigne(jeu.catalogue!, vue, ligne));

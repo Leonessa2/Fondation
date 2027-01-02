@@ -73,7 +73,7 @@
     const r = fiche(e.recherche);
     const debut = vue.maintenant;
     descente = {
-      etage: { m: e.m, mine: 1, debut, pris: '', cubes_pris: 0, caisses: [], permis: c.cubes_avance },
+      etage: { ligne: 0, m: e.m, mine: 1, debut, pris: '', cubes_pris: 0, caisses: [], permis: c.cubes_avance },
       mecha: { ...(mecha ? $state.snapshot(mecha) : prete()), degats: 0, degats_le: debut, panne: false },
       fin: debut + (r?.duree_s ?? 86400),
       robots: r?.robots ?? 0,

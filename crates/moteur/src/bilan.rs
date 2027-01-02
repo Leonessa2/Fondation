@@ -329,7 +329,8 @@ fn flux(
     let dans = |roche: &str| cle_dans(IdBatiment::Foreuse, roche);
     // D988, D993 : ce que les ROBX tirent de chaque source à la profondeur de leur ligne, puis le plafond de cette
     // profondeur, partagé par les lignes qui y creusent la même source (en jeu libre).
-    let mut par_source: BTreeMap<(&str, u32), f64> = BTreeMap::new();
+    // D2091 : dans le sous-sol, chaque mine a son plafond.
+    let mut par_source: BTreeMap<(&str, u32, usize), f64> = BTreeMap::new();
     for (position, kg_h) in robots.par_robot.iter().enumerate() {
         let ligne = position / par_ligne;
         let source = etat
@@ -338,10 +339,12 @@ fn flux(
             .get(ligne)
             .map_or(SOUS_SOL, String::as_str);
         let m = crate::recherches::m_ligne(d, etat, ligne);
-        *par_source.entry((source, m)).or_insert(0.0) += kg_h * part;
+        let mine = if source == SOUS_SOL { ligne } else { 0 };
+        *par_source.entry((source, m, mine)).or_insert(0.0) += kg_h * part;
     }
     // D1880 : la grande vis tourne toute seule, au premier palier du sous-sol.
-    let vis_pleine = if libre {
+    // D2090 : dès que l'Excavation repart, prise en main comprise.
+    let vis_pleine = if etat.connecte(IdBatiment::Foreuse) {
         p.foreuse.vis_kg_h
             * p.foreuse
                 .facteur_niveau(&p.niveaux, etat.niveau(IdBatiment::Foreuse))
@@ -351,7 +354,9 @@ fn flux(
     let vis = vis_pleine * part;
     let mut plafonne = false;
     let mut brut = vis;
-    if vis > 0.0 {
+    if vis > 0.0 && !libre {
+        ajouter(&mut debits, &p.foreuse.objet, vis);
+    } else if vis > 0.0 {
         // En plus de ce que les ROBX prennent sous les plafonds.
         let melange = crate::recherches::niveaux(d, SOUS_SOL)
             .iter()
@@ -362,7 +367,7 @@ fn flux(
             ajouter(&mut debits, &dans(roche), vis * q);
         }
     }
-    for ((source, m), tire) in par_source {
+    for ((source, m, _), tire) in par_source {
         let niveau = crate::recherches::niveaux(d, source)
             .iter()
             .find(|n| n.m == m);

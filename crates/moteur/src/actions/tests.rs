@@ -2946,19 +2946,15 @@ fn la_prise_en_main_se_joue_de_bout_en_bout() {
     assert_eq!(etat.tutoriel, TUTO_RELANCER_FOREUSE);
     let poser = Action::PoserRobot { generation: 1 };
     assert_eq!(jouer(&mut etat, &poser, 5003), Err(Refus::DemandeInvalide));
-    jouer(&mut etat, &relancer(IdBatiment::Foreuse), 5003).unwrap();
-    // D1350 : les robots se posent tout de suite, sans passer par l'Entrepôt.
-    assert_eq!(etat.tutoriel, TUTO_POSER_ROBOTS);
     assert_eq!(etat.degats_pct, 99.0);
-    // D1557 : l'Excavation n'a qu'une place. Le robot posé, Repair arrive : 99 − 74 = 25 % de dégâts.
-    jouer(&mut etat, &poser, 5007).unwrap();
+    // D2090 : la Vis de forage tourne seule, aucun robot ne se pose ; Repair arrive : 99 − 74 = 25 % de dégâts.
+    jouer(&mut etat, &relancer(IdBatiment::Foreuse), 5003).unwrap();
     assert_eq!(etat.degats_pct, 25.0);
     assert_eq!(etat.integrite(IdBatiment::Entrepot), 100.0);
     // D2005 : plus de stockage à vider.
-    // D1557 : les deux robots restés à l'Entrepôt feront l'équipe de maintenance ; celui de la Foreuse y reste.
+    // Deux robots feront l'équipe de maintenance ; le troisième attend la première mine.
     assert_eq!(etat.tutoriel, TUTO_AFFECTER_MAINTENANCE);
-    assert_eq!(etat.stock("robx_1"), 2.0);
-    // Ils ne peuvent plus retourner à la Foreuse : l'étape suivante serait impossible (D538).
+    assert_eq!(etat.stock("robx_1"), 3.0);
     assert_eq!(jouer(&mut etat, &poser, 5008), Err(Refus::DemandeInvalide));
     jouer(
         &mut etat,
@@ -3137,7 +3133,8 @@ fn la_prise_en_main_se_joue_de_bout_en_bout() {
     // Pendant le retour : la base est réparée ; l'équipe reste au Chantier (D1558).
     assert_eq!(etat.degats_pct, 0.0);
     assert_eq!(etat.commandement.maintenance.len(), 2);
-    assert_eq!(etat.foreuse.robots.len(), 1);
+    assert!(etat.foreuse.robots.is_empty());
+    assert_eq!(etat.stock("robx_1"), 1.0);
     // D1369 : le temps du retour, la Raffinerie.
     assert_eq!(etat.tutoriel, TUTO_RAFFINER);
     let charger = Action::ChargerRaffinerie { kg: 150.0 };
@@ -4098,6 +4095,29 @@ fn la_prise_en_main_finie_ouvre_tout() {
         charge_pct: 110,
     };
     jouer(&mut etat, &pousser, t + 3600).unwrap();
+}
+
+/// D2089 : la base d'un débutant, telle que la prise en main la laisse, vide le premier terrier d'une traite, et son robot
+/// prend la mine.
+#[test]
+fn un_debutant_vide_le_premier_terrier() {
+    for depart in [1_797_206_400, 1_797_300_000, 1_797_500_000] {
+        let (mut etat, mut t) = prise_en_main_jouee("teide", depart).expect("jouée");
+        t += 60;
+        crate::temps::avancer(&mut etat, t);
+        let poser = Action::PoserRobot { generation: 1 };
+        assert_eq!(jouer(&mut etat, &poser, t), Err(Refus::Terrier));
+        for vague in 1..=3 {
+            let reveiller = Action::Tranchees {
+                ordre: OrdreTranchees::Reveiller,
+            };
+            jouer(&mut etat, &reveiller, t).unwrap();
+            let s = etat.tranchees.sortie.as_ref().unwrap();
+            assert!(s.tenue && s.degats_pct < 1.0, "vague {vague} : {s:?}");
+        }
+        jouer(&mut etat, &poser, t).unwrap();
+        assert_eq!(etat.foreuse.robots, vec![1]);
+    }
 }
 
 /// D1531 : passer la prise en main, à n'importe quelle étape, laisse la même base que la finir.

@@ -100,7 +100,7 @@ fn le_terrain_est_le_meme() {
                     d += 0.7;
                 }
                 if sens {
-                    for q in t.detours(f, &r) {
+                    for q in t.detours(f, &r, &t.approche(f)) {
                         e.n(q.l);
                         q.cases.iter().for_each(|&c| e.n(c as f64));
                     }
@@ -208,6 +208,7 @@ fn bataille(s: &Value) {
     let (d, dv) = (colonie(&s["D"]), colonie(&s["Dv"]));
     let a = &s["a"];
     let h = Horde {
+        terrier: None,
         cuir: f(&a["cuir"]),
         graine: a["graine"].as_i64().unwrap(),
         ciel: ciel(a["ciel"].as_str().unwrap()),

@@ -171,12 +171,16 @@ pub(crate) fn raid(
         g.push(groupe);
     }
     let cote = match (depuis, cible.position(d)) {
-        (Some(a), b) => vers_ou(BASE_X + a[0] - b[0], BASE_Z + a[1] - b[1]),
+        (Some(a), b) => {
+            let [x, z] = crate::trajets::ecart(b, a);
+            vers_ou(BASE_X + x, BASE_Z + z)
+        }
         _ => instant.rem_euclid(8) as usize,
     };
     let (solide, _) = valeur(&f.profils[base]);
     let seuil = d.flottes.combat.raid.seuil_pillage_pct;
     s.horde = Some(HordeEcran {
+        terrier: None,
         cuir: 1.0,
         graine: instant.rem_euclid(1_000_000_007) + numero as i64 * 7919,
         ciel: super::assaut::temps_qu_il_fait(d, cible, instant),

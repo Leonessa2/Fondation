@@ -15,9 +15,8 @@ tourelle_h = 6.0
 demonte_h = 2.0
 fabrique_h = 4.0
 atelier_max = 12
-# Les tuiles que l'on peut prévoir d'avance, et le prix d'un nouveau tirage.
+# Les tuiles que l'on peut prévoir d'avance.
 prevu_max = 60
-relance_tx = 200.0
 # Les pièges laissés par l'ancienne garnison : ils sont à l'Entrepôt quand la défense s'ouvre.
 depart = [["piege_goudron_1", 2], ["piege_pics_1", 3], ["piege_baril_1", 1], ["piege_barricade_1", 1], ["piege_belier_1", 2], ["piege_feu_1", 1]]
 
@@ -64,6 +63,30 @@ base = 1.0
 plancher = 5.0
 en_vol = [3.5, 1.6]
 colonnes_des = 6
+
+# D2089 (Preda, 02/01) : un terrier de l'Essaim dans chaque mine, une mine par ligne de l'Excavation. `vagues` : combien il en
+# lâche. Le premier est très facile : `premier` petites bêtes, vague par vague. Les suivants sont à la mesure d'une base de
+# `niveau_par_ligne` niveaux par ligne (celle qu'a une colonie quand la ligne s'ouvre) : la première vague vaut `rampe[0]` fois
+# sa horde, la dernière `rampe[1]` fois. Cracheurs, ailés et colosses arrivent avec ces lignes-là, pour ces parts du poids ; au-delà
+# de `deux_entrees`, la foule se partage entre deux entrées. Une vague qui passe ôte `degats_x` fois ce qu'ôterait une vraie
+# horde, `degats_max` au plus, et ne pousse jamais les dégâts au-delà de `jamais_plus_de` %. Une vague tenue laisse tant de kg de
+# biomasse par petite bête. PROVISOIRE (Q-TD88).
+[terrier]
+vagues = [3, 4, 5, 5, 6, 6, 7, 7, 8, 8, 8]
+premier = [4.0, 7.0, 11.0]
+niveau_par_ligne = 110
+rampe = [0.35, 1.5]
+cracheurs_des = 2
+part_cracheurs = 0.2
+ailes_des = 3
+part_ailes = 0.2
+colosse_des = 4
+part_colosse = 0.25
+deux_entrees = 60.0
+degats_x = 1.0
+degats_max = 5.0
+jamais_plus_de = 90.0
+biomasse_par_bete = 0.5
 
 # Les pièges : ce qu'un Worker y met au Constructeur, et ce qu'il vaut (TX, Gen I). Une génération de plus prend celui d'avant et
 # `mieux_x` fois ces pièces (Gen II, Gen III).

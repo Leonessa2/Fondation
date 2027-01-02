@@ -385,6 +385,7 @@ pub fn annoncer(d: &Donnees, etat: &mut EtatBase, versee: &DoseVersee, h: &Revei
             mission: versee.mission.clone(),
             bastion,
         }),
+        depuis: None,
     });
 }
 
@@ -671,6 +672,7 @@ mod tests {
             aerienne: false,
             tutoriel: false,
             toxine: None,
+            depuis: None,
         });
         assert_eq!(empeche(d, &e, &premiere, t), Some(EmpecheToxine::Attaque));
         let nid = nid(d, &e, &premiere, t).unwrap();

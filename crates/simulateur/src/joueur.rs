@@ -1677,10 +1677,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
             }
         }
     }
-    let places = d
-        .production
-        .foreuse
-        .places_robots(etat.niveau(IdBatiment::Foreuse));
+    let places = moteur::tranchees::terriers::places_robots(d, etat);
     // D1475 : tous les robots posés tournent ; au-delà du CPU, ils usent le Commandement. On en retire, on n'en ajoute pas. Jamais
     // le dernier (D1592) : sans lui la base n'avait plus un kilo de minerai, et ne montait plus un seul bâtiment.
     let cpu_libre = |etat: &EtatBase| {
@@ -1693,6 +1690,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
             break;
         }
     }
+    crate::tranchees::nettoyer(j, etat, t);
     // SIM_SANS_CHANTIER=1 : ne creuse ni ne piège, pour comparer.
     if std::env::var_os("SIM_SANS_CHANTIER").is_none() {
         crate::tranchees::amenager(j, etat, t);
@@ -1726,23 +1724,9 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
         .is_some_and(|m| m.frein == Some(bilan::Frein::Plafond));
     if plafond && etat.recherche.is_none() {
         // D1624 : le sous-sol, étage par étage ; les gisements n'existent plus (D1107), leur recherche ne sert à rien.
-        for id in [
-            "sous_sol_100m",
-            "sous_sol_200m",
-            "sous_sol_350m",
-            "sous_sol_500m",
-            "sous_sol_700m",
-            "sous_sol_1000m",
-        ] {
-            let Some(f) = d.production.recherche.iter().find(|r| r.id == id) else {
-                continue;
-            };
-            if etat.recherches.contains(id) {
-                continue;
-            }
-            if !moteur::recherches::faite(etat, f.avant.as_deref()) {
-                break;
-            }
+        // D2091 : chaque mine libérée a ses étages ; le moins cher d'abord.
+        for f in crate::tranchees::etages(d, etat).into_iter().take(1) {
+            let id = f.id.as_str();
             let en_route = |objet: &str| -> f64 {
                 let achats = etat.commandes.iter().filter(|c| c.achat);
                 achats

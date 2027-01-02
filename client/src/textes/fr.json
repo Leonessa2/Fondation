@@ -601,6 +601,8 @@
       "vibrations": "Vibrations",
       "musique": "Musique",
       "carte": "Qualité de la carte",
+      "terrain": "Défense et Excavation",
+      "terrains": { "auto": "Automatique", "3d": "3D", "2d": "Mobile (2D)" },
       "animations": "Animations de la carte",
       "qualites": { "auto": "Automatique", "haute": "Haute", "moyenne": "Moyenne", "basse": "Basse", "2d": "Simple" },
       "texte": "Taille des textes",
@@ -845,6 +847,7 @@
       "reprendre": "Reprendre",
       "carte": "Carte",
       "excavation_pleine": "L’Excavation est pleine : elle ne creuse plus.",
+      "premiere_mine": "Un terrier de l’Essaim tient ta première mine.",
       "raffinerie_attend": "La Raffinerie est à l’arrêt : {kg} de roche l’attendent.",
       "charger": "Charger"
     },
@@ -2120,6 +2123,7 @@
       "emplacements_occupes": "Vide d’abord les emplacements que ce niveau ferait perdre.",
       "emplacement_inconnu": "Cet emplacement n’existe pas.",
       "emplacement_vide": "Il n’y a rien à retirer ici.",
+      "terrier": "Un terrier de l’Essaim tient cette mine : vide-le d’abord, à la défense de la colonie.",
       "plus_de_place": "Plus de place : retape le bâtiment pour en gagner.",
       "objet_absent": "Tu n’as pas cet objet dans l’Entrepôt.",
       "generation_trop_haute": "Le niveau de la Centrale est trop bas pour cette génération.",
@@ -2722,7 +2726,6 @@
       "prendre": "Contrôle mécha",
       "panne": "Mécha en réparation : encore {temps}",
       "sans_chantier": "Aucun étage en chantier",
-      "voir_profondeurs": "Profondeur et recherches",
       "au_pied": "Au pied du monte-charge",
       "entrepot_plein": "attend de la place",
       "etage_ouvert": "Étage −{m} m ouvert",
@@ -2849,6 +2852,7 @@
       "lancer": "Lancer · {tx} TX",
       "lancer_achat": "Acheter {n} ROBX et lancer · {tx} TX",
       "au_chantier": "Au Chantier : {n} robots ouvriers (tu en as {libres}) · {temps}",
+      "mine": "Mine {n}",
       "chantier_requis": "Il faut le Chantier au niveau 1.",
       "en_cours_chantier": "Au Chantier : {nom}, fin dans {temps}.",
       "lancee": "Recherche lancée.",
@@ -4503,8 +4507,8 @@
           {
             "code": "E13M4",
             "voix": "ia",
-            "texte": "Repair est passé : il reste {degats} % de dégâts. Nos robots savent réparer, eux aussi. Ouvre le Chantier, clique sur ceux qui restent dans la barre rapide, puis sur « Affecter à la maintenance ».",
-            "tel": "Repair est passé : il reste {degats} % de dégâts. Nos robots savent réparer, eux aussi. Ouvre le Chantier, touche ceux qui restent dans la barre rapide, puis « Affecter à la maintenance ».",
+            "texte": "L’Excavation répond : sa vis remonte déjà du minerai. Repair est passé, il reste {degats} % de dégâts. L’Entrepôt cache trois ROBX, et ils savent réparer. Ouvre le Chantier, clique sur eux dans la barre rapide, puis sur « Affecter à la maintenance ».",
+            "tel": "L’Excavation répond : sa vis remonte déjà du minerai. Repair est passé, il reste {degats} % de dégâts. L’Entrepôt cache trois ROBX, et ils savent réparer. Ouvre le Chantier, touche-les dans la barre rapide, puis « Affecter à la maintenance ».",
             "montre": "degats"
           }
         ],
@@ -4936,6 +4940,11 @@
           }
         ],
         "47": [
+          {
+            "code": "E42M0",
+            "voix": "ia",
+            "texte": "La vis ne suffira pas à grandir. Notre première mine est dehors, tout près, et un terrier de l’Essaim dort dessus. Depuis le Périmètre, réveille-le quand tu veux : une fois vidé, nos ROBX y descendront."
+          },
           {
             "code": "E42M1",
             "voix": "ia",
@@ -7154,7 +7163,9 @@
       "aide_gisement": "Seulement la roche de ce gisement.",
       "changer_vers": "Passer la ligne {n} sur « {nom} » ?",
       "profondeur_de": "Profondeur · {nom}",
-      "plafond_partage": "Jusqu’à {m3} m³/h ({kg} kg/h), partagés par les lignes à cette profondeur.",
+      "terrier": "Un terrier de l’Essaim y dort.",
+      "vagues": "{n} vague(s) tenue(s) sur {total}",
+      "plafond_partage": "Jusqu’à {m3} m³/h ({kg} kg/h) dans cette mine.",
       "apres_recherche": "Recherche « {nom} »",
       "changer_delai": "Ensuite, plus de changement possible sur cette ligne pendant {temps}.",
       "valider": "Valider",
@@ -10473,6 +10484,7 @@
       "vague_passee": "La horde de l’Essaim a atteint la base : +{pct} % de dégâts.",
       "incident": "{titre} : {option}. {issue}",
       "vague_corrompus": "La base est tombée, l’Essaim a infesté : {noms}. Ordre des Bénédictrices : « Nous viendrons vous rechercher, mes sœurs. »",
+      "mine_ouverte": "Le terrier est vidé : la mine de la ligne {n} est à toi.",
       "vague_arretee": "La ruche est tombée : sa horde n’aura pas lieu.",
       "nid": "Capitale",
       "nid_repousse": "{etape} : horde repoussée.{bastion}",

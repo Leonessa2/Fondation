@@ -10,9 +10,10 @@
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
   import EntrerSousSol from './EntrerSousSol.svelte';
+  import Recherches from './Recherches.svelte';
   import { echeance } from './institutions';
 
-  let { vue, ouvrir }: { vue: VueBase; ouvrir: (o: string) => void } = $props();
+  let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.excavation;
   const c = jeu.catalogue!.excavation;
@@ -67,7 +68,7 @@
 </script>
 
 {#if etage && fiche}
-  <Panneau titre={remplir(t.palier, { m: etage.m })} badge={t.en_travaux} ton="vert" droite={recherche ? remplir(t.fin_dans, { temps: echeance(recherche.fin - vue.maintenant) }) : ''}>
+  <Panneau titre={(etage.ligne > 0 ? `${remplir(textes.jeu.recherches.mine, { n: etage.ligne + 1 })} · ` : '') + remplir(t.palier, { m: etage.m })} badge={t.en_travaux} ton="vert" droite={recherche ? remplir(t.fin_dans, { temps: echeance(recherche.fin - vue.maintenant) }) : ''}>
     <div class="avance">
       <div class="barre"><i style:width="{part * 100}%"></i></div>
       <span>{Math.floor(part * 100)} % · {remplir(t.robots, { n: robots })}</span>
@@ -103,10 +104,12 @@
   <Panneau titre={t.sans_chantier}>
     <div class="depart">
       <EntrerSousSol {vue} touche />
-      <button class="btn" onclick={() => ouvrir('niveau')}>{t.voir_profondeurs}</button>
     </div>
   </Panneau>
 {/if}
+
+<!-- D2091 : les étages à débloquer, mine par mine, là où on les voit (avant : sous un onglet Niveau qui ne les montrait plus). -->
+<div class="a-debloquer"><Recherches {vue} batiment="foreuse" /></div>
 
 {#if attente.length > 0}
   <Panneau titre={t.au_pied} badge={t.entrepot_plein} ton="orange" droite={poids(attente.reduce((n, [, q]) => n + (q ?? 0), 0))}>
@@ -220,6 +223,20 @@
 {/if}
 
 <style>
+  /* Même cadre que les panneaux voisins. */
+  .a-debloquer {
+    min-width: 0;
+    padding: 20px 28px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: rgba(4, 10, 22, 0.8);
+  }
+  :global(.fd.etroit) .a-debloquer {
+    padding: 14px 12px;
+  }
+  .a-debloquer :global(.repartir) {
+    max-width: 100%;
+    white-space: normal;
+  }
   .avance {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

@@ -168,6 +168,9 @@ impl EtatExcavation {
 #[ts(export)]
 pub struct EtageEnCours {
     pub m: u32,
+    /// D2091 : la ligne de l'Excavation dont on creuse la mine.
+    #[serde(default)]
+    pub ligne: usize,
     /// Le numéro de sa mine, de 1 à 8.
     pub mine: u32,
     #[ts(type = "number")]
@@ -644,17 +647,25 @@ fn ranger(etat: &mut EtatBase) {
 /// déjà fait ; une recherche lancée avant cette règle y gagne le sien.
 pub fn ouvrir_chantier(d: &Donnees, etat: &mut EtatBase, instant: i64) {
     let Some(r) = &etat.recherche else { return };
-    let Some(f) = d.excavation.etages.iter().find(|e| e.recherche == r.id) else {
+    let Some(f) = d
+        .excavation
+        .etages
+        .iter()
+        .find(|e| e.recherche == crate::recherches::commune(&r.id))
+    else {
         return;
     };
+    let ligne = crate::recherches::ligne_de(&r.id);
     if etat.tutoriel < TUTO_LIBRE || etat.excavation.etage.is_some() {
         return;
     }
     let variantes = mines().get(&f.m).filter(|_| f.creuse).map_or(1, Vec::len);
     let planete = etat.planete.bytes().map(u64::from).sum::<u64>();
-    let rang = (u64::from(etat.emplacement) * 7 + planete + u64::from(f.m / 50)) as usize;
+    let rang = (u64::from(etat.emplacement) * 7 + planete + u64::from(f.m / 50) + ligne as u64 * 3)
+        as usize;
     etat.excavation.etage = Some(EtageEnCours {
         m: f.m,
+        ligne,
         mine: (rang % variantes) as u32 + 1,
         debut: instant,
         pris: if f.creuse {
@@ -678,7 +689,7 @@ pub fn solder(d: &Donnees, etat: &mut EtatBase, recherche: &str, instant: i64) {
         .excavation
         .etages
         .iter()
-        .find(|e| e.recherche == recherche)
+        .find(|e| e.recherche == crate::recherches::commune(recherche))
     else {
         return;
     };

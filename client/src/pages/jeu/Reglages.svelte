@@ -8,6 +8,7 @@
   import { session } from '../../lib/etat.svelte';
   import { DES_EFFETS, effets, reglerEffets, sonner } from '../../lib/son.svelte';
   import { VIBRE } from '../../lib/vibration';
+  import { choisirVueTerrain, type Vue, vueTerrain } from '../../lib/vue-terrain';
   import textes from '../../textes/fr.json';
   import Inviter from './Inviter.svelte';
   import SuppressionCompte from './SuppressionCompte.svelte';
@@ -15,6 +16,7 @@
 
   const t = textes.jeu.reglages;
   let qualite = $state<Choix>(choix());
+  let terrain = $state<Vue>(vueTerrain());
   function changerQualite(q: Choix) {
     qualite = q;
     choisir(q);
@@ -36,6 +38,18 @@
     <span>{t.carte}</span>
     <select value={qualite} onchange={(e) => changerQualite(e.currentTarget.value as Choix)}>
       {#each Object.entries(t.qualites) as [id, nom] (id)}<option value={id}>{nom}</option>{/each}
+    </select>
+  </label>
+  <label class="ligne">
+    <span>{t.terrain}</span>
+    <select
+      value={terrain}
+      onchange={(e) => {
+        terrain = e.currentTarget.value as Vue;
+        choisirVueTerrain(terrain);
+      }}
+    >
+      {#each Object.entries(t.terrains) as [id, nom] (id)}<option value={id}>{nom}</option>{/each}
     </select>
   </label>
   <label class="ligne">

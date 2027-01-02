@@ -2655,6 +2655,7 @@ fn assembler(mut d: Donnees) -> Donnees {
     crate::cuisine::deployer(&mut d);
     crate::kits::deployer(&mut d);
     crate::tranchees::regles::deployer(&mut d);
+    crate::recherches::deployer(&mut d);
     crate::recyclage::deployer(&mut d);
     deployer_secours(&mut d);
     placer_missions(&mut d);

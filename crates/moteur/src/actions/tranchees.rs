@@ -28,7 +28,6 @@ pub enum OrdreTranchees {
     Oublier {
         c: usize,
     },
-    Relancer,
     /// `metier` : ce dont il s'occupe d'abord (creuser, sans précision).
     Affecter {
         generation: u8,
@@ -72,6 +71,8 @@ pub enum OrdreTranchees {
     RenoncerPiege {
         rang: usize,
     },
+    /// D2089 : réveiller le terrier de la prochaine mine : une vague en sort.
+    Reveiller,
 }
 
 /// `Action::Tranchees`.
@@ -79,9 +80,11 @@ pub(super) fn ordonner(
     d: &Donnees,
     etat: &mut EtatBase,
     ordre: &OrdreTranchees,
+    maintenant: i64,
 ) -> Result<(), Refus> {
     use OrdreTranchees::*;
     match ordre {
+        Reveiller => crate::tranchees::terriers::reveiller(d, etat, maintenant),
         FabriquerPiege { objet } => chantier::fabriquer_piege(d, etat, objet),
         RenoncerPiege { rang } => chantier::renoncer_piege(d, etat, *rang),
         Prevoir {
@@ -92,7 +95,6 @@ pub(super) fn ordonner(
         } => chantier::prevoir(d, etat, piece, *r, *c, *courte),
         Bunker { c } => chantier::prevoir_bunker(d, etat, *c),
         Oublier { c } => chantier::oublier(d, etat, *c),
-        Relancer => chantier::relancer(d, etat),
         Affecter { generation, metier } => chantier::affecter(d, etat, *generation, *metier),
         Rappeler { generation, metier } => chantier::rappeler(etat, *generation, *metier),
         PoserPiege { objet, c, autre } => chantier::poser_piege(d, etat, objet, *c, *autre),

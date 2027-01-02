@@ -134,7 +134,6 @@ pub struct Tranchees {
     /// Les pièces en main, et combien de fois chacune.
     pub main: Vec<(String, u32)>,
     pub tir: u32,
-    pub relances: u32,
     #[ts(type = "number")]
     pub graine: i64,
     /// Où le joueur a mis ses tourelles (leur rang au Périmètre : « b0 », « d123 ») ; les autres se placent seules.
@@ -153,6 +152,13 @@ pub struct Tranchees {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub moral: Option<f64>,
+    /// D2089 : la mine de chaque ligne de l'Excavation, et la dernière vague réveillée.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<super::terriers::Mine>>")]
+    pub mines: Vec<super::terriers::Mine>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub sortie: Option<super::terriers::SortieTerrier>,
 }
 
 pub fn ecrire(t: &Terrain) -> Vec<String> {
@@ -223,7 +229,7 @@ impl Tranchees {
                 t.m[c] = n as f32;
             }
         }
-        t
+        t.mines(self.mines.iter().map(|m| m.c))
     }
     /// Le terrain tel qu'il se bat : un piège qu'on monte n'y est pas, ou bien c'est celui d'avant.
     pub fn pret(&self) -> Terrain {
@@ -388,11 +394,13 @@ pub fn ouvrir(d: &Donnees, etat: &mut EtatBase) {
         etat.ajouter(o, f64::from(*n));
     }
     tirer(d, &mut etat.tranchees, None);
+    super::terriers::reperer(d, etat);
 }
 
 /// Le chantier avance de tant d'heures.
 pub fn avancer(d: &Donnees, etat: &mut EtatBase, heures: f64) {
     ouvrir(d, etat);
+    super::terriers::reperer(d, etat);
     if !etat.tranchees.ouvertes || heures <= 0.0 {
         return;
     }
@@ -604,20 +612,17 @@ fn droit(t: &Terrain, m: &mut [String], i: usize, reste: usize) {
 /// Tire toute la main, ou remplace une carte.
 fn tirer(d: &Donnees, t: &mut Tranchees, carte: Option<usize>) {
     let reste = d.tranchees.prevu_max.saturating_sub(t.a_creuser());
-    let g = i64::from(t.tir) * 37 + i64::from(t.relances) * 7 + t.graine;
+    let g = i64::from(t.tir) * 37 + t.graine;
     t.tir += 1;
     let s = t.projet();
     let lot = |k: &str| piece_de(k).map_or(1, |p| p.lot);
     let mut m: Vec<String> = t.main.iter().map(|q| q.0.clone()).collect();
     match carte.filter(|&i| i < m.len()) {
         None => {
-            // Un nouveau tirage ne rend pas les cartes que l'on vient de refuser.
-            let avant: Vec<&str> = m.iter().map(String::as_str).collect();
-            let mut neuves = sol::main(&s, g, &avant);
-            if neuves.len() < 3 {
-                neuves = sol::main(&s, g, &[]);
-            }
-            m = neuves.into_iter().map(String::from).collect();
+            m = sol::main(&s, g, &[])
+                .into_iter()
+                .map(String::from)
+                .collect();
             droit(&s, &mut m, 0, reste);
             droit(&s, &mut m, 2, reste);
             t.main = m.iter().map(|k| (k.clone(), lot(k))).collect();
@@ -762,17 +767,6 @@ pub fn oublier(d: &Donnees, etat: &mut EtatBase, c: usize) -> Result<(), Refus> 
     let bunkers = otes.iter().filter(|p| p.bunker()).count() as f64;
     let b = &d.tranchees.bunker;
     etat.ajouter(&b.objet, bunkers * b.pose);
-    Ok(())
-}
-pub fn relancer(d: &Donnees, etat: &mut EtatBase) -> Result<(), Refus> {
-    ouvertes(etat)?;
-    let prix = d.tranchees.relance_tx.round() as i64;
-    if etat.tx < prix {
-        return Err(Refus::TxInsuffisants);
-    }
-    etat.tx -= prix;
-    etat.tranchees.relances += 1;
-    tirer(d, &mut etat.tranchees, None);
     Ok(())
 }
 /// Un Robx de l'Entrepôt part au chantier.
@@ -1278,17 +1272,11 @@ mod essais {
         );
     }
 
-    /// Une pièce au hasard, une relance payée, une tuile oubliée : la suite de ses voisines part avec elle.
+    /// Une pièce au hasard, une tuile oubliée : la suite de ses voisines part avec elle.
     #[test]
-    fn la_main_se_joue_et_se_relance() {
+    fn la_main_se_joue() {
         let d = donnees();
         let mut e = base(5, 1);
-        e.tx = 250;
-        relancer(d, &mut e).unwrap();
-        assert_eq!(
-            (e.tx, relancer(d, &mut e)),
-            (50, Err(Refus::TxInsuffisants))
-        );
         for _ in 0..30 {
             if e.tranchees.main.is_empty() || e.tranchees.a_creuser() + 4 > d.tranchees.prevu_max {
                 break;
@@ -1329,6 +1317,7 @@ mod essais {
             aerienne: false,
             tutoriel: false,
             toxine: None,
+            depuis: None,
         });
         let avant = crate::combat::munitions_perimetre(&e);
         crate::combat::arrivee_vague(d, &mut e);

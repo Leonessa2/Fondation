@@ -14,4 +14,8 @@ tutoriel?: boolean,
 /**
  * D1588 : le colon a versé la toxine dans son nid.
  */
-toxine?: VagueToxine, };
+toxine?: VagueToxine, 
+/**
+ * D2092 : un point de sa route, juste avant la colonie : c'est de là qu'elle attaque.
+ */
+depuis?: [number, number], };

@@ -84,10 +84,11 @@ pub(super) fn poser_robot(d: &Donnees, etat: &mut EtatBase, generation: &u8) -> 
     if etat.tutoriel < TUTO_POSER_ROBOTS {
         return Err(Refus::DemandeInvalide);
     }
-    let places = d
-        .production
-        .foreuse
-        .places_robots(etat.niveau(IdBatiment::Foreuse));
+    // D2089 : une ligne dont le terrier n'est pas vidé ne reçoit personne.
+    let places = crate::tranchees::terriers::places_robots(d, etat);
+    if places == 0 {
+        return Err(Refus::Terrier);
+    }
     // D1630 : plus de place, il prend celle du plus ancien (un robot loué reste où il est).
     let remplace = if etat.foreuse.robots.len() < places {
         None
@@ -135,7 +136,7 @@ pub(super) fn choisir_source(
                 .iter()
                 .find(|n| n.m == *m)
                 .ok_or(Refus::DemandeInvalide)?;
-            if !crate::recherches::faite(etat, n.recherche.as_deref()) {
+            if !crate::recherches::ouverte(etat, source, n, *ligne) {
                 return Err(Refus::RechercheRequise);
             }
             *m

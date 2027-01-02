@@ -4,6 +4,7 @@ import type { ReglesBunker } from "./ReglesBunker";
 import type { ReglesHordeEcran } from "./ReglesHordeEcran";
 import type { ReglesPieges } from "./ReglesPieges";
 import type { ReglesRaidEcran } from "./ReglesRaidEcran";
+import type { ReglesTerrier } from "./ReglesTerrier";
 
 export type ReglesTranchees = { 
 /**
@@ -21,4 +22,4 @@ tourelle_h: number, demonte_h: number, fabrique_h: number,
 /**
  * Les pièges que l'on peut commander d'avance au Chantier.
  */
-atelier_max: number, prevu_max: number, relance_tx: number, depart: Array<[string, number]>, bunker: ReglesBunker, horde: ReglesHordeEcran, raid: ReglesRaidEcran, atelier: ReglesPieges, piege: Array<FichePiege>, };
+atelier_max: number, prevu_max: number, depart: Array<[string, number]>, bunker: ReglesBunker, horde: ReglesHordeEcran, raid: ReglesRaidEcran, terrier: ReglesTerrier, atelier: ReglesPieges, piege: Array<FichePiege>, };

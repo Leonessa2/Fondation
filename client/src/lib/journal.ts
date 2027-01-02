@@ -7,6 +7,7 @@ import type { Message } from '../types/Message';
 import type { VueBase } from '../types/VueBase';
 import { voitEtat } from './acces';
 import { metalBadge, texteBadge } from './badges';
+import { nomRecherche } from './batiments';
 import { aide, nomBut } from './carnet.svelte';
 import { contenuCargo, jeu, nomObjet, objetCompte, quantiteCourte } from './base.svelte';
 import { CHEMIN_DOSSIER, cheminBastion, cheminBatiment, cheminFlotte, cheminRapport, cheminSurface, cheminVue } from './ecrans';
@@ -170,6 +171,9 @@ export function lire(vue: VueBase, m: Message): Ligne {
         }),
         rapport,
       );
+    case 'mine_ouverte':
+      // D2089 : le terrier est vidé, les ROBX peuvent descendre.
+      return ligne(textes.jeu.batiments.foreuse.nom, 'ok', remplir(tj.mine_ouverte, { n: q.ligne + 1 }), { chemin: cheminBatiment('foreuse'), libelle: textes.jeu.batiments.foreuse.nom });
     case 'vague_arretee':
       return ligne(tj.perimetre, 'ok', tj.vague_arretee);
     case 'interception':
@@ -491,7 +495,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
         libelle: tj.effort,
       });
     case 'recherche_finie':
-      return ligne(tj.recherche, 'ok', remplir(tj.recherche_finie, { nom: (textes.jeu.recherches.liste as Record<string, { nom: string }>)[q.recherche]?.nom ?? q.recherche }));
+      return ligne(tj.recherche, 'ok', remplir(tj.recherche_finie, { nom: nomRecherche(q.recherche) }));
     case 'etage_ouvert':
       // D1651 : l'étage est ouvert ; ce que le mécha n'avait pas remonté est donné.
       return ligne(textes.jeu.batiments.foreuse.nom, 'ok', Object.values(q.reste).some((kg) => (kg ?? 0) >= 0.5)

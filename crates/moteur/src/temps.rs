@@ -790,6 +790,7 @@ mod tests {
             aerienne: false,
             tutoriel: false,
             toxine: None,
+            depuis: None,
         });
         let depart = &depart;
         let mut d_un_coup = depart.clone();

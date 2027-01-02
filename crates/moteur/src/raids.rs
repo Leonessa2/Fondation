@@ -464,12 +464,17 @@ pub fn jouer(
     )
 }
 
-/// D'où vient cette flotte : le dernier point de sa route, sinon l'escale d'où elle est partie, sinon là où elle est.
+/// D2092 : d'où débouche cette flotte : le bout de la route qu'elle suit vraiment, depuis son escale.
 fn venue(d: &Donnees, flotte: &crate::flottes::Flotte) -> Option<Point> {
-    let saut = flotte.saut.as_ref();
-    saut.and_then(|s| s.raid.as_ref())
-        .and_then(|r| r.detour.last().copied())
-        .or_else(|| saut.and_then(|s| d.carte.villes.get(&s.ville).copied()))
+    let saut = flotte.saut.as_ref()?;
+    let ville = d.carte.villes.get(&saut.ville).copied();
+    match &saut.raid {
+        Some(r) => {
+            let depuis = ville.or_else(|| r.detour.first().copied())?;
+            trajets::venue(&r.chemin(depuis)).or(Some(depuis))
+        }
+        None => ville,
+    }
 }
 
 /// D1802 : le même raid ; `exotique_d_abord` : l'assaillant (un Raider) charge d'abord l'exotique de la planète, puis les

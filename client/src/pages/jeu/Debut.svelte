@@ -15,6 +15,7 @@
   import Chargement from './Chargement.svelte';
   import JaugeStockage from './circuit/JaugeStockage.svelte';
   import Stockage from './Stockage.svelte';
+  import VisForage from './VisForage.svelte';
   import Defense from './Defense.svelte';
   import Hangar from './Hangar.svelte';
   import ContenuEntrepot from './ContenuEntrepot.svelte';
@@ -113,7 +114,8 @@
     <!-- À l'arrêt : l'en-tête le dit déjà (D869). -->
     {#if etape > TUTO.RELANCER_FOREUSE}
       <!-- Les emplacements de la Foreuse : on y voit les places libres et les robots en place (D533). -->
-      <Cases {vue} {batiment} />
+      <VisForage {vue} />
+      {#if etape <= TUTO.RETIRER_ROBOTS || vue.etat.foreuse.robots.length > 0}<Cases {vue} {batiment} />{/if}
       <!-- D1571 : ce stockage-là ne sert qu'à apprendre à le vider ; après, le minerai va droit à l'Entrepôt et un « 0 kg / 200 kg »
            figé laissait croire la mine en panne. -->
       {#if etape > TUTO.VIDER_FOREUSE}

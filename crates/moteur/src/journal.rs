@@ -81,6 +81,8 @@ pub enum Evenement {
     },
     /// La ruche d'une vague est tombée avant son arrivée : la vague n'a pas eu lieu.
     VagueArretee { ruche: usize },
+    /// D2089 : le terrier de cette ligne de l'Excavation est vidé : sa mine est ouverte.
+    MineOuverte { ligne: usize },
     /// Les bots d'une autre planète ont intercepté la flotte à l'approche (D599).
     Interception { flotte: usize, ville: String },
     /// L'équipage a rejoint la colonie (D609).

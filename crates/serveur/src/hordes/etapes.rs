@@ -853,8 +853,8 @@ pub(super) async fn suivre_vague(
         .as_mut()
         .filter(|v| !v.unites.is_empty() && !v.tutoriel)
     {
-        let arrivee: Option<(i64, String)> = sqlx::query_as(
-            "select arrivee, unites::text from hordes where planete = $1 and cible = $2 and remise and ruche = $3 \
+        let arrivee: Option<(i64, String, String)> = sqlx::query_as(
+            "select arrivee, unites::text, chemin::text from hordes where planete = $1 and cible = $2 and remise and ruche = $3 \
              and arrivee > $4 order by arrivee limit 1",
         )
         .bind(planete)
@@ -865,7 +865,8 @@ pub(super) async fn suivre_vague(
         .await?;
         match arrivee {
             // D1420 : et avec ce qu'un autre colon lui a laissé d'unités.
-            Some((a, unites)) => {
+            Some((a, unites, chemin)) => {
+                v.depuis = venue(&chemin);
                 v.arrivee = a;
                 v.unites = lire_unites(&unites);
             }
@@ -875,6 +876,12 @@ pub(super) async fn suivre_vague(
         }
     }
     Ok(())
+}
+
+/// D2092 : d'où cette horde débouche devant la colonie, lu sur le chemin qu'elle suit vraiment.
+fn venue(chemin: &str) -> Option<[f64; 2]> {
+    let chemin: moteur::trajets::Chemin = serde_json::from_str(chemin).ok()?;
+    moteur::trajets::venue(&chemin)
 }
 
 /// Les hordes qui viennent sur la base du colon deviennent sa vague.
@@ -888,10 +895,19 @@ pub(super) async fn remettre(
     // D1523 : `remise` ne suffit pas. Lire sa base (`GET /api/base`) passe aussi par ici, mais ne l'enregistre pas : la
     // horde était notée remise, la vague jetée, et l'attaque disparaissait à la lecture suivante. Tant que la base
     // enregistrée n'a pas dépassé l'heure d'arrivée, elle n'a pas joué cette horde : on la lui redonne.
-    type Remise = (i64, i32, bool, String, i64, Option<String>, Option<i32>);
+    type Remise = (
+        i64,
+        i32,
+        bool,
+        String,
+        i64,
+        Option<String>,
+        Option<i32>,
+        String,
+    );
     let remises: Vec<Remise> = sqlx::query_as(
         "select id, ruche, aerienne, unites::text, arrivee, \
-         case when 'base:' || reveillee_par::text = cible then toxine end, soulage from hordes \
+         case when 'base:' || reveillee_par::text = cible then toxine end, soulage, chemin::text from hordes \
          where planete = $1 and cible = $2 and (not remise or (not appliquee and arrivee > $3)) order by arrivee",
     )
     .bind(planete)
@@ -899,7 +915,7 @@ pub(super) async fn remettre(
     .bind(base.calcule_le)
     .fetch_all(&mut *connexion)
     .await?;
-    for (id, ruche, aerienne, unites, arrivee, toxine, soulage) in remises {
+    for (id, ruche, aerienne, unites, arrivee, toxine, soulage, chemin) in remises {
         let libre = base
             .vague
             .as_ref()
@@ -915,6 +931,7 @@ pub(super) async fn remettre(
                 aerienne,
                 tutoriel: false,
                 toxine: vague_toxine(toxine, soulage),
+                depuis: venue(&chemin),
             });
         }
         sqlx::query("update hordes set remise = true where id = $1")

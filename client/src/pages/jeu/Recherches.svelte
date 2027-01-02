@@ -9,7 +9,7 @@
   import type { VueBase } from '../../types/VueBase';
   import { echeance } from './institutions';
   import Materiaux from './Materiaux.svelte';
-  import { nombreLignes } from '../../lib/batiments';
+  import { mineDe, nombreLignes, nomRecherche, profondeurLigne } from '../../lib/batiments';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { BANNIERES_RECHERCHES } from '../../lib/images';
@@ -26,23 +26,23 @@
   const ids = $derived(
     c.production.recherche
       .map((r) => r.id)
-      .filter((id) => (gisements || !id.startsWith('gisement')) && (batiment === 'labo' || id.startsWith('nappe') === (batiment === 'centrale'))),
+      .filter((id) => (gisements || !id.startsWith('gisement')) && (batiment === 'labo' || id.startsWith('nappe') === (batiment === 'centrale')) && (mineOuverte(id) || vue.etat.recherches.includes(id))),
   );
   const faite = (id: string | null | undefined) => !id || vue.etat.recherches.includes(id);
+  /** D2091 : une profondeur se recherche mine par mine, une fois son terrier vidé. */
+  const lignesOuvertes = $derived(nombreLignes(c, vue, 'foreuse'));
+  const mineOuverte = (id: string) => !id.startsWith('sous_sol') || mineDe(id).ligne < lignesOuvertes;
   /** D1768 (Preda, 25/12) : une profondeur ne se montre qu'une fois celle d'avant faite. */
   const recherches = $derived(c.production.recherche.filter((r) => ids.includes(r.id) && (faite(r.avant) || faite(r.id) || vue.etat.recherche?.id === r.id)));
   const avant = (id: string | null | undefined) => c.production.recherche.find((r) => r.id === id)?.avant;
 
   /** D993 : combien de lignes creusent cette sorte de source (sous-sol ou gisement) à cette profondeur. */
-  function lignesA(sousSol: boolean, niveaux: typeof p.sous_sol, m: number): number {
-    const tries = [...niveaux].sort((a, b) => a.m - b.m);
+  function lignesA(sousSol: boolean, m: number): number {
     let total = 0;
     for (let l = 0; l < nombreLignes(c, vue, 'foreuse'); l++) {
       const source = vue.etat.foreuse.sources[l] ?? 'sous_sol';
       if ((source === 'sous_sol') !== sousSol) continue;
-      const voulue = vue.etat.foreuse.profondeurs?.[l];
-      const ici = (tries.find((x) => x.m === voulue && faite(x.recherche)) ?? tries[0])?.m;
-      if (ici === m) total++;
+      if (profondeurLigne(c, vue, l) === m) total++;
     }
     return total;
   }
@@ -66,7 +66,7 @@
   /** D2022 (Preda, 28/12 : plus de location) : les ROBX qui manquent s'achètent neufs, et restent à la colonie. */
   const prixRobx = Math.max(0, ...c.metropole.article.filter((a) => a.objet === 'robx_1').map((a) => a.achat ?? 0));
   /** La profondeur qu'ouvre une recherche, lue dans son nom. */
-  const profondeur = (id: string): number => Number(/_(\d+)m$/.exec(id)?.[1] ?? 0);
+  const profondeur = (id: string): number => Number(/_(\d+)m(?:#|$)/.exec(id)?.[1] ?? 0);
   /** Ce qu'elle creuse : la profondeur, elle, est écrite en grand à côté. */
   const famille = (id: string): string => (id.startsWith('nappe') ? t.nappe : id.startsWith('gisement') ? t.gisements : t.sous_sol);
   /** La teinte de sa carte : l'eau est bleue ; la roche passe du froid au brûlant en descendant. */
@@ -91,7 +91,7 @@
           <dt>{s.nom} · {n.m === 0 ? t.surface : remplir(t.a_m, { m: n.m })}</dt>
           <dd>
             {remplir(s.chacun ? t.plafond_chacun : t.plafond, { m3: nombre(n.plafond_m3h), kg: nombre(n.plafond_m3h * p.kg_par_m3) })}
-            · {faite(n.recherche) ? remplir(t.lignes, { n: lignesA(s.sousSol, s.niveaux, n.m) }) : t.fermee}
+            · {faite(n.recherche) ? remplir(t.lignes, { n: lignesA(s.sousSol, n.m) }) : t.fermee}
           </dd>
         {/each}
       {/each}
@@ -112,7 +112,7 @@
       {@const aAcheter = Math.max(0, r.robots - robotsLibres)}
       {@const prix = r.prix_tx + aAcheter * prixRobx}
       {@const ferme = !faite(r.avant)
-        ? remplir(t.apres, { nom: noms[r.avant ?? '']?.nom ?? '' })
+        ? remplir(t.apres, { nom: nomRecherche(r.avant ?? '') })
         : niveauLabo === 0
           ? niveauChantier === 0
             ? t.labo_chantier_requis
@@ -126,16 +126,16 @@
       {@const attend = !finie && !ici && !faite(r.avant)}
       <li class:finie class:ici class:attend style:--teinte={chaleur(r.id)}>
         <div class="ban">
-          <img src={BANNIERES_RECHERCHES[r.id]} alt="" loading="lazy" />
+          <img src={BANNIERES_RECHERCHES[mineDe(r.id).commune]} alt="" loading="lazy" />
           <span class="etat-r">
             {#if finie}<Icone trace={SIGNES.coche} taille={13} />{t.faite}{:else if ici}{t.se_fait}{:else if attend}<Icone trace={SIGNES.cadenas} taille={13} />{t.verrouillee}{/if}
           </span>
-          <span class="titre-r"><b>{bas ? famille(r.id) : (noms[r.id]?.nom ?? r.id)}</b></span>
+          <span class="titre-r"><b>{bas ? famille(r.id) : nomRecherche(r.id)}{#if r.id.startsWith('sous_sol')}{' · '}{remplir(t.mine, { n: mineDe(r.id).ligne + 1 })}{/if}</b></span>
           {#if bas}<span class="bas">−{bas}<small>m</small></span>{/if}
           {#if ici && enCours}<span class="avance"><span style:width="{avance(r)}%"></span></span>{/if}
         </div>
         <div class="corps">
-        <span class="effet">{noms[r.id]?.effet ?? ''}</span>
+        <span class="effet">{noms[mineDe(r.id).commune]?.effet ?? ''}</span>
         {#if finie}
           <!-- Faite : l'effet suffit, la bannière le dit. -->
         {:else if ici && enCours}
@@ -180,7 +180,7 @@
     {/each}
   </ul>
   {#if enCours && !ids.includes(enCours.id)}
-    <p class="note">{remplir(t.ailleurs, { nom: noms[enCours.id]?.nom ?? enCours.id })}</p>
+    <p class="note">{remplir(t.ailleurs, { nom: nomRecherche(enCours.id) })}</p>
   {/if}
 </section>
 

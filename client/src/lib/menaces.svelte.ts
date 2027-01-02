@@ -18,6 +18,25 @@ export async function lireMenaces(): Promise<Menace[]> {
   return r.menaces;
 }
 
+/** D2092 : combien il reste à faire (unités de carte) quand on juge d'où l'ennemi débouche, comme `trajets::venue` du moteur. */
+const RESTE = 20;
+/** D2092 : les flottes repérées qui viennent sur la colonie : d'où chacune débouche, un angle sur la carte (0 : l'est). */
+export function directionsRaids(): number[] {
+  return menaces.liste
+    .filter((m) => m.mienne && m.demi_tour === undefined && !m.charge && !m.structure)
+    .map((m) => {
+      const [x, y] = m.point;
+      const route = [m.depuis, ...m.detour];
+      let i = route.length - 1;
+      while (i >= 0 && Math.hypot(route[i][0] - x, route[i][1] - y) < RESTE) i -= 1;
+      const a = route[Math.max(0, i)];
+      const b = route[i + 1] ?? m.point;
+      const [da, db] = [a, b].map((p) => Math.hypot(p[0] - x, p[1] - y));
+      const k = i < 0 ? 0 : Math.min(1, Math.max(0, (da - RESTE) / Math.max(1e-9, da - db)));
+      return Math.atan2(a[1] + (b[1] - a[1]) * k - y, a[0] + (b[0] - a[0]) * k - x);
+    });
+}
+
 const PERIODE_MS = 15_000;
 
 /** Lit les pillards tant que le jeu est ouvert et visible. Rend de quoi arrêter. */

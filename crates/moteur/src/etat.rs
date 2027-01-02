@@ -2115,6 +2115,8 @@ impl EtatBase {
     /// Les étapes qui se valident toutes seules, d'après ce que le joueur a posé ou retiré.
     pub fn avancer_tutoriel(&mut self, d: &Donnees) {
         let robots_en_stock = self.stock("robx_1") >= 1.0 - EPSILON;
+        // D2090 : deux robots suffisent à la maintenance ; le troisième attend la première mine.
+        let equipe_prete = self.commandement.maintenance.len() >= 2;
         if self.tutoriel == TUTO_POSER_ROBOTS && !self.foreuse.robots.is_empty() {
             // D1557 : l'Excavation n'a qu'une place ; les autres robots attendent leur tour. C'est le moment où Repair
             // arrive. D2005 : plus de stockage à vider ici, ni de deuxième vente à Sellr (étapes 14 et 18).
@@ -2131,7 +2133,7 @@ impl EtatBase {
             self.tutoriel = TUTO_AFFECTER_MAINTENANCE;
         }
         if self.tutoriel == TUTO_AFFECTER_MAINTENANCE
-            && !robots_en_stock
+            && (!robots_en_stock || equipe_prete)
             && !self.commandement.maintenance.is_empty()
         {
             self.tutoriel = TUTO_REPARER_BASE;

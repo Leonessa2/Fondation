@@ -520,6 +520,16 @@ export function alertes(vue: VueBase): Alerte[] {
       action: t.batiments.foreuse.nom,
     });
   }
+  // D2090 : tant que la première mine n'est pas libre, la colonie n'a que sa Vis de forage.
+  if (vue.etat.tutoriel >= TUTO.LIBRE && (vue.etat.tranchees?.mines ?? []).length > 0 && minesVidees(jeu.catalogue!, vue) === 0) {
+    liste.push({
+      cle: 'premiere_mine',
+      texte: a.premiere_mine,
+      grave: false,
+      vers: cheminBatiment('perimetre'),
+      action: t.batiments.perimetre.nom,
+    });
+  }
   // D1522 : la Raffinerie est à l'arrêt et au moins une heure de travail l'attend (moins, ce serait du bruit).
   const raffinerie = b.machines.raffinerie;
   if (vue.etat.tutoriel >= TUTO.LIBRE && raffinerie?.frein === 'rien_a_charger') {
@@ -955,15 +965,49 @@ export function profondeurLigne(catalogue: Donnees, vue: VueBase, ligne: number)
   const p = catalogue.production.foreuse.profondeur;
   const niveaux = [...(source === 'sous_sol' ? p.sous_sol : p.gisement)].sort((a, b) => a.m - b.m);
   const voulue = vue.etat.foreuse.profondeurs?.[ligne];
-  const ouverte = (r: string | null | undefined) => !r || vue.etat.recherches.includes(r);
+  const ouverte = (r: string | null | undefined) => !r || vue.etat.recherches.includes(source === 'sous_sol' ? dansLaMine(r, ligne) : r);
   return (niveaux.find((n) => n.m === voulue && ouverte(n.recherche)) ?? niveaux[0])?.m ?? 0;
+}
+
+/** D2089 : les mines dont le terrier est vidé, dans l'ordre (comme `terriers::videes` du moteur). */
+export function minesVidees(catalogue: Donnees, vue: VueBase): number {
+  const mines = vue.etat.tranchees?.mines ?? [];
+  const fin = mines.findIndex((m, i) => m.tenues < (catalogue.tranchees.terrier.vagues[i] ?? 1));
+  return fin < 0 ? mines.length : fin;
+}
+/** Les lignes que le niveau de l'Excavation ouvre, terriers vidés ou non. */
+export function lignesDuNiveau(catalogue: Donnees, vue: VueBase): number {
+  const niveau = vue.etat.batiments.foreuse?.niveau ?? 0;
+  const r = catalogue.production.foreuse;
+  return niveau === 0 ? 1 : r.cases_base + Math.floor(niveau / r.cases_tous_les);
+}
+/** Les lignes de l'Excavation qui marchent (comme `terriers::lignes` du moteur). */
+function lignesExcavation(catalogue: Donnees, vue: VueBase): number {
+  const l = lignesDuNiveau(catalogue, vue);
+  if ((vue.etat.tranchees?.mines ?? []).length > 0) return Math.min(l, minesVidees(catalogue, vue));
+  // Pendant la prise en main, les mines sont à l'Essaim ; seules les bases arrêtées aux anciennes étapes y ont des ROBX.
+  const e = vue.etat.tutoriel;
+  return e >= TUTO.LIBRE || (e >= 12 && e <= 15) || vue.etat.foreuse.robots.length > 0 ? l : 0;
+}
+/** D2091 : la recherche d'une profondeur dans la mine de cette ligne (« sous_sol_100m#2 » pour la ligne 2). */
+export const dansLaMine = (recherche: string, ligne: number): string => (ligne === 0 ? recherche : `${recherche}#${ligne + 1}`);
+/** La même recherche sans son numéro de mine, et la ligne de cette mine. */
+export function mineDe(recherche: string): { commune: string; ligne: number } {
+  const [commune, n] = recherche.split('#');
+  return { commune, ligne: n ? Number(n) - 1 : 0 };
+}
+/** Son nom, avec sa mine s'il le faut. */
+export function nomRecherche(recherche: string): string {
+  const { commune, ligne } = mineDe(recherche);
+  const nom = (textes.jeu.recherches.liste as Record<string, { nom: string }>)[commune]?.nom ?? commune;
+  return ligne > 0 ? `${nom} · ${remplir(textes.jeu.recherches.mine, { n: ligne + 1 })}` : nom;
 }
 
 /** D917 : le nombre de lignes ouvertes d'un bâtiment à son niveau. */
 export function nombreLignes(catalogue: Donnees, vue: VueBase, batiment: IdBatiment): number {
   const niveau = vue.etat.batiments[batiment]?.niveau ?? 0;
   const p = catalogue.production;
-  if (batiment === 'foreuse') return niveau === 0 ? 1 : p.foreuse.cases_base + Math.floor(niveau / p.foreuse.cases_tous_les);
+  if (batiment === 'foreuse') return lignesExcavation(catalogue, vue);
   if (batiment === 'raffinerie') return 1 + Math.floor(niveau / Math.max(1, p.raffinerie.lignes_tous_les));
   if (batiment === 'chantier') return lignesChantier(catalogue, vue);
   // D1124 : une ligne tous les 10 niveaux.

@@ -9,7 +9,7 @@ import * as NAT from '../../cinema-nature.js';
 import { colonie, lame } from '../moteur/cinema-colonie.js';
 import { Crateres } from '../moteur/cinema-terrain.js';
 import { ANNEAU, BASE, DZ, HAUT, MUR, NB, P as PAS, RAYON, ROCS, ROUTE, VALIDE, caseDe, cel, loin, mil, rang, voisine } from './terrain.js';
-import { PAYS, Plaine, Relief } from './pays.js';
+import { PAYS, Plaine, Relief } from './pays.js'; import { croc, terrier } from './terrier.js';
 import { Fouille, creuse } from './fouille.js';
 import * as PIECES_ from './pieces.js'; import * as ROBX3D from './robx3d.js'; import { marine } from '../../cinema-marine.js';
 
@@ -25,7 +25,7 @@ export class Lieu {
     await Promise.all([M.charge('inf', 'machine', 1, { uRigide: 1, uSale: .45, uEch: .5, uAncre: 0, uJoint: 0 }, marine), ...['gru', 'cra', 'beh', 'ail', 'beha'].map((n) => M.charge(n, 'vif', 1, { uDens: n === 'beh' || n === 'beha' ? 1.5 : 1.25 }))]); dit?.(.55);
     for (let i = 0; i < 3; i++) { M.modele('rocher' + i, VIL.rocher([3, 8, 21][i]), 'machine', 0, { uSale: .4 }); await souffle(); }
     for (let i = 0; i < 2; i++) { M.modele('touffe' + i, NAT.touffe(i * 5 + 3), 'vif', 5, { uSouffle: .22, uFondu: .02, uDens: 1, uLueur: [2.6, .62, .34] }); M.modele('buisson' + i, NAT.buisson(i * 5 + 3), 'vif', 5, { uSouffle: .05, uFondu: .02, uDens: 1 }); await souffle(); } dit?.(.65);
-    M.modele('eclat', VEH.eclat(), 'machine', 2, { uSale: .5 });
+    M.modele('terrier', terrier(), 'vif', 5, { uSouffle: 0, uFondu: .026, uDens: .9 }); M.modele('croc', croc(), 'vif', 5, { uSouffle: 0, uFondu: 0, uDens: 1.4 }); M.modele('eclat', VEH.eclat(), 'machine', 2, { uSale: .5 });
     for (const n of ['tourelle', 'char', 'fox', 'ravageur', 'faucon', 'frelon']) { M.modele(n, VEH[n](), 'machine', 2, { uSale: n === 'tourelle' ? .5 : n === 'faucon' || n === 'frelon' ? .12 : 1, ...({ char: { uNum: [-.40, .462, .125, 0], uNumT: [-.27, -.155, .17, 1.0] }, fox: { uNum: [.17, .72, .13, 0] }, ravageur: { uNumT: [.65, 0, .24, 1.0] } })[n] }); await souffle(); }
     const PIECES = { ...PIECES_, ...ROBX3D }, RX = Object.keys(ROBX3D); for (const n in PIECES) { M.modele(n, PIECES[n](), 'machine', 2, { uSale: RX.includes(n) ? .45 : ['socle', 'depot', 'balise', 'pylone', 'bunker', 'toit', 'butte', 'tas'].includes(n) ? .75 : n === 'bain' || n === 'flaque' ? 0 : .22, ...(![...RX, 'socle', 'depot', 'balise', 'pylone', 'bunker', 'toit', 'butte', 'tas'].includes(n) ? { uFondu: .004 } : {}) }); await souffle(); } dit?.(.75);
     this.col = colonie(); M.modele('colonie', this.col, 'machine', 4, { uVille: 2, uSale: .10, uFen: [.024, .034], uEch: .5, uDens: .98, uFondu: .035 }); for (let i = 0; i < 5; i++) M.modele('lame' + i, lame(i), 'machine', 2, { uSale: .10, uEch: .5 }); await souffle(); dit?.(.85);

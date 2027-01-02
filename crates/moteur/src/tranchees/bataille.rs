@@ -652,6 +652,8 @@ pub struct Vague {
     pub cote: usize,
     pub route: Option<Rc<Chemin>>,
     pub autres: Vec<Rc<Chemin>>,
+    /// D2089 : ce qui vole sort d'ici, et non du bord du ciel.
+    pub de: Option<(f64, f64)>,
     /// D2084 : ce que valent les points et les coups de chacun ; vide, tous valent 1.
     pub x: Vec<(f64, f64)>,
 }
@@ -1101,11 +1103,17 @@ impl Bataille {
             };
             if s.air {
                 // Ce qui vole se moque des tranchées : un large front, d'un sixième du ciel, venu de plus loin.
-                let a =
-                    angle_cote(v.cote) + (self.r.tire() - 0.5) * if v.n > 1 { 1.25 } else { 0.5 };
-                let l = 25.0 + self.r.tire() * 7.0;
-                e.x = BASE_X + cos(a) * l;
-                e.z = BASE_Z + sin(a) * l;
+                let u = self.r.tire();
+                let w = self.r.tire();
+                if let Some((x, z)) = v.de {
+                    e.x = x + cos(u * 6.28319) * w * 1.3;
+                    e.z = z + sin(u * 6.28319) * w * 1.3;
+                } else {
+                    let a = angle_cote(v.cote) + (u - 0.5) * if v.n > 1 { 1.25 } else { 0.5 };
+                    let l = 25.0 + w * 7.0;
+                    e.x = BASE_X + cos(a) * l;
+                    e.z = BASE_Z + sin(a) * l;
+                }
                 e.t0 = v.t + (fi / n) * v.dure;
                 e.a = atan2(-(BASE_Z - e.z), BASE_X - e.x);
                 e.cap = -e.a;
@@ -2785,7 +2793,7 @@ pub fn forces(t: &Terrain, d: &Colonie, k: &Ciel, gal: bool) -> (Vec<Arrivee>, V
         let r = t.route(e, &c0);
         let rs = t.route(e, &c1);
         let ra = match e {
-            Entree::Front(f) => t.detours(&f, &rs),
+            Entree::Front(f) => t.detours(&f, &rs, &t.approche(&f)),
             _ => Vec::new(),
         };
         let mut a = Arrivee {
@@ -2922,6 +2930,37 @@ pub fn forces(t: &Terrain, d: &Colonie, k: &Ciel, gal: bool) -> (Vec<Arrivee>, V
         .collect();
     (sol, air)
 }
+/// D2089 : par où passent les bêtes d'un terrier : les trois entrées les plus proches de sa gueule.
+pub fn sorties(t: &Terrain, mine: usize) -> Vec<Arrivee> {
+    let c0 = t.champ_de(false, None);
+    let c1 = t.champ_de(true, None);
+    let (x, z) = mil(mine);
+    t.sorties(mine)
+        .into_iter()
+        .take(3)
+        .map(|(e, a)| {
+            let rs = t.route_par(e, &c1, &a);
+            let ra = match &e {
+                Entree::Front(f) => t.detours(f, &rs, &a),
+                Entree::Galerie(_) => Vec::new(),
+            };
+            Arrivee {
+                id: match e {
+                    Entree::Front(f) => Porte::Front(f.c * 6 + f.k),
+                    Entree::Galerie(c) => Porte::Galerie(c),
+                },
+                x,
+                z,
+                cote: vers_ou(x, z),
+                r: Some(Rc::new(t.route_par(e, &c0, &a))),
+                rs: Some(Rc::new(rs)),
+                ra: ra.into_iter().map(Rc::new).collect(),
+                f: [0.0; 4],
+                las: [0.0; 4],
+            }
+        })
+        .collect()
+}
 /// Les chances de chaque arrivée : plus elle a l'air faible, plus elle attire.
 pub fn chances(f: &[f64], exclus: &dyn Fn(usize) -> bool) -> Vec<f64> {
     if f.is_empty() {
@@ -2983,6 +3022,8 @@ pub struct Horde {
     pub seisme: Option<f64>,
     /// Le côté d'où elle vient vraiment : son premier groupe garde ce cap quand une entrée s'y ouvre.
     pub cote: Option<usize>,
+    /// D2089 : la case du terrier d'où elle sort.
+    pub terrier: Option<usize>,
     pub g: Vec<Groupe>,
 }
 /// Par où passe chaque groupe : l'ennemi choisit sur ce qu'il a vu la dernière fois (`vu`), et l'on change ensuite pour le
@@ -3089,6 +3130,7 @@ pub fn monte(a: &Horde, choix: &[Arrivee]) -> Attaque {
                     e.rs.clone()
                 },
                 autres: e.ra.clone(),
+                de: a.terrier.filter(|_| TROUPES[t].air).map(mil),
             });
         }
     }

@@ -324,6 +324,8 @@ pub enum Refus {
     LigneFermee,
     /// D2080 : aucune tuile de cette ligne n'a de place pour une tourelle.
     SansSocle,
+    /// D2089 : un terrier de l'Essaim tient encore cette mine.
+    Terrier,
 }
 
 impl Refus {

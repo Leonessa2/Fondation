@@ -615,6 +615,10 @@ Demande de Preda : pousser plus loin le tower defense de la colonie, puis (30/12
 - **Q-TD83** — Raids dans les tranchées : chiffres réglés sur l'ancien combat ; la flotte arrive du côté d'où elle vient, sans connaître la défense. Choix provisoires du 01/01 (D2084).
 - **Q-TD82** — Les puits de l'Excavation sont un décor : l'ennemi ne les attaque pas. Choix provisoire du 01/01 (D2085).
 - **Q-TD81** — Robx de la défense : 6 h pour poser une tourelle, 2 h pour la retirer, un piège fabriqué en 4 fois la durée de sa recette ; un Robx sans travail aide les autres métiers. Choix provisoires du 01/01 (D2082).
+- **Q-TD90** — L'indication vague : une fois la horde ou la flotte repérée, une flèche montre le côté (six directions), jamais l'entrée. Faut-il encore plus flou ? Choix provisoire du 02/01 (D2092).
+- **Q-TD89** — Les profondeurs déjà payées valent pour toutes les mines où une base d'avant avait des Robx ; les mines suivantes se recherchent à part. Choix provisoire du 02/01 (D2091).
+- **Q-TD88** — Force des terriers : 3 vagues pour le premier (4, 7 et 11 petites bêtes), jusqu'à 8 pour les derniers ; une vague passée coûte 5 points de dégâts au plus et se rejoue. Choix provisoire du 02/01 (D2089).
+- **Q-TD87** — Une base d'avant garde ouvertes les lignes où travaillaient déjà ses Robx ; les autres ont leur terrier. Choix provisoire du 02/01 (D2089).
 - **Q-TD86** — L'Excavation s'ouvre en 3D légère sur téléphone et passe seule en 2D si l'appareil peine. Faut-il plutôt ouvrir tous les téléphones en 2D, comme pour Q-TD85 ? Choix provisoire du 01/01 (D2087).
 - **Q-TD85** — Sur téléphone, la défense s'ouvre en 3D légère et passe seule en 2D si l'appareil peine. Faut-il plutôt ouvrir tous les téléphones en 2D ? Choix provisoire du 01/01 (D2086).
 - **Q-TD84** — Les tourelles posées sur la colonie portent 30 % plus loin, pour couvrir tout le tour à trois. Choix provisoire du 01/01 (D2080).

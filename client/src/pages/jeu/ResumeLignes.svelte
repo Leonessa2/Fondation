@@ -14,6 +14,7 @@
   import type { VueBase } from '../../types/VueBase';
   import BoiteStockage from './circuit/BoiteStockage.svelte';
   import Panneau from './circuit/Panneau.svelte';
+  import MineTenue from './MineTenue.svelte';
   import VisForage from './VisForage.svelte';
 
   let { vue, batiment, ouvrir }: { vue: VueBase; batiment: IdBatiment; ouvrir: (o: string) => void } = $props();
@@ -58,6 +59,7 @@
         <span class="quoi"><b>{t.verrouillee}</b><small>{remplir(t.debloquee, { n: suivante })}</small></span>
       </div>
     {/if}
+    {#if batiment === 'foreuse'}<MineTenue {vue} />{/if}
   </div>
 </Panneau>
 

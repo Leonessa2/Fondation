@@ -1,7 +1,7 @@
 <script lang="ts">
   // D1880 (Preda, 26/12) : la grande vis de forage de l'Excavation, au-dessus de la ligne 1. Elle tourne sans ROBX : c'est elle
   // qui consomme quand aucune ligne ne travaille. Le mécha se prend au bout des onglets (D2061).
-  import { nomObjet } from '../../lib/base.svelte';
+  import { jeu, nomObjet } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
   import { excavationPleine } from '../../lib/batiments';
   import { TUTO } from '../../lib/visio.svelte';
@@ -16,10 +16,10 @@
   const robots = $derived(vue.etat.foreuse.robots.length > 0);
 </script>
 
-{#if vue.etat.tutoriel >= TUTO.LIBRE}
+{#if vue.etat.tutoriel > TUTO.RELANCER_FOREUSE}
   <div class="vis">
     <span class="nom">{t.vis}</span>
-    <span class="quoi"><b>{nomObjet('roche_brute')}</b><small>{robots ? t.vis_detail : remplir(t.vis_detail_mw, { mw: nombre(mw, 1) })}</small></span>
+    <span class="quoi"><b>{nomObjet(vue.etat.tutoriel >= TUTO.LIBRE ? 'roche_brute' : jeu.catalogue!.production.foreuse.objet)}</b><small>{robots ? t.vis_detail : remplir(t.vis_detail_mw, { mw: nombre(mw, 1) })}</small></span>
     <span class="kg"><b>{nombre(kg, kg < 10 && kg % 1 >= 0.05 ? 1 : 0)}</b> kg/h</span>
     <span class="badge" class:vert={kg > 1e-6}>{kg > 1e-6 ? t.en_production : excavationPleine(vue) ? t.arret_plein : t.a_l_arret}</span>
   </div>

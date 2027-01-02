@@ -371,8 +371,13 @@ pub fn du_journal(etat: &EtatBase, quoi: &Evenement) -> [Option<&'static str>; 2
             si(*m == 1_000, "toucher_le_fond"),
         ],
         Evenement::RechercheFinie { .. } => {
+            // D2091 : chaque profondeur une fois, dans la mine de son choix.
             let recherches = &etat.donnees().production.recherche;
-            let toutes = recherches.iter().all(|r| etat.recherches.contains(&r.id));
+            let toutes = recherches.iter().all(|r| {
+                etat.recherches
+                    .iter()
+                    .any(|f| crate::recherches::commune(f) == crate::recherches::commune(&r.id))
+            });
             [si(toutes, "rat_de_laboratoire"), None]
         }
         Evenement::DenreesPerimees { .. } => un("date_limite"),
@@ -1802,7 +1807,8 @@ mod tests {
     fn toutes_les_recherches_finies_font_un_rat_de_laboratoire() {
         let recherches = &donnees().production.recherche;
         let mut etat = EtatBase::neuve(0);
-        for (i, r) in recherches.iter().enumerate() {
+        let communes = recherches.iter().filter(|r| !r.id.contains('#'));
+        for (i, r) in communes.enumerate() {
             assert_eq!(niveau(&etat, "rat_de_laboratoire"), None);
             etat.recherches.insert(r.id.clone());
             let finie = Evenement::RechercheFinie {
