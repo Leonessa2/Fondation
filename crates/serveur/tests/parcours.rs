@@ -5664,6 +5664,16 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
         .fetch_one(&base)
         .await
         .unwrap();
+    // D938 : une horde sur vingt frappe un Superviseur à la place de la base, selon la seconde de son départ : l'Esprit
+    // l'interdit ici (ordre E2), sinon cet essai échoue au hasard.
+    sqlx::query(
+        "insert into ordres_camps (planete, camp, ordres, donne_le, expire_le) \
+         values ('teide', 'esprit', '{\"superviseurs\": 0}', $1, $1 + 86400)",
+    )
+    .bind(maintenant)
+    .execute(&base)
+    .await
+    .unwrap();
     // D1368 : une horde vient d'arriver : aucune autre ne part tout de suite ; un jour après, il en vient toujours une.
     for (depuis_h, attendues) in [(0_i64, 0_i64), (24, 1)] {
         sqlx::query("delete from hordes")
